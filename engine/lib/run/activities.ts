@@ -116,6 +116,7 @@ import {
   startLine,
   startupError,
   stepText,
+  submitPrompt,
   writeSession,
 } from './session.ts';
 import {
@@ -1739,7 +1740,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   stopped();
   if (prepared === null) return removal();
   const { args, applied, model, pair, session } = prepared;
-  say(startLine(prompt, pair, applied, model));
+  say(startLine(prompt, pair, stepHost, applied, model));
   const attempt: UsageAttempt = {
     id: randomUUID(),
     host: stepHost,
@@ -1976,6 +1977,19 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
   if (at.fresh) {
     await noteBarrier(s.barrier, s.startedMs, { request: null });
     await releaseBarrier();
+    const adapter = hostAdapter(s.host);
+    if (adapter.promptWaits)
+      void submitPrompt(
+        n,
+        s.host,
+        at.terminal,
+        at.tab,
+        adapter.stepPrompt(s.record.step, n),
+        s.record.checkout,
+        s.announced,
+        Math.floor(s.startedMs / 1000),
+        watched,
+      );
   }
   io.openStop();
   const failing = watchFailure(n, s.ticket, s.capture, at.terminal, watched);

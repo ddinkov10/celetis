@@ -49,7 +49,7 @@ For each step, `specify` too, `stepArguments` also reads the session model: `mod
 ([The start of a step](../../engine/README.md#the-start-of-a-step)) does not reach Codex: the
 session keeps the model of the config. The pair gives only the chosen level. A level of the pair
 with the source `pinned` or `override` is the chosen level as it is. Else `tierRaise` of
-`engine/lib/host/codex/adapter.ts` raises the level by the tier of the model of the pair: 0 levels for
+`engine/lib/workflow/effort.ts` raises the level by the tier of the model of the pair: 0 levels for
 `haiku` and `sonnet`, 1 for `opus`, and 2 for `fable`, at most `max`. `selectCodexEffort` of
 `engine/lib/host/codex/adapter.ts` takes the supported levels of the session model
 (`supportedReasoningEfforts[].reasoningEffort`), keeps the five levels of Celetis, and applies the

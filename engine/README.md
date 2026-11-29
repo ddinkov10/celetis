@@ -209,7 +209,7 @@ of a step session from the start pair: [Claude Code](../docs/hosts/claude-code.m
 [Codex](../docs/hosts/codex.md#the-daemon-and-developer_instructions) give them, with the Codex
 prompt. Claude Code gets `--model <model>` and `--effort <level>` of the pair. Codex keeps the model
 of its config and gets only a level: a level with the source `pinned` or `override` as it is, else
-the level raised by the tier of the model of the pair (`tierRaise` of `engine/lib/host/codex/adapter.ts`):
+the level raised by the tier of the model of the pair (`tierRaise` of `engine/lib/workflow/effort.ts`):
 0 levels for `haiku` and `sonnet`, 1 for `opus`, and 2 for `fable`, at most `max`. Then the
 supported levels of the Codex model apply. A failed model read of Codex starts no session and
 writes no session record. No document content is evaluated as shell code. After it builds the
@@ -217,9 +217,14 @@ arguments, the daemon prints the start line
 `start: <prompt> on <model> (<source>) at <level> (<source>)`, with the source of each value of the
 pair. On Codex the line ends with `; codex keeps its configured model <codex model> and applies <applied level>`.
 [OpenCode](../docs/hosts/opencode.md#the-daemon) gets `--standalone --auto -s <id> --prompt <prompt>`,
-with the session ID that the adapter makes before the start, and no model or level: the session
-keeps the model and the variant of the OpenCode configuration, and the start line ends with
-`; opencode keeps the model and the variant of its configuration`. Before the tab opens, the
+with the session ID that the adapter makes before the start. Before that, the adapter reads the
+model of the OpenCode configuration on a short private server, takes the level as `tierRaise` gives
+it for Codex, applies the supported variants of that model, and creates the session with that ID,
+model, and variant (`session.create`), so the session keeps the configured model at the applied
+variant. A refused or failed read or create creates no tab, and a failed create can leave an empty
+session. The start line ends with `; opencode keeps its configured model <provider>/<model> and applies <applied level>`.
+After the barrier release, the daemon presses Enter once in the tab when the prompt shows there,
+because the TUI does not submit `--prompt` for a session that exists before it attaches. Before the tab opens, the
 daemon writes the session environment of the host (`sessionEnv` of the adapter) as a JSON object to
 the file `env` of the start folder ([The session tab](#the-session-tab)). For OpenCode it holds
 `OPENCODE_CONFIG_CONTENT`, which names the skills of the plugin root and the step text file
@@ -1899,12 +1904,12 @@ that sets the thread ID before the start. So for a Codex step, the daemon asks t
 whose `createdAt` is at or after the start of the step, and whose `preview` is the exact prompt
 of the step. No match means that the thread is not there yet. Two or more matches are an invalid
 identity. The issue lock lets only one run start that prompt for that issue.
-For an OpenCode step, the daemon chooses the ID and passes it with `-s`.
+For an OpenCode step, the daemon chooses the ID, creates the session with it before the tab opens, and passes it with `-s`.
 Claude persistence is a current saved user turn with matching ID, cwd, and launch time.
 Codex verifies `thread/read` and `thread/turns/list` without resuming or starting a model turn.
 OpenCode persistence is an entry of `opencode session list --format json --standalone` in the main
-checkout with that ID, the main checkout as its folder, and a creation time at or after the start,
-and a user message in `opencode session export <id> --standalone`
+checkout with that ID and the main checkout as its folder, and a user message at or after the start
+in `opencode session export <id> --standalone`
 ([OpenCode](../docs/hosts/opencode.md#the-daemon), "The session check").
 
 If startup has not verified identity and a saved turn after 60 seconds, the daemon prints one

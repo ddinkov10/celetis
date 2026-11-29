@@ -2,8 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { HostError } from '../../command/errors.ts';
-import { exits } from '../../contract/contract.ts';
 import { isSessionId } from '../../state/fields.ts';
 import { ensureFolder } from '../../state/state.ts';
 import { invocation, tabLabel } from '../../workflow/workflow.ts';
@@ -21,7 +19,6 @@ const transcriptRow = z.looseObject({
 export const claude: HostAdapter = {
   app: 'claude-code',
   capability: { steps: 'all', interactive: true, dispatch: true, landing: true, setup: true },
-  appliesEffort: true,
   exitKeys: (terminal) => ['send', terminal, '/exit'],
   checkHome: async () => {},
   homeEnv: async () => ({}),
@@ -50,10 +47,7 @@ export const claude: HostAdapter = {
     applied: start.level,
     model: null,
   }),
-  resumeArguments: (session) => {
-    if (session.effort === null) throw new HostError('daemon: a claude session record has no effort', exits.internal);
-    return ['--resume', session.session_id, '--effort', session.effort];
-  },
+  resumeArguments: (session) => ['--resume', session.session_id, '--effort', session.effort],
   sessionArguments: (sessionId) => ['--session-id', sessionId],
   interactiveArguments: (title, prompt) => ['-n', title, prompt],
   startId: () => randomUUID(),
@@ -96,4 +90,5 @@ export const claude: HostAdapter = {
   recordRetry: recordClaudeRetry,
   sessionVariable: 'CLAUDE_CODE_SESSION_ID',
   terminatesAfterGrace: true,
+  promptWaits: false,
 };

@@ -6,7 +6,7 @@ import { codexSessionPin } from '../../plugin/metadata.ts';
 import { isSessionId } from '../../state/fields.ts';
 import { anyNumber } from '../../state/schemas.ts';
 import type { IssueKey } from '../../tracker/key.ts';
-import { clampEffort, type Level, levels, type Model } from '../../workflow/effort.ts';
+import { clampEffort, hostLevel, type Level } from '../../workflow/effort.ts';
 import { command, type Step } from '../../workflow/workflow.ts';
 import { codexHome } from '../homes.ts';
 import type { Claim, HostAdapter } from '../types.ts';
@@ -63,12 +63,6 @@ async function codexClaim(checkout: string, prompt: string, startedAt: number): 
   const [id] = ids;
   if (id === undefined) return { kind: 'none' };
   return ids.length === 1 ? { kind: 'one', id } : { kind: 'many' };
-}
-
-const tiers: Readonly<Record<Model, number>> = { haiku: 0, sonnet: 0, opus: 1, fable: 2 };
-
-export function tierRaise(level: Level, model: Model): Level {
-  return levels[Math.min(levels.indexOf(level) + tiers[model], levels.length - 1)] ?? level;
 }
 
 function selectCodexEffort(
@@ -128,7 +122,6 @@ async function codexModels(cwd: string): Promise<unknown[]> {
 export const codex: HostAdapter = {
   app: 'codex',
   capability: { steps: 'all', interactive: true, dispatch: true, landing: true, setup: true },
-  appliesEffort: true,
   exitKeys: (terminal) => ['keys', terminal, 'ctrl+c', 'ctrl+c'],
   checkHome: async () => {
     await codexHome();
@@ -150,24 +143,17 @@ export const codex: HostAdapter = {
       args.push('-c', `developer_instructions=${JSON.stringify(existing ? `${existing}\n\n${text}` : text)}`);
     }
     if (config === null) throw new HostError(modelsUnreadable, exits.blocked);
-    const chosen =
-      start.source.level === 'pinned' || start.source.level === 'override'
-        ? start.level
-        : tierRaise(start.level, start.model);
-    const { model, applied } = selectCodexEffort(config, await codexModels(cwd), chosen);
+    const { model, applied } = selectCodexEffort(config, await codexModels(cwd), hostLevel(start));
     args.push('-c', `model_reasoning_effort=${JSON.stringify(applied)}`, codexPrompt(step, issue));
     return { args, applied, model };
   },
-  resumeArguments: (session) => {
-    if (session.effort === null) throw new HostError('daemon: a codex session record has no effort', exits.internal);
-    return [
-      'resume',
-      '--no-daemon',
-      '-c',
-      `model_reasoning_effort=${JSON.stringify(session.effort)}`,
-      session.session_id,
-    ];
-  },
+  resumeArguments: (session) => [
+    'resume',
+    '--no-daemon',
+    '-c',
+    `model_reasoning_effort=${JSON.stringify(session.effort)}`,
+    session.session_id,
+  ],
   sessionArguments: () => [],
   interactiveArguments: (_title, prompt, attempt) => ['--no-daemon', `${prompt}\nLauncher attempt: ${attempt}.`],
   startId: () => null,
@@ -200,4 +186,5 @@ export const codex: HostAdapter = {
   recordRetry: unrecorded,
   sessionVariable: 'CODEX_SESSION_ID',
   terminatesAfterGrace: false,
+  promptWaits: false,
 };

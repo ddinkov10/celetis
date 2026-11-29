@@ -15,7 +15,7 @@ import { commitMigration, type LocalRecord, readLocalRecord } from '../state/mig
 import { requestStatePreparation } from '../state/preparation.ts';
 import { issueKey } from '../state/schemas.ts';
 import { ensureFolder, repositoryLayout, writeAtomic } from '../state/state.ts';
-import { readScreen } from '../terminal/terminal.ts';
+import { pressKeys, readScreen } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type Level, levels, type StartPair } from '../workflow/effort.ts';
 import { type Step, steps } from '../workflow/workflow.ts';
@@ -26,16 +26,15 @@ const sessionFields = {
   checkout: z.string(),
   session_id: z.string().nullable(),
 };
-const effort = z.enum(levels).nullable();
 const savedId = (record: { host: Host; session_id: string | null }) =>
   record.session_id === null || isSessionId(record.host, record.session_id);
 
 export const sessionRecord = z
-  .strictObject({ schema: z.literal(3), issue: issueKey, ...sessionFields, effort })
+  .strictObject({ schema: z.literal(3), issue: issueKey, ...sessionFields, effort: z.enum(levels) })
   .refine(savedId);
 const sessionRecord1 = z.strictObject({ schema: z.literal(1), issue: z.int(), ...sessionFields }).refine(savedId);
 export const sessionRecord2 = z
-  .strictObject({ schema: z.literal(2), issue: z.int(), ...sessionFields, effort })
+  .strictObject({ schema: z.literal(2), issue: z.int(), ...sessionFields, effort: z.enum(levels).nullable() })
   .refine(savedId);
 const versioned = z.looseObject({ schema: z.unknown().optional() });
 const versionOf = (value: unknown) => {
@@ -62,11 +61,8 @@ const isCurrent = holds(sessionRecord);
 const isSession1 = holds(sessionRecord1);
 const isSession2 = holds(sessionRecord2);
 
-const effortHolds = (record: { host: Host; effort: Level | null }) =>
-  hostAdapter(record.host).appliesEffort ? record.effort !== null : record.effort === null;
-
 export const matchesSession = (record: SessionRecord, main: string, issue: IssueKey) =>
-  record.issue === issue && record.checkout === main && effortHolds(record);
+  record.issue === issue && record.checkout === main;
 
 export function validateSession(value: unknown, main: string, issue: IssueKey, file: string): SessionRecord {
   if (!isCurrent(value) || !matchesSession(value, main, issue)) {
@@ -87,7 +83,7 @@ export function convertSession(value: unknown, main: string, issue: IssueKey, fi
     );
   if (version !== 1 && version !== 2) throw invalid('unknown');
   const old = version === 1 ? (isSession1(value) ? value : null) : isSession2(value) ? value : null;
-  if (old === null || String(old.issue) !== issue || old.checkout !== main || ('effort' in old && !effortHolds(old)))
+  if (old === null || String(old.issue) !== issue || old.checkout !== main || ('effort' in old && old.effort === null))
     throw invalid(String(version));
   return validateSession(
     { ...old, schema: 3, issue, effort: 'effort' in old ? old.effort : 'high' },
@@ -268,10 +264,50 @@ export async function stepText(facts: StepFacts): Promise<string> {
   return `${stepHeader(facts)}\n\n${text}`;
 }
 
-export function startLine(prompt: string, start: StartPair, applied: Level | null, kept: string | null): string {
+export function startLine(prompt: string, start: StartPair, host: Host, applied: Level, kept: string | null): string {
   const line = `start: ${prompt} on ${start.model} (${start.source.model}) at ${start.level} (${start.source.level})`;
-  if (applied === null) return `${line}; opencode keeps the model and the variant of its configuration`;
-  return kept === null ? line : `${line}; codex keeps its configured model ${kept} and applies ${applied}`;
+  return kept === null ? line : `${line}; ${host} keeps its configured model ${kept} and applies ${applied}`;
+}
+
+// A TUI wraps a long input over lines and draws box characters at the line ends.
+const squashed = (text: string) => text.replace(/[\s\u2500-\u259f]/g, '');
+
+export async function submitPrompt(
+  issue: IssueKey,
+  host: Host,
+  terminal: string,
+  tab: string,
+  prompt: string,
+  main: string,
+  sessionId: string,
+  startedAt: number,
+  signal: AbortSignal,
+): Promise<void> {
+  const deadline = performance.now() + 60_000;
+  const wanted = squashed(prompt);
+  const submitted = () =>
+    hostAdapter(host)
+      .verifySession(main, sessionId, startedAt)
+      .catch(() => false);
+  while (!signal.aborted) {
+    if (await submitted()) return;
+    const screen = await readScreen(terminal, 40).catch(() => null);
+    if (screen !== null && squashed(screen).includes(wanted)) {
+      if (await submitted()) return;
+      const sent = await pressKeys(terminal, ['Enter']).catch(() => 'unknown' as const);
+      if (sent !== 'sent')
+        console.error(
+          `daemon: #${issue} ${host} startup: the Enter key of the prompt in the tab ${tab} was not sent (${sent}); submit the prompt in that tab`,
+        );
+      return;
+    }
+    if (performance.now() >= deadline) break;
+    await Bun.sleep(250);
+  }
+  if (!signal.aborted)
+    console.error(
+      `daemon: #${issue} ${host} startup: the prompt did not show in the tab ${tab} after 60 seconds; submit it in that tab`,
+    );
 }
 
 const lastOf = (screen: string | null): string | null =>

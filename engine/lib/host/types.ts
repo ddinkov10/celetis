@@ -14,7 +14,7 @@ export type StepStart = Readonly<{
   stepText: () => Promise<string>;
   sessionId: string | null;
 }>;
-export type StepArguments = { args: string[]; applied: Level | null; model: string | null };
+export type StepArguments = { args: string[]; applied: Level; model: string | null };
 export type Capability = Readonly<{
   steps: 'all' | readonly Step[];
   interactive: boolean;
@@ -31,7 +31,6 @@ export type SessionStart = Readonly<{
 export type HostAdapter = Readonly<{
   app: string;
   capability: Capability;
-  appliesEffort: boolean;
   exitKeys: (terminal: string) => string[];
   checkHome: () => Promise<void>;
   homeEnv: () => Promise<Readonly<Record<string, string>>>;
@@ -40,7 +39,7 @@ export type HostAdapter = Readonly<{
   sessionEnv: (session: SessionStart) => Promise<Readonly<Record<string, string>>>;
   stepPrompt: (step: Step, issue: IssueKey) => string;
   stepArguments: (start: StepStart) => Promise<StepArguments>;
-  resumeArguments: (session: Readonly<{ session_id: string; effort: Level | null }>) => string[];
+  resumeArguments: (session: Readonly<{ session_id: string; effort: Level }>) => string[];
   sessionArguments: (sessionId: string) => string[];
   interactiveArguments: (title: string, prompt: string, attempt: string) => string[];
   startId: () => string | null;
@@ -57,4 +56,5 @@ export type HostAdapter = Readonly<{
   recordRetry: (attempt: UsageAttempt, capture: string, entry: RetryEntry) => Promise<void>;
   sessionVariable: string;
   terminatesAfterGrace: boolean;
+  promptWaits: boolean;
 }>;

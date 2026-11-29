@@ -484,7 +484,7 @@ agent that the local order excludes has no effect, so a step preference selects 
 agent (not installed or not signed in), the start stops at its preflight and tries no other
 agent; exclude that agent from the local order to continue with the others.
 
-A step session on Claude Code starts on the model of the `--model` of its start (the first session only), else of its `sessions` pin, else on the model that the step before decides, or else on the default `opus`, and a Codex step session keeps the model of its Codex config (`engine/README.md`, "The start of a step").
+A step session on Claude Code starts on the model of the `--model` of its start (the first session only), else of its `sessions` pin, else on the model that the step before decides, or else on the default `opus`, a Codex step session keeps the model of its Codex config, and an OpenCode step session keeps the model of its OpenCode configuration and gets the level as a variant of that model (`engine/README.md`, "The start of a step").
 
 New Intake, Assist, and Make visual sessions use the first included host without an active
 confirmed usage block. An explicit host remains pinned despite exclusion or a block.

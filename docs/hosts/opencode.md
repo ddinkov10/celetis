@@ -31,15 +31,59 @@ host (ADR-0088).
 `--standalone`: OpenCode then runs a private server (`opencode serve --stdio --port 0`, a child
 of the TUI) and does not start or use the background service of the maintainer.
 
-- **The session ID.** OpenCode can create a session with an ID that the caller gives (`-s`, "Session
-  ID to continue, or to create if it does not exist"). The adapter makes a new ID of the form
-  `ses_` + 12 hex + 14 base62 before the start, and the claim of the step is that announced ID.
-  The 12 hex digits follow the time order of OpenCode IDs.
-- **The model and the level (D1).** OpenCode has no `--model` flag, and its root model keeps no
-  variant. The session uses the model and the variant of the OpenCode configuration of the
-  maintainer. The start line ends with
-  `; opencode keeps the model and the variant of its configuration`, and the `effort` of the
-  session record is `null`.
+- **The session ID.** The adapter makes a new ID of the form `ses_` + 12 hex + 14 base62 before the
+  start, and the claim of the step is that announced ID. The 12 hex digits follow the time order of
+  OpenCode IDs. The daemon creates the session with that ID before the tab opens ("The model and
+  the level (D1)"), and the TUI attaches to it with `-s`.
+- **The model and the level (D1).** OpenCode has no `--model` or variant flag, and its root model
+  keeps no variant. So the session keeps the model of the OpenCode configuration of the maintainer
+  and gets the level as a variant of that model (ADR-0161). `stepArguments` starts a short private
+  server, `opencode serve --hostname 127.0.0.1 --port 0` (`withOpenCodeServer` of
+  `engine/lib/host/opencode/server.ts`), in the main checkout, with the environment after
+  `stepEnv`, so the server reads the configuration sources of the tab with no step document. It
+  reads the model (`readOpenCodeModel` of `engine/lib/host/opencode/model.ts`): the model of the
+  default agent, else the root `model` of the last configuration source that has one, else
+  `model.default`. It raises the level of the pair by the tier of its model (`hostLevel` of
+  `engine/lib/workflow/effort.ts`, as for Codex), takes the highest variant of the model at or
+  below that level, else the lowest one (`selectOpenCodeEffort`), and calls `session.create` with
+  the ID, `{ providerID, id, variant }`, and the main checkout as `location.directory`. The
+  server ends before the tab opens. The TUI keeps the model and the variant of the session that
+  it attaches to.
+  - A failed server start or model read prints
+    `daemon: cannot read the OpenCode model; start the run again` (exit 6).
+  - A model with no variant of a Celetis level (`low` to `max`) prints
+    `daemon: the OpenCode model <providerID>/<id> supports no effort level of Celetis; set model in the OpenCode config to another model, then start the run again`
+    (exit 3) and creates no session.
+  - A failed create, or a reply that is not that session with that model and variant, prints
+    `daemon: cannot create the OpenCode session <id>; it can exist with no message; start the run again`
+    (exit 6).
+  - A start that fails after the create, for example at the tab open, leaves one OpenCode session
+    with no message. The next start makes a new ID, so no start uses that session again.
+  - The start line ends with `; opencode keeps its configured model <providerID>/<id> and applies <level>`,
+    and the `effort` of the session record is the applied level. A Resume keeps the model and the
+    variant that OpenCode saved in the session.
+  - A session record of OpenCode with `effort: null`, from an engine before ADR-0161, is not
+    valid: each read of it fails with
+    `session: <file>: invalid schema-3 fields; preserve the record and repair its data` (exit 2).
+    After that session ends, set its `effort` to a level, or remove the record file
+    `<Git common directory>/celetis/sessions/<n>.json`.
+- **The prompt submit.** The TUI submits `--prompt` of a session that exists before it
+  attaches on some starts, and on the other starts the text stays in the input box until one Enter
+  key (probe and Verify run of #319; one Verify start showed the user message 2 seconds after the tab
+  opened, before the daemon read the screen once). So after the release
+  of the start barrier of a new step, the daemon reads the screen of the tab every 250 ms, for at
+  most 60 seconds, until it shows the prompt. Before each screen read and before the press, it asks
+  the session check whether the session has a user message at or after the start; a failed read of
+  the session counts as no message. With a user message it presses nothing and prints nothing, because
+  the TUI submitted the prompt. Otherwise it presses Enter once (`submitPrompt` of
+  `engine/lib/run/session.ts`, when `promptWaits` of the adapter is true;
+  https://github.com/ddinkov10/celetis/issues/319#issuecomment-7260948722). When the prompt does not
+  show in time, it presses nothing and prints
+  `daemon: #<n> opencode startup: the prompt did not show in the tab <tab> after 60 seconds; submit it in that tab`.
+  When the press is not sent, it prints
+  `daemon: #<n> opencode startup: the Enter key of the prompt in the tab <tab> was not sent (<result>); submit the prompt in that tab`.
+  It never presses a second Enter, and the session check goes on in each case. A Resume, an
+  adopted session, and the interactive sessions get no press.
 - **Permissions (D2).** The start and the Resume pass `--auto`: OpenCode approves each action that
   a rule of the maintainer does not deny. A deny rule still holds. A `question` tool call shows as
   the waiting state of the session.
@@ -60,13 +104,40 @@ of the TUI) and does not start or use the background service of the maintainer.
   It checks the contract version of the plugin before it writes the two files; a Claude Code or
   Codex Resume has no contract check.
 - **The session check.** A session ID is verified when `opencode session list --format json --standalone`
-  in the main checkout lists it, the `realpath` of its `directory` is the main checkout, its
-  `created` is at or after the start, and `opencode session export <id> --standalone` holds a user
-  message. The check trusts `session list` for the folder: `export` gave `directory: null` for a
-  TUI session.
-- **Usage.** OpenCode gives no usage observation: the observation of each attempt is `unknown`. A
-  usage limit of OpenCode shows only on its screen, and no quota recovery moves a run away from
-  OpenCode.
+  in the main checkout lists it, the `realpath` of its `directory` is the main checkout, the
+  `info.id` of `opencode session export <id> --standalone` is the ID, and the export holds a
+  `user` message whose `time.created` is at or after the start (`exportedSession` of
+  `engine/lib/host/opencode/session.ts`). The `created` time of the session is not checked: the
+  daemon creates a step session before the start of its attempt. The check trusts
+  `session list` for the folder: `export` gave `directory: null` for a TUI session.
+- **Usage.** `readOpenCodeUsage` of `engine/lib/host/opencode/usage.ts` reads the session of the
+  attempt through `exportedSession`, the same reads as "The session check". The turns are the
+  `idle` messages of the export whose `time.created` is at or after the start of the attempt;
+  OpenCode writes one `idle` message at the end of each turn, with `outcome` `succeeded`,
+  `failed`, or `interrupted` and an optional `error` `{ type, message, retryAfterMs? }`. An `idle`
+  message counts as a turn whatever the form of its `error`.
+  - The observation comes from the last turn. `succeeded` is `available`. `failed` with an
+    `error.type` of the quota set is `blocked`: `provider.quota`, `provider.go-limit`,
+    `provider.free-limit`, `provider.budget-limit`, `provider.model-budget-limit`,
+    `provider.chatgpt-limit`, and `provider.chatgpt-workspace-limit` (the account limits of
+    `toSessionError` of OpenCode 2.4.2). The reason of the block is `error.message` after
+    `cleanDetail`: each run of control characters becomes one space, and the text is trimmed and
+    cut to its first 4096 code points. A message that is not a string, an empty result, and a
+    result over 4096 UTF-16 code units (code points outside the Basic Multilingual Plane) give
+    `OpenCode reported <type>.`. The reset time is
+    `time.created + retryAfterMs` when `retryAfterMs` is a nonnegative integer, else no reset
+    time. Each other turn is `unknown`, also `provider.rate-limit`, `interrupted`, and a
+    `failed` turn with no error or with an `error` that has no string `type`.
+  - The sequence is the number of turns. An `idle` message does not change, so the same export
+    gives the same sequence, and a new turn raises it; the adapter keeps no sequence file.
+  - A failed read (a `session list` or `session export` that fails or gives invalid JSON, a
+    session of another folder, another `info.id`) and an export with no turn give `unknown` with
+    sequence 0, which changes no usage record.
+  - OpenCode retries a limit that it classifies as `provider.rate-limit`, and some providers
+    report a weekly or 5-hour limit as such a throttle (https://github.com/anomalyco/opencode/issues/39790).
+    The session then waits with no `idle` message, so no block is recorded, and the run stays on
+    OpenCode until the turn ends.
+  - An interactive session ("Interactive sessions") gets the same read after its session check.
 
 **Manual recovery.** The recovery line of a startup error is
 `opencode --standalone -s <session-id>`, from the main checkout. Get the session ID from

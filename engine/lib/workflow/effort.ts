@@ -91,3 +91,15 @@ export function clampEffort(chosen: Level, supported: readonly string[]): Level 
   const known = levels.filter((level) => supported.includes(level));
   return known.findLast((level) => levels.indexOf(level) <= levels.indexOf(chosen)) ?? known[0] ?? null;
 }
+
+const tiers: Readonly<Record<Model, number>> = { haiku: 0, sonnet: 0, opus: 1, fable: 2 };
+
+export function tierRaise(level: Level, model: Model): Level {
+  return levels[Math.min(levels.indexOf(level) + tiers[model], levels.length - 1)] ?? level;
+}
+
+export function hostLevel(start: StartPair): Level {
+  return start.source.level === 'pinned' || start.source.level === 'override'
+    ? start.level
+    : tierRaise(start.level, start.model);
+}
