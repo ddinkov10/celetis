@@ -123,7 +123,7 @@ The documents:
   (`references/procedures/design.md`, "The check"). A look decision on the `generate` path also needs
   the window browser, and the host reviews its `browser_run_code_unsafe` call
   (`references/procedures/design.md`, "The page CSP"). Each browser check (a Verify scenario of a web
-  UI, the captures, the component research, the design review) needs the background browser. Both
+  UI, the captures, the component research, the motion pass, the design review) needs the background browser. Both
   browsers are Playwright MCP servers, and the plugin installs and configures neither
   (`references/procedures/browser.md`, "The two browsers"). The server `playwright` is the
   background browser, with `--isolated` and `--headless`. The server `playwright-window` is the
@@ -657,7 +657,7 @@ On Codex, explicitly name or select the advertised `celetis:<skill>` as describe
 | | [`/celetis:hotfix`](skills/hotfix/SKILL.md) | The lane for broken production: the root cause, a plan of one task, or two with its security review, `implement`, and the ship checklist |
 | | [`/celetis:chore`](skills/chore/SKILL.md) | The lane for a change with no change of behavior: the change, the verify gate, the commit, and the landing |
 | **Steps** | [`/celetis:specify`](skills/specify/SKILL.md) | The design step. It adds the project context, prior-art research, and bounded probes for critical design unknowns to `superpowers:brainstorming`, and the spec that you approve becomes the body of the issue |
-| | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds the choice of the build flow, a capability score for each task, a design-review task for a web or mobile UI change, a security-review task for a change that touches a trust boundary, and a Verify phase to `superpowers:writing-plans`, and it posts the plan on the issue |
+| | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds the choice of the build flow, a capability score for each task, a motion-pass task for a web or mobile UI change that adds or changes motion, a design-review task for a web or mobile UI change, a security-review task for a change that touches a trust boundary, and a Verify phase to `superpowers:writing-plans`, and it posts the plan on the issue |
 | | [`/celetis:implement`](skills/implement/SKILL.md) | The build step. It runs the plan with `superpowers:executing-plans` or `superpowers:subagent-driven-development`, as the `Execution:` line of the plan says, and adds the verify gate at the end of each task, the Verify phase, and the landing |
 | **Review and memory** | [`/celetis:critic-loop`](skills/critic-loop/SKILL.md) | Scores the current diff from 0 to 10 across five perspectives, and fixes and scores again until the diff passes |
 | | [`/celetis:polishing-code-comments`](skills/polishing-code-comments/SKILL.md) | A pass that removes and tightens the comments of a diff or a file |

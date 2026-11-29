@@ -2,15 +2,39 @@
 {
   "schema": 1,
   "name": "search-every-record-for-the-clause-that-a-new-record-replaces",
-  "description": "A new ADR missed a record whose Decision held a clause that the change replaced: from the plan alone (ADR-0083 in #283, ADR-0060 in #339), behind a partial supersede of the same paragraph (ADR-0022 in #353), and from a search of literal words only (ADR-0012 and ADR-0029 in #385)",
+  "description": "A new ADR missed a record whose Decision held a clause that the change replaced: from the plan alone (ADR-0083 in #283, ADR-0060 in #339), behind a partial supersede of the same paragraph (ADR-0022 in #353), and from a search of literal words only (ADR-0012 and ADR-0029 in #385), and from removed lines only, with no search for the count that an added row changes (ADR-0100 in #407)",
   "tags": [
     "process",
-    "recurring"
+    "recurring",
+    "false-negative"
   ],
-  "date": "2026-11-23",
+  "date": "2026-11-29",
   "status": "active",
-  "source": "The implement session of #385 on Claude Code, final whole-branch review, 2026-11-23\n\nThe implement session of #353 on Claude Code, final whole-branch review, 2026-11-20\n\nThe implement session of #339 on Claude Code, final whole-branch review, 2026-11-18\n\nFinal review of ddinkov10/celetis#283 (commit dce0477)",
+  "source": "The implement session of #407 on Claude Code, Task 3 (the decision record), 2026-11-29\n\nThe implement session of #385 on Claude Code, final whole-branch review, 2026-11-23\n\nThe implement session of #353 on Claude Code, final whole-branch review, 2026-11-20\n\nThe implement session of #339 on Claude Code, final whole-branch review, 2026-11-18\n\nFinal review of ddinkov10/celetis#283 (commit dce0477)",
   "incidents": [
+    {
+      "id": "INC-407-T3-01",
+      "date": "2026-11-29",
+      "action": "The plan of #407, Task 3 step 2, listed the literals to search in docs/adr/ (animate, motion, the last task, never redesigns, changes the direction, does not run, the design review is) and stated that no record clause is replaced (\"Neither is replaced\").",
+      "expected": "The search of the records covers each count and each enumeration that the diff makes false, also when the diff only adds a row, a site, or a list item and removes no line.",
+      "observed": "Task 1 added the row of the motion pass to the background rows of plugins/celetis/references/procedures/browser.md, \"The acts\". ADR-0100, lines 92-96, says \"Five rows use the background browser: ... The sixth row, the pick and its sign-in, uses the window browser.\" After the change, six rows use the background browser. The Task 3 implementer found it and ADR-0162 supersedes that sentence in part; the task reviewer confirmed it.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "ADR-0100: \"Five rows use the background browser: a Verify scenario, the captures and the check of step 5 of ui.md, rung 3 of the component research, the two assessments of the design review, and the CSP-bypass call of 'The check'. The sixth row, the pick and its sign-in, uses the window browser.\" Task 3 report: \"the plan's search list had no count or row wording ('rows', 'background browser'), and it stopped at the decision names.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/407"
+      },
+      "inference": "Inferred: the active rule search-every-record-for-the-clause-that-a-new-record-replaces derives the literals from each removed or changed line of the diff; an added table row removes no line, so the rule gives no literal for a count that the row changes. Alternative: the plan session did not apply the rule to the diff of Task 1 at all (the plan was written before the diff existed).",
+      "diagnosis": [
+        "wrong-or-incomplete-rule"
+      ],
+      "revision": "cfab6c7",
+      "brief": "Plan of #407, Task 3, Step 2: \"Expected from the read of this plan session: ADR-0060 ... and ADR-0111 ... Neither is replaced.\"",
+      "lesson": {
+        "name": "search-every-record-for-the-clause-that-a-new-record-replaces",
+        "revision": "9c6314c67472763ec019427e70430fd386dd509f",
+        "digest": "eec8136aa5328747682b74edfdf82f0300f8c21a5366263b9c4b8bff8e5d74ae"
+      }
+    },
     {
       "id": "ae9c7a08-73be-4a28-a423-7a966ffbc69e",
       "date": "2026-11-23",
@@ -99,7 +123,7 @@
       "revision": "dce0477"
     }
   ],
-  "recurrences": 3,
+  "recurrences": 4,
   "reviews": [
     {
       "id": "3f0c6a2e-8b14-4d7a-9e51-6c2d7b9a1f03",
@@ -159,6 +183,21 @@
         "state": "not-needed",
         "detail": "The rule stays text, because which wordings state one fact is a judgment."
       }
+    },
+    {
+      "id": "24e5cc40-98b6-4184-af93-f2fab04437f0",
+      "requestDigest": "62417cd2830f9ca1ca7a98242c48cd3c7bd487f6663e7f597815cec2c2e3ad99",
+      "date": "2026-11-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #407; claude child opus/high\n\nMerge (reviewer rules): the proposal states the same rule as the active lesson search-every-record-for-the-clause-that-a-new-record-replaces (search every record for each decision clause that the change makes false, and name it in `## Supersedes`), and its incident shows a gap of that rule: an added row removes no line, so the literals from removed or changed lines miss a count. The survivor keeps every incident and every prior review, and its rule now adds the count, `row`, `the only`, and the sibling names of a set that the diff adds a member to. This review read docs/adr/0100 lines 92-96 (\"Five rows use the background browser ... The sixth row, the pick and its sign-in, uses the window browser.\") and docs/adr/0162 `## Supersedes`, which names that sentence, as the incident says. The cause stays labeled as inference with its alternative. The rule widens no permission, weakens no check or gate, and adds no network or credential act, and it agrees with the plugin skill record-architecture-decisions and AGENTS.md, \"Decision records\". No live or historical lesson holds its incident.",
+      "related": [
+        "search-each-record-for-a-count-that-an-added-row-changes",
+        "search-every-record-for-the-clause-that-a-new-record-replaces"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: a count or an enumeration in prose has no fixed form, and which clause states a decision needs a reading. This review changes lesson data only."
+      }
     }
   ]
 }
@@ -175,6 +214,8 @@ In #353 (2026-11-20), Task 3 wrote ADR-0119, which moves the gate tools into `en
 
 In #385 (2026-11-23), commit 25a81b8 wrote ADR-0135, which replaces the facts that the repository is private and that a workflow runs the gate on each push. The session searched the records for `test.yml`, `CI runs`, `Pages → Source`, and `is private`. The final whole-branch review found two more decision clauses that the change made false: ADR-0012 line 332, "It lives in the private repository", and ADR-0029 line 239, "The workflow runs on the push to `main`". Fix commit dce764c named both in `## Supersedes`.
 
+In #407 (2026-11-29), the plan named the literals that Task 3 searches in `docs/adr/`, all of them names of the decision, and stated that the new record replaces no clause. Task 1 added a row to the background rows of `browser.md`, "The acts". ADR-0100 states "Five rows use the background browser" and names the sixth row as the window row. That count became false. The Task 3 implementer found it, ADR-0162 supersedes the sentence in part, and the task reviewer confirmed the count.
+
 ## Root cause
 
 Inferred for #283: the record was written from the list of the plan, with no search of the record store for the literal of each replaced clause. The plan said "at least ADR-0085", which can read as a complete list. The evidence does not show which cause dominated.
@@ -185,13 +226,15 @@ Inferred for #353: the session took the earlier Supersedes item of ADR-0029 on t
 
 Inferred for #385: the search took its terms from the wording of the removed lines, and an older record can state the same fact in other words. The session can also have ended its search early. The evidence does not separate the two causes.
 
+Inferred for #407: the rule took its literals from each removed or changed line of the diff. An added row removes no line, so the rule gave no literal for a count or an enumeration that the row makes false. Alternative: the plan was written before the diff existed, and its search list was never revised against the diff. The evidence does not separate the two.
+
 ## Fix
 
-Proposed: before the record is committed, derive the literals that the decision replaces from each line that the diff of the change removes or changes in agent text, in a document, or in code that carries a recorded behavior (a printed line, a refusal, a warning), add the literals that the plan names, search each record file for each literal, and classify each match as replaced in part, context, or unchanged. For a match in a clause that a later record already supersedes in part, read the sentences that the later Supersedes item names, and classify each other sentence of the clause on its own. Write the replaced fact as a statement first, and list its likely wordings (the adjective and the noun form, the subject and the verb), because an older record can state the same fact in other words. A structural check is not proposed: which words of a changed line are a decision literal, whether a match is a clause or only evidence, and which sentence of a clause states a decision need a reading. A possible check that prints, for a new record, the records whose decision text holds a sentence that the diff of the same branch removed from an agent file, is a separate follow-up and is not authorized here.
+Proposed: before the record is committed, derive the literals that the decision replaces from each line that the diff of the change removes or changes in agent text, in a document, or in code that carries a recorded behavior (a printed line, a refusal, a warning), add the literals that the plan names, search each record file for each literal, and classify each match as replaced in part, context, or unchanged. For a match in a clause that a later record already supersedes in part, read the sentences that the later Supersedes item names, and classify each other sentence of the clause on its own. Write the replaced fact as a statement first, and list its likely wordings (the adjective and the noun form, the subject and the verb), because an older record can state the same fact in other words. When the diff adds a row, a site, a list item, or a case to a set, also search the records for the counts and the enumerations of that set (number words and digits, "row", "the only", and the names of the sibling items), because an added member removes no line. A structural check is not proposed: which words of a changed line are a decision literal, whether a match is a clause or only evidence, and which sentence of a clause states a decision need a reading. A possible check that prints, for a new record, the records whose decision text holds a sentence that the diff of the same branch removed from an agent file, is a separate follow-up and is not authorized here.
 
 ## Rule
 
-Applies when a new decision record replaces part of earlier decisions (a path, a name, a value, a behavior, or a rule). Action: list each literal that the decision replaces, from each removed or changed line of the diff of the change (agent text, documents, and code lines that carry a recorded behavior, for example a printed warning or a refusal) and from the plan or brief, not from the plan or brief alone; add each other wording of the same fact, for example both `is private` and `private repository`, and both the name of a workflow and the phrase `workflow runs`; search every record file for each one, and add each record whose decision clause holds a match to `## Supersedes`; a match in evidence or context stays out, with its reason. When another record already supersedes the matched clause in part, that earlier item covers only the sentences that it names: compare each other sentence of the clause with the new decision. Check: the report lists the wordings that were searched; for each line that the diff removes or changes, the search of its decision literals and their other wordings over the record store finds no decision clause that the new record neither supersedes nor names as unchanged, and each sentence of each matched clause is named by an earlier Supersedes item, named by the new record, or true after the change.
+Applies when a new decision record replaces part of earlier decisions (a path, a name, a value, a behavior, or a rule). Action: list each literal that the decision replaces, from each removed or changed line of the diff of the change (agent text, documents, and code lines that carry a recorded behavior, for example a printed warning or a refusal) and from the plan or brief, not from the plan or brief alone; add each other wording of the same fact, for example both `is private` and `private repository`, and both the name of a workflow and the phrase `workflow runs`; when the diff adds a row, a site, a list item, or a case to a set, list the set and its sibling items, and add the count of the set (number words and digits), `row`, `the only`, and each sibling name; search every record file for each one, and add each record whose decision clause holds a match to `## Supersedes`; a match in evidence or context stays out, with its reason. When another record already supersedes the matched clause in part, that earlier item covers only the sentences that it names: compare each other sentence of the clause with the new decision. Check: the report lists the wordings that were searched, also the counts and the enumerations of each set that the diff adds a member to; for each line that the diff removes or changes, the search of its decision literals and their other wordings over the record store finds no decision clause that the new record neither supersedes nor names as unchanged, and each sentence of each matched clause is named by an earlier Supersedes item, named by the new record, or true after the change.
 
 ## Related lessons
 
