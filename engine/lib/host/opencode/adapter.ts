@@ -1,11 +1,11 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { HostError, unsupported } from '../../command/errors.ts';
+import { HostError } from '../../command/errors.ts';
 import { exits } from '../../contract/contract.ts';
 import { run } from '../../process/process.ts';
 import { isSessionId } from '../../state/fields.ts';
-import { anyNumber } from '../../state/schemas.ts';
+import { anyNumber, fits } from '../../state/schemas.ts';
 import { writeAtomic } from '../../state/state.ts';
 import type { IssueKey } from '../../tracker/key.ts';
 import { command, type Step } from '../../workflow/workflow.ts';
@@ -26,9 +26,33 @@ const sessionExport = z.looseObject({
   messages: z.array(z.unknown()),
 });
 const userMessage = z.looseObject({ type: z.literal('user') });
+const inheritedConfig = z.looseObject({ skills: z.array(z.string()).optional() });
+const badConfig =
+  'celetis: OPENCODE_CONFIG_CONTENT is not a JSON object with a list of skills; correct it or unset it, then start the session again';
+
+export function skillPrompt(id: string, input: string | null): string {
+  return `Load the skill ${id} with the skill tool and follow it${input === null ? '' : ` for ${input}`}. Complete its Celetis entry before any response, including commentary.`;
+}
 
 function opencodePrompt(step: Step, issue: IssueKey): string {
-  return `Load the skill ${command(step)} with the skill tool and follow it for #${issue}. Complete its Celetis entry before any response, including commentary.`;
+  return skillPrompt(command(step), `#${issue}`);
+}
+
+function configName(key: string): string {
+  return process.platform === 'win32' ? key.toUpperCase() : key;
+}
+
+function inherited(env: Readonly<NodeJS.ProcessEnv>): z.output<typeof inheritedConfig> {
+  const text = Object.entries(env).find(([key]) => configName(key) === 'OPENCODE_CONFIG_CONTENT')?.[1];
+  if (!text) return {};
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new HostError(badConfig, exits.prerequisite);
+  }
+  if (!fits(inheritedConfig, value)) throw new HostError(badConfig, exits.prerequisite);
+  return value;
 }
 
 // OpenCode IDs sort newest first: the bitwise NOT of (ms * 0x1000 + counter), in 48 bits.
@@ -48,28 +72,20 @@ async function opencodeJson(args: string[], cwd: string): Promise<unknown> {
 
 export const opencode: HostAdapter = {
   app: 'opencode',
-  capability: { steps: ['triage'], interactive: false, dispatch: false, landing: false, setup: false },
+  capability: { steps: ['triage'], interactive: true, dispatch: false, landing: false, setup: false },
   appliesEffort: false,
   exitKeys: (terminal) => ['send', terminal, '/exit'],
   checkHome: async () => {},
   homeEnv: async () => ({}),
-  stepEnv: (source) => {
-    const windows = process.platform === 'win32';
-    return Object.fromEntries(
-      Object.entries(source).filter(([key]) => !configKeys.has(windows ? key.toUpperCase() : key)),
-    );
-  },
+  stepEnv: (source) => Object.fromEntries(Object.entries(source).filter(([key]) => !configKeys.has(configName(key)))),
   pin: async () => [],
-  sessionEnv: async ({ plugin, folder, stepText }) => {
-    if (stepText === null) return unsupported('opencode', 'interactive session');
-    const instructions = join(folder, 'step.md');
-    await writeAtomic(instructions, await stepText(), { mode: 0o600 });
-    return {
-      OPENCODE_CONFIG_CONTENT: JSON.stringify({
-        skills: [join(await plugin(), 'skills')],
-        instructions: [instructions],
-      }),
-    };
+  sessionEnv: async ({ plugin, step, env }) => {
+    const config = inherited(env);
+    const skills = [...(config.skills ?? []), join(await plugin(), 'skills')];
+    if (step === null) return { OPENCODE_CONFIG_CONTENT: JSON.stringify({ ...config, skills }) };
+    const instructions = join(step.folder, 'step.md');
+    await writeAtomic(instructions, await step.text(), { mode: 0o600 });
+    return { OPENCODE_CONFIG_CONTENT: JSON.stringify({ ...config, skills, instructions: [instructions] }) };
   },
   stepPrompt: opencodePrompt,
   stepArguments: async ({ issue, step, sessionId }) => {
@@ -82,8 +98,8 @@ export const opencode: HostAdapter = {
     };
   },
   resumeArguments: (session) => ['--standalone', '--auto', '-s', session.session_id],
-  sessionArguments: () => unsupported('opencode', 'interactive session'),
-  interactiveArguments: () => unsupported('opencode', 'interactive session'),
+  sessionArguments: (sessionId) => ['-s', sessionId],
+  interactiveArguments: (_title, prompt) => ['--standalone', '--prompt', prompt],
   startId: newSessionId,
   claim: async (_checkout, _prompt, announced) => ({ kind: 'one', id: announced }),
   verifySession: async (checkout, id, startedAt) => {

@@ -20,7 +20,7 @@ import { hostAvailability } from '../host/host.ts';
 import { canRun, hostAdapter, type Need, requireCan, writeSessionEnv } from '../host/hosts.ts';
 import { assistPrompt, interactiveHost } from '../host/interactive.ts';
 import { hosts } from '../host/names.ts';
-import type { SessionStart } from '../host/types.ts';
+import type { SessionInput } from '../host/types.ts';
 import type { ObservedUsage, UsageAttempt } from '../host/usage.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
 import {
@@ -742,7 +742,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     host: Host,
     args: string[],
     facts: Omit<Facts, 'folder' | 'terminal' | 'tab' | 'barrier' | 'startedMs'>,
-    session: Omit<SessionStart, 'folder'>,
+    session: SessionInput,
     attempt = '-',
     recovery = false,
     opened: () => Promise<Partial<Facts>> = async () => ({}),
@@ -762,7 +762,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     await note({ session: opening });
     await unstarted();
     try {
-      await writeSessionEnv(host, { ...session, folder: dir });
+      await writeSessionEnv(host, dir, session);
     } catch (error) {
       die(
         `#${n} cannot prepare the session environment: ${(error as Error).message}`,

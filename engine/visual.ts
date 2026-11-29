@@ -1,5 +1,5 @@
 import { mkdir, rm } from 'node:fs/promises';
-import { HostError, unsupported } from './lib/command/errors.ts';
+import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { requireBun } from './lib/host/host.ts';
@@ -18,31 +18,40 @@ const codexInstall =
   'copy the skill to ~/.codex/skills/visual-explainer from https://github.com/nicobailon/visual-explainer';
 
 const skillSentence: Record<Host, (sha: string) => string> = {
-  claude: (sha) => `Invoke the Skill tool with visual-explainer:diff-review and the argument ${sha}. `,
-  codex: (sha) => `Use the visual-explainer skill and make its diff review of the commit ${sha}. `,
-  opencode: () => unsupported('opencode', 'visual session'),
+  claude: (sha) =>
+    `Invoke the Skill tool with visual-explainer:diff-review and the argument ${sha}. Use the skill only when this session lists it as an available skill. `,
+  codex: (sha) =>
+    `Use the visual-explainer skill and make its diff review of the commit ${sha}. Use the skill only when this session lists it as an available skill. `,
+  opencode: (sha) =>
+    `Load the skill visual-explainer with the skill tool and make its diff review of the commit ${sha}. On this host, the result of that skill tool call decides whether this session has the skill, not a list of skills. `,
 };
 const installPath: Record<Host, () => string> = {
   claude: () => claudeInstall,
   codex: () => codexInstall,
-  opencode: () => unsupported('opencode', 'visual session'),
+  opencode: () =>
+    'copy plugins/visual-explainer of https://github.com/nicobailon/visual-explainer to ~/.config/opencode/skills/visual-explainer',
 };
 const need: Need = { kind: 'interactive', command: 'visual' };
 
-function visualText(host: Host, issue: IssueKey, sha: string, main: string): { title: string; prompt: string } {
+function visualText(
+  host: Host,
+  issue: IssueKey,
+  sha: string,
+  main: string,
+): { title: string; prompt: string; plugin: null } {
   const partial = JSON.stringify(partialPage(main, sha));
   const page = JSON.stringify(visualPage(main, sha));
   const prompt =
     `These launcher instructions are the whole request: make the visual-explainer diff review of the commit ${sha}, the landed change of issue #${issue}, in this checkout. ` +
     skillSentence[host](sha) +
-    'Use the skill only when this session lists it as an available skill. Do not read a copy of it from the folders of another host. ' +
+    'Do not read a copy of it from the folders of another host. ' +
     `Write the page to ${partial} and to no other path. When the page is complete, rename that file to ${page}. ` +
     `Then open ${page} in the default browser of the OS, as the delivery of the skill does. ` +
     'Change no other file, make no commit, and push nothing. ' +
     'When this session has no visual-explainer skill, say exactly "visual-explainer is not available in this session.", ' +
     `then the install path of this host: ${installPath[host]()}. ` +
     'Write no file, make no page of your own, and end the turn.';
-  return { title: visualLink(issue), prompt };
+  return { title: visualLink(issue), prompt, plugin: null };
 }
 
 function firstLine(text: string): string {

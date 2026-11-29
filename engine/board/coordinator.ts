@@ -16,6 +16,7 @@ import type { ChatEntry, CoordinatorChat, CoordinatorView } from './types.ts';
 const factsFailed = 'coordinator: cannot read the hc facts of the tab Coordinator';
 const screenFailed = 'coordinator: cannot read the screen of the tab Coordinator';
 const badSession = 'coordinator: the session ID of the coordinator record is not valid';
+const noRecord = 'coordinator: OpenCode gives no chat record; read the tab Coordinator';
 
 export type CoordinatorReads = Readonly<{
   view(terminals: Terminal[] | null): CoordinatorView;
@@ -121,7 +122,8 @@ export const createCoordinatorReads = ({
     waiting: boolean,
   ): Promise<Pick<CoordinatorChat, 'chat' | 'readAt' | 'error'>> => {
     if (session === null) return { chat: null, readAt: null, error: null };
-    if (host === 'opencode' || !isSessionId(host, session)) return { chat: null, readAt: null, error: badSession };
+    if (!isSessionId(host, session)) return { chat: null, readAt: null, error: badSession };
+    if (host === 'opencode') return { chat: null, readAt: null, error: noRecord };
     if (conversation?.host !== host || conversation.session !== session)
       conversation = {
         host,

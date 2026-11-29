@@ -1,6 +1,7 @@
 # OpenCode
 
-A maintainer document: how the engine runs OpenCode as a host of a step session. No session reads
+A maintainer document: how the engine runs OpenCode as a host of a step session and of an
+interactive session. No session reads
 it at entry, and no skill or module cites it. `engine/lib/host/opencode/adapter.ts` is the adapter of the
 host (ADR-0088).
 
@@ -13,9 +14,9 @@ host (ADR-0088).
 - The session gets the skills through the configuration document of the session: its `skills`
   entry is `<plugin root>/skills`. OpenCode registers an explicit `skills` entry last, so in that
   session a Celetis skill wins over a skill of the maintainer with the same ID.
-- A skill ID on OpenCode has no namespace: it is the folder name, for example `triage`. In a run
-  session, a Celetis skill hides a maintainer skill of the same ID, for example `prototype` or
-  `writing-for-agents`.
+- A skill ID on OpenCode has no namespace: it is the folder name, for example `triage`. In a
+  session with this `skills` entry, a Celetis skill hides a maintainer skill of the same ID, for
+  example `prototype` or `writing-for-agents`.
 - OpenCode runs no Celetis hook. The entry line of each skill sends the session to
   `plugins/celetis/references/procedures/entry.md`, "Entry without the hook".
 - The prompt that starts a skill is
@@ -83,10 +84,63 @@ of the issue has the ID too, after a verified turn.
 - The design probes did not observe the end of the private server after a SIGTERM of the TUI. The
   Verify phase of #308 checks that no `opencode serve --stdio` process of the run stays.
 
+## Interactive sessions
+
+The commands `assist`, `intake`, and `visual`, the coordinator session, and the session of
+`run assist` are interactive sessions. Each one starts in the main checkout.
+
+- **The arguments.** The session starts as `opencode -s <id> --standalone --prompt <prompt>`, with a
+  new `ses_` ID of the adapter (`startId`, `sessionArguments`, and `interactiveArguments`).
+  `runInteractive` of `engine/lib/host/interactive.ts` adds the `sessionArguments` of the adapter
+  only when the arguments of the usage preparation do not hold the session ID already. The usage
+  preparation of OpenCode gives no arguments, so a start from the CLI gets `-s <id>`. The usage
+  preparation of Claude Code (`prepareClaudeUsage`) gives `--session-id <uuid>` already, so the
+  arguments of a Claude Code start from the CLI hold `--session-id` once.
+- **Permissions.** An interactive session has no `--auto`, so the permission rules of the OpenCode
+  configuration of the maintainer apply as they are. With no configuration, the default agent
+  `build` allows each action except a read of a file that matches `*.env` or `*.env.*`, which asks;
+  a read of a file that matches `*.env.example` is allowed. The built-in agents `plan`, `general`,
+  and `explore` add rules of their own (https://opencode.ai/docs/permissions/). An
+  `ask` shows an approval request in the tab, and the action waits for the decision of the person
+  there. A `deny` rule and a rejected request refuse the action, and the session reports a setup
+  stop (`plugins/celetis/references/procedures/entry.md`, "OpenCode"). A step session keeps
+  `--auto` ("The daemon").
+- **The environment.** `assist`, `intake`, the coordinator session, and the session of `run assist`
+  get `OPENCODE_CONFIG_CONTENT` with `skills: ["<plugin root>/skills"]` and no `instructions`: an
+  interactive session has no step text. A `visual` session gets no variable of its own: it
+  uses the skills of the OpenCode configuration of the maintainer, and `OPENCODE_CONFIG_CONTENT` of
+  the shell reaches it as it is.
+  - From the CLI (`assist` and `intake`), the engine reads `OPENCODE_CONFIG_CONTENT` of the shell.
+    A JSON object keeps each key, and the engine appends the skills folder to its `skills` list.
+    An empty value counts as no value, as OpenCode reads it. Each other value, also JSONC and a
+    `skills` that is not a list of strings, refuses the start with exit 3 before the usage attempt
+    record, and with the line
+    `celetis: OPENCODE_CONFIG_CONTENT is not a JSON object with a list of skills; correct it or unset it, then start the session again`.
+  - In a tab of the daemon (the coordinator session and the session of `run assist`), the daemon
+    builds the variable from its own environment after `stepEnv`, which takes
+    `OPENCODE_CONFIG_CONTENT`, `OPENCODE_CONFIG`, and `OPENCODE_CONFIG_DIR` out. The start
+    barrier takes the same three variables out of the environment of the tab, as "The daemon" says
+    for a step. So the session gets only the `skills` entry of the plugin root.
+- **The prompts.** `assist` starts with
+  `Load the skill assist with the skill tool and follow it for #<n>. Complete its Celetis entry before any response, including commentary.`
+  `run assist` gives `#<n> coordinator` in place of `#<n>`. `intake` starts with the
+  launcher text, which asks the person for the request first, and then
+  `Load the skill intake with the skill tool and follow it for the user request. Complete its Celetis entry before any response, including commentary.`
+  The coordinator session starts with
+  `Load the skill coordinate with the skill tool and follow it. Complete its Celetis entry before any response, including commentary.`
+  The prompt of `visual` holds
+  `Load the skill visual-explainer with the skill tool and make its diff review of the commit <sha>. On this host, the result of that skill tool call decides whether this session has the skill, not a list of skills.`
+  With no such skill, the session gives the install path
+  `copy plugins/visual-explainer of https://github.com/nicobailon/visual-explainer to ~/.config/opencode/skills/visual-explainer`.
+- **The coordinator session.** The coordinator record holds the `ses_` ID of the open. OpenCode
+  gives no record of the conversation that the board can read, so the panel shows
+  `coordinator: OpenCode gives no chat record; read the tab Coordinator` in place of the chat. The
+  daemon ends the session with `/exit` (`exitKeys` of the adapter), as it ends a step ("The end").
+
 ## The capability
 
-The `capability` of the adapter allows only the step `triage` of a run, and no interactive session,
-no `dispatch`, no landing, and no setup.
+The `capability` of the adapter allows the step `triage` of a run and each interactive session
+("Interactive sessions"). It allows no other step, no `dispatch`, no landing, and no setup.
 
 ## Versions
 

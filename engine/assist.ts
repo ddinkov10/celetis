@@ -32,7 +32,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
         const skill = join(plugin, 'skills/assist/SKILL.md');
         if (!(await stat(skill).catch(() => null))?.isFile())
           throw new HostError(`celetis-assist: cannot read the assistance skill: ${skill}`, exits.prerequisite);
-        return { title: tabLabel(issue, 'assist'), prompt: assistPrompt(host, issue, plugin, false) };
+        return { title: tabLabel(issue, 'assist'), prompt: assistPrompt(host, issue, plugin, false), plugin };
       }),
     );
   } catch (error) {

@@ -21,10 +21,11 @@ export type Capability = Readonly<{
   landing: boolean;
   setup: boolean;
 }>;
+export type SessionInput = Readonly<{ plugin: () => Promise<string>; stepText: (() => Promise<string>) | null }>;
 export type SessionStart = Readonly<{
   plugin: () => Promise<string>;
-  folder: string;
-  stepText: (() => Promise<string>) | null;
+  step: Readonly<{ folder: string; text: () => Promise<string> }> | null;
+  env: Readonly<NodeJS.ProcessEnv>;
 }>;
 export type HostAdapter = Readonly<{
   app: string;

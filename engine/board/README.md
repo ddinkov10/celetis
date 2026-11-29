@@ -1035,7 +1035,9 @@ coordinator record once, and the state of `view` comes from it as in "The cards"
 - the read of the session record. The session ID comes only from the field `session` of the
   coordinator record of the daemon. While it is `null`, `chat` is `null`. An ID that fails
   `isSessionId` of its host gives `chat: null` and an `error`, and the server builds no path and
-  sends no request. For Claude Code, the server finds `<id>.jsonl` with one scan of the folders of
+  sends no request. OpenCode gives no chat record, so a valid ID of an OpenCode record gives
+  `chat: null` and the `error` `coordinator: OpenCode gives no chat record; read the tab Coordinator`,
+  and the server reads no record of the host. For Claude Code, the server finds `<id>.jsonl` with one scan of the folders of
   `projects/` under the config home of the engine, keeps the found path, and reads only the bytes
   after the end of its last read, up to the last full line. It follows no symbolic link and reads no
   file outside `projects/`. For Codex, the server sends `thread/items/list` of the thread to one

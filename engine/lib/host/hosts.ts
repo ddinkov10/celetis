@@ -6,7 +6,7 @@ import { claude } from './claude/adapter.ts';
 import { codex } from './codex/adapter.ts';
 import { type Host, hosts, registry } from './names.ts';
 import { opencode } from './opencode/adapter.ts';
-import type { HostAdapter, SessionStart } from './types.ts';
+import type { HostAdapter, SessionInput } from './types.ts';
 
 const adapters = { claude, codex, opencode } satisfies Record<Host, HostAdapter>;
 
@@ -18,9 +18,14 @@ export function hostAdapter(host: Host): HostAdapter {
   return adapters[host];
 }
 
-export async function writeSessionEnv(host: Host, session: SessionStart): Promise<void> {
-  const env = await adapters[host].sessionEnv(session);
-  await writeAtomic(startFiles(session.folder).env, `${JSON.stringify(env)}\n`, { mode: 0o600 });
+export async function writeSessionEnv(host: Host, folder: string, { plugin, stepText }: SessionInput): Promise<void> {
+  const adapter = adapters[host];
+  const env = await adapter.sessionEnv({
+    plugin,
+    step: stepText === null ? null : { folder, text: stepText },
+    env: adapter.stepEnv(process.env),
+  });
+  await writeAtomic(startFiles(folder).env, `${JSON.stringify(env)}\n`, { mode: 0o600 });
 }
 
 export function canRun(host: Host, need: Need): boolean {

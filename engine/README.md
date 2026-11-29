@@ -58,8 +58,9 @@ starts a replacement. `CELETIS_SESSION_AGENT` carries attribution only. An inher
 `CELETIS_AGENT` keeps its user meaning.
 
 **The capability of a host.** The adapter of each host states what it can run
-([ADR-0104](../docs/adr/0104-a-host-states-what-it-can-run.md)); OpenCode runs only the step `triage`
-([OpenCode](../docs/hosts/opencode.md), "The capability"). The start of a step that the selected host cannot run,
+([ADR-0104](../docs/adr/0104-a-host-states-what-it-can-run.md)); OpenCode runs the step `triage` and
+each interactive session (`assist`, `intake`, `visual`, `coordinator`, and `run assist`), and no
+other step ([OpenCode](../docs/hosts/opencode.md), "The capability"). The start of a step that the selected host cannot run,
 also a Resume or the next step of a run, and each command that it cannot run (`land`, `dispatch`, `capscore`,
 `assist`, `intake`, `visual`, `coordinator`, and `setup`) exit 3 with a line that names the host, what it runs, and
 the hosts that can. No other host starts. The default order and the quota recovery skip such a host for the
@@ -1195,13 +1196,15 @@ order, it:
 3. checks the native home of the host, the update policy of its plugin, the host on `PATH`, the
    contract version of its plugin ([The engine and the plugin](#the-engine-and-the-plugin)), the
    file `skills/coordinate/SKILL.md` of the plugin root, and `hc` and the Herdr app;
-4. writes the session environment of the host (`{}` for Claude Code and Codex) to the file `env`
+4. writes the session environment of the host (`{}` for Claude Code and Codex; for OpenCode,
+   `OPENCODE_CONFIG_CONTENT` with the skills of the plugin root and no step text) to the file `env`
    of a new start folder, then opens the tab `Coordinator` with the link label `Coordinator` in the
    main checkout, as a session tab ([The session tab](#the-session-tab)): with the focus for
    `celetis coordinator`, and with no focus for the quiet open, like a run session tab. It starts
    the start barrier `daemon --session-start <folder> <daemon PID> <host> - - <arguments>` with the interactive
    arguments of `assist` and the prompt of the skill `coordinate`. For Claude Code, the arguments
-   start with `--session-id <uuid>`, a new random UUID. The tab sets
+   start with `--session-id <uuid>`, a new random UUID. For OpenCode, they start with
+   `-s <ses_id>`, a new ID of the adapter. The tab sets
    `BUN_RUNTIME_TRANSPILER_CACHE_PATH=0`, `DO_NOT_TRACK=1`, and `CELETIS_COORDINATOR=<token>`, a
    new random UUID: on macOS and Linux through `env` in the argv of the login shell, on Windows
    through the pairs of the tab wrapper. The login shell keeps no shell after an exit with
@@ -1224,7 +1227,7 @@ config reader, of the contract check, and of the setup checks keep their codes.
 is its start folder, and `token` is the value of `CELETIS_COORDINATOR`. `prompt` is the last
 argument that the host got, and `startedAt` is the time of the open in whole seconds. `session` is
 the native session ID, or `null` until the daemon has it. For Claude Code, the open writes the ID
-of `--session-id`. For Codex, the open writes `null`. After the notes of each pass, the loop asks
+of `--session-id`. For OpenCode, the open writes the `ses_` ID of `-s`. For Codex, the open writes `null`. After the notes of each pass, the loop asks
 `thread/list` for the one thread of the main checkout that has the exact `prompt` and starts at or
 after `startedAt`, as the claim of a Codex step does. When one thread matches, and `thread/read` and
 one saved turn of `thread/turns/list` confirm it, the daemon writes the record again with the ID,

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
-import { HostError, unsupported } from '../command/errors.ts';
+import { HostError } from '../command/errors.ts';
 import { type CheckoutIdentity, createOperation } from '../command/operation.ts';
 import { requireContract } from '../contract/check.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
@@ -23,6 +23,7 @@ import { hostAvailability } from '../host/host.ts';
 import { hostAdapter, writeSessionEnv } from '../host/hosts.ts';
 import { interactiveHost } from '../host/interactive.ts';
 import { type Host, isHost } from '../host/names.ts';
+import { skillPrompt } from '../host/opencode/adapter.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { processState } from '../process/identity.ts';
 import { run } from '../process/process.ts';
@@ -127,7 +128,7 @@ const promptFor: Record<Host, (skill: string) => string> = {
   codex: (skill) =>
     'Use the celetis:coordinate skill. Complete its Celetis entry before any response, including commentary.\n' +
     `Read the skill from ${JSON.stringify(skill)}.`,
-  opencode: () => unsupported('opencode', 'coordinator session'),
+  opencode: () => skillPrompt('coordinate', null),
 };
 
 const described = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -341,7 +342,7 @@ export function createCoordinator(
     let written = false;
     try {
       try {
-        await writeSessionEnv(host, { plugin: async () => plugin, folder, stepText: null });
+        await writeSessionEnv(host, folder, { plugin: async () => plugin, stepText: null });
       } catch (error) {
         throw new HostError(
           `coordinator: cannot prepare the session environment: ${described(error)}`,

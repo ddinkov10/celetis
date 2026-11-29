@@ -148,8 +148,9 @@ make this work.
    that skills cite ([ADR-0042](../adr/0042-one-celetis-program-for-both-hosts.md), "Context" and
    "Decision").
 
-The entry contract also has an `OpenCode` part. The workflow runs only the step triage on OpenCode
-(see [the workflow document](../../plugins/celetis/docs/workflow.md)).
+The entry contract also has an `OpenCode` part. On OpenCode, the workflow runs the step triage and
+the interactive sessions (assist, intake, visual, and the coordinator), and no other step (see
+[the workflow document](../../plugins/celetis/docs/workflow.md)).
 
 ### Custom text and product facts
 

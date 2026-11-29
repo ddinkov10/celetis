@@ -7,7 +7,7 @@ import type { AgentChoice, Config, Host } from '../config/core.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { unprovedStopAct } from '../daemon/types.ts';
 import { capableOrder } from '../host/hosts.ts';
-import type { SessionStart } from '../host/types.ts';
+import type { SessionInput } from '../host/types.ts';
 import type { UsageAttempt } from '../host/usage.ts';
 import type { QueueRecord } from '../queue/types.ts';
 import { describe, type Next } from '../resolver/lines.ts';
@@ -88,7 +88,6 @@ export type QuotaWait = Readonly<
     }
   | { kind: 'kept'; wait: KeptWait }
 >;
-type SessionInput = Omit<SessionStart, 'folder'>;
 export type StepStart = Readonly<{
   scope: 'issue';
   args: string[];

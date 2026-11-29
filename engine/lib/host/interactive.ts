@@ -4,7 +4,7 @@ import { constants } from 'node:os';
 import { join } from 'node:path';
 import { readAgentOrder } from '../agent/order.ts';
 import { beginUsageAttempt, readUsage, recordUsage, selectAgent } from '../agent/usage.ts';
-import { HostError, unsupported } from '../command/errors.ts';
+import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
 import { type CommandName, exits } from '../contract/contract.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
@@ -15,6 +15,7 @@ import { withPluginRead } from '../update/lock.ts';
 import { hostAvailability } from './host.ts';
 import { capableOrder, hostAdapter, type Need, requireCan } from './hosts.ts';
 import type { Host } from './names.ts';
+import { skillPrompt } from './opencode/adapter.ts';
 import type { UsageAttempt } from './usage.ts';
 
 const assistPrompts: Record<Host, (input: string, plugin: string) => string> = {
@@ -22,7 +23,7 @@ const assistPrompts: Record<Host, (input: string, plugin: string) => string> = {
   codex: (input, plugin) =>
     `Use the celetis:assist skill for ${input}. Complete its Celetis entry before any response, including commentary.\n` +
     `Read the skill from ${JSON.stringify(join(plugin, 'skills/assist/SKILL.md'))}.`,
-  opencode: () => unsupported('opencode', 'assist session'),
+  opencode: (input) => skillPrompt('assist', input),
 };
 
 export function assistPrompt(host: Host, issue: IssueKey, plugin: string, forCoordinator: boolean): string {
@@ -59,7 +60,7 @@ export async function interactiveHost(
 export async function runInteractive(
   operation: Operation,
   host: Host,
-  textForHost: (host: Host) => Promise<{ title: string; prompt: string }>,
+  textForHost: (host: Host) => Promise<{ title: string; prompt: string; plugin: string | null }>,
 ): Promise<number> {
   const { main, common, cwd } = operation.checkout;
   if (main === null || common === null) throw new HostError('celetis: need a Git checkout', exits.usage);
@@ -73,7 +74,15 @@ export async function runInteractive(
     if (cwd !== main) await requireUpdatePolicy(host, main);
     return adapter.pin(main);
   });
-  const { title, prompt } = await textForHost(host);
+  const { title, prompt, plugin } = await textForHost(host);
+  const env = childEnv({ ...process.env, CELETIS_SESSION_AGENT: host, ...home });
+  if (plugin !== null) {
+    const values = await adapter.sessionEnv({ plugin: async () => plugin, step: null, env });
+    for (const key of Object.keys(values))
+      if (process.platform === 'win32')
+        for (const each of Object.keys(env)) if (each.toUpperCase() === key.toUpperCase()) delete env[each];
+    Object.assign(env, values);
+  }
   const attempt: UsageAttempt = {
     id: randomUUID(),
     host,
@@ -86,9 +95,11 @@ export async function runInteractive(
   const layout = repositoryLayout(common);
   const capture = layout.usageCapture(attempt.id);
   const extra = await adapter.prepareUsage(attempt, layout);
-  const child = spawn(executable, [...pin, ...extra, ...args], {
+  const session =
+    attempt.sessionId === null || extra.includes(attempt.sessionId) ? [] : adapter.sessionArguments(attempt.sessionId);
+  const child = spawn(executable, [...pin, ...extra, ...session, ...args], {
     cwd: main,
-    env: childEnv({ ...process.env, CELETIS_SESSION_AGENT: host, ...home }),
+    env,
     stdio: 'inherit',
   });
   const handlers = new Map<NodeJS.Signals, () => void>();
