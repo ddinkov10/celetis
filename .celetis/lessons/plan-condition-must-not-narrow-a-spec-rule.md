@@ -2,17 +2,40 @@
 {
   "schema": 1,
   "name": "plan-condition-must-not-narrow-a-spec-rule",
-  "description": "A plan, a repair ruling, a fix brief, or a design-review refine fix changed a spec rule or its scope with no maintainer decision, and the build dropped a required case",
+  "description": "A plan, a repair ruling, a fix brief, a design-review refine fix, or a build sentence that restated a spec rule changed the rule or its scope with no maintainer decision, and the build dropped a required case",
   "tags": [
     "process",
     "ui",
     "recurring",
     "false-negative"
   ],
-  "date": "2026-11-25",
+  "date": "2026-11-29",
   "status": "active",
-  "source": "implement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
+  "source": "The implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
   "incidents": [
+    {
+      "id": "2f9a7c41-8e3b-4d6a-b0c5-71e2a9d4f816",
+      "date": "2026-11-29",
+      "action": "The inline implementer of #404 Task 3 rewrote spec rules into LOGIC.md in its own words: the rewind \"when an earlier step is selected in the log\", and an anti-pattern that ends \"the module takes a state and an action, and nothing else\".",
+      "expected": "Spec part 3 of #404: \"A click on an entry selects that step. The state panel then shows the state before and after the action of that step\"; LOGIC.md step 2 allows four module shapes, and the spec anti-goal forbids only a module that reads the URL, the log, or the DOM.",
+      "observed": "The final whole-branch review (opus, agent a9c366c73a74d8bcf) graded both as narrowings: the rewind skipped the latest entry, and the anti-pattern contradicted the pure-function and class shapes of step 2. The fix commit cd49b78 changed both sentences.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Important 2: \"the module takes a state and an action, and nothing else.\" ... Step 2 also allows a set of pure functions ... and a class ... The added clause is a narrowing with no maintainer decision. Minor 6: The text says \"when an earlier step is selected\". The spec says a click on any entry shows the state before and after.",
+        "reference": "issue #404, the final review of the implement session, commit cd49b78"
+      },
+      "inference": "Inferred: the session paraphrased the spec while it merged several spec bullets into one list, and checked the paraphrase against the plan step, not against the spec sentence and the sibling rules of the same file. Alternative: the plan step itself already said \"The rewind: a click on a log entry selects that step\", so the narrowing came only from the rewording.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "c8c3b08",
+      "brief": "Plan of #404, Task 3, Lesson rules: plan-condition-must-not-narrow-a-spec-rule sha256:820af2189eec0a34590aed23f2d3d979dea1362e739aaf16dc0e03630c5af0b5",
+      "lesson": {
+        "name": "plan-condition-must-not-narrow-a-spec-rule",
+        "revision": "8044599eedf95a340a3e010dcd45554bdb27506b",
+        "digest": "820af2189eec0a34590aed23f2d3d979dea1362e739aaf16dc0e03630c5af0b5"
+      }
+    },
     {
       "id": "381-plan-narrowing",
       "date": "2026-11-25",
@@ -162,7 +185,7 @@
       "revision": "44d1e65"
     }
   ],
-  "recurrences": 6,
+  "recurrences": 7,
   "reviews": [
     {
       "id": "8385ab4c-cffb-479f-9c23-69fddfe2c2e9",
@@ -253,15 +276,31 @@
         "detail": "Structural follow-up, which needs separate authorization: the acceptance coverage review of the plan step lists each member of a set that a spec rule names (each card state, each act) and compares each member with a task step and a probe case. A check that would reject this incident is a plan review that finds no step for the running state of Discard.",
         "owner": "the plugin celetis"
       }
+    },
+    {
+      "id": "ab70fc55-38f5-438c-883b-698d1517adb2",
+      "requestDigest": "abf1a37fba5fafeed85e5336f03b82eb67f28934f755bc66ac16b5b6cc855396",
+      "date": "2026-11-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #404; claude child opus/high\n\nMerge under the reviewer rule for a proposal whose rule an active lesson states. The active lesson plan-condition-must-not-narrow-a-spec-rule says that a text which changes a spec rule or its scope needs a quote of the spec rule, a check of the sibling rules of the same element, and a maintainer decision; the proposal states that rule for a build sentence that restates a spec rule, and its incident records that the Task 3 brief carried this lesson (diagnosis not-followed). The incident is observed: the diff of cd49b78 changes the LOGIC.md rewind from \"when an earlier step is selected\" to \"when a step is selected\", and its message says that LOGIC.md no longer narrows the module to a state and an action. No live or historical lesson holds the incident. The survivor keeps every incident and prior review, and extends its applicability, action, and check to a restating build sentence (pair it with the spec sentence, mark each differing scope word, read the sibling rules of the same file). The inferred cause stays labeled apart from the facts. The rule widens no permission, weakens no check, and agrees with the implement skill and AGENTS.md.",
+      "related": [
+        "compare-each-restated-spec-sentence-with-its-source-before-the-commit",
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "The earlier proposed follow-ups stay open. A further one is added: the implement skill asks each text task report to pair each sentence that restates a spec rule with its quoted spec sentence; its check is a text task report that lacks the pairs. It needs separate authorization; this review changes no skill or procedure.",
+        "owner": "the plugin celetis"
+      }
     }
   ]
 }
 ---
-# A plan, a repair ruling, a fix brief, or a refine fix must not change a spec rule or its scope without a maintainer decision
+# A plan, a repair ruling, a fix brief, a refine fix, or a build sentence that restates a spec rule must not change the rule or its scope without a maintainer decision
 
 ## What happened
 
-Seven incidents. In #182, the plan added a link-label condition to the spec's session rule for a
+Eight incidents. In #182, the plan added a link-label condition to the spec's session rule for a
 runner foreground. The build followed the plan. A hand-run `celetis-flow --resume <n>` sets no
 link label, so its terminal got no board card. The Task 3 review reproduced it at the
 `sessionsOf` boundary (`hand-run resume, no link label: []`), and fix 6506cd7 also accepts a
@@ -319,6 +358,16 @@ state. The final review held the Discard POST for 4 s in Chromium: both buttons 
 `aria-disabled` null, there was no live text, and the page sent `["discard","land","discard"]`.
 Fixes: 126b556 and bb0844f. Each affected task brief carried this lesson.
 
+In #404, the inline implementer of Task 3 wrote spec rules into
+`plugins/celetis/skills/prototype/LOGIC.md` in its own words. The spec says "A click on an entry
+selects that step. The state panel then shows the state before and after the action of that step";
+the new text applied the rewind only "when an earlier step is selected in the log". A new
+anti-pattern line ended "the module takes a state and an action, and nothing else", while step 2 of
+the same file allows a set of pure functions and a class too, and the spec anti-goal forbids only a
+module that reads the URL, the log, or the DOM. The final whole-branch review graded both as
+narrowings with no maintainer decision. Fix cd49b78 changed the rewind to "when a step is selected"
+and removed the narrowing of the module. The Task 3 brief carried this lesson.
+
 ## Root cause
 
 Inferred, not established: in #182 the condition was added to hold out a stale status between two
@@ -360,6 +409,14 @@ transcript was not read. Alternative: a plan author can read "each issue card" a
 action" as the common case, and the rule text gives no listing step for a member that is left
 out with no added condition.
 
+In #404, observed: the brief carried this lesson, and the plan step already said "The rewind: a
+click on a log entry selects that step", so the narrowing came from the rewording in the build, not
+from the plan. So this is a further recurrence of a rule that was not followed. Inferred: the
+session checked its sentences against the plan step only, while it merged several spec bullets into
+one list, and did not put each sentence beside the spec sentence that it restates or read the
+sibling rules of the same file. The earlier applicability named a plan, a brief, a ruling, and a
+refine fix, not the text that a build writes. Uncertain: the session transcript was not read.
+
 ## Fix
 
 Proposed prevention (text, not enforced): when a plan states a rule that the spec states, quote
@@ -389,6 +446,13 @@ element, a label, or a state that the approved spec names, quotes the spec rule 
 before the fix. It keeps the fix only when the spec allows the narrower form or a maintainer
 decision records it; else it reports the finding as one that needs a new look.
 
+A build that writes text which restates a spec rule in new words (also when it merges several spec
+bullets into one list or adds an anti-pattern line) pairs each such sentence with the quoted spec
+sentence before the commit, marks each scope word that differs (each, any, earlier, only, nothing
+else, a named set), and reads each other rule of the same file about the same element. It corrects
+each sentence whose scope is narrower or wider than the spec, unless a maintainer decision records
+the change.
+
 This depends on judgment about which modes and rules exist and which wording is a change, so it
 stays a text rule; a structural check would need a machine-readable spec rule, which the project
 does not have. A proposed follow-up, which needs separate authorization: the acceptance coverage
@@ -410,23 +474,32 @@ spec refuses as an accepted limit. A refine fix whose diff adds a condition that
 spec-named label or element (for example `step.state !== 'done' && ...`), and a base-and-head
 probe in which that element shows on the base and not on the head. A plan task that adds a
 condition to a set that the spec names ("each issue card" built as `hold: issue.holdable && isOpen`),
-or that gives a state to one act of a set ("a running action" built for Land only).
+or that gives a state to one act of a set ("a running action" built for Land only). A build
+sentence that restates a spec rule with a scope word that the spec sentence lacks ("when an
+earlier step is selected" for "a click on an entry"; "and nothing else"), or that contradicts a
+sibling rule of the same file.
 
 ## Rule
 
 Applies when a plan, a task brief, a repair brief, a fix brief, a review ruling, or a refine fix of
 a design review or of another refine pass changes a rule
-that the approved spec states (an added condition, a removed case, a narrower scope, or a change of
+that the approved spec states, or a build writes text that restates such a rule in new words (also
+a merge of several spec bullets into one list, or a new anti-pattern line) (an added condition, a removed case, a narrower scope, or a change of
 what a check refuses or passes), or changes a mode of an element or an operation that other spec
 rules of that element cover (for example how a dialog opens, or when a process stops). Action: quote each affected spec rule, including each
 other rule of the same element that the changed mode can reach; name every mode, caller, entry
 point, card state, or act that it covers, also each member of a set that the rule names ("each
 issue card", "a running action"), and each mode that a new pass condition matches; and add a probe case for
-each mode that the change can exclude or newly pass. Check: each
+each mode that the change can exclude or newly pass. For a restating build sentence, before the
+commit, pair it with the quoted spec sentence, mark each scope word that differs, and read each
+other rule of the same file about the same element. Check: each
 excluded mode is one that the spec excludes too, or the plan or the ruling records a maintainer
 decision for it; a repair brief names each sibling rule with its case, and the repair's probe runs
 each case; each probe case that a fix moves from refused to passed, or the reverse, gets the same
 result from the quoted spec rule; no form that the spec refuses passes as an accepted limit
 without a recorded maintainer decision; after a refine fix, a probe of the reviewed state shows
 each spec-named element in each mode of its spec rule, on the base and on the head, or the finding
-goes to the report as one that needs a new look.
+goes to the report as one that needs a new look; the task report lists each pair of a restating
+build sentence and its spec sentence with the result, and no such sentence has a scope word that
+its spec sentence lacks, or contradicts a sibling rule of the same file, without a recorded
+maintainer decision.
