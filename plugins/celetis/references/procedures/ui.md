@@ -1,7 +1,8 @@
 # UI Prototype
 
 A UI prototype answers a look decision on the real screen. `impeccable` gives the options of a
-whole web or mobile screen and of a smaller web change, and the maintainer picks one on its page or
+new or replaced visual world of a web or mobile product, of a whole web or mobile screen, and of
+a smaller web change, and the maintainer picks one on its page or
 its overlay. Where `impeccable` has no variant source, or when the maintainer asks for them on the
 web, the prototype builds **live variants** by hand ("The two paths"). Each variant renders in the
 context of the **brief**, at each size of the platform row, behind the picker of
@@ -19,6 +20,8 @@ If the question is about logic or a state model, this is the wrong branch. Use `
 - **The platform rows:** the live use, the switch, the sizes, the capture of each kind, and the keys.
 - **Where the variants live:** the prototype checkout, and the two sub-shapes.
 - **The procedure:** the ten steps, from the brief to the cleanup.
+- **The visual world:** the test of a world, the first screen, the direction round, the
+  hand-built world variants, the record, and the build.
 - **The whole app:** the inventory, the diagnosis, the skeleton, the record, the rollout, and a
   child of a whole-app epic.
 - **Captures:** the tools check, the hide of the picker, the file, the look before the post, the
@@ -37,30 +40,33 @@ The **brief** is one sentence that names the context in which each variant rende
 "the empty state of the list" or "the list with typical data". The session takes it from the issue
 and the code, and shows it in step 1. It asks the maintainer no question about the brief. The brief
 is not the brief of `shape`. On the whole-app path, the inventory of "The whole app" takes the
-place of the brief.
+place of the brief. On the world path, the first screen of "The visual world" takes the place of
+the brief.
 
 - `specify` follows "The procedure" for each look decision.
+- Only `specify` takes the column of a visual world ("The visual world").
 - `bug` follows it when the maintainer answers that the fix needs a new look.
 - A `bug` fix that restores a defined look, a regression too, builds no variants. Its evidence is
   the capture repro ("Captures").
 
 ## The two paths
 
-| Kind | The whole app | A whole screen | A smaller change |
-| --- | --- | --- | --- |
-| Web | `impeccable`: the diagnosis and the structure round on the shell ("The whole app") | `impeccable`: the structure round; hand-built on the ask of the maintainer | `impeccable`: `generate`; hand-built on the ask of the maintainer |
-| Mobile | One look decision for each screen | `impeccable`: the structure round | Hand-built |
-| Desktop | One look decision for each screen | Hand-built | Hand-built |
-| Terminal | One look decision for each screen | Hand-built | Hand-built |
+| Kind | A visual world | The whole app | A whole screen | A smaller change |
+| --- | --- | --- | --- | --- |
+| Web | `impeccable`: the direction round; hand-built on the ask of the maintainer | `impeccable`: the diagnosis and the structure round on the shell ("The whole app") | `impeccable`: the structure round; hand-built on the ask of the maintainer | `impeccable`: `generate`; hand-built on the ask of the maintainer |
+| Mobile | `impeccable`: the direction round | One look decision for each screen | `impeccable`: the structure round | Hand-built |
+| Desktop | Hand-built world variants | One look decision for each screen | Hand-built | Hand-built |
+| Terminal | Hand-built world variants | One look decision for each screen | Hand-built | Hand-built |
 
 - `<plugin>/references/procedures/design.md`, "A whole screen or a smaller change", puts a change in one
   of the columns.
-- **The ask for hand-built variants.** On the web, a whole screen and a smaller change take the
-  hand-built path only when the maintainer asks for hand-built variants. The ask is a line with the
-  word `hand-built` in the issue, in its newest `## Captured` record, or in a message of the
+- **The ask for hand-built variants.** On the web, a visual world, a whole screen, and a smaller
+  change take the hand-built path only when the maintainer asks for hand-built variants. The ask
+  is a line with the word `hand-built` in the issue, in its newest `## Captured` record, or in a message of the
   maintainer in the session before step 3 starts. The session asks no question about the path, and
   step 1 shows the path. The whole web app takes the `impeccable` path, also after an ask: step 1
-  then says that the ask does not apply to the whole app.
+  then says that the ask does not apply to the whole app. Mobile has no hand-built form of a
+  visual world.
 - **The `impeccable` path** follows `<plugin>/references/procedures/design.md`: its check in step 1, and
   its pick in step 3. It has one new variant, `1`: the locked card or the accepted variant. The
   maintainer picks it before the picker, the check, and the captures. A failed `impeccable` check
@@ -132,7 +138,7 @@ folder, so no branch holds a capture.
 
 Do the steps in this order. The build of the variants starts after step 2. On the whole-app path,
 "The whole app" changes steps 1, 3, 4, 5, 8, and 9, and puts the diagnosis between step 1 and
-step 2.
+step 2. On the world path, "The visual world" changes steps 1, 3, 7, and 9.
 
 1. **The brief and the row.** Take the kind and its row from `AGENTS.md` or the code, and the path
    from "The two paths". Then run the checks of `<plugin>/references/procedures/design.md`: "The check"
@@ -301,12 +307,106 @@ step 2.
     them. The build of the lane folds the chosen variant into the real code. It writes the variant
     again under the rules of production code.
 
+## The visual world
+
+The world path is the look decision of a change that creates or replaces the visual world of a
+product: its palette, its type, its materials, and its signature. A look decision takes the column
+of a visual world when the issue, its newest `## Captured` record, or a message of the maintainer
+before step 3 asks for a new or replaced visual world. The session takes the column from the
+issue, shows it in step 1, and asks no question about it. "The procedure" applies, with the
+changes of this section.
+
+**The test of a world.** A world change replaces the palette and the type of the whole product
+together, and with them its materials and signature. A request that keeps the type, changes only
+colors or one accent, or adds a mode such as dark mode is no world change: it takes the existing
+columns, which keep the world, and step 1 says why.
+
+**An existing screen.** The column needs an existing screen of the kind, so the prototype is
+always sub-shape A, with variant `0` ("Where the variants live"). A product with no screen of
+the kind does not take the column: step 1 says so, and the maintainer starts a screen of that kind
+as its own issue.
+
+**A world and a shell in one request.** When the request also revises the shell ("The whole
+app"), step 1 says that the issue does the world only. The hand-over of step 7 names the shell
+part as a new request for `/celetis:intake`. The session creates no issue for it, and the record
+of step 9 names the part that it left out.
+
+**Other steps.** Only `specify` takes the column. In `bug`, and in a direct run, a request for a
+new world takes no column of a visual world: the look decision takes the columns that keep the
+world, and step 1 says so. In `bug`, the hand-over names the world part as a new request for
+`/celetis:intake`, and the session creates no issue for it.
+
+**The first screen.** The world path has a first screen: the screen that the new world must prove
+itself on, for example the main screen with typical data. It takes the place of the brief, by
+"The look decision": the session takes it from the issue and the code, shows it in step 1, and
+asks no question about it. Each rule that names the brief reads the first screen, also "The build
+beside the pick" of "Captures".
+
+**Step 1.**
+
+- On web and mobile, run `<plugin>/references/procedures/design.md`, "The check", with the
+  commands of the lane point of the direction round and of the design document. With no
+  `PRODUCT.md`, its stop of "Missing" applies. Run `shape` only for its discovery questions and
+  its brief, as for the other columns, and take the visitor mode (Persuade, Operate, Read,
+  Experience) of the first screen from it. Its Phase 2 stays skipped: the direction round of
+  step 3 gives the options.
+- On the hand-built form, run only "Can the session ask" of that file and the tools check of
+  "Captures", as on the hand-built path.
+- Show the column, the path, the first screen, the kind, and the row.
+
+**Step 3, web and mobile.** Run the direction round and its pick by
+`<plugin>/references/procedures/design.md`, "The pick". The locked card is the one new variant,
+`1`. Build its world on the first screen (its palette, its type, its materials, and its
+signature) through the tokens or theme of the product, with the data reads unchanged. Variant `0`
+follows step 3.
+
+**Step 3, the hand-built form** (desktop, terminal, and the web on the ask). Step 3, "The
+hand-built path", holds, with these rules for this column:
+
+- **The count.** Build 3 new variants by default, 4 at most, and 2 at least.
+- **The name and the axis.** Each variant is one world, and its name names that world, never
+  "Option 1". The axis column of the table of step 7 says `world`. Two worlds that share their
+  palette family, or their type voice, count as one. For this column, this rule takes the place
+  of "Two variants that differ only in color or copy count as one".
+- **The pattern.** Each world takes its source from the research of step 2 or from the audience's
+  world, and the variant names the source.
+- **The craft bar.** On the web, each text color meets WCAG 2.2 SC 1.4.3 (4.5:1 for text, 3:1 for
+  large-scale text). On a desktop app, each color works in each appearance that the product
+  supports today (light, dark, increased contrast). On a terminal program, each world keeps a form
+  with no color for a non-TTY output, `NO_COLOR`, `TERM=dumb`, and `--no-color`, and the rule of
+  `<plugin>/skills/prototype/PICKER.md`, "The terminal", holds.
+- "It fully works", "Cut what converged", variant `0`, the picker, the check, the live opening,
+  the table, the recommendation, the pick in one ask, and the riff stay as steps 3 to 7 say.
+
+**Step 7.** On the hand-built form, the axis of each row of the table is `world`. With a shell
+part, the hand-over names it as a new request for `/celetis:intake`.
+
+**Step 9.** The `## Prototype` section also holds:
+
+- the column and the first screen;
+- with a shell part, the part that the issue left out;
+- on the direction round, the mode, the `source:` of the roll, the seed reference, each dealt
+  card with its name, its `kind`, its verdict, and one line, each re-roll with its register, the
+  full text of the locked card (its thesis, palette, materials, viewport, risk, and each raised
+  line), the direction contract of `<plugin>/references/procedures/design.md`, "The pick", and
+  the answer about the products to sit alongside when the maintainer took the category standard;
+- on the hand-built form, the hand-built record of step 9.
+
+**The build.** The spec says that the build applies the picked world to the whole product in one
+change, through its tokens or theme, so that the trunk never shows two worlds. A product with no
+token or theme layer gets one in the build, and the screens read their values from it. The scope
+check of `<plugin>/references/procedures/epic.md` runs at the start of the lane only. The design
+review covers the first screen and the rest state of each other top-level screen of the kind
+(`<plugin>/references/procedures/design.md`, "The design review"), and the design document task
+writes `DESIGN.md` from the built world (`<plugin>/references/procedures/design.md`, "The design
+document after the build").
+
 ## The whole app
 
 The whole-app path is the look decision of a change that revises the shell of a web app, or the
 arrangement of its screens as a whole: the navigation, the regions, and the layout of each
 screen. The visual world of `DESIGN.md` (the color, the type, and the components) stays. A change
-of the visual world is a redesign, and it does not take this path. A change inside one screen
+of the visual world takes the column of "The visual world". A change inside one screen
 takes the column of a whole screen or of a smaller change. The session takes the path from the
 issue and the code, and shows it in step 1. "The procedure" applies, with the changes of this
 section.
@@ -517,6 +617,8 @@ terminal question follow `<plugin>/references/procedures/design.md`.
 - After step 8, give the two removal commands, to run after the user stops the prototype:
   `git worktree remove <path>` and `git branch -D prototype/<slug>`.
 - The whole-app path needs an issue: a direct run takes one look decision for each screen.
+- The world path needs an issue in `specify`: a direct run takes the columns that keep the world,
+  and step 1 says so ("The visual world").
 
 ## Anti-patterns
 

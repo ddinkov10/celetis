@@ -116,7 +116,7 @@ The documents:
   desktop capabilities can differ.
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
   the platform row (`references/procedures/ui.md`, "Captures"). A look decision on the `impeccable` path
-  (the whole web app, a whole web or mobile screen, or a smaller web change) also needs the
+  (a new visual world of web or mobile, the whole web app, a whole web or mobile screen, or a smaller web change) also needs the
   `impeccable` skill and a `PRODUCT.md` of the product. The session checks for both. It never
   installs `impeccable`, which is no plugin dependency, and you run `/impeccable init` once for the
   product
@@ -678,7 +678,7 @@ On Codex, explicitly name or select the advertised `celetis:<skill>` as describe
 | | [`/celetis:model-the-domain`](skills/model-the-domain/SKILL.md) | Clarifies state combinations, branches, and repeated shape rules |
 | | [`/celetis:type-system-discipline`](skills/type-system-discipline/SKILL.md) | Uses types and compiler checks to prevent identified errors |
 | | [`/celetis:test-behavior-not-implementation`](skills/test-behavior-not-implementation/SKILL.md) | Checks required behavior through observable results |
-| **Helpers** | [`/celetis:prototype`](skills/prototype/SKILL.md) | Builds throwaway code that answers a design question: a logic demo in one HTML file, or the live prototype of a look decision, with the live variants behind one picker, and after the pick a capture of the picked variant and of today on the issue. The options of a whole web or mobile screen and of a smaller web change come from `impeccable` |
+| **Helpers** | [`/celetis:prototype`](skills/prototype/SKILL.md) | Builds throwaway code that answers a design question: a logic demo in one HTML file, or the live prototype of a look decision, with the live variants behind one picker, and after the pick a capture of the picked variant and of today on the issue. The options of a new visual world of web or mobile, of a whole web or mobile screen, and of a smaller web change come from `impeccable` |
 | | [`/celetis:feedback`](skills/feedback/SKILL.md) | Files safe conversation evidence as an Intent in `github.com/ddinkov10/celetis` with `needs-triage`. Only you can start it; it files directly and supports corrections in the same session |
 | | [`/celetis:capture`](skills/capture/SKILL.md) | Records a design, a root cause, or a plan that a chat decided as a `## Captured` comment, and hands on to the current step. Only you can start it |
 | | [`/celetis:accept-epic #<n>`](skills/accept-epic/SKILL.md) | Checks current parent acceptance and completes an epic when its evidence and children permit it. Only you can start it; it creates no lane or run |
