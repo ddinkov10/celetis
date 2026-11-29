@@ -88,3 +88,7 @@ launch.
 The available skills of the session list `security-audit` with the path of its `SKILL.md`. Read
 that `SKILL.md`: `<security-audit>` is its folder. Then follow it with the request of "The
 review". A failed read is a failed launch.
+
+## OpenCode
+
+The skill list of the session holds `security-audit`. Load it with the `skill` tool by the ID `security-audit`, and follow it with the request of "The review". Bind `<security-audit>` to the base directory that the result of the tool prints. A refused call or a missing skill is a failed launch.

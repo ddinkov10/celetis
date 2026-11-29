@@ -58,9 +58,9 @@ starts a replacement. `CELETIS_SESSION_AGENT` carries attribution only. An inher
 `CELETIS_AGENT` keeps its user meaning.
 
 **The capability of a host.** The adapter of each host states what it can run
-([ADR-0104](../docs/adr/0104-a-host-states-what-it-can-run.md)); OpenCode runs the step `triage` and
-each interactive session (`assist`, `intake`, `visual`, `coordinator`, and `run assist`), and no
-other step ([OpenCode](../docs/hosts/opencode.md), "The capability"). The start of a step that the selected host cannot run,
+([ADR-0104](../docs/adr/0104-a-host-states-what-it-can-run.md)); OpenCode runs each
+step of a run, `land`, `dispatch` (with `capscore`), each interactive session (`assist`, `intake`,
+`visual`, `coordinator`, and `run assist`), and `setup` ([OpenCode](../docs/hosts/opencode.md), "The capability"). The start of a step that the selected host cannot run,
 also a Resume or the next step of a run, and each command that it cannot run (`land`, `dispatch`, `capscore`,
 `assist`, `intake`, `visual`, `coordinator`, and `setup`) exit 3 with a line that names the host, what it runs, and
 the hosts that can. No other host starts. The default order and the quota recovery skip such a host for the

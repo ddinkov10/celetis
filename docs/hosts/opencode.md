@@ -17,6 +17,13 @@ host (ADR-0088).
 - A skill ID on OpenCode has no namespace: it is the folder name, for example `triage`. In a
   session with this `skills` entry, a Celetis skill hides a maintainer skill of the same ID, for
   example `prototype` or `writing-for-agents`.
+- A step session keeps the global configuration of the maintainer. OpenCode reads the sources in
+  this order: the global file, the global folder, the project files, then the document of the
+  session (`opencode debug config --standalone` on 2.4.2 lists the global file and the global
+  folder, in that order, in a checkout with no project file). So the MCP servers come from the
+  configuration of the maintainer. Superpowers comes from the `plugins` entry that setup writes to the
+  project `opencode.json`. A Superpowers skill has a bare ID too, for example `writing-plans`.
+  `plugins/celetis/README.md`, "Each machine: OpenCode", gives the install.
 - OpenCode runs no Celetis hook. The entry line of each skill sends the session to
   `plugins/celetis/references/procedures/entry.md`, "Entry without the hook".
 - The prompt that starts a skill is
@@ -210,9 +217,9 @@ The commands `assist`, `intake`, and `visual`, the coordinator session, and the 
 
 ## The capability
 
-The `capability` of the adapter allows the step `triage` of a run, each interactive session
-("Interactive sessions"), `dispatch` (with `capscore`), and `setup`. It allows no other step and no
-landing.
+The `capability` of the adapter is `{ steps: 'all', interactive: true, dispatch: true, landing: true,
+setup: true }`. It allows each step of a run, the landing (`land`), each interactive session
+("Interactive sessions"), `dispatch` (with `capscore`), and `setup`.
 
 ## Versions
 

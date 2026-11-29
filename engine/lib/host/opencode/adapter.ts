@@ -67,7 +67,7 @@ function stepEnv(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 
 export const opencode: HostAdapter = {
   app: 'opencode',
-  capability: { steps: ['triage'], interactive: true, dispatch: true, landing: false, setup: true },
+  capability: { steps: 'all', interactive: true, dispatch: true, landing: true, setup: true },
   exitKeys: (terminal) => ['send', terminal, '/exit'],
   checkHome: async () => {},
   homeEnv: async () => ({}),

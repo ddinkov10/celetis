@@ -7,11 +7,12 @@
 - Lesson conflicts
 - Claude Code
 - Codex
+- OpenCode
 
 The review of the lesson queue. "The reviewer rules" bind each reviewer: the agent child at a
 landing and the person in `lesson-review`. "Curation at a landing" is the agent review that
 starts before `land` puts a change on the trunk. "Lesson conflicts" repairs the lessons of a
-lane after a merge of the trunk. "Claude Code" and "Codex" give the sandbox access of the
+lane after a merge of the trunk. "Claude Code", "Codex", and "OpenCode" give the sandbox access of the
 curation on each host.
 
 ## The reviewer rules
@@ -139,3 +140,7 @@ for a sandbox block (`<plugin>/references/procedures/entry.md`, "The contract") 
 each `apply` and each `recover` of the curation, with the same command, arguments, and cwd. A
 refused or ignored approval is a setup stop: the curation ends with that cause, and the landing
 runs.
+
+## OpenCode
+
+Each curation command runs in the `shell` tool. A setup stop of `<plugin>/references/procedures/entry.md`, "OpenCode", ends the curation with that cause, and the landing runs. The child of the curation starts by `<plugin>/references/procedures/dispatch.md`, "One child".

@@ -15,7 +15,8 @@ component research, and the design procedure cite it where they open a page.
 - **A page behind a sign-in:** the outcome of each act of the background browser.
 - **The session's own browser:** the tab list, the busy message, the attach flags, and the idle
   close.
-- **Claude Code** and **Codex:** the read, the tool names, and the browsers that no act uses.
+- **Claude Code**, **Codex**, and **OpenCode:** the read, the tool names, and a failed call, and the
+  browsers that no act uses.
 
 ## The two browsers
 
@@ -146,3 +147,18 @@ again and opens its page again.
 - An `mcp_tool_call` of a Playwright MCP server that fails or does not complete is a busy or failed
   server: the act takes the outcome of its row of "The acts".
 - The `chrome` plugin drives the person's own Chrome, so no act uses it.
+
+## OpenCode
+
+- **The read.** `opencode debug config --standalone` in the checkout prints each configuration
+  source with its `mcp` servers, their `command` arrays, and their `environment`. Read it for each
+  server whose `command` runs `@playwright/mcp`.
+- **The tools.** The tools of a server follow the tool list of the session. When the list holds
+  `execute`, the MCP tools are reached through it: its code calls `tools.<server>.<tool>(<input>)`,
+  or `tools["<server>"].<tool>(<input>)` for a server name that is not a JavaScript identifier,
+  for example `tools["playwright-window"].browser_tabs`, after one `search({ query: "<tool>" })` in an
+  `execute` call. OpenCode 2.4.2 showed this form, with no tool named `<server>_<tool>`. Else a tool
+  of a server is `<server>_<tool>`, with each character of the name other than a letter, a digit,
+  `_`, and `-` as `_` (https://opencode.ai/docs/mcp-servers/).
+- A failed call of a Playwright MCP server is a failed server: the act takes the outcome of its row
+  of "The acts". The form of a failed call is not checked.

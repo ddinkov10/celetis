@@ -450,7 +450,7 @@ gives each method. [YAML 1.2.2](https://yaml.org/spec/1.2.2/) defines literal bl
 ## Agent selection and model setup
 
 The local agent preference is an ordered list of one to three of `claude`, `codex`, and `opencode`. The list is unique and
-nonempty; any host can be excluded. Of the steps of a run, OpenCode runs only triage in this version, so the order skips it for another step; it runs each interactive session. It lives at `<Git common directory>/celetis/agents.json`,
+nonempty; any host can be excluded. OpenCode runs each step of a run, the landing, each interactive session, and the subagent dispatch, and `setup`. The preference lives at `<Git common directory>/celetis/agents.json`,
 shared by the main checkout and all linked worktrees on this machine, and it changes no tracked
 file. Its schema is exactly `{"schema":1,"order":["claude","codex"]}`. That is also the order with
 no record: OpenCode starts excluded from default work. The three hosts are the agents of the agent

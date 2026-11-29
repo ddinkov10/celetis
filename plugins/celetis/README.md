@@ -408,6 +408,24 @@ codex mcp add playwright -- npx -y @playwright/mcp@latest --isolated --headless
 codex mcp add playwright-window -- npx -y @playwright/mcp@latest --isolated
 ```
 
+### Each machine: OpenCode
+
+OpenCode needs no Celetis plugin install. The engine version folder holds the plugin, and the
+daemon gives each step session its skills. Install the engine ("First install"), and start a fresh
+session.
+
+Superpowers needs OpenCode 2.0.4 or later. `/celetis:setup` with OpenCode in the hosts writes the
+pinned Superpowers item into the `plugins` array of the project `opencode.json`
+([OpenCode permissions](docs/setup.md#opencode-permissions-opencodejson)). Add no Superpowers entry to
+the global OpenCode configuration file `~/.config/opencode/opencode.json`. The project item is the only
+Superpowers install.
+
+Celetis writes no global OpenCode configuration file of the maintainer. Setup writes only its owned
+items of the project `opencode.json`. A step session keeps the global configuration of the maintainer,
+so it gets its MCP servers. A step loads a Superpowers skill with the `skill` tool by its bare ID, for
+example `writing-plans`. A missing required skill stops its lane. Install each host's plugins separately:
+a Claude Code or Codex install does not give Superpowers to OpenCode.
+
 ### Personal landing permission
 
 A build step ends with `celetis --agent <host> land <n> '<subject>'`. On each machine that lands,

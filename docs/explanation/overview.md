@@ -244,8 +244,8 @@ app gives the tabs. Each session runs in a tab of its own that the daemon steers
 **The engine and the host CLIs.** One adapter for each host holds the host differences. Before the
 adapters, each module asked for the host itself, and a change of a host CLI needed a search for each
 branch ([ADR-0088](../../docs/adr/0088-one-adapter-for-each-host-holds-the-host-differences.md)). An
-adapter also states what its host can run: OpenCode runs the step `triage` and the interactive
-sessions, and no other step ([the engine document](../../engine/README.md#the-start-of-a-step)).
+adapter also states what its host can run: OpenCode runs each step of a
+run, the landing, the interactive sessions, the subagent dispatch, and setup ([the engine document](../../engine/README.md#the-start-of-a-step)).
 
 **The daemon and its clients.** The commands `run`, `queue`, and `land` send one request each to the
 daemon on a Unix socket in a folder that only the current user can open. The daemon uses no token.
@@ -306,8 +306,8 @@ engine. The head file of a folder has the name of the folder, and no `index.ts` 
 
 **Platforms.** The daemon runs on macOS, Linux, and native Windows. The hosts of the plugin are
 Claude Code and Codex ([the plugin README](../../plugins/celetis/README.md#requirements)). The
-engine also has an adapter for OpenCode, which runs the step `triage` and the interactive sessions,
-and no other step ([the engine document](../../engine/README.md#the-start-of-a-step)).
+engine also has an adapter for OpenCode, which runs each step of a run, the landing, the interactive
+sessions, the subagent dispatch, and setup ([the engine document](../../engine/README.md#the-start-of-a-step)).
 
 **Language.** The text of the project uses plain, literal, short sentences in the style of
 ASD-STE100 Simplified Technical English ([the product document](../../PRODUCT.md)).

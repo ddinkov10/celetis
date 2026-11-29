@@ -14,8 +14,8 @@ caused (step 4).
   status.
 - **Step 4: a refusal that the change caused:** the fix, then a new landing.
 - **Step 5: the third refusal, or a cause outside the change:** `## Landing refused`, and the stop.
-- **Claude Code** and **Codex:** the return to the main checkout and the run of `land` on each
-  host.
+- **Claude Code**, **Codex**, and **OpenCode:** the return to the main checkout and the run of
+  `land` on each host.
 
 ## Re-entry after a refusal
 
@@ -221,3 +221,13 @@ Keep `land` alive until its real exit; it can take thirty minutes. Keep the comm
 identifier to observe completion. `land` needs network: in a sandbox with no network, request one
 approved retry with the same command, arguments, and cwd before you report a setup stop or count
 the exit as a cause outside the change (step 5).
+
+## OpenCode
+
+Before `land`, bind `workdir` and each file path to the main checkout; the lane stays. Run `land`
+in the `shell` tool with `background: true` and no `timeout`. Redirect its stdout and its stderr to
+one file in a temporary directory outside the checkout. Then wait for the completion notification
+(`<background-result kind="shell">`) of that call: the checks can take thirty minutes. Act only on
+the exit code in that notification; a read of partial output is not the exit. The notification
+shortens a large output. So read the `land:` lines from the file of the redirect, and use that file
+as the file of step 5.

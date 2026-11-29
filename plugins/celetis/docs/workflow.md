@@ -4,7 +4,7 @@
 workflow from a terminal to the master daemon of the repository
 ([The master daemon](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-master-daemon)), and return
 at once. The daemon asks the resolver for the next step of an issue and starts that step in a new
-Claude, Codex, or OpenCode session (OpenCode runs the step triage and the interactive sessions, and no other step). Each session starts in a
+Claude, Codex, or OpenCode session (OpenCode runs each step, the landing, the interactive sessions, the subagent dispatch, and setup). Each session starts in a
 new tab of the Herdr app, in an hc terminal of herdr-core of its own, and the daemon steers that
 tab from outside: it ends the session when the step is done, and starts the next step when its gate is `auto`. The issue of the
 tracker, on GitHub or in the local tracker, stays the state store (`docs/issue-tracker.md`): every

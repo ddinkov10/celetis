@@ -1,5 +1,19 @@
 # Web guidance
 
+## Contents
+
+- When
+- The skill
+- The consult
+- The limits
+- The record
+- The review
+- A conflict
+- Unavailable
+- Claude Code
+- Codex
+- OpenCode
+
 The consult of the skill `modern-web-guidance` when a step writes or decides the UI of a web
 product. `implement` applies it to the build and the review of a task. `specify` and `bug` apply it
 to their research.
@@ -94,3 +108,7 @@ The line causes no stop and no hold, and changes no PASS. The record holds the l
 
 - **The skill.** The available skills of the session list the name with the path of its
   `SKILL.md`. Read that file, and follow it. A failed read is a failed launch.
+
+## OpenCode
+
+- **The skill.** The skill list of the session holds the name. Load it with the `skill` tool by that ID. A refused call or a missing skill is a failed launch.
