@@ -2011,7 +2011,7 @@ into `board.js` and `page/theme/theme.ts` into the classic script `theme.js`, wh
 `engine/lib/tracker/key.ts` and `engine/lib/tracker/grammar.ts`, with which the page reads issue keys,
 and the files of the packages of `engine/bun.lock`. It writes the style sheet `app.css` from
 `page/app.css` with the Tailwind CLI of the lockfile; the global rules are in `page/app.css`, and each other rule is utilities of its owner component.
-It compiles every target before it writes any output. Plugin users run no build.
+It also writes `THIRD-PARTY-NOTICES.md`, the license text of each package of the bundle, of `tailwindcss`, and of shadcn/ui. It compiles every target before it writes any output. Plugin users run no build.
 
 `index.html` holds the head and an empty `<body>`. `page/main.tsx` renders one React root into the body.
 The root renders the frame of "The layout, the keys, and the errors": the skip links, the sidebar, the

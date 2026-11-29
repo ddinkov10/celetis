@@ -45,7 +45,9 @@ export const generatedFiles = [
   'engine/board/board.js',
   'engine/board/app.css',
   'engine/board/theme.js',
+  'engine/board/THIRD-PARTY-NOTICES.md',
   `${plugin}hooks/entry.js`,
+  `${plugin}hooks/THIRD-PARTY-NOTICES.md`,
   'engine/celetis',
   'engine/bootstrap',
   'docs/adr/index.md',
@@ -57,6 +59,8 @@ export const fileRoles: Record<string, string> = {
   '.gitattributes': 'Git reads this text',
   '.editorconfig': 'Biome reads these editor settings',
   'engine/board/fonts/OFL.txt': 'upstream font licence; stays unchanged',
+  'engine/board/page/ui/LICENSE.md':
+    'the MIT licence of shadcn/ui, from which the components of this folder come; stays unchanged',
   LICENSE: 'the MIT licence text of the repository; stays unchanged',
   'engine/board/fonts/geist.woff2': 'binary font delivery asset',
   'engine/board/fonts/geist-mono.woff2': 'binary font delivery asset',

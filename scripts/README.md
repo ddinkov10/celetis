@@ -57,7 +57,7 @@ The board page has two steps, in `pageArtifacts`. The bundle step builds `engine
 into `engine/board/board.js`, with the production JSX runtime and the production condition and
 `NODE_ENV` of React. Its guard refuses each bundle input that is not a file of `engine/board/`, an
 issue key file of the tracker, or a file of a package that `packages` of `engine/bun.lock` holds,
-nested packages too. The CSS step runs the Tailwind CLI of the lockfile on
+nested packages too. The bundle step also writes `engine/board/THIRD-PARTY-NOTICES.md`: the license text of each package of the bundle, of `tailwindcss`, and of shadcn/ui. A bundled package with no root license file refuses the build. The build also writes `plugins/celetis/hooks/THIRD-PARTY-NOTICES.md` for `entry.js`, because a plugin installation has no `engine/`. Known limit: a license text with a relative Markdown link fails `checkCitations` of the gate. The CSS step runs the Tailwind CLI of the lockfile on
 `engine/board/page/app.css` and writes `engine/board/app.css`, with `--cwd engine/board`. Before
 it, its guard runs `compile` of `@tailwindcss/node`, the compile that the CLI runs, and refuses
 each path that the compile reads when the path is neither in `engine/board/` nor in a package of

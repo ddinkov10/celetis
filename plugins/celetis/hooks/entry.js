@@ -1,3 +1,5 @@
+// Third-party notices: plugins/celetis/hooks/THIRD-PARTY-NOTICES.md
+
 // plugins/celetis/references/procedures/entry.md
 var entry_default = `# The entry
 

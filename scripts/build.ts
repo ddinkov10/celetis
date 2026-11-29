@@ -19,7 +19,13 @@ import { bootstrapEntry, bunArgs, engineEntry } from '../engine/lib/process/proc
 
 const root = dirname(import.meta.dir);
 const nativeTargets = [
-  { entry: 'engine/hooks/entry.ts', output: 'plugins/celetis/hooks/entry.js', mode: 0o644, format: 'esm' },
+  {
+    entry: 'engine/hooks/entry.ts',
+    output: 'plugins/celetis/hooks/entry.js',
+    mode: 0o644,
+    format: 'esm',
+    notices: 'plugins/celetis/hooks/THIRD-PARTY-NOTICES.md',
+  },
 ] as const;
 const pageTracker: ReadonlySet<string> = new Set(['engine/lib/tracker/key.ts', 'engine/lib/tracker/grammar.ts']);
 const browserTargets = [
@@ -27,6 +33,7 @@ const browserTargets = [
 ] as const;
 const pageEntry = 'engine/board/page/main.tsx';
 const pageStyles = 'engine/board/page/app.css';
+const boardNotices = 'engine/board/THIRD-PARTY-NOTICES.md';
 const tailwindCli = 'engine/node_modules/@tailwindcss/cli/dist/index.mjs';
 const tailwindNode = 'engine/node_modules/@tailwindcss/node/dist/index.mjs';
 const marks = (name: string) => ({
@@ -253,6 +260,61 @@ function bundleRefusals(
   });
 }
 
+type Notice = { name: string; version: string; license?: string; copiedInto?: string; texts: string[] };
+const licenseFile = /^(licen[cs]e|copying)(\.|-|$)/i;
+
+async function packageNotices(root: string, inputs: readonly string[]): Promise<Notice[]> {
+  const folders = new Set<string>();
+  for (const input of inputs) {
+    const path = relative(root, resolve(root, input)).split(sep).join('/');
+    if (!path.startsWith('engine/node_modules/')) continue;
+    const at = path.lastIndexOf('node_modules/') + 'node_modules/'.length;
+    const name = packageName.exec(path.slice(at))?.[0];
+    if (name) folders.add(path.slice(0, at) + name);
+  }
+  const notices = await Promise.all(
+    [...folders].map(async (folder) => {
+      const manifest = JSON.parse(await readFile(join(root, folder, 'package.json'), 'utf8')) as {
+        name: string;
+        version: string;
+        license?: unknown;
+      };
+      const files = (await readdir(join(root, folder))).filter((name) => licenseFile.test(name)).sort();
+      if (files.length === 0)
+        throw new HostError(`build: ${folder} has no license file; add its notice before the build`, exits.internal);
+      const texts = await Promise.all(files.map((name) => readFile(join(root, folder, name), 'utf8')));
+      const license = typeof manifest.license === 'string' ? manifest.license : undefined;
+      return { name: manifest.name, version: manifest.version, license, texts };
+    }),
+  );
+  return notices;
+}
+
+function noticesFile(outputs: readonly string[], notices: Notice[]): Buffer {
+  const names = outputs.map((each) => `\`${each}\``);
+  const covered = names.join(' and ');
+  const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const sorted = [...notices].sort((a, b) => order(a.name, b.name) || order(a.version, b.version));
+  const sections = sorted.map((notice) => {
+    const lines = [`## ${notice.version ? `${notice.name} ${notice.version}` : notice.name}`, ''];
+    if (notice.license) lines.push(`License: ${notice.license}`, '');
+    if (notice.copiedInto) lines.push(`Copied into: ${notice.copiedInto}`, '');
+    for (const text of notice.texts) {
+      const fence = '`'.repeat(Math.max(3, ...(text.match(/`+/g) ?? []).map((run) => run.length + 1)));
+      lines.push(`${fence}text`, text.endsWith('\n') ? text.slice(0, -1) : text, fence, '');
+    }
+    return lines.join('\n');
+  });
+  const head = [
+    '# Third-party notices',
+    '',
+    `\`scripts/build.ts\` writes this file from the bundle inputs of ${names[0]}. Do not edit it.`,
+    `${covered} ${names.length > 1 ? 'hold' : 'holds'} code of each package below. Each section gives the license text of the package.`,
+    '',
+  ];
+  return Buffer.from([...head, ...sections].join('\n'));
+}
+
 type Resolver = (id: string, base: string) => Promise<string | undefined>;
 type TailwindNode = {
   compile(
@@ -340,7 +402,7 @@ async function styleRefusals(root: string, locked: ReadonlySet<string>): Promise
   return refusals;
 }
 
-export async function pageArtifacts(root: string): Promise<{ js: Buffer; css: Buffer }> {
+export async function pageArtifacts(root: string): Promise<{ js: Buffer; css: Buffer; notices: Buffer }> {
   const locked = await lockedPackages(root);
   const refusals = await styleRefusals(root, locked);
   if (refusals.length > 0) throw new HostError(refusals.join('\n'), exits.internal);
@@ -355,6 +417,7 @@ export async function pageArtifacts(root: string): Promise<{ js: Buffer; css: Bu
     minify: false,
     sourcemap: 'none',
     metafile: true,
+    banner: `// Third-party notices: ${boardNotices}`,
     jsx: { development: false },
     conditions: ['production'],
     define: { 'process.env.NODE_ENV': '"production"' },
@@ -374,7 +437,23 @@ export async function pageArtifacts(root: string): Promise<{ js: Buffer; css: Bu
     },
   );
   if (cli.exitCode !== 0) throw new HostError(`build: ${tailwindCli} failed:\n${cli.stderr}`, exits.internal);
-  return { js: Buffer.from(await artifact.arrayBuffer()), css: Buffer.from(cli.stdout) };
+  const packages = await packageNotices(root, [
+    ...Object.keys(result.metafile?.inputs ?? {}),
+    'engine/node_modules/tailwindcss',
+  ]);
+  const shadcn = await readFile(join(root, 'engine/board/page/ui/LICENSE.md'), 'utf8');
+  packages.push({
+    name: 'shadcn/ui',
+    version: '',
+    license: 'MIT',
+    copiedInto: 'engine/board/page/ui/',
+    texts: [shadcn],
+  });
+  return {
+    js: Buffer.from(await artifact.arrayBuffer()),
+    css: Buffer.from(cli.stdout),
+    notices: noticesFile(['engine/board/board.js', 'engine/board/app.css'], packages),
+  };
 }
 
 function spliceBlocks(text: string, file: string, blocks: { begin: string; end: string; body: string[] }[]): string {
@@ -448,6 +527,7 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
   const built: { output: string; mode: number; bytes: Buffer }[] = [
     { output: 'engine/board/board.js', mode: 0o644, bytes: page.js },
     { output: 'engine/board/app.css', mode: 0o644, bytes: page.css },
+    { output: boardNotices, mode: 0o644, bytes: page.notices },
   ];
   const locked = await lockedPackages(root);
   for (const target of [...browserTargets, ...nativeTargets]) {
@@ -460,7 +540,8 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
       naming: target.output,
       minify: false,
       sourcemap: 'none',
-      metafile: browser,
+      metafile: true,
+      banner: 'notices' in target ? `// Third-party notices: ${target.notices}` : undefined,
     });
     const artifact = result.outputs[0];
     if (!result.success || result.outputs.length !== 1 || !artifact) {
@@ -474,6 +555,10 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
     }
     const bytes = Buffer.from(await artifact.arrayBuffer());
     built.push({ output: target.output, mode: target.mode, bytes });
+    if ('notices' in target) {
+      const packages = await packageNotices(root, Object.keys(result.metafile?.inputs ?? {}));
+      built.push({ output: target.notices, mode: target.mode, bytes: noticesFile([target.output], packages) });
+    }
   }
   built.push({ output: 'engine/celetis', mode: 0o755, bytes: Buffer.from(engineEntry) });
   built.push({ output: 'engine/bootstrap', mode: 0o755, bytes: Buffer.from(bootstrapEntry) });

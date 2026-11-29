@@ -1,3 +1,4 @@
+// Third-party notices: engine/board/THIRD-PARTY-NOTICES.md
 var __create = Object.create;
 var __getProtoOf = Object.getPrototypeOf;
 var __defProp = Object.defineProperty;
