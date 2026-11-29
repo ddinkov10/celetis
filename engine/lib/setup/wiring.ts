@@ -1,6 +1,7 @@
 import { constants, type Stats } from 'node:fs';
 import { access, lstat, realpath, stat } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { parseAllDocuments } from 'yaml';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
@@ -8,11 +9,19 @@ import { exits } from '../contract/contract.ts';
 import { run } from '../process/process.ts';
 import { fits } from '../state/schemas.ts';
 import { laneIgnore } from '../state/state.ts';
+import type { SetupEntry } from './record.ts';
 
 export const wiring = '.claude/celetis/wiring.json';
 export const settings = '.claude/settings.json';
 export const configFile = '.celetis.yaml';
 export const codexRules = '.codex/rules/celetis.rules';
+export const opencodeConfig = 'opencode.json';
+export const opencodeJsonc = 'opencode.jsonc';
+export const opencodePolicy: Readonly<{ action: 'tool.use'; resource: 'shell:gh pr merge *'; effect: 'deny' }> =
+  Object.freeze({ action: 'tool.use', resource: 'shell:gh pr merge *', effect: 'deny' });
+export type OpencodePolicy = typeof opencodePolicy;
+export const superpowersPin =
+  'superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7';
 export const codexRestriction =
   'prefix_rule(\n    pattern = ["gh", "pr", "merge"],\n    decision = "forbidden",\n    justification = "Use celetis --agent codex land from the main checkout.",\n)\n';
 export const ignores = [
@@ -38,6 +47,50 @@ export const object = (value: unknown): value is Record<string, unknown> =>
 export const settingsObject = z.looseObject({});
 const permissionsGroup = z.looseObject({ allow: z.array(z.unknown()).optional() });
 export const ruleList = z.array(z.unknown());
+
+export function superpowersPackage(item: unknown): string | null {
+  const name = object(item) && Object.hasOwn(item, 'package') ? item.package : item;
+  return typeof name === 'string' && name.startsWith('superpowers@') ? name : null;
+}
+
+export function claimedSuperpowers(entries: readonly SetupEntry[]): string[] {
+  return entries.flatMap((entry) => {
+    const name =
+      typeof entry !== 'string' && 'path' in entry && isDeepStrictEqual(entry.path, ['plugins'])
+        ? superpowersPackage(entry.item)
+        : null;
+    return name === null ? [] : [name];
+  });
+}
+
+export const isOpencodePolicy = (item: unknown): boolean => isDeepStrictEqual(item, opencodePolicy);
+
+export function opencodeList(doc: Record<string, unknown>, key: 'policies' | 'plugins'): unknown[] | null {
+  const value = Object.hasOwn(doc, key) ? doc[key] : [];
+  return fits(ruleList, value) ? value : null;
+}
+
+type ExtraSuperpowers = Readonly<{ index: number; repeat: boolean }>;
+export type SuperpowersItems = Readonly<
+  | { kind: 'none' }
+  | { kind: 'pinned'; extra: readonly ExtraSuperpowers[] }
+  | { kind: 'unclaimed'; extra: readonly ExtraSuperpowers[] }
+  | { kind: 'claimed'; index: number }
+  | { kind: 'ambiguous' }
+>;
+
+export function superpowersItems(plugins: readonly unknown[], claims: readonly string[]): SuperpowersItems {
+  const powers = plugins.flatMap((item, index) => (superpowersPackage(item) === null ? [] : [index]));
+  const owned = powers.find((index) => superpowersPackage(plugins[index]) === superpowersPin);
+  const extra = powers
+    .filter((index) => index !== owned)
+    .map((index) => ({ index, repeat: superpowersPackage(plugins[index]) === superpowersPin }));
+  const [first, ...others] = powers;
+  if (owned !== undefined) return { kind: 'pinned', extra };
+  if (first === undefined) return { kind: 'none' };
+  if (!claims.length) return { kind: 'unclaimed', extra };
+  return others.length ? { kind: 'ambiguous' } : { kind: 'claimed', index: first };
+}
 
 export const badAllow = (permissions: unknown) =>
   fits(settingsObject, permissions) && !fits(permissionsGroup, permissions);

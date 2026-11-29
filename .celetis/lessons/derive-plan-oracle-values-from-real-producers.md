@@ -13,7 +13,7 @@
   ],
   "date": "2026-11-11",
   "status": "active",
-  "source": "Implement session of #406 (pre-flight scan), 2026-11-29\n\nThe implement session of #396 on Claude Code, Verify phase V5, 2026-11-26\n\nVerify of #390 (build session, 2026-11-25): scenario V2 (e) of the plan comment https://github.com/ddinkov10/celetis/issues/390#issuecomment-7146703165, and the runtime report https://github.com/ddinkov10/celetis/issues/390#issuecomment-7170779267\n\nThe implement session of #356 on Claude Code, 2026-11-21\n\nThe implement session of #348 on Claude Code, Task 2 implementer report (INC-348-T2-1), 2026-11-19\n\nThe implement session of ddinkov10/celetis#305 on Claude Code, Verify V2 run A, 2026-11-11\n\nImplement step session of ddinkov10/celetis#260, Task 1 Step 1 (red probe)\n\nTask 4 of ddinkov10/celetis#255\n\nTask 1 implementer report of ddinkov10/celetis#249 (subagent-driven build, commit 0fd8ed3)\n\nImplementation of ddinkov10/celetis#270, Task 2 and Verify corrections",
+  "source": "The implement session of #319 on Claude Code, Verify phase child report, 2026-11-29\n\nImplement session of #406 (pre-flight scan), 2026-11-29\n\nThe implement session of #396 on Claude Code, Verify phase V5, 2026-11-26\n\nVerify of #390 (build session, 2026-11-25): scenario V2 (e) of the plan comment https://github.com/ddinkov10/celetis/issues/390#issuecomment-7146703165, and the runtime report https://github.com/ddinkov10/celetis/issues/390#issuecomment-7170779267\n\nThe implement session of #356 on Claude Code, 2026-11-21\n\nThe implement session of #348 on Claude Code, Task 2 implementer report (INC-348-T2-1), 2026-11-19\n\nThe implement session of ddinkov10/celetis#305 on Claude Code, Verify V2 run A, 2026-11-11\n\nImplement step session of ddinkov10/celetis#260, Task 1 Step 1 (red probe)\n\nTask 4 of ddinkov10/celetis#255\n\nTask 1 implementer report of ddinkov10/celetis#249 (subagent-driven build, commit 0fd8ed3)\n\nImplementation of ddinkov10/celetis#270, Task 2 and Verify corrections",
   "incidents": [
     {
       "id": "91815f64-f8a5-43a0-8680-c626885ce2d4",
@@ -34,6 +34,29 @@
       "lesson": {
         "name": "derive-plan-oracle-values-from-real-producers",
         "revision": "4e40ff221ce079e98eae2acc1438306b1966df85",
+        "digest": "6e007bcafabe0a07421d89db27d32855d8a41a31e1228328390b702734ebd88c"
+      }
+    },
+    {
+      "id": "0c6b4f9e-5d1a-4f3b-9a51-3b2f6f0d7e21",
+      "date": "2026-11-29",
+      "action": "The Verify runner wrote the V1b fixture file opencode.json into the fixture main checkout and started `run 3` without a commit.",
+      "expected": "The run reaches the model check and refuses with the effort-level line, with exit 3.",
+      "observed": "daemon: stop the working tree is dirty: <fixture>; commit or stash first, run 09dce07b; the try was not counted and a second try with the file committed passed.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "daemon: stop the working tree is dirty: ...\\verify\\fx\\fx319; commit or stash first",
+        "reference": "Verify report of #319 (child), V1b try 1"
+      },
+      "inference": "The runner did not list the clean-tree guard of the daemon start path before it made the probe input. The brief carried derive-plan-oracle-values-from-real-producers, which asks for each guard of the call path. Uncertain: whether the runner read that rule for fixture files.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "ce186ae7d11d3384bb6c943cd6085cf4e15fb08c",
+      "brief": "The Verify brief of plan 7260192787 carries derive-plan-oracle-values-from-real-producers in its lesson rules.",
+      "lesson": {
+        "name": "derive-plan-oracle-values-from-real-producers",
+        "revision": "8044599",
         "digest": "6e007bcafabe0a07421d89db27d32855d8a41a31e1228328390b702734ebd88c"
       }
     },
@@ -267,7 +290,7 @@
       }
     }
   ],
-  "recurrences": 10,
+  "recurrences": 11,
   "reviews": [
     {
       "id": "6b752a90-9785-461b-ae6b-5bab3892695f",
@@ -417,6 +440,21 @@
         "state": "not-needed",
         "detail": "The active rule already says to compute an oracle value from the real producer and cite it; this merge adds a size in bytes as an example (the tool of the check on the same input) and keeps the incident. Judgment decides which values a plan derives, so the rule stays text."
       }
+    },
+    {
+      "id": "54681bca-12b0-41b9-8504-07f23b02ccef",
+      "requestDigest": "ae27254cd9e6d5bff0bea0093005bb2d8554ddd359b726f341feafdcba72592f",
+      "date": "2026-11-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #318; claude child opus/high\n\nMerge (reviewer rules): the proposal states a case of the rule of the active lesson derive-plan-oracle-values-from-real-producers, whose action already says, for a probe input that must reach one check, to list each guard of that producer before the check and to choose an input that passes each one on the base; the incident records that the Verify brief carried that lesson (diagnosis not-followed). The proposal adds one observed tool-output incident of #319 that no live lesson holds. The survivor keeps every incident and review, adds the #319 facts and the inferred cause apart, and names the clean-tree guard of a daemon run as such a guard. It widens no permission and skips no check.",
+      "related": [
+        "commit-each-fixture-file-before-a-daemon-run-of-a-verify-case",
+        "derive-plan-oracle-values-from-real-producers"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up beyond the one that the lesson body names as proposed; this review changes lesson data only."
+      }
     }
   ]
 }
@@ -439,6 +477,8 @@ In #396, the plan gave Verify case V5 b the command `land 1 'probe'` in a fixtur
 
 In #406, the plan said that the pinned upstream file `PICKER.md` of emilkowalski/skills at `cdc447a` is 7688 bytes, and used 7688 in the Task 1 check `head -c 7688 ... | cmp` and in the V1 oracle `wc -c ... prints 7688`. At the pre-flight scan, the implement session measured the download: `wc -c` printed 7705, and the file has 7689 characters, eight of them multi-byte (tool output). So `head -c 7688 | cmp` would fail on an exact copy. The session ruled 7705 before Task 1.
 
+In the Verify phase of #319, the runner wrote a fixture `opencode.json` into the fixture main checkout for the case V1b and started `run 3` with no commit. The daemon stopped with `the working tree is dirty` before the model check under test. The try was not counted; a second try with the file committed reached the check and passed. The Verify brief carried this lesson.
+
 ## Root cause
 
 Inferred: the plans computed the values by hand, from their own data lists, from spec sentences, or from the change alone, and did not run the existing producers on the planned inputs. For #249, the unchanged producers were guards: a lock-holder liveness rule, an owner check, and a gate default. For #255, the unchanged producer was another job of the gate that the probe input also reached. For #260, the unchanged producer was the name guard of the launcher, before the file lookup under test. Uncertain: whether this lesson reached the #249, #255, and #260 plan sessions; none of these plans carries it in the affected task (the #255 plan carries it in its Verify section only), and the earlier rule named lists, counts, triggers, record writes, liveness results, and gate results, not the result of a command on a probe input. Alternative: independent slips.
@@ -455,6 +495,8 @@ For #396, inferred: the plan listed the guards of the daemon client, not the arg
 
 For #406, inferred, not confirmed: the plan took a character count (a tool that reports characters, or a string length) for a byte count, and maybe subtracted the final newline. No plan transcript exists. The proposal reports that the plan did not carry this lesson; the evidence does not settle whether the lesson was not retrieved or not followed. Alternative: the plan read a copy of the file with a changed byte.
 
+In #319, inferred: the runner did not list the clean-tree guard of the daemon start path before it made the probe input. Uncertain: whether the rule reached the decision about fixture files.
+
 ## Fix
 
 Proposed prevention, not proven enforcement: when a plan writes an expected list, count, trigger, record write, liveness result, gate result, or command result on a probe input for a derived state, it computes the part that an existing producer gives, and that the change does not alter, from that producer (for example a probe that runs the placer, the signature, the guards of the call path, or the unchanged jobs of the gate on the planned data, fixture, or probe input), and records how. A guard, a gate default, a lock-holder rule, and a job of the gate of unchanged code are such producers; the plan names how its fixture makes a live owner, a planned gate result with a temporary probe names the job that gives it, or expects only the lines of the job under test, and a probe input that must reach one check passes each earlier guard of that producer on the base. The argument guards of the command entry are such earlier guards: the key grammar of the tracker of the fixture, the subject form, and the argument count. The module load of the program is such an earlier guard: for an input that removes, breaks, or changes a package or a module, the plan traces each static import path of the program to it, and the check runs before any such import (a dynamic import, or a check in a program that does not import it), or the plan states the load error as the oracle. The part that the change adds comes from the requirement, as the test-behavior-not-implementation principle of the plugin celetis says: an oracle computed from the code under change cannot fail when that code is wrong. A structural follow-up needs separate authorization: a plan review check that flags a derived oracle value with no producer or requirement reference, an oracle of a record write that names no guard that can refuse it, and a planned gate result with a probe in place that names no job. For a property of the processes that a program launches (a flag, a process type, a count), the plan lists the process kinds of one real launch (for Chrome: the main process with no `--type=`, its helpers, and other processes that match the name; for the session tab of a daemon step: the starter `engine/daemon.ts --session-start`, which leads the foreground, and the host that it spawns as its child), states the oracle for the kind that carries the property, and selects processes by the executable path, not by a substring of the command. For an operation that waits behind another operation on the same shared state (a queued landing, a second run, a later write), the planned input is the state that the first operation leaves: the plan writes that state and derives the result of the second operation from the checks that it runs on that state, or gives the fixture the start state that the intended result needs. For a size in bytes of a file or a stream that a check reads (`wc -c`, `head -c`, `cmp`, a size field), the producer is the tool of the check on the same input: the plan runs it and copies its output, and never derives bytes from a character count or an editor length. Judgment decides which values are derived, which guards apply, and which jobs a probe reaches, so the rule stays text.
@@ -465,7 +507,7 @@ A red probe step whose base run prints a refusal from an earlier guard in place 
 
 ## Rule
 
-Applies when a plan or a brief states an expected value of a derived state (a list, an order, a count, a trigger, a record write, a liveness result, the result of a gate or a multi-job check on a probe input, the exit and output of a command on a probe input that must reach one check, a property of the processes that a program launches, including the foreground process of a terminal that a daemon or a starter program opens for a session, a size in bytes of a file or a stream, or the result of an operation that waits behind another operation on the same shared state) for a check, and an existing producer that the change does not alter gives part of that value, including each guard, gate default, or lock-holder rule on its call path, the module load of the program, and each unchanged job of the gate that the probe input reaches. Action: compute that part from the existing producer on the planned inputs and cite the producer; for a record write or a state, list each such guard from the call path and name how the fixture makes a live owner; for a gate result, run or read each unchanged job on the probe input and state the result of each job that the probe reaches, or expect only the lines of the job under test; for a probe input that must reach one check, list each guard of that producer before the check, also the argument guards of the command entry (the key grammar of the tracker of the fixture, the subject form, the argument count), and choose an input that passes each one on the base; for an input that removes, breaks, or changes a package or a module that the program can import, list each static import path of the program that reaches it, and make the check run before any such import, or state the load error as the expected output; for a property of launched processes, list the process kinds of one real launch, state the oracle for the kind that carries the property (for Chrome, the main process with no `--type=`; for the foreground of a session terminal, read the start path of the session and state the host check on the child of the foreground process), and select processes by the executable path; for an operation queued behind another, write the state that the first operation leaves and derive the result of the second from the checks that it runs on that state, or give the fixture the start state that the intended result needs; for a size in bytes, run the tool of the check (`wc -c`) on the same input and copy its output, never a character count or an editor length; derive the part that the change adds from the requirement. Check: each such oracle value names its producer or its requirement, a planned gate result names its jobs, and a run of the existing producer, with its guards, on the planned data or probe input reaches the check under test and gives the part that it covers, an input that removes a package reaches the check and prints its line or the plan names the load error as the oracle, a process oracle passes on a known-good launch and fails on a control launch that lacks the property, a run of a queued case gives the expected exit and line on the state that the first operation leaves, and a byte oracle names the command and its output and passes on an exact copy of the input.
+Applies when a plan or a brief states an expected value of a derived state (a list, an order, a count, a trigger, a record write, a liveness result, the result of a gate or a multi-job check on a probe input, the exit and output of a command on a probe input that must reach one check, a property of the processes that a program launches, including the foreground process of a terminal that a daemon or a starter program opens for a session, a size in bytes of a file or a stream, or the result of an operation that waits behind another operation on the same shared state) for a check, and an existing producer that the change does not alter gives part of that value, including each guard, gate default, or lock-holder rule on its call path, the module load of the program, and each unchanged job of the gate that the probe input reaches. Action: compute that part from the existing producer on the planned inputs and cite the producer; for a record write or a state, list each such guard from the call path and name how the fixture makes a live owner; for a gate result, run or read each unchanged job on the probe input and state the result of each job that the probe reaches, or expect only the lines of the job under test; for a probe input that must reach one check, list each guard of that producer before the check, also the argument guards of the command entry (the key grammar of the tracker of the fixture, the subject form, the argument count, and the clean-tree guard of a daemon `run`, which a file that the case writes into the fixture repository with no commit fails), and choose an input that passes each one on the base; for an input that removes, breaks, or changes a package or a module that the program can import, list each static import path of the program that reaches it, and make the check run before any such import, or state the load error as the expected output; for a property of launched processes, list the process kinds of one real launch, state the oracle for the kind that carries the property (for Chrome, the main process with no `--type=`; for the foreground of a session terminal, read the start path of the session and state the host check on the child of the foreground process), and select processes by the executable path; for an operation queued behind another, write the state that the first operation leaves and derive the result of the second from the checks that it runs on that state, or give the fixture the start state that the intended result needs; for a size in bytes, run the tool of the check (`wc -c`) on the same input and copy its output, never a character count or an editor length; derive the part that the change adds from the requirement. Check: each such oracle value names its producer or its requirement, a planned gate result names its jobs, and a run of the existing producer, with its guards, on the planned data or probe input reaches the check under test and gives the part that it covers, an input that removes a package reaches the check and prints its line or the plan names the load error as the oracle, a process oracle passes on a known-good launch and fails on a control launch that lacks the property, a run of a queued case gives the expected exit and line on the state that the first operation leaves, and a byte oracle names the command and its output and passes on an exact copy of the input.
 
 ## Related lessons
 

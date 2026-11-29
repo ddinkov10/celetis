@@ -140,8 +140,8 @@ The commands `assist`, `intake`, and `visual`, the coordinator session, and the 
 ## The capability
 
 The `capability` of the adapter allows the step `triage` of a run, each interactive session
-("Interactive sessions"), and `dispatch` (with `capscore`). It allows no other step, no landing,
-and no setup.
+("Interactive sessions"), `dispatch` (with `capscore`), and `setup`. It allows no other step and no
+landing.
 
 ## Versions
 

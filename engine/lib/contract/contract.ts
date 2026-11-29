@@ -176,7 +176,7 @@ const digitNames = {
 const profileFlags = [optional('--profile', 'FILE'), optional('--runtime-models', 'FILE')];
 const setupOptions = [
   required('--tracker', 'github|local'),
-  required('--hosts', 'claude|codex|claude,codex|codex,claude'),
+  required('--hosts', '<host>[,<host>...]'),
   required('--landing', 'pr|merge'),
   optional('--suite', '<file>'),
   optional('--setup-file', '<file>'),
@@ -904,7 +904,7 @@ export const commands: readonly Entry[] = [
         ...reads,
       }),
     ],
-    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree: \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the Claude imports and settings or the Codex restriction, the ignore and attribute lines, the record of setup, and the workflow labels, except \`hold-landing\`, which it does not report as missing because the engine makes it when a hold needs it. It writes nothing, runs no product file, and fetches nothing. An incomplete report ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} when the wiring is complete, ${exits.prerequisite} when it is missing, invalid, or different, and ${exits.blocked} when an observation is blocked`,
+    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree: \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\`, the ignore and attribute lines, the record of setup, and the workflow labels, except \`hold-landing\`, which it does not report as missing because the engine makes it when a hold needs it. It writes nothing, runs no product file, and fetches nothing. An incomplete report ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} when the wiring is complete, ${exits.prerequisite} when it is missing, invalid, or different, and ${exits.blocked} when an observation is blocked`,
   ),
   entry(
     'agents',

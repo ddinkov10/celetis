@@ -6,13 +6,19 @@ import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { releaseParts } from '../release/release.ts';
 import { laneIgnore } from '../state/state.ts';
+import { type OpencodePolicy, opencodePolicy } from './wiring.ts';
 
 type Scope = {
   file?: true;
   lines?: readonly string[];
   marker?: true;
   keys?: readonly (readonly string[])[];
-  items?: readonly { path: readonly string[]; values?: readonly string[]; entrypoint?: true }[];
+  items?: readonly {
+    path: readonly string[];
+    values?: readonly (string | OpencodePolicy)[];
+    entrypoint?: true;
+    prefix?: string;
+  }[];
 };
 const scopes: Record<string, Scope> = {
   '.claude/celetis/wiring.json': { file: true },
@@ -27,6 +33,12 @@ const scopes: Record<string, Scope> = {
     items: [
       { path: ['permissions', 'deny'], values: ['Bash(gh pr merge*)', 'PowerShell(gh pr merge*)'] },
       { path: ['permissions', 'allow'], entrypoint: true },
+    ],
+  },
+  'opencode.json': {
+    items: [
+      { path: ['policies'], values: [opencodePolicy] },
+      { path: ['plugins'], prefix: 'superpowers@' },
     ],
   },
   '.gitignore': {
@@ -52,7 +64,21 @@ const markerForm = z.strictObject({
   start: z.literal('<!-- CELETIS:START -->'),
   end: z.literal('<!-- CELETIS:END -->'),
 });
-const pathForm = z.strictObject({ path: z.array(z.string()), item: z.string().optional() });
+const pathForm = z.strictObject({
+  path: z.array(z.string()),
+  item: z
+    .union([
+      z.string(),
+      z
+        .strictObject({
+          action: z.literal(opencodePolicy.action),
+          resource: z.literal(opencodePolicy.resource),
+          effect: z.literal(opencodePolicy.effect),
+        })
+        .readonly(),
+    ])
+    .optional(),
+});
 export type SetupEntry = z.output<typeof lineForm | typeof markerForm | typeof pathForm>;
 
 function formsOf(scope: Scope): z.ZodType<SetupEntry>[] {
@@ -64,12 +90,15 @@ function formsOf(scope: Scope): z.ZodType<SetupEntry>[] {
     pathForm.refine(({ path, item }) =>
       item === undefined
         ? !!keys?.some((allowed) => isDeepStrictEqual(path, allowed))
-        : safe(item) &&
+        : (typeof item !== 'string' || safe(item)) &&
           !!items?.some(
             (form) =>
               isDeepStrictEqual(path, form.path) &&
-              (form.values?.includes(item) ||
-                (form.entrypoint && /^(Bash|PowerShell)\((\.\/)?(scripts\/celetis|celetis)([ )])/.test(item))),
+              (typeof item === 'string'
+                ? form.values?.includes(item) ||
+                  (form.entrypoint && /^(Bash|PowerShell)\((\.\/)?(scripts\/celetis|celetis)([ )])/.test(item)) ||
+                  (form.prefix !== undefined && item.startsWith(form.prefix))
+                : !!form.values?.some((value) => isDeepStrictEqual(value, item))),
           ),
     ),
   );

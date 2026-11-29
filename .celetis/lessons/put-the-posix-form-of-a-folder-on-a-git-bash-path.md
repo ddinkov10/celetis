@@ -11,8 +11,31 @@
   ],
   "date": "2026-11-22",
   "status": "active",
-  "source": "The implement session of #368 on Claude Code, Verify phase, key check renewal child (verify-keys-report.md), 2026-11-25\n\nThe build of #359, Task 3: the report of the implementer child and the dispatch brief of the controller.\n\nThe implement session of #358 on Claude Code, Verify phase (verify-a and verify-c runs), 2026-11-22",
+  "source": "The implement session of #319 on Claude Code, Task 4 implementer report, 2026-11-29\n\nThe implement session of #368 on Claude Code, Verify phase, key check renewal child (verify-keys-report.md), 2026-11-25\n\nThe build of #359, Task 3: the report of the implementer child and the dispatch brief of the controller.\n\nThe implement session of #358 on Claude Code, Verify phase (verify-a and verify-c runs), 2026-11-22",
   "incidents": [
+    {
+      "id": "t4-probe-path-quoting",
+      "date": "2026-11-29",
+      "action": "The Task 4 probe put its fakes on PATH with PATH=\"${dir}/fake:$PATH\" inside a $ template that single-quotes the value; the coordinator brief of Task 4 did not carry the active lesson put-the-posix-form-of-a-folder-on-a-git-bash-path, though the probe of the task put fakes on PATH.",
+      "expected": "The fake opencode answers each call; `command -v opencode` prints the fake before the first replaced command, and the probe stops otherwise.",
+      "observed": "PATH held literal quote marks, `which opencode` printed /c/Users/ddink/AppData/Roaming/npm/opencode, the real opencode serve ran with the real configuration in the scratch folder; the create failed before it was sent, session list gave [], and no process stayed.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "\"which opencode\" printed /c/Users/ddink/AppData/Roaming/npm/opencode; the log of the fake was empty.",
+        "reference": "Task 4 report of #319 (implementer), incident t4-probe-path-quoting"
+      },
+      "inference": "The coordinator refresh added the PATH rule to Task 3 (where the plan carried it) but not to Task 4, whose plan section did not list it; the brief said only \"POSIX form\" in a ruling. Uncertain: whether the rule check (command -v before the first replaced call) would have stopped the run in time.",
+      "diagnosis": [
+        "not-retrieved"
+      ],
+      "revision": "26a765f",
+      "brief": "Task 4 brief of plan 7260192787 carries no put-the-posix-form rule; the dispatch ruling said: \"A fake `hc` and a fake `opencode` go on PATH in their POSIX form.\"",
+      "lesson": {
+        "name": "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "revision": "8044599",
+        "digest": "a28424011f1ca6d86280489ad37ceb7383d6caef0dbd0a0bbc964d877ee63611"
+      }
+    },
     {
       "id": "6b1f4e2a-3c8d-4f7a-9e51-368000000101",
       "date": "2026-11-25",
@@ -77,7 +100,7 @@
       "revision": "240961ab301d60d4f57370204284fc98e10fd872"
     }
   ],
-  "recurrences": 2,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "5818d1a6-95ea-4a92-b7d6-6220f1a56700",
@@ -122,6 +145,21 @@
         "state": "proposed",
         "detail": "A shared fixture start script that checks command -v of each fake and exits before any other command when a fake resolves outside its folder. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "10204271-d255-4c85-8f62-4150783f3cf5",
+      "requestDigest": "e29c6b780b24289b2472db14b74feb18634e87601f4308c4d426ab8c62c73495",
+      "date": "2026-11-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #318; claude child opus/high\n\nMerge (reviewer rules): the proposal states the rule of the active lesson put-the-posix-form-of-a-folder-on-a-git-bash-path, whose action says that a brief carries the rule and whose check says that a brief that puts a fake on PATH names it. The proposal adds one observed tool-output incident of #319 (t4-probe-path-quoting) that no live lesson holds. The survivor keeps every incident and review, adds the #319 facts and the inferred cause apart, and states that a brief carries the rule also when the plan lists it only for another task. It widens no permission and skips no check.",
+      "related": [
+        "carry-the-fake-path-rule-to-each-task-whose-probe-puts-a-fake-on-path",
+        "put-the-posix-form-of-a-folder-on-a-git-bash-path"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up beyond the one that the lesson body names as proposed; this review changes lesson data only."
+      }
     }
   ]
 }
@@ -136,6 +174,8 @@ In the build of #359, the controller briefed the Task 3 child to serve the board
 
 In the Verify phase of #368, the brief of the key check child named this lesson. The child set `PATH="${PX}/fixture-bin:$PATH"` with the probe folder in its `C:/` form, and ran `gh api x` before any `command -v gh`. That one read reached the real GitHub CLI (GET, 404). The child then used the `/c/` form, confirmed `command -v gh`, and only then started the boards.
 
+In the build of #319, the plan listed this lesson only for Task 3. The coordinator refresh did not add it to the brief of Task 4, whose probe put a fake `opencode` on `PATH`. The probe set `PATH="${dir}/fake:$PATH"` inside a shell helper that quoted the value, so `PATH` held literal quote marks, and `which opencode` printed `/c/Users/ddink/AppData/Roaming/npm/opencode`. The real `opencode serve` ran with the real configuration in a scratch folder; the create failed before it was sent, and no session or process stayed.
+
 ## Root cause
 
 Inference: Git Bash splits `PATH` at each colon, so the drive colon of `C:/x` breaks the entry. Uncertain whether MSYS converts some such entries.
@@ -143,6 +183,8 @@ Inference: Git Bash splits `PATH` at each colon, so the drive colon of `C:/x` br
 In #359, inference: the rule existed but did not reach the child, because the lesson selection of the plan covered the UI rules of the task, and the controller added the fixture instruction at dispatch with no search for a fixture rule. Uncertain: a child with the rule could still skip its check. No issue of the repository changed in that window, so a write through the real `gh` is unlikely, but it is not excluded for a branch that only a real answer reaches.
 
 In #368, inference: the child ran a command before the check that this rule requires. Not known: whether the child read the lesson before that command. The read was a GET with a 404, so a write is unlikely.
+
+In #319, inference: the refresh of the task boundary matched the lessons to the task text, which did not name a fake on `PATH`, although the probe step did. Uncertain: whether the `command -v` check alone would have stopped the run in time. A quoted value is a second way to break a `PATH` entry, and the `command -v` check finds it too.
 
 ## Fix
 
@@ -152,4 +194,4 @@ Proposed after #359, not enforced: a brief that tells a child to put a fake or a
 
 ## Rule
 
-Applies when a check on Windows in Git Bash puts a folder on `PATH` so that a command resolves to a shim, a fake, or a fixture binary, and when a brief or a dispatch tells a child to do so. Action: write the folder in its POSIX form (`/c/...`, or the output of `cygpath -u`), never `C:/...` or `C:\...`. A brief carries this rule. Before the first command that a fake replaces, also a read, run `command -v` of each fake, and stop when it prints a path outside the fixture folder. Check: `command -v <command>` prints the shim path before the first command that the fake replaces, and the evidence shows no call of the real program, for a Claude Code run the init event shows the tool set of the intended engine, and a brief that puts a fake on `PATH` names this rule.
+Applies when a check on Windows in Git Bash puts a folder on `PATH` so that a command resolves to a shim, a fake, or a fixture binary, and when a brief or a dispatch tells a child to do so. Action: write the folder in its POSIX form (`/c/...`, or the output of `cygpath -u`), never `C:/...` or `C:\...`. A brief carries this rule, also when the plan lists it only for another task. Before the first command that a fake replaces, also a read, run `command -v` of each fake, and stop when it prints a path outside the fixture folder. Check: `command -v <command>` prints the shim path before the first command that the fake replaces, and the evidence shows no call of the real program, for a Claude Code run the init event shows the tool set of the intended engine, and a brief that puts a fake on `PATH` names this rule.

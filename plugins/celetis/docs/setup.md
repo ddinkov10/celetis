@@ -5,12 +5,13 @@
 The installs of [Wire a product project](../README.md#wire-a-product-project) stay by hand on each
 machine. Setup writes the required integration and the product additions that you approve. Its
 required set is the selected host settings, instruction imports, the dedicated Codex restriction,
-required configuration, ignore and attribute lines, and its record. It also makes missing tracker
-labels. It owns the parts that its record lists, preserves each other byte of a shared file, and
-reports each part that the owner must repair or review. The exception is the white space between
-the members or the items of a container that setup changes in `.claude/settings.json`
-([Claude permissions](#claude-permissions-claudesettingsjson)). Product procedures and stores
-stay with their owner.
+the OpenCode items of `opencode.json`, required configuration, ignore and attribute lines, and its
+record. It also makes missing tracker labels. It owns the parts that its record lists, preserves
+each other byte of a shared file, and reports each part that the owner must repair or review. The
+exception is the white space between the members or the items of a container that setup changes in
+`.claude/settings.json` and `opencode.json`
+([Claude permissions](#claude-permissions-claudesettingsjson)). Product procedures and stores stay
+with their owner.
 
 ## `setup status`
 
@@ -26,9 +27,10 @@ needs a remote `origin` with any URL, also a bare path on disk, and reports `no 
 the remote of the project as origin` when there is none. A `different` finding reports a
 `tracker` of `.celetis.yaml` that differs from `answers.tracker` of the record. Unlike
 `setup check`, status needs no main checkout on the trunk, fetches nothing, and runs no product
-file. A pass proves only the file contents and, with GitHub, the label names. It does not prove
-that a host loads the policy, that the worktree setup works, or that the wiring is on the remote
-trunk.
+file. For `--agent opencode`, status reads `opencode.json` and a root `opencode.jsonc`, and reports
+the direct-merge policy and the Superpowers plugin item that it lacks. A pass proves only the file
+contents and, with GitHub, the label names. It does not prove that a host loads the policy or
+installs the plugin, that the worktree setup works, or that the wiring is on the remote trunk.
 
 ## `setup check`
 
@@ -77,11 +79,13 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
 
 ## `setup write`
 
-- Setup writes the part of a host only when you choose that host: required entries in
-  `.claude/settings.json` and imports from existing Claude instruction files, or the dedicated
-  `.codex/rules/celetis.rules`. Every host selection creates or refreshes the marked Celetis entry
+- Setup adds the part of a host only when you choose that host: required entries in
+  `.claude/settings.json` and imports from existing Claude instruction files for Claude Code, the
+  dedicated `.codex/rules/celetis.rules` for Codex, or the owned items of `opencode.json` for
+  OpenCode ([OpenCode permissions](#opencode-permissions-opencodejson)). Every host selection creates or refreshes the marked Celetis entry
   pointer in `AGENTS.md`. See [`AGENTS.md`](#agentsmd) for its ownership and both relative import forms.
-- Setup accepts `--hosts claude`, `codex`, `claude,codex`, or `codex,claude`; it rejects
+- Setup accepts for `--hosts` an ordered list of one to three distinct hosts of `claude`, `codex`,
+  and `opencode`, separated by commas, and it refuses another value. It rejects
   `--default`. The ordered `--hosts` value initializes an absent local preference only during
   `setup write`, after setup validation. An existing valid preference stays unchanged, also after
   a host-selection change; `check` and `try` create no preference.
@@ -202,6 +206,71 @@ probes of [#292](https://github.com/ddinkov10/celetis/issues/292) observed these
 
 In such a project, format the two files once with the formatter of the product. A later run that
 changes no JSON value writes no byte of either file.
+
+## OpenCode permissions: `opencode.json`
+
+Setup owns two items of `opencode.json` in the root of the project: the direct-merge policy in
+`policies` and the Superpowers plugin in `plugins`. A new file holds these bytes:
+
+```json
+{
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "shell:gh pr merge *",
+      "effect": "deny"
+    }
+  ],
+  "plugins": [
+    "superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7"
+  ]
+}
+```
+
+A project policy is a hard deny: OpenCode applies it after the permission rules, so no rule and no
+saved approval runs `gh pr merge`. A policy grants nothing. OpenCode evaluates the policies of the
+global and the project files in the reverse order, and a system policy outranks all of them
+([config](https://opencode.ai/docs/config/)).
+
+The Superpowers item pins the commit of the tag `v7.0.2`. OpenCode does not update a plugin that a
+full commit hash pins ([plugins](https://opencode.ai/docs/plugins/)). A `plugins` item is a
+Superpowers item when it is a string that starts with `superpowers@`, or an object whose `package`
+is such a string. Setup owns the first item whose package is the pin as it is, also in the object
+form. When no item holds the pin and the record claims a Superpowers item, setup replaces the one
+Superpowers item of the file with the pin string, so an engine with a new pin refreshes it. With two
+or more Superpowers items in that case, setup stops before any write; remove the extra copy by hand.
+With no Superpowers item, setup adds the pin string. Each Superpowers item that setup does not own
+or replace is a product item: it stays, and setup prints a warning for it. The first line is for an
+item whose package is the pin, and the second line is for each other item:
+
+```text
+setup: warning: opencode.json: plugins: <item> repeats the current form; setup leaves it
+setup: warning: opencode.json: plugins: <item> differs from the current form <pin>; setup leaves it
+```
+
+`setup status` reports each of these items as `different`.
+
+When no item holds the pin and the record claims no Superpowers item, setup claims no plugin item.
+
+Setup edits the file in place, with the layout, the kept bytes, and the stops of
+[Claude permissions](#claude-permissions-claudesettingsjson). It also stops when `policies` or
+`plugins` is no array. `opencode.json` takes no comment and no trailing comma; OpenCode reads those
+only in `opencode.jsonc`. When you select OpenCode and the root of the project holds
+`opencode.jsonc`, setup stops before any write, also when `opencode.json` is there: setup does not
+edit JSONC. Move its content into `opencode.json`, or remove it by hand.
+
+When you remove OpenCode from the selected hosts, setup removes each item of `policies` that equals
+the owned policy, also a product copy of it, because setup cannot tell the two apart. In `plugins`,
+it removes the first Superpowers item whose package equals the claimed item of the record. With no
+such item, it removes the one Superpowers item of the file; with two or more, it stops before any
+write. Setup deletes an array that this removal empties. When the file then holds no member, setup
+deletes the file. Each other product item stays in its array.
+
+Setup writes no other key: no `$schema`, `permissions`, `skills`, `instructions`, or other
+`plugins` item. OpenCode reads the Celetis block of `AGENTS.md` without an import. The command
+checks only the planned project file. It proves no native policy loading and no plugin install. A
+`.opencode/opencode.json` of the project, a global file, or a system file can change the effective
+configuration.
 
 ## Codex permissions: `.codex/rules/celetis.rules`
 

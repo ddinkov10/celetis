@@ -14,6 +14,7 @@ import {
   ambiguousJSON,
   attribute,
   badAllow,
+  claimedSuperpowers,
   claudeImport,
   codexRestriction,
   codexRules,
@@ -23,16 +24,22 @@ import {
   holdsEntry,
   ignores,
   instructionFiles,
+  isOpencodePolicy,
   lines,
   managedInstructions,
   markerPair,
   markerRepair,
   normal,
+  opencodeConfig,
+  opencodeJsonc,
+  opencodeList,
   projectFile,
   ruleList,
   settings,
   settingsForm,
   settingsObject,
+  superpowersItems,
+  superpowersPin,
   trackingProblem,
   wiring,
 } from './wiring.ts';
@@ -320,6 +327,61 @@ class Status {
       );
   }
 
+  async opencode(): Promise<void> {
+    if (await this.read(opencodeJsonc))
+      this.add(
+        'invalid',
+        opencodeJsonc,
+        `setup does not edit JSONC; move its content into ${opencodeConfig} or remove it by hand`,
+      );
+    const source = await this.read(opencodeConfig);
+    if (source === null) {
+      this.add('missing', opencodeConfig, 'no file; setup writes the direct-merge policy and the Superpowers plugin');
+      return;
+    }
+    if (source === undefined) return;
+    const doc = this.json(opencodeConfig, source);
+    if (doc === undefined) return;
+    if (!fits(settingsObject, doc)) {
+      this.add('invalid', opencodeConfig, 'is no JSON object; repair it by hand');
+      return;
+    }
+    const list = (key: 'policies' | 'plugins'): unknown[] | null => {
+      const value = opencodeList(doc, key);
+      if (!value) this.add('invalid', opencodeConfig, `${key} is no array; repair it by hand`);
+      return value;
+    };
+    const policies = list('policies');
+    if (policies && !policies.some(isOpencodePolicy))
+      this.add('missing', opencodeConfig, 'policies lacks the direct-merge deny; setup adds it');
+    const plugins = list('plugins');
+    if (!plugins) return;
+    const items = superpowersItems(plugins, claimedSuperpowers(this.saved?.entries[opencodeConfig] ?? []));
+    const differs = (index: number, repair: string) =>
+      this.add(
+        'different',
+        opencodeConfig,
+        `plugins: ${JSON.stringify(plugins[index])} differs from ${superpowersPin}; ${repair}`,
+      );
+    if (items.kind === 'none') this.add('missing', opencodeConfig, `plugins lacks ${superpowersPin}; setup adds it`);
+    else if (items.kind === 'ambiguous')
+      this.add(
+        'invalid',
+        opencodeConfig,
+        'plugins holds more than one Superpowers item; remove the extra copy by hand',
+      );
+    else if (items.kind === 'claimed') differs(items.index, 'setup refreshes the recorded owned item');
+    else
+      for (const { index, repeat } of items.extra)
+        if (repeat)
+          this.add(
+            'different',
+            opencodeConfig,
+            `plugins: ${JSON.stringify(plugins[index])} repeats ${superpowersPin}; setup preserves it; repair it by hand`,
+          );
+        else differs(index, 'setup preserves it; repair it by hand');
+  }
+
   async requiredLines(path: string, required: readonly string[]): Promise<void> {
     const source = await this.read(path);
     if (source === undefined) return;
@@ -411,8 +473,12 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   if (config?.worktreeSetup) await status.configured('worktreeSetup', config.worktreeSetup);
   await status.record(config);
   await status.instructions();
-  if (host === 'claude') await status.claude();
-  else await status.codex();
+  const parts: Record<Host, () => Promise<void>> = {
+    claude: () => status.claude(),
+    codex: () => status.codex(),
+    opencode: () => status.opencode(),
+  };
+  await parts[host]();
   await status.requiredLines('.gitignore', ignores);
   await status.requiredLines('.gitattributes', [attribute]);
   if (origin !== null) await status.tracker(origin, config ?? freshChoice);

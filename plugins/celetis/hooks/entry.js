@@ -12203,7 +12203,7 @@ var digitNames = {
 var profileFlags = [optional2("--profile", "FILE"), optional2("--runtime-models", "FILE")];
 var setupOptions = [
   required2("--tracker", "github|local"),
-  required2("--hosts", "claude|codex|claude,codex|codex,claude"),
+  required2("--hosts", "<host>[,<host>...]"),
   required2("--landing", "pr|merge"),
   optional2("--suite", "<file>"),
   optional2("--setup-file", "<file>"),
@@ -12719,7 +12719,7 @@ var commands = [
       ...helped(3, "Reports each part of the required wiring that this checkout lacks; writes nothing."),
       ...reads
     })
-  ], `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree: \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the Claude imports and settings or the Codex restriction, the ignore and attribute lines, the record of setup, and the workflow labels, except \`hold-landing\`, which it does not report as missing because the engine makes it when a hold needs it. It writes nothing, runs no product file, and fetches nothing. An incomplete report ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} when the wiring is complete, ${exits.prerequisite} when it is missing, invalid, or different, and ${exits.blocked} when an observation is blocked`),
+  ], `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree: \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\`, the ignore and attribute lines, the record of setup, and the workflow labels, except \`hold-landing\`, which it does not report as missing because the engine makes it when a hold needs it. It writes nothing, runs no product file, and fetches nothing. An incomplete report ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} when the wiring is complete, ${exits.prerequisite} when it is missing, invalid, or different, and ${exits.blocked} when an observation is blocked`),
   entry("agents", false, [
     form("agents read", [], helped(4, "Reads the local ordered agent preference and its version.")),
     form(["agents", "replace", "'<JSON>'"], [], helped(5, "Replaces the local order using order and expectedVersion."))

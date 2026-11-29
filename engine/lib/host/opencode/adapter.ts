@@ -73,7 +73,7 @@ async function opencodeJson(args: string[], cwd: string): Promise<unknown> {
 
 export const opencode: HostAdapter = {
   app: 'opencode',
-  capability: { steps: ['triage'], interactive: true, dispatch: true, landing: false, setup: false },
+  capability: { steps: ['triage'], interactive: true, dispatch: true, landing: false, setup: true },
   appliesEffort: false,
   exitKeys: (terminal) => ['send', terminal, '/exit'],
   checkHome: async () => {},

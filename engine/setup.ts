@@ -33,6 +33,7 @@ import {
   ambiguousJSON,
   attribute,
   badAllow,
+  claimedSuperpowers,
   claudeImport,
   codexRestriction,
   codexRules,
@@ -42,14 +43,22 @@ import {
   holdsEntry,
   ignores,
   instructionFiles,
+  isOpencodePolicy,
   lines,
   managedInstructions,
   normal,
   object,
+  opencodeConfig,
+  opencodeJsonc,
+  opencodeList,
+  opencodePolicy,
   ruleList,
   settings,
   settingsForm,
   settingsObject,
+  superpowersItems,
+  superpowersPackage,
+  superpowersPin,
   trackingProblem,
   wiring,
 } from './lib/setup/wiring.ts';
@@ -180,6 +189,15 @@ function checkJSONKeys(path: string, source: string): void {
   if (ambiguousJSON(source)) fail(`${path} is ambiguous; fix duplicate object keys first`);
 }
 
+function validateHosts(value: string): readonly Host[] {
+  try {
+    return validateAgentOrder(value.split(','));
+  } catch (error) {
+    if (error instanceof HostError) return badUsage();
+    throw error;
+  }
+}
+
 function options(argv: string[]): Options {
   const values: Record<string, string> = {};
   const ignores: string[] = [];
@@ -199,7 +217,7 @@ function options(argv: string[]): Options {
   const hosts = values['--hosts'];
   const tracker = values['--tracker'];
   const landing = values['--landing'];
-  if (!hosts || !['claude', 'codex', 'claude,codex', 'codex,claude'].includes(hosts)) return badUsage();
+  if (!hosts) return badUsage();
   if (tracker !== 'github' && tracker !== 'local') return badUsage();
   if (landing !== 'pr' && landing !== 'merge') return badUsage();
   if (tracker === 'local' && landing === 'pr') return badUsage();
@@ -213,7 +231,7 @@ function options(argv: string[]): Options {
   }
   const absolute = (value = '') => (!value || isAbsolute(value) || win32.isAbsolute(value) ? value : resolve(value));
   return {
-    hosts: validateAgentOrder(hosts.split(',')),
+    hosts: validateHosts(hosts),
     tracker,
     landing,
     suite,
@@ -482,6 +500,7 @@ class Setup {
       fail(`the index holds ${configFile} with CRLF line endings; convert it to LF and commit it first`);
     const record = await this.readRecord();
     for (const path of [...record.files, ...Object.keys(record.entries)]) this.affected.add(path);
+    if (record.answers?.hosts?.includes('opencode')) this.affected.add(opencodeConfig);
     const dirty = await this.changedPaths();
     if (dirty.length) fail(`commit or drop the uncommitted changes of these files first: ${dirty.join(' ')}`);
     await this.checkStaged();
@@ -647,30 +666,117 @@ class Setup {
       this.warn((error as Error).message);
     }
     if (!changed) return;
-    if (!(await this.there(settings))) {
-      this.put(settings, `${layoutJSON(doc, jsonStyle('', recordSource))}\n`);
+    const replaced = settingsForm()
+      .filter((form) => form.item === undefined)
+      .map((form) => form.path);
+    await this.putJSON(settings, doc, recordSource, replaced);
+  }
+  async putJSON(
+    path: string,
+    doc: unknown,
+    recordSource: string,
+    replaced: readonly (readonly string[])[],
+  ): Promise<void> {
+    if (!(await this.there(path))) {
+      this.put(path, `${layoutJSON(doc, jsonStyle('', recordSource))}\n`);
       return;
     }
-    const bytes = await readFile(join(this.cwd, settings)).catch((error: unknown) =>
-      fail(`cannot read ${settings}: ${error instanceof Error ? error.message : String(error)}`, exits.blocked),
+    const bytes = await readFile(join(this.cwd, path)).catch((error: unknown) =>
+      fail(`cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`, exits.blocked),
     );
     let text: string;
     try {
       text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
     } catch {
-      fail(`${settings}: need valid UTF-8; repair the file by hand first`);
+      fail(`${path}: need valid UTF-8; repair the file by hand first`);
     }
-    const replaced = settingsForm()
-      .filter((form) => form.item === undefined)
-      .map((form) => form.path);
     const edited = editJSON(text, doc, jsonStyle(text, recordSource), replaced);
     let value: unknown;
     try {
       value = JSON.parse(edited);
     } catch {}
     if (!isDeepStrictEqual(value, doc))
-      fail(`cannot preserve unrelated values of ${settings}; repair the file by hand first`);
-    this.put(settings, edited);
+      fail(`cannot preserve unrelated values of ${path}; repair the file by hand first`);
+    this.put(path, edited);
+  }
+  async planOpenCode(selected: boolean, recordSource: string): Promise<void> {
+    if (selected && (await this.there(opencodeJsonc)))
+      fail(
+        `${opencodeJsonc}: setup does not edit JSONC; move its content into ${opencodeConfig} or remove it by hand first`,
+      );
+    const previous = this.previous.entries[opencodeConfig] ?? [];
+    const present = await this.there(opencodeConfig);
+    if (!selected && (!previous.length || !present)) return;
+    const source = await this.get(opencodeConfig);
+    let doc: unknown = {};
+    if (present) {
+      try {
+        doc = JSON.parse(source);
+      } catch {
+        fail(`${opencodeConfig} is no JSON object; fix it first`);
+      }
+      checkJSONKeys(opencodeConfig, source);
+    }
+    if (!fits(settingsObject, doc)) fail(`${opencodeConfig} is no JSON object; fix it first`);
+    const list = (key: 'policies' | 'plugins') =>
+      opencodeList(doc, key) ?? fail(`${opencodeConfig}: ${key} is no array; fix it first`);
+    const policies = list('policies');
+    const plugins = list('plugins');
+    const policyClaimed = this.claimed(opencodeConfig, { path: ['policies'], item: opencodePolicy });
+    const claims = claimedSuperpowers(previous);
+    const powers = plugins.flatMap((item, index) => (superpowersPackage(item) === null ? [] : [index]));
+    const holding = (names: readonly string[]) =>
+      powers.find((index) => {
+        const name = superpowersPackage(plugins[index]);
+        return name !== null && names.includes(name);
+      });
+    const ambiguous = () =>
+      fail(`${opencodeConfig}: plugins holds more than one Superpowers item; remove the extra copy by hand first`);
+    let changed = false;
+    if (!selected) {
+      if (policyClaimed) {
+        const kept = policies.filter((item) => !isOpencodePolicy(item));
+        if (kept.length !== policies.length) {
+          changed = true;
+          if (kept.length) doc.policies = kept;
+          else delete doc.policies;
+        }
+      }
+      if (claims.length) {
+        const index = holding(claims) ?? (powers.length > 1 ? ambiguous() : powers[0]);
+        if (index !== undefined) {
+          changed = true;
+          const kept = plugins.filter((_, at) => at !== index);
+          if (kept.length) doc.plugins = kept;
+          else delete doc.plugins;
+        }
+      }
+      if (changed && !Object.keys(doc).length) {
+        this.files.set(opencodeConfig, { kind: 'delete' });
+        return;
+      }
+    } else {
+      if (!policies.some(isOpencodePolicy)) {
+        doc.policies = [...policies, opencodePolicy];
+        changed = true;
+      }
+      this.own(opencodeConfig, { path: ['policies'], item: opencodePolicy });
+      const items = superpowersItems(plugins, claims);
+      if (items.kind === 'ambiguous') return ambiguous();
+      if (items.kind !== 'unclaimed') this.own(opencodeConfig, { path: ['plugins'], item: superpowersPin });
+      if (items.kind === 'none') {
+        doc.plugins = [...plugins, superpowersPin];
+        changed = true;
+      } else if (items.kind === 'claimed') {
+        plugins[items.index] = superpowersPin;
+        changed = true;
+      } else
+        for (const { index, repeat } of items.extra)
+          this.warn(
+            `${opencodeConfig}: plugins: ${JSON.stringify(plugins[index])} ${repeat ? 'repeats the current form' : `differs from the current form ${superpowersPin}`}; setup leaves it`,
+          );
+    }
+    if (changed) await this.putJSON(opencodeConfig, doc, recordSource, []);
   }
   async configError(checkout: string, error: unknown): Promise<void> {
     if (!(error instanceof ConfigError)) throw error;
@@ -812,12 +918,15 @@ class Setup {
     this.previous = await this.readRecord();
     const recordSource = (await this.recordSource())?.text ?? '';
     for (const path of [...this.previous.files, ...Object.keys(this.previous.entries)]) this.affected.add(path);
+    const opencode = opts.hosts.includes('opencode') || !!this.previous.entries[opencodeConfig];
+    if (opencode) this.affected.add(opencodeConfig);
     const dirty = await this.changedPaths();
     if (dirty.length) fail(`commit or drop the uncommitted changes of these files first: ${dirty.join(' ')}`);
     const baseline = opts.baseline ? await readFile(opts.baseline, 'utf8') : '';
     const touched = [configFile, wiring, '.gitignore', '.gitattributes'];
     if (opts.hosts.includes('codex')) touched.push(codexRules);
     if (opts.hosts.includes('claude') || (await this.there(settings))) touched.push(settings);
+    if (opencode) touched.push(opencodeConfig);
     for (const path of touched) await this.checkDestination(path);
     const instructions = await instructionFiles(this.cwd, opts.hosts.includes('claude'));
     const agentsPath = instructions.destination;
@@ -842,6 +951,7 @@ class Setup {
     this.own(agentsPath, { start: '<!-- CELETIS:START -->', end: '<!-- CELETIS:END -->' });
     if (opts.hosts.includes('claude') || (await this.there(settings)))
       await this.planSettings(opts.hosts.includes('claude'), recordSource);
+    if (opencode) await this.planOpenCode(opts.hosts.includes('opencode'), recordSource);
     await this.planConfig(opts, scratch);
     if (opts.hosts.includes('codex')) {
       const path = codexRules;

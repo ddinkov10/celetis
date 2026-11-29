@@ -1843,11 +1843,13 @@ that is no takeover removes the record and evaluates the issue again.
 
 [Personal landing permission](../plugins/celetis/README.md#personal-landing-permission) of the
 plugin README, and
-[Claude permissions: `.claude/settings.json`](../plugins/celetis/docs/setup.md#claude-permissions-claudesettingsjson)
+[Claude permissions: `.claude/settings.json`](../plugins/celetis/docs/setup.md#claude-permissions-claudesettingsjson),
+[OpenCode permissions: `opencode.json`](../plugins/celetis/docs/setup.md#opencode-permissions-opencodejson),
 and [Codex permissions: `.codex/rules/celetis.rules`](../plugins/celetis/docs/setup.md#codex-permissions-codexrulesceletisrules)
 of the setup document, are the source for the rules and their checks. Claude
 uses `.claude/settings.json`; Codex uses a trusted `.codex/rules/` configuration. Both cover the
-current bare and explicit-host landing forms and restrict direct `gh pr merge`. The plugin does
+current bare and explicit-host landing forms and restrict direct `gh pr merge`. OpenCode lands no
+change; the project policy of `opencode.json` denies direct `gh pr merge`. The plugin does
 not grant permissions. Retain each product project's own restricted acts.
 
 The landing script holds the landing guard of the issue for each caller: a session, the
