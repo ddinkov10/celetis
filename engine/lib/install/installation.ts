@@ -49,7 +49,8 @@ const shShim = [
   '#!/bin/sh',
   `base="\${CELETIS_HOME:-$USERPROFILE}"`,
   'read -r revision < "$base/.local/share/celetis/current" || exit 1',
-  String.raw`exec env BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install '--config=\\.\nul' --no-macros "$base/.local/share/celetis/versions/$revision/engine/celetis" "$@"`,
+  'export BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1',
+  String.raw`exec bun --no-env-file --no-install '--config=\\.\nul' --no-macros "$base/.local/share/celetis/versions/$revision/engine/celetis" "$@"`,
   '',
 ].join('\n');
 
