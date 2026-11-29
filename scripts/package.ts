@@ -46,7 +46,7 @@ async function writePackage(root: string, stamp: ReleaseStamp, folder: string): 
   }
   const tree = join(folder, 'package');
   const tar = await git(
-    ['archive', '--format=tar', stamp.revision, '--', 'engine', 'plugins/celetis'],
+    ['archive', '--format=tar', stamp.revision, '--', 'engine', 'plugins/celetis', 'LICENSE'],
     root,
     exits.blocked,
     true,
@@ -56,7 +56,7 @@ async function writePackage(root: string, stamp: ReleaseStamp, folder: string): 
   const manifest = {
     name: 'celetis',
     version: stamp.version,
-    license: 'UNLICENSED',
+    license: 'MIT',
     repository: { type: 'git', url: `git+${releaseSource}` },
     bin: { celetis: 'engine/bootstrap' },
     files: ['engine', 'plugins/celetis'],
@@ -80,6 +80,7 @@ async function pack(folder: string, version: string): Promise<string> {
   for (const entry of ['engine/celetis', 'engine/bootstrap'])
     if (!entries.some(({ path, mode }) => path === entry && mode === 0o755))
       throw refuse(`${tarball} has no executable ${entry}`);
+  if (!entries.some(({ path }) => path === 'LICENSE')) throw refuse(`${tarball} has no LICENSE`);
   return tarball;
 }
 

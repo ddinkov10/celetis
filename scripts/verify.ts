@@ -57,6 +57,7 @@ export const fileRoles: Record<string, string> = {
   '.gitattributes': 'Git reads this text',
   '.editorconfig': 'Biome reads these editor settings',
   'engine/board/fonts/OFL.txt': 'upstream font licence; stays unchanged',
+  LICENSE: 'the MIT licence text of the repository; stays unchanged',
   'engine/board/fonts/geist.woff2': 'binary font delivery asset',
   'engine/board/fonts/geist-mono.woff2': 'binary font delivery asset',
   'engine/board/index.html': 'HTML remains exempt until stable Biome HTML checking, per issue 83',

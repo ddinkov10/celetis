@@ -135,10 +135,10 @@ read, through trusted publishing with no stored token, only when the last line i
 `scripts/package.ts <X.Y.Z> <folder>` makes the npm package of a release. It refuses unless the
 current folder is the top of a checkout, `HEAD` is the commit of the tag `v<X.Y.Z>`, the tree is clean, both
 plugin manifests hold the version, and `<folder>` does not exist. It then makes `<folder>` and
-writes into `<folder>/package` the folders `engine/` and `plugins/celetis/` of `HEAD` from `git archive`, a root
+writes into `<folder>/package` the folders `engine/` and `plugins/celetis/` and the root file `LICENSE` of `HEAD` from `git archive`, a root
 `package.json`, and the release stamp `engine/release.json`. The `package.json` has the name
 `celetis`, the `bin` `engine/bootstrap`, the `dependencies` of `engine/package.json`, `engines.bun`
-from `bunFloor`, the `repository.url` of the fixed source, and `"license": "UNLICENSED"`, with no
+from `bunFloor`, the `repository.url` of the fixed source, and `"license": "MIT"`, with no
 script. The `bin` starts `engine/celetis` with the launch flags on each platform, because the Bun
 bin shim of Windows cannot run the start line of `engine/celetis`. Then it runs `npm pack` of `<folder>/package` into `<folder>`, reads the tarball
 `celetis-<X.Y.Z>.tgz` with `readArchive` of `engine/lib/package/archive.ts`, the reader of each
@@ -155,7 +155,7 @@ stamp of the published tarball has the same version and commit. It publishes not
   `git rev-parse --show-toplevel`. The script writes nothing.
 - Exit 3: the packed tarball fails `readArchive`, for example for a tracked name with a space, a
   letter outside ASCII, or a Windows device name, and the line is `celetis: the package archive is
-  not valid: <reason>`; or `engine/celetis` or `engine/bootstrap` is not executable in it. The folder stays.
+  not valid: <reason>`; or `engine/celetis` or `engine/bootstrap` is not executable in it; or it has no `LICENSE`. The folder stays.
 - Exit 3: npm holds the version at another commit, its tarball fails the integrity, archive, or
   stamp check, or the registry document is not valid. The folder stays.
 - Exit 6: another Git command failed, `npm pack` failed or wrote no tarball, or the registry cannot
