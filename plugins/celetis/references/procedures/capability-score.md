@@ -90,8 +90,8 @@ will read it:
 - **Lane skills** (`bug|hotfix|chore|feature`) — score before any subagent dispatch; the CAP
   line goes in the dispatch prompt.
 - **`implement`** task loop — reuse the task's digits and bias with `dispatch next`; send each
-  returned dispatch's CAP line first. `dispatch` owns gate repairs, review fixes, and task closure
-  on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch.md`, "The task loop").
+  returned dispatch's `line` first, unchanged. `dispatch` owns gate repairs, review fixes, and task
+  closure on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch.md`, "The task loop").
   On the inline flow, the session builds each task, so the plan's CAP lines are recommendations
   (**Plan headers**); its final reviewer uses `capscore --json`.
 - **Other child spawns**, including `critic-loop` and the builder check of `specify` — resolve

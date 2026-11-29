@@ -22,7 +22,7 @@ The procedure module `references/procedures/capability-score.md` holds
 
 Claude Code: `0–3 → haiku/medium` · `4–6 → sonnet/medium` · `7–9 → opus/medium` · `10–11 → fable/medium` · `12 → fable/high`
 
-Codex: `0–3 → haiku/low` · `4–6 → sonnet/medium` · `7–9 → opus/high` · `10–11 → opus/xhigh` · `12 → fable/max`
+Codex and OpenCode: `0–3 → haiku/low` · `4–6 → sonnet/medium` · `7–9 → opus/high` · `10–11 → opus/xhigh` · `12 → fable/max`
 
 Model tiers (low→high): **haiku · sonnet · opus · fable**. Effort tiers (low→high): **low · medium ·
 high · xhigh · max**.
@@ -30,7 +30,7 @@ high · xhigh · max**.
 On Claude Code, each row starts at `medium`, the default level of Haiku 5.5 and Opus 5.5, and the
 vendor guidance starts everyday work on Opus at `medium`. A gate failure raises the effort at
 attempt 2. A sum of 10 or more moves to the next model in place of a level above `high`. Fable is
-reached at a sum of 10 or more or by attempt-3 escalation from opus. On Codex, Fable is reached
+reached at a sum of 10 or more or by attempt-3 escalation from opus. On Codex and OpenCode, Fable is reached
 only at Σ=12 or by attempt-3 escalation from opus.
 
 The Claude Code bands are the decision of the maintainer in #290 (ADR-0099, "The step before
@@ -121,8 +121,8 @@ uses `capscore` (ADR-0040). `critic-loop` and the builder check of `specify` kee
 The private session record is `/tmp/celetis-<uid>/dispatch/<host>-<session>.json` on macOS and Linux,
 or `<os.tmpdir()>/celetis/dispatch/<host>-<session>.json` on Windows. It uses private directories,
 mode-0600 record and lock files, a lock, and atomic replacement. Its key is the host and
-`CLAUDE_CODE_SESSION_ID` or `CODEX_SESSION_ID`. A new session starts at attempt 1. GitHub remains
-workflow state; this file is local execution evidence. Record schema 3 stores host/session only
+`CLAUDE_CODE_SESSION_ID`, `CODEX_SESSION_ID`, or `OPENCODE_SESSION_ID`. A new session starts at attempt 1.
+GitHub remains workflow state; this file is local execution evidence. Record schema 3 stores host/session only
 at the record root, and the `issue` of each task and dispatch is the issue key as a JSON string
 (`"12"`). An ordinary open converts a supported schema-1 or schema-2 record under the record lock.
 A schema-1 record first converts in memory as it did to schema 2: each report must match the
@@ -156,8 +156,9 @@ A changed model, effort, or runtime issues `replace`,
 because the observed follow-up tools cannot change the pair.
 Replacement preserves the task, counters, saved work, and earlier execution and failure evidence.
 
-The [Claude Code](../references/procedures/dispatch.md#claude-code) and [Codex](../references/procedures/dispatch.md#codex)
-examples show the report shape. Every saved execution has `provenance: "agent-reported"`. The
+The [Claude Code](../references/procedures/dispatch.md#claude-code), [Codex](../references/procedures/dispatch.md#codex), and
+[OpenCode](../references/procedures/dispatch.md#opencode) examples show the report shape.
+Every saved execution has `provenance: "agent-reported"`. The
 engine binds the report to the active host/session record and checks its settings, CAP line,
 action, and worker identity against the issued action. It does not intercept the call or
 independently prove that a consistent report is true. A mismatch after execution cannot undo a
@@ -168,7 +169,7 @@ An execution report has exactly `call` and `outcome`. The command selects the ho
 the host argument and validated environment; the agent supplies no copy. A non-null `call` has
 `tool`, `arguments` (a JSON object), and `result` (any JSON value). Its outcome is one of:
 
-- `{"result":"started","child":"worker-id","model":null,"effort":null}`. Both hosts require
+- `{"result":"started","child":"worker-id","model":null,"effort":null}`. Each host requires
   a nonempty usable child; the actual stable task name is valid. A `model` or `effort` that the
   native result names must equal it; null is valid when the result names none.
 - `{"result":"failed","noWorkerStarted":true,"error":"<exact failure>"}`. A matching accepted failure alone permits
@@ -208,7 +209,8 @@ bias, and final clamp of the score are identical on each host. The bands and the
 attempt-3 rule differ by host ("Bands", "Escalation"). Rank 3 of the selected host below Σ=12
 caps at xhigh. A host binding can raise the applied effort without changing
 the score of the selected host. On Codex with no profile, the binding names no model: each child keeps the
-parent's model ("Codex model profiles").
+parent's model ("Codex model profiles"). OpenCode binds by a required profile ("OpenCode model profiles"): with
+none, the scorer refuses and never names a model.
 
 [Agent selection and model setup](configuration.md#agent-selection-and-model-setup) gives the agent
 selection. Scoring consults no usage-limit record. The human CAP line of Claude Code keeps its
@@ -235,12 +237,13 @@ form and shows the pair of the Claude Code bands.
 ```
 
 `dispatch` records the applied model and effort; its rank can rise for a reviewer. With
-`--reviewer`, Claude has a rank-1/medium minimum, and Codex uses its profile's
-minimum, or rank-1/medium with no profile. This raises the resolved rank and effort after
-portable scoring, then reapplies the rank-3 clamp. Codex applies its retry floor after this step.
+`--reviewer`, Claude has a rank-1/medium minimum. Codex uses its profile's minimum, or
+rank-1/medium with no profile, and OpenCode uses its profile's minimum. This raises the resolved
+rank and effort after portable scoring, then reapplies the rank-3 clamp. Codex and OpenCode apply
+their retry floor after this step.
 `rank` and `effort` are the result of the selected host before the reviewer minimum, so they
-can differ between Claude Code and Codex for the same digits. They still describe the original
-score. The human line uses the applied pair.
+can differ between Claude Code and the other hosts for the same digits. They still describe the
+original score. The human line uses the applied pair.
 
 Attempt 4 or later returns `status: "stop"`, with `rank`, `effort`, `host`, and `dispatch` null.
 It keeps the digits, bias, sum, attempt, and original STOP line. STOP is resolved before host
@@ -319,9 +322,9 @@ back to the config or to the parent model. The explicit file has one JSON object
 
 Each scoring invocation captures its explicit profile, runtime-evidence path, host inputs, bias,
 and attempt before it creates an operation. Repository profiles come from that operation's
-immutable main config, including a call from a lane or subfolder. Codex without an explicit
-profile requires full main validation before deciding that no profile exists. Claude scoring
-and explicit-profile scoring use the host projection only; explicit host selection needs no
+immutable main config, including a call from a lane or subfolder. Codex and OpenCode without an
+explicit profile require full main validation before they decide that no profile exists. Claude
+scoring and explicit-profile scoring use the host projection only; explicit host selection needs no
 YAML read for selection. If YAML selects the host, that source passes the shared structural
 checks. A later invocation obtains fresh values; concurrent invocations share no profile state.
 
@@ -377,3 +380,40 @@ returns the binding; the dispatch controller owns creation, identity, and execut
 
 The agent-reported child identity, pair-change replacement, and execution reports of `dispatch`
 are defined in [Dispatch records](#dispatch-records).
+
+## OpenCode model profiles
+
+OpenCode has only the profile mode. The profile is required: the scorer takes it from `--profile`,
+`CAP_MODEL_PROFILE`, or the `opencodeProfiles` field of the main `.celetis.yaml`, keyed by the runtime
+identity. With no profile, the scorer exits 2 and names no model. The profile has four ordered slots and
+a reviewer minimum, as for Codex ("Codex model profiles"), and the retry floor of Codex applies.
+
+The runtime identity is `opencode-<version>`, with the version that `opencode --version` prints:
+`opencode-2.4.2` for `opencode v2.4.2`. The runtime file is built from a fresh `models` call of the
+session. Each model gives `id` verbatim and `efforts` equal to its `variants` verbatim. A model with no
+variants stays out of the file.
+
+A slot model is applied as `providerID/modelID#variant`, and an unknown variant is an error of the host.
+So the scorer applies the **nearest variant**: the highest level variant of the slot model at or below the
+rubric effort, or the lowest level variant when none is at or below it. For the rubric effort `medium` and
+a model with the variants `high` and `max`, the effort is `high`. A variant that is no level (such as
+`fast`) is never chosen. A slot model with no level variant exits 2 with
+`profile model has no effort variant`. The reviewer minimum must be an exact variant of the reviewer slot
+model, else the scorer exits 2. The scorer applies the reviewer minimum to the rubric rank and effort, before
+the nearest variant. So when the applied rank is above the reviewer rank, and its slot model lists no
+variant at or above the minimum, the applied variant is lower than the minimum. Give each slot at or
+above the reviewer rank a variant at or above the reviewer minimum.
+
+The CAP line shows `<model>/<variant>`, for example `CAP: J1 V0 B2 N1 S1 X0 = 5 → p/m/medium`.
+
+```yaml
+opencodeProfiles:
+  opencode-2.4.2:
+    slots: [provider/small, provider/standard, provider/large, provider/large]
+    reviewer: {rank: 1, effort: medium}
+```
+
+```bash
+celetis --agent opencode capscore 1 0 2 1 1 0 --json \
+  --runtime-models /path/to/active-models.json
+```

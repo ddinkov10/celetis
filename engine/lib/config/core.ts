@@ -7,7 +7,7 @@ import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 1;
+export const configSchema = 2;
 
 type Path = (string | number)[];
 
@@ -209,6 +209,9 @@ function checkMetadata(nodes: NodeRecord[]): void {
   checkRules(nodes, rules);
 }
 
+const inProfiles = (path: Path, pattern: string) =>
+  ['codexProfiles', 'opencodeProfiles'].some((name) => at(path, `${name}.${pattern}`));
+
 function checkFieldMetadata(nodes: NodeRecord[]): void {
   const rules: [string, (node: NodeRecord) => Path | false][] = [
     [
@@ -220,7 +223,7 @@ function checkFieldMetadata(nodes: NodeRecord[]): void {
       (node) =>
         !node.key &&
         (node.tag === coreTag('float') || node.plain === '-0' || /^[-+]?0[0-7]*[89][0-9]*$/.test(node.plain ?? '')) &&
-        (at(node.path, 'board.port') || at(node.path, 'codexProfiles.*.reviewer.rank')) &&
+        (at(node.path, 'board.port') || inProfiles(node.path, '*.reviewer.rank')) &&
         node.path,
     ],
   ];
@@ -256,13 +259,13 @@ const worktreeSetup = z
         !value.split('/').some((part) => ['', '.', '..', '.git'].includes(part))),
   );
 
-export const modelId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]*$/);
+export const modelId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/);
 export const modelSlots = z.tuple([modelId, modelId, modelId, modelId]);
 export const reviewerShape = {
   rank: z.int().min(0).max(3) as z.ZodType<0 | 1 | 2 | 3>,
   effort: z.enum(reviewerLevels),
 };
-export const codexProfile = z.strictObject({ slots: modelSlots, reviewer: z.strictObject(reviewerShape) });
+export const hostProfile = z.strictObject({ slots: modelSlots, reviewer: z.strictObject(reviewerShape) });
 
 const gate = z.enum(['manual', 'auto']);
 const laneGate = <S extends readonly string[]>(names: S) =>
@@ -313,7 +316,8 @@ const configShape = z.strictObject({
   holdLanding: z.boolean().optional(),
   suite: nulFree.optional(),
   custom: entries(z.string().regex(skillName), nulFree).optional(),
-  codexProfiles: entries(z.string().min(1), codexProfile).optional(),
+  codexProfiles: entries(z.string().min(1), hostProfile).optional(),
+  opencodeProfiles: entries(z.string().min(1), hostProfile).optional(),
 });
 
 export type Gates = Frozen<z.output<typeof gates>>;
@@ -347,6 +351,8 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['custom.*', textLine],
   ['codexProfiles.*.reviewer.rank', integerLine],
   ['codexProfiles.*.reviewer.effort', () => 'invalid value'],
+  ['opencodeProfiles.*.reviewer.rank', integerLine],
+  ['opencodeProfiles.*.reviewer.effort', () => 'invalid value'],
 ];
 
 function configError(issue: z.core.$ZodIssue, value: unknown, prefix: Path = []): ConfigError {
@@ -365,15 +371,14 @@ function configError(issue: z.core.$ZodIssue, value: unknown, prefix: Path = [])
     return new ConfigError(keyPath, 'unknown field');
   }
   if (issue.code === 'invalid_key' && at(path, 'custom.*')) return new ConfigError(path, skillLine);
-  if (issue.code === 'invalid_key' && at(path, 'codexProfiles.*'))
-    return new ConfigError(['codexProfiles'], 'runtime keys must be nonempty');
+  if (issue.code === 'invalid_key' && inProfiles(path, '*'))
+    return new ConfigError(path.slice(0, 1), 'runtime keys must be nonempty');
   const parent = child(value, path.slice(0, -1));
   const key = path.at(-1);
   if (key !== undefined && isMapping(parent) && !Object.hasOwn(parent, key))
     return new ConfigError(path, 'required field');
   if (path[0] === 'autoLanes') return new ConfigError(['autoLanes'], autoLanesLine);
-  if (at(path.slice(0, 3), 'codexProfiles.*.slots'))
-    return new ConfigError(path.slice(0, 3), 'need four nonempty model IDs');
+  if (inProfiles(path.slice(0, 3), '*.slots')) return new ConfigError(path.slice(0, 3), 'need four nonempty model IDs');
   const leaf = leaves.find(([pattern]) => at(path, pattern));
   if (leaf) return new ConfigError(path, leaf[1](child(value, path)));
   return new ConfigError(path, 'need an object');

@@ -25,6 +25,7 @@ import type { Host } from './lib/config/core.ts';
 import { type ExitCode, exits, updateHint, usageLine } from './lib/contract/contract.ts';
 import { hostAdapter, requireCan } from './lib/host/hosts.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
+import { isSessionId } from './lib/state/fields.ts';
 import { commitMigration, readLocalRecord } from './lib/state/migration.ts';
 import { dispatchRecord, ensureFolder, privateState, stateOutcome, withLock, writeAtomic } from './lib/state/state.ts';
 import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
@@ -102,8 +103,7 @@ function parse(args: string[]): { input: Input; profile?: string; runtimeFile?: 
 }
 function sessionOf(host: Host, session: unknown): string {
   const variable = hostAdapter(host).sessionVariable;
-  if (typeof session !== 'string' || !/^[A-Za-z0-9-]{1,128}$/.test(session) || session.endsWith('\n'))
-    throw new SetupError(`need a valid ${variable}`);
+  if (!isSessionId(host, session)) throw new SetupError(`need a valid ${variable}`);
   return session;
 }
 function message(error: unknown): string {

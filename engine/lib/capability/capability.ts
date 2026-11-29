@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { type Host, modelId } from '../config/core.ts';
 import { capPrefix } from '../contract/contract.ts';
-import { type Level, levels } from '../workflow/effort.ts';
+import { clampEffort, type Level, levels } from '../workflow/effort.ts';
 
 type Score = { rank: number; effort: number };
 export const printable = z
@@ -20,8 +20,20 @@ export const runtimeAllowlist = z.looseObject({
 export type Runtime = z.output<typeof runtimeAllowlist>;
 export class ScoreError extends Error {}
 
+export type ProfileRule = Readonly<{
+  field: 'codexProfiles' | 'opencodeProfiles';
+  required: boolean;
+  effort: 'exact' | 'nearest';
+}>;
+export const profileRules: Readonly<Record<Host, ProfileRule | null>> = {
+  claude: null,
+  codex: { field: 'codexProfiles', required: false, effort: 'exact' },
+  opencode: { field: 'opencodeProfiles', required: true, effort: 'nearest' },
+};
+
 export interface Binding {
   host: Host;
+  rule: ProfileRule | null;
   slots: (string | null)[];
   reviewerRank: number;
   reviewerEffort: number;
@@ -68,7 +80,7 @@ export function scoreLabel(values: readonly string[], biasText: string): string 
 }
 
 export function bindingMode(host: Host, profile: string | undefined, checkout: string | null): 'main' | 'host' {
-  return host === 'codex' && profile === undefined && checkout !== null ? 'main' : 'host';
+  return profileRules[host] !== null && profile === undefined && checkout !== null ? 'main' : 'host';
 }
 
 export function resolvePair(
@@ -81,11 +93,11 @@ export function resolvePair(
   const score = resolveScore(digits, bias, attempt, binding.host);
   if (!score) return null;
   const sum = digits.reduce((a, b) => a + b, 0);
-  const { host, slots, reviewerRank, reviewerEffort, runtime } = binding;
+  const { host, rule, slots, reviewerRank, reviewerEffort, runtime } = binding;
   let applied = score;
   let previousModel: string | null = null;
   let previousEffort = 0;
-  for (let retry = host === 'codex' ? 1 : attempt; retry <= attempt; retry++) {
+  for (let retry = rule !== null ? 1 : attempt; retry <= attempt; retry++) {
     const portable = resolveScore(digits, bias, retry, host) as Score;
     applied = { ...portable };
     if (reviewer) {
@@ -94,16 +106,22 @@ export function resolvePair(
       if (applied.rank === 3 && sum < 12) applied.effort = Math.min(applied.effort, 3);
     }
     const model = slots[slots.length === 1 ? 0 : applied.rank] as string | null;
-    if (host === 'codex' && model === previousModel) applied.effort = Math.max(applied.effort, previousEffort);
+    if (rule !== null && model === previousModel) applied.effort = Math.max(applied.effort, previousEffort);
     previousModel = model;
     previousEffort = applied.effort;
   }
-  const effort = levels[applied.effort] as Level;
+  const wanted = levels[applied.effort] as Level;
   const model = slots[slots.length === 1 ? 0 : applied.rank] as string | null;
-  if (runtime && !runtime.models.some((item) => item.id === model && item.efforts.includes(effort)))
-    throw new ScoreError(
-      `effort unavailable in active runtime: ${model}/${effort}; repair --profile or select a runtime that supports this effort`,
-    );
+  let effort = wanted;
+  if (runtime) {
+    const supported = runtime.models.find((item) => item.id === model)?.efforts ?? [];
+    const chosen = rule?.effort === 'nearest' ? clampEffort(wanted, supported) : wanted;
+    if (chosen === null || !supported.includes(chosen))
+      throw new ScoreError(
+        `effort unavailable in active runtime: ${model}/${wanted}; repair --profile or select a runtime that supports this effort`,
+      );
+    effort = chosen;
+  }
   return { rank: applied.rank, model, effort, runtime: runtime?.runtime ?? null, reviewer };
 }
 

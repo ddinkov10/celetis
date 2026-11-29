@@ -23,8 +23,8 @@ const flagLines = [
   '--agent HOST             explicit agent claude|codex|opencode (CELETIS_AGENT > local order; no checkout: claude)',
   '--json                   score of the selected host plus the applied dispatch pair',
   "--reviewer               apply the selected host's reviewer minimum",
-  '--profile FILE           Codex profile (CAP_MODEL_PROFILE > main config profile > parent model)',
-  '--runtime-models FILE    active dispatch allowlist for a Codex profile (CAP_RUNTIME_MODELS)',
+  '--profile FILE           Codex or OpenCode profile (CAP_MODEL_PROFILE > main config profile; Codex: > parent model)',
+  '--runtime-models FILE    active dispatch allowlist for a Codex or OpenCode profile (CAP_RUNTIME_MODELS)',
   'See docs/capability.md of the plugin celetis for profile and result schemas.',
 ];
 const need: Need = { kind: 'dispatch', command: 'capscore' };

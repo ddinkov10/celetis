@@ -410,16 +410,17 @@ function workerOf(dispatch: Dispatch | undefined): string | null {
   const outcome = dispatch?.execution?.report.outcome;
   return outcome?.result === 'started' ? outcome.child : null;
 }
-function spawnCall(dispatch: Dispatch): NativeCall | null {
+function spawnCall(dispatch: Dispatch, tool: string): NativeCall | null {
   const call = dispatch.execution?.report.call;
-  return started(dispatch) && call?.tool === 'Agent' ? call : null;
+  return started(dispatch) && call?.tool === tool ? call : null;
 }
 function followupAddress(record: DispatchRecord, dispatch: Dispatch, to: JsonValue | undefined): boolean {
   if (to === dispatch.child) return true;
-  if (record.host !== 'claude' || !isText(to)) return false;
-  const holders = record.dispatches.filter((prior) => spawnCall(prior)?.arguments.name === to);
+  const surface = surfaces[record.host];
+  if (!surface.names || !isText(to)) return false;
+  const holders = record.dispatches.filter((prior) => spawnCall(prior, surface.spawn)?.arguments.name === to);
   const bound = holders.some((prior) => {
-    const result = spawnCall(prior)?.result as JsonValue | undefined;
+    const result = spawnCall(prior, surface.spawn)?.result as JsonValue | undefined;
     if (isText(result)) {
       const lines = result.split('\n');
       return lines.includes(`name: ${to}`) && lines.includes(`agent_id: ${workerOf(prior)}`);
@@ -745,11 +746,82 @@ function closeReason(record: DispatchRecord, task: Task): string | null {
     return 'the task needs a started reviewer dispatch after the gate pass';
   return null;
 }
-function nativeFields(value: JsonValue): { child: JsonValue[]; model: JsonValue[]; effort: JsonValue[] } {
+type Arguments = Record<string, JsonValue>;
+type Surface = Readonly<{
+  spawn: string;
+  resume: string;
+  prompt: Readonly<{ spawn: string; resume: string }>;
+  address: string;
+  isolated: (args: Arguments) => boolean;
+  model: (args: Arguments, pair: Pair) => string | null;
+  identities: readonly string[];
+  marks: readonly (readonly string[])[];
+  launch: Readonly<{ prefix: string; child: RegExp }> | null;
+  nativeChild: boolean;
+  names: boolean;
+}>;
+const pairControls =
+  (effortKey: string) =>
+  (args: Arguments, pair: Pair): string | null =>
+    (pair.model === null ? Object.hasOwn(args, 'model') : args.model !== pair.model)
+      ? `the spawn model must be ${pair.model ?? 'omitted'}`
+      : args[effortKey] !== pair.effort
+        ? `the spawn effort must be ${pair.effort}`
+        : null;
+const agentIdentity = {
+  identities: ['agentId', 'resumedAgentId', 'task_name'],
+  marks: [['task_name'], ['resumedAgentId', 'success'], ['agentId', 'isAsync']],
+  launch: { prefix: 'Async agent launched successfully.', child: /^agentId: ([A-Za-z0-9_-]+) \(internal ID -/m },
+  nativeChild: false,
+} as const;
+const surfaces: Readonly<Record<Host, Surface>> = {
+  claude: {
+    spawn: 'Agent',
+    resume: 'SendMessage',
+    prompt: { spawn: 'prompt', resume: 'message' },
+    address: 'to',
+    isolated: (args) => isText(args.subagent_type) && args.subagent_type !== 'fork' && args.fork !== true,
+    model: pairControls('effort'),
+    ...agentIdentity,
+    names: true,
+  },
+  codex: {
+    spawn: 'collaboration.spawn_agent',
+    resume: 'collaboration.followup_task',
+    prompt: { spawn: 'message', resume: 'message' },
+    address: 'target',
+    isolated: (args) => args.fork_turns === 'none',
+    model: pairControls('reasoning_effort'),
+    ...agentIdentity,
+    names: false,
+  },
+  opencode: {
+    spawn: 'subagent',
+    resume: 'subagent',
+    prompt: { spawn: 'prompt', resume: 'prompt' },
+    address: 'sessionID',
+    isolated: (args) => isText(args.agent) && !Object.hasOwn(args, 'sessionID'),
+    model: (args, pair) =>
+      pair.model !== null && args.model === `${pair.model}#${pair.effort}`
+        ? null
+        : `the spawn model must be ${pair.model}#${pair.effort}`,
+    identities: [],
+    marks: [],
+    launch: {
+      prefix: 'The subagent is working in the background (sessionID: ',
+      child: /^The subagent is working in the background \(sessionID: (ses_[A-Za-z0-9]{26})\)/,
+    },
+    nativeChild: true,
+    names: false,
+  },
+};
+function nativeFields(
+  value: JsonValue,
+  surface: Surface,
+): { child: JsonValue[]; model: JsonValue[]; effort: JsonValue[] } {
   const fields = { child: [] as JsonValue[], model: [] as JsonValue[], effort: [] as JsonValue[] };
-  const identities = ['agentId', 'resumedAgentId', 'task_name'];
   function metadata(value: { [key: string]: JsonValue }): void {
-    for (const key of identities) if (Object.hasOwn(value, key)) fields.child.push(value[key] as JsonValue);
+    for (const key of surface.identities) if (Object.hasOwn(value, key)) fields.child.push(value[key] as JsonValue);
     const model = Object.hasOwn(value, 'resolvedModel') ? 'resolvedModel' : 'model';
     if (Object.hasOwn(value, model)) fields.model.push(value[model] as JsonValue);
     for (const key of ['effort', 'reasoning_effort'])
@@ -765,14 +837,12 @@ function nativeFields(value: JsonValue): { child: JsonValue[]; model: JsonValue[
           parsed !== null &&
           typeof parsed === 'object' &&
           !Array.isArray(parsed) &&
-          (Object.hasOwn(parsed, 'task_name') ||
-            (Object.hasOwn(parsed, 'resumedAgentId') && Object.hasOwn(parsed, 'success')) ||
-            (Object.hasOwn(parsed, 'agentId') && Object.hasOwn(parsed, 'isAsync')))
+          surface.marks.some((keys) => keys.every((key) => Object.hasOwn(parsed, key)))
         )
           metadata(parsed);
       } catch {}
-      if (value.startsWith('Async agent launched successfully.')) {
-        const child = /^agentId: ([A-Za-z0-9_-]+) \(internal ID -/m.exec(value)?.[1];
+      if (surface.launch && value.startsWith(surface.launch.prefix)) {
+        const child = surface.launch.child.exec(value)?.[1];
         if (child) fields.child.push(child);
       }
     } else if (Array.isArray(value)) {
@@ -795,46 +865,36 @@ function executionResult(
   const call = report.call as NativeCall;
   const args = call.arguments;
   const resume = dispatch.action === 'resume';
-  const claude = record.host === 'claude';
-  const tool = resume
-    ? claude
-      ? 'SendMessage'
-      : 'collaboration.followup_task'
-    : claude
-      ? 'Agent'
-      : 'collaboration.spawn_agent';
+  const surface = surfaces[record.host];
+  const tool = resume ? surface.resume : surface.spawn;
   if (call.tool !== tool) return mismatch(`the ${dispatch.action} action needs ${tool}`);
-  const prompt = args[resume || !claude ? 'message' : 'prompt'];
+  const prompt = args[resume ? surface.prompt.resume : surface.prompt.spawn];
   if (typeof prompt !== 'string' || prompt.split('\n', 1)[0] !== dispatch.line)
     return mismatch('the first message line must equal the issued CAP line');
   if (resume) {
     if (
-      historical
-        ? args[claude ? 'to' : 'target'] !== dispatch.child
-        : !followupAddress(record, dispatch, args[claude ? 'to' : 'target'])
+      historical ? args[surface.address] !== dispatch.child : !followupAddress(record, dispatch, args[surface.address])
     )
       return mismatch(`the follow-up needs recorded child ${dispatch.child}`);
     for (const key of ['model', 'effort', 'reasoning_effort', 'fork_turns', 'fork'])
       if (Object.hasOwn(args, key)) return mismatch(`the follow-up tool has no ${key} control`);
   } else {
-    if (
-      claude
-        ? !isText(args.subagent_type) || args.subagent_type === 'fork' || args.fork === true
-        : args.fork_turns !== 'none'
-    )
-      return mismatch('the spawn must use an isolated child');
-    if (dispatch.pair.model === null ? Object.hasOwn(args, 'model') : args.model !== dispatch.pair.model)
-      return mismatch(`the spawn model must be ${dispatch.pair.model ?? 'omitted'}`);
-    if (args[claude ? 'effort' : 'reasoning_effort'] !== dispatch.pair.effort)
-      return mismatch(`the spawn effort must be ${dispatch.pair.effort}`);
+    if (!surface.isolated(args)) return mismatch('the spawn must use an isolated child');
+    const model = surface.model(args, dispatch.pair);
+    if (model) return mismatch(model);
   }
-  const native = nativeFields(call.result as JsonValue);
+  const native = nativeFields(call.result as JsonValue, surface);
   if (outcome.result === 'failed') {
     if (native.child.some(isChildId)) return mismatch('the result names a worker despite noWorkerStarted');
     return { result: 'failed', reason: null };
   }
   if (outcome.result !== 'started') return { result: 'incomplete', reason: outcome.error };
   if (!isChildId(outcome.child))
+    return {
+      result: 'incomplete',
+      reason: 'the native result has no usable worker identity; dependent work must stop',
+    };
+  if (surface.nativeChild && native.child.length === 0)
     return {
       result: 'incomplete',
       reason: 'the native result has no usable worker identity; dependent work must stop',

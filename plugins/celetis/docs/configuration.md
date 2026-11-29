@@ -22,9 +22,10 @@ nothing after a `---` marker on its line.
 | `holdLanding` | A boolean. `true` holds each built `feature` and `bug` issue on its branch until the maintainer lands or discards it on the board (`docs/workflow.md`, "A held change"). `true` with `landing: pr` is refused | `false`: no issue is held; one issue can still be held by `celetis --agent <host> issue <n> hold` or the board |
 | `custom` | Mapping from a skill name of the plugin to an instruction string: an addition to the procedure of that skill | No addition for an omitted skill |
 | `codexProfiles` | Mapping from a runtime identity to its profile: four ordered model slots and the reviewer minimum for that dispatch surface | Each Codex child keeps the parent's model |
+| `opencodeProfiles` | Mapping from a runtime identity to its profile, as for `codexProfiles` | No OpenCode dispatch: an OpenCode scoring call refuses |
 
 The engine reads `tracker`, `landing`, `suite`, `holdLanding`, `gates`, `agents`, `sessions`, `autoLanes`, `board`,
-and `codexProfiles` from the main checkout, also when a command starts in a lane or a subfolder.
+`codexProfiles`, and `opencodeProfiles` from the main checkout, also when a command starts in a lane or a subfolder.
 The worktree command reads `worktreeSetup` from the lane checkout. At a skill entry, the active
 checkout supplies only the selected `custom.<skill>`
 ([ADR-0032](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0032-shared-configuration-operation-snapshots.md)).
@@ -67,7 +68,7 @@ entry also refuse a key when `<plugin>/skills/<key>/SKILL.md` is not a regular f
 symlink, so a new skill of the plugin needs no engine change. The other commands check only the
 form, and a Codex entry with no shell checks no name.
 Exactly `""` as the setup reference runs no setup. An empty instruction string gives no addition.
-An empty `custom` or `codexProfiles` mapping is valid.
+An empty `custom`, `codexProfiles`, or `opencodeProfiles` mapping is valid.
 
 A `custom.<skill>` string reaches only the invocation of its own skill, for example a check on a
 real device after the build: `chore` does not apply `custom.implement`, and `lesson-review` does
@@ -78,7 +79,7 @@ tags of the project, goes into the `AGENTS.md` of the project, with the domain k
 (`docs/setup.md`, "`AGENTS.md`"). Each invocation reads the whole config once and applies only its
 own string ("Skill entry").
 
-Each `codexProfiles` key must be a nonempty string that identifies the dispatch runtime.
+Each `codexProfiles` and `opencodeProfiles` key must be a nonempty string that identifies the dispatch runtime.
 Each profile has exactly two required fields:
 
 | Profile field | Accepted value |
@@ -87,7 +88,7 @@ Each profile has exactly two required fields:
 | `reviewer` | Mapping with required integer `rank` from 0 to 3 and required `effort` |
 
 A model ID starts with an ASCII letter or digit. Its other characters are ASCII letters,
-digits, `.`, `_`, `/`, or `-`. Reviewer effort is `low`, `medium`, `high`, or `xhigh`.
+digits, `.`, `_`, `:`, `/`, or `-`. Reviewer effort is `low`, `medium`, `high`, or `xhigh`.
 A profile has no `schema`, `runtime`, or model allowlist field. Celetis reads the model and
 effort evidence from the active dispatch surface. There is no bundled profile. With no entry,
 each Codex child keeps the parent's model and gets the effort of its rank
@@ -369,6 +370,7 @@ by hand, by the row of its number.
 | Schema | Change of the accepted set | How to change an older file |
 | --- | --- | --- |
 | 1 | The first number: the accepted set of #379 | Add `schema: 1` as a root field |
+| 2 | Adds `opencodeProfiles`, and `:` in a model ID (#316) | Set `schema: 2`; no other field changes |
 
 ## Start the board
 
@@ -525,6 +527,10 @@ efforts from the active dispatch surface. Store its profile under `codexProfiles
 config and pass the current runtime allowlist to each `capscore` call and each `dispatch` act that
 issues a dispatch. A CLI catalog does not establish desktop dispatch support.
 A missing pair or a tool that cannot apply the required pair stops the dependent work.
+
+An OpenCode profile is required. Store it under `opencodeProfiles` in the main config, keyed by
+`opencode-<version>`, and see `docs/capability.md`, "OpenCode model profiles". The scorer applies the
+nearest level variant of the slot model.
 
 Complete the host's normal trust flow before a run. The daemon reports startup dialogs and leaves
 them for the human.

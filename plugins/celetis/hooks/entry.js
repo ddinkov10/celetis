@@ -12684,7 +12684,7 @@ var commands = [
       names: digitNames,
       purpose: "Reads the score and the model choice that the six digits of a task give."
     })
-  ], "Resolves the six digits. `--json` gives the score of the selected host and the host pair. With a Codex profile, it selects the profile by live runtime identity and needs `--runtime-models`; with no Codex profile, `dispatch.model` is null"),
+  ], "Resolves the six digits. `--json` gives the score of the selected host and the host pair. With a Codex or OpenCode profile, it selects the profile by live runtime identity and needs `--runtime-models`; with no Codex profile, `dispatch.model` is null. With an OpenCode profile, it applies the nearest level variant of the slot model; OpenCode needs a profile"),
   entry("dispatch", true, dispatchForms, `Acts: ${dispatchForms.map(({ words }) => `\`${words[1]}\``).join(", ")}. The task loop applies each returned pair and reports exact native arguments/results. Evidence is agent-reported, not independently checked. Records: \`/tmp/celetis-<uid>/dispatch/<host>-<session>.json\` on macOS and Linux; \`<os.tmpdir()>/celetis/dispatch/<host>-<session>.json\` on Windows. It exits ${exits.done} for a ready, reported, or closed result (also \`show\`), ${exits.usage} for bad usage or an invalid \`.celetis.yaml\`, ${exits.prerequisite} for a refusal or a busy dispatch lock, ${exits.blocked} for a setup failure, and ${exits.stop} when the engine stops the task`, ["done", "internal", "usage", "prerequisite", "blocked", "stop"], undefined, true),
   entry("install", false, [form("install")], 'Installs the engine from the release package or the clean branch checkout that it runs from ("First install"); takes no arguments'),
   entry("setup", true, [
@@ -12820,7 +12820,7 @@ var reviewerLevels = levels.filter((level) => level !== "max");
 var models = ["haiku", "sonnet", "opus", "fable"];
 
 // engine/lib/config/core.ts
-var configSchema = 1;
+var configSchema = 2;
 
 class ConfigError extends Error {
   ioCode;
@@ -12974,6 +12974,7 @@ function checkMetadata(nodes) {
   ];
   checkRules(nodes, rules);
 }
+var inProfiles = (path, pattern) => ["codexProfiles", "opencodeProfiles"].some((name) => at(path, `${name}.${pattern}`));
 function checkFieldMetadata(nodes) {
   const rules = [
     [
@@ -12982,7 +12983,7 @@ function checkFieldMetadata(nodes) {
     ],
     [
       "need an integer",
-      (node) => !node.key && (node.tag === coreTag("float") || node.plain === "-0" || /^[-+]?0[0-7]*[89][0-9]*$/.test(node.plain ?? "")) && (at(node.path, "board.port") || at(node.path, "codexProfiles.*.reviewer.rank")) && node.path
+      (node) => !node.key && (node.tag === coreTag("float") || node.plain === "-0" || /^[-+]?0[0-7]*[89][0-9]*$/.test(node.plain ?? "")) && (at(node.path, "board.port") || inProfiles(node.path, "*.reviewer.rank")) && node.path
     ]
   ];
   checkRules(nodes, rules);
@@ -13003,13 +13004,13 @@ var laneGateLine = "need manual, auto, or a mapping from a step of the lane to m
 var autoLanesLine = `need a sequence with one or more of ${autoLaneNames.join(", ")}`;
 var nulFree = string3().refine((value) => !value.includes("\x00"));
 var worktreeSetup = string3().refine((value) => value === "" || value.endsWith(".ts") && !/[\\:]/.test(value) && ![...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127) && !value.split("/").some((part) => ["", ".", "..", ".git"].includes(part)));
-var modelId = string3().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]*$/);
+var modelId = string3().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/);
 var modelSlots = tuple([modelId, modelId, modelId, modelId]);
 var reviewerShape = {
   rank: int3().min(0).max(3),
   effort: _enum(reviewerLevels)
 };
-var codexProfile = strictObject({ slots: modelSlots, reviewer: strictObject(reviewerShape) });
+var hostProfile = strictObject({ slots: modelSlots, reviewer: strictObject(reviewerShape) });
 var gate = _enum(["manual", "auto"]);
 var laneGate = (names) => union([
   gate,
@@ -13047,7 +13048,8 @@ var configShape = strictObject({
   holdLanding: boolean2().optional(),
   suite: nulFree.optional(),
   custom: entries(string3().regex(skillName), nulFree).optional(),
-  codexProfiles: entries(string3().min(1), codexProfile).optional()
+  codexProfiles: entries(string3().min(1), hostProfile).optional(),
+  opencodeProfiles: entries(string3().min(1), hostProfile).optional()
 });
 function child(value, path) {
   let node = value;
@@ -13071,7 +13073,9 @@ var leaves = [
   ["suite", textLine],
   ["custom.*", textLine],
   ["codexProfiles.*.reviewer.rank", integerLine],
-  ["codexProfiles.*.reviewer.effort", () => "invalid value"]
+  ["codexProfiles.*.reviewer.effort", () => "invalid value"],
+  ["opencodeProfiles.*.reviewer.rank", integerLine],
+  ["opencodeProfiles.*.reviewer.effort", () => "invalid value"]
 ];
 function configError(issue, value, prefix = []) {
   const path = [...prefix, ...issue.path.map(String)];
@@ -13090,15 +13094,15 @@ function configError(issue, value, prefix = []) {
   }
   if (issue.code === "invalid_key" && at(path, "custom.*"))
     return new ConfigError(path, skillLine);
-  if (issue.code === "invalid_key" && at(path, "codexProfiles.*"))
-    return new ConfigError(["codexProfiles"], "runtime keys must be nonempty");
+  if (issue.code === "invalid_key" && inProfiles(path, "*"))
+    return new ConfigError(path.slice(0, 1), "runtime keys must be nonempty");
   const parent = child(value, path.slice(0, -1));
   const key = path.at(-1);
   if (key !== undefined && isMapping(parent) && !Object.hasOwn(parent, key))
     return new ConfigError(path, "required field");
   if (path[0] === "autoLanes")
     return new ConfigError(["autoLanes"], autoLanesLine);
-  if (at(path.slice(0, 3), "codexProfiles.*.slots"))
+  if (inProfiles(path.slice(0, 3), "*.slots"))
     return new ConfigError(path.slice(0, 3), "need four nonempty model IDs");
   const leaf = leaves.find(([pattern]) => at(path, pattern));
   if (leaf)
