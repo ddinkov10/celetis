@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HostError } from '../../command/errors.ts';
 import { exits } from '../../contract/contract.ts';
+import { noFailures, unrecorded } from '../../failure/failure.ts';
 import { codexSessionPin } from '../../plugin/metadata.ts';
 import { isSessionId } from '../../state/fields.ts';
 import { anyNumber } from '../../state/schemas.ts';
@@ -195,6 +196,8 @@ export const codex: HostAdapter = {
   recovery: 'codex resume --no-daemon',
   prepareUsage: async () => [],
   readUsage: (attempt) => readCodexUsage(attempt),
+  readFailures: async () => noFailures,
+  recordRetry: unrecorded,
   sessionVariable: 'CODEX_SESSION_ID',
   terminatesAfterGrace: false,
 };

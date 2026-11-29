@@ -155,7 +155,11 @@ and that refusal ends auto mode, as each other invalid field does.
 
 **The form `run resume <n>`** asks the daemon to reopen the exact session of the record
 `<git common dir>/celetis/sessions/<n>.json`, with its saved host and checkout, in a new tab that
-opens in the background ([Sessions](#sessions)). A Resume press of the board types this form.
+opens in the background ([Sessions](#sessions)). A Resume press of the board types this form. When the
+newest attempt of the issue is `failed` with the cause `broken-session` for the saved step, the form
+refuses with `#<n>: the saved session of <step> is broken: Resume replays its error; use Start fresh`,
+code 3, and opens no tab. A resume of a Claude session gets the usage hook of a new attempt
+(`--settings <file>`, with no `--session-id`), so the run watches its failures ([A failed run](#a-failed-run)).
 
 **The form `run assist <n>`** asks the daemon to open an assist session for an issue with
 `needs-info`, `ready-for-human`, or `deferred`, in the main checkout, in a new tab `#<n> assist` that opens in
@@ -451,6 +455,8 @@ dispatcher throws is the 500 answer below. A body is JSON of at most 16 KiB, wit
 | `POST /retry` | `{number, waitId}` | The wake of the live quota wait, as `run retry <number> <waitId>` |
 | `POST /aside` | `{number}` | The Set aside of an issue: the daemon takes the issue lock, then adds the number to the `set-aside` file. It refuses with 409 and `daemon: #<n> runs now; use Stop` when another owner holds the lock or an entry of the daemon has the issue in a state other than `finished`; it releases the lock at the end of the request |
 | `POST /halt` | `{number, terminal}` | The Stop of a run ([A stop of a run](#a-stop-of-a-run)); `terminal` is a safe terminal ID |
+| `POST /continue` | `{number, terminal}` | The Resume of a failed session ([A failed run](#a-failed-run)); `terminal` is a safe terminal ID or `null` |
+| `POST /fresh` | `{number, terminal}` | The Start fresh of a failed session ([A failed run](#a-failed-run)); `terminal` is a safe terminal ID or `null` |
 | `POST /stop` | `{}` | The stop of the daemon |
 | `POST /queue/action` | `{action, selection}` | A queue action, as `queue action '<QueueAction JSON>'`; `action` is that JSON |
 | `POST /queue/reconcile` | `{}` | The queue reconcile of a board read |
@@ -509,7 +515,7 @@ the daemon unchanged. With none, they use the effective `core.sshCommand` of the
 runs unchanged. Else they use `ssh -o BatchMode=yes`.
 
 An answer is `{accepted: true, run}` or `{accepted: false, line, code}`. `run` is the run ID, or
-`null` for `/auto`, `/retry`, `/aside`, `/halt`, `/held-land`, `/held-discard`, and `/stop`. A queue action and a reconcile answer
+`null` for `/auto`, `/retry`, `/aside`, `/halt`, a `/continue` of a live session, `/held-land`, `/held-discard`, and `/stop`. A queue action and a reconcile answer
 `{accepted: true, run, view}`, where `view` is the queue view of `queue status` after the change, and
 `run` is the run ID of the queue wake of the change, or `null` when the change has no wake. A queue
 wake of either request starts as `POST /queue` does. When the daemon refuses that wake with 409, it
@@ -628,6 +634,7 @@ state ([ADR-0103](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0103-a
 | `session` | `runs`, `gone`, or `unknown`: a process read of the start barrier of the current session at this status read, else `null` |
 | `attention` | `{state, kind, changedMs}` while the run needs a decision, else `null`: `state` is `dialog`, `turn-ended`, or `quota-wait`; `kind` is `permission`, `question`, or `auth` for a `dialog` that the host named, else `null`; `changedMs` is the time that the pair entered its state ([The coordinator session](#the-coordinator-session)) |
 | `outcome` | `{kind, reason, code}` of a finished run (`closed`, `gate`, or `stopped`), else `null` |
+| `failure` | `{cause, detail, error, retry, attempt}` while the live session has an open failure, else `null`: the cause and the detail of the open failure, its `error` type, the attempt ID, and `retry` `{index, at}` for the automatic retry that waits (`index` 1 or 2, `at` in milliseconds since 1970 UTC), else `null` ([A failed run](#a-failed-run)) |
 
 A finished run stays in the status, with its outcome, until the daemon stops. A refused run
 request is a finished run too. A text field has at most 4096 characters.
@@ -1139,7 +1146,8 @@ words. `<folder>` is a private start folder in `<git common dir>/celetis/`:
 
 The exit of the barrier is the one sign that the session ended. A missing or invalid `status`,
 for example after a person closed the tab, is an unknown status, and it counts as a failure:
-before issue progress, the daemon stops with the recovery line and `status unknown`.
+before issue progress, the attempt ends as `failed` with the cause Unknown
+([A failed run](#a-failed-run)).
 
 The session gets the login environment of its tab, not the environment of the daemon. The barrier
 sets `CELETIS_SESSION_AGENT` to the host and `CELETIS_ATTEMPT` to the attempt ID of a step session, a resume session, or the session of an assist run, removes `CLAUDE_CODE_EFFORT_LEVEL` for Claude, and sets
@@ -1655,6 +1663,132 @@ record. The next step computes its own effective order, so a recovered preferred
 next step.
 A preference change or a recovered block does not stop a session that works.
 
+## A failed run
+
+The usage hook of a Claude step session or resumed session records each `StopFailure` of its attempt, except `rate_limit`,
+which stays the usage-limit recovery above. The capture folder of the attempt holds two more files,
+each with mode 0600 and under the capture lock. The hook is the only writer of `failures.json`, and
+the daemon is the only writer of `retries.json`. Each file keeps its last 64 entries. A read takes no
+lock. Each file reads on its own. A missing file reads as an empty list. An unreadable `failures.json`
+also reads as an empty list, and the next write of the hook replaces it with a valid file. An
+unreadable `retries.json` stops the automatic retries: no retry is due, the run types nothing, and
+the daemon refuses to write it, so the record of a sent retry is never lost. The watch of the session
+then prints one time
+`daemon: #<n> cannot read retries.json in <capture folder>: no automatic retry runs, and Resume types nothing; continue in the tab <tab>`.
+A second retry entry
+with the same failure and kind replaces the first one, so the daemon can record the result of a
+send after the entry written before it.
+
+- A failure observation has the key (a digest of the prompt, the error, and the detail), the `error`
+  type, the detail, and the time. An `error` value that the table does not list is recorded as `unknown`.
+- The detail is `error_details` when it is present, else `last_assistant_message`, with the `error` type
+  in parentheses. The text loses its control characters and line breaks, and the stored detail has at most
+  4096 characters.
+- A `Stop` after a failure records a success observation, which ends the failure series. A `Stop`
+  after a success, and a repeated event, write nothing.
+- A retry entry names the failure that it answers, its kind (`auto` or `press`), the time, and whether
+  the text was sent, skipped, or of unknown result. A press entry that is sent or of unknown result
+  starts a new series, because the text can be in the session. A skipped press entry starts none, so
+  the cause stays.
+
+`engine/lib/failure/failure.ts` is the one home of the cause table:
+
+| Cause | `error` values | Actions |
+| --- | --- | --- |
+| Provider fault | `server_error` | Resume |
+| Setup fault | `authentication_failed`, `oauth_org_not_allowed`, `account_on_hold`, `billing_error`, `model_not_found`, `cloud_credential_error` | Resume |
+| Setup fault (no start) | a session that ended before a saved turn | Start fresh |
+| Broken session | `invalid_request` | Start fresh |
+| Unknown | `unknown`, `max_output_tokens`, a nonzero exit before progress, each failure of a Codex or OpenCode step | Resume, Start fresh |
+
+A Codex step never gets Start fresh. Only a provider fault retries by itself: after the failure, at
+60 seconds and at 300 seconds, with the text `Continue.`. A third provider fault, a skipped retry, or
+another cause in the same series stops the retries. `readFailures` of the host adapter gives the two
+lists, and `seriesOf` reads from them the open failure, the number of automatic retries, the time of
+the next retry, whether the series stopped, and whether a confirmed automatic retry answered the open failure. Codex and OpenCode give empty lists.
+
+Broken session comes only from the `error` value `invalid_request`. On Claude Code 2.1.332,
+[the Premise proof of #372](https://github.com/ddinkov10/celetis/issues/372#issuecomment-7253779434) saw a 400
+`invalid_request_error` with the body `probe: invalid request` give the `error` value `unknown`, not
+`invalid_request`, so that failure gets the cause Unknown. Other 400 bodies are unverified.
+
+While a step session or a resumed session is live, the run reads the two lists each 2 seconds and shows the open failure
+as `failure` of its status row. A retry is due at its time after the fault, but never before the
+start of the watch, so a daemon that takes over a run keeps the count and the time, and it sends no
+retry before its own watch starts. At the due time, in the sequence of the terminal that the exit
+request also uses, the run reads the terminal again. At `idle`, `done`, or `error` it writes the
+retry entry as of unknown result, types `Continue.` with `hc send <terminal> --json -- Continue.`
+(no `--force`), and then writes the result. So a daemon that ends between the two writes never
+types the text again. At `working` or `blocked` it types nothing and writes `skipped`, which stops
+the retries. A failed read of the terminal types and writes nothing, and the next read tries again.
+A Stop request, the start of the exit request, and the end of the watch at each end of the session
+also type nothing, and after a Stop request or the start of the exit request `failure` shows no
+retry. Each automatic retry prints one line, recorded as `provider-retry`. While a retry that the run confirmed as sent answers the open failure and the series has not stopped, `failure` is `null`, so a session that works after `Continue.` shows no failure.
+
+The run writes the end of a step attempt once, after the resolve that follows the session end, so
+that one write knows whether the issue made progress. At the session end, the run reads the open
+failure of the series, and the last non-empty line of the terminal when the session has no saved
+turn, or has no open failure and a status that is not 0. When the next step is still the
+step of the session, an open failure or a nonzero exit gives the outcome `failed` with its cause
+(`endCause` of `engine/lib/failure/failure.ts`). With no open failure, the detail is the exit code
+and that last line, at most 4096 characters, for display only. The failed end writes the no-progress row of the step, so auto
+mode and the queue skip the issue as after a no-progress stop, and it prints
+`#<n>: the session failed: <cause>: <detail>`, recorded as `run-failed`. A session that ended after
+the issue moved on keeps the outcome `exited`, and its failures are history only. A session with no
+saved turn ends as `failed` at once, because the run stops there with no resolve. A failed resolve,
+and a failed act of the session end, end the attempt as `exited`. When the daemon ends before the
+resolve, the attempt stays `open`. `readFailedAttempt` of
+`engine/lib/attempt/attempt.ts` gives the newest attempt of an issue when its outcome is `failed`.
+
+A resumed session (`run resume <n>`) ends its attempt in the same way, after a resolve at the session
+end. When the next step is still the saved step, an open failure or a nonzero exit gives `failed`,
+the no-progress row, and the `run-failed` line; else the attempt ends as `exited`. A failed read of the
+failures or of the resolve ends it as `exited`. An assist session has no usage hook and no failure
+watch. Resume refuses a saved session whose newest attempt ended with `broken-session`, because the
+session would replay its error ([The start of a step](#the-start-of-a-step)).
+
+**The presses.** The board sends Resume as `POST /continue {number, terminal}` and Start fresh as
+`POST /fresh {number, terminal}`, with the terminal of the card or `null`. One press of an issue runs
+at a time; a second one gets 409 with `daemon: a press of #<n> runs; wait for its answer`. When a run
+of the daemon holds the issue in a state other than `ending` or `finished`, the press is for its live
+session, and the daemon refuses it with 409, code 3, and one line when the host is Codex (Start fresh
+only, the line of a Codex Stop), the terminal of the run is another one or `null` (the stale-card line
+of a Stop), the run is `stopping`, its row has no `failure`, an automatic retry waits, or the actions of
+the cause lack the press. A Resume of a broken session gets the refusal line of `run resume <n>`.
+With no such run, a press with a terminal is for a session that ended, and the daemon refuses it
+with the stale-card line and starts nothing.
+
+- **Resume of a live session** types `Continue.` in the sequence of the terminal, as an automatic
+  retry does, and writes a `press` retry entry. It reads the failures again
+  before the send, and types nothing when the open failure changed to a cause with no Resume or to a
+  waiting retry. The answer is `{accepted: true, run: null}`. When the terminal works or shows a
+  dialog, the answer is 409 with `#<n>: the session works or shows a dialog; answer it in its tab`.
+  A send that hc refuses gets the same answer and a skipped `press` entry, and the card keeps its cause.
+  When the result of the send is unknown, it is 409 with code 6 and a line that the text can be in
+  the session, so read the tab before another press.
+- **Resume with no live run** (terminal `null`) refuses with the stale-card line unless the newest
+  attempt of the issue is `failed` with a cause that has Resume. It is then `POST /resume` with the
+  default selection, with its refusals.
+- **Start fresh of a live session** sets the stop flag of the run with the cause of its row (`fresh`
+  of the key `stop`), and the run ends the session as a Stop does. A daemon that takes over such a
+  run ends it in the same way, with no new run. With a proved end, the run writes the end `failed` with that
+  cause, copies the session record to the archive of the issue (as the usage-limit recovery does,
+  with no recovery record), removes the start folder, and ends with
+  `#<n>: the failed session ended for Start fresh`. It writes no set-aside row and no no-progress
+  row. An `unverified` proof ends the run and keeps the issue lock, as the same proof of a Stop does,
+  and the answer is 409 with the line of that Stop. A tab that did not close within 60 seconds
+  gives 409 with `#<n>: the tab did not close; the run goes on`.
+- **Start fresh with no live run**, also after the end above, reads the newest attempt of the issue
+  (`readFailedAttempt`). It refuses with 409 and code 3 when that attempt is not `failed`, when its
+  host is Codex, and when its cause has no Start fresh. Under the issue lock it copies the session
+  record to the archive under the ID of that attempt; a copy with the same text is no change. It then
+  starts a run of the issue as `POST /run` does, with the host of that attempt as the explicit
+  host and its step as the authorized step (`step` of the run input, the request `{step, retry:
+  true}` of a queue launch), and answers with its run ID. The first resolve of that run has no
+  no-progress, step-skip, or gate check; the lane and dirty-tree checks apply. When the next step of
+  the issue is another step, the run starts nothing and the answer is 409 with
+  `daemon: #<n>: the displayed decision changed: <line>; no step was started`.
+
 ## A session that ended while no daemon ran
 
 The master daemon applies the same
@@ -1782,8 +1916,9 @@ An invalid identity ends the watcher with the startup error and the last 40 line
 terminal (`hc read`). Foreground
 exit without a verified saved turn also reports the startup error, unless an earlier terminal
 failure already reported it. The pending warning writes no terminal error marker, so it does
-not suppress that final error. These failures write no false no-progress row. A record with a
-null ID cannot be used for exact run resume.
+not suppress that final error. Such an exit ends the attempt as `failed`, with the cause Setup fault
+(no start) for Claude and Unknown for another host, and writes the no-progress row of its step
+([A failed run](#a-failed-run)). A record with a null ID cannot be used for exact run resume.
 
 ## The attempt record
 
@@ -1808,13 +1943,17 @@ A file is one JSON object with these fields:
 | `model` | The model that the daemon chose for a Claude session, else the model that the daemon kept, or `null` |
 | `effort` | The effort level, or `null` |
 | `startedAt` | ISO 8601 UTC time of the start |
-| `end` | `null` while the attempt is open, else `at`, `outcome`, `code`, and `reason` |
+| `end` | `null` while the attempt is open, else `at`, `outcome`, `code`, and `reason`, and for `failed` also `cause`, `detail`, and `error` |
 
 `end.at` is the time when the daemon recorded the end, not the time when the session ended. The
-`outcome` is `exited`, `no-saved-turn`, `usage-limit`, `stopped`, `unverified`, or
-`not-started`. `code` is the exit code of the session, or `null`. `reason` is a text of 512
-characters at most, or `null`. The outcome `not-started` means that a takeover proved that the
-start barrier was never released. A state with no such proof stays `open`. An `open` attempt
+`outcome` is `exited`, `no-saved-turn`, `usage-limit`, `stopped`, `unverified`, `not-started`,
+or `failed`. `code` is the exit code of the session, or `null`. `reason` is a text of 512
+characters at most, or `null`; it is `null` for `failed`. Only a record of an earlier engine
+has `no-saved-turn`: this engine ends a session with no saved turn as `failed`. `cause` is
+`provider-fault`, `setup-fault`, `setup-no-start`, `broken-session`, or `unknown` ([A failed run](#a-failed-run)).
+`detail` is a text of 4096 characters at most, and `error` is the `error` type of the
+`StopFailure`, never `rate_limit`, or `null`. An engine with no outcome `failed` reads such a file as not valid. The
+outcome `not-started` means that a takeover proved that the start barrier was never released. A state with no such proof stays `open`. An `open` attempt
 means that the daemon recorded no end. It does not prove that the session still runs or that it
 crashed.
 
@@ -1822,8 +1961,9 @@ A failed write does not stop the run. It records one `workflow` entry named `att
 the event record.
 
 `celetis --agent <host> attempts <n>` prints the table of one issue, oldest first. The columns are
-`started ended work start host model effort outcome code`. A `null` prints `-`, and an open
-attempt prints `open` as its outcome. A reason prints on the next line. A file that is not a valid
+`started ended work start host model effort outcome cause code`. A `null` prints `-`, and an open
+attempt prints `open` as its outcome. A reason prints on the next line, and the detail of a
+`failed` attempt prints on the next line as `  detail: <detail>`. A file that is not a valid
 entry gives one line on stderr, and the read continues. With no entry, it prints
 `#<n>: no attempts recorded`. The command reads only local files and writes nothing. It exits 2 for
 a bad key, another form, or a folder with no Git checkout, and 6 for an unsafe or unreadable
@@ -1915,6 +2055,8 @@ The workflow and board entries, by `name`:
 | Name | Site |
 | --- | --- |
 | `no-progress` | The daemon stops a step that gave no progress. `issue` is set |
+| `run-failed` | An attempt of a step or a resume ends as `failed` ([A failed run](#a-failed-run)). The message names the cause and the detail. `issue` is set |
+| `provider-retry` | The daemon sends, skips, or cannot confirm an automatic retry after a provider fault ([A failed run](#a-failed-run)). `issue` is set |
 | `step-skip` | The daemon stops a step that skips a step of the lane. `issue` is set |
 | `startup-error` | A session does not start (`startupError` in `engine/lib/run/session.ts`). `issue` is set |
 | `step-end-write` | The daemon cannot write a step-end record and continues. `issue` is set |
@@ -1932,8 +2074,9 @@ The workflow and board entries, by `name`:
 | `board-update` | The board cannot replace the engine in an update, or it cannot restart after a completed installation |
 
 The daemon records a line once for each printed line. A no-progress stop in the queue gives both
-`no-progress` and `queue-error`. A board request with status 4xx is a result, not a failure, and
-the board health reads are state that the board shows, so neither is recorded.
+`no-progress` and `queue-error`, and a failed stop gives both `run-failed` and `queue-error`. A
+board request with status 4xx is a result, not a failure, and the board health reads are state that
+the board shows, so neither is recorded.
 
 Each check that runs gives its entries once, and the board does not repeat a failed check on
 its own. A repeat is one more entry with the same fingerprint:

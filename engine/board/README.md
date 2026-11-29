@@ -403,7 +403,7 @@ A row gets its `state` by the first rule that matches:
 | 3 | has the stop `held` or `released` of the resolver, and no dirty lane worktree | `held` | `reason`: `held` or `released`. `act`: `Land or discard it on the board.` or `Press Land on the board again.` `held`: `{state, head, patch, subject, tip}` of the latest records of the engine login. `tip` is the commit of the one lane branch, from `git for-each-ref` with `--no-optional-locks`, else `null`. The read computes no patch ID |
 | 4 | is in the set-aside record | `aside` | `path`: the lane worktree, when it is dirty. `act`: `celetis --agent <host> run resume <n>` |
 | 5 | has a dirty lane worktree | `dirty` | `path`: the lane worktree |
-| 6 | has a row in the record for its `run` line: no progress, or a refused skip | `stuck` | `act`: `celetis --agent <host> run resume <n>` |
+| 6 | has a newest attempt (`readFailedAttempt` of `engine/lib/attempt/attempt.ts`) that failed in the step of its `run` line, or a row in the record for its `run` line: no progress, or a refused skip | `stuck` | `act`: `celetis --agent <host> run resume <n>`. `failure`: `{cause, detail, host, work, error}` of that failed attempt, else `null` |
 | 7 | has `deferred`, `needs-info`, or `ready-for-human`, two or more lane labels, an open human step, or a hotfix to land by hand | `blocked` | `reason`, from the first match in the order of the resolver (`docs/issue-tracker.md`, "Resolving an issue's state"): `deferred by you` for `deferred`; `needs info` for `needs-info`; for `ready-for-human`, `landing refused` while a landing refusal is current, else the text of its hold (`blockers not read`, `waits for #<n>`, `blockers closed: #<n>`, the first sentence of the newest hold comment of the engine login, or `no reason recorded`); `several lane labels` for two or more lane labels; `human step open` for a `## Before landing` comment with no completion evidence; `land by hand` for a hotfix whose stop is cleared. `act`: the act that the `stop` line of the issue names, except for a hold of `ready-for-human` with no landing refusal and for `deferred`, where `act` is the act of `rowHoldOf` of `engine/lib/resolver/hold.ts` |
 | 8 | has a `run` line | `ready` | |
 
@@ -658,6 +658,7 @@ no row, show the link label, else the tab name, as the title, with no link and n
 | `starting` | Running | `Starting` | none | none |
 | `aside` | Idle | `set-aside` | none: the details show `act` | Resume, and Run; Open shell when `path` is set |
 | `dirty` | Needs you | `dirty tree` | `path` | Open shell, and Set aside |
+| `stuck` with `failure` | Needs you | `failed` | none: the cause line | The actions of the cause, and a quiet Run again, and Set aside |
 | `stuck` | Needs you | `no progress` | none: the details show `act` | Resume, and a quiet Run again, and Set aside |
 | `blocked` | Needs you, or Waiting when `rowHold.place` is `waiting` | `reason` | `act` | Open agent |
 | `held` | Needs you | `held` | `act` | none: the held line has Land and Discard |
@@ -671,7 +672,28 @@ to the card of its row, and Run starts the step again.
 - A `held` card has the `held` object of its row and the field `landing` (`runs` or `waits` while the daemon runs or queues the landing of the issue, else `null`). Its line shows `head <short> · patch <short>` in mono, with Land and Discard at its right, and the line wraps at a narrow width. The short head is a button with the name `Copy the full head SHA <short>`, and it copies the full SHA. The two buttons have no toolbar role. Land is `aria-disabled` while its press runs or `landing` is set, and then its label and its announcement are `Landing…`. Discard is `aria-disabled` then, and an open discard confirmation closes when the landing starts. While a Discard press runs, both buttons are `aria-disabled`, and the label and the announcement of Discard are `Discarding…`. A press of either button then sends nothing. For a `held` row whose `tip` differs from its `head`, Land is `aria-disabled` too, and Land names a warning in `aria-describedby`. The warning says that the lane branch moved, and it shows the command `git diff <head>..<tip>` and the command `celetis --agent <host> land <n> '<subject>'`, which records the current tip, each on its own row. A `null` `tip` says that the board cannot read the tip, and Land names that warning too. A `released` row keeps Land enabled, because the daemon checks the content.
 - A Land press sends `POST /api/held/land` with the head and the patch that the card shows. The daemon refuses a mismatch, and a refusal shows in the toast `Land failed`. On a `released` card, the line of the refused press also stays below the buttons until the next Land press. So a released change with new lane content shows its cause and the command `celetis --agent <host> land <n> '<subject>'`. A Discard press opens the modal alert dialog `Discard #<n>?` with the text `The issue closes as wontfix and the worktree goes. The commits stay on the origin branch.` The focus starts on Cancel. Escape and Cancel close it and send nothing. `Discard change` sends `POST /api/held/discard` and shows the toast `Discarded #<n>`. The line of a refused press shows in the toast `Discard failed`.
 - A card has `hold` when its issue is a `feature` or `bug`, the landing is `merge`, and no hold is active (`holdable` of the row). A session card of such an issue has it too, so a running issue and a card with a dirty main checkout can be held. The menu of a card with `hold` has the entry **Hold landing**. It sends `POST /api/hold`, which runs `issue <n> hold`, and shows the toast `Holding the landing of #<n>`.
-- Each card has `aside`. It is true on a `no progress` or `dirty tree` card while its issue press
+- A `failed` card has `failure`: `{cause, label, detail, fix, retry, actions}`. `label` is the name of the
+  cause (`causeLabels`), `fix` is `fixOf` of the cause and the error, and `actions` is `actionsOf` of the
+  cause and the host (`engine/lib/failure/failure.ts`): `resume` gives Resume, `fresh` gives Start
+  fresh, and a `codex` attempt has no Start fresh. A session card whose run row has `failure` is `failed` too,
+  also while its session works, with the cause and the `retry` of the live run; while
+  `retry` is set, `actions` is empty. The card keeps its Stop button. An issue card has no actions while a press of its issue is
+  open or `noRun` is set. The card shows the line `Failed · #<n> · <step> · <agent>` with the alert
+  icon and Details, the title, and the line `<cause> · <detail>`, with the detail cut to one line and
+  no tooltip. Under it, a `role="status"` region that the card always renders holds only
+  `Automatic retry <i> of 2 at <HH:MM>` while `retry` is set, so the card announces a change of the
+  retry. The action buttons follow that line, and they move under it on a narrow card. The Go button
+  of a live failed card is secondary while `actions` is not empty. The details show the cause, the
+  full detail, the fix, the retry, and the actions. The full detail sits in a box of at most `12rem`
+  and `80ch` that scrolls; it has no `tabindex`, so a Tab reaches it only where the browser makes a
+  scroller focusable (Chromium does). The help of Start fresh says that it closes the failed session,
+  and on a phone each help sits under its button. A new failed card and a change of its cause go
+  only to the polite announcement region of the page, as `#<n> failed: <cause>`. The line of a new
+  card with a waiting retry also holds the retry text, as
+  `#<n> failed: <cause>. Automatic retry <i> of 2 at <HH:MM>`, because many screen readers do not read
+  a status region that holds its text at the first render. A later change of the retry goes only to
+  the status region of the card.
+- Each card has `aside`. It is true on a `no progress`, `failed`, or `dirty tree` card while its issue press
   is open, and it gives the Set aside button. A session card has `stop` (`{reason}`) only while the
   run row of its issue has that card's terminal, the row state is `running`, `waiting`, `checking`,
   or `stopping`, and no landing row of the issue exists. It gives the Stop button. `reason` is the
@@ -1072,7 +1094,7 @@ view with its `error`. With no coordinator record, `view` is `none`, and `chat` 
 
 **The presses.** The page sends a press as a POST with a JSON body: `{"number": <n>}` to
 `/api/run`, `/api/resume`, `/api/assist`, `/api/visual`, `/api/shell`, `/api/aside`, `/api/held/discard`, and `/api/hold`, `{"sessionId": "<id>"}` to `/api/go`,
-`{"number": <n>, "sessionId": "<id>"}` to `/api/stop`, `{"number": <n>, "head": "<sha>", "patch": "<sha>"}` to `/api/held/land`, and `{}` to
+`{"number": <n>, "sessionId": "<id>"}` to `/api/stop`, `{"number": <n>, "sessionId": "<id>" | null}` to `/api/continue` and `/api/fresh`, `{"number": <n>, "head": "<sha>", "patch": "<sha>"}` to `/api/held/land`, and `{}` to
 `/api/refresh`, `{}` to `/api/coordinator/open`, `/api/coordinator/interrupt`, and
 `/api/coordinator/end`, `{"text": "<text>"}` to `/api/coordinator/say`, and `{"key": "<key>"}` to
 `/api/coordinator/key`. Each `<n>` is the issue key as a JSON string, for example `"12"`. A Run body can also have `"agent": "<name>"` and `"effort": "<level>"`, and no other
@@ -1092,6 +1114,8 @@ sends no request, and starts no terminal, unless each condition holds:
 | `POST /api/shell` | The issue has a card of its own, with no session. Its row is `dirty`, or `aside` with a `path`. Its `path` is a lane worktree of the main checkout. | The issue has no dirty worktree. |
 | `POST /api/aside` | The issue has a card of its own, with no session. Its row is `stuck` or `dirty`, with `aside` true. No press on that issue is active. The daemon accepts the request. | A press of the issue is in flight; the issue is not stuck; otherwise the line of the daemon. |
 | `POST /api/stop` | `sessionId` is a session of the repository with that issue. No press on that issue is active. The daemon accepts the request. | A press of the issue is in flight, or the line of the daemon (404 when the session is no session of that issue). |
+| `POST /api/continue` | The board has a `failed` card of the issue with that `sessionId` (`null`: the card with no session), and its `failure.actions` has `resume`. No press on that issue is active. The daemon accepts `/continue` with `{number, terminal}`. | A press of the issue is in flight; the issue has no failed card with Resume now; otherwise the line of the daemon. |
+| `POST /api/fresh` | The same conditions with `fresh` in `failure.actions`. The daemon accepts `/fresh`. | The same causes, with Start fresh. |
 | `POST /api/held/land` | The issue has a card of its own, with no session, and its row is `held`. No press on that issue is active. The daemon accepts the request. | A press of the issue is in flight; the issue is not held; otherwise the line of the daemon. |
 | `POST /api/held/discard` | The same conditions as `POST /api/held/land`. | The same causes. |
 | `POST /api/hold` | The issue has a card, also with a session, and `hold` of that card is true. No press on that issue is active. `issue <n> hold` ends with 0. | A press of the issue is in flight; the issue has no landing to hold now; otherwise the first line of the error of the command. |
@@ -1244,7 +1268,7 @@ process. Twelve rules hold for the server and the page:
    of the tracker from `grammar` of each board document (`useGrammar`) before it parses a key of
    that document.
 6. The page sends an issue key, a session id, a selected Run agent, a selected Run effort level, a strict queue action, an
-   agent order with the version that it read, a usage-limit wait ID, the issue key and the session ID of a Stop, or an opaque update offer
+   agent order with the version that it read, a usage-limit wait ID, the issue key and the session ID of a Stop, the issue key and the session ID or `null` of a Resume or a Start fresh of a failed card, or an opaque update offer
    ID, the issue key with the head and the patch of a Land, never a command, an installation path, or a usage observation. For the coordinator session
    it sends what the rules of the coordinator session below permit.
    New intake and **Restart** send only an empty object; the daemon reads the installed engine
@@ -1322,7 +1346,12 @@ Five rules hold for the start, the argvs, and the data:
    Assist, and Make visual start the selected native host. The server starts `hc`, `herdr-app`,
    `git`, and the fixed argv `codex --disable plugins app-server --stdio` of the coordinator read
    in the main checkout, and the issue read starts `gh`, `git`, and, on macOS and Linux, `ps`. Update workers have the separate fixed update
-   protocol above.
+   protocol above. The daemon requests `/continue` and `/fresh` take `{number, terminal}`, where
+   `terminal` passes `isSafeId` or is `null`. The daemon types only the fixed text `Continue.` with
+   `hc send`, only into the terminal of its own run of that issue, and only when that terminal is the
+   request terminal and the cause of the failure of the run has Resume. Start fresh ends only that
+   session, with the proof of a Stop, and starts only the step of the failed attempt (`checkPress` of
+   `engine/lib/run/engine.ts`).
 3. **Only validated values go into an argv.** The number is an issue key that the grammar of the tracker accepts. The agent of
    an explicit Run is a registry agent. Default Run, New intake, Assist, and Make visual retain
    default mode; admission reads the current order and usage blocks. The effort level of Run is
@@ -1383,7 +1412,7 @@ These files enforce the rules. They are the trust files of the board:
 | 11 (no write in a product working tree; the trend files only in the git common dir) | No one file: each module of the board; the read model reads, and only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts` and the History read through the trend cache write, in `<git common dir>/celetis/` |
 | 12 (text as text, the Content-Security-Policies, the visual page, the images of an issue) | `engine/board/perimeter.ts`, `engine/lib/state/fields.ts` (`isCommit`), `engine/lib/board-read/board-read.ts` (`readVisualPage`, `readIssueView`), `engine/lib/local/format.ts` (`blobHash`), `engine/lib/local/local.ts` (`blobSizes`, `files`), `engine/lib/workflow/visual.ts` (`hasPage`), the page modules |
 | Start rule 1 (the engine read) | `engine/board/adapter.ts`, `engine/lib/install/installation.ts` (`readEngine`) |
-| Start rule 2 (fixed argvs and requests) | `engine/board/adapter.ts`, `engine/lib/landing/press.ts` (Land and Discard in the daemon), `engine/lib/terminal/terminal.ts` (`openTab`), `engine/lib/host/codex/app-server.ts` (`createCodexClient`) |
+| Start rule 2 (fixed argvs and requests) | `engine/board/adapter.ts`, `engine/lib/daemon/types.ts` and `engine/lib/daemon/server.ts` (`/continue`, `/fresh`), `engine/lib/run/engine.ts` (`checkPress`), `engine/lib/run/activities.ts` (`continueSession`), `engine/lib/landing/press.ts` (Land and Discard in the daemon), `engine/lib/terminal/terminal.ts` (`openTab`), `engine/lib/host/codex/app-server.ts` (`createCodexClient`) |
 | Start rule 3 (only validated values) | `engine/board/requests.ts`, `engine/lib/landing/press.ts`, `engine/lib/tracker/key.ts` (`isKey`), `engine/lib/tracker/grammar.ts`, `engine/lib/state/fields.ts`, `engine/lib/host/names.ts` (`isHost`), `engine/board/adapter.ts`, `engine/lib/queue/queue.ts` (`parseQueueAction`), `engine/lib/queue/types.ts` (`queueAction`), `engine/lib/state/schemas.ts` |
 | Start rule 4 (the data comes from the engine) | `engine/lib/board-read/board-read.ts`, `engine/board/adapter.ts`, `engine/lib/daemon/types.ts` (`parseAnswer`, `parseQueueAnswer`) |
 | Start rule 5 (a clean `PATH`) | `engine/lib/process/process.ts` (`childEnv`) |
@@ -1679,7 +1708,7 @@ loads nothing from the network.
   hairline and a 16px radius; its head stays at the top and its body scrolls, and the tab panel does not
   scroll. Left and Right Arrow move the focus to the next column that has cards. Below 780px they are one
   scroll list, with a sticky head for each column. Needs you groups its cards by reason, in this order: Waits for your
-  answer, Stuck (no progress, a dirty tree), Your input on the issue (the `blocked` cards), Paused by
+  answer, Stuck (failed, no progress, a dirty tree), Your input on the issue (the `blocked` cards), Paused by
   usage limits, and Ready to run. The Waiting row follows the groups. The first two groups show full cards, and the other groups show one row for each card,
   as Idle does. The label of a group stays in view while the column scrolls. When cards are below
   the fold, a line at the foot of the column names them, for example
@@ -1775,7 +1804,12 @@ loads nothing from the network.
   press, the toast `Stopping the <step> session of #<n>` with `The card moves to Idle when the
   session has ended.`, and an announcement. While the dialog is open, the single-key shortcuts of
   the board do nothing.
-- The line of a refused Set aside or Stop shows in an error toast, in the status region, and as a
+- A Resume or a Start fresh press of a `failed` card sends `POST /api/continue` or `POST /api/fresh`
+  with the issue key and the session ID of the card, `null` for a card with no session. While it
+  waits, the button is `aria-disabled` and `aria-busy` with the label `Resuming` or `Starting`, a
+  second press does nothing, and a polled redraw keeps the button and its focus. An accepted press
+  shows the toast `Resume: #<n>` or `Start fresh: #<n>`, announces it, and reads the board again.
+- The line of a refused Set aside, Stop, Resume, or Start fresh shows in an error toast, in the status region, and as a
   warning line on the card. The line stays until a read shows the card with another session or
   another state. A refused press changes nothing else.
 - A `no progress` card shows no command line; the details keep the command and its copy.
@@ -1871,7 +1905,7 @@ loads nothing from the network.
 - Notify: the first press asks the browser for permission; a press while that request runs does
   nothing, and the button has `aria-busy="true"` until it ends. Then each card that enters Needs you
   shows a system notification while the board is not in front: `#<n> waits for your answer`,
-  `#<n> ended its turn`, `#<n> made no progress`, `#<n> has a dirty worktree`, `#<n> <reason>` for a
+  `#<n> ended its turn`, `#<n> made no progress`, `#<n> failed: <cause>`, `#<n> has a dirty worktree`, `#<n> <reason>` for a
   `blocked` card, and `#<n> is ready to run <step>`, with the title of the issue. A human session
   that starts to wait for your answer shows `Human session "<label>" waits for your answer`, or
   `A human session waits for your answer` when its title is empty. A human session that ends a

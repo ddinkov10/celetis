@@ -1,7 +1,18 @@
 import { QueryObserver, type QueryObserverResult } from '@tanstack/react-query';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Board, Card, Columns } from '../../types.ts';
-import { favicon, isCard, isYourTurn, keyOf, needsYou, notice, pageTitle, tone, turnLine } from '../../view.ts';
+import {
+  arrival,
+  favicon,
+  isCard,
+  isYourTurn,
+  keyOf,
+  needsYou,
+  notice,
+  pageTitle,
+  tone,
+  turnLine,
+} from '../../view.ts';
 import { agentStore } from '../agents/state.ts';
 import { showHints } from '../board/keys.ts';
 import { sourceOf } from '../board/panel.tsx';
@@ -31,6 +42,7 @@ let needsKeys: Set<string> | null = null;
 let starting: Map<IssueKey, string | null> | null = null;
 let startupWarnings = new Map<IssueKey, string>();
 let coordinatorLine: string | null = null;
+let failureLines: Map<string, string> | null = null;
 const { seenTurn } = screen;
 
 const faviconColors = () => {
@@ -73,7 +85,19 @@ const notify = (cards: Card[]) => {
     });
   }
   needsKeys = keys;
-  return fresh.map((card: Card) => (isYourTurn(card, seenTurn) ? turnLine(card) : notice(card).title));
+  return fresh.map((card: Card) => (isYourTurn(card, seenTurn) ? turnLine(card) : arrival(card)));
+};
+
+const failureNotices = (cards: Card[]) => {
+  const failed = cards.filter((card) => card.state === 'failed');
+  const before = failureLines;
+  failureLines = new Map(failed.map((card) => [keyOf(card), notice(card).title] as const));
+  if (before === null) return [];
+  return failed.flatMap((card) => {
+    const line = before.get(keyOf(card));
+    if (line === notice(card).title) return [];
+    return [line === undefined ? arrival(card) : notice(card).title];
+  });
 };
 
 const startNotices = (columns: Columns) => {
@@ -121,7 +145,7 @@ const drawRead = (next: Board) => {
   drawNow(waiting.filter(isCard).length, next.columns.needs.length);
   shellStore.setInputs({ board: next });
   const lines = [
-    ...notify(waiting.filter(isCard)),
+    ...new Set([...notify(waiting.filter(isCard)), ...failureNotices(next.columns.needs)]),
     ...startNotices(next.columns),
     ...(coordinatorLine ? [coordinatorLine] : []),
   ];

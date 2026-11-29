@@ -3,20 +3,21 @@ import { Fragment, memo, type ReactNode, type RefObject, useEffect, useRef } fro
 import type { Registry } from '../../../lib/host/names.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { RowSource, StartPair } from '../../../lib/workflow/effort.ts';
-import type { Action, Board, Card as CardData, Column, MenuEntry } from '../../types.ts';
-import { age, agentOf, LIVE, laneTrack, shortPath, startName, stateLabel } from '../../view.ts';
+import type { Action, Board, Card as CardData, CardFailure, Column, MenuEntry } from '../../types.ts';
+import { age, agentOf, clockAt, LIVE, laneTrack, retryLead, shortPath, startName, stateLabel } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { useShellStore } from '../store.ts';
 import { buttonVariants } from '../ui/button.tsx';
 import { Card as CardSurface } from '../ui/card.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
 import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
 import { copy } from '../ui.ts';
-import { actionsOf, copyWhat, menuName, menuOf, runEntries } from './actions.ts';
+import { actionsOf, copyWhat, isFailureAction, menuName, menuOf, runEntries } from './actions.ts';
 import { type Launch, SLOW_START, SLOW_START_TEXT } from './cards.ts';
 import { HeldPanel } from './held.tsx';
 import { columnId, columnStop, reachable } from './keys.ts';
 import { ActionButton, GateLabel, IconButton, Link, Mark, Num, PrChips, Timed, WARNING } from './parts.tsx';
-import { type MenuKind, type ScreenState, screen, useScreen } from './state.ts';
+import { closeDetails, type MenuKind, openDetails, type ScreenState, screen, useScreen } from './state.ts';
 
 export type Env = Readonly<{
   registry: Registry;
@@ -35,6 +36,7 @@ const STATUS_ICONS: Record<string, string> = {
   starts: 'works',
   waits: 'target',
   'no-progress': 'alert',
+  failed: 'alert',
   stopping: 'stop',
   'dirty-tree': 'diff',
   blocked: 'person',
@@ -61,6 +63,7 @@ const SEG_NOW: Record<string, string> = {
   waits: 'bg-needs [box-shadow:none]',
   blocked: 'bg-needs [box-shadow:none]',
   'no-progress': 'bg-destructive [box-shadow:none]',
+  failed: 'bg-destructive [box-shadow:none]',
   'dirty-tree': 'bg-caution [box-shadow:none]',
   starts: 'bg-transparent [box-shadow:inset_0_0_0_1.5px_var(--working)]',
 };
@@ -135,6 +138,7 @@ const STATE_TEXT: Record<string, string> = {
   blocked: 'text-needs',
   'dirty-tree': 'text-caution',
   'no-progress': 'text-destructive',
+  failed: 'text-destructive',
 };
 const STATUS =
   'inline-flex items-center overflow-hidden font-sans text-[0.75rem] leading-[1.2] font-medium [&>*]:flex-none [&>*]:whitespace-nowrap [&>:last-child]:min-w-0 [&>:last-child]:text-ellipsis [&_.icon]:size-[13px]';
@@ -299,6 +303,60 @@ function StartNote({
     return <p className={cn(NOTE, 'text-destructive', isCompact && 'col-[2/-1]')}>{`Last start failed: ${failure}`}</p>;
   if (card.state !== 'starts' || card.number === null || launch?.phase !== 'pending') return null;
   return <StartLine number={card.number} launch={launch} isCompact={isCompact} />;
+}
+
+function DetailsButton({ cardKey }: { cardKey: string }) {
+  const isOpen = useShellStore((state) => state.shell.details === cardKey);
+  return (
+    <button
+      type="button"
+      className="inline-flex min-h-6 min-w-6 cursor-pointer items-center rounded-md border border-transparent bg-transparent px-2 font-sans text-[0.75rem] font-medium text-card-foreground underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid phone:min-h-11"
+      aria-expanded={isOpen}
+      aria-controls="panel"
+      onClick={(event) => {
+        event.stopPropagation();
+        if (isOpen) closeDetails(true);
+        else openDetails(cardKey);
+      }}
+    >
+      {isOpen ? 'Hide details' : 'Details'}
+    </button>
+  );
+}
+
+function FailureLine({ card, failure, actions }: { card: CardData; failure: CardFailure; actions: Action[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="min-w-0 flex-1 basis-[15rem]">
+        <p className="m-0 flex min-w-0 items-baseline text-[0.78125rem] leading-[1.45] text-card-foreground">
+          <span className="flex-none font-semibold text-destructive">{failure.label}</span>
+          <span className="flex-none whitespace-pre text-muted-foreground"> · </span>
+          <span className="min-w-0 truncate">{failure.detail}</span>
+        </p>
+        <p
+          className="m-0 flex items-center gap-1.5 text-[0.75rem] leading-[1.45] text-card-foreground [&_.icon]:size-[13px]"
+          role="status"
+        >
+          {failure.retry && (
+            <>
+              <Icon name="clock" />
+              <span>
+                {retryLead(failure.retry)}
+                <time dateTime={new Date(failure.retry.at).toISOString()}>{clockAt(failure.retry.at)}</time>
+              </span>
+            </>
+          )}
+        </p>
+      </div>
+      {actions.length > 0 && (
+        <div className="flex flex-none flex-wrap items-center gap-2">
+          {actions.map((action) => (
+            <ActionButton key={action.id} card={card} action={action} className="phone:h-11" />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function AsideChip({ action }: { action: Action }) {
@@ -481,7 +539,8 @@ export const Card = memo(function Card({
     columnOf.current = col ? columnId(col) : null;
   });
   const actions = actionsOf(card);
-  const [main] = actions;
+  const failureActions = actions.filter(isFailureAction);
+  const [main] = isCompact ? actions : actions.filter((action) => !isFailureAction(action));
   const isQuiet = column !== 'needs';
   const isWaiting = column === 'waiting';
   const text = card.title || `Issue #${card.number}`;
@@ -574,6 +633,28 @@ export const Card = memo(function Card({
     column === 'needs' && 'is-needs',
   );
   const warning = isCompact ? cn(WARNING, 'col-[2/-1] mt-1.5 px-2 py-[5px]') : WARNING;
+  const moreTrigger = (
+    <DropdownMenuTrigger
+      ref={more}
+      className={buttonVariants({
+        variant: 'icon',
+        size: 'icon',
+        className: '-mt-[5px] -mr-1.5 -mb-[5px] phone:-mt-1.5 phone:-mr-2 phone:-mb-1.5 phone:size-11',
+      })}
+      aria-label="More actions (m)"
+      title="More actions (m)"
+    >
+      <Icon name="dots" />
+    </DropdownMenuTrigger>
+  );
+  const timed = card.state !== 'starts' && (
+    <Timed
+      iso={card.since}
+      isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)}
+      className="mr-0.5 font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground normal-nums cq-360:mr-auto"
+    />
+  );
+  const agent = agentOf(card, env.registry);
   const body = isCompact ? (
     <>
       <Mark card={card} registry={env.registry} />
@@ -623,6 +704,45 @@ export const Card = memo(function Card({
         ))}
       {isUnseen && <UnseenDot className="absolute top-[9px] left-[5px]" />}
     </>
+  ) : card.failure ? (
+    <>
+      <div className="flex min-h-[18px] min-w-0 items-center gap-x-[7px] gap-y-1 font-mono cq-360:flex-wrap text-[0.71875rem] leading-none font-normal whitespace-nowrap text-muted-foreground phone:min-h-8 [&>*]:flex-none">
+        {isUnseen && <UnseenDot />}
+        <span className="inline-flex items-center gap-1.5 font-sans text-[0.75rem] font-semibold text-destructive [&_.icon]:size-[13px]">
+          <Icon name="alert" />
+          Failed
+        </span>
+        <span className="opacity-60">·</span>
+        {number}
+        {card.step && (
+          <>
+            <span className="opacity-60">·</span>
+            <span>{card.step}</span>
+          </>
+        )}
+        {agent && (
+          <>
+            <span className="opacity-60 cq-360:hidden">·</span>
+            <span className="flex-[0_1_auto]! min-w-0 truncate font-sans cq-360:sr-only">{agent.name}</span>
+          </>
+        )}
+        <span className="ml-auto inline-flex items-center gap-1">
+          {headAct && <AsideChip action={headAct} />}
+          <DetailsButton cardKey={cardKey} />
+          {moreTrigger}
+        </span>
+      </div>
+      {title}
+      <FailureLine card={card} failure={card.failure} actions={failureActions} />
+      <StartNote card={card} failure={failure} launch={launch} isCompact={false} />
+      {card.warning && <p className={warning}>{card.warning}</p>}
+      {refusal && <p className={warning}>{refusal}</p>}
+      <div className="flex min-h-7 items-center justify-end gap-2">
+        {timed}
+        {mainButton}
+        {runMenu}
+      </div>
+    </>
   ) : (
     <>
       <div className="flex h-[18px] min-w-0 items-center gap-[7px] [&:not(:has(>[data-track]))>button:first-of-type]:ml-auto font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground phone:min-h-8">
@@ -639,18 +759,7 @@ export const Card = memo(function Card({
         )}
         <Track card={card} flow={env.flow} isMuted={isWaiting} />
         {headAct && <AsideChip action={headAct} />}
-        <DropdownMenuTrigger
-          ref={more}
-          className={buttonVariants({
-            variant: 'icon',
-            size: 'icon',
-            className: '-mt-[5px] -mr-1.5 -mb-[5px] phone:-mt-1.5 phone:-mr-2 phone:-mb-1.5 phone:size-11',
-          })}
-          aria-label="More actions (m)"
-          title="More actions (m)"
-        >
-          <Icon name="dots" />
-        </DropdownMenuTrigger>
+        {moreTrigger}
       </div>
       {title}
       <StartNote card={card} failure={failure} launch={launch} isCompact={false} />
@@ -663,13 +772,7 @@ export const Card = memo(function Card({
       <div className="flex min-h-7 items-center justify-between gap-2.5 cq-360:flex-col cq-360:items-stretch">
         <Status card={card} env={env} isMuted={isWaiting} />
         <div className="flex flex-none items-center gap-2 cq-360:justify-end">
-          {card.state !== 'starts' && (
-            <Timed
-              iso={card.since}
-              isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)}
-              className="mr-0.5 font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground normal-nums cq-360:mr-auto"
-            />
-          )}
+          {timed}
           {mainButton}
           {runMenu}
         </div>

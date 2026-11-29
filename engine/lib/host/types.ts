@@ -1,3 +1,4 @@
+import type { Failures, RetryEntry } from '../failure/failure.ts';
 import type { RepositoryLayout } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { Level, StartPair } from '../workflow/effort.ts';
@@ -46,8 +47,14 @@ export type HostAdapter = Readonly<{
   claim: (checkout: string, prompt: string, announced: string, startedAt: number) => Promise<Claim>;
   verifySession: (checkout: string, sessionId: string | null, startedAt: number) => Promise<boolean>;
   recovery: string;
-  prepareUsage: (attempt: UsageAttempt, layout: RepositoryLayout) => Promise<string[]>;
+  prepareUsage: (
+    attempt: UsageAttempt,
+    layout: RepositoryLayout,
+    start: Readonly<{ resumed: boolean }>,
+  ) => Promise<string[]>;
   readUsage: (attempt: UsageAttempt, capture: string) => Promise<ObservedUsage>;
+  readFailures: (attempt: UsageAttempt, capture: string) => Promise<Failures>;
+  recordRetry: (attempt: UsageAttempt, capture: string, entry: RetryEntry) => Promise<void>;
   sessionVariable: string;
   terminatesAfterGrace: boolean;
 }>;

@@ -94,7 +94,7 @@ export async function runInteractive(
   const ticket = await beginUsageAttempt(common, attempt);
   const layout = repositoryLayout(common);
   const capture = layout.usageCapture(attempt.id);
-  const extra = await adapter.prepareUsage(attempt, layout);
+  const extra = await adapter.prepareUsage(attempt, layout, { resumed: false });
   const session =
     attempt.sessionId === null || extra.includes(attempt.sessionId) ? [] : adapter.sessionArguments(attempt.sessionId);
   const child = spawn(executable, [...pin, ...extra, ...session, ...args], {

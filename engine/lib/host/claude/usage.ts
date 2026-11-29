@@ -3,6 +3,16 @@ import { constants, type Stats } from 'node:fs';
 import { lstat, open, realpath, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { z } from 'zod';
+import {
+  type Failures,
+  failureDetail,
+  isFailureError,
+  noFailures,
+  type Observation,
+  observationRecord,
+  type RetryEntry,
+  retryEntry,
+} from '../../failure/failure.ts';
 import { mainCheckout } from '../../process/git.ts';
 import { bunArgs } from '../../process/process.ts';
 import { isSessionId } from '../../state/fields.ts';
@@ -25,6 +35,12 @@ const observation = z.discriminatedUnion('kind', [
 const entry = z.looseObject({ key: z.string().regex(/^[0-9a-f]{64}$/), observation });
 const attemptFile = z.looseObject({ schema: z.literal(1), attempt: usageAttemptSchema });
 const eventsFile = z.looseObject({ schema: z.literal(1), attempt: usageAttemptSchema, events: z.array(entry) });
+const failuresFile = z.looseObject({
+  schema: z.literal(1),
+  attempt: usageAttemptSchema,
+  observations: z.array(observationRecord),
+});
+const retriesFile = z.looseObject({ schema: z.literal(1), attempt: usageAttemptSchema, retries: z.array(retryEntry) });
 const hookEvent = z.looseObject({
   session_id: z.string(),
   prompt_id: uuidText,
@@ -44,9 +60,17 @@ const limitEvent = z.looseObject({
   last_assistant_message: z.string(),
 });
 
+const failureEvent = z.looseObject({
+  hook_event_name: z.literal('StopFailure'),
+  error: z.string().catch('unknown'),
+  error_details: z.string().optional().catch(undefined),
+  last_assistant_message: z.string().optional().catch(undefined),
+});
+
 type Entry = z.infer<typeof entry>;
 type State = { schema: 1; attempt: UsageAttempt; events: Entry[] };
 const limit = 16 * 1024 * 1024;
+const listLimit = 64;
 const sameAttempt = (a: UsageAttempt, b: UsageAttempt) =>
   a.id === b.id && a.host === b.host && a.main === b.main && a.startedAt === b.startedAt && a.sessionId === b.sessionId;
 const failure = () => new Error('usage-hook: invalid or unsafe attempt capture');
@@ -113,7 +137,11 @@ async function create(path: string, text: string): Promise<void> {
   await writeFile(path, text, { flag: 'wx', mode: 0o600 });
 }
 
-export async function prepareClaudeUsage(attempt: UsageAttempt, captureDirectory: string): Promise<string[]> {
+export async function prepareClaudeUsage(
+  attempt: UsageAttempt,
+  captureDirectory: string,
+  start: Readonly<{ resumed: boolean }>,
+): Promise<string[]> {
   if (
     !usageAttempt(attempt) ||
     attempt.host !== 'claude' ||
@@ -134,7 +162,7 @@ export async function prepareClaudeUsage(attempt: UsageAttempt, captureDirectory
     );
     await create(settings, `${JSON.stringify({ hooks })}\n`);
   });
-  return ['--session-id', attempt.sessionId, '--settings', settings];
+  return start.resumed ? ['--settings', settings] : ['--session-id', attempt.sessionId, '--settings', settings];
 }
 
 function classify(event: z.infer<typeof hookEvent>): Entry['observation'] {
@@ -146,6 +174,40 @@ function classify(event: z.infer<typeof hookEvent>): Entry['observation'] {
   );
   if (!matched) return { kind: 'unknown' };
   return { kind: 'blocked', reason: `Claude ${matched[1]} usage allowance is exhausted.`, resetAt: null };
+}
+
+function digest(parts: unknown[]): string {
+  return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+}
+
+function observe(event: z.infer<typeof hookEvent>, at: number): Observation | null {
+  if (stopEvent.safeParse(event).success) return { kind: 'success', key: digest([event.prompt_id, 'Stop']), at };
+  const failed = failureEvent.safeParse(event);
+  if (!failed.success || failed.data.error === 'rate_limit') return null;
+  const error = isFailureError(failed.data.error) ? failed.data.error : 'unknown';
+  const detail = failureDetail(failed.data.error_details || failed.data.last_assistant_message, error);
+  return { kind: 'failure', key: digest([event.prompt_id, 'StopFailure', error, detail]), error, detail, at };
+}
+
+async function load<S extends z.ZodType<{ attempt: UsageAttempt }>>(
+  path: string,
+  schema: S,
+  attempt: UsageAttempt,
+): Promise<z.output<S> | null> {
+  const text = await read(path);
+  if (text === null) return null;
+  const parsed = schema.safeParse(JSON.parse(text));
+  if (!parsed.success || !sameAttempt(attempt, parsed.data.attempt)) throw failure();
+  return parsed.data;
+}
+
+async function noteObservation(path: string, attempt: UsageAttempt, noted: Observation): Promise<void> {
+  const file = captureFiles(path).failures;
+  const list = (await load(file, failuresFile, attempt).catch(() => null))?.observations ?? [];
+  if (list.some((previous) => previous.key === noted.key)) return;
+  if (noted.kind === 'success' && list.at(-1)?.kind !== 'failure') return;
+  const next = failuresFile.parse({ schema: 1, attempt, observations: [...list, noted].slice(-listLimit) });
+  await writeAtomic(file, `${JSON.stringify(next)}\n`);
 }
 
 export async function receiveClaudeUsage(captureDirectory: string, attemptId: string, value: unknown): Promise<void> {
@@ -161,15 +223,16 @@ export async function receiveClaudeUsage(captureDirectory: string, attemptId: st
     return;
   const event = parsed.data;
   const result = classify(event);
-  const key = createHash('sha256')
-    .update(JSON.stringify([event.prompt_id, event.hook_event_name, result]))
-    .digest('hex');
+  const key = digest([event.prompt_id, event.hook_event_name, result]);
+  const noted = observe(event, Date.now());
   await locked(captureDirectory, async () => {
     if (!sameAttempt(attempt, await binding(captureDirectory))) throw failure();
     const previous = await state(captureDirectory, attempt);
-    if (previous.events.some((event) => event.key === key)) return;
-    const next: State = { schema: 1, attempt, events: [...previous.events, { key, observation: result }] };
-    await writeAtomic(captureFiles(captureDirectory).events, `${JSON.stringify(next)}\n`);
+    if (!previous.events.some((event) => event.key === key)) {
+      const next: State = { schema: 1, attempt, events: [...previous.events, { key, observation: result }] };
+      await writeAtomic(captureFiles(captureDirectory).events, `${JSON.stringify(next)}\n`);
+    }
+    if (noted) await noteObservation(captureDirectory, attempt, noted);
   });
 }
 
@@ -190,4 +253,42 @@ export async function readClaudeUsage(attempt: UsageAttempt, captureDirectory: s
   } catch {
     return unknown;
   }
+}
+
+export async function readClaudeFailures(attempt: UsageAttempt, captureDirectory: string): Promise<Failures> {
+  if (!usageAttempt(attempt) || attempt.host !== 'claude' || attempt.sessionId === null) return noFailures;
+  try {
+    if (!sameAttempt(attempt, await binding(captureDirectory))) return noFailures;
+    const files = captureFiles(captureDirectory);
+    const [failures, retries] = await Promise.all([
+      load(files.failures, failuresFile, attempt).catch(() => null),
+      load(files.retries, retriesFile, attempt).then(
+        (record) => record?.retries ?? [],
+        () => null,
+      ),
+    ]);
+    return { observations: failures?.observations ?? [], retries };
+  } catch {
+    return noFailures;
+  }
+}
+
+export async function recordClaudeRetry(
+  attempt: UsageAttempt,
+  captureDirectory: string,
+  entry: RetryEntry,
+): Promise<void> {
+  if (!usageAttempt(attempt) || attempt.host !== 'claude') throw failure();
+  const recorded = retryEntry.parse(entry);
+  await locked(captureDirectory, async () => {
+    if (!sameAttempt(attempt, await binding(captureDirectory))) throw failure();
+    const file = captureFiles(captureDirectory).retries;
+    const list = (await load(file, retriesFile, attempt))?.retries ?? [];
+    const same = (previous: RetryEntry) => previous.answers === recorded.answers && previous.kind === recorded.kind;
+    const retries = list.some(same)
+      ? list.map((previous) => (same(previous) ? recorded : previous))
+      : [...list, recorded];
+    const next = retriesFile.parse({ schema: 1, attempt, retries: retries.slice(-listLimit) });
+    await writeAtomic(file, `${JSON.stringify(next)}\n`);
+  });
 }

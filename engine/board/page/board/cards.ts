@@ -21,6 +21,7 @@ export const project = (board: Board, launches: ReadonlyMap<IssueKey, Launch>): 
         card.step === launch.step &&
         (card.state === null ||
           card.state === 'no-progress' ||
+          card.state === 'failed' ||
           card.state === 'set-aside' ||
           (card.state === 'blocked' && launch.step === null))
       )

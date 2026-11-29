@@ -4,6 +4,7 @@ import { commonDir, isInside, mainNoRun, readAgentState, tabLabel } from '../lib
 import type { AgentChoice, AgentOrder, Host } from '../lib/config/core.ts';
 import type { CoordinatorAct } from '../lib/coordinator/types.ts';
 import type { DaemonStatus } from '../lib/daemon/types.ts';
+import { actionLabels, type Action as FailureAction } from '../lib/failure/failure.ts';
 import { hostAvailability } from '../lib/host/host.ts';
 import { isHost } from '../lib/host/names.ts';
 import { requireQueueChoice } from '../lib/queue/queue.ts';
@@ -49,6 +50,7 @@ export type Presses = {
   go(sessionId: string): Promise<void>;
   aside(number: IssueKey): Promise<void>;
   stop(number: IssueKey, sessionId: string): Promise<void>;
+  failed(action: FailureAction, number: IssueKey, sessionId: string | null): Promise<void>;
   landHeld(number: IssueKey, head: string, patch: string): Promise<void>;
   discardHeld(number: IssueKey): Promise<void>;
   hold(number: IssueKey): Promise<void>;
@@ -450,6 +452,22 @@ export const createPresses = ({
       () => adapter.halt(number, sessionId),
     );
 
+  const failed = (action: FailureAction, number: IssueKey, sessionId: string | null) =>
+    daemonAct(
+      number,
+      async () => {
+        const card = Object.values((await placement()).columns)
+          .flat()
+          .find((each) => each.number === number && each.sessionId === sessionId);
+        if (card?.state !== 'failed' || !card.failure?.actions.includes(action))
+          throw new Refusal(
+            409,
+            `#${number} has no failed card with ${actionLabels[action]} now; read the board again`,
+          );
+      },
+      () => (action === 'resume' ? adapter.continueFailed : adapter.startFresh)(number, sessionId),
+    );
+
   const isHeld = async (number: IssueKey) => {
     if ((await issueCardOf(number))?.state !== 'held') throw new Refusal(409, `#${number} is not held`);
   };
@@ -514,6 +532,7 @@ export const createPresses = ({
     go,
     aside,
     stop,
+    failed,
     landHeld,
     discardHeld,
     hold,

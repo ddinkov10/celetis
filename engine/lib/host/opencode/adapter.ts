@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { HostError } from '../../command/errors.ts';
 import { exits } from '../../contract/contract.ts';
+import { noFailures, unrecorded } from '../../failure/failure.ts';
 import { run } from '../../process/process.ts';
 import { isSessionId } from '../../state/fields.ts';
 import { anyNumber, fits } from '../../state/schemas.ts';
@@ -128,6 +129,8 @@ export const opencode: HostAdapter = {
   recovery: 'opencode --standalone -s <session-id>',
   prepareUsage: async () => [],
   readUsage: async (attempt) => unknownUsage(attempt),
+  readFailures: async () => noFailures,
+  recordRetry: unrecorded,
   sessionVariable: 'OPENCODE_SESSION_ID',
   terminatesAfterGrace: true,
 };

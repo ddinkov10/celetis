@@ -2,6 +2,7 @@ import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { type ExitCode, exitCodeOf, exits, passThrough } from '../contract/contract.ts';
+import { causes, failureError } from '../failure/failure.ts';
 import { hosts } from '../host/names.ts';
 import type { ProcessState } from '../process/identity.ts';
 import { queueAction, queueView } from '../queue/types.ts';
@@ -22,7 +23,7 @@ export const unprovedStopAct =
   'End those processes, then restart the daemon: celetis daemon stop, then celetis daemon start.';
 export const codexStopLine = 'The daemon cannot prove the end of a Codex session. Close its tab, then use Set aside.';
 export const requestUsage =
-  'usage: GET /status | POST /run {"number":<issue>,"selection":<selection>,"effort":<level>|null,"model":<model>|null} | POST /auto {"on":<boolean>,"selection":<selection>} | POST /queue {"id":<uuid>,"token":<uuid>,"selection":<selection>} | POST /resume {"number":<issue>,"selection":<selection>} | POST /assist {"number":<issue>,"selection":<selection>} | POST /stop {} | POST /retry {"number":<issue>,"waitId":<text>} | POST /aside {"number":<issue>} | POST /halt {"number":<issue>,"terminal":<id>} | POST /queue/action {"action":<action>,"selection":<selection>} | POST /queue/reconcile {} | POST /land {"number":<issue>,"subject":<subject>,"selection":<selection>,"from":<path>} | POST /held-land {"number":<issue>,"head":<commit>,"patch":<commit>} | POST /held-discard {"number":<issue>} | POST /coordinator/open {"selection":<selection>} | POST /coordinator/read {"number":<issue>} | POST /coordinator/send {"number":<issue>,"authority":"maintainer"|"coordinator","text":<text>,"token":<uuid>} | POST /coordinator/end-assist {"number":<issue>,"token":<uuid>}; <selection> is {"explicit"?:"claude"|"codex"|"opencode","environment"?:<text>}; <level> is low|medium|high|xhigh|max; <model> is haiku|sonnet|opus|fable; <action> is a queue action of celetis queue action';
+  'usage: GET /status | POST /run {"number":<issue>,"selection":<selection>,"effort":<level>|null,"model":<model>|null} | POST /auto {"on":<boolean>,"selection":<selection>} | POST /queue {"id":<uuid>,"token":<uuid>,"selection":<selection>} | POST /resume {"number":<issue>,"selection":<selection>} | POST /assist {"number":<issue>,"selection":<selection>} | POST /stop {} | POST /retry {"number":<issue>,"waitId":<text>} | POST /aside {"number":<issue>} | POST /halt {"number":<issue>,"terminal":<id>} | POST /continue {"number":<issue>,"terminal":<id>|null} | POST /fresh {"number":<issue>,"terminal":<id>|null} | POST /queue/action {"action":<action>,"selection":<selection>} | POST /queue/reconcile {} | POST /land {"number":<issue>,"subject":<subject>,"selection":<selection>,"from":<path>} | POST /held-land {"number":<issue>,"head":<commit>,"patch":<commit>} | POST /held-discard {"number":<issue>} | POST /coordinator/open {"selection":<selection>} | POST /coordinator/read {"number":<issue>} | POST /coordinator/send {"number":<issue>,"authority":"maintainer"|"coordinator","text":<text>,"token":<uuid>} | POST /coordinator/end-assist {"number":<issue>,"token":<uuid>}; <selection> is {"explicit"?:"claude"|"codex"|"opencode","environment"?:<text>}; <level> is low|medium|high|xhigh|max; <model> is haiku|sonnet|opus|fable; <action> is a queue action of celetis queue action';
 
 const text = bounded(textLimit);
 const filled = text.refine((value) => value.length > 0);
@@ -55,6 +56,8 @@ const bodies = {
   retry: routed('retry', z.strictObject({ number: issueKey, waitId: filled })),
   aside: routed('aside', z.strictObject({ number: issueKey })),
   halt: routed('halt', z.strictObject({ number: issueKey, terminal: z.string().refine(isSafeId) })),
+  continue: routed('continue', z.strictObject({ number: issueKey, terminal: z.string().refine(isSafeId).nullable() })),
+  fresh: routed('fresh', z.strictObject({ number: issueKey, terminal: z.string().refine(isSafeId).nullable() })),
   stop: z.strictObject({}).transform(() => ({ kind: 'stop' as const })),
   'queue-action': routed('queue-action', z.strictObject({ action: queueAction, selection })),
   'queue-reconcile': z.strictObject({}).transform(() => ({ kind: 'queue-reconcile' as const })),
@@ -127,6 +130,13 @@ const autos: Record<'on' | 'off' | 'stopping', true> = { on: true, off: true, st
 const boardUrl = /^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/;
 
 const attention = z.strictObject({ state: members(attentions), kind: members(dialogs).nullable(), changedMs: code });
+const failure = z.strictObject({
+  cause: z.enum(causes),
+  detail: filled,
+  error: failureError.nullable(),
+  retry: z.strictObject({ index: z.union([z.literal(1), z.literal(2)]), at: code }).nullable(),
+  attempt: filled,
+});
 const runRow = z.strictObject({
   id: uuidText,
   kind: members(kinds),
@@ -142,6 +152,7 @@ const runRow = z.strictObject({
   session: members(reads).nullable(),
   attention: attention.nullable(),
   outcome: z.strictObject({ kind: members(ends), reason: text, code: code.transform(passThrough) }).nullable(),
+  failure: failure.nullable(),
 });
 const landingRow = z.strictObject({ issue: issueKey, state: z.enum(['runs', 'waits']), changedMs: code });
 const daemonStatus = z.strictObject({
@@ -182,6 +193,8 @@ export const requestPaths: Readonly<Record<Exclude<DaemonRequest['kind'], 'statu
   retry: '/retry',
   aside: '/aside',
   halt: '/halt',
+  continue: '/continue',
+  fresh: '/fresh',
   stop: '/stop',
   'queue-action': '/queue/action',
   'queue-reconcile': '/queue/reconcile',

@@ -3,9 +3,10 @@ import { open, readdir } from 'node:fs/promises';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
+import { type Cause, causes, cleanDetail, type FailureError, failureError } from '../failure/failure.ts';
 import { type Host, hosts } from '../host/names.ts';
 import { recordEvent } from '../state/events.ts';
-import { issueKey, lowerUuid } from '../state/schemas.ts';
+import { forbidden, issueKey, lowerUuid } from '../state/schemas.ts';
 import { checkFolder, ensureFolder, repositoryLayout, writeAtomic } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type Level, levels } from '../workflow/effort.ts';
@@ -13,7 +14,17 @@ import { type SessionWork, sessionWorks } from '../workflow/workflow.ts';
 
 const outcomes = ['exited', 'no-saved-turn', 'usage-limit', 'stopped', 'unverified', 'not-started'] as const;
 export type AttemptOutcome = (typeof outcomes)[number];
-export type AttemptFinish = Readonly<{ outcome: AttemptOutcome; code: number | null; reason: string | null }>;
+export type AttemptFinish = Readonly<
+  | { outcome: AttemptOutcome; code: number | null; reason: string | null }
+  | {
+      outcome: 'failed';
+      code: number | null;
+      reason: null;
+      cause: Cause;
+      detail: string;
+      error: FailureError | null;
+    }
+>;
 export type AttemptOpen = Readonly<{
   id: string;
   issue: IssueKey;
@@ -25,7 +36,6 @@ export type AttemptOpen = Readonly<{
   startedAt: number;
 }>;
 
-const forbidden = /[\p{Cc}\p{Bidi_C}\u{2028}\u{2029}]+/gu;
 const entryName = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/;
 const textLimit = 512;
 
@@ -51,12 +61,18 @@ const attemptEntry = z.strictObject({
   effort: z.enum(levels).nullable(),
   startedAt: time,
   end: z
-    .strictObject({
-      at: time,
-      outcome: z.enum(outcomes),
-      code: z.int().nullable(),
-      reason: text.nullable(),
-    })
+    .discriminatedUnion('outcome', [
+      z.strictObject({ at: time, outcome: z.enum(outcomes), code: z.int().nullable(), reason: text.nullable() }),
+      z.strictObject({
+        at: time,
+        outcome: z.literal('failed'),
+        code: z.int().nullable(),
+        reason: z.null(),
+        cause: z.enum(causes),
+        detail: z.string().refine((detail) => detail !== '' && cleanDetail(detail) === detail),
+        error: failureError.nullable(),
+      }),
+    ])
     .nullable(),
 });
 const isAttempt = (value: unknown): value is z.output<typeof attemptEntry> => attemptEntry.safeParse(value).success;
@@ -129,7 +145,11 @@ export async function recordAttemptEnd(
       throw error;
     }
     if (entry.end !== null) return;
-    const end = { at: new Date().toISOString(), ...finish, reason: clean(finish.reason) };
+    const at = new Date().toISOString();
+    const end =
+      finish.outcome === 'failed'
+        ? { at, ...finish, detail: cleanDetail(finish.detail) || finish.cause }
+        : { at, ...finish, reason: clean(finish.reason) };
     await writeAtomic(path, `${JSON.stringify({ ...entry, end })}\n`, { mode: 0o600 });
   } catch (error) {
     report(issue, error);
@@ -165,4 +185,19 @@ export async function readAttempts(
   }
   entries.sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id));
   return { entries, invalid };
+}
+
+export async function readFailedAttempt(
+  common: string,
+  issue: IssueKey,
+): Promise<Readonly<{
+  attempt: AttemptEntry;
+  cause: Cause;
+  detail: string;
+  error: FailureError | null;
+}> | null> {
+  const attempt = (await readAttempts(common, issue)).entries.at(-1);
+  if (attempt?.end?.outcome !== 'failed') return null;
+  const { cause, detail, error } = attempt.end;
+  return { attempt, cause, detail, error };
 }

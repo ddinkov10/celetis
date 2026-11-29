@@ -20,7 +20,8 @@ import {
   stopKeptLine,
   unprovedStopAct,
 } from '../lib/daemon/types.ts';
-import { isHost, registry } from '../lib/host/names.ts';
+import { actionsOf, causeLabels, type FailureView, fixOf } from '../lib/failure/failure.ts';
+import { type Host, isHost, registry } from '../lib/host/names.ts';
 import { daemonScript } from '../lib/process/identity.ts';
 import { bunArgs } from '../lib/process/process.ts';
 import type { QueueView } from '../lib/queue/types.ts';
@@ -37,6 +38,7 @@ import type {
   Board,
   BoardHistory,
   Card,
+  CardFailure,
   Column,
   Columns,
   DaemonView,
@@ -120,6 +122,20 @@ export const launchMatches = (issue: IssueRow | undefined, step: string | null) 
 const webUrl = (url: string | undefined) =>
   url !== undefined && ['http:', 'https:'].includes(URL.parse(url)?.protocol ?? '') ? url : null;
 
+const failureOf = (
+  { cause, detail, error }: Pick<FailureView, 'cause' | 'detail' | 'error'>,
+  host: Host,
+  retry: FailureView['retry'],
+  isOpen: boolean,
+): CardFailure => ({
+  cause,
+  label: causeLabels[cause],
+  detail,
+  fix: fixOf(cause, error),
+  retry,
+  actions: retry === null && isOpen ? actionsOf(cause, host) : [],
+});
+
 const issueCard = (issue: IssueRow, extra: Partial<Card>): Card => ({
   sessionId: null,
   number: issue.number,
@@ -170,14 +186,23 @@ const PLACERS: Record<
   ],
   stuck: (issue, { isOpen }) => [
     'needs',
-    issueCard(issue, {
-      step: issue.step,
-      state: 'no-progress',
-      act: issue.act,
-      run: isOpen,
-      resume: isOpen,
-      aside: isOpen,
-    }),
+    issue.failure
+      ? issueCard(issue, {
+          step: issue.step,
+          agent: issue.failure.host,
+          state: 'failed',
+          run: isOpen,
+          aside: isOpen,
+          failure: failureOf(issue.failure, issue.failure.host, null, isOpen),
+        })
+      : issueCard(issue, {
+          step: issue.step,
+          state: 'no-progress',
+          act: issue.act,
+          run: isOpen,
+          resume: isOpen,
+          aside: isOpen,
+        }),
   ],
   blocked: (issue, { isOpen }) => [
     issue.rowHold?.place === 'waiting' ? 'waiting' : 'needs',
@@ -223,12 +248,15 @@ const placeSession = (
   const stoppable = row && STOPPABLE.has(row.state) && !landings.some((each) => each.issue === session.issue);
   const keptLine = session.issue === null ? null : stopKeptLine(session.issue);
   const kept = keptLine !== null && row?.line?.endsWith(keptLine) ? keptLine : null;
+  const failure = row?.failure && row.state !== 'stopping' ? row.failure : null;
   const [column, state, waitFor] =
     row?.state === 'stopping'
       ? (['running', 'stopping', null] as const)
-      : status[2] === 'turn' && (session.stepEnd === 'checking' || session.stepEnd === 'exiting')
-        ? (['running', 'checks-step', null] as const)
-        : status;
+      : failure
+        ? (['needs', 'failed', null] as const)
+        : status[2] === 'turn' && (session.stepEnd === 'checking' || session.stepEnd === 'exiting')
+          ? (['running', 'checks-step', null] as const)
+          : status;
   return [
     session.issue === null ? 'human' : column,
     {
@@ -257,6 +285,7 @@ const placeSession = (
         stop: { reason: row.host === 'codex' ? codexStopLine : row.state === 'stopping' ? STOPPING : null },
       }),
       ...(kept && { warning: kept }),
+      ...(failure && { failure: failureOf(failure, session.agent, failure.retry, true) }),
       epic: issue?.epic ?? null,
       pr: issue?.pr ?? null,
       rowHold: null,

@@ -179,6 +179,8 @@ export function captureFiles(dir: string) {
   return Object.freeze({
     attempt: join(dir, 'attempt.json'),
     events: join(dir, 'events.json'),
+    failures: join(dir, 'failures.json'),
+    retries: join(dir, 'retries.json'),
     settings: join(dir, 'settings.json'),
     lock: lockAt('capture', join(dir, 'write.lock'), []),
   });

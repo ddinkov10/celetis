@@ -12,6 +12,7 @@ import type {
 } from '../lib/board-read/types.ts';
 import type { AgentDecision, AgentOrder, Host, UsageBlock } from '../lib/config/core.ts';
 import type { CoordinatorAction, CoordinatorKey, CoordinatorState } from '../lib/coordinator/types.ts';
+import type { Cause, Action as FailureAction } from '../lib/failure/failure.ts';
 import type { PluginHost, Registry } from '../lib/host/names.ts';
 import type { QueueView } from '../lib/queue/types.ts';
 import type { HeldView, HoldBlocker, IssueRow, ParentEpic, Pull, RowHold } from '../lib/resolver/types.ts';
@@ -146,6 +147,14 @@ export type Session = {
   since?: string;
   screen?: string[];
 };
+export type CardFailure = Readonly<{
+  cause: Cause;
+  label: string;
+  detail: string;
+  fix: string | null;
+  retry: Readonly<{ index: 1 | 2; at: number }> | null;
+  actions: readonly FailureAction[];
+}>;
 export type Card = {
   sessionId: string | null;
   number: IssueKey | null;
@@ -182,6 +191,7 @@ export type Card = {
   held?: HeldView | null;
   hold?: boolean;
   landing?: 'runs' | 'waits' | null;
+  failure?: CardFailure;
 };
 export type Column = 'needs' | 'waiting' | 'running' | 'idle' | 'human';
 export type Columns = Record<Column, Card[]>;

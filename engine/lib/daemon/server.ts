@@ -6,12 +6,14 @@ import { join, resolve } from 'node:path';
 import { format } from 'node:util';
 import { type BoardDaemon, celetisAdapter } from '../../board/adapter.ts';
 import { type BoardHandle, startBoard } from '../../board/start.ts';
+import { readFailedAttempt } from '../attempt/attempt.ts';
 import { HostError } from '../command/errors.ts';
 import { createOperation, type HostSelection, locateCheckouts, type Operation } from '../command/operation.ts';
 import { readAsDaemon } from '../config/config.ts';
 import type { Config } from '../config/core.ts';
 import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
 import { createCoordinator } from '../coordinator/coordinator.ts';
+import { actionsOf, causeLabels } from '../failure/failure.ts';
 import { type Engine, enginePaths } from '../install/installation.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
 import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand } from '../landing/press.ts';
@@ -35,15 +37,17 @@ import {
   type RunState,
   type RunView,
   requireSetup,
+  staleLine,
   unwatched,
 } from '../run/engine.ts';
-import { type QuotaRecovery, recoveryOwner, retryQuota } from '../run/quota-recovery.ts';
+import { archiveSession, type QuotaRecovery, recoveryOwner, retryQuota } from '../run/quota-recovery.ts';
 import { type ReadRecord, type RunRecord, readRunRecords, removeRunRecord, writeRunRecord } from '../run/record.ts';
 import { type Disposal, disposeRunRecord, refusalSession } from '../run/refused.ts';
 import { installRecorder, recordEvent } from '../state/events.ts';
-import { createLockOwner, type Identity, issueLock, landLock } from '../state/locks.ts';
+import { createLockOwner, type Identity, issueLock, type LockOwner, landLock } from '../state/locks.ts';
 import { daemonSockets, ensureFolder, privateState, writeAtomic } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import { steps } from '../workflow/workflow.ts';
 import { shortRevision, socketFolderRefusal } from './client.ts';
 import { createLandings, type Sink } from './landing.ts';
 import { createLifecycle, type LifecycleData } from './lifecycle.ts';
@@ -94,6 +98,8 @@ const boardRequests: ReadonlySet<DaemonRequest['kind']> = new Set([
   'retry',
   'aside',
   'halt',
+  'continue',
+  'fresh',
   'queue-action',
   'queue-reconcile',
   'held-land',
@@ -535,6 +541,7 @@ async function serve(
       session: view.barrier === null ? null : await processState(view.barrier.pid, view.barrier.start),
       attention: coordinator.attention(handle.id),
       outcome,
+      failure: view.failure && { ...view.failure, detail: clip(view.failure.detail) },
     };
   };
   const status = async (): Promise<DaemonStatus> => ({
@@ -616,6 +623,89 @@ async function serve(
     return send(said);
   };
   const pressing = new Set<IssueKey>();
+  const pressOnce = async (number: IssueKey, act: () => Promise<Response>) => {
+    if (pressing.has(number))
+      return refusal(409, `daemon: a press of #${number} runs; wait for its answer`, exits.prerequisite);
+    pressing.add(number);
+    try {
+      return await act();
+    } finally {
+      pressing.delete(number);
+    }
+  };
+  const liveEntry = (number: IssueKey) =>
+    [...entries.values()].find(({ handle }) => {
+      const view = handle.view();
+      return view.issue === number && view.state !== 'ending' && view.state !== 'finished';
+    });
+  const releaseIssue = async (owner: LockOwner, number: IssueKey) => {
+    const name = issueLock(number);
+    const cause = (await owner.release(name)) === null ? null : await owner.release(name);
+    if (cause !== null)
+      console.error(
+        `daemon: cannot release the lock ${name}: ${cause}; restart the daemon: celetis daemon stop, then celetis daemon start`,
+      );
+  };
+  const refused409 = (error: unknown) => {
+    if (!(error instanceof HostError)) throw error;
+    return refusal(409, error.message, error.code);
+  };
+  const resumeRun = async (number: IssueKey, terminal: string | null) => {
+    const entry = liveEntry(number);
+    if (entry) {
+      try {
+        await entry.handle.resume(terminal);
+      } catch (error) {
+        return refused409(error);
+      }
+      return reply(200, { accepted: true, run: null });
+    }
+    const failed = terminal === null ? await readFailedAttempt(common, number) : null;
+    if (failed === null || !actionsOf(failed.cause, failed.attempt.host).includes('resume'))
+      return refusal(409, staleLine(number), exits.prerequisite);
+    return answerRun(begin({ kind: 'resume', number, selection: {} }, false));
+  };
+  const freshRun = async (number: IssueKey, terminal: string | null) => {
+    if (landings.rows().some(({ issue }) => issue === number))
+      return refusal(
+        409,
+        `daemon: a landing of #${number} runs. Wait for the landing to end, then press again.`,
+        exits.prerequisite,
+      );
+    const entry = liveEntry(number);
+    if (!entry && terminal !== null) return refusal(409, staleLine(number), exits.prerequisite);
+    try {
+      await entry?.handle.fresh(terminal);
+    } catch (error) {
+      return refused409(error);
+    }
+    const failed = await readFailedAttempt(common, number);
+    if (failed === null)
+      return refusal(409, `daemon: #${number} has no failed attempt now; read the board again`, exits.prerequisite);
+    const { host, work } = failed.attempt;
+    if (host === 'codex') return refusal(409, `daemon: ${codexStopLine}`, exits.prerequisite);
+    const step = steps.find((each) => each === work);
+    if (step === undefined || !actionsOf(failed.cause, host).includes('fresh'))
+      return refusal(
+        409,
+        `daemon: #${number}: ${causeLabels[failed.cause]} has no Start fresh; read the board again`,
+        exits.prerequisite,
+      );
+    const owner = createLockOwner(main, start);
+    const holder = await owner.take(issueLock(number));
+    try {
+      if (holder !== null || liveEntry(number))
+        return refusal(409, `daemon: #${number} runs now; read the board again`, exits.prerequisite);
+      await archiveSession(main, number, failed.attempt.id, owner);
+    } catch (error) {
+      return refused409(error);
+    } finally {
+      await releaseIssue(owner, number);
+    }
+    return answerRun(
+      begin({ kind: 'number', number, selection: { explicit: host }, effort: null, model: null, step }, true),
+    );
+  };
   const pressIo = (config: Config): PressIo => ({
     main,
     config,
@@ -632,22 +722,17 @@ async function serve(
             landings.answer({ kind: 'land', number, subject, selection: {}, from: main }, new AbortController().signal),
           ),
   });
-  const press = async (number: IssueKey, act: (io: PressIo) => Promise<PressAnswer>) => {
-    if (pressing.has(number))
-      return refusal(409, `daemon: a press of #${number} runs; wait for its answer`, exits.prerequisite);
-    pressing.add(number);
-    try {
-      const { mainConfig } = await createOperation(checkout, {}, 'main');
-      if (!mainConfig) return refusal(409, 'daemon: the main checkout has no configuration', exits.prerequisite);
-      const answer = await act(pressIo(mainConfig));
-      return answer.ok ? reply(200, { accepted: true, run: null }) : refusal(409, answer.line, answer.code);
-    } catch (error) {
-      if (!(error instanceof HostError)) throw error;
-      return refusal(409, error.message, error.code);
-    } finally {
-      pressing.delete(number);
-    }
-  };
+  const press = (number: IssueKey, act: (io: PressIo) => Promise<PressAnswer>) =>
+    pressOnce(number, async () => {
+      try {
+        const { mainConfig } = await createOperation(checkout, {}, 'main');
+        if (!mainConfig) return refusal(409, 'daemon: the main checkout has no configuration', exits.prerequisite);
+        const answer = await act(pressIo(mainConfig));
+        return answer.ok ? reply(200, { accepted: true, run: null }) : refusal(409, answer.line, answer.code);
+      } catch (error) {
+        return refused409(error);
+      }
+    });
   const respond = async (request: Request): Promise<Response> => {
     if (stopping && claim.successor === null) return refusal(503, stopLine, exits.prerequisite);
     let body: unknown = null;
@@ -734,21 +819,13 @@ async function serve(
             return refusal(409, `daemon: #${number} runs now; use Stop`, exits.prerequisite);
           await setAside(common, number);
         } finally {
-          const name = issueLock(number);
-          const cause = (await asideOwner.release(name)) === null ? null : await asideOwner.release(name);
-          if (cause !== null)
-            console.error(
-              `daemon: cannot release the lock ${name}: ${cause}; restart the daemon: celetis daemon stop, then celetis daemon start`,
-            );
+          await releaseIssue(asideOwner, number);
         }
         return reply(200, { accepted: true, run: null });
       }
       case 'halt': {
         const { number, terminal } = parsed;
-        const entry = [...entries.values()].find(({ handle }) => {
-          const view = handle.view();
-          return view.issue === number && view.state !== 'ending' && view.state !== 'finished';
-        });
+        const entry = liveEntry(number);
         const line = stopRefusal(
           number,
           entry?.handle.view() ?? null,
@@ -760,11 +837,14 @@ async function serve(
         try {
           await entry?.handle.halt(terminal);
         } catch (error) {
-          if (!(error instanceof HostError)) throw error;
-          return refusal(409, error.message, error.code);
+          return refused409(error);
         }
         return reply(200, { accepted: true, run: null });
       }
+      case 'continue':
+        return pressOnce(parsed.number, () => resumeRun(parsed.number, parsed.terminal));
+      case 'fresh':
+        return pressOnce(parsed.number, () => freshRun(parsed.number, parsed.terminal));
       case 'retry': {
         const { number, waitId } = parsed;
         const waiting = async (record: QuotaRecovery) =>

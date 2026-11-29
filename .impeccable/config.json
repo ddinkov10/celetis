@@ -102,6 +102,34 @@
         "reason": "DESIGN.md Typography pins Geist Mono for numbers, paths, and identifiers; the dense Board holds many mono identifiers, so Geist Mono is its primary font. #336 preserves the type system."
       },
       {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-11-29T14:55:55.698Z",
+        "reason": "The spec of issue #322, section Prototype, fixes the padding of the Set aside pill (.aside-pill) at 1px 7px 1px 5px; the pill is a compact status label beside the step name. It is in the base aa67701; the details URL of an issue (#issue=) is the same board."
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-11-29T14:55:56.277Z",
+        "reason": "DESIGN.md Layout and Cards specify issue cards within state columns and Human session pills within their strip; these containers express task grouping, not decorative depth. The details URL of an issue (#issue=) is the same board."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": ["http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-11-29T14:55:56.821Z",
+        "reason": "DESIGN.md pins Geist for the dense Board. The details URL of an issue (#issue=) is the same board."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-11-29T15:34:48.317Z",
+        "reason": "DESIGN.md Typography sets the dense Board role scale (Body 13px, Title 14px, Headline 16.5px); the role sizes of the details URL are that scale, as the record for http://127.0.0.1:* (2026-11-03) already states. #372 sets no type size outside the scale: its added sizes are 11px to 14px. The 13.5px text of board/views.tsx and coordinator/entries.tsx predates #372. The details URL of an issue (#issue=) is the same board."
+      },
+      {
         "rule": "text-occlusion",
         "value": "*",
         "files": ["http://127.0.0.1:*/#*"],

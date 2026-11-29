@@ -6,11 +6,12 @@ import type { Operation } from '../command/operation.ts';
 import type { AgentChoice, Config, Host } from '../config/core.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { unprovedStopAct } from '../daemon/types.ts';
+import { causeLabels, type EndCause, type EndFacts, endCause, fixOf } from '../failure/failure.ts';
 import { capableOrder } from '../host/hosts.ts';
 import type { SessionInput } from '../host/types.ts';
 import type { UsageAttempt } from '../host/usage.ts';
 import type { QueueRecord } from '../queue/types.ts';
-import { describe, type Next } from '../resolver/lines.ts';
+import { describe, lineOf, type Next } from '../resolver/lines.ts';
 import { type Identity, issueLock } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type EffortDecision, noOverride, type Override } from '../workflow/effort.ts';
@@ -50,6 +51,7 @@ export type IssueFacts = Readonly<{
   request: Request | null;
   override: Override;
   resolved: Next | null;
+  pending: Readonly<{ attempt: string; facts: EndFacts }> | null;
 }>;
 export type Basis = Readonly<{ lastHost: Host; last: Run | null }>;
 
@@ -106,8 +108,10 @@ export type UnwatchedStart = Readonly<{
   attempt: string;
   entry: AttemptOpen;
   session: SessionInput;
+  usage: Readonly<{ attempt: UsageAttempt; capture: string }> | null;
 }>;
 export type Start = StepStart | UnwatchedStart;
+export type SessionUsage = Readonly<{ ticket: UsageTicket; capture: string }>;
 export type Outcome = Readonly<{
   kind: 'closed' | 'gate' | 'stopped';
   started: boolean;
@@ -155,7 +159,7 @@ export type State =
   | (Readonly<{ kind: 'live' }> &
       UnwatchedSession &
       (
-        | (Opened & Readonly<{ fresh: true; work: SessionWork; host: Host }>)
+        | (Opened & Readonly<{ fresh: true; work: SessionWork; host: Host; usage: SessionUsage | null }>)
         | Readonly<{ fresh: false; session: Released }>
       ))
   | Readonly<{ kind: 'closing'; number: IssueKey; cause: Cause }>
@@ -178,10 +182,16 @@ export type Seen = Readonly<
   | { kind: 'ended'; session: Facts }
 >;
 export type SessionEnd = Readonly<
-  | { scope: 'issue'; session: Steered; saved: boolean; reported: boolean }
-  | { scope: 'unwatched'; passed: ExitCode; attempt: string | null }
+  | { scope: 'issue'; session: Steered; saved: boolean; reported: boolean; facts: EndFacts }
+  | {
+      scope: 'unwatched';
+      passed: ExitCode;
+      attempt: string | null;
+      failed: (EndCause & Readonly<{ line: string }>) | null;
+    }
 >;
 
+type Halted = Readonly<{ ownership: AttemptEnd; host: Host; tab: string; resume: string; attempt: string | null }>;
 export type Event =
   | Readonly<{ kind: 'started'; issue: IssueKey | null; request: Request | null; basis: Basis }>
   | Readonly<{ kind: 'admitted' }>
@@ -197,7 +207,6 @@ export type Event =
       authority: RecoveryAuthority | null;
       line: string;
       recovery: QuotaRecovery | null;
-      recoveryCommand: string;
     }>
   | Readonly<{ kind: 'selected'; order: readonly Host[]; usage: UsageState; now: number }>
   | Readonly<{ kind: 'woke'; woke: 'retry' | 'timer' | 'available' }>
@@ -220,7 +229,8 @@ export type Event =
       resume: string;
       ended: Readonly<{ code: number | null }> | null;
     }>
-  | Readonly<{ kind: 'halted'; ownership: AttemptEnd; host: Host; tab: string; resume: string; attempt: string | null }>
+  | (Readonly<{ kind: 'halted' }> & Halted)
+  | (Readonly<{ kind: 'freshened'; failed: EndCause }> & Halted)
   | Readonly<{ kind: 'closed'; flags: Flags }>
   | Readonly<{ kind: 'advanced'; next: Readonly<{ issue: IssueKey; basis: Basis }> | null }>
   | Readonly<{ kind: 'reported'; issue: IssueKey | null }>
@@ -228,7 +238,7 @@ export type Event =
   | Readonly<{ kind: 'adopted'; claimed: Identity | null; lock: string | null }>
   | Readonly<{ kind: 'observed'; seen: Seen; basis: Basis }>
   | Readonly<{ kind: 'cleaned' }>
-  | Readonly<{ kind: 'failed'; failure: Failure }>;
+  | Readonly<{ kind: 'failed'; failure: Failure; dropped: Event | null }>;
 
 export type Effect =
   | Readonly<{ kind: 'say'; line: string; record: Readonly<{ name: string; issue: IssueKey }> | null }>
@@ -251,6 +261,7 @@ export type Effect =
       authority: RecoveryAuthority;
       choice: AgentChoice;
     }>
+  | Readonly<{ kind: 'archive-session'; issue: IssueKey; attemptId: string }>
   | Readonly<{ kind: 'attempt-end'; issue: IssueKey; attempt: string; finish: AttemptFinish }>
   | Readonly<{ kind: 'save-queue'; change: Partial<QueueRecord> }>
   | Readonly<{ kind: 'startup-error'; issue: IssueKey; host: Host; terminal: string; tab: string }>
@@ -275,13 +286,13 @@ export type Own = {
   'quota-wait': 'woke';
   preparing: 'prepared';
   opening: 'barrier-reported';
-  live: 'session-ended' | 'usage-blocked' | 'halted';
+  live: 'session-ended' | 'usage-blocked' | 'halted' | 'freshened';
   closing: 'closed';
   advancing: 'advanced';
   reporting: 'reported' | 'unsaved';
   adopting: 'adopted' | 'lock-held';
   observing: 'observed';
-  ended: 'session-ended' | 'usage-blocked' | 'halted';
+  ended: 'session-ended' | 'usage-blocked' | 'halted' | 'freshened';
   ending: 'cleaned';
 };
 export type Accepts = { [S in Working]: Own[S] | 'failed' };
@@ -328,6 +339,35 @@ const attemptEnd = (issue: IssueKey, attempt: string | null, finish: AttemptFini
   attempt === null ? [] : [{ kind: 'attempt-end', issue, attempt, finish }];
 const provedOr = (ownership: AttemptEnd, proved: AttemptFinish): AttemptFinish =>
   ownership.kind === 'unverified' ? { outcome: 'unverified', code: proved.code, reason: ownership.reason } : proved;
+const pendingEnd = (issue: IssueFacts): Effect[] =>
+  issue.pending === null
+    ? []
+    : attemptEnd(issue.number, issue.pending.attempt, {
+        outcome: 'exited',
+        code: issue.pending.facts.code,
+        reason: null,
+      });
+const failedLine = (number: IssueKey, failed: EndCause) =>
+  `#${number}: the session failed: ${causeLabels[failed.cause]}: ${failed.detail}`;
+const failedEnd = (
+  number: IssueKey,
+  attempt: string | null,
+  code: number | null,
+  failed: EndCause,
+  line: string,
+): Effect[] => [
+  ...attemptEnd(number, attempt, {
+    outcome: 'failed',
+    code,
+    reason: null,
+    cause: failed.cause,
+    detail: failed.detail,
+    error: failed.error,
+  }),
+  say(failedLine(number, failed), { name: 'run-failed', issue: number }),
+  { kind: 'no-progress', issue: number, line },
+];
+const noProgressAct = 'Open the saved session, or use Try again for this step.';
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const emptyQueue = 'queue: empty; Add starts the next issue';
 
@@ -384,7 +424,7 @@ function newIssue(number: IssueKey, first: Loop['first'], basis: Basis, request:
     retrying: false,
     retryBlocked: false,
   };
-  return { number, loop, request, override, resolved: null };
+  return { number, loop, request, override, resolved: null, pending: null };
 }
 
 const cleared = (loop: Loop): Loop => ({ ...loop, attempted: [], retrying: false, retryBlocked: false });
@@ -411,12 +451,29 @@ function failure(failed: Failure, run: RunFacts): Step<'reporting' | 'ending'> {
 
 const outside = (_state: unknown, event: EventOf<'failed'>, run: RunFacts) => failure(event.failure, run);
 const inside = (state: Readonly<{ issue: IssueFacts }>, event: EventOf<'failed'>) =>
-  fail(state.issue.number, event.failure.error);
+  fail(state.issue.number, event.failure.error, pendingEnd(state.issue));
 const scoped = (
   state: Readonly<{ scope: 'issue'; issue: IssueFacts }> | Readonly<{ scope: 'unwatched' }>,
   event: EventOf<'failed'>,
   run: RunFacts,
 ) => (state.scope === 'issue' ? fail(state.issue.number, event.failure.error) : failure(event.failure, run));
+function sessionFailed(
+  state: IssueSession | UnwatchedSession,
+  event: EventOf<'failed'>,
+  run: RunFacts,
+): Step<'closing' | 'reporting' | 'ending'> {
+  if (state.scope === 'unwatched') return failure(event.failure, run);
+  const { dropped } = event;
+  const kept =
+    dropped?.kind === 'session-ended' && dropped.end.scope === 'issue' && dropped.end.saved
+      ? attemptEnd(state.issue.number, dropped.end.session.owned.id, {
+          outcome: 'exited',
+          code: dropped.code,
+          reason: null,
+        })
+      : [];
+  return fail(state.issue.number, event.failure.error, kept);
+}
 function astray(
   state: Readonly<{ scope: 'issue'; issue: IssueFacts }> | Readonly<{ scope: 'unwatched' }>,
   event: Event['kind'],
@@ -463,23 +520,26 @@ const drained = (): Step<'ending'> =>
   ]);
 
 function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: RunFacts): Step<Targets['resolving']> {
+  const before = state.issue;
   const { next, authority, line, config, recovery } = event;
-  const issue: IssueFacts = { ...state.issue, resolved: next };
+  const issue: IssueFacts = { ...before, resolved: next, pending: null };
   const { number, loop, request } = issue;
+  const finished = pendingEnd(before);
+  const closeWith = (kind: Outcome['kind'], reason: string, act: string | null, effects: readonly Effect[]) =>
+    close(issue, kind, reason, act, [...finished, ...effects]);
   const unreadable = next.kind === 'observed' && next.reason === 'unreadable';
   const refuse = (text: string): Effect[] =>
     unreadable ? [{ kind: 'admit', admission: { ok: false, line: `daemon: ${text}`, code: exits.blocked } }] : [];
   if (request && (next.kind === 'run' ? next.step : null) !== request.step) {
     const reason = `#${number}: the displayed decision changed: ${line}; no step was started`;
-    return close(issue, 'stopped', reason, 'Refresh the queue, then use its displayed action.', [
+    return closeWith('stopped', reason, 'Refresh the queue, then use its displayed action.', [
       say(reason),
       ...refuse(reason),
     ]);
   }
   if (next.kind !== 'run' || authority === null) {
     const closed = next.kind === 'stop' && (next.reason === 'finished' || next.reason === 'wontfix');
-    return close(
-      issue,
+    return closeWith(
       closed ? 'closed' : 'stopped',
       line,
       describe(number, next).row?.act ?? 'Fix the cause, then use Try again.',
@@ -495,29 +555,37 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
       authority.plan === recovery.authority.plan;
     if (!same && step === recovery.authority.step) {
       const reason = `#${number}: the spec or plan changed during the quota recovery of ${step}; no step was started`;
-      return close(issue, 'stopped', reason, 'Read the issue, then start the step again.', [say(reason)]);
+      return closeWith('stopped', reason, 'Read the issue, then start the step again.', [say(reason)]);
     }
     if (!same)
       return {
         state: { kind: 'resolving', issue: { ...issue, loop: cleared(loop) } },
-        effects: [endRecovery(number)],
+        effects: [...finished, endRecovery(number)],
       };
   } else {
     if (run.input.kind === 'auto' && !autoTakes(config.autoLanes, next)) {
       const reason = `#${number}: autoLanes does not name ${next.lane ?? 'triage'}: celetis --agent <host> run ${number} starts ${prompt}`;
-      return close(issue, 'gate', reason, null, [say(reason)]);
+      return closeWith('gate', reason, null, [say(reason)]);
     }
     if (loop.last && !request?.retry && sameResult(next, loop.last)) {
-      if (loop.exitCode !== exits.done)
-        return fail(
-          number,
-          new HostError(
-            `daemon: ${loop.lastHost} session exited with status ${loop.exitCode ?? 'unknown'} before issue progress; check startup output, then run ${event.recoveryCommand} from the main checkout or start the step again`,
-            exits.blocked,
-          ),
+      const facts = before.pending?.facts ?? {
+        host: loop.lastHost,
+        saved: true,
+        code: loop.exitCode,
+        open: null,
+        lastLine: null,
+      };
+      const failed = endCause(facts);
+      if (failed)
+        return close(
+          issue,
+          'stopped',
+          failedLine(number, failed),
+          fixOf(failed.cause, failed.error) ?? noProgressAct,
+          failedEnd(number, before.pending?.attempt ?? null, loop.exitCode, failed, line),
         );
       const reason = `no progress: ${prompt}`;
-      return close(issue, 'stopped', reason, 'Open the saved session, or use Try again for this step.', [
+      return closeWith('stopped', reason, noProgressAct, [
         say(reason, { name: 'no-progress', issue: number }),
         { kind: 'no-progress', issue: number, line },
       ]);
@@ -525,7 +593,7 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
     const skips = loop.last ? skipped(loop.last.step, step, next.lane) : [];
     if (loop.last && !request?.retry && skips.length > 0) {
       const reason = `#${number}: ${step} skips ${skips.join(', ')} after ${loop.last.step}; fix the issue, or start ${step} by hand: celetis --agent <host> run ${number}`;
-      return close(issue, 'stopped', reason, 'Fix the issue, or use Try again for this displayed step.', [
+      return closeWith('stopped', reason, 'Fix the issue, or use Try again for this displayed step.', [
         say(reason, { name: 'step-skip', issue: number }),
         { kind: 'no-progress', issue: number, line },
       ]);
@@ -533,7 +601,7 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
     if (loop.first !== 'any' && gateOf(config.gates, next) !== 'auto') {
       const lane = next.lane === null ? '' : ` in the lane ${next.lane}`;
       const reason = `the gate of ${step}${lane} is manual: celetis --agent <host> run ${number} starts ${prompt}`;
-      return close(issue, 'gate', reason, 'Use Continue queue to start this displayed step.', [say(reason)]);
+      return closeWith('gate', reason, 'Use Continue queue to start this displayed step.', [say(reason)]);
     }
   }
   return {
@@ -542,7 +610,7 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
       issue,
       resolution: { operation: event.operation, config, next, authority, decided: event.decided, prompt },
     },
-    effects: [],
+    effects: finished,
   };
 }
 
@@ -557,17 +625,12 @@ function sessionDone(
   code: number | null,
   end: Extract<SessionEnd, { scope: 'issue' }>,
 ): Step<'resolving' | 'quota-wait' | 'closing'> {
-  const { session } = end;
+  const { session, facts } = end;
   const issue = played(state.issue, fresh, session, code);
   const { number } = issue;
-  const finished = attemptEnd(number, session.owned.id, {
-    outcome: end.saved ? 'exited' : 'no-saved-turn',
-    code,
-    reason: null,
-  });
   if (!end.saved)
     return fail(number, new HostError('', exits.blocked), [
-      ...finished,
+      ...failedEnd(number, session.owned.id, code, endCause({ ...facts, saved: false }), lineOf(number, session.next)),
       ...(end.reported
         ? []
         : [
@@ -581,8 +644,7 @@ function sessionDone(
           ]),
     ]);
   const loop = cleared(issue.loop);
-  return proceed({ ...issue, loop }, state.wait, [
-    ...finished,
+  return proceed({ ...issue, loop, pending: { attempt: session.owned.id, facts } }, state.wait, [
     ...(code === exits.done ? [finishTab(state.terminal)] : []),
     noteLoop(issue.loop, { session: null }),
     { kind: 'remove-start' },
@@ -671,9 +733,28 @@ function settle(
 }
 
 const stoppedLine = (number: IssueKey) => `#${number}: stopped by the maintainer; set aside`;
+const freshLine = (number: IssueKey) => `#${number}: the failed session ended for Start fresh`;
+
+function unprovedStop(
+  state: IssueSession | UnwatchedSession,
+  number: IssueKey,
+  event: Halted & Readonly<{ ownership: Extract<AttemptEnd, { kind: 'unverified' }> }>,
+  ended: readonly Effect[],
+): Step<'closing' | 'ending'> {
+  const line = `${unproved(number, 'stopped by the maintainer.', event.host, event.ownership)} Its native resume from the main checkout: ${event.resume}. ${unprovedStopAct}`;
+  const effects: Effect[] = [
+    ...ended,
+    { kind: 'keep-lock' },
+    say(line),
+    logged('stop-unverified', `daemon: ${line}`, number),
+  ];
+  return state.scope === 'issue'
+    ? close(state.issue, 'stopped', line, unprovedStopAct, effects)
+    : stopped(exits.done, line, effects);
+}
 
 function halt(state: IssueSession | UnwatchedSession, event: EventOf<'halted'>): Step<'closing' | 'ending'> {
-  const { ownership, host, resume } = event;
+  const { ownership } = event;
   const number = state.scope === 'issue' ? state.issue.number : state.number;
   const signalled = signalledSay(number, ownership);
   const finished = attemptEnd(
@@ -681,21 +762,37 @@ function halt(state: IssueSession | UnwatchedSession, event: EventOf<'halted'>):
     event.attempt,
     provedOr(ownership, { outcome: 'stopped', code: null, reason: null }),
   );
-  if (ownership.kind === 'unverified') {
-    const line = `${unproved(number, 'stopped by the maintainer.', host, ownership)} Its native resume from the main checkout: ${resume}. ${unprovedStopAct}`;
-    const effects: Effect[] = [
-      ...finished,
-      ...signalled,
-      { kind: 'keep-lock' },
-      say(line),
-      logged('stop-unverified', `daemon: ${line}`, number),
-    ];
-    return state.scope === 'issue'
-      ? close(state.issue, 'stopped', line, unprovedStopAct, effects)
-      : stopped(exits.done, line, effects);
-  }
+  if (ownership.kind === 'unverified')
+    return unprovedStop(state, number, { ...event, ownership }, [...finished, ...signalled]);
   const reason = stoppedLine(number);
   const effects: Effect[] = [...finished, ...signalled, { kind: 'set-aside', issue: number }, say(reason)];
+  if (state.scope === 'unwatched') return stopped(exits.done, reason, effects);
+  return close(state.issue, 'stopped', reason, null, [
+    ...effects,
+    noteLoop(state.issue.loop, { session: null }),
+    { kind: 'remove-start' },
+    endRecovery(number),
+  ]);
+}
+
+function freshen(state: IssueSession | UnwatchedSession, event: EventOf<'freshened'>): Step<'closing' | 'ending'> {
+  const { ownership, attempt, failed } = event;
+  const number = state.scope === 'issue' ? state.issue.number : state.number;
+  const signalled = signalledSay(number, ownership);
+  const finished = attemptEnd(
+    number,
+    attempt,
+    provedOr(ownership, { outcome: 'failed', code: null, reason: null, ...failed }),
+  );
+  if (ownership.kind === 'unverified')
+    return unprovedStop(state, number, { ...event, ownership }, [...finished, ...signalled]);
+  const reason = freshLine(number);
+  const effects: Effect[] = [
+    ...finished,
+    ...signalled,
+    ...(attempt === null ? [] : [{ kind: 'archive-session', issue: number, attemptId: attempt } as const]),
+    say(reason),
+  ];
   if (state.scope === 'unwatched') return stopped(exits.done, reason, effects);
   return close(state.issue, 'stopped', reason, null, [
     ...effects,
@@ -710,8 +807,11 @@ function unwatchedDone(
   code: number | null,
   end: Extract<SessionEnd, { scope: 'unwatched' }>,
 ): Step<'ending'> {
+  const { failed } = end;
   return stopped(end.passed, '', [
-    ...attemptEnd(state.number, end.attempt, { outcome: 'exited', code, reason: null }),
+    ...(failed
+      ? failedEnd(state.number, end.attempt, code, failed, failed.line)
+      : attemptEnd(state.number, end.attempt, { outcome: 'exited', code, reason: null })),
     ...(code === exits.done ? [finishTab(state.terminal)] : []),
   ]);
 }
@@ -728,7 +828,8 @@ function observe(record: RunRecord, event: EventOf<'observed'>, run: RunFacts): 
       ? attemptEnd(number, seen.session.owned?.id ?? null, { outcome: 'not-started', code: null, reason: null })
       : [];
   if (record.stop && (seen.kind === 'no-session' || seen.kind === 'not-started')) {
-    const reason = stoppedLine(number);
+    const { fresh } = record.stop;
+    const reason = fresh ? freshLine(number) : stoppedLine(number);
     const outcome: Outcome = {
       kind: 'stopped',
       started: record.loop.started,
@@ -741,7 +842,7 @@ function observe(record: RunRecord, event: EventOf<'observed'>, run: RunFacts): 
     return endIssue(outcome, number, run, [
       ...neverReleased,
       ...(seen.kind === 'not-started' ? [{ kind: 'close-tab', terminal: seen.session.terminal ?? '' } as const] : []),
-      { kind: 'set-aside', issue: number },
+      ...(fresh ? [] : [{ kind: 'set-aside', issue: number } as const]),
       say(reason),
     ]);
   }
@@ -801,6 +902,7 @@ function observe(record: RunRecord, event: EventOf<'observed'>, run: RunFacts): 
         request,
         override,
         resolved: null,
+        pending: null,
       };
   return {
     state: {
@@ -971,7 +1073,10 @@ export const on: Table = {
   opening: {
     'barrier-reported': (state, event) => {
       const { terminal, tab, barrier, exit, ticket } = event;
-      if (state.scope === 'unwatched')
+      if (state.scope === 'unwatched') {
+        const { usage } = state.start;
+        if (usage !== null && ticket === null)
+          return ending({ ok: false, error: new Error('usage: a resumed session started with no usage attempt') });
         return {
           state: {
             kind: 'live',
@@ -983,9 +1088,11 @@ export const on: Table = {
             exit,
             work: state.start.work,
             host: state.start.host,
+            usage: usage === null || ticket === null ? null : { ticket, capture: usage.capture },
           },
           effects: [],
         };
+      }
       if (ticket === null) return fail(state.issue.number, new Error('usage: a session started with no usage attempt'));
       return {
         state: {
@@ -1016,7 +1123,8 @@ export const on: Table = {
     'usage-blocked': (state, event) =>
       state.scope === 'unwatched' ? astray(state, event.kind) : settle(state, state.fresh, event),
     halted: halt,
-    failed: scoped,
+    freshened: freshen,
+    failed: sessionFailed,
   },
   closing: {
     closed: (state, event, run) => {
@@ -1087,7 +1195,8 @@ export const on: Table = {
     'usage-blocked': (state, event) =>
       state.scope === 'unwatched' ? astray(state, event.kind) : settle(state, false, event),
     halted: halt,
-    failed: scoped,
+    freshened: freshen,
+    failed: sessionFailed,
   },
   ending: {
     cleaned: (state) => ({ state: { kind: 'finished', result: state.result }, effects: [] }),

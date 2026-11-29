@@ -7,7 +7,7 @@ import { requireBun } from './lib/host/host.ts';
 import { repositoryLayout } from './lib/state/state.ts';
 import { parseHandle } from './lib/tracker/key.ts';
 
-const header = ['started', 'ended', 'work', 'start', 'host', 'model', 'effort', 'outcome', 'code'];
+const header = ['started', 'ended', 'work', 'start', 'host', 'model', 'effort', 'outcome', 'cause', 'code'];
 
 function table(entries: readonly AttemptEntry[]): string[] {
   const rows = entries.map((entry) => [
@@ -19,6 +19,7 @@ function table(entries: readonly AttemptEntry[]): string[] {
     entry.model ?? '-',
     entry.effort ?? '-',
     entry.end?.outcome ?? 'open',
+    entry.end?.outcome === 'failed' ? entry.end.cause : '-',
     String(entry.end?.code ?? '-'),
   ]);
   const widths = header.map((name, column) =>
@@ -34,6 +35,7 @@ function table(entries: readonly AttemptEntry[]): string[] {
     ...entries.flatMap((entry, index) => [
       line(rows[index] as string[]),
       ...(entry.end?.reason != null ? [`  reason: ${entry.end.reason}`] : []),
+      ...(entry.end?.outcome === 'failed' ? [`  detail: ${entry.end.detail}`] : []),
     ]),
   ];
 }

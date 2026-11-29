@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { type AgentChoice, agentOrderList } from '../lib/config/core.ts';
 import { coordinatorKeys } from '../lib/coordinator/types.ts';
 import { textLimit } from '../lib/daemon/types.ts';
+import { actionLabels } from '../lib/failure/failure.ts';
 import { type Host, hostChoices, isHost } from '../lib/host/names.ts';
 import { parseQueueAction } from '../lib/queue/queue.ts';
 import type { QueueAction } from '../lib/queue/types.ts';
@@ -21,6 +22,8 @@ export const POSTS: ReadonlySet<string> = new Set([
   '/api/go',
   '/api/aside',
   '/api/stop',
+  '/api/continue',
+  '/api/fresh',
   '/api/held/land',
   '/api/held/discard',
   '/api/hold',
@@ -41,6 +44,7 @@ const host = z.custom<Host>(isHost);
 const empty = z.strictObject({});
 const numbered = z.strictObject({ number: issueKey });
 const stop = z.strictObject({ number: issueKey, sessionId: z.custom<string>(isSafeId) });
+const failed = z.strictObject({ number: issueKey, sessionId: z.custom<string>(isSafeId).nullable() });
 const land = z.strictObject({ number: issueKey, head: z.custom<string>(isCommit), patch: z.custom<string>(isCommit) });
 const say = z.strictObject({ text: z.string() });
 const key = z.strictObject({ key: z.enum(coordinatorKeys) });
@@ -73,6 +77,7 @@ export type BoardRequest =
       typeof numbered
     >
   | Of<'/api/stop', typeof stop>
+  | Of<'/api/continue' | '/api/fresh', typeof failed>
   | Of<'/api/held/land', typeof land>
   | Of<'/api/run', typeof retry>
   | ({ path: '/api/run'; agent?: Host } & Omit<z.output<typeof run>, 'agent'>)
@@ -182,6 +187,17 @@ export const parseRequest = (path: string, body: unknown): BoardRequest => {
   if (path === '/api/stop') {
     const { number, sessionId } = checked(stop, input, [
       [null, 'Stop takes only the issue number and a session ID'],
+      ['number', notKey],
+      ['sessionId', 'the session ID is not a terminal ID'],
+    ]);
+    return { path, number, sessionId };
+  }
+  if (path === '/api/continue' || path === '/api/fresh') {
+    const { number, sessionId } = checked(failed, input, [
+      [
+        null,
+        `${actionLabels[path === '/api/continue' ? 'resume' : 'fresh']} takes only the issue number and a session ID or null`,
+      ],
       ['number', notKey],
       ['sessionId', 'the session ID is not a terminal ID'],
     ]);

@@ -4,10 +4,11 @@ import { Fragment, type ReactElement, type ReactNode, useCallback, useEffect, us
 import type { Registry } from '../../../lib/host/names.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { RowSource, StartPair } from '../../../lib/workflow/effort.ts';
-import type { Action, Board, Card, DaemonView, Flow, HistoryRow } from '../../types.ts';
+import type { Action, Board, Card, CardFailure, DaemonView, Flow, HistoryRow } from '../../types.ts';
 import {
   agentOf,
   clock,
+  clockAt,
   diffText,
   gateOf,
   keyOf,
@@ -16,6 +17,7 @@ import {
   levelSource,
   modelSource,
   prFacts,
+  retryLead,
   shortPath,
   stateLabel,
 } from '../../view.ts';
@@ -48,6 +50,7 @@ const TONES: Record<string, string> = {
     'text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] bg-[color-mix(in_srgb,var(--working)_13%,transparent)]',
   'no-progress':
     'text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))] bg-[color-mix(in_srgb,var(--danger)_13%,transparent)]',
+  failed: 'text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))] bg-[color-mix(in_srgb,var(--danger)_13%,transparent)]',
   'dirty-tree':
     'text-[color-mix(in_srgb,var(--fg)_20%,var(--amber))] bg-[color-mix(in_srgb,var(--amber)_13%,transparent)]',
 };
@@ -58,6 +61,7 @@ const NODE_TONES: Record<string, string> = {
   works: 'text-working',
   starts: 'text-working',
   'no-progress': 'text-destructive',
+  failed: 'text-destructive',
   'dirty-tree': 'text-caution',
 };
 const PILL_ICONS: Record<string, string> = {
@@ -65,6 +69,7 @@ const PILL_ICONS: Record<string, string> = {
   starts: 'works',
   waits: 'target',
   'no-progress': 'alert',
+  failed: 'alert',
   'set-aside': 'aside',
   stopping: 'stop',
   'dirty-tree': 'diff',
@@ -86,6 +91,36 @@ function Section({ title, aside = null, children }: { title: string; aside?: str
       </h3>
       {children}
     </section>
+  );
+}
+
+const TEXT = 'm-0 text-[0.8125rem] leading-[1.45] text-card-foreground [overflow-wrap:anywhere]';
+
+function Failure({ failure }: { failure: CardFailure }) {
+  return (
+    <>
+      <Section title="Cause">
+        <p className={cn(TEXT, 'text-foreground')}>{failure.label}</p>
+      </Section>
+      <Section title="What happened">
+        <p className="m-0 max-h-48 max-w-[80ch] overflow-y-auto rounded-lg border border-border bg-secondary px-2.5 py-2 font-mono text-[0.71875rem] leading-[1.5] text-card-foreground [overflow-wrap:anywhere] whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
+          {failure.detail}
+        </p>
+      </Section>
+      {failure.fix && (
+        <Section title="How to fix">
+          <p className={TEXT}>{failure.fix}</p>
+        </Section>
+      )}
+      {failure.retry && (
+        <Section title="Next retry">
+          <p className={TEXT}>
+            {retryLead(failure.retry)}
+            <time dateTime={new Date(failure.retry.at).toISOString()}>{clockAt(failure.retry.at)}</time>
+          </p>
+        </Section>
+      )}
+    </>
   );
 }
 
@@ -322,13 +357,15 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
       ];
   const status = (
     <>
+      {card.failure && <Failure failure={card.failure} />}
       {asks ? (
         <Ask card={card} actions={actions} registry={registry} />
       ) : actions.length ? (
         <div
           className={cn(
             'flex flex-wrap gap-2',
-            hasHelp && 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5',
+            hasHelp &&
+              'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 phone:grid-cols-1 phone:justify-items-start phone:gap-y-1',
           )}
         >
           {actions.map((action, index) => (

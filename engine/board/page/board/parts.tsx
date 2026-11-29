@@ -226,7 +226,7 @@ export function ActionButton({
   const shared = {
     title: action.title,
     'aria-label': action.name,
-    'aria-disabled': action.isDisabled ? ('true' as const) : undefined,
+    'aria-disabled': action.isDisabled || isBusy ? ('true' as const) : undefined,
   };
   const inner = (
     <>

@@ -27,7 +27,7 @@ export const COLUMNS: { key: Column; name: string; note: string; empty: [string,
 
 export const GROUPS = [
   { key: 'answer', label: 'Waits for your answer', short: 'waiting', states: ['waits'], isCompact: false },
-  { key: 'stuck', label: 'Stuck', short: 'stuck', states: ['no-progress', 'dirty-tree'], isCompact: false },
+  { key: 'stuck', label: 'Stuck', short: 'stuck', states: ['failed', 'no-progress', 'dirty-tree'], isCompact: false },
   {
     key: 'input',
     label: 'Your input on the issue',
@@ -48,6 +48,7 @@ export const STATES: Record<string, string> = {
   'checks-step': 'checks step',
   'dirty-tree': 'dirty tree',
   'no-progress': 'no progress',
+  failed: 'failed',
   'quota-wait': 'waits for a usage limit',
   'set-aside': 'set aside',
   stopping: 'stopping',
@@ -265,9 +266,15 @@ export const favicon = (
 const who = (card: Card) =>
   card.number === null ? (card.title ? `Human session "${card.title}"` : 'A human session') : `#${card.number}`;
 
+export const clockAt = (at: number) => clock(new Date(at).toISOString());
+export const retryLead = ({ index }: { index: 1 | 2 }) => `Automatic retry ${index} of 2 at `;
+
+const failureText = ({ failure }: Card) => (failure ? `failed: ${failure.label}` : 'failed');
+
 const NOTICES: Record<string, (card: Card) => string | null> = {
   waits: (card) => (card.waitFor === 'turn' ? 'ended its turn' : 'waits for your answer'),
   'no-progress': () => 'made no progress',
+  failed: failureText,
   'dirty-tree': () => 'has a dirty worktree',
   blocked: (card) => card.reason,
 };
@@ -276,6 +283,12 @@ export const notice = (card: Card) => ({
   title: `${who(card)} ${(NOTICES[card.state as string] ?? (() => `is ready to run ${card.step}`))(card)}`,
   body: card.title || '',
 });
+
+export const arrival = (card: Card) => {
+  const { title } = notice(card);
+  const retry = card.failure?.retry;
+  return retry ? `${title}. ${retryLead(retry)}${clockAt(retry.at)}` : title;
+};
 
 export const tail = (groups: { count: number; short: string }[]) => {
   const parts = groups.filter((group) => group.count > 0).map((group) => `${group.count} ${group.short}`);

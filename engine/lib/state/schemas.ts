@@ -7,6 +7,7 @@ export function fits<S extends z.ZodType>(schema: S, value: unknown): value is z
   return schema.safeParse(value).success;
 }
 
+export const forbidden = /[\p{Cc}\p{Bidi_C}\u{2028}\u{2029}]+/gu;
 export const count = z.int().positive();
 // z.number() refuses Infinity, which a host JSON number such as 1e999 gives.
 export const anyNumber = z.custom<number>((value) => typeof value === 'number');

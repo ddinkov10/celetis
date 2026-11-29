@@ -7,7 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { readAgentOrder } from '../agent/order.ts';
 import { beginUsageAttempt, readUsage, recordUsage, type UsageTicket } from '../agent/usage.ts';
-import { attemptModel, recordAttemptEnd, recordAttemptStart } from '../attempt/attempt.ts';
+import { attemptModel, readFailedAttempt, recordAttemptEnd, recordAttemptStart } from '../attempt/attempt.ts';
 import { HostError } from '../command/errors.ts';
 import { type CheckoutIdentity, createOperation, type HostSelection, type Operation } from '../command/operation.ts';
 import type { AgentChoice, Config, Host } from '../config/core.ts';
@@ -16,6 +16,16 @@ import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
 import type { Lifecycle } from '../daemon/lifecycle.ts';
 import { daemonArgv } from '../daemon/start.ts';
 import { stopKeptLine } from '../daemon/types.ts';
+import {
+  actionsOf,
+  brokenLine,
+  continueText,
+  type EndCause,
+  type EndFacts,
+  endCause,
+  failureView,
+  seriesOf,
+} from '../failure/failure.ts';
 import { hostAvailability } from '../host/host.ts';
 import { canRun, hostAdapter, type Need, requireCan, writeSessionEnv } from '../host/hosts.ts';
 import { assistPrompt, interactiveHost } from '../host/interactive.ts';
@@ -48,6 +58,7 @@ import {
   openTab,
   readTerminal,
   requestExit,
+  sendText,
   TerminalError,
   terminalLive,
   waitTerminal,
@@ -67,6 +78,7 @@ import type { Admission, Place, RunHooks, RunInput, RunState, RunView } from './
 import {
   type Basis,
   type Effect,
+  type Event,
   type EventOf,
   type Facts,
   type Flags,
@@ -74,6 +86,8 @@ import {
   type Own,
   type Request,
   type Seen,
+  type SessionEnd,
+  type SessionUsage,
   type StateOf,
   type Steered,
   unwatched,
@@ -94,6 +108,7 @@ import {
 } from './quota-recovery.ts';
 import type { RunRecord } from './record.ts';
 import {
+  lastLine,
   observeSession,
   readSession,
   type SessionRecord,
@@ -231,6 +246,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   let stepEndOwner: StepEndRecord['daemon'];
   let unremovable = false;
   let watchDir = '';
+  let exitBegun = false;
   let shown: RunView = {
     issue: input.kind === 'queue' ? null : input.number,
     numbers: null,
@@ -242,6 +258,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     barrier: null,
     terminal: null,
     turn: null,
+    failure: null,
   };
   let stop: NonNullable<RunRecord['stop']> | null = from?.stop ?? null;
   let evidence: StopEvidence | null = null;
@@ -347,10 +364,10 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     return stop;
   };
   // An open session window and the flag change together, so a Stop is either refused or ends the run as a Stop.
-  const requestStop = async (id: string) => {
+  const requestStop = async (id: string, fresh?: EndCause) => {
     if (stop) return;
     if (!open) die(`#${shown.issue} has no session that runs now`, exits.prerequisite);
-    stop = { terminal: id, at: Date.now() };
+    stop = fresh ? { terminal: id, at: Date.now(), fresh } : { terminal: id, at: Date.now() };
     claimed = false;
     mark(shown.state);
     try {
@@ -513,6 +530,96 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     }
     return null;
   };
+  let watched: Readonly<{
+    n: IssueKey;
+    ticket: UsageTicket;
+    capture: string;
+    terminal: string;
+    abort: AbortSignal;
+    started: number;
+  }> | null = null;
+  const continueSession = async (kind: 'auto' | 'press'): Promise<'sent' | 'skipped' | 'unknown'> => {
+    const at = watched;
+    if (at === null) return 'skipped';
+    const { attempt } = at.ticket;
+    const adapter = hostAdapter(attempt.host);
+    return inSequence(at.terminal, async () => {
+      if (at.abort.aborted || stop !== null || exitBegun) return 'skipped';
+      const { observations, retries } = await adapter.readFailures(attempt, at.capture);
+      const series = seriesOf(observations, retries);
+      const due = series.nextRetryAt !== null && Date.now() >= Math.max(series.nextRetryAt, at.started);
+      if (retries === null || series.open === null || (kind === 'auto' && !due)) return 'skipped';
+      if (
+        kind === 'press' &&
+        (series.nextRetryAt !== null ||
+          series.cause === null ||
+          !actionsOf(series.cause, attempt.host).includes('resume'))
+      )
+        return 'skipped';
+      const view = await readTerminal(at.terminal, { signal: at.abort });
+      if (view?.host !== attempt.host || view.status === null) return 'skipped';
+      const entry = { answers: series.open.key, kind, at: Date.now() };
+      const report = (result: 'sent' | 'skipped' | 'unknown') => {
+        if (kind !== 'auto') return result;
+        const index = series.automatic + 1;
+        const line = {
+          sent: `daemon: #${at.n} sent ${continueText} after a provider fault (automatic retry ${index} of 2)`,
+          skipped: `daemon: #${at.n} skipped automatic retry ${index} of 2: the session is not at an ended turn; answer it in the tab ${tab}`,
+          unknown: `daemon: #${at.n} cannot confirm automatic retry ${index} of 2; ${continueText} can be in the session in the tab ${tab}`,
+        }[result];
+        console.error(line);
+        recordEvent({ name: 'provider-retry', message: line, issue: at.n });
+        return result;
+      };
+      if (!idle[view.status]) {
+        if (kind === 'auto') await adapter.recordRetry(attempt, at.capture, { ...entry, sent: 'skipped' });
+        return report('skipped');
+      }
+      // The entry before the send keeps a crash between the two writes from typing the text again.
+      await adapter.recordRetry(attempt, at.capture, { ...entry, sent: 'unknown' });
+      const sent = await sendText(at.terminal, continueText).catch(() => 'unknown' as const);
+      const result = sent === 'sent' || sent === 'unknown' ? sent : 'skipped';
+      await adapter.recordRetry(attempt, at.capture, { ...entry, sent: result });
+      return report(result);
+    });
+  };
+  const watchFailure = async (
+    n: IssueKey,
+    ticket: UsageTicket,
+    capture: string,
+    id: string,
+    abort: AbortSignal,
+  ): Promise<void> => {
+    const started = Date.now();
+    const adapter = hostAdapter(ticket.attempt.host);
+    const current = { n, ticket, capture, terminal: id, abort, started };
+    watched = current;
+    let warned = false;
+    let damaged = false;
+    try {
+      while (!abort.aborted) {
+        try {
+          const { observations, retries } = await adapter.readFailures(ticket.attempt, capture);
+          if (retries === null && !damaged)
+            console.error(
+              `daemon: #${n} cannot read retries.json in ${capture}: no automatic retry runs, and Resume types nothing; continue in the tab ${tab}`,
+            );
+          damaged ||= retries === null;
+          const view = failureView(seriesOf(observations, retries), ticket.attempt.id, started);
+          const failure = view && (stop !== null || exitBegun) ? { ...view, retry: null } : view;
+          shown = { ...shown, failure };
+          if (failure?.retry && Date.now() >= failure.retry.at) await continueSession('auto');
+        } catch (error) {
+          if (!warned) console.error(`daemon: #${n} cannot retry a provider fault: ${(error as Error).message}`);
+          warned = true;
+        }
+        await pause(2000, undefined, { signal: abort }).catch(() => {});
+      }
+    } finally {
+      if (watched === current) watched = null;
+      shown = { ...shown, failure: null };
+    }
+  };
   const clearStepEnd = async () => {
     if (stepEndIssue === undefined || unremovable) return;
     try {
@@ -629,6 +736,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
                   const again = await sessionTurn(id, record.host, startedMs, abort);
                   if (!again?.idle || !sameTurn(turn, again.turn)) return null;
                   if (!(await publish(record.host, 'exiting', turn))) return false;
+                  exitBegun = true;
                   // hc send can return seconds after the delivery, while it waits for a turn to start.
                   const begun = performance.now();
                   if (await requestExit(terminal, record.host, abort)) return begun;
@@ -750,6 +858,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     args = [...(await hostAdapter(host).pin(main)), ...args];
     const dir = await mkdtemp(state.startPrefix);
     watchDir = dir;
+    exitBegun = false;
     tab = tabLabel(n, work);
     shown = { ...shown, issue: n, step: work, host, tab, barrier: null, terminal: null, turn: null };
     const unstarted = async () => {
@@ -1176,6 +1285,8 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     usageWarning,
     observeUsage,
     watchUsage,
+    continueSession,
+    watchFailure,
     clearStepEnd,
     publish,
     endWhenDone,
@@ -1201,11 +1312,43 @@ const basisOf = (queue: QueueRecord | null): Basis => ({
   lastHost: explicitHost(queue?.choice) ?? 'claude',
   last: queue?.last ?? null,
 });
-const unwatchedEnded = (code: number | null, attempt: string | null): EventOf<'session-ended'> => ({
+type ResumeFailed = Extract<SessionEnd, { scope: 'unwatched' }>['failed'];
+const unwatchedEnded = (
+  code: number | null,
+  attempt: string | null,
+  failed: ResumeFailed,
+): EventOf<'session-ended'> => ({
   kind: 'session-ended',
   code,
-  end: { scope: 'unwatched', passed: code === null ? exits.blocked : passOn(code), attempt },
+  end: { scope: 'unwatched', passed: code === null ? exits.blocked : passOn(code), attempt, failed },
 });
+const usageOf = (session: Facts): SessionUsage | null =>
+  session.ticket === null || session.capture === null ? null : { ticket: session.ticket, capture: session.capture };
+
+async function resumeFailure(
+  io: Io,
+  n: IssueKey,
+  work: SessionWork,
+  code: number | null,
+  terminal: string,
+  usage: SessionUsage | null,
+): Promise<ResumeFailed> {
+  if (usage === null) return null;
+  try {
+    const { attempt } = usage.ticket;
+    const { observations, retries } = await hostAdapter(attempt.host).readFailures(attempt, usage.capture);
+    const { open } = seriesOf(observations, retries);
+    if (open === null && code === exits.done) return null;
+    const { next, line } = await io.nextOf(n, await io.fresh(), io.halt.signal);
+    if (next.kind !== 'run' || next.step !== work) return null;
+    const shown = open === null ? await lastLine(terminal) : null;
+    const failed = endCause({ host: attempt.host, saved: true, code, open, lastLine: shown });
+    return failed && { ...failed, line };
+  } catch (error) {
+    console.error(`daemon: #${n} cannot read the end of the resumed session: ${(error as Error).message}`);
+    return null;
+  }
+}
 
 async function daemonOf(): Promise<Identity> {
   return { pid: process.pid, start: await processStart(process.pid) };
@@ -1216,11 +1359,26 @@ async function sessionEnded(
   issue: IssueKey,
   session: Steered,
   code: number | null,
+  terminal: string,
+  shown: string | null = null,
 ): Promise<EventOf<'session-ended'>> {
   const { main, common } = io.place;
   const saved = (await readSession(main, issue, common, io.locks)).session_id !== null;
   const reported = !saved && Boolean(await stat(startFiles(io.ledger.watchDir).error).catch(() => null));
-  return { kind: 'session-ended', code, end: { scope: 'issue', session, saved, reported } };
+  const { observations, retries } = await hostAdapter(session.host).readFailures(
+    session.ticket.attempt,
+    session.capture,
+  );
+  const { open } = seriesOf(observations, retries);
+  const uses = !saved || (open === null && code !== exits.done);
+  const facts: EndFacts = {
+    host: session.host,
+    saved,
+    code,
+    open,
+    lastLine: shown ?? (uses ? await lastLine(terminal) : null),
+  };
+  return { kind: 'session-ended', code, end: { scope: 'issue', session, saved, reported, facts } };
 }
 
 function blocked(
@@ -1242,12 +1400,17 @@ function resumeOf(s: Steered): string {
   return `${s.host} ${args.join(' ')}`;
 }
 
-async function halting(io: Io, s: Steered, barrier: Identity, tab: string): Promise<EventOf<'halted'>> {
+type Stop = NonNullable<RunRecord['stop']>;
+type Halt = EventOf<'halted'> | EventOf<'freshened'>;
+const haltOf = (stop: Stop, end: Omit<EventOf<'halted'>, 'kind'>): Halt =>
+  stop.fresh ? { kind: 'freshened', ...end, failed: stop.fresh } : { kind: 'halted', ...end };
+
+async function halting(io: Io, s: Steered, barrier: Identity, tab: string, stop: Stop): Promise<Halt> {
   const ownership = await endOwnedAttempt(s.ticket.attempt, io.ownedOf(barrier), io.takeEvidence());
-  return { kind: 'halted', ownership, host: s.host, tab, resume: resumeOf(s), attempt: s.owned.id };
+  return haltOf(stop, { ownership, host: s.host, tab, resume: resumeOf(s), attempt: s.owned.id });
 }
 
-async function haltingUnwatched(io: Io, barrier: Identity, n: IssueKey): Promise<EventOf<'halted'>> {
+async function haltingUnwatched(io: Io, barrier: Identity, n: IssueKey, stop: Stop): Promise<Halt> {
   const session = io.recorded?.session;
   if (!session) throw new Error('run record: an unwatched run has no session');
   const { host, record, owned, tab } = session;
@@ -1259,7 +1422,7 @@ async function haltingUnwatched(io: Io, barrier: Identity, n: IssueKey): Promise
   const ownership: AttemptEnd = owned
     ? await endOwnedAttempt({ ...owned, main: io.place.main }, io.ownedOf(barrier), io.takeEvidence())
     : { kind: 'unverified', reason: 'the session has no attempt marker', running: [], signalled: [] };
-  return { kind: 'halted', ownership, host, tab, resume, attempt: owned?.id ?? null };
+  return haltOf(stop, { ownership, host, tab, resume, attempt: owned?.id ?? null });
 }
 
 async function starting(_at: StateOf<'starting'>, io: Io): Promise<EventOf<Own['starting']>> {
@@ -1311,7 +1474,8 @@ async function starting(_at: StateOf<'starting'>, io: Io): Promise<EventOf<Own['
   io.operation = await createOperation(checkout, selection, 'main');
   io.initial = io.operation;
   await hooks.ready?.();
-  return { kind: 'started', issue: input.number, request: null, basis: basisOf(io.queue) };
+  const request = input.kind === 'number' && input.step ? { step: input.step, retry: true } : null;
+  return { kind: 'started', issue: input.number, request, basis: basisOf(io.queue) };
 }
 
 async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own['admitting']>> {
@@ -1366,7 +1530,7 @@ async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own[
   const { main, root } = io.place;
   const issue = at.issue.number;
   const n = issue;
-  const { retrying, lastHost } = at.issue.loop;
+  const { retrying } = at.issue.loop;
   stopped();
   if (await versionFolderGone(root)) {
     await removal();
@@ -1392,7 +1556,6 @@ async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own[
     authority,
     line,
     recovery: bound,
-    recoveryCommand: hostAdapter(lastHost).recovery,
   };
 }
 
@@ -1430,6 +1593,9 @@ async function prepareResume(
   const { main, common } = io.place;
   const n = at.number;
   const saved = await selectSavedSession(main, n, selection.explicit, common, locks);
+  const failed = await readFailedAttempt(common, n);
+  if (failed?.cause === 'broken-session' && failed.attempt.work === saved.step)
+    throw new HostError(brokenLine(n, saved.step), exits.prerequisite);
   io.operation = await createOperation(checkout, { ...selection, saved: saved.host }, 'main');
   const host = io.operation.host;
   const { landing } = io.operation.mainConfig as Config;
@@ -1438,16 +1604,20 @@ async function prepareResume(
     await requireStart(host, io.operation.checkout.cwd, { kind: 'step', step: saved.step });
   });
   stopped();
+  const adapter = hostAdapter(host);
+  const attempt: UsageAttempt = { id: randomUUID(), host, main, startedAt: Date.now(), sessionId: saved.session_id };
+  const args = [
+    ...adapter.resumeArguments(saved),
+    ...(await adapter.prepareUsage(attempt, io.place.state, { resumed: true })),
+  ];
   if (at.ready) await hooks.ready?.();
   admit({ ok: true });
-  const args = hostAdapter(saved.host).resumeArguments(saved);
   let contract: Promise<string> | undefined;
   const plugin = () => (contract ??= requireContract(host, main));
   const session = {
     plugin,
     stepText: async () => stepText({ issue: n, step: saved.step, host, main, pluginRoot: await plugin(), landing }),
   };
-  const attempt = randomUUID();
   return {
     kind: 'prepared',
     start: {
@@ -1457,18 +1627,19 @@ async function prepareResume(
       args,
       record: saved,
       sessionId: saved.session_id,
-      attempt,
+      attempt: attempt.id,
       entry: {
-        id: attempt,
+        id: attempt.id,
         issue: n,
         work: saved.step,
         start: 'resume',
         host,
         model: null,
         effort: saved.effort,
-        startedAt: Date.now(),
+        startedAt: attempt.startedAt,
       },
       session,
+      usage: { attempt, capture: io.place.state.usageCapture(attempt.id).path },
     },
   };
 }
@@ -1530,6 +1701,7 @@ async function prepareAssist(
         startedAt: Date.now(),
       },
       session: { plugin: async () => plugin, stepText: null },
+      usage: null,
     },
   };
 }
@@ -1576,7 +1748,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
     sessionId,
   };
   const capture = state.usageCapture(attempt.id).path;
-  const sessionArgs = [...(await adapter.prepareUsage(attempt, state)), ...args];
+  const sessionArgs = [...(await adapter.prepareUsage(attempt, state, { resumed: false })), ...args];
   const owned = {
     id: attempt.id,
     host: stepHost,
@@ -1623,29 +1795,43 @@ async function openUnwatched(
 ): Promise<EventOf<'barrier-reported'>> {
   const { startSession } = io;
   const n = at.number;
-  const { work, host, args, record, sessionId, attempt, entry, session } = at.start;
-  const { ended, barrier } = await startSession(
-    n,
-    work,
-    host,
-    args,
-    {
-      step: work,
+  const { work, host, args, record, sessionId, attempt, entry, session, usage } = at.start;
+  let ticket: UsageTicket | undefined;
+  let begun: Awaited<ReturnType<typeof startSession>>;
+  try {
+    begun = await startSession(
+      n,
+      work,
       host,
-      next: null,
-      authority: null,
-      choice: null,
-      record,
-      announced: '',
-      ticket: null,
-      capture: null,
-      owned: { id: attempt, host, startedAt: entry.startedAt, sessionId },
-    },
-    session,
-    attempt,
-  );
+      args,
+      {
+        step: work,
+        host,
+        next: null,
+        authority: null,
+        choice: null,
+        record,
+        announced: '',
+        ticket: null,
+        capture: usage?.capture ?? null,
+        owned: { id: attempt, host, startedAt: entry.startedAt, sessionId },
+      },
+      session,
+      attempt,
+      false,
+      async () => {
+        if (usage === null) return {};
+        ticket = await beginUsageAttempt(io.place.common, usage.attempt);
+        return { ticket };
+      },
+    );
+  } catch (error) {
+    if (usage !== null && ticket === undefined) await rm(usage.capture, { recursive: true, force: true });
+    throw error;
+  }
   await recordAttemptStart(io.place.common, entry);
-  return { kind: 'barrier-reported', terminal: io.terminal, tab: io.tab, barrier, exit: ended, ticket: null };
+  const { ended, barrier } = begun;
+  return { kind: 'barrier-reported', terminal: io.terminal, tab: io.tab, barrier, exit: ended, ticket: ticket ?? null };
 }
 
 async function opening(at: StateOf<'opening'>, io: Io): Promise<EventOf<Own['opening']>> {
@@ -1714,16 +1900,26 @@ async function adoptedLive(at: Extract<StateOf<'live'>, { scope: 'issue'; fresh:
 async function unwatchedEnd(
   io: Io,
   n: IssueKey,
+  work: SessionWork,
   ended: Promise<number | null>,
   barrier: Identity,
+  terminal: string,
+  usage: SessionUsage | null,
 ): Promise<EventOf<Own['live']>> {
+  const watch = new AbortController();
+  const signal = AbortSignal.any([watch.signal, io.detach.signal]);
+  const failing = usage && io.watchFailure(n, usage.ticket, usage.capture, terminal, signal);
   io.openStop();
   try {
     const code = await io.sessionEnd(ended);
-    return io.claimStop()
-      ? await haltingUnwatched(io, barrier, n)
-      : unwatchedEnded(code, io.recorded?.session?.owned?.id ?? null);
+    watch.abort();
+    await failing;
+    const stop = io.claimStop();
+    if (stop) return await haltingUnwatched(io, barrier, n, stop);
+    const failed = await resumeFailure(io, n, work, code, terminal, usage);
+    return unwatchedEnded(code, io.recorded?.session?.owned?.id ?? null, failed);
   } finally {
+    watch.abort();
     io.claimStop();
   }
 }
@@ -1736,7 +1932,7 @@ async function liveUnwatched(
   const { barrier, exit: ended } = at;
   await noteBarrier(barrier, Date.now());
   await releaseBarrier();
-  return unwatchedEnd(io, at.number, ended, barrier);
+  return unwatchedEnd(io, at.number, at.work, ended, barrier, at.terminal, at.usage);
 }
 
 async function adoptedUnwatched(
@@ -1748,12 +1944,13 @@ async function adoptedUnwatched(
   const exit = sessionExit(session.folder, session.barrier);
   mark('running');
   ledger.watchDir = session.folder;
-  return unwatchedEnd(io, at.number, exit, session.barrier);
+  return unwatchedEnd(io, at.number, session.step, exit, session.barrier, at.terminal, usageOf(session));
 }
 
 async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> {
   if (at.scope === 'unwatched') return at.fresh ? liveUnwatched(at, io) : adoptedUnwatched(at, io);
-  const { clearStepEnd, endWhenDone, watchUsage, detach, noteBarrier, releaseBarrier, sessionEnd, say } = io;
+  const { clearStepEnd, endWhenDone, watchUsage, watchFailure, detach, noteBarrier, releaseBarrier, sessionEnd, say } =
+    io;
   const { watch, stepEnd } = io.ledger;
   const hooks = io.issueHooks;
   const issue = at.issue.number;
@@ -1771,7 +1968,8 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
       watchError = error;
     });
   const usageWatch = new AbortController();
-  const refusal = watchUsage(n, s.ticket, s.capture, AbortSignal.any([usageWatch.signal, detach.signal]));
+  const watched = AbortSignal.any([usageWatch.signal, detach.signal]);
+  const refusal = watchUsage(n, s.ticket, s.capture, watched);
   if (at.fresh) {
     await hooks?.beforeStart?.(s.next, s.host);
   }
@@ -1780,6 +1978,7 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
     await releaseBarrier();
   }
   io.openStop();
+  const failing = watchFailure(n, s.ticket, s.capture, at.terminal, watched);
   try {
     const ending = sessionEnd(s.ended);
     ending.catch(() => {});
@@ -1801,6 +2000,7 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
       const stop = io.claimStop();
       usageWatch.abort();
       await refusal;
+      await failing;
       watch.watcher?.abort();
       await watch.watching;
       watch.watching = undefined;
@@ -1808,11 +2008,12 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
       await clearStepEnd();
       stepEnd.issue = undefined;
       if (watchError !== undefined) throw watchError;
-      return stop ? await halting(io, s, s.barrier, at.tab) : sessionEnded(io, issue, s, exitCode);
+      return stop ? await halting(io, s, s.barrier, at.tab, stop) : sessionEnded(io, issue, s, exitCode, at.terminal);
     }
     io.claimStop();
     const reason = refused.observation.reason;
     usageWatch.abort();
+    await failing;
     watch.watcher?.abort();
     const ownership = await endAttempt(s, s.barrier);
     await watch.watching;
@@ -1823,6 +2024,7 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
     if (watchError !== undefined) throw watchError;
     return blocked(io, s, reason, ownership, null);
   } finally {
+    usageWatch.abort();
     io.claimStop();
   }
 }
@@ -1830,10 +2032,11 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
 async function ended(at: StateOf<'ended'>, io: Io): Promise<EventOf<Own['ended']>> {
   const stop = io.claimStop();
   if (at.scope === 'unwatched') {
-    const code = await io.sessionExit(at.session.folder, at.session.barrier);
-    return stop
-      ? haltingUnwatched(io, at.session.barrier, at.number)
-      : unwatchedEnded(code, at.session.owned?.id ?? null);
+    const { session } = at;
+    const code = await io.sessionExit(session.folder, session.barrier);
+    if (stop) return haltingUnwatched(io, session.barrier, at.number, stop);
+    const failed = await resumeFailure(io, at.number, session.step, code, at.terminal, usageOf(session));
+    return unwatchedEnded(code, session.owned?.id ?? null, failed);
   }
   const { sessionExit, observeUsage, usageWarning, locks } = io;
   const { main, common } = io.place;
@@ -1845,19 +2048,20 @@ async function ended(at: StateOf<'ended'>, io: Io): Promise<EventOf<Own['ended']
   const s = steered(session);
   const exitCode = await sessionExit(session.folder, s.barrier);
   const startedAt = Math.floor(s.startedMs / 1000);
+  let shown: string | null = null;
   if ((await readSession(main, issue, common, locks)).session_id === null) {
     const adapter = hostAdapter(s.host);
     const claim = await adapter.claim(main, adapter.stepPrompt(s.record.step, issue), s.announced, startedAt);
     if ((await observeSession(s.record, claim, startedAt, locks)) === 2) {
       await writeFile(startFiles(watchDir).error, '');
-      await startupError(issue, s.host, 'no single session identity can be saved', terminal, tab);
+      shown = await startupError(issue, s.host, 'no single session identity can be saved', terminal, tab);
     }
   }
-  if (stop) return halting(io, s, s.barrier, tab);
+  if (stop) return halting(io, s, s.barrier, tab, stop);
   const observed = await observeUsage(n, s.ticket, s.capture, usageWarning(n));
   if (observed?.observation.kind === 'blocked' && s.choice.kind === 'default')
     return blocked(io, s, observed.observation.reason, await endAttempt(s, s.barrier), { code: exitCode });
-  return sessionEnded(io, issue, s, exitCode);
+  return sessionEnded(io, issue, s, exitCode, terminal, shown);
 }
 
 async function closing(at: StateOf<'closing'>, io: Io): Promise<EventOf<Own['closing']>> {
@@ -2138,6 +2342,9 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
     case 'archive':
       await archive(io, effect);
       return;
+    case 'archive-session':
+      await archiveSession(io.place.main, effect.issue, effect.attemptId, io.locks);
+      return;
     case 'attempt-end':
       await recordAttemptEnd(io.place.common, effect.issue, effect.attempt, effect.finish);
       return;
@@ -2180,8 +2387,8 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
   }
 }
 
-export function failedOf(io: Io, error: unknown): EventOf<'failed'> {
-  return { kind: 'failed', failure: { ...flagsOf(io), error } };
+export function failedOf(io: Io, error: unknown, dropped: Event | null = null): EventOf<'failed'> {
+  return { kind: 'failed', failure: { ...flagsOf(io), error }, dropped };
 }
 
 export function detachRun(io: Io): void {

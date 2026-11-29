@@ -1,6 +1,8 @@
+import type { Cause, FailureError } from '../failure/failure.ts';
+import type { Host } from '../host/names.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { RowSource, StartPair } from '../workflow/effort.ts';
-import type { Lane, Step } from '../workflow/workflow.ts';
+import type { Lane, SessionWork, Step } from '../workflow/workflow.ts';
 
 export type Pull = {
   number: number;
@@ -25,6 +27,13 @@ export type HeldView = Readonly<{
   subject: string;
   tip: string | null;
 }>;
+export type RowFailure = Readonly<{
+  cause: Cause;
+  detail: string;
+  host: Host;
+  work: SessionWork;
+  error: FailureError | null;
+}>;
 export type IssueRow = {
   number: IssueKey;
   title: string;
@@ -46,4 +55,5 @@ export type IssueRow = {
   held: HeldView | null;
   holdable: boolean;
   rowHold: RowHold | null;
+  failure: RowFailure | null;
 };

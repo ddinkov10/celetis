@@ -254,6 +254,8 @@ export const createBoard = ({
     else if (input.path === '/api/go') await presses.go(input.sessionId);
     else if (input.path === '/api/aside') await presses.aside(input.number);
     else if (input.path === '/api/stop') await presses.stop(input.number, input.sessionId);
+    else if (input.path === '/api/continue') await presses.failed('resume', input.number, input.sessionId);
+    else if (input.path === '/api/fresh') await presses.failed('fresh', input.number, input.sessionId);
     else if (input.path === '/api/held/land') await presses.landHeld(input.number, input.head, input.patch);
     else if (input.path === '/api/held/discard') await presses.discardHeld(input.number);
     else if (input.path === '/api/hold') await presses.hold(input.number);

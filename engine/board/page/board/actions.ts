@@ -1,3 +1,4 @@
+import type { Action as FailureAction } from '../../../lib/failure/failure.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Level } from '../../../lib/workflow/effort.ts';
 import type { Action, Board, Card, HeldView, MenuEntry } from '../../types.ts';
@@ -23,7 +24,7 @@ export const who = (card: Card) =>
 const canRunLater = (card: Card) =>
   card.sessionId === null &&
   card.step &&
-  (card.state === null || card.state === 'no-progress' || card.state === 'set-aside');
+  (card.state === null || card.state === 'no-progress' || card.state === 'failed' || card.state === 'set-aside');
 export const copyWhat = (card: Card) => (card.act ? COPY[card.state as string] : null);
 export const onTracker = () => ((screen.read() as Board).tracker ? ` on ${(screen.read() as Board).tracker}` : '');
 
@@ -164,6 +165,57 @@ export const toMenuEntry = (action: Action, card: Card): MenuEntry => {
   };
 };
 
+export const isFailureAction = (action: Action) => action.id === 'continue' || action.id === 'fresh';
+
+const FAILURE_ACTS = {
+  resume: {
+    id: 'continue',
+    path: '/api/continue',
+    label: 'Resume',
+    icon: 'refresh',
+    busy: 'Resuming',
+    title: 'Continue the session of this step',
+  },
+  fresh: {
+    id: 'fresh',
+    path: '/api/fresh',
+    label: 'Start fresh',
+    icon: 'run',
+    busy: 'Starting',
+    title: 'Start this step again in a new session',
+  },
+} as const;
+
+const failureAction = (card: Card, kind: FailureAction): Action => {
+  const { id, path, label, icon, busy, title } = FAILURE_ACTS[kind];
+  return {
+    id,
+    label,
+    icon,
+    busy,
+    name: `${label} the ${card.step} session of #${card.number}`,
+    title,
+    isGhost: kind === 'fresh' && card.failure?.actions[0] !== 'fresh',
+    run: async () => {
+      if (isReconnecting()) return;
+      const { number } = card;
+      screen.setRefusals((refusals) => refusals.delete(number));
+      const error = await send(path, { number, sessionId: card.sessionId }, `${label} failed`);
+      if (error === null) {
+        const done = `${label}: #${number}`;
+        toast(done, { detail: kind === 'resume' ? 'The session goes on.' : 'A new session of the step starts.' });
+        announce(done);
+      } else {
+        screen.setRefusals((refusals) =>
+          refusals.set(number, { sessionId: card.sessionId, state: card.state, line: error }),
+        );
+        announce(`${label} failed. ${error}`);
+      }
+      await readAgain();
+    },
+  };
+};
+
 const refusedRun = (isError: boolean, reason: string) => async () => {
   toast(reason, { isError });
   announce(reason);
@@ -177,6 +229,7 @@ export const actionsOf = (card: Card): Action[] => {
       id: 'go',
       label: 'Go',
       icon: 'go',
+      isGhost: card.failure !== undefined && card.failure.actions.length > 0,
       busy: 'Focusing',
       name: `Go to the pane of ${who(card)}`,
       title: 'Focus its pane in herdr (Enter)',
@@ -215,7 +268,8 @@ export const actionsOf = (card: Card): Action[] => {
       },
     });
   }
-  if (card.state === 'no-progress' || card.state === 'set-aside') {
+  for (const action of card.failure?.actions ?? []) list.push(failureAction(card, action));
+  if (card.state === 'no-progress' || card.state === 'failed' || card.state === 'set-aside') {
     if (card.resume) {
       list.push({
         id: 'resume',
@@ -409,7 +463,7 @@ export const menuName = (card: Card, prefix: string) =>
 
 export const detailActions = (card: Card): Action[] => {
   const list = actionsOf(card);
-  const isAgain = card.state === 'no-progress' || card.state === 'set-aside';
+  const isAgain = card.state === 'no-progress' || card.state === 'failed' || card.state === 'set-aside';
   const host = namedHost(card);
   const mainId = list.find((action) => action.id === 'run' || action.id === 'blocked')?.id;
   const matching = host ? list.find((action) => action.id === `run:${host}`) : undefined;
@@ -426,6 +480,8 @@ export const detailActions = (card: Card): Action[] => {
         };
       if (action.id.startsWith('run:')) return { ...action, isGhost: true, group: 'Other agents' };
       if (action.id === 'resume') return { ...action, help: 'Opens the same session again.' };
+      if (action.id === 'continue') return { ...action, help: 'Continues the same session.' };
+      if (action.id === 'fresh') return { ...action, help: 'Closes the failed session and starts a new one.' };
       return action;
     });
 };

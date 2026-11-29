@@ -89,7 +89,9 @@ where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on wi
 the default gates no step is `auto`, so auto mode starts nothing.
 
 `celetis --agent <host> run resume <n>` reopens the saved session of a step
-([Sessions](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#sessions)).
+([Sessions](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#sessions)). It refuses with code 3
+when the newest attempt of the issue is a broken session of the saved step, because Resume would replay its
+error; use Start fresh.
 `queue status` and `queue action` read and change the queue
 ([The continuous queue](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-continuous-queue)),
 and `celetis run retry <n> <wait id>` wakes a quota wait for one attempt cycle
@@ -546,6 +548,7 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | A run of auto mode ends before a step whose lane `autoLanes` does not name (`autoLanes does not name <name>`, where `triage` is the name of an issue with no lane) | a Run press on the card, or `celetis --agent <host> run <n>`, starts the step; to let auto mode take the lane, add its name to `autoLanes` ("Gates") | — |
 | The session ended with no spec on the issue | open the session again, or read the comment of a spike | a Run press, or `celetis --agent <host> run <n>` |
 | The session ended with no progress, and the next command is not `/celetis:feature` | open the session again, or read the issue; to leave the issue for later, press Set aside on its card on the board | a Run press, or `celetis --agent <host> run <n>` |
+| The session failed with no progress (`the session failed: <cause>: <detail>`) | the `failed` card on the board names the cause, and its details show the full detail and the fix (also `celetis --agent <host> attempts <n>`); fix the cause, then press the action of the card, Resume or Start fresh; to leave the issue for later, press Set aside on its card on the board | a Run press, or `celetis --agent <host> run <n>` |
 | The next step skips a step of its lane (a refused skip) | read the issue ([The start of a step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step), "A refused skip"). When a label or a heading is wrong, fix the issue. When the skip is correct, start the refused step by hand | a Run press, or `celetis --agent <host> run <n>`, starts the next step; auto mode does not start a refused step |
 
 A Run press sends the request of `run <n>` to the daemon, which answers at its first decision. The
@@ -567,6 +570,12 @@ Claude Code and Codex TUI/CLI only (ADR-0016). A desktop probe has its own recor
 UNRUN desktop probe does not block complete CLI checks, and a desktop success does not close a CLI
 gap. An observed version is no minimum version.
 
+- **A failed run names its cause and its recovery (#372).** partial. Hosts: Claude Code 2.1.332, with
+  a fake Messages API (no answer of the real API). A 400 `invalid_request_error` with the body
+  `probe: invalid request` gave the `error` value `unknown` of `StopFailure`, not `invalid_request`,
+  so that failure got the cause Unknown. Open: a 400 body that gives `invalid_request` (Broken session
+  fires only for that value; other 400 bodies are unverified). Evidence:
+  [the Premise proof](https://github.com/ddinkov10/celetis/issues/372#issuecomment-7253779434).
 - **The coordinator session starts assist runs for held issues (#361).** partial. Hosts: Claude
   Code 2.1.330 (the reading checks of the skills `coordinate` and `assist`, 60 of 60 PASS), Bun 1.4.4
   on Windows 11 (probes of the engine modules), and a lab of `scripts/herdr-lab.ts` with hc 0.1.21

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { readFailedAttempt } from '../attempt/attempt.ts';
 import { type Bucket, bucket, type Pull as CodeHostPull, type PullDetails } from '../code-host/code-host.ts';
 import type { Operation } from '../command/operation.ts';
 import type { Config } from '../config/core.ts';
@@ -294,6 +295,7 @@ function shownRow(
       started: step !== null && stageOf(step) > 1,
       urgent: type === 'hotfix',
       rowHold: null,
+      failure: null,
     },
   };
 }
@@ -316,7 +318,15 @@ async function boardRow(operation: Operation, { row, line }: Shown, aside: Reado
     return { ...row, held: row.held && { ...row.held, tip: await laneTip(checkout, row.number) } };
   const act = `celetis --agent <host> run resume ${row.number}`;
   if (aside.has(row.number)) return { ...row, state: 'aside', act };
-  if (row.state === 'dirty' || !(await isRecorded(operation.checkout.common as string, row.number, line))) return row;
+  if (row.state === 'dirty') return row;
+  const common = operation.checkout.common as string;
+  const failed = row.step === null ? null : await readFailedAttempt(common, row.number).catch(() => null);
+  if (failed?.attempt.work === row.step) {
+    const { cause, detail, error, attempt } = failed;
+    const failure = { cause, detail, host: attempt.host, work: attempt.work, error };
+    return { ...row, state: 'stuck', act, failure };
+  }
+  if (!(await isRecorded(common, row.number, line))) return row;
   return { ...row, state: 'stuck', act };
 }
 

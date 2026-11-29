@@ -9,7 +9,7 @@ import { ensureFolder } from '../../state/state.ts';
 import { invocation, tabLabel } from '../../workflow/workflow.ts';
 import { configHome } from '../homes.ts';
 import type { HostAdapter } from '../types.ts';
-import { prepareClaudeUsage, readClaudeUsage } from './usage.ts';
+import { prepareClaudeUsage, readClaudeFailures, readClaudeUsage, recordClaudeRetry } from './usage.ts';
 
 const transcriptRow = z.looseObject({
   sessionId: z.string(),
@@ -84,14 +84,16 @@ export const claude: HostAdapter = {
     return false;
   },
   recovery: 'claude --resume',
-  prepareUsage: async (attempt, layout) => {
+  prepareUsage: async (attempt, layout, start) => {
     const capture = layout.usageCapture(attempt.id);
     ensureFolder(layout.root);
     ensureFolder(layout.usageCaptures);
     ensureFolder(capture);
-    return prepareClaudeUsage(attempt, capture.path);
+    return prepareClaudeUsage(attempt, capture.path, start);
   },
   readUsage: readClaudeUsage,
+  readFailures: readClaudeFailures,
+  recordRetry: recordClaudeRetry,
   sessionVariable: 'CLAUDE_CODE_SESSION_ID',
   terminatesAfterGrace: true,
 };

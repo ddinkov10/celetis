@@ -274,16 +274,27 @@ export function startLine(prompt: string, start: StartPair, applied: Level | nul
   return kept === null ? line : `${line}; codex keeps its configured model ${kept} and applies ${applied}`;
 }
 
+const lastOf = (screen: string | null): string | null =>
+  screen
+    ?.split('\n')
+    .findLast((line) => line.trim() !== '')
+    ?.trim() ?? null;
+
+export async function lastLine(terminal: string): Promise<string | null> {
+  return lastOf(await readScreen(terminal, 40));
+}
+
 export async function startupError(
   issue: IssueKey,
   host: Host,
   detail: string,
   terminal: string,
   tab: string,
-): Promise<void> {
+): Promise<string | null> {
   const line = `daemon: #${issue} ${host} startup: ${detail}. Check the version, trust, and sign-in prompts in the tab ${tab}. Complete the required action, then start the step again. Manual recovery: ${hostAdapter(host).recovery} from the main checkout.`;
   console.error(line);
   recordEvent({ name: 'startup-error', message: line, issue });
   const screen = await readScreen(terminal, 40);
   if (screen) process.stderr.write(`${screen.trimEnd().split('\n').slice(-40).join('\n')}\n`);
+  return lastOf(screen);
 }

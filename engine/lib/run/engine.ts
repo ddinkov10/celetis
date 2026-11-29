@@ -3,6 +3,16 @@ import { createOperation, type HostSelection, locateCheckouts, type Operation } 
 import type { Config, Host } from '../config/core.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import type { Lifecycle, LifecycleNote } from '../daemon/lifecycle.ts';
+import { codexStopLine, stopKeptLine } from '../daemon/types.ts';
+import {
+  type Action,
+  actionLabels,
+  actionsOf,
+  brokenLine,
+  causeLabels,
+  continueText,
+  type FailureView,
+} from '../failure/failure.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
 import { childEnv } from '../process/process.ts';
 import { readSetAside } from '../queue/set-aside.ts';
@@ -13,7 +23,7 @@ import type { RepositoryLayout } from '../state/state.ts';
 import { closeTerminal, requireTerminals, TerminalError } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { Level, Model } from '../workflow/effort.ts';
-import { autoTakes, gateOf, type SessionWork } from '../workflow/workflow.ts';
+import { autoTakes, gateOf, type SessionWork, type Step } from '../workflow/workflow.ts';
 import { activities, createIo, detachRun, die, failedOf, type Io, type Options, perform } from './activities.ts';
 import { transitionNotes } from './lifecycle.ts';
 import { type Effect, type Event, initial, on, type RunFacts, type State, type Working } from './machine.ts';
@@ -21,7 +31,14 @@ import type { RunRecord } from './record.ts';
 
 export type Place = Readonly<{ main: string; common: string; state: RepositoryLayout; root: string }>;
 export type RunInput =
-  | Readonly<{ kind: 'number'; number: IssueKey; selection: HostSelection; effort: Level | null; model: Model | null }>
+  | Readonly<{
+      kind: 'number';
+      number: IssueKey;
+      selection: HostSelection;
+      effort: Level | null;
+      model: Model | null;
+      step?: Step;
+    }>
   | Readonly<{ kind: 'auto'; number: IssueKey; selection: HostSelection }>
   | Readonly<{ kind: 'queue'; id: string; token: string; selection: HostSelection }>
   | Readonly<{ kind: 'resume'; number: IssueKey; selection: HostSelection }>
@@ -51,6 +68,7 @@ export type RunView = Readonly<{
   barrier: Identity | null;
   terminal: string | null;
   turn: number | null;
+  failure: FailureView | null;
 }>;
 export interface RunHandle {
   readonly id: string;
@@ -59,11 +77,32 @@ export interface RunHandle {
   readonly done: Promise<RunEnd>;
   view(): RunView;
   halt(terminal: string): Promise<void>;
+  resume(terminal: string | null): Promise<void>;
+  fresh(terminal: string | null): Promise<void>;
   detach(): void;
 }
 
 export { barrierOf, removed } from './activities.ts';
 export { unwatched } from './machine.ts';
+
+export const staleLine = (n: IssueKey) =>
+  `daemon: the card of #${n} is stale: its run has another session now; read the board again`;
+
+export type Press = Readonly<{ refusal: string } | { refusal: null; failure: FailureView; terminal: string }>;
+
+export function checkPress(n: IssueKey, view: RunView, terminal: string | null, action: Action): Press {
+  const refuse = (refusal: string) => ({ refusal });
+  if (action === 'fresh' && view.host === 'codex') return refuse(`daemon: ${codexStopLine}`);
+  if (view.terminal === null || view.host === null || view.terminal !== terminal) return refuse(staleLine(n));
+  if (view.state === 'stopping') return refuse(`daemon: #${n} is stopping; read the board again`);
+  const { failure } = view;
+  if (failure === null) return refuse(`daemon: #${n} has no failed session now; read the board again`);
+  if (failure.retry !== null)
+    return refuse(`daemon: #${n} waits for automatic retry ${failure.retry.index} of 2; read the board again`);
+  if (actionsOf(failure.cause, view.host).includes(action)) return { refusal: null, failure, terminal: view.terminal };
+  if (action === 'resume' && failure.cause === 'broken-session') return refuse(brokenLine(n, view.step ?? 'the step'));
+  return refuse(`daemon: #${n}: ${causeLabels[failure.cause]} has no ${actionLabels[action]}; read the board again`);
+}
 
 export async function requireSetup(gh: boolean, main: string): Promise<void> {
   if (gh && projectNeedsGh(main) && !Bun.which('gh', { PATH: childEnv().PATH }))
@@ -136,7 +175,7 @@ function begin(place: Place, input: RunInput, options: Started): { handle: RunHa
         for (const effect of step.effects) await perform(effect, io);
       } catch (error) {
         dropped = event.kind;
-        ran = failedOf(io, error);
+        ran = failedOf(io, error, event);
         step = entries.failed(state, ran, run);
         for (const effect of step.effects) await perform(effect, io);
       }
@@ -164,13 +203,41 @@ function begin(place: Place, input: RunInput, options: Started): { handle: RunHa
       },
     ),
   );
+  const done = handled(ended.then((each) => each.end));
+  const pressed = (terminal: string | null, action: Action) => {
+    const view = io.shown;
+    const n = view.issue;
+    if (n === null) throw new HostError('daemon: this run has no issue now; read the board again', exits.prerequisite);
+    const press = checkPress(n, view, terminal, action);
+    if (press.refusal !== null) throw new HostError(press.refusal, exits.prerequisite);
+    return { n, ...press };
+  };
   const handle: RunHandle = {
     id,
     input,
     admitted,
-    done: handled(ended.then((each) => each.end)),
+    done,
     view: () => Object.freeze({ ...io.shown }),
     halt: (terminal) => io.requestStop(terminal),
+    async resume(terminal) {
+      const { n } = pressed(terminal, 'resume');
+      const sent = await io.continueSession('press');
+      if (sent === 'skipped')
+        throw new HostError(`#${n}: the session works or shows a dialog; answer it in its tab`, exits.prerequisite);
+      if (sent === 'unknown')
+        throw new HostError(
+          `#${n}: the daemon cannot confirm the send of ${continueText}; the text can be in the session: read the tab ${io.tab} before you press Resume again`,
+          exits.blocked,
+        );
+    },
+    async fresh(terminal) {
+      const { n, terminal: id, failure } = pressed(terminal, 'fresh');
+      const { cause, detail, error } = failure;
+      await io.requestStop(id, { cause, detail, error });
+      const end = await Promise.race([done, io.flagCleared().then(() => null)]);
+      if (end === null) throw new HostError(`daemon: ${stopKeptLine(n)}`, exits.prerequisite);
+      if (io.keepsLock) throw new HostError(end.reason, exits.prerequisite);
+    },
     detach() {
       detachRun(io);
     },

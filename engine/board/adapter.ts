@@ -44,6 +44,8 @@ export type Adapter = Readonly<{
   resume(number: IssueKey): Promise<string>;
   aside(number: IssueKey): Promise<void>;
   halt(number: IssueKey, terminal: string): Promise<void>;
+  continueFailed(number: IssueKey, terminal: string | null): Promise<void>;
+  startFresh(number: IssueKey, terminal: string | null): Promise<void>;
   landHeld(number: IssueKey, head: string, patch: string): Promise<void>;
   discardHeld(number: IssueKey): Promise<void>;
   hold(number: IssueKey): Promise<void>;
@@ -164,6 +166,14 @@ export async function celetisAdapter(
     },
     halt: async (number, terminal) => {
       const answer = parseAnswer(await daemon.send({ kind: 'halt', number: number, terminal }));
+      if (!answer.accepted) throw new Error(answer.line);
+    },
+    continueFailed: async (number, terminal) => {
+      const answer = parseAnswer(await daemon.send({ kind: 'continue', number, terminal }));
+      if (!answer.accepted) throw new Error(answer.line);
+    },
+    startFresh: async (number, terminal) => {
+      const answer = parseAnswer(await daemon.send({ kind: 'fresh', number, terminal }));
       if (!answer.accepted) throw new Error(answer.line);
     },
     landHeld: async (number, head, patch) => {

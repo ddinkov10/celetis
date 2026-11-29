@@ -25242,7 +25242,7 @@ var COLUMNS = [
 ];
 var GROUPS = [
   { key: "answer", label: "Waits for your answer", short: "waiting", states: ["waits"], isCompact: false },
-  { key: "stuck", label: "Stuck", short: "stuck", states: ["no-progress", "dirty-tree"], isCompact: false },
+  { key: "stuck", label: "Stuck", short: "stuck", states: ["failed", "no-progress", "dirty-tree"], isCompact: false },
   {
     key: "input",
     label: "Your input on the issue",
@@ -25262,6 +25262,7 @@ var STATES = {
   "checks-step": "checks step",
   "dirty-tree": "dirty tree",
   "no-progress": "no progress",
+  failed: "failed",
   "quota-wait": "waits for a usage limit",
   "set-aside": "set aside",
   stopping: "stopping"
@@ -25420,9 +25421,13 @@ var favicon = (badge, colors) => {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 };
 var who = (card) => card.number === null ? card.title ? `Human session "${card.title}"` : "A human session" : `#${card.number}`;
+var clockAt = (at) => clock(new Date(at).toISOString());
+var retryLead = ({ index }) => `Automatic retry ${index} of 2 at `;
+var failureText = ({ failure }) => failure ? `failed: ${failure.label}` : "failed";
 var NOTICES = {
   waits: (card) => card.waitFor === "turn" ? "ended its turn" : "waits for your answer",
   "no-progress": () => "made no progress",
+  failed: failureText,
   "dirty-tree": () => "has a dirty worktree",
   blocked: (card) => card.reason
 };
@@ -25430,6 +25435,11 @@ var notice = (card) => ({
   title: `${who(card)} ${(NOTICES[card.state] ?? (() => `is ready to run ${card.step}`))(card)}`,
   body: card.title || ""
 });
+var arrival = (card) => {
+  const { title } = notice(card);
+  const retry = card.failure?.retry;
+  return retry ? `${title}. ${retryLead(retry)}${clockAt(retry.at)}` : title;
+};
 var tail = (groups) => {
   const parts = groups.filter((group) => group.count > 0).map((group) => `${group.count} ${group.short}`);
   const total = groups.reduce((sum, group) => sum + group.count, 0);
@@ -28194,7 +28204,7 @@ var project = (board, launches) => {
       const launch = card.sessionId === null && card.number !== null ? launches.get(card.number) : undefined;
       if (!launch)
         columns[key].push(card);
-      else if (launch.phase !== "failed" && card.step === launch.step && (card.state === null || card.state === "no-progress" || card.state === "set-aside" || card.state === "blocked" && launch.step === null))
+      else if (launch.phase !== "failed" && card.step === launch.step && (card.state === null || card.state === "no-progress" || card.state === "failed" || card.state === "set-aside" || card.state === "blocked" && launch.step === null))
         columns.running.unshift({
           ...card,
           state: "starts",
@@ -28668,7 +28678,7 @@ var STOPPING = "The daemon ends the session. The card moves to Idle when the ses
 var ON_ISSUE = new Set(["blocked"]);
 var QUEUE_LEVEL = "The queue starts this step at the start pair, with no override";
 var who2 = (card) => card.number === null ? card.title ? `human session "${card.title}"` : "a human session" : `#${card.number}`;
-var canRunLater = (card) => card.sessionId === null && card.step && (card.state === null || card.state === "no-progress" || card.state === "set-aside");
+var canRunLater = (card) => card.sessionId === null && card.step && (card.state === null || card.state === "no-progress" || card.state === "failed" || card.state === "set-aside");
 var copyWhat = (card) => card.act ? COPY[card.state] : null;
 var onTracker = () => screen.read().tracker ? ` on ${screen.read().tracker}` : "";
 var act = async (path, value, failure, onDone) => {
@@ -28797,6 +28807,53 @@ var toMenuEntry = (action, card) => {
     run: action.href ? () => openUrl(action.href) : action.run
   };
 };
+var isFailureAction = (action) => action.id === "continue" || action.id === "fresh";
+var FAILURE_ACTS = {
+  resume: {
+    id: "continue",
+    path: "/api/continue",
+    label: "Resume",
+    icon: "refresh",
+    busy: "Resuming",
+    title: "Continue the session of this step"
+  },
+  fresh: {
+    id: "fresh",
+    path: "/api/fresh",
+    label: "Start fresh",
+    icon: "run",
+    busy: "Starting",
+    title: "Start this step again in a new session"
+  }
+};
+var failureAction = (card, kind) => {
+  const { id, path, label, icon, busy, title } = FAILURE_ACTS[kind];
+  return {
+    id,
+    label,
+    icon,
+    busy,
+    name: `${label} the ${card.step} session of #${card.number}`,
+    title,
+    isGhost: kind === "fresh" && card.failure?.actions[0] !== "fresh",
+    run: async () => {
+      if (isReconnecting())
+        return;
+      const { number } = card;
+      screen.setRefusals((refusals) => refusals.delete(number));
+      const error = await send(path, { number, sessionId: card.sessionId }, `${label} failed`);
+      if (error === null) {
+        const done = `${label}: #${number}`;
+        toast(done, { detail: kind === "resume" ? "The session goes on." : "A new session of the step starts." });
+        announce(done);
+      } else {
+        screen.setRefusals((refusals) => refusals.set(number, { sessionId: card.sessionId, state: card.state, line: error }));
+        announce(`${label} failed. ${error}`);
+      }
+      await readAgain();
+    }
+  };
+};
 var refusedRun = (isError, reason) => async () => {
   toast(reason, { isError });
   announce(reason);
@@ -28809,6 +28866,7 @@ var actionsOf = (card) => {
       id: "go",
       label: "Go",
       icon: "go",
+      isGhost: card.failure !== undefined && card.failure.actions.length > 0,
       busy: "Focusing",
       name: `Go to the pane of ${who2(card)}`,
       title: "Focus its pane in herdr (Enter)",
@@ -28846,7 +28904,9 @@ var actionsOf = (card) => {
       }
     });
   }
-  if (card.state === "no-progress" || card.state === "set-aside") {
+  for (const action of card.failure?.actions ?? [])
+    list.push(failureAction(card, action));
+  if (card.state === "no-progress" || card.state === "failed" || card.state === "set-aside") {
     if (card.resume) {
       list.push({
         id: "resume",
@@ -29006,7 +29066,7 @@ var menuOf = (card, key) => [
 var menuName = (card, prefix) => `${prefix} ${card.number === null ? card.title : `#${card.number}`}`;
 var detailActions = (card) => {
   const list = actionsOf(card);
-  const isAgain = card.state === "no-progress" || card.state === "set-aside";
+  const isAgain = card.state === "no-progress" || card.state === "failed" || card.state === "set-aside";
   const host = namedHost(card);
   const mainId = list.find((action) => action.id === "run" || action.id === "blocked")?.id;
   const matching = host ? list.find((action) => action.id === `run:${host}`) : undefined;
@@ -29024,6 +29084,10 @@ var detailActions = (card) => {
       return { ...action, isGhost: true, group: "Other agents" };
     if (action.id === "resume")
       return { ...action, help: "Opens the same session again." };
+    if (action.id === "continue")
+      return { ...action, help: "Continues the same session." };
+    if (action.id === "fresh")
+      return { ...action, help: "Closes the failed session and starts a new one." };
     return action;
   });
 };
@@ -47793,7 +47857,7 @@ function ActionButton({
   const shared = {
     title: action.title,
     "aria-label": action.name,
-    "aria-disabled": action.isDisabled ? "true" : undefined
+    "aria-disabled": action.isDisabled || isBusy ? "true" : undefined
   };
   const inner = /* @__PURE__ */ jsx_runtime11.jsxs(jsx_runtime11.Fragment, {
     children: [
@@ -48136,6 +48200,7 @@ var TONES = {
   works: "text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] bg-[color-mix(in_srgb,var(--working)_13%,transparent)]",
   starts: "text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] bg-[color-mix(in_srgb,var(--working)_13%,transparent)]",
   "no-progress": "text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))] bg-[color-mix(in_srgb,var(--danger)_13%,transparent)]",
+  failed: "text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))] bg-[color-mix(in_srgb,var(--danger)_13%,transparent)]",
   "dirty-tree": "text-[color-mix(in_srgb,var(--fg)_20%,var(--amber))] bg-[color-mix(in_srgb,var(--amber)_13%,transparent)]"
 };
 var MUTED_TONE = "bg-accent text-card-foreground";
@@ -48145,6 +48210,7 @@ var NODE_TONES = {
   works: "text-working",
   starts: "text-working",
   "no-progress": "text-destructive",
+  failed: "text-destructive",
   "dirty-tree": "text-caution"
 };
 var PILL_ICONS = {
@@ -48152,6 +48218,7 @@ var PILL_ICONS = {
   starts: "works",
   waits: "target",
   "no-progress": "alert",
+  failed: "alert",
   "set-aside": "aside",
   stopping: "stop",
   "dirty-tree": "diff",
@@ -48178,6 +48245,47 @@ function Section({ title, aside = null, children }) {
         ]
       }),
       children
+    ]
+  });
+}
+var TEXT = "m-0 text-[0.8125rem] leading-[1.45] text-card-foreground [overflow-wrap:anywhere]";
+function Failure({ failure }) {
+  return /* @__PURE__ */ jsx_runtime14.jsxs(jsx_runtime14.Fragment, {
+    children: [
+      /* @__PURE__ */ jsx_runtime14.jsx(Section, {
+        title: "Cause",
+        children: /* @__PURE__ */ jsx_runtime14.jsx("p", {
+          className: cn(TEXT, "text-foreground"),
+          children: failure.label
+        })
+      }),
+      /* @__PURE__ */ jsx_runtime14.jsx(Section, {
+        title: "What happened",
+        children: /* @__PURE__ */ jsx_runtime14.jsx("p", {
+          className: "m-0 max-h-48 max-w-[80ch] overflow-y-auto rounded-lg border border-border bg-secondary px-2.5 py-2 font-mono text-[0.71875rem] leading-[1.5] text-card-foreground [overflow-wrap:anywhere] whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+          children: failure.detail
+        })
+      }),
+      failure.fix && /* @__PURE__ */ jsx_runtime14.jsx(Section, {
+        title: "How to fix",
+        children: /* @__PURE__ */ jsx_runtime14.jsx("p", {
+          className: TEXT,
+          children: failure.fix
+        })
+      }),
+      failure.retry && /* @__PURE__ */ jsx_runtime14.jsx(Section, {
+        title: "Next retry",
+        children: /* @__PURE__ */ jsx_runtime14.jsxs("p", {
+          className: TEXT,
+          children: [
+            retryLead(failure.retry),
+            /* @__PURE__ */ jsx_runtime14.jsx("time", {
+              dateTime: new Date(failure.retry.at).toISOString(),
+              children: clockAt(failure.retry.at)
+            })
+          ]
+        })
+      })
     ]
   });
 }
@@ -48358,12 +48466,15 @@ function cardParts(card, isWaiting) {
   ];
   const status = /* @__PURE__ */ jsx_runtime14.jsxs(jsx_runtime14.Fragment, {
     children: [
+      card.failure && /* @__PURE__ */ jsx_runtime14.jsx(Failure, {
+        failure: card.failure
+      }),
       asks ? /* @__PURE__ */ jsx_runtime14.jsx(Ask, {
         card,
         actions,
         registry
       }) : actions.length ? /* @__PURE__ */ jsx_runtime14.jsx("div", {
-        className: cn("flex flex-wrap gap-2", hasHelp && "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5"),
+        className: cn("flex flex-wrap gap-2", hasHelp && "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 phone:grid-cols-1 phone:justify-items-start phone:gap-y-1"),
         children: actions.map((action, index) => /* @__PURE__ */ jsx_runtime14.jsxs(import_react18.Fragment, {
           children: [
             action.group && action.group !== actions[index - 1]?.group && /* @__PURE__ */ jsx_runtime14.jsx("span", {
@@ -48915,6 +49026,7 @@ var needsKeys = null;
 var starting = null;
 var startupWarnings = new Map;
 var coordinatorLine = null;
+var failureLines = null;
 var { seenTurn: seenTurn2 } = screen;
 var faviconColors = () => {
   const style = getComputedStyle(document.documentElement);
@@ -48948,7 +49060,20 @@ var notify = (cards) => {
     });
   }
   needsKeys = keys;
-  return fresh.map((card) => isYourTurn(card, seenTurn2) ? turnLine(card) : notice(card).title);
+  return fresh.map((card) => isYourTurn(card, seenTurn2) ? turnLine(card) : arrival(card));
+};
+var failureNotices = (cards) => {
+  const failed = cards.filter((card) => card.state === "failed");
+  const before = failureLines;
+  failureLines = new Map(failed.map((card) => [keyOf(card), notice(card).title]));
+  if (before === null)
+    return [];
+  return failed.flatMap((card) => {
+    const line = before.get(keyOf(card));
+    if (line === notice(card).title)
+      return [];
+    return [line === undefined ? arrival(card) : notice(card).title];
+  });
 };
 var startNotices = (columns) => {
   const cards = [...columns.needs, ...columns.waiting, ...columns.running, ...columns.idle];
@@ -48996,7 +49121,7 @@ var drawRead = (next) => {
   drawNow(waiting.filter(isCard).length, next.columns.needs.length);
   shellStore.setInputs({ board: next });
   const lines = [
-    ...notify(waiting.filter(isCard)),
+    ...new Set([...notify(waiting.filter(isCard)), ...failureNotices(next.columns.needs)]),
     ...startNotices(next.columns),
     ...coordinatorLine ? [coordinatorLine] : []
   ];
@@ -52317,6 +52442,7 @@ var STATUS_ICONS = {
   starts: "works",
   waits: "target",
   "no-progress": "alert",
+  failed: "alert",
   stopping: "stop",
   "dirty-tree": "diff",
   blocked: "person",
@@ -52337,6 +52463,7 @@ var SEG_NOW = {
   waits: "bg-needs [box-shadow:none]",
   blocked: "bg-needs [box-shadow:none]",
   "no-progress": "bg-destructive [box-shadow:none]",
+  failed: "bg-destructive [box-shadow:none]",
   "dirty-tree": "bg-caution [box-shadow:none]",
   starts: "bg-transparent [box-shadow:inset_0_0_0_1.5px_var(--working)]"
 };
@@ -52388,7 +52515,8 @@ var STATE_TEXT = {
   waits: "text-needs",
   blocked: "text-needs",
   "dirty-tree": "text-caution",
-  "no-progress": "text-destructive"
+  "no-progress": "text-destructive",
+  failed: "text-destructive"
 };
 var STATUS = "inline-flex items-center overflow-hidden font-sans text-[0.75rem] leading-[1.2] font-medium [&>*]:flex-none [&>*]:whitespace-nowrap [&>:last-child]:min-w-0 [&>:last-child]:text-ellipsis [&_.icon]:size-[13px]";
 var STEP = "font-mono text-[0.95em]";
@@ -52559,6 +52687,80 @@ function StartNote({
     isCompact
   });
 }
+function DetailsButton({ cardKey }) {
+  const isOpen = useShellStore((state) => state.shell.details === cardKey);
+  return /* @__PURE__ */ jsx_runtime23.jsx("button", {
+    type: "button",
+    className: "inline-flex min-h-6 min-w-6 cursor-pointer items-center rounded-md border border-transparent bg-transparent px-2 font-sans text-[0.75rem] font-medium text-card-foreground underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid phone:min-h-11",
+    "aria-expanded": isOpen,
+    "aria-controls": "panel",
+    onClick: (event) => {
+      event.stopPropagation();
+      if (isOpen)
+        closeDetails(true);
+      else
+        openDetails(cardKey);
+    },
+    children: isOpen ? "Hide details" : "Details"
+  });
+}
+function FailureLine({ card, failure, actions }) {
+  return /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+    className: "flex flex-wrap items-center gap-x-3 gap-y-2",
+    children: [
+      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+        className: "min-w-0 flex-1 basis-[15rem]",
+        children: [
+          /* @__PURE__ */ jsx_runtime23.jsxs("p", {
+            className: "m-0 flex min-w-0 items-baseline text-[0.78125rem] leading-[1.45] text-card-foreground",
+            children: [
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                className: "flex-none font-semibold text-destructive",
+                children: failure.label
+              }),
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                className: "flex-none whitespace-pre text-muted-foreground",
+                children: " · "
+              }),
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                className: "min-w-0 truncate",
+                children: failure.detail
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime23.jsx("p", {
+            className: "m-0 flex items-center gap-1.5 text-[0.75rem] leading-[1.45] text-card-foreground [&_.icon]:size-[13px]",
+            role: "status",
+            children: failure.retry && /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
+              children: [
+                /* @__PURE__ */ jsx_runtime23.jsx(Icon, {
+                  name: "clock"
+                }),
+                /* @__PURE__ */ jsx_runtime23.jsxs("span", {
+                  children: [
+                    retryLead(failure.retry),
+                    /* @__PURE__ */ jsx_runtime23.jsx("time", {
+                      dateTime: new Date(failure.retry.at).toISOString(),
+                      children: clockAt(failure.retry.at)
+                    })
+                  ]
+                })
+              ]
+            })
+          })
+        ]
+      }),
+      actions.length > 0 && /* @__PURE__ */ jsx_runtime23.jsx("div", {
+        className: "flex flex-none flex-wrap items-center gap-2",
+        children: actions.map((action) => /* @__PURE__ */ jsx_runtime23.jsx(ActionButton, {
+          card,
+          action,
+          className: "phone:h-11"
+        }, action.id))
+      })
+    ]
+  });
+}
 function AsideChip({ action }) {
   const isOpen = action.isBusy;
   return /* @__PURE__ */ jsx_runtime23.jsxs("button", {
@@ -52671,7 +52873,8 @@ var Card2 = import_react28.memo(function Card2({
     columnOf.current = col ? columnId(col) : null;
   });
   const actions = actionsOf(card);
-  const [main] = actions;
+  const failureActions = actions.filter(isFailureAction);
+  const [main] = isCompact ? actions : actions.filter((action) => !isFailureAction(action));
   const isQuiet = column !== "needs";
   const isWaiting = column === "waiting";
   const text = card.title || `Issue #${card.number}`;
@@ -52737,6 +52940,25 @@ var Card2 = import_react28.memo(function Card2({
   const isNext = !card.state && Boolean(card.step);
   const className = cn("@container cursor-default", isCompact ? "compact flex-col grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-[5px] py-2.5 pr-2.5 pl-3" : "flex flex-col gap-2 px-3.5 py-3", "relative flex-none transition-[border-color,background-color] duration-150 ease-[ease]", lookOf(isSelected, isWaits, isPipeline && column === "needs", isWaiting), isHold && "w-[340px] phone:w-auto", isSelected && "is-selected", isUnseen && "is-unseen", column === "needs" && "is-needs");
   const warning = isCompact ? cn(WARNING, "col-[2/-1] mt-1.5 px-2 py-[5px]") : WARNING;
+  const moreTrigger = /* @__PURE__ */ jsx_runtime23.jsx(DropdownMenuTrigger, {
+    ref: more,
+    className: buttonVariants({
+      variant: "icon",
+      size: "icon",
+      className: "-mt-[5px] -mr-1.5 -mb-[5px] phone:-mt-1.5 phone:-mr-2 phone:-mb-1.5 phone:size-11"
+    }),
+    "aria-label": "More actions (m)",
+    title: "More actions (m)",
+    children: /* @__PURE__ */ jsx_runtime23.jsx(Icon, {
+      name: "dots"
+    })
+  });
+  const timed = card.state !== "starts" && /* @__PURE__ */ jsx_runtime23.jsx(Timed, {
+    iso: card.since,
+    isFine: Boolean(card.sessionId) && LIVE.has(card.state),
+    className: "mr-0.5 font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground normal-nums cq-360:mr-auto"
+  });
+  const agent = agentOf(card, env.registry);
   const body = isCompact ? /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
     children: [
       /* @__PURE__ */ jsx_runtime23.jsx(Mark, {
@@ -52808,6 +53030,92 @@ var Card2 = import_react28.memo(function Card2({
         className: "absolute top-[9px] left-[5px]"
       })
     ]
+  }) : card.failure ? /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
+    children: [
+      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+        className: "flex min-h-[18px] min-w-0 items-center gap-x-[7px] gap-y-1 font-mono cq-360:flex-wrap text-[0.71875rem] leading-none font-normal whitespace-nowrap text-muted-foreground phone:min-h-8 [&>*]:flex-none",
+        children: [
+          isUnseen && /* @__PURE__ */ jsx_runtime23.jsx(UnseenDot, {}),
+          /* @__PURE__ */ jsx_runtime23.jsxs("span", {
+            className: "inline-flex items-center gap-1.5 font-sans text-[0.75rem] font-semibold text-destructive [&_.icon]:size-[13px]",
+            children: [
+              /* @__PURE__ */ jsx_runtime23.jsx(Icon, {
+                name: "alert"
+              }),
+              "Failed"
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime23.jsx("span", {
+            className: "opacity-60",
+            children: "·"
+          }),
+          number,
+          card.step && /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
+            children: [
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                className: "opacity-60",
+                children: "·"
+              }),
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                children: card.step
+              })
+            ]
+          }),
+          agent && /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
+            children: [
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                className: "opacity-60 cq-360:hidden",
+                children: "·"
+              }),
+              /* @__PURE__ */ jsx_runtime23.jsx("span", {
+                className: "flex-[0_1_auto]! min-w-0 truncate font-sans cq-360:sr-only",
+                children: agent.name
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime23.jsxs("span", {
+            className: "ml-auto inline-flex items-center gap-1",
+            children: [
+              headAct && /* @__PURE__ */ jsx_runtime23.jsx(AsideChip, {
+                action: headAct
+              }),
+              /* @__PURE__ */ jsx_runtime23.jsx(DetailsButton, {
+                cardKey
+              }),
+              moreTrigger
+            ]
+          })
+        ]
+      }),
+      title,
+      /* @__PURE__ */ jsx_runtime23.jsx(FailureLine, {
+        card,
+        failure: card.failure,
+        actions: failureActions
+      }),
+      /* @__PURE__ */ jsx_runtime23.jsx(StartNote, {
+        card,
+        failure,
+        launch,
+        isCompact: false
+      }),
+      card.warning && /* @__PURE__ */ jsx_runtime23.jsx("p", {
+        className: warning,
+        children: card.warning
+      }),
+      refusal && /* @__PURE__ */ jsx_runtime23.jsx("p", {
+        className: warning,
+        children: refusal
+      }),
+      /* @__PURE__ */ jsx_runtime23.jsxs("div", {
+        className: "flex min-h-7 items-center justify-end gap-2",
+        children: [
+          timed,
+          mainButton,
+          runMenu
+        ]
+      })
+    ]
   }) : /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
     children: [
       /* @__PURE__ */ jsx_runtime23.jsxs("div", {
@@ -52840,19 +53148,7 @@ var Card2 = import_react28.memo(function Card2({
           headAct && /* @__PURE__ */ jsx_runtime23.jsx(AsideChip, {
             action: headAct
           }),
-          /* @__PURE__ */ jsx_runtime23.jsx(DropdownMenuTrigger, {
-            ref: more,
-            className: buttonVariants({
-              variant: "icon",
-              size: "icon",
-              className: "-mt-[5px] -mr-1.5 -mb-[5px] phone:-mt-1.5 phone:-mr-2 phone:-mb-1.5 phone:size-11"
-            }),
-            "aria-label": "More actions (m)",
-            title: "More actions (m)",
-            children: /* @__PURE__ */ jsx_runtime23.jsx(Icon, {
-              name: "dots"
-            })
-          })
+          moreTrigger
         ]
       }),
       title,
@@ -52893,11 +53189,7 @@ var Card2 = import_react28.memo(function Card2({
           /* @__PURE__ */ jsx_runtime23.jsxs("div", {
             className: "flex flex-none items-center gap-2 cq-360:justify-end",
             children: [
-              card.state !== "starts" && /* @__PURE__ */ jsx_runtime23.jsx(Timed, {
-                iso: card.since,
-                isFine: Boolean(card.sessionId) && LIVE.has(card.state),
-                className: "mr-0.5 font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground normal-nums cq-360:mr-auto"
-              }),
+              timed,
               mainButton,
               runMenu
             ]
@@ -54819,7 +55111,7 @@ var jsx_runtime29 = __toESM(require_jsx_runtime());
 var VERBS = { runs: "Running", done: "Used", failed: "Failed", waits: "Waiting" };
 var MARKS2 = { runs: "works", done: "check", failed: "xcircle", waits: "target" };
 var INLINE_CODE = "rounded-[4px] bg-secondary px-1 py-px font-mono text-[0.75rem] leading-none font-normal";
-var TEXT = "m-0 rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre-wrap [overflow-wrap:anywhere]";
+var TEXT2 = "m-0 rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre-wrap [overflow-wrap:anywhere]";
 var TRIGGER = "flex min-h-7 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-1 text-left text-muted-foreground [font:inherit] [&:hover]:text-foreground phone:min-h-11 aria-expanded:[&_.i-chevron]:[transform:rotate(90deg)] [&_.i-chevron]:ml-auto [&_.i-chevron]:[transition:transform_0.2s_ease-out] [&_.i-works]:animate-turn-slow [&_.i-works]:text-working";
 var SUMMARY = "min-w-0 truncate font-mono text-[0.71875rem] leading-[1.4] font-normal";
 var STACK = "[&_:is(li,blockquote)>*+*]:mt-[7px]";
@@ -54873,7 +55165,7 @@ function Block({ part }) {
     }
     case "code":
       return /* @__PURE__ */ jsx_runtime29.jsx("pre", {
-        className: TEXT,
+        className: TEXT2,
         children: part.text
       });
     case "list": {
@@ -54913,7 +55205,7 @@ function Text({ value }) {
   return /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
     children: [
       /* @__PURE__ */ jsx_runtime29.jsx("pre", {
-        className: TEXT,
+        className: TEXT2,
         children: value.text
       }),
       value.cut > 0 && /* @__PURE__ */ jsx_runtime29.jsx("p", {
@@ -55103,7 +55395,7 @@ function Ask2({ item }) {
           ]
         }),
         item.lines.length > 0 && /* @__PURE__ */ jsx_runtime29.jsx("pre", {
-          className: cn(TEXT, "ml-6 bg-transparent p-0 text-[0.75rem] leading-[1.6] phone:ml-0"),
+          className: cn(TEXT2, "ml-6 bg-transparent p-0 text-[0.75rem] leading-[1.6] phone:ml-0"),
           children: item.lines.join(`
 `)
         }),
