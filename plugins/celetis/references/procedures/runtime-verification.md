@@ -9,7 +9,7 @@ by hand after landing keep their existing roles.
 - **Planning:** define runtime scenarios and their acceptance.
 - **Used hosts:** run each host check only on a host that the project uses.
 - **Confirming a target:** link the tested source, loaded content, target, and oracle.
-- **Evidence lifetime:** renew evidence affected by changes.
+- **Evidence lifetime:** run again only the scenarios whose inputs a change touches.
 - **Usage-limit exception:** decide whether explicit host usage limits permit landing.
 - **Reports and deferred checks:** publish evidence and preserve existing human holds.
 
@@ -19,6 +19,12 @@ For each runtime scenario in a plan or hotfix micro-plan, name the actual target
 identity, the methods that confirm both links below, and an independent behavioral oracle.
 Use the project's existing runtime tools. A runtime with no usable identity stays unverified;
 the plan must not assume a build-ID endpoint or add instrumentation to obtain one.
+
+Each runtime scenario also names its inputs: the paths of the project (files, folders, or globs)
+that its behavior and its oracle read, for example the source of its code path, its fixtures,
+and the lockfile when it runs packages. It also names each input outside the repository, for
+example a host and its version, a device, or a deployed service. A scenario that names no
+inputs has every tracked file as its input.
 
 Apply "Used hosts" to each host scenario before you name its target and oracle.
 
@@ -101,12 +107,27 @@ missing evidence. Run independent checks, then use the existing stop of the call
 
 ## Evidence lifetime
 
-Reuse one record across scenarios only while its source inputs, artifacts/files, and target
-remain unchanged. A source edit, regenerated artifact, restart, reload, deployment, or target
-switch requires renewed confirmation and scenario results for the affected target. Preserve
-unrelated evidence and results whose inputs and instances did not change. Apply this rule after
-a review or landing repair, and on re-entry, before relying on earlier results.
-Apply "Used hosts" to each host scenario of a renewal.
+A scenario result belongs to the full commit that it ran on and to the inputs of its scenario
+("Planning"). After each change of the lane after a result (a merge of the trunk, a conflict
+resolution, a review or landing repair, a regenerated artifact), and on re-entry, before relying
+on an earlier result, run this command for each scenario in a clean lane checkout:
+
+```
+git diff --name-only <commit of the result> HEAD -- <input paths>
+```
+
+- Empty output and no changed input outside the repository: the scenario keeps its result for
+  `HEAD`, with its target record as it was. A kept result needs no new target. The renewal
+  report names the scenario, the command, and its empty output.
+- Any output, a changed input outside the repository, a result on dirty source, or uncommitted
+  changes in the lane: the scenario runs again on `HEAD`, with a new record by "Confirming a
+  target".
+- A scenario with every tracked file as its input runs again after each change.
+
+A restart, a reload, or a new instance of a target alone changes no input. It needs a new record
+only for a scenario that runs again. Reuse one record across scenarios only while its source,
+artifacts or files, and target stay the same. Apply "Used hosts" to each host scenario of a
+renewal.
 
 ## Usage-limit exception
 

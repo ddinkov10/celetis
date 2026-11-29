@@ -175,3 +175,4 @@ gate refused a repeated number, and they keep their files.
 | [0154](0154-the-npm-package-declares-the-mit-licence.md) | The npm package declares the MIT licence | [0138](0138-the-engine-of-a-release-installs-from-npm.md) |  |
 | [0155](0155-a-failed-run-names-its-cause-and-a-provider-fault-retries-in-its-session.md) | A failed run names its cause and a provider fault retries in its session | [0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md) |  |
 | [0156](0156-opencode-binds-each-child-by-a-profile-and-the-nearest-variant.md) | OpenCode binds each child by a profile and the nearest variant | [0104](0104-a-host-states-what-it-can-run.md), [0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md) |  |
+| [0157](0157-a-runtime-result-runs-again-only-when-a-change-touches-its-inputs.md) | A runtime result runs again only when a change touches its inputs |  |  |
