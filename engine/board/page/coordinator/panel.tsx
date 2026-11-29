@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 import { Icon } from '../app/icon.tsx';
-import { Timed } from '../operations/parts.tsx';
+import { Timed } from '../board/parts.tsx';
 import { Button } from '../ui/button.tsx';
 import { Textarea } from '../ui/textarea.tsx';
 import { SERVER_DOWN } from '../ui.ts';
@@ -23,9 +23,10 @@ const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 };
 
 const focusEntry = () => {
-  const target = ['coordinator-field', 'coordinator-start']
-    .map((id) => document.getElementById(id) as HTMLElement)
-    .find((node) => node.checkVisibility());
+  const target = [
+    document.querySelector<HTMLElement>('#coordinator-log [role="group"] [data-key]'),
+    ...['coordinator-field', 'coordinator-start'].map((id) => document.getElementById(id)),
+  ].find((node) => node?.checkVisibility());
   (target ?? (document.getElementById('coordinator-log') as HTMLElement)).focus({ preventScroll: true });
 };
 

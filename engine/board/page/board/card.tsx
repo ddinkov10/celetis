@@ -67,10 +67,10 @@ const SEG_NOW: Record<string, string> = {
 
 const segOf = (state: string, cardState: string | null) =>
   state === 'done'
-    ? 'w-3.5 bg-muted-foreground [box-shadow:none]'
+    ? 'w-3.5 bg-muted-foreground [box-shadow:none] cq-259:w-1.5'
     : state === 'now'
-      ? `w-5 ${SEG_NOW[cardState ?? ''] ?? 'bg-foreground [box-shadow:none]'}`
-      : 'w-3.5 bg-transparent [box-shadow:inset_0_0_0_1px_var(--fg3)]';
+      ? `w-5 cq-259:w-2.5 ${SEG_NOW[cardState ?? ''] ?? 'bg-foreground [box-shadow:none]'}`
+      : 'w-3.5 bg-transparent [box-shadow:inset_0_0_0_1px_var(--fg3)] cq-259:w-1.5';
 
 function Track({ card, flow, isMuted }: { card: CardData; flow: Board['flow']; isMuted: boolean }) {
   const steps = laneTrack(card, flow);
@@ -78,7 +78,7 @@ function Track({ card, flow, isMuted }: { card: CardData; flow: Board['flow']; i
   const at = steps.findIndex((step) => step.state === 'now');
   return (
     <span
-      className="ml-auto inline-flex flex-none items-center gap-[3px] pl-2"
+      className="ml-auto inline-flex flex-none items-center gap-[3px] pl-2 cq-259:pl-0"
       data-track=""
       role="img"
       aria-label={`Step ${at + 1} of ${steps.length}: ${steps[at]?.name}`}

@@ -3,20 +3,20 @@ import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Board, Card, Columns } from '../../types.ts';
 import { favicon, isCard, isYourTurn, keyOf, needsYou, notice, pageTitle, tone, turnLine } from '../../view.ts';
 import { agentStore } from '../agents/state.ts';
-import { coordinator } from '../coordinator/coordinator.ts';
-import { drawIntake, openIntake } from '../intake/intake.ts';
-import { showHints } from '../operations/keys.ts';
-import { sourceOf } from '../operations/panel.tsx';
+import { showHints } from '../board/keys.ts';
+import { sourceOf } from '../board/panel.tsx';
 import {
   closeDetails,
   focusNeed,
+  focusPanel,
   openDetails,
   screen,
   setArea,
-  setPane,
   setTab,
-  showChat,
-} from '../operations/state.ts';
+  showCoordinator,
+} from '../board/state.ts';
+import { coordinator } from '../coordinator/coordinator.ts';
+import { drawIntake, openIntake } from '../intake/intake.ts';
 import { agentOrder } from '../palette/items.ts';
 import { boardKey, pollOptions, queryClient } from '../query.ts';
 import { queueStore } from '../queue/state.ts';
@@ -109,8 +109,8 @@ const drawStatus = (isDown: boolean) => {
   coordinator.down(isDown);
 };
 
-const drawNow = (all: number, work: number, home: number): void => {
-  shellStore.setInputs({ badges: { home, operations: all, agents: work } });
+const drawNow = (work: number, home: number): void => {
+  shellStore.setInputs({ badges: { home, board: work } });
 };
 
 const drawRead = (next: Board) => {
@@ -118,7 +118,7 @@ const drawRead = (next: Board) => {
   const waiting = needsYou(next, seenTurn);
   document.title = pageTitle(next.repo, waiting.length);
   drawFavicon();
-  drawNow(waiting.length, waiting.filter(isCard).length, next.columns.needs.length);
+  drawNow(waiting.filter(isCard).length, next.columns.needs.length);
   shellStore.setInputs({ board: next });
   const lines = [
     ...notify(waiting.filter(isCard)),
@@ -247,7 +247,7 @@ export function startRead(): void {
   });
 
   coordinator.handle({
-    reveal: showChat,
+    reveal: showCoordinator,
     changed: (next) => {
       if (!screen.read()) return;
       screen.setCoordinator(next);
@@ -284,18 +284,19 @@ export function startRead(): void {
 
   shellStore.handle({
     go: (area) => {
+      if (area === 'coordinator' && coordinator.get().mirror.state === 'dialog') return coordinator.open();
       setArea(area);
-      if (area === 'operations' && shellStore.get().inputs.badges.operations > 0) focusNeed();
+      if (area !== 'board') return;
+      if (shell().details !== null) focusPanel();
+      else if (shellStore.get().inputs.badges.board > 0) focusNeed();
     },
-    showChat,
-    agents: () => setPane('agents'),
     intake: () => void openIntake(),
     agentOrder,
     readAgain,
     isReconnecting,
     open: openDetails,
   });
-  screen.handle({ openChat: coordinator.open, render });
+  screen.handle({ render });
   drawIntake();
   showHints(null);
   setInterval(tick, 1000);

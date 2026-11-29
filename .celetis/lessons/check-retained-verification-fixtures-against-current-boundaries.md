@@ -2,18 +2,42 @@
 {
   "schema": 1,
   "name": "check-retained-verification-fixtures-against-current-boundaries",
-  "description": "Reused retained probes broke current fixture boundaries: a local remote in a no-remote fixture, and a lab script whose tabs got the real HOME",
+  "description": "Reused retained probes broke current fixture boundaries: a local remote in a no-remote fixture, a lab script whose tabs got the real HOME, and a fixture board restarted by hand with a wrong environment because its start command was not kept",
   "tags": [
     "e2e",
     "git",
     "process",
     "test",
-    "config"
+    "config",
+    "platform-quirk",
+    "refix"
   ],
   "date": "2026-11-05",
   "status": "active",
-  "source": "The implementer of Task 4 of #252 (child t4-impl of the implement session on Claude Code), report of 2026-11-10; the implement session read the two event lines\n\nTask 5 recovery of ddinkov10/celetis#236",
+  "source": "The implement session of #372 on Claude Code, Task 8 implementer report (child incident), 2026-11-29\n\nThe implementer of Task 4 of #252 (child t4-impl of the implement session on Claude Code), report of 2026-11-10; the implement session read the two event lines\n\nTask 5 recovery of ddinkov10/celetis#236",
   "incidents": [
+    {
+      "id": "3b9d7a41-5c2e-4f68-8d10-7e6a9c0b2f13",
+      "date": "2026-11-29",
+      "action": "The Task 8 implementer of #372 started the Task 7 fixture board with its fake hc twice with a wrong environment: first with HOME set in the command (refused by the worktree guard), then with a PATH in Windows form with colons, so the fake hc was not called.",
+      "expected": "The board shows the live runs as failed cards, as in Task 7, at the first start.",
+      "observed": "/api/board listed the two live issues as Idle with state null; the log of the fake hc had no new line. After the PATH was written in POSIX form (/c/...) the cards showed.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "/api/board: the two live issues Idle, state null; probes/t7fakedir/log.jsonl had no new line"
+      },
+      "inference": "Inferred by the implementer: the Task 7 start line of the board was not recorded in its report, so Task 8 rebuilt it. The brief said that a folder on PATH takes its POSIX form, so the second start did not follow it. Alternative: the brief did not carry the lesson file put-the-posix-form-of-a-folder-on-a-git-bash-path with its check (command -v of each fake before the first call).",
+      "diagnosis": [
+        "unknown"
+      ],
+      "revision": "ec43011",
+      "brief": "The Task 8 brief said: \"A folder on PATH in Git Bash takes its POSIX form (/c/...).\" It did not carry the lesson file with its check.",
+      "lesson": {
+        "name": "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "revision": "aa67701",
+        "digest": "a28424011f1ca6d86280489ad37ceb7383d6caef0dbd0a0bbc964d877ee63611"
+      }
+    },
     {
       "id": "3AAC42A0-799D-45C9-8117-3AE7B72C6B04",
       "date": "2026-11-10",
@@ -49,7 +73,7 @@
       "revision": "4d51551"
     }
   ],
-  "recurrences": 1,
+  "recurrences": 2,
   "reviews": [
     {
       "id": "a7ce8229-70ce-4e82-83c2-8c758eaa5b90",
@@ -80,6 +104,21 @@
         "detail": "Structural follow-up proposed in #252, which needs separate authorization: the retained harness refuses to start a session tab whose HOME or state folder is outside the scratch folder, and a retained folder keeps one lab script. Not implemented and not proven.",
         "reference": "https://github.com/ddinkov10/celetis/issues/252"
       }
+    },
+    {
+      "id": "2008204a-7132-411c-b5e9-388cb2421fda",
+      "requestDigest": "d5682f96b9e036bc7d0e39ceefc1f07ec21dc0d7df2a2b2cd8d987831c7cdff5",
+      "date": "2026-11-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #398; claude child opus/high\n\nMerge under the reviewer rule for a proposal that states the same rule as an active lesson: check-retained-verification-fixtures-against-current-boundaries already applies to the reuse of a retained fixture and requires one start script in a retained folder, and the #372 incident is a reuse of the Task 7 fixture board whose start command was not kept. The incident is observed tool output (/api/board listed the live issues as Idle, and the log of the fake hc had no new line), and both causes stay labeled as inference with the alternative of the proposal. The survivor keeps all three incidents and both prior reviews, and its rule gains the start script with the POSIX PATH form, its name in the report, and the command -v check of put-the-posix-form-of-a-folder-on-a-git-bash-path before the first request. The rule adds checks, widens no permission, weakens no gate, adds no network or credential act, and agrees with AGENTS.md, Host checks, and the active lesson put-the-posix-form-of-a-folder-on-a-git-bash-path. The structural follow-up stays proposed.",
+      "related": [
+        "keep-the-start-script-of-a-probe-board-with-its-probes",
+        "check-retained-verification-fixtures-against-current-boundaries"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A shared fixture helper that writes the start script of a probe fixture and refuses to start when a fake resolves outside its folder needs separate authorization; this review changes lesson data only."
+      }
     }
   ]
 }
@@ -92,11 +131,15 @@ The #236 Task 5 recovery reused a retained board probe. That probe created a loc
 
 In Task 4 of #252 on 2026-11-10, the retained probe folder held two lab scripts, `lab.sh.txt` (Task 1) and `lab-s.sh.txt` (the fixture S, which the README of the folder names). The implementer restored the first one and ran its first RED lab. The tabs got `HOME=/Users/dinq` and no `CLAUDE_CONFIG_DIR`. The synthetic host crashed, and two `coordinator send` calls of the fixture session wrote two refusal events into the real `~/.local/state/celetis/events.jsonl` (lines 3036 and 3037; the implement session read both lines). No real host started.
 
+In the build of #372, Task 8 reused the fixture board of Task 7 with a fake `hc`. Its first start set `HOME` in the command, which the worktree guard refused. Its second start put a Windows-form folder on `PATH`, so the fake `hc` was not called: `/api/board` listed the two live issues as Idle with state null, and the log of the fake had no new line. The third start, with the POSIX form, worked.
+
 ## Root cause
 
 Inferred: reuse of a retained probe substituted for checking its fixture setup against the current boundary. The earlier reason for adding the remote is uncertain.
 
 In #252, inferred from the child report: two retained scripts had similar names, the README named the right one only in a table that the copy step did not apply, and the probe had no check of its own session environment before the first command. Alternative: the brief of the implement session named the retained folder but not the script of the fixture. Which cause weighs most is not settled.
+
+In #372, inferred by the implementer, not proven: Task 7 kept its probes but not the exact start command of the board (its environment and the form of each `PATH` folder), so Task 8 rebuilt it by hand. Alternative: the brief of Task 8 named the POSIX rule as text but did not carry the lesson put-the-posix-form-of-a-folder-on-a-git-bash-path with its `command -v` check. The evidence does not tell the two causes apart.
 
 ## Fix
 
@@ -104,15 +147,18 @@ The proposed focused correction seeds refs/remotes/origin/main and refs/remotes/
 
 In #252 the child added a guard to that probe: it stops when the coordinator session has no fixture `CELETIS_HOME` or `CLAUDE_CONFIG_DIR`, and it wrote the trap into the README of the folder. This guards one probe. Proposed structural follow-up, which needs separate authorization: the retained harness refuses to start a session tab whose `HOME` or state folder is outside the scratch folder, and a retained folder keeps one lab script. Not proven.
 
+Proposed after #372, not enforced: a task that starts a fixture server or board for a probe keeps the start command as a script next to the probes and names it in its report, and a later task starts the fixture only through that script. This stays text, because the fixture differs per task.
+
 ## Detection signature
 
-A configured remote in `git remote -v` of a fixture that must have no remote; a control tab of a lab that prints the real home for `HOME`; an event of a probe (an argv with a scratch path) in the real event record.
+A configured remote in `git remote -v` of a fixture that must have no remote; a control tab of a lab that prints the real home for `HOME`; an event of a probe (an argv with a scratch path) in the real event record; a fixture board that shows live runs as Idle while the call log of its fake has no new line.
 
 ## Rule
 
-Applies when a check reuses a retained verification probe, fixture, or lab script. Action: before the first command of the check, compare the fixture topology and side effects with the current project instructions and approved scenario, and confirm the required remote configuration with `git remote -v`. When the check starts sessions or engine commands, read `HOME` and each state or config variable in a control tab that starts as a session tab starts, and stop when a value is outside the scratch folder of the check. Keep one start script in a retained folder, or name the script in the first line of its README. Keep nonconforming earlier results separate, and renew the affected checks after correcting the fixture. Check: the evidence holds the remote configuration and the control-tab values from before the first command, and each value is under the scratch folder.
+Applies when a check reuses a retained verification probe, fixture, or lab script, and when a task starts a fixture server or board that a later task or a reviewer can reuse. Action: before the first command of the check, compare the fixture topology and side effects with the current project instructions and approved scenario, and confirm the required remote configuration with `git remote -v`. When the check starts sessions or engine commands, read `HOME` and each state or config variable in a control tab that starts as a session tab starts, and stop when a value is outside the scratch folder of the check. Keep one start script in a retained folder, with each environment value and each `PATH` folder in its POSIX form, or name the script in the first line of its README; the task that first starts the fixture writes that script and names it in its report, and a later task starts the fixture only through that script and runs `command -v` of each fake before the first request. Keep nonconforming earlier results separate, and renew the affected checks after correcting the fixture. Check: the evidence holds the remote configuration and the control-tab values from before the first command, and each value is under the scratch folder; the probes folder holds the start script, the report names it, and the first start by a later task shows each fake under the fixture folder.
 
 ## Related lessons
 
 [[give-a-probe-a-private-home-before-a-case-unsets-a-home-variable]]
 [[keep-launch-variables-when-a-launch-moves-terminals]]
+[[put-the-posix-form-of-a-folder-on-a-git-bash-path]]

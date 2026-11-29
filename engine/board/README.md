@@ -451,17 +451,17 @@ Each row also has `number`, `title`, `url`, `updatedAt` and these fields:
 
 ## Landed history
 
-History is the tab History of the right pane in Operations. A press on the tab, the `d` shortcut,
+History is the tab History of the work views in Board. A press on the tab, the `d` shortcut,
 and the Search command open it. A second `d` shows the tab Agents again, and a press on another tab
 shows that tab. The tab has no close button and no `landed` chip, and the landed count shows
 nowhere else. The page keeps the last tab in the browser storage, so a load opens the tab History
-again when it was the last tab; refresh keeps its scroll and the focused control of the same row. Card details open in the center and do
-not close the tab; Escape closes them and shows the tab Agents with the focus on the card. The number
+again when it was the last tab; refresh keeps its scroll and the focused control of the same row. Card details open as a modal sheet over the
+right side of the tabs and do not close the tab; Escape closes them and shows the tab Agents with the focus on the card. The number
 and the title of a row are one button (`data-history-key="<n>"`): a press opens the details of that
 issue on the tab Conversation, and the tab History stays. Escape or Close then puts the focus back on
 that button. Search
-finds landed issue numbers and titles. On a phone the tab History is in the Agents pane, which
-fills the space between the top bar and the bottom bar, and the More menu has no History row.
+finds landed issue numbers and titles. On a phone the tab History is in Board, which fills the
+space between the top bar and the bottom bar, and the More menu has no History row.
 
 A full read, or a selected read that finds at least one closed issue, calls `readHistory` of
 `engine/lib/board-read/board-read.ts` once. Other selected reads retain History. `readHistory` reads the remote
@@ -1402,15 +1402,15 @@ Mono, in `engine/board/fonts/` with their licence (`OFL.txt`, the SIL Open Font 
 loads nothing from the network.
 
 - The page is one shell with its regions in this order, which is also the visual order: the
-  sidebar, the work area, and, in the work area of Operations, the chat and the right pane. The
-  sidebar is a `nav` named `Board`. It holds the logo and the folder name; New intake and Search,
-  above the destinations and apart from them; the four destinations Home, Operations, Control, and
-  Throughput, each a button with an icon and a one-word label; and at its foot the key hints.
+  sidebar, the work area, and, in the work area of Board, the work views and the details. The
+  sidebar is a `nav` named `Agent board`. It holds the logo and the folder name; New intake and Search,
+  above the destinations and apart from them; the five destinations Home, Board, Coordinator,
+  Control, and Throughput, each a button with an icon and a one-word label; and at its foot the key hints.
   When the window is too short for all of them, the destinations scroll in their own box down to
-  Home and Operations, so the foot keeps its place; below that height the sidebar scrolls. Exactly
+  Home and Board, so the foot keeps its place; below that height the sidebar scrolls. Exactly
   one destination is current, and it has `aria-current="page"`. A press on a destination shows its
   area and sends nothing. The work area is `main`, named `Work area`, with one container for each
-  area: `area-home`, `area-operations`, `area-control`, and `area-throughput`. Throughput shows a
+  area: `area-home`, `area-board`, `area-coordinator`, `area-control`, and `area-throughput`. Throughput shows a
   title and one line that say that the area is not built yet and what it will hold.
   The page has no header row and no status bar. The title of the browser tab is
   `(<n>) <folder> · Agent board` while `<n>` cards or sessions need you, and the tab icon has an orange dot
@@ -1420,7 +1420,7 @@ loads nothing from the network.
   `Agents now` and `System`. Each panel is a card with a heading. `Needs you` has one row for each
   card of the column Needs you, in its order: the title, the line `#<n> · <state>` (the reason when
   the card has no state, and no `#<n> · ` when the card has no number), and the button `Open`, named
-  `Open #<n> <title>`, which shows the details of the card in Operations. `Agents now` has one row for
+  `Open #<n> <title>`, which shows the details of the card in Board. `Agents now` has one row for
   each card of the column Running: the button `#<n> <title>` over the line of the step, the agent
   name, and the state, which shows the details in the same way. A list with no row shows
   `No issue needs you.` or `No agent works now.` in its place. Under the list of `Needs you`, with one or
@@ -1456,30 +1456,26 @@ loads nothing from the network.
   controls: a dot while an item needs you, Caution Amber when the tracker read or `herdr` failed,
   otherwise Beacon Orange for **Update available** or **Restart needed**. Its name is
   `Control, <name>: <words>` for each failed item; while none failed, its name is its label.
-- Three skip links come first: `Skip to the sidebar`, `Skip to the chat`, and
-  `Skip to the work views` (the right pane). Outside Operations the second reads
-  `Skip to the work area` and goes to the area, and the third does not show. While the details
-  show, the second reads `Skip to the details` and moves the focus to the details, also at the
-  right of the wide Pipeline and in the Chat pane of a phone. `Skip to the chat` does not show
-  while the wide Pipeline with no details takes the place of the chat. On a phone the link of the
-  pane that does not show is hidden.
+- Three skip links come first: `Skip to the sidebar`, `Skip to the work area` (it goes to the
+  area), and `Skip to the work views` (the tabs of Board), which shows only in Board and not while the
+  details show, because the pane is inert then. While the details show in Board, the second reads
+  `Skip to the details` and moves the focus to the details.
 - Below 720 px the sidebar is a slim top bar with the logo, the folder name, and Search, and the
-  bottom bar follows the work area: a `nav` named `Panes`, fixed to the bottom edge, with Home, Chat,
-  Agents, New intake, Control, and More, each with an icon and its label. One pane of Operations
-  shows at a time: Chat (the chat or the details) or Agents (the tabs of the right pane). A load
-  shows Home, and Operations then opens on Chat. Chat or Agents is current while its pane shows, also with the details open in Chat;
-  Home is current in Home, Control is current in Control, and More is current in Throughput. More
-  holds the row `Throughput`. Chat carries the coordinator mark, Agents carries a badge with the
-  `need you` count, which hides at 0, and Control carries the mark of the controls.
-  The bottom bar does not hide on scroll. The details and the chat keep the top bar and the bottom
-  bar visible.
+  bottom bar follows the work area: a `nav` named `Panes`, fixed to the bottom edge, with Home,
+  Coordinator, Board, New intake, Control, and More, each with an icon and its label. Board always
+  shows its tabs, and the details cover the Board area. A load shows Home. Home, Coordinator, Board,
+  and Control are each current in their area, and More is current in Throughput. More holds the row
+  `Throughput`. Coordinator carries the coordinator mark, Board carries a badge with the
+  `need you` count of Board, which hides at 0, and Control carries the mark of the controls.
+  The bottom bar does not hide on scroll. The details and the Coordinator keep the top bar and the
+  bottom bar visible.
 - New intake is a ghost button (a Veil fill, a hairline, and Ink text), not an Ink-filled one.
   After a good Refresh the Refresh
   icon is Go Green and its title reads `Read <tracker> again: done` for 2 seconds, also across a
   redraw, and the page announces `<tracker> read again` (`Issues read again` before the first good
   read) at each good Refresh, also twice in a row. A failed Refresh keeps the toast `Refresh failed`.
 - New intake sits in the sidebar before Search in each area. Below 720 px it is an item of the
-  bottom bar, between Agents and Control, and keeps its label there; a resize across 720 px moves it
+  bottom bar, between Board and Control, and keeps its label there; a resize across 720 px moves it
   and keeps its focus. The folder name cuts with an ellipsis at the width of the sidebar, the
   rail, or the top bar, and its title holds the full name. During a request New intake reads `Opening…`, announces progress,
   and rejects further activation without moving keyboard focus. A known unavailable host shows
@@ -1541,8 +1537,8 @@ loads nothing from the network.
   first, its host reports `blocked`: its item is orange. In the second, its host reports `idle`,
   `done`, or `error` and you have not seen that ended turn: its item shows `your turn`, an
   orange dot, and its title at weight 600, with no tint and no pulse. A new tab at its first prompt
-  is such a turn. The `need you` count (the badge on Operations, and the badge on Agents, which
-  leaves out the coordinator dialog), the title of
+  is such a turn. The `need you` count (the badge on Board and the badge on the tab Agents, which
+  both leave out the coordinator dialog), the title of
   the browser tab, the dot of the tab icon, and Notify count each of the two cases. The column Needs you
   and its count hold only issue work, so the `need you` count can be more than the column, and an empty
   Needs you reads `No issue needs you`. `works` needs nothing from you.
@@ -1552,40 +1548,40 @@ loads nothing from the network.
   each card of a human session carries) is unseen again. A screen reader hears
   `Human session "<label>": your turn` once when the turn ends; the first good read after a load
   counts and marks, but announces and notifies nothing.
-- Operations holds the chat in the center and the right pane beside it. The chat is the region
-  `Coordinator`: the coordinator session, with no Close and no control in a header. The right pane
-  is the region `Work views` with a `tablist` of the same name and the tabs Agents, Pipeline,
-  Queue, and History. The tabs follow the WAI-ARIA tabs pattern: one tab stop on the selected tab
+- Board holds the region `Work views` with a `tablist` of the same name and the tabs Agents,
+  Pipeline, Queue, and History, which fill the work area at each width. The tabs follow the WAI-ARIA tabs pattern: one tab stop on the selected tab
   (`aria-selected="true"`), Left and Right Arrow (they wrap), Home, and End move the focus, and a
   tab shows its panel when it gets the focus. Each tab names its panel with `aria-controls`, and
   each panel names its tab with `aria-labelledby`. A change of the tab sends nothing.
-- The page holds one shell value: the area, the tab of the right pane, the details of one card or
-  none with their tab, and below 720 px the pane (Chat or Agents). Each change of the area, the tab, the details,
-  or the pane is one change of that value, and the page draws each region from it. So the chat, the
-  details, Queue, and History cannot open over each other: the details take the place of the chat
-  in the center, and Queue and History are tabs. The chat shows while the area is Operations, no
-  details show, and on a wide window the tab is not Pipeline (below 720 px: while the pane is
-  Chat). A change that hides the focused element, also a resize across 720 px, moves the focus to
+- The page holds one shell value: the area, the tab of Board, and the details of one card or
+  none with their tab. Each change of the area, the tab, or the details is one change of that
+  value, and the page draws each region from it. So the details, Queue, and History cannot open
+  over each other: the details open as a modal sheet over the right side of the tabs (below 720 px
+  over the whole Board area), after the tabs in the focus order, and Queue and History are tabs. A change that hides the focused element, also a resize across 720 px, moves the focus to
   the selected tab when it shows, else to the work area.
-- The button Chat shows the state of the coordinator session with a mark: `no session` (an empty
-  ring), `starts` (a blue ring), `works` (a blue dot), `turn ended` (a grey dot), and `waits for
-  your answer` (an orange diamond on an orange tint). There are two: Chat at the left of the tabs,
-  which shows only while Pipeline is wide and also shows the state in words, and Chat of the bottom
-  bar. The accessible name of each is `Chat, coordinator <state>`. While an ended turn has text
-  that the chat did not show, the button has a second dot and the name ends with `, new text`; the
-  dot goes when the chat shows that turn, and the page keeps that turn in the storage of the
-  browser. After a failed read the mark and the words dim, the name ends with `, not current`, and
-  the title gives the cause and the time of the last good read. A view with an error and no time of
-  a good read (a board server with no good read yet) changes no state of the page: the buttons, the
-  chat, the counts, and the conversation stay as the page shows them, not current, until the next
-  good read. A press of Chat shows the chat (from the wide Pipeline it shows the tab Agents) and
-  sends nothing; the press of Chat at the left of the tabs also moves the focus into the chat. With
+- Coordinator is a destination of its own, between Board and Control. Its container
+  `area-coordinator` holds the chat, which fills the area: the region `Coordinator`, the
+  coordinator session, with no Close. The chat shows while the area is Coordinator. The item
+  Coordinator of the sidebar and of the bottom bar shows the state of the coordinator session with a
+  7px mark: `no session` (an empty ring), `starts` (a blue ring), `works` (a blue dot),
+  `turn ended` (a grey dot), and `waits for your answer` (an orange diamond). The mark is at the
+  right end of the row in the sidebar, and at the top right of the icon in the rail and in the
+  bottom bar. The accessible name of each item is `Coordinator, coordinator <state>`. While an
+  ended turn has text that the chat did not show, the item has a second dot and the name ends with
+  `, new text`; the dot goes when the chat shows that turn, and the page keeps that turn in the
+  storage of the browser. After a failed read the mark dims, the name ends with `, not current`,
+  and the title gives the cause and the time of the last good read. A view with an error and no
+  time of a good read (a board server with no good read yet) changes no state of the page: the
+  items, the chat, the counts, and the conversation stay as the page shows them, not current, until
+  the next good read. A press of Coordinator shows the area and sends nothing; while the session
+  waits for your answer, the press also moves the focus into the dialog group of the chat. With
   no session the chat shows its start button. Only a press of that button, or the search command
   `Start the coordinator session` while no session runs, sends the open; the chat then shows
   `starts` at once and the focus goes to the message field, else to the start button. A load, an
-  area change, a tab change, a pane change, and a resize send no open.
+  area change, a tab change, and a resize send no open.
 - Only the state `waits for your answer` of the coordinator session needs you: it counts in the
-  `need you` count, the title of the browser tab, and the dot of the tab icon. An ended turn does
+  `need you` count of the title of the browser tab and in the dot of the tab icon, not in the
+  badge of Board. An ended turn does
   not count; it gives the dot of new text.
 - The head of the chat holds `Coordinator`, the host, the state with its age, Interrupt (only in
   `works`), End session (only at an ended turn), and Go (it shows the tab of the session in the
@@ -1675,8 +1671,12 @@ loads nothing from the network.
   read in the chat. A refused open shows each line of its refusal above that
   button, and the hint shows each line of a refused act. Each change of the state goes to the polite
   announcement region, for example `Coordinator: waits for your answer`.
-- The tab Agents shows Human sessions, then Needs you, Running, and Idle as one scroll list. Needs
-  you groups its cards by reason, in this order: Waits for your
+- The tab Agents shows Human sessions, then Needs you, Running, and Idle. From a pane width of 780px
+  (a container query on the pane, border box) they are three columns, 14px apart, at `minmax(380px, 1.3fr)`,
+  `1fr`, and `0.95fr`; the three are equal while Needs you has no card. Each column is a box with a
+  hairline and a 16px radius; its head stays at the top and its body scrolls, and the tab panel does not
+  scroll. Left and Right Arrow move the focus to the next column that has cards. Below 780px they are one
+  scroll list, with a sticky head for each column. Needs you groups its cards by reason, in this order: Waits for your
   answer, Stuck (no progress, a dirty tree), Your input on the issue (the `blocked` cards), Paused by
   usage limits, and Ready to run. The Waiting row follows the groups. The first two groups show full cards, and the other groups show one row for each card,
   as Idle does. The label of a group stays in view while the column scrolls. When cards are below
@@ -1688,7 +1688,7 @@ loads nothing from the network.
   Pipeline starts each column at the top.
   A group row in Idle holds a chevron, the epic number, the epic title, and the count of its cards.
   A press shows or hides the children, and a group starts closed.
-- Queue is a tab of the right pane, with no `Back to board` button. Its tab label holds the count
+- Queue is a tab of Board, with no `Back to board` button. Its tab label holds the count
   (`Queue 3`, or `Queue` when the queue is empty). A change to the tab Queue moves no focus.
   History is a tab too: the landed issues of the trunk, with no close button. Current work appears
   above Up next. The picker
@@ -1710,8 +1710,7 @@ loads nothing from the network.
 - Queue keeps pending admission, saved/starting, and verified running distinct. A stale press
   reads authoritative state and requires another press. Status uses the polite announcement region.
   Focus returns to a queue control only when that control owned focus; unrelated work keeps focus.
-  The card shortcuts do nothing while the tab Queue or History shows, outside Operations, or in the
-  Chat pane of a phone.
+  The card shortcuts do nothing while the tab Queue or History shows, or outside Board.
 
 - A card shows the type, the number, the title, the lane track, the state with its age, and its
   buttons. A working card shows the lines that it changed. A card whose row has `pr` shows the
@@ -1783,9 +1782,16 @@ loads nothing from the network.
   Open shell are in the `m` menu and the details. A `set-aside` card with a `path` shows the line
   `The lane worktree has uncommitted changes: <short path>`. The tab count, the notices, and the
   `need you` count do not count it.
-- A press on a card, or `Space`, opens its details in the center of Operations, in place of the
-  chat; with the wide Pipeline they open at the right of the stage columns, after the right pane.
-  No list hides while the details show. The details show: for a session, the last 16
+- A press on a card, or `Space`, opens its details as a modal sheet over the right side of the tabs
+  of Board, after the tabs in the focus order: `clamp(360px, 30vw, 452px)` wide, the full height of
+  the pane, at its right edge, with the elevation of a floating surface; below 720 px the sheet covers
+  the Board area. A dim layer covers the pane while the sheet shows, and the pane is `inert`: no
+  control under the layer takes the focus or a press. Only the pane is modal: the sidebar, the
+  bottom bar, New intake, and Search stay usable, and `Ctrl K` opens Search above the sheet. The
+  sheet takes the focus when it opens. It has the role `dialog` and the name of its title, and no
+  `aria-modal`, because the sidebar stays usable. While it shows, the card keys, `j`, `k`, `h`, `l`, and
+  the arrow keys do nothing, `d` and `v` close the sheet and then show the tab History or
+  Pipeline, and `r`, `?`, and `/` leave it open. No list hides while the details show. The details show: for a session, the last 16
   lines of its terminal screen (with no empty line, rule, or box border), so you can read the dialog or the end
   of the answer; the lane steps, with `auto` on a step whose gate in the lane of the card is `auto` while auto mode is on, and
   `auto off` while it is off or stopping; the pull request, the
@@ -1804,14 +1810,15 @@ loads nothing from the network.
   `Resume` with `Opens the same session again.` and `Run again with <agent>` with
   `Starts a new session of the step.`, then the other agents under `Other agents`. The card and its
   menu keep `Run` and `Run again`. A waiting session shows its
-  lines at the top, beside Go, except a human session whose turn ended. `Esc` or Close closes the
-  details: the chat (or the wide Pipeline) shows again, and the focus goes to the card. Details
+  lines at the top, beside Go, except a human session whose turn ended. `Esc`, Close, or a press
+  on the dim layer closes the details, and the focus goes to the card. The details stay open when
+  you go to another area, and the sheet shows again on the return to Board; `Esc` closes the
+  details only where the sheet shows. A press on Board with details open shows the sheet and moves
+  the focus into it. Details
   that opened while the tab was Queue or History (from `#<n>` of the search) return to the tab
-  Agents. Below 720 px the details show in the Chat pane, and `Esc` or Close shows the Agents pane
-  with the focus on the card. A resize keeps the details open and the focus on its element. A read
-  that no longer lists the card closes its details and keeps the tab and the pane; a focus in the
-  details goes to the selected tab when it shows, else to the work area. Below 720 px a change to a
-  tab closes the details.
+  Agents. A resize keeps the details open and the focus on its element. A read
+  that no longer lists the card closes its details and keeps the tab; a focus in the
+  details goes to the selected tab when it shows, else to the work area.
 - The details of an issue card have a `tablist` `Card details` under the title and the state line,
   with the tabs Status and Conversation. A session card with no issue has no tabs. The details open
   on Status, which holds the sections above. A board read keeps the selected tab while the details
@@ -1835,12 +1842,10 @@ loads nothing from the network.
   Amber), whether herdr-core answers (the item `herdr`), the state of the master daemon (the item
   `Daemon`), and Refresh, at each width. The banner of a failed read still shows above the board.
   The board menu More on a phone has the row `Throughput`. It has no row for the queue
-  or History, because the tabs of the Agents pane hold them, no row for Coordinator, because the
-  Chat button of the bottom bar shows it, and no row for Home or Control, because the bottom bar has
-  their items. Search has, at each width, `Go to Home`, `Go to Operations`, `Go to Control`, and `Go to
-  Throughput`; the queue, History, and theme commands; and `Start the coordinator session` while
-  no session lives. It has no command to show or hide the coordinator, because the chat always
-  shows in Operations. The foot of the sidebar shows the keys of the focused card (from 1100 px;
+  or History, because the tabs of Board hold them, and no row for Home, Coordinator, or Control,
+  because the bottom bar has their items. Search has, at each width, `Go to Home`, `Go to Board`,
+  `Go to Coordinator`, `Go to Control`, and `Go to Throughput`; the queue, History, and theme
+  commands; and `Start the coordinator session` while no session lives. The foot of the sidebar shows the keys of the focused card (from 1100 px;
   the rail hides them), and below 720 px it does not show. The item `Daemon` shows `daemon` of
   each placement ("The data"):
 
@@ -1872,11 +1877,9 @@ loads nothing from the network.
   `A human session ended its turn` when its title is empty. A press on the
   notification opens the details of the card. A change of the coordinator session to
   `waits for your answer` or to `turn ended` shows `The coordinator waits for your answer` or
-  `The coordinator ended its turn`, and a press on it shows the chat. A screen reader hears each card that enters Needs you,
+  `The coordinator ended its turn`, and a press on it shows the Coordinator area. A screen reader hears each card that enters Needs you,
   each card that starts, and the session or the warning that ends a start.
-- Pipeline is a tab of the right pane. On a window of 720 px or more it widens over the chat to the
-  full width of the work area while its tab shows. A choice of another tab, the key `v`, or the
-  button Chat at the left of the tabs gives the chat its place again. Pipeline has one column for
+- Pipeline is a tab of Board like the others. Pipeline has one column for
   each item of `flow.stages`, in order, and it shows each issue at its
   step. A strip at the top, Not in a step, holds the issues whose step is in no stage. The Idle
   cards of a stage group in the same way: the row has the chevron, the number, the title, and the
@@ -1885,13 +1888,10 @@ loads nothing from the network.
   that says the board read failed and that the cards and history show the last good read.
 - A card that changes its column moves to its new place. The page shows no motion when the OS asks
   for reduced motion.
-- The right pane has a bounded width beside the chat. Below 720 px one pane shows at a time.
-- The page keeps six choices in the storage of the browser: the area, the tab of the right pane,
+- The page keeps six choices in the storage of the browser: the area, the tab of Board,
   the Notify switch, the switch of the single-key shortcuts, the open epic groups, and the theme
   (Light or Dark; System stores nothing). A load restores the area and the tab: a missing or
-  unknown area gives Home, and an unknown or missing tab gives Agents. A stored Pipeline
-  also gives Agents, so a load never starts with the wide Pipeline over the chat, and below 720 px
-  Operations opens on the Chat pane. A load shows no details, unless its fragment names an issue. It also keeps the last ended turn of the
+  unknown area gives Home, and an unknown or missing tab gives Agents. A load shows no details, unless its fragment names an issue. It also keeps the last ended turn of the
   coordinator session that the chat showed, and the last ended turn of each human session that you
   saw, by terminal and hc `turn`; an entry leaves the storage at the next good read that lists no
   such session, and a failed read removes none. The open epic groups, the theme, and the seen turns of human sessions follow a
@@ -1919,13 +1919,13 @@ button of the card (Go, Run, Resume, Open agent, Open shell, or Open issue),
 `Space` opens its details, `m` opens all its actions, `o` opens the issue, `c` copies the
 command or the path of the card, and `s` sets a stuck card aside or opens the Stop dialog of a
 session card. `v` changes between the tabs Agents and Pipeline, `d` opens or closes the tab History
-(each first goes to Operations), `r` reads the issues again, and `?` shows the list. The keys `v`,
-`d`, `r`, `?`, and `/` work in each area; the keys of a card do nothing where no card shows: outside Operations, in the tabs
-Queue and History, and in the Chat pane of a phone. The search has the commands `Go to Home`,
-`Go to Operations`, `Go to Control`, and `Go to Throughput`. A press on the badge of Operations
-focuses, in this order, the chat of a coordinator that waits, else the first human session in a
-dialog, else the first human session at an ended turn you have not seen, else the first card of
-Needs you. With no badge, the press only shows Operations. `j`, `k`, `h`, `l`, and the arrows stop at the row of an
+(each first goes to Board), `r` reads the issues again, and `?` shows the list. The keys `v`,
+`d`, `r`, `?`, and `/` work in each area; the keys of a card do nothing where no card shows: outside Board, and in the tabs
+Queue and History. The search has the commands `Go to Home`, `Go to Board`, `Go to Coordinator`,
+`Go to Control`, and `Go to Throughput`. A press on Coordinator while the coordinator waits for
+your answer focuses the dialog group of the chat. A press on the badge of Board focuses, in this
+order, the first human session in a dialog, else the first human session at an ended turn you have not seen, else the first card of
+Needs you. With no badge, the press only shows Board. `j`, `k`, `h`, `l`, and the arrows stop at the row of an
 epic group and skip the issues of a closed group; `Enter` and `Space` on a row show or hide its
 issues. The search has `Expand all epic groups` and `Collapse all epic groups`. `#<n>` in the
 search, a notification press, and the return from the details open the group of a hidden issue and
@@ -1947,7 +1947,7 @@ named by the URL, shows `Issue #<n>` until its view loads, then its title and it
 Landed line; its head has `Open the issue on <tracker>` when the view has an HTTP(S) URL, and its tab Status holds `This issue has no card on the board. No run belongs to it.` for an
 open issue and the line of a closed issue for a closed one; an answer of 404 or 400 closes the details. Any other issue with no card closes the
 details. Escape or Close puts the focus back on what opened the details: the card, the History row
-button, or else the selected tab of the right pane.
+button, or else the selected tab of Board.
 
 **The URL.** While details of an issue show, the fragment of the page URL is
 `#issue=<key>&tab=<status|conversation>`; the page writes it with `history.replaceState`, so it adds
@@ -2024,8 +2024,8 @@ the start commits before a listener reads the DOM. `page/read/read.ts` holds the
 of the board read, the redraw key, the notices, the title, and the favicon. It also writes `data-stale` on the
 body. `page/intake/intake.ts` holds New intake. `page/app/keys.ts` holds the global `keydown` listener.
 
-The other folders of `page/` hold one surface each: `operations/` (the tabs, the issues of Agents and
-Pipeline, the details, the card menus, and the Stop dialog), `coordinator/` (the panel and the Chat button),
+The other folders of `page/` hold one surface each: `board/` (the tabs, the issues of Agents and
+Pipeline, the details, the card menus, and the Stop dialog), `coordinator/` (the panel and the coordinator mark),
 `queue/`, `agents/`, `palette/`, `shortcuts/`, `toast/`, and `update/`. `theme/` holds the theme choice and its
 early script, and `ui/` holds the shared components and view helpers.
 

@@ -3,7 +3,7 @@ import type { CoordinatorKey } from '../../../lib/coordinator/types.ts';
 import type { ChatBlock, ChatCall, ChatEntry, ChatInline, ChatText } from '../../types.ts';
 import { clock } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
-import { Link } from '../operations/parts.tsx';
+import { Link } from '../board/parts.tsx';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx';
 import { Kbd } from '../ui/kbd.tsx';
 import { coordinator, useCoordinator } from './coordinator.ts';

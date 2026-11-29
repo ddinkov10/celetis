@@ -1,5 +1,5 @@
-import { FIND_KEY } from '../shell.ts';
-import { phone, shellStore } from '../store.ts';
+import { FIND_KEY, type Tab } from '../shell.ts';
+import { shellStore } from '../store.ts';
 import { copy, openUrl } from '../ui.ts';
 import { actionsOf, copyWhat } from './actions.ts';
 import { closeDetails, openDetails, screen, setTab } from './state.ts';
@@ -59,8 +59,12 @@ export const showHints = (key: string | null) => {
 };
 
 const shell = () => shellStore.get().shell;
-export const toggleHistory = () => setTab(shell().tab === 'history' ? 'agents' : 'history');
-export const toggleView = () => setTab(shell().tab === 'pipeline' ? 'agents' : 'pipeline');
+const showTab = (tab: Tab) => {
+  if (shell().details !== null) closeDetails(false);
+  setTab(tab);
+};
+export const toggleHistory = () => showTab(shell().tab === 'history' ? 'agents' : 'history');
+export const toggleView = () => showTab(shell().tab === 'pipeline' ? 'agents' : 'pipeline');
 
 const SHORT: Record<string, () => void> = {
   j: () => move(0, 1),
@@ -105,13 +109,14 @@ const cardPress = (node: HTMLElement, key: string): (() => void) | undefined => 
 const pressOf = (event: KeyboardEvent): (() => void) | undefined => {
   const { key } = event;
   if (key === 'Escape')
-    return shell().details !== null && screen.get().menu === null && !shellStore.get().inputs.moreOpen
+    return shell().area === 'board' &&
+      shell().details !== null &&
+      screen.get().menu === null &&
+      !shellStore.get().inputs.moreOpen
       ? () => closeDetails(true)
       : undefined;
   const isBoardShown =
-    shell().area === 'operations' &&
-    (shell().tab === 'agents' || shell().tab === 'pipeline') &&
-    !(phone.matches && shell().pane === 'chat');
+    shell().area === 'board' && shell().details === null && (shell().tab === 'agents' || shell().tab === 'pipeline');
   if (!isBoardShown && key !== 'd' && key !== 'v') return undefined;
   const active = document.activeElement as HTMLElement | null;
   const press =

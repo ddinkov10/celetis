@@ -207,16 +207,16 @@ const HOLD_LABEL =
   'flex-none text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase';
 const GLYPH: Record<string, string> = { needs: 'text-needs', running: 'text-working', idle: 'text-muted-foreground' };
 const COL = {
-  now: 'flex min-h-0 min-w-0 flex-none flex-col',
+  now: 'flex min-h-0 min-w-0 flex-none flex-col @min-[778px]:rounded-3xl @min-[778px]:border @min-[778px]:border-border @min-[778px]:bg-panel',
   pipeline:
     'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-[min(300px,80vw)] phone:flex-none',
 };
 const HEAD = {
-  now: '-top-2.5 sticky z-4 -mx-2.5 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4',
+  now: '-top-2.5 sticky z-4 -mx-2.5 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4 @min-[778px]:static @min-[778px]:mx-0 @min-[778px]:min-h-[46px] @min-[778px]:pr-3.5',
   pipeline: 'flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4',
 };
 const BODY = {
-  now: 'relative flex min-h-0 flex-none flex-col gap-2.5 overflow-visible px-0.5 pt-0.5 pb-3',
+  now: 'relative flex min-h-0 flex-none flex-col gap-2.5 overflow-visible px-0.5 pt-0.5 pb-3 @min-[778px]:flex-1 @min-[778px]:overflow-y-auto @min-[778px]:px-2.5 @min-[778px]:pt-1',
   pipeline:
     'relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-1 pb-3 [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]',
 };
@@ -518,7 +518,7 @@ export function Board() {
   }, board);
   const boardCls = isPipeline
     ? 'grid min-h-0 flex-1 grid-cols-[repeat(var(--stages),minmax(200px,1fr))] grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-x-auto px-2 [scroll-padding-inline:8px_56px] data-[fade]:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] phone:flex phone:gap-2.5'
-    : 'flex min-h-0 flex-none flex-col gap-1.5 overflow-visible';
+    : 'flex min-h-0 flex-none flex-col gap-1.5 overflow-visible @min-[778px]:grid @min-[778px]:flex-1 @min-[778px]:grid-cols-[minmax(380px,1.3fr)_1fr_0.95fr] @min-[778px]:grid-rows-[minmax(0,1fr)] @min-[778px]:gap-3.5 data-[calm]:@min-[778px]:grid-cols-[repeat(3,1fr)]';
   const humanCls =
     'flex flex-none flex-wrap items-center gap-1.5 rounded-xl border border-border bg-panel py-1.5 pr-2 pl-3 phone:p-2';
   if (!board || !env)
@@ -711,7 +711,7 @@ export function Board() {
                   >
                     <h3
                       className={cn(
-                        'sticky top-[30px] z-3 -mx-3 flex items-center gap-[7px] bg-panel px-4 pt-2.5 pb-2 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] uppercase',
+                        'sticky top-[30px] z-3 -mx-3 flex items-center gap-[7px] @min-[778px]:top-0 @min-[778px]:-mx-2.5 bg-panel px-4 pt-2.5 pb-2 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] uppercase',
                         each.key === 'answer' ? 'text-needs' : 'text-muted-foreground',
                       )}
                       id={`g-${each.key}`}
@@ -733,7 +733,7 @@ export function Board() {
                   />
                 )}
                 <div
-                  className="tail-wrap sticky bottom-0 z-3 -mx-3 bg-[linear-gradient(to_bottom,transparent,var(--panel)_35%)] px-3 pt-2.5 pb-3"
+                  className="tail-wrap sticky bottom-0 z-3 -mx-3 @min-[778px]:-mx-2.5 bg-[linear-gradient(to_bottom,transparent,var(--panel)_35%)] px-3 pt-2.5 pb-3"
                   hidden={measure.text === ''}
                 >
                   <button
@@ -850,6 +850,7 @@ export function Board() {
         className={boardCls}
         id="columns"
         data-view={isPipeline ? 'pipeline' : 'now'}
+        data-calm={!isPipeline && needs.length === 0 ? '' : undefined}
         data-fade={measure.fade ? '' : undefined}
         aria-busy="false"
         style={{ '--stages': String(Math.max(1, board.flow?.stages.length ?? 0)) } as CSSProperties}

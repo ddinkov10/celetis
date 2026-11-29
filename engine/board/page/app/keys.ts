@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { agentStore } from '../agents/state.ts';
-import { handleKey } from '../operations/keys.ts';
-import { screen } from '../operations/state.ts';
+import { handleKey } from '../board/keys.ts';
+import { screen } from '../board/state.ts';
 import { openPalette, paletteStore } from '../palette/state.ts';
 import { isShortcutsOpen, openShortcuts } from '../shortcuts/shortcuts.tsx';
 import { shellStore } from '../store.ts';

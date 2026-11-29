@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import type { ComponentProps, ReactNode } from 'react';
 import type { Board, MenuEntry } from '../../types.ts';
+import { BoardArea } from '../board/board.tsx';
+import { setArea } from '../board/state.ts';
 import { ChatMark } from '../coordinator/button.tsx';
 import { useCoordinator } from '../coordinator/coordinator.ts';
-import { Operations } from '../operations/operations.tsx';
-import { setArea } from '../operations/state.ts';
+import { CoordinatorPanel } from '../coordinator/panel.tsx';
 import { openPalette } from '../palette/state.ts';
 import { viewOptions } from '../query.ts';
-import { AREA_ICONS, AREA_NAMES, AREAS, type Area, badgeText, FIND_KEY, isChatShown } from '../shell.ts';
+import { AREA_ICONS, AREA_NAMES, AREAS, type Area, badgeText, FIND_KEY } from '../shell.ts';
 import { shellStore, useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
@@ -38,9 +39,9 @@ const BANNER =
 const WARN =
   'border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] before:bg-caution';
 
-const BADGES: Partial<Record<Area, { id: string; count: 'home' | 'operations' }>> = {
+const BADGES: Partial<Record<Area, { id: string; count: 'home' | 'board' }>> = {
   home: { id: 'home-badge', count: 'home' },
-  operations: { id: 'ops-badge', count: 'operations' },
+  board: { id: 'board-badge', count: 'board' },
 };
 
 const needLabel = (name: string, count: number) => (count === 0 ? name : `${name}, ${count} need you`);
@@ -52,7 +53,6 @@ const failedItems = (data: Board | undefined, isDown: boolean): string[] => {
   return [...(fresh ? [`${name}: ${fresh}`] : []), ...(data?.terminal.ok === false ? ['herdr: down'] : [])];
 };
 
-type ControlMark = ReturnType<typeof useControlMark>;
 const useControlMark = () => {
   const { data, isError } = useQuery(viewOptions);
   const updateAccent = useShellStore((state) => state.inputs.updateAccent);
@@ -108,31 +108,27 @@ function Intake({ inBar }: { inBar: boolean }) {
 }
 
 function SkipLinks() {
-  const shell = useShellStore((state) => state.shell);
-  const isPhone = useShellStore((state) => state.isPhone);
-  const isOps = shell.area === 'operations';
-  const isDetails = isOps && shell.details !== null && (!isPhone || shell.pane === 'chat');
+  const { area, details } = useShellStore((state) => state.shell);
+  const isBoard = area === 'board';
+  const isDetails = isBoard && details !== null;
   return (
     <div className="contents" id="skips">
       <a className={SKIP} href="#side">
         Skip to the sidebar
       </a>
-      <a
-        className={SKIP}
-        id="skip-center"
-        href={!isOps ? `#area-${shell.area}` : isDetails ? '#panel' : '#coordinator'}
-        hidden={isOps && !isChatShown(shell, isPhone) && !isDetails}
-      >
-        {!isOps ? 'Skip to the work area' : isDetails ? 'Skip to the details' : 'Skip to the chat'}
+      <a className={SKIP} id="skip-center" href={isDetails ? '#panel' : `#area-${area}`}>
+        {isDetails ? 'Skip to the details' : 'Skip to the work area'}
       </a>
-      <a className={SKIP} id="skip-pane" href="#pane" hidden={!isOps || (isPhone && shell.pane !== 'agents')}>
+      <a className={SKIP} id="skip-pane" href="#pane" hidden={!isBoard || isDetails}>
         Skip to the work views
       </a>
     </div>
   );
 }
 
-function Destination({ area, mark }: { area: Area; mark?: ControlMark }) {
+type Mark = Readonly<Record<string, string | undefined>>;
+
+function Destination({ area, mark, children }: { area: Area; mark?: Mark; children?: ReactNode }) {
   const isCurrent = useShellStore((state) => !state.isPhone && state.shell.area === area);
   const badges = useShellStore((state) => state.inputs.badges);
   const badge = BADGES[area];
@@ -160,6 +156,7 @@ function Destination({ area, mark }: { area: Area; mark?: ControlMark }) {
           {badgeText(count)}
         </Badge>
       )}
+      {children}
     </SidebarMenuButton>
   );
 }
@@ -168,12 +165,40 @@ function ControlDestination() {
   return <Destination area="control" mark={useControlMark()} />;
 }
 
+const NEW_TEXT =
+  'size-[7px] flex-none rounded-[50%] bg-foreground shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]';
+
+function CoordinatorDestination() {
+  const mirror = useCoordinator((state) => state.mirror);
+  return (
+    <Destination
+      area="coordinator"
+      mark={{
+        'aria-label': mirror.label,
+        title: mirror.title,
+        'data-state': mirror.state,
+        'data-stale': mirror.stale ? '' : undefined,
+        'data-new': mirror.unseen ? '' : undefined,
+      }}
+    >
+      <ChatMark
+        state={mirror.state}
+        stale={mirror.stale}
+        className="rail:absolute rail:top-1.5 rail:left-[calc(50%+7px)]"
+      />
+      {mirror.unseen && (
+        <i className={cn(NEW_TEXT, 'rail:absolute rail:top-1.5 rail:left-[calc(50%+18px)]')} aria-hidden="true" />
+      )}
+    </Destination>
+  );
+}
+
 function Sidebar() {
   const { data } = useQuery(viewOptions);
   const isPhone = useShellStore((state) => state.isPhone);
   const hints = useShellStore((state) => state.inputs.hints);
   return (
-    <SidebarRoot id="side" aria-label="Board">
+    <SidebarRoot id="side" aria-label="Agent board">
       <SidebarHeader>
         <span
           className="grid size-[26px] flex-none place-items-center rounded-lg bg-foreground text-background [&_.icon]:size-3.5"
@@ -206,7 +231,13 @@ function Sidebar() {
       <SidebarMenu id="dests">
         {AREAS.map((area) => (
           <SidebarMenuItem key={area}>
-            {area === 'control' ? <ControlDestination /> : <Destination area={area} />}
+            {area === 'control' ? (
+              <ControlDestination />
+            ) : area === 'coordinator' ? (
+              <CoordinatorDestination />
+            ) : (
+              <Destination area={area} />
+            )}
           </SidebarMenuItem>
         ))}
       </SidebarMenu>
@@ -291,8 +322,13 @@ function Work() {
       <AreaBox area="throughput">
         <Throughput />
       </AreaBox>
-      <AreaBox area="operations">
-        <Operations />
+      <AreaBox area="board">
+        <BoardArea />
+      </AreaBox>
+      <AreaBox area="coordinator">
+        <div className="flex min-h-0 flex-1 flex-col [&>.coordinator]:flex-1" id="area-coordinator">
+          <CoordinatorPanel />
+        </div>
       </AreaBox>
     </main>
   );
@@ -325,10 +361,9 @@ function BottomBar() {
   const shell = useShellStore((state) => state.shell);
   const isPhone = useShellStore((state) => state.isPhone);
   const chat = useCoordinator((state) => state.mirror);
-  const agents = useShellStore((state) => state.inputs.badges.agents);
+  const board = useShellStore((state) => state.inputs.badges.board);
   const moreOpen = useShellStore((state) => state.inputs.moreOpen);
   const mark = useControlMark();
-  const isOps = shell.area === 'operations';
   return (
     <nav
       id="bar"
@@ -345,29 +380,29 @@ function BottomBar() {
       </DockItem>
       <DockItem
         className="min-h-11"
-        id="pb-chat"
+        id="pb-coordinator"
         data-state={chat.state}
         data-stale={chat.stale ? '' : undefined}
         data-new={chat.unseen ? '' : undefined}
         aria-label={chat.label}
         title={chat.title}
-        aria-current={current(isPhone && isOps && shell.pane === 'chat')}
-        onClick={() => shellStore.handlers().showChat()}
+        aria-current={current(isPhone && shell.area === 'coordinator')}
+        onClick={() => shellStore.handlers().go('coordinator')}
       >
         <Icon name="message" />
-        <span className="label">Chat</span>
+        <span className="label">Coordinator</span>
         <ChatMark state={chat.state} stale={chat.stale} className="absolute top-1.5 left-[calc(50%+9px)]" />
       </DockItem>
       <DockItem
-        id="pb-agents"
-        aria-label={needLabel('Agents', agents)}
-        aria-current={current(isPhone && isOps && shell.pane === 'agents')}
-        onClick={() => shellStore.handlers().agents()}
+        id="pb-board"
+        aria-label={needLabel('Board', board)}
+        aria-current={current(isPhone && shell.area === 'board')}
+        onClick={() => shellStore.handlers().go('board')}
       >
         <Icon name="board" />
-        <span className="label">Agents</span>
-        <Badge variant="count" className="absolute top-0.5 left-[calc(50%+6px)]" id="now-badge" hidden={agents === 0}>
-          {badgeText(agents)}
+        <span className="label">Board</span>
+        <Badge variant="count" className="absolute top-0.5 left-[calc(50%+6px)]" id="now-badge" hidden={board === 0}>
+          {badgeText(board)}
         </Badge>
       </DockItem>
       {isPhone && <Intake inBar />}

@@ -1,5 +1,5 @@
-import { defaultReason } from '../operations/actions.ts';
-import { screen } from '../operations/state.ts';
+import { defaultReason } from '../board/actions.ts';
+import { screen } from '../board/state.ts';
 import { boardKey, queryClient } from '../query.ts';
 import { shellStore } from '../store.ts';
 import { toast } from '../toast/toast.ts';

@@ -4,7 +4,7 @@ import type { CoordinatorKey } from '../../../lib/coordinator/types.ts';
 import type { ChatEntry, CoordinatorChat, CoordinatorView } from '../../types.ts';
 import { clock } from '../../view.ts';
 import { isChatShown } from '../shell.ts';
-import { phone, shellStore } from '../store.ts';
+import { shellStore } from '../store.ts';
 import { announce, post, SERVER_DOWN, store } from '../ui.ts';
 import { isReconnecting } from '../update/state.ts';
 import {
@@ -333,7 +333,7 @@ function open(): void {
 }
 
 const followShell = () => {
-  if (isChatShown(shellStore.get().shell, phone.matches)) show();
+  if (isChatShown(shellStore.get().shell)) show();
   else hide();
 };
 

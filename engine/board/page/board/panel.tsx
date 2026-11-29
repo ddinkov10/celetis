@@ -612,8 +612,9 @@ export function Panel() {
   return (
     <section
       {...kept}
-      className="flex min-h-0 min-w-0 flex-1 animate-panel-in flex-col overflow-hidden rounded-3xl border border-border-strong bg-panel phone:scroll-pb-[calc(var(--dock)+8px)] min-[720px]:group-data-[tab=pipeline]/ops:flex-[0_1_auto] min-[720px]:group-data-[tab=pipeline]/ops:[grid-area:1/2]"
+      className="flex min-h-0 min-w-0 flex-1 animate-panel-in flex-col overflow-hidden rounded-3xl border border-border-strong bg-panel phone:scroll-pb-[calc(var(--dock)+8px)]"
       id="panel"
+      role="dialog"
       aria-label="Card details"
       tabIndex={-1}
       hidden={source === null}

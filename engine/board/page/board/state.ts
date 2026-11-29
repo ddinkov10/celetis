@@ -3,8 +3,8 @@ import { flushSync } from 'react-dom';
 import { grammar, useGrammar } from '../../../lib/tracker/grammar.ts';
 import { compareKeys, type IssueKey, parseKey } from '../../../lib/tracker/key.ts';
 import type { Action, Board, Card, CoordinatorView } from '../../types.ts';
-import { isYourTurn, keyOf, needsYou, parseOpenEpics, parseSeenTurn, pipeline, signature } from '../../view.ts';
-import { type Area, type DetailsTab, fragmentOf, type Pane, readFragment, type Shell, type Tab } from '../shell.ts';
+import { isCard, isYourTurn, keyOf, needsYou, parseOpenEpics, parseSeenTurn, pipeline, signature } from '../../view.ts';
+import { type Area, type DetailsTab, fragmentOf, readFragment, type Shell, type Tab } from '../shell.ts';
 import { phone, shellStore } from '../store.ts';
 import { announce, store } from '../ui.ts';
 import { type CardIndex, indexCards, type Launch, project, SLOW_START_TEXT, type View } from './cards.ts';
@@ -32,12 +32,11 @@ export type ScreenState = Readonly<{
 export type MenuKind = 'actions' | 'run';
 
 export type ScreenHandlers = {
-  openChat(): void;
   render(): void;
 };
 
 const listeners = new Set<() => void>();
-let handlers: ScreenHandlers = { openChat: () => {}, render: () => {} };
+let handlers: ScreenHandlers = { render: () => {} };
 let state: ScreenState = {
   read: null,
   seen: null,
@@ -231,7 +230,7 @@ phone.addEventListener('change', () =>
 
 export const areaStop = () => {
   const tabNode = document.getElementById(`tab-${shell().tab}`) as HTMLElement;
-  return shell().area === 'operations' && tabNode.checkVisibility()
+  return shell().area === 'board' && tabNode.checkVisibility()
     ? tabNode
     : (document.getElementById('work') as HTMLElement);
 };
@@ -260,23 +259,14 @@ export const setShell = (next: Shell, active: Element | null = document.activeEl
   }
 };
 
+export const focusPanel = () =>
+  (document.getElementById('panel') as HTMLElement)
+    .querySelector<HTMLElement>(PANEL_FOCUS)
+    ?.focus({ preventScroll: true });
+
 export const setArea = (area: Area) => setShell({ ...shell(), area });
-export const setTab = (tab: Tab) =>
-  setShell({
-    ...shell(),
-    area: 'operations',
-    tab,
-    ...(phone.matches ? { pane: 'agents' as const, details: null } : {}),
-  });
-export const setPane = (pane: Pane) => setShell({ ...shell(), area: 'operations', pane, details: null });
-export const showChat = () =>
-  setShell({
-    ...shell(),
-    area: 'operations',
-    details: null,
-    pane: 'chat',
-    tab: shell().tab === 'pipeline' ? 'agents' : shell().tab,
-  });
+export const setTab = (tab: Tab) => setShell({ ...shell(), area: 'board', tab });
+export const showCoordinator = () => setArea('coordinator');
 
 export const openDetails = (key: string, tab: DetailsTab = 'status') => {
   if (!screen.index().byKey.has(key)) return;
@@ -284,19 +274,16 @@ export const openDetails = (key: string, tab: DetailsTab = 'status') => {
   markSeen(key);
   setShell({
     ...shell(),
-    area: 'operations',
+    area: 'board',
     details: key,
     detailsTab: shell().details === key ? shell().detailsTab : tab,
     opener: 'card',
-    pane: 'chat',
   });
   const selected = document.querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(key)}"]`);
   if (shell().tab === 'pipeline') selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const entry = screen.index().byKey.get(key);
   if (entry?.column === 'human') seeTurn(entry.card);
-  (document.getElementById('panel') as HTMLElement)
-    .querySelector<HTMLElement>(PANEL_FOCUS)
-    ?.focus({ preventScroll: true });
+  focusPanel();
 };
 
 const setWaitingOpen = (isOpen: boolean) => {
@@ -322,15 +309,12 @@ const revealCard = (key: string) => {
 export const openIssue = (number: IssueKey, tab: DetailsTab, opener: 'history' | 'link') => {
   setShell({
     ...shell(),
-    area: 'operations',
+    area: 'board',
     details: keyOf({ number, sessionId: null }),
     detailsTab: tab,
     opener,
-    pane: 'chat',
   });
-  (document.getElementById('panel') as HTMLElement)
-    .querySelector<HTMLElement>(PANEL_FOCUS)
-    ?.focus({ preventScroll: true });
+  focusPanel();
 };
 
 export function closeDetails(refocus: boolean) {
@@ -345,7 +329,6 @@ export function closeDetails(refocus: boolean) {
       details: null,
       detailsTab: 'status',
       ...(isBack && isCard && (shell().tab === 'queue' || shell().tab === 'history') ? { tab: 'agents' as const } : {}),
-      ...(isBack && phone.matches ? { pane: 'agents' as const } : {}),
     },
     active,
   );
@@ -387,12 +370,7 @@ export const setDetailsTab = (detailsTab: DetailsTab) => setShell({ ...shell(), 
 export const focusNeed = (): void => {
   const shown = board();
   if (!shown) return;
-  if (needsYou(shown, seenTurn).length === 0) return;
-  if (shown.coordinator.state === 'dialog') {
-    showChat();
-    handlers.openChat();
-    return;
-  }
+  if (!needsYou(shown, seenTurn).some(isCard)) return;
   setTab('agents');
   const { human } = shown.columns;
   const session = human.find((card) => card.waitFor === 'dialog') ?? human.find((card) => isYourTurn(card, seenTurn));

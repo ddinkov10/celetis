@@ -2,7 +2,7 @@ import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useLayoutE
 import { flushSync } from 'react-dom';
 import type { Host } from '../../../lib/config/core.ts';
 import type { QuotaWait } from '../../types.ts';
-import { areaStop } from '../operations/state.ts';
+import { areaStop } from '../board/state.ts';
 import { Button } from '../ui/button.tsx';
 import { DropdownMenu, DropdownMenuContent } from '../ui/dropdown-menu.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';

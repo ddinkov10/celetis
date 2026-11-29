@@ -173,7 +173,7 @@ export const mirrorOf = ({
     words: WORDS[header],
     stale: cause !== null,
     unseen,
-    label: `Chat, coordinator ${WORDS[header]}${unseen ? ', new text' : ''}${cause ? ', not current' : ''}`,
+    label: `Coordinator, coordinator ${WORDS[header]}${unseen ? ', new text' : ''}${cause ? ', not current' : ''}`,
     title: cause
       ? `${cause}. The state is from ${timeOf(view.readAt)}, not current.`
       : 'Show the chat with the coordinator',

@@ -1,5 +1,3 @@
-import { ChatButton } from '../coordinator/button.tsx';
-import { CoordinatorPanel } from '../coordinator/panel.tsx';
 import { Queue } from '../queue/queue.tsx';
 import { badgeText, TABS, type Tab } from '../shell.ts';
 import { useShellStore } from '../store.ts';
@@ -7,32 +5,23 @@ import { Badge } from '../ui/badge.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { History } from './history.tsx';
 import { Panel } from './panel.tsx';
-import { setTab } from './state.ts';
+import { closeDetails, setTab } from './state.ts';
 import { Board } from './views.tsx';
 
 const NAMES: Record<Tab, string> = { agents: 'Agents', pipeline: 'Pipeline', queue: 'Queue', history: 'History' };
 const CONTROLS: Partial<Record<Tab, string>> = { agents: 'tp-board', pipeline: 'tp-board', history: 'history-pane' };
 
-export function Operations() {
-  const { tab, pane, details } = useShellStore((state) => state.shell);
-  const isPhone = useShellStore((state) => state.isPhone);
-  const agents = useShellStore((state) => state.inputs.badges.agents);
+export function BoardArea() {
+  const { tab, details } = useShellStore((state) => state.shell);
+  const agents = useShellStore((state) => state.inputs.badges.board);
   const queueCount = useShellStore((state) => state.inputs.queueCount);
   return (
     <div
-      className="group/ops grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_clamp(360px,30vw,452px)] grid-rows-[minmax(0,1fr)] gap-3.5 phone:grid-cols-[minmax(0,1fr)] min-[720px]:data-[tab=pipeline]:grid-cols-[minmax(0,1fr)] min-[720px]:data-[tab=pipeline]:data-[details]:grid-cols-[minmax(0,1fr)_clamp(360px,30vw,452px)]"
-      id="area-operations"
+      className="relative flex min-h-0 flex-1 flex-col"
+      id="area-board"
       data-tab={tab}
-      data-pane={pane}
       data-details={details === null ? undefined : ''}
     >
-      <div
-        className="flex min-h-0 min-w-0 flex-col phone:group-data-[pane=agents]/ops:hidden min-[720px]:group-data-[tab=pipeline]/ops:contents min-[720px]:group-data-[tab=pipeline]/ops:[&>.coordinator]:hidden [&>.coordinator]:flex-1"
-        id="center"
-      >
-        <CoordinatorPanel />
-        <Panel />
-      </div>
       <Tabs
         value={tab}
         onValueChange={(value) => {
@@ -40,15 +29,14 @@ export function Operations() {
           if (next) setTab(next);
         }}
         render={<section />}
-        className="min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border border-border bg-panel phone:group-data-[pane=chat]/ops:hidden min-[720px]:group-data-[tab=pipeline]/ops:[grid-area:1/1]"
+        // The container query measures the content box: 778px is a 780px pane inside its 1px borders.
+        className="@container isolate min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-panel"
         id="pane"
+        inert={details !== null}
         aria-label="Work views"
         tabIndex={-1}
       >
         <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border px-2.5 py-2 phone:p-1.5">
-          <div className="contents" hidden={tab !== 'pipeline' || isPhone}>
-            <ChatButton />
-          </div>
           <TabsList activateOnFocus loopFocus id="tabs" aria-label="Work views">
             {TABS.map((each) => (
               <TabsTrigger
@@ -76,7 +64,7 @@ export function Operations() {
         {(tab === 'agents' || tab === 'pipeline') && (
           <div
             key={tab}
-            className={`flex min-h-0 flex-1 flex-col gap-2.5 px-2.5 pt-2.5 phone:scroll-pb-[calc(var(--dock)+8px)] ${tab === 'pipeline' ? 'overflow-hidden pb-2.5' : 'overflow-y-auto pb-0'}`}
+            className={`flex min-h-0 flex-1 flex-col gap-2.5 px-2.5 pt-2.5 phone:scroll-pb-[calc(var(--dock)+8px)] ${tab === 'pipeline' ? 'overflow-hidden pb-2.5' : 'overflow-y-auto pb-0 @min-[778px]:overflow-hidden @min-[778px]:pb-2.5'}`}
             id="tp-board"
             role="tabpanel"
             aria-labelledby={`tab-${tab}`}
@@ -89,6 +77,20 @@ export function Operations() {
         </TabsContent>
         <History />
       </Tabs>
+      {details !== null && (
+        <div
+          className="absolute inset-0 rounded-3xl bg-black/35"
+          id="scrim"
+          aria-hidden="true"
+          onClick={() => closeDetails(true)}
+        />
+      )}
+      <div
+        className="absolute inset-y-0 right-0 flex w-[clamp(360px,30vw,452px)] flex-col rounded-3xl shadow-float has-[>#panel[hidden]]:hidden phone:inset-0 phone:w-auto"
+        id="center"
+      >
+        <Panel />
+      </div>
     </div>
   );
 }

@@ -6,21 +6,21 @@
       {
         "rule": "flat-type-hierarchy",
         "value": "*",
-        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/"],
+        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/", "http://127.0.0.1:*/#*"],
         "createdAt": "2026-11-03T12:56:04.603Z",
         "reason": "DESIGN.md Typography specifies the dense Board role scale. Issue #191 changes only agent marks and preserves layout and typography."
       },
       {
         "rule": "nested-cards",
         "value": "*",
-        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/"],
+        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/", "http://127.0.0.1:*/#*"],
         "createdAt": "2026-11-03T12:56:20.870Z",
         "reason": "DESIGN.md Layout and Cards specify issue cards within state columns and Human session pills within their strip; these containers express task grouping, not decorative depth."
       },
       {
         "rule": "overused-font",
         "value": "geist",
-        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/"],
+        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/", "http://127.0.0.1:*/#*"],
         "createdAt": "2026-11-03T12:56:20.902Z",
         "reason": "DESIGN.md pins Geist for the dense Board; issue #191 preserves the existing type system."
       },
@@ -100,6 +100,13 @@
         "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/"],
         "createdAt": "2026-11-26T22:44:23.276Z",
         "reason": "DESIGN.md Typography pins Geist Mono for numbers, paths, and identifiers; the dense Board holds many mono identifiers, so Geist Mono is its primary font. #336 preserves the type system."
+      },
+      {
+        "rule": "text-occlusion",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/#*"],
+        "createdAt": "2026-11-29T13:15:40.202Z",
+        "reason": "The details sheet covers the right stage columns of Pipeline and the Idle column of Agents by design: spec of #398, Risks and open points, and the maintainer's pick B (modal sheet with a dim layer)."
       }
     ]
   }

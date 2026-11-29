@@ -9,7 +9,7 @@ import { announce, capital, post, store } from './ui.ts';
 
 export type Settings = Readonly<{ theme: Theme; notify: boolean; keys: boolean }>;
 export type Inputs = Readonly<{
-  badges: { home: number; operations: number; agents: number };
+  badges: { home: number; board: number };
   queueCount: number;
   intake: { reason: string | null; pending: boolean };
   hints: readonly (readonly string[])[];
@@ -21,8 +21,6 @@ export type Control = Readonly<{ isNotifying: boolean; refresh: 'rest' | 'busy' 
 export type State = Readonly<{ shell: Shell; isPhone: boolean; settings: Settings; inputs: Inputs; control: Control }>;
 export type Handlers = {
   go(area: Area): void;
-  showChat(): void;
-  agents(): void;
   intake(): void;
   agentOrder(): void;
   readAgain(): Promise<void>;
@@ -40,7 +38,7 @@ let state: State = {
   isPhone: phone.matches,
   settings: { theme: readTheme(), notify: store.get('notify') === 'on', keys: store.get('keys') !== 'off' },
   inputs: {
-    badges: { home: 0, operations: 0, agents: 0 },
+    badges: { home: 0, board: 0 },
     queueCount: 0,
     intake: { reason: null, pending: false },
     hints: [],
@@ -52,8 +50,6 @@ let state: State = {
 };
 let handlers: Handlers = {
   go: () => {},
-  showChat: () => {},
-  agents: () => {},
   intake: () => {},
   agentOrder: () => {},
   readAgain: () => Promise.resolve(),
