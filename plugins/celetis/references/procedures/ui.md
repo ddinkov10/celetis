@@ -2,46 +2,42 @@
 
 A UI prototype answers a look decision on the real screen. `impeccable` gives the options of a
 whole web or mobile screen and of a smaller web change, and the maintainer picks one on its page or
-its overlay. Where `impeccable` has no variant source, the prototype builds **live variants** by
-hand ("The two paths"). The user uses the result in each state, at each size of the platform row.
-The captures go on the issue and stay after the landing.
+its overlay. Where `impeccable` has no variant source, or when the maintainer asks for them on the
+web, the prototype builds **live variants** by hand ("The two paths"). Each variant renders in the
+context of the **brief**, at each size of the platform row, behind the picker of
+`<plugin>/skills/prototype/PICKER.md`. The maintainer uses the variants live and picks one.
+The captures come after the pick, go on the issue, and stay after the landing.
 
 If the question is about logic or a state model, this is the wrong branch. Use `<plugin>/skills/prototype/LOGIC.md`.
 
 ## Contents
 
-- **The look decision:** what a look decision, a state, the list of states, and the design
-  document are, and which steps follow the procedure.
-- **The two paths:** the `impeccable` path and the hand-built path, by kind and size of change.
-- **The platform rows:** the live use, the switches, the sizes, and the capture of each kind.
+- **The look decision:** what a look decision, the brief, and the design document are, and which
+  steps follow the procedure.
+- **The two paths:** the `impeccable` path and the hand-built path, by kind and size of change, and
+  the ask for hand-built variants on the web.
+- **The platform rows:** the live use, the switch, the sizes, the capture of each kind, and the keys.
 - **Where the variants live:** the prototype checkout, and the two sub-shapes.
-- **The procedure:** the ten steps, from the list of states to the cleanup.
+- **The procedure:** the ten steps, from the brief to the cleanup.
 - **The whole app:** the inventory, the diagnosis, the skeleton, the record, the rollout, and a
   child of a whole-app epic.
-- **Captures:** the tools check, the hide of the bar, the file, the look before the post, and the
-  post.
+- **Captures:** the tools check, the hide of the picker, the file, the look before the post, the
+  post, and the build beside the pick.
 - **A direct run:** a run of `/celetis:prototype` with no issue.
 - **Anti-patterns:** the results that fail a prototype.
 
 ## The look decision
 
 A look decision is each change to what a person sees on screen, or to how the screen behaves. It
-includes a change whose look the issue already describes. A **state** is one condition of the
-screen that shows differently, for example empty, loading, an error, many items, or an open dialog.
-The **kind** is the platform of the product: web, mobile, desktop, or terminal. The **design
-document** is `DESIGN.md` at the root of the product, when it exists. `impeccable` reads and writes
-the same file.
+includes a change whose look the issue already describes. The **kind** is the platform of the
+product: web, mobile, desktop, or terminal. The **design document** is `DESIGN.md` at the root of
+the product, when it exists. `impeccable` reads and writes the same file.
 
-The **list of states** of a look decision is short. It holds the **rest state** and each state
-that the change adds or changes. The rest state is the screen as a person first sees it with
-typical data. An added state is, for example, the new dialog that the change opens, or the new
-menu. A state that the change does not touch is not on the list. This holds also when the screen
-has that state (empty, loading, an error, a long name, a scrolled page). A change that restyles
-a whole screen, or a component that each state of the screen shows, puts only the rest state on
-the list. A change that is for one state puts that state on the list, next to the rest state.
-This holds also when the change is only its look. The session takes the list from the issue and
-the code. It asks the maintainer no question about the list. On the whole-app path, the inventory
-of "The whole app" takes the place of the list of states.
+The **brief** is one sentence that names the context in which each variant renders, for example
+"the empty state of the list" or "the list with typical data". The session takes it from the issue
+and the code, and shows it in step 1. It asks the maintainer no question about the brief. The brief
+is not the brief of `shape`. On the whole-app path, the inventory of "The whole app" takes the
+place of the brief.
 
 - `specify` follows "The procedure" for each look decision.
 - `bug` follows it when the maintainer answers that the fix needs a new look.
@@ -52,40 +48,50 @@ of "The whole app" takes the place of the list of states.
 
 | Kind | The whole app | A whole screen | A smaller change |
 | --- | --- | --- | --- |
-| Web | `impeccable`: the diagnosis and the structure round on the shell ("The whole app") | `impeccable`: the structure round | `impeccable`: `generate` |
+| Web | `impeccable`: the diagnosis and the structure round on the shell ("The whole app") | `impeccable`: the structure round; hand-built on the ask of the maintainer | `impeccable`: `generate`; hand-built on the ask of the maintainer |
 | Mobile | One look decision for each screen | `impeccable`: the structure round | Hand-built |
 | Desktop | One look decision for each screen | Hand-built | Hand-built |
 | Terminal | One look decision for each screen | Hand-built | Hand-built |
 
 - `<plugin>/references/procedures/design.md`, "A whole screen or a smaller change", puts a change in one
   of the columns.
+- **The ask for hand-built variants.** On the web, a whole screen and a smaller change take the
+  hand-built path only when the maintainer asks for hand-built variants. The ask is a line with the
+  word `hand-built` in the issue, in its newest `## Captured` record, or in a message of the
+  maintainer in the session before step 3 starts. The session asks no question about the path, and
+  step 1 shows the path. The whole web app takes the `impeccable` path, also after an ask: step 1
+  then says that the ask does not apply to the whole app.
 - **The `impeccable` path** follows `<plugin>/references/procedures/design.md`: its check in step 1, and
-  its pick in step 3. It has one new variant, `A`: the locked card or the accepted variant. The
-  maintainer picks it before the switches, the check, and the captures.
-- **The hand-built path** builds 3 to 5 new variants by hand in step 3. The user uses them, and
-  picks one in step 8.
+  its pick in step 3. It has one new variant, `1`: the locked card or the accepted variant. The
+  maintainer picks it before the picker, the check, and the captures. A failed `impeccable` check
+  stops the look decision. The hand-built path is never a fallback that the session takes by
+  itself, also not because of the CSP of a page.
+- **The hand-built path** builds 3 new variants by default, 4 at most, and 2 at least, in step 3.
+  The user uses them live, and picks one in step 7. On the web, it runs only "Can the session ask"
+  of `<plugin>/references/procedures/design.md` and the tools check of "Captures": it needs no
+  `PRODUCT.md`, no window browser, and no CSP bypass.
 - On sub-shape A, on both paths, the variant `0` of today comes next to the new variants, and is
   not counted ("Where the variants live"). The whole-app path has no `0` ("The whole app").
 
 ## The platform rows
 
-The platform row of a kind gives the live use, the switch of the variant and the state, the sizes
-of the check, and the form of the capture.
+The platform row of a kind gives the live use, the switch of the variant, the sizes of the check,
+and the form of the capture.
 
-| Kind | Live use | Variant and state switch | Sizes | Capture |
+| Kind | Live use | Variant switch | Sizes | Capture |
 | --- | --- | --- | --- | --- |
-| Web | The browser pane of the host, else the default browser | `?variant=<key>&state=<key>` and the floating bar | 1440×900 and 375×812 | A PNG screenshot from the background browser (`<plugin>/references/procedures/browser.md`, "The two browsers") |
-| Mobile | A simulator or an emulator | The launch arguments `--prototype-variant <key>` and `--prototype-state <key>`, or a debug menu of the product | A small phone near 375×667 points or 360×640 dp, and a large phone near 430×932 points or 412×915 dp | A screenshot of the simulator or the emulator |
-| Desktop | The app window | The same launch arguments, or a debug menu of the app | The smallest window that the app allows (800×600 when it sets no minimum), and 1920×1080 | A window screenshot |
-| Terminal | A terminal pane | `PROTOTYPE_VARIANT=<key>` and `PROTOTYPE_STATE=<key>`, or flags of the program | 80×24 and 160×48 (columns×rows) | A VHS tape: `Screenshot` writes a PNG of a still state, and `Output` writes a GIF of a moving one |
+| Web | The browser pane of the host, else the default browser | `?v=<key>` and the picker of `<plugin>/skills/prototype/PICKER.md` | 1440×900 and 375×812 | A PNG screenshot from the background browser (`<plugin>/references/procedures/browser.md`, "The two browsers") |
+| Mobile | A simulator or an emulator | The launch argument `--prototype-variant <key>` and the overlay of `<plugin>/skills/prototype/PICKER.md`, "Mobile and desktop" | A small phone near 375×667 points or 360×640 dp, and a large phone near 430×932 points or 412×915 dp | A screenshot of the simulator or the emulator |
+| Desktop | The app window | The launch argument `--prototype-variant <key>` and the overlay of `<plugin>/skills/prototype/PICKER.md`, "Mobile and desktop" | The smallest window that the app allows (800×600 when it sets no minimum), and 1920×1080 | A window screenshot |
+| Terminal | A terminal pane | The forms of `<plugin>/skills/prototype/PICKER.md`, "The terminal" | 80×24 and 160×48 (columns×rows) | A VHS tape: `Screenshot` writes a PNG of still output, and `Output` writes a GIF of moving output |
 
-- A variant key is `0`, `A`, `B`, `C`, `D`, or `E`. `0` is **Today**: the screen as the trunk
-  has it. It exists only where "Where the variants live" says. `A` to `E` are the new variants.
-  A state key is a short kebab-case name from the list of states, for example `rest`,
-  `open-dialog`, or `new-menu`.
+- A variant key is `0` or `1` to `N`, by `<plugin>/skills/prototype/PICKER.md`, "Celetis rules". `0` is
+  **Today**: the screen as the trunk has it. It exists only where "Where the variants live" says.
+  `1` to `N` are the new variants. A missing, unknown, or out-of-range value of the switch opens
+  on `1`, also the value `0` when the prototype has no `0`.
 - The `AGENTS.md` of the product names its kind and each difference from the default row, for
-  example a tablet size, or a debug menu that the product already has. When the product uses a key
-  of the bar on the page itself, `AGENTS.md` names the replacement key.
+  example a tablet size. When the page itself uses a key of the picker, `AGENTS.md` names the
+  replacement key.
 - When `AGENTS.md` names no kind, take the kind from the code, and show it in step 1.
 - A product with two kinds, for example a web app and a mobile app, uses the row of the screen that
   the change touches.
@@ -99,8 +105,9 @@ of the check, and the form of the capture.
 
 The variants live in the prototype checkout: the branch `prototype/<n>-<slug>`, never the lane
 branch (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge"). The prototype uses live data
-where the product can give it, as its `AGENTS.md` says. A state that the live data does not show
-gets a fixture in the prototype.
+where the product can give it, as its `AGENTS.md` says. When real use cannot reach the context of
+the brief, a fixture of the prototype makes it. The prototype has no `?state=` parameter, also not
+a hidden one.
 
 From the lane worktree, `git worktree add -b prototype/<n>-<slug>
 <main>/.claude/worktrees/prototype-<n>-<slug>` checks out the prototype (`<main>` is the main
@@ -124,23 +131,22 @@ folder, so no branch holds a capture.
 ## The procedure
 
 Do the steps in this order. The build of the variants starts after step 2. On the whole-app path,
-"The whole app" changes steps 1, 3, 4 to 7, and 9, and puts the diagnosis between step 1 and
+"The whole app" changes steps 1, 3, 4, 5, 8, and 9, and puts the diagnosis between step 1 and
 step 2.
 
-1. **The states and the row.** Take the kind and its row from `AGENTS.md` or the code, and the path
+1. **The brief and the row.** Take the kind and its row from `AGENTS.md` or the code, and the path
    from "The two paths". Then run the checks of `<plugin>/references/procedures/design.md`: "The check"
    and "Can the session ask" on the `impeccable` path, and "Can the session ask" on the hand-built
    path. A failed check is the stop that the file names. On the `impeccable` path, run `shape`
-   only for its discovery questions and its brief. Skip its Phase 2, the direction or the concept
-   choice of `<impeccable>/reference/new-work.md`: the structure round or `generate` of step 3
-   gives the options. Take the list of states by "The look decision", from the code and the issue,
-   on both paths. On the `impeccable` path, skip the states question of the discovery of `shape`,
-   and do not take the list from the "States and ranges" part of its brief. Give each state a
-   kebab-case key. Read `DESIGN.md` when it exists. Run the tools check of "Captures". Show the
-   path, a whole screen or a smaller change on the `impeccable` path, the list of states, the
-   kind, and the row to the user. Ask no question about the list of states. If anything else is
-   unclear or the user must make a decision, ask about that point and wait for the answer.
-   Otherwise, continue without a follow-up question.
+   only for its discovery questions, without its states question, and for the brief of `shape`.
+   Skip its Phase 2, the direction or the concept choice of `<impeccable>/reference/new-work.md`:
+   the structure round or `generate` of step 3 gives the options. The "States and ranges" part of
+   the brief of `shape` is no list that the prototype renders. Write the brief by "The look
+   decision", from the issue and the code, on both paths. Read `DESIGN.md` when it exists. Run the
+   tools check of "Captures". Show the path, a whole screen or a smaller change on the `impeccable`
+   path, the brief, the kind, and the row to the user. Ask no question about the brief or the path.
+   If anything else is unclear or the user must make a decision, ask about that point and wait for
+   the answer. Otherwise, continue without a follow-up question.
 2. **The research.** In `specify` or `bug`, add the guidelines of the platform to the
    `## Prior art` section that the step wrote (`<plugin>/references/procedures/prior-art.md`, "What to find"), with
    no second search for the same problem. For a look decision of a new problem, add its findings to the same
@@ -154,111 +160,142 @@ step 2.
    `### Required behavior` in one short message, with no question.
 3. **The variants.** Start only when step 2 is complete: no variant, no baseline element, and no
    `generate` round comes before it. Use the component library and the styles of the project, and
-   keep the data reads above the variants, so only the rendering changes.
+   keep the data reads above the variants, so only the rendering changes. Each variant renders on
+   the real screen in the context of the brief.
    - **A whole screen on the `impeccable` path.** Run the structure round and its pick by
      `<plugin>/references/procedures/design.md`, "The pick". The locked card is the one new variant,
-     `A`. Build its structure on the real screen, in each state of the list.
+     `1`. Build its structure on the real screen, in the context of the brief.
    - **A smaller web change.** The prototype shows the real screen. When the change adds an
      element, its first rendering is the target of `generate`: it follows the strongest found model
      and keeps each line of `### Required behavior`. Run `generate` on the element and its pick by
-     "The pick" of the same file. The accepted variant is the one new variant, `A`.
+     "The pick" of the same file. The accepted variant is the one new variant, `1`.
      The overlay is the only review channel before the accept: make no capture before it.
-   - **The hand-built path.** Build 3 new variants by default, and 5 at most. More stop being
-     different and become noise. Each new variant is different in structure: its layout, its
-     information hierarchy, or its primary action. Each new variant has a key, a name, the pattern
-     that it follows, and its trade-off, and it renders each state of the list. Each new variant
-     keeps the rules of `DESIGN.md`, or its trade-off names the rule that it changes.
+   - **The hand-built path.** On this path, build the set of new variants by these rules:
+     - **The count.** Build 3 new variants by default, 4 at most, and 2 at least. More dilute the
+       comparison.
+     - **The name and the axis.** Each new variant has a key, a name that names its direction (for
+       example "Quiet", "Editorial", or "Dense", never "Option 1"), and a named axis: layout,
+       density, personality, motion, or interaction model. No two variants take the same position
+       on one axis. Two variants that differ only in color or copy count as one: replace one of
+       them with a real alternative. List the names and the axes before you write the code of a
+       variant.
+     - **The pattern.** Each new variant follows a pattern that the research of step 2 found, and
+       keeps each line of `### Required behavior`.
+     - **The craft bar.** Each new variant meets the craft floor of
+       `<plugin>/references/procedures/design.md`, "The lane points". The motion values come from
+       `DESIGN.md` and `impeccable`. Animate `transform` and `opacity` where you can, set the
+       correct `transform-origin`, and handle reduced motion. Each new variant keeps the rules of
+       `DESIGN.md`, or its cost names the rule that it changes. A terminal variant meets the rule of
+       `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of the craft floor.
+     - **It fully works.** Each new variant has real interactions and realistic content of the
+       product: no dead button, no lorem ipsum, and no part that the user must imagine.
+     - **Cut what converged.** When two variants converge during the build, cut one, and name the
+       cut in the hand-over of step 7. When a cut leaves fewer than 2 new variants, build a
+       replacement.
    - **The variant of today.** On sub-shape A, on both paths, the variant `0` renders the existing
-     screen with the code of the trunk, unchanged, with the same data reads as the other variants.
-     The prototype adds only the switch around it. Variant `0` is not a pattern, and it has no
-     trade-off. In each state of the list that the screen has today, `0` shows that state. For a
-     state that the change adds, `0` shows its rest state, and the bar, the overlay, or the
-     hand-over for a terminal says that the state does not exist today.
-4. **The switches.** The variant and the state switch as the row says. `0` is the first value of
-   the variant switch, when the prototype has it. Each state of the list has one value of the state
-   switch. The user sees the key, the name, the pattern, and the trade-off with the variant: in the
-   bar on the web, in the debug menu or an overlay of the prototype for mobile and desktop, and in
-   the hand-over for a terminal. Variant `0` shows "Today: the screen as the trunk has it" in place
-   of the pattern and the trade-off. On the `impeccable` path, the new variant `A` shows its
-   source in place of the pattern and the trade-off: the locked card, or the `generate` action.
-   On the `impeccable` path with `0`, the web bar has the variant arrows to switch between `0`
-   and `A`. On the `impeccable` path with no `0` (sub-shape B, or the whole app), the bar has one
-   variant: it has no variant arrows, and `←` and `→` do not cycle a variant. A URL opens on the variant that it names. With no `variant` in the URL, the page
-   opens on the first new variant, not on `0`. On the web, the bar:
-   - is a small fixed bar at the bottom center, high contrast, so that it is not part of the design;
-   - shows the key, the name, the pattern, and the trade-off of the current variant, and a menu of
-     the states;
-   - has arrows that cycle `0` and the new variants, and wrap around;
-   - writes `?variant=` and `state=` through the router of the project, so that a reload or a
-     shared URL shows the same view;
-   - cycles the variant with `←` and `→` and the state with `[` and `]`, only when the focus is on
-     the page itself or in the bar, and never in an `<input>`, a `<select>`, a `<textarea>`, or a
-     `[contenteditable]`;
-   - shows only outside a production build, for example behind
-     `process.env.NODE_ENV !== 'production'`.
-5. **The check.** Open each variant in each state at each size of the row. Check keyboard use: the
-   focus order, a visible focus, and each action with keys. Check the rules of `DESIGN.md` too. Fix
-   what the check finds in a new variant. Check variant `0` only for the view, and fix nothing in
-   it. A problem of today that the check finds goes into the hand-over as a finding of today. On
-   the web, the check runs in the background browser
+     screen with the code of the trunk, unchanged, with the same data reads as the other variants,
+     in the context of the brief. The prototype adds only the switch around it. Variant `0` is not
+     a pattern, and it has no cost. When the context of the brief does not exist on the screen
+     today, `0` shows the screen as a person first sees it with typical data, and the hand-over
+     says that the context does not exist today.
+4. **The picker.** Render the picker or the form of the row, by
+   `<plugin>/skills/prototype/PICKER.md`, on every path, also with one item: the `impeccable` path
+   with no `0` (sub-shape B, or the whole app) has only the item `1`. The item `0` comes first when
+   the prototype has it, and a URL with no `v` opens on `1`, as
+   `<plugin>/skills/prototype/PICKER.md`, "Celetis rules", says. The swap of a variant is instant
+   and re-mounts the variant. `R` replays when a variant has motion. The picker shows only
+   the names: the axis, the pattern, and the cost go into the table of step 7.
+5. **The check.** Open each variant at each size of the row, in the context of the brief. Check
+   keyboard use: the focus order, a visible focus, and each action with keys. Check the craft bar of
+   step 3, a clean console on the web, and each interaction of the variant. Fix what the check
+   finds in a new variant. Check variant `0` only for the view, and fix nothing in it. A problem of
+   today that the check finds goes into the hand-over as a finding of today. Make no capture in
+   this step. On the web, the check runs in the background browser
    (`<plugin>/references/procedures/browser.md`, "The two browsers"). A page that asks for a sign-in
    follows `<plugin>/references/procedures/browser.md`, "A page behind a sign-in".
 6. **The live opening.** Start the prototype with one command, and open it as the row says. On the
    web, open the browser pane of the host when the session has one, else the default browser:
    `open <url>` on macOS, `xdg-open <url>` on Linux, `cmd /c start "" "<url>"` on Windows. Give
-   the URL too. For a terminal program, give the command with its switch values.
-7. **The captures.** Make one capture of each new variant in each state at each size of the row.
-   When the prototype has variant `0`, make one capture of it in each state that exists today, at
-   each size of the row, and no capture of `0` for a state that the change adds. Post them on the
-   issue as "Captures" says. The captures of `0` come first in the first capture comment, so that
-   each new variant reads against them. Hide the bar or the overlay of step 4 for each capture, on
-   the web as "Captures" says: the alt text names the variant, and the record of step 9 describes
-   it. On the web, the captures run in the background browser
-   (`<plugin>/references/procedures/browser.md`, "The two browsers"). A page that asks for a sign-in
-   follows `<plugin>/references/procedures/browser.md`, "A page behind a sign-in".
-8. **The hand-over.** Give the live opening and the link of each capture comment. When the
-   prototype has variant `0`, name it as the baseline, with no recommendation for it, and give each
-   finding of today of step 5.
+   the URL and the keys of the picker too. For a terminal program, give the command with its switch
+   values.
+7. **The hand-over and the pick.** First commit the round on the prototype branch, with a message
+   that references `#<n>`. Then give the live opening and the keys.
    - On the `impeccable` path, the lock or the accept of step 3 is the pick. Give the locked card
      or the accepted variant, and ask for no second pick. Variant `0` adds no pick. After the
-     accept of `generate`, `A` is the accepted code, and `0` is the component of the trunk next to
+     accept of `generate`, `1` is the accepted code, and `0` is the component of the trunk next to
      it. A maintainer who prefers today asks for a new round, or rejects the design.
-   - On the hand-built path, give each new variant with its key, name, pattern, and trade-off.
-     Recommend one new variant, and give the reason. Then ask for the pick, and wait for the answer.
-     - **The ask.** Ask for one line for each part that the maintainer takes. Each line starts with
-       a capture key: `<variant>-<state>-<size>: <the part>`. The key can stop after the variant or
-       the state when the part holds at each state or size, for example `B: the whole variant`,
-       `B-rest: the header`, or `C-rest-375x812: the list`. Show the form and two examples built
-       from the real captures.
-     - **A merge.** The best answer is often a merge, for example `B-rest: the header` and
-       `C-rest: the list`. The pick can take a part of `0`, for example `0-rest: the footer`.
-     - **The read.** Read each line of the answer alone. Match its key against the names of the real
-       captures, with no extension, as a prefix that ends at a `-` or at the end of the name. Use no
-       fixed grammar, because a state key and a size can both hold a `-`. A plain answer such as `B`
-       is a valid pick: it is a key. A line whose key matches no capture, or a line with no key, gets
-       one follow-up question for that line only. Each other line is accepted.
-     - **After the follow-up.** When the answer to the follow-up still has no key that matches a
-       capture, keep the line as the maintainer wrote it, with no capture link, and ask no more.
+   - On the hand-built path, give one table, then the recommendation, then the question:
+     - **The table.** Give one row for each new variant, in this table:
+
+       | Key | Variant | Axis | Pattern | When it is the right choice | Its cost |
+       | --- | --- | --- | --- | --- | --- |
+
+       The table sells each variant honestly and pre-picks none. `0` has no row: name it as the
+       baseline, with no recommendation for it, and give each finding of today of step 5.
+     - **The recommendation.** After the table, recommend one new variant. Give a reason from the
+       product, its personality and how often a person uses the part, not from the look alone. Name
+       each cut of step 3.
+     - **The question.** Ask by `<plugin>/references/procedures/design.md`, "Claude Code" and
+       "Codex". Question 1 is "Which variant?", with one option for each new variant by its key and its name.
+       The recommended variant comes first, with "(Recommended)" at the end of its label. Question 2
+       is "Build it, or riff on it?", with the options "Build this variant" and "Riff: a new round
+       around this variant". Ask the two questions in one ask when the host part says that its
+       question tool takes two. Else ask them one after another: question 2 comes only after an
+       option of question 1.
+
+   On the hand-built path, act on each answer of the question by this table:
+
+   | The answer | The act |
+   | --- | --- |
+   | An option of question 1, and "Build this variant" | The pick is that variant. Go on with step 8. |
+   | An option of question 1, and "Riff: a new round around this variant" | A new round around that variant ("The riff" below). |
+   | Free text for question 1, and "Riff: a new round around this variant" | When the free text names one variant, a new round around that variant ("The riff" below). Else one follow-up question. |
+   | An option of question 1, and free text for question 2 | Read the free text with the option, by the rows of free text below. |
+   | Free text that names variants, parts, or Today ("1 with the list of 3", "0") | A build answer. Keep it verbatim, and ask no second question. A pick of Today alone keeps the look of the trunk: the verdict says so, and the build folds in no variant. |
+   | Free text that asks for a new round around a key ("riff 2") | A new round around that variant. |
+   | Free text that asks for a new direction in words, with no key | A new round by step 3 with that direction, then steps 4 to 7 again. No variant carries over. |
+   | Free text from which the session cannot tell the variant or the part | One follow-up question. When its answer still names none, ask the question of the pick again. |
+   | An answer and another request | Act on the answer, then do the other request as usual. |
+   | An unrelated request while the question is open | Do it as usual. The question stays open. |
+   | An answer that the host gives by its own timeout | No answer: ask again. |
+
+   **The riff.** On the hand-built path, keep the prototype checkout and the commit of the round.
+   The riffed variant moves, unchanged, to key `1`. The new round adds 2 or 3 new variants around it
+   by step 3, 4 at most in the round. `0` stays `0`. Each round is committed on the prototype branch
+   before the next round starts. The record names a variant by its round and its key, and names the
+   key of the riffed variant in the round before. Then do steps 4 to 7 again.
+
+   On the hand-built path, a session that cannot ask stops as
+   `<plugin>/references/procedures/design.md`, "Can the session ask", says.
+8. **The captures.** Make no capture before the pick, on both paths. After the pick, the build
+   answer of step 7 or the lock or the accept of step 3, capture the picked variant, or each variant
+   that a free-text answer names. Capture `0` too when the prototype has it. A pick of Today alone
+   captures only `0`. Make one capture at each size of the row, and post them in one comment, `0`
+   first, as "Captures" says. Hide the picker or the overlay of step 4 for each capture, on the web
+   as "Captures" says: the alt text names the variant, and the record of step 9 describes it. On
+   the web, the captures run in the background browser
+   (`<plugin>/references/procedures/browser.md`, "The two browsers"). A page that asks for a sign-in
+   follows `<plugin>/references/procedures/browser.md`, "A page behind a sign-in".
 9. **The record.** Write the `## Prototype` section of the spec or of the root-cause report
    (`<plugin>/docs/issue-tracker.md`, "What lives on the issue"):
    - the question and the path;
    - the kind and each difference from its default row;
-   - the list of states, with the key of each state;
-   - the branch and the commit that step 10 pushes;
+   - the brief;
+   - the branch, and the commit of each round;
    - when the prototype has variant `0`, that variant and its captures;
-   - on the hand-built path, one line for each new variant, with its pattern and its trade-off, and
-     the recommendation and its reason;
+   - on the hand-built path, the table of each round, and the recommendation and its reason;
+   - each cut variant;
    - for the structure round, each dealt card with its name, its `kind`, and one line, and the
      locked card;
    - for `generate`, the accepted variant and each tuning of `generate`;
+   - on the hand-built path, each answer of the pick, verbatim: both questions and any free text,
+     with each variant named by its round and its key;
    - the link of each capture comment, and each capture with example data;
-   - on the hand-built path, each line of the pick, verbatim, with the link of each capture comment
-     that holds a capture that its key matches;
    - the verdict and its reason. On the `impeccable` path, the verdict is the lock or the accept of
      the maintainer.
-10. **The cleanup.** Stop the prototype, commit the variants and any capture script with a
-    message that references `#<n>`, push the branch, and remove the checkout with
-    `git worktree remove` (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge").
+10. **The cleanup.** Stop the prototype. The rounds are already committed (step 7). Commit any
+    capture script with a message that references `#<n>`, push the branch, and remove the checkout
+    with `git worktree remove` (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge").
     Commit no file that the look decision wrote under `.impeccable/`. Before the removal of the
     checkout, remove each such untracked file, so that `git status --porcelain` shows none of
     them. The build of the lane folds the chosen variant into the real code. It writes the variant
@@ -274,7 +311,7 @@ takes the column of a whole screen or of a smaller change. The session takes the
 issue and the code, and shows it in step 1. "The procedure" applies, with the changes of this
 section.
 
-**The inventory.** In step 1, the inventory takes the place of the list of states. Take it from
+**The inventory.** In step 1, the inventory takes the place of the brief. Take it from
 the code and `AGENTS.md`, and ask the maintainer no question about it.
 
 - A **screen** is each route or top-level view of the app.
@@ -285,7 +322,7 @@ the code and `AGENTS.md`, and ask the maintainer no question about it.
 - The sizes are the sizes of the web row of "The platform rows".
 
 Step 1 shows the inventory, with the number of its screens, its states, and its captures, in
-place of the list of states.
+place of the brief.
 
 **The diagnosis.** It comes after step 1 and before step 2. It changes no file of the product: a
 fixture stays in the prototype checkout ("Where the variants live"). From the `layout` command of
@@ -328,12 +365,13 @@ new diagnosis. A new entry posts no second copy of a complete diagnosis.
 - Step 3 runs the structure round on the shell, by
   `<plugin>/references/procedures/design.md`, "The pick". The findings of the diagnosis go to the
   round as constraints, next to the lines of `### Required behavior`. The locked card is the one
-  new variant, `A`. Build its structure on the real app: on each screen, in each structural state
+  new variant, `1`. Build its structure on the real app: on each screen, in each structural state
   of the inventory. The skeleton has no variant `0`, because the captures of the diagnosis already
   show today.
-- In steps 4 to 7, the state switch has one value for each key of the inventory, and the check
-  and the captures cover each key at each size. A capture of the prototype is
-  `A-<key>-<size>.png`.
+- In steps 4, 5, and 8, the prototype has no state switch. The real navigation of the app, or a
+  fixture of the prototype, reaches each key of the inventory. The picker has the one item `1`. The
+  check and the captures cover each key at each size, and the captures come after the lock. A
+  capture of the prototype is `1-<key>-<size>.png`.
 - In step 9, the `## Prototype` section also holds the full text of the locked card (its thesis,
   each line of its `materials`, and its `viewport`), and each key that the prototype covered.
 - The spec says that the build updates only the layout parts of `DESIGN.md` (the shell, the
@@ -354,17 +392,19 @@ whole-app skeleton, the child takes that skeleton as its look, by
 child:
 
 - runs step 1 with the part of the inventory on its own screens, and runs no diagnosis;
-- builds the locked skeleton on its own screens in step 3, and makes their captures in step 7;
+- builds the locked skeleton on its own screens in step 3, and makes their captures in step 8;
 - writes, in step 9, a `## Prototype` section that links the record of the parent, names its
-  screens and states, and links its own capture comments.
+  screens and the keys of their structural states, and links its own capture comments.
 
 ## Captures
 
-A capture is a screenshot or a terminal recording of one variant in one state at one size. The
-variants of step 7 use this section. The capture repro of a visual bug in `bug`, and the after-fix
-capture of a Verify scenario of `plan`, use it too: one capture at the failing state and size, with
-no variants. The diagnosis of "The whole app" uses it too: one capture of each key of its
-inventory at each size, with no variants.
+A capture is a screenshot or a terminal recording of one variant at one size. The captures of
+step 8 use this section. The view GIFs of `<plugin>/skills/prototype/PICKER.md`, "The terminal",
+are no capture, and they are not posted on the issue. For still terminal output, the capture of a
+key is the output under the header of that key. The capture repro of a visual bug in `bug`, and
+the after-fix capture of a Verify scenario of `plan`, use it too: one capture of what fails, at one
+size, with no variants. The diagnosis of "The whole app" uses it too: one capture of each key of its
+inventory at each size, with no variants. The build beside the pick uses it too ("The build beside the pick" below).
 
 **The tools check.** Run it before the build, and before the first capture of a repro. Get the
 `tracker` of the project from the reader CLI of the entry contract
@@ -383,32 +423,41 @@ A failed check stops the step before the build. The stop names the update of `gh
 the tool. There is no fallback: the captures go only on the issue. In a step session, hand the
 stop to the issue by `<plugin>/references/procedures/stop.md`, "A stop in a step session".
 
-**The hide.** On the web, a capture hides the bar or the overlay of step 4 through the `style`
+**The hide.** On the web, a capture hides the picker or the overlay of step 4 through the `style`
 property of its element, for example `element.style.display = 'none'`, with no added style sheet:
 the CSP of the page blocks an added style sheet, not the `style` property. The capture tab is a new
 tab with no call of `<plugin>/references/procedures/design.md`, "The page CSP".
 
-**The file.** Name a capture `<variant>-<state>-<size>.png`, or `.gif`, for example
-`B-empty-375x812.png`. Put it in `docs/superpowers/captures/` of the checkout that took it. Its
-alt text is `<variant key> <variant name>, <state>, <size>`, for example
-`B Sidebar list, empty, 375×812`. A capture of variant `0` is `0-<state>-<size>.png`, with the alt
-text `0 Today, <state>, <size>`, for example `0-rest-375x812.png` and `0 Today, rest, 375×812`. A
-capture of the diagnosis has no variant: name it
-`<key>-<size>.png`, for example `list-open-drawer-375x812.png`, with the alt text
-`<key>, <size>`.
+**The file.** Put each capture in `docs/superpowers/captures/` of the checkout that took it. A label
+is a short kebab-case name of what the capture shows, for example `long-title`.
+
+- A capture of a variant is `<variant>-<size>.png`, or `.gif` for moving terminal output, for
+  example `1-1440x900.png`. Its alt text is `<key> <name>, <size>`, for example
+  `1 Quiet, 1440×900`. A capture of variant `0` is `0-<size>.png`, with the alt text
+  `0 Today, <size>`.
+- A capture of the skeleton of "The whole app" is `1-<key>-<size>.png`, with the key of the
+  inventory.
+- A capture repro or an after-fix capture is `<label>-<size>.png`, for example
+  `long-title-375x812.png`, with the alt text `<label>, <size>`.
+- A capture of the diagnosis has no variant: name it `<key>-<size>.png`, for example
+  `list-open-drawer-375x812.png`, with the alt text `<key>, <size>`.
+- The build beside the pick has two files at each size: the pick is `pick-<key>-<size>.png`, and
+  the build is `build-<size>.png`. On the whole app, each name has the key of the inventory too:
+  `pick-1-<key>-<size>.png` and `build-<key>-<size>.png`.
 
 **Look before the post.** Read each capture. When a capture shows a secret, a token, or data that
-the issue must not hold, give that state example data and make the capture again. The record names
+the issue must not hold, give that view example data and make the capture again. The record names
 each capture with example data. A capture on the issue of a public repository is public.
 
 **The post.** Write the body to a file. Its first line is one of these plain lines:
 
-- `Captures: <the question>` for the variants, with `part <i> of <k>` at the end when the captures
-  need more than one comment;
-- `Capture repro: <state>, <size>` for the repro of a visual bug;
-- `After-fix capture: <state>, <size>` for the capture of a Verify scenario;
+- `Captures: <the question>` for the captures of step 8, with `part <i> of <k>` at the end when
+  the captures need more than one comment;
+- `Capture repro: <label>, <size>` for the repro of a visual bug;
+- `After-fix capture: <label>, <size>` for the capture of a Verify scenario;
 - `Diagnosis: the layout of the whole app` for the diagnosis of "The whole app", with
-  `part <i> of <k>` at the end when the captures need more than one comment.
+  `part <i> of <k>` at the end when the captures need more than one comment;
+- `Build beside the pick: <the question>` for the build beside the pick.
 
 The first line is never a `## ` heading. The resolver reads each comment that starts with `## `,
 and such a comment ends a current landing refusal (`<plugin>/docs/issue-tracker.md`, "Resolving an
@@ -422,12 +471,39 @@ One comment holds at most 50 files, and each image is at most 10 MB. More captur
 comments, each with its own first line. The act prints the URL of each comment. Keep it for the
 hand-over and the record.
 
+**The build beside the pick.** The plan of a look decision gets this Verify scenario, on every path.
+It runs after the build, and renders the pick again from the prototype branch:
+
+1. Read the branch and the commit of the round of the pick from the `## Prototype` record. When the
+   commit is missing from the local repository, run `git fetch origin <branch>` first. Then run
+   `git worktree add --detach <scratch>/pick <commit>`, with a scratch folder outside the lane
+   worktree. Install there what the dev server of the project needs.
+2. Start the pick as the row says, open it on the key of the pick, and hide the picker ("The hide").
+   Make the capture of the pick at each size of the captures of the pick.
+3. Start the build, and capture it in the context of the brief at each size of the captures of the
+   pick. When real use cannot reach that context, change no tracked file of the lane worktree: run
+   `git worktree add --detach <scratch>/build HEAD` from the lane worktree, put the fixture of the
+   brief from `<scratch>/pick` into it, and start the build there. When no fixture reaches the
+   context in that copy, the scenario has no PASS, and the report says why.
+4. Post one comment with the first line `Build beside the pick: <the question>`. For each size, it
+   holds the capture of the pick, then the capture of the build. For a merge or a free-text answer,
+   read the verbatim answer from the record, and make one capture of the pick for each variant that
+   the answer names. For a pick of Today alone, the capture of the pick is the capture of `0`. On
+   the whole app, the pair covers each key of the inventory.
+5. Compare each pair by eye, with no pixel diff: the build writes the variant again under the rules
+   of production code. A difference of the layout, the hierarchy, the primary action, or the axis
+   of the variant is a FAIL that the build fixes. A difference of production rules (real copy,
+   tokens, or error handling) is no FAIL. For a merge, compare each part with the variant that the
+   answer takes it from.
+6. After the post, remove each detached worktree with `git worktree remove <scratch>/pick`, and
+   `git worktree remove <scratch>/build` when it exists.
+
 ## A direct run
 
-A run of `/celetis:prototype` with no issue does steps 1 to 6, the captures of step 7, and step 8.
-It takes the same two paths and the same stops. On the `impeccable` path, the check, `shape`, the
-structure round or `generate`, and the pick as a terminal question follow
-`<plugin>/references/procedures/design.md`.
+A run of `/celetis:prototype` with no issue does steps 1 to 8. It takes the same two paths and the
+same stops. On the web, the hand-built path needs the word `hand-built` in the request. On the
+`impeccable` path, the check, `shape`, the structure round or `generate`, and the pick as a
+terminal question follow `<plugin>/references/procedures/design.md`.
 
 - The tools check checks only the capture tool.
 - Variant `0` follows the same rule: it exists only on sub-shape A ("Where the variants live").
@@ -435,33 +511,36 @@ structure round or `generate`, and the pick as a terminal question follow
   They take the place of `## Prior art` in steps 2 and 3, and in the prompt of `generate`.
 - The prototype checkout is `<main>/.claude/worktrees/prototype-<slug>` on the branch
   `prototype/<slug>`. `<main>` is the main checkout.
-- Commit the variants on `prototype/<slug>` before the hand-over.
-- The captures stay in `docs/superpowers/captures/` of that checkout. The hand-over gives their
-  paths. The run posts nothing and writes no record.
-- The hand-over gives the two removal commands, to run after the user stops the prototype:
+- Commit each round on `prototype/<slug>` before its question (step 7).
+- The captures of step 8 stay in `docs/superpowers/captures/` of that checkout. After step 8, give
+  their paths. The run posts nothing and writes no record.
+- After step 8, give the two removal commands, to run after the user stops the prototype:
   `git worktree remove <path>` and `git branch -D prototype/<slug>`.
 - The whole-app path needs an issue: a direct run takes one look decision for each screen.
 
 ## Anti-patterns
 
-- **Variants that differ only in colour or copy.** That's a tweak, not a prototype. Real variants disagree about structure.
+- **Variants that differ only in colour or copy.** That's a tweak, not a prototype. Real variants disagree on a named axis, and two such variants count as one (step 3).
+- **A variant named "Option 1".** The name of a variant names its direction.
+- **A padded set.** A set that keeps a converged variant to reach 3 is weaker than two truly distinct directions: cut it (step 3).
 - **Sharing too much code between variants.** A shared `<Header>` is fine; a shared `<Layout>` defeats the point. Each variant should be free to throw out the layout.
 - **Wiring variants to real mutations.** Read-only prototypes are fine. If a variant needs to mutate, point it at a stub: the question is "what should this look like", not "does the backend work".
 - **Promoting the prototype directly to production.** The variant code was written under prototype constraints (no tests, minimal error handling). Rewrite it properly when you fold it in.
-- **A text or ASCII list of options as the hand-over, on the hand-built path.** The hand-over is the live variants and their captures. The terminal question of `<plugin>/references/procedures/design.md`, "The fallback of the pick", is no such list: it is the question channel of `impeccable`.
-- **Variants before the list of states or before the research.** Step 1 and step 2 come first.
+- **A text or ASCII list of options in place of the live variants, on the hand-built path.** The maintainer uses the live variants, and the table of step 7 comes with them. The terminal question of `<plugin>/references/procedures/design.md`, "The fallback of the pick", is no such list: it is the question channel of `impeccable`.
+- **Variants before the brief or before the research.** Step 1 and step 2 come first.
+- **A state switch or a state parameter.** Each variant renders in the context of the brief, from live data or a fixture ("Where the variants live").
+- **A picker that the product theme styles.** The picker is chrome (`<plugin>/skills/prototype/PICKER.md`, "Celetis rules").
 - **A variant `0` that the session rewrites, restyles, or fixes.** Variant `0` is the code of the trunk, unchanged, or the comparison is false. A problem of today goes into the hand-over as a finding of today.
-- **A list of states with a state that the change does not touch, or with no state that the change
-  adds or changes.** The list is the rest state and each state that the change adds or changes
-  ("The look decision"). The session asks no one to confirm it.
 - **A direction question before the first variants.** The first `generate` round takes its direction from the research (`<plugin>/references/procedures/design.md`, "The pick").
-- **A question for the pick before the user could use the variants, on the hand-built path.** The pick comes after the live opening and the captures.
-- **A pick read that refuses a plain key, or that asks the maintainer to use the exact form.** A plain key such as `B` is a pick, and a line with no key that matches gets one follow-up question only (step 8).
+- **A table that pre-picks a variant.** The table sells each variant honestly; the one recommendation comes after it (step 7).
+- **A question for the pick before the user could use the variants, on the hand-built path.** The pick comes after the live opening.
+- **A forced form for a free-text answer.** The session keeps a free-text answer verbatim, and asks one follow-up question only when it cannot tell the variant or the part (step 7).
 - **A second pick after an `impeccable` lock or accept.** The lock or the accept is the pick.
 - **A look that the session chose.** The maintainer picks each look. THE ROLL, a recommended variant, and an answer that the host gives by its own timeout are no pick.
+- **A capture before the pick.** The captures come after the pick, on both paths (step 8).
 - **A diagnosis that fixes.** The diagnosis changes no file of the product, and runs no "Apply" of the `layout` command ("The whole app").
 - **A skeleton card that changes the visual world.** Each card of the whole app keeps the color, the type, and the components of `DESIGN.md`.
 - **A question about the inventory.** The session takes the inventory from the code and `AGENTS.md` ("The whole app").
 - **A capture on a branch.** The captures go on the issue as attachments.
-- **A capture that shows a secret.** That state gets example data.
+- **A capture that shows a secret.** Its view gets example data.
 - **A capture comment with a `## ` first line.** Its first line is one of the plain lines of "Captures".

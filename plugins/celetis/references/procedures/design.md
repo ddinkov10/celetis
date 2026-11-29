@@ -33,6 +33,9 @@ check in this order, before any page, prototype checkout, or `shape` question: t
 commands of the lane point, `PRODUCT.md`, "Can the session ask", then on the `generate` path the
 browsers. The first failure is the stop of "Missing".
 
+The hand-built path (`<plugin>/references/procedures/ui.md`, "The two paths"), also on the web when the
+maintainer asks for it, runs no check of this section, only "Can the session ask".
+
 - **The skill.** Invoke `impeccable` as the host part says, and bind `<impeccable>` to the folder
   of its loaded `SKILL.md`. Its CLI is `<impeccable>/scripts/impeccable`. The skill is missing
   when the skill list of the session does not hold it, or when its launch fails: keep the exact
@@ -116,7 +119,8 @@ the parts that need no Playwright browser, also `detect`, which runs its own bro
 
 | Lane point | Command | Result |
 | --- | --- | --- |
-| The states of a look decision (`specify`, `bug`) | `shape`, only its discovery questions without the states question, and its brief, with no Phase 2 (its direction or concept choice) | The list of states is the one of `<plugin>/references/procedures/ui.md`, "The look decision", not the "States and ranges" part of the brief |
+| The brief of a look decision (`specify`, `bug`) | `shape`, only its discovery questions without the states question, and its brief, with no Phase 2 (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
+| The craft floor of a hand-built variant (`<plugin>/references/procedures/ui.md`, step 3) | When the skill list holds `impeccable`, invoke it as the host part, "The check", says, bind `<impeccable>` to the folder of its loaded `SKILL.md`, and after the names and the axes are set read `<impeccable>/reference/craft-floor.md` | The bar of each variant. A terminal variant meets the rule of `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of the craft floor. When the skill is not in the list or its launch fails, no stop: the hand-over says that no craft floor was loaded |
 | A whole screen, web or mobile | The structure round: `concept-seed --scope surface` and the decision page | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |
 | The diagnosis of the whole app, web (`specify`) | The two assessments of `layout`: the layout assessment, then `detect --json --scope layout` | The diagnosis comment of `<plugin>/references/procedures/ui.md`, "The whole app". No "Apply" of `layout` |
 | The skeleton of the whole app, web | The structure round on the shell ("The pick") | The locked card is the pick. A child of a whole-app epic takes the lock of its parent |
@@ -137,9 +141,10 @@ runs for a whole page, screen, or flow whose composition is open: a new screen, 
 screen that is redone as a whole. A section, card, step, or element inside an existing screen is
 a smaller change, and `generate` gives its options. Each other change of several screens is one
 look decision for each screen, and so is a whole-app revision of a kind other than web. Step 1 of
-`<plugin>/references/procedures/ui.md` shows the chosen path with the list of states or the
+`<plugin>/references/procedures/ui.md` shows the chosen path with the brief or the
 inventory. A smaller change on mobile takes the hand-built path of that procedure: `generate` is
-web only.
+web only. A web change takes the hand-built path only when the maintainer asks for it
+(`<plugin>/references/procedures/ui.md`, "The two paths").
 
 ## Can the session ask
 
@@ -350,15 +355,17 @@ The review refines the chosen look on the rendered screen and keeps its directio
      browser, and the review prints no line for B: the line of A is the one line of "Missing" for
      that problem.
 2. Fix the findings with only the refine commands that they name, each a skill command run by its
-   reference, from `polish`, `harden`, `clarify`, `adapt`, `layout`, `typeset`, `optimize`, and
+   reference, and on a change that renders data of the product (a list, a name, a number, text that a
+   person writes) also `harden` in the first round, though `critique` and `audit` do not name it. The
+   commands are `polish`, `harden`, `clarify`, `adapt`, `layout`, `typeset`, `optimize`, and
    `onboard`. The commands `bolder`, `quieter`, `distill`, `colorize`, `animate`, `delight`, and
    `overdrive` change the direction: the review never runs them.
 3. On the web, run `<impeccable>/scripts/impeccable detect --json --viewport <W>x<H> <url>` once at
    each size of the platform row, and fix its findings.
 
-On a whole-app change, the states of the review are the keys of the inventory in the
-`## Prototype` record of the spec. A child of a whole-app epic reviews the keys of its own
-screens.
+The review covers the rendered screen in the context of the brief, at each size of the row. On a
+whole-app change, it covers the keys of the inventory in the `## Prototype` record of the spec. A
+child of a whole-app epic reviews the keys of its own screens.
 
 Run at most two rounds. The task report keeps each finding that needs a new look, each unfixed
 finding, and the degraded mark of a `critique` that could not start its own subagents. The review
@@ -387,7 +394,8 @@ An advisory finding never changes the exit code, so it never fails the scenario.
   by a deny rule `Skill(impeccable)`, is a failed launch.
 - **Can the session ask.** It can when its tool list holds `AskUserQuestion`. A `claude -p`
   session has none.
-- **The question.** Ask with `AskUserQuestion`. A question that the `askUserQuestionTimeout`
+- **The question.** Ask with `AskUserQuestion`. It takes up to 4 questions in one ask, with 2 to 4
+  options each, and the answer "Other" is free text. A question that the `askUserQuestionTimeout`
   setting closes is no answer, with or without a selection: ask again.
 - **The page CSP.** The tools of a server are `mcp__<name>__<tool>`: for example
   `mcp__playwright__browser_run_code_unsafe` of the background browser `playwright`, and

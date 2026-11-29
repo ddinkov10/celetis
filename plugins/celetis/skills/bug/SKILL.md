@@ -35,7 +35,7 @@ one-character diff runs the same lane.
    repro is the spec's repro. A captured root cause (step 3) is the first hypothesis, and the red
    repro and the causal chain decide it, as the module of step 3 says. Apply
    `<plugin>/references/procedures/diagnosis.md`, "The diagnosis". A bug that
-   shows on screen gets a capture repro at the failing state and size, posted on the issue per
+   shows on screen gets a capture repro of the failing screen at its size, with a label for what it shows, posted on the issue per
    `<plugin>/references/procedures/ui.md`, "Captures", before the report.
 5. **Write the report evidence.** Keep these checks together before the decision in step 6.
 

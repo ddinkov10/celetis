@@ -68,14 +68,14 @@ same outcome.
 | Act | Browser | When that browser is missing |
 | --- | --- | --- |
 | A Verify scenario in a browser, inline, in a step session, or in a child, also a browser check that the `AGENTS.md` of the product asks for | Background | The scenario cannot run and has no PASS: in a step session the stop of `<plugin>/references/procedures/stop.md`, "A Verify scenario that cannot run", else the report of the interactive session, with the setup action |
-| The check of step 5 of `<plugin>/references/procedures/ui.md`, "The procedure", and a capture of its "Captures": the look capture, the capture repro, and the after-fix capture | Background | The tools check of "Captures" fails and stops the step with the setup action |
+| The check of step 5 of `<plugin>/references/procedures/ui.md`, "The procedure", and a capture of its "Captures": the captures of step 8, the capture repro, the after-fix capture, and the build beside the pick | Background | The tools check of "Captures" fails and stops the step with the setup action |
 | Rung 3 of `<plugin>/references/procedures/component-research.md`, "The ladder" | Background | The next source of the rung, then a limit sentence |
 | Assessment A and Assessment B of `<plugin>/references/procedures/design.md`, "The design review" | Background | The one line of `<plugin>/references/procedures/design.md`, "Missing", and the review goes on with the parts that need no Playwright browser |
 | The CSP-bypass call of `<plugin>/references/procedures/design.md`, "The check", on the `generate` path | Background | The stop of `<plugin>/references/procedures/design.md`, "Missing" |
 | The `generate` pick, and its sign-in | Window | At the check: the stop of `<plugin>/references/procedures/design.md`, "Missing". At the pick: the stop of `generate` in `<plugin>/references/procedures/design.md`, "The fallback of the pick" |
 
 The capture row applies at the tools check of `<plugin>/references/procedures/ui.md`, "Captures".
-At the after-fix capture of a Verify scenario, a missing background browser gives the Verify row.
+At the after-fix capture and at the build beside the pick, each a Verify scenario, a missing background browser gives the Verify row.
 
 No row falls back to the other browser, also when its own browser is missing. The `detect` scenario
 runs its own headless browser of `impeccable` and is not in the table.
@@ -93,7 +93,7 @@ credential. On a page that asks for a sign-in, it closes the tab and takes the o
 - The stop of a Verify scenario names the page and the cause in place of a setup action. A Verify
   scenario that needs the maintainer's own signed-in account is a check by hand, as the sort rule
   of `plan` says ("the person's own signed-in account" goes to "After the landing").
-- A check or a capture of the prototype (steps 5 and 7 of `<plugin>/references/procedures/ui.md`,
+- A check or a capture of the prototype (steps 5 and 8 of `<plugin>/references/procedures/ui.md`,
   "The procedure") stops with the cause and the setup action: give the prototype example data or a
   route that needs no sign-in. The cookies of a sign-in in the window browser do not reach the
   background browser.
