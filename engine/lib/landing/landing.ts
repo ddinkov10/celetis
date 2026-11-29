@@ -304,9 +304,9 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
         interrupted();
         const refused = await deleteRemoteBranches([branch], main, signal);
         interrupted();
-        const refusedPrototypes = await removeLane(n, branch, checkout, main, signal);
+        await removeLane(n, branch, checkout, main, signal);
         interrupted();
-        for (const name of [...refused, ...refusedPrototypes]) console.log(`land: warning: ${refusedDeletion(name)}`);
+        for (const name of refused) console.log(`land: warning: ${refusedDeletion(name)}`);
         if (refused.length === 0) console.log(`land: ${branch} and its worktree are gone`);
         await writeRefreshHint(main, n);
         return { status: exits.done, defect: null };

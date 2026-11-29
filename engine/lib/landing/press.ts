@@ -10,7 +10,7 @@ import type { IssueKey } from '../tracker/key.ts';
 import { type Tracker, TrackerError } from '../tracker/tracker.ts';
 import { holdOf, releasedComment } from '../workflow/hold.ts';
 import { branchGlobs, decide, prototypeGlob } from '../workflow/workflow.ts';
-import { checkoutOf, refusedDeletion, removeLane } from '../workflow/worktree.ts';
+import { checkoutOf, removeLane } from '../workflow/worktree.ts';
 import { carriesRelease, patchId } from './hold.ts';
 
 export type HeldPress = Readonly<{ number: IssueKey; head: string; patch: string }>;
@@ -202,8 +202,7 @@ async function discard(n: IssueKey, io: PressIo, env: NodeJS.ProcessEnv): Promis
       '--remotes=origin',
     ]);
     if (unpushed) return refuse(`press: ${branch} has commits that no origin branch contains; push it, then ${again}`);
-    const refused = await removeLane(n, branch, checkout, main, undefined, env);
-    if (refused.length > 0) return refuse(`press: ${refused.map(refusedDeletion).join('; ')}`, exits.blocked);
+    await removeLane(n, branch, checkout, main, undefined, env);
   } catch (error) {
     return refuse(
       `press: #${n} is closed, and the removal of ${branch} stopped: ${refusalOf(error).line}; ${again}`,

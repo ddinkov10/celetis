@@ -303,7 +303,7 @@ of findings of each grade (`<plugin>/docs/issue-tracker.md`, "What lives on the 
 
 **The rollout.** After the lock, the look decision does steps 4 to 10. Then run the scope check
 of `<plugin>/references/procedures/epic.md`, "A whole-app revision". The removal of the lane of
-an epic deletes the prototype branch (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge"), so
+an epic deletes the local prototype branch (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge"), so
 the children build from the text of the locked card and the capture comments of the parent.
 
 **A child of a whole-app epic.** When the body of the parent holds a `## Prototype` record of a

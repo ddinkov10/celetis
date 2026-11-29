@@ -63,7 +63,8 @@ checkout before `land` or `worktree --remove`.
 
 When the issue ends with no landing by the script (`specify` closes it as `wontfix`, or makes it
 an epic), run `celetis --agent <host> worktree --remove <n>` from the main checkout. It deletes the
-worktree, the lane branch, and the issue's `prototype/<n>-*` branches. The script refuses → show
+worktree, the lane branch, and the issue's local `prototype/<n>-*` branches; their pushed copies
+stay on `origin`. The script refuses → show
 the user its message and keep the worktree.
 
 ## Claude Code

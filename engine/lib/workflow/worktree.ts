@@ -141,7 +141,7 @@ export async function removeLane(
   cwd: string,
   signal?: AbortSignal,
   env?: NodeJS.ProcessEnv,
-): Promise<readonly string[]> {
+): Promise<void> {
   const git = async (args: string[], output = false) => {
     signal?.throwIfAborted();
     const result = await run('git', args, { cwd, signal, env });
@@ -151,7 +151,6 @@ export async function removeLane(
     return result.stdout.trimEnd();
   };
   const prototypes = await git(['branch', '--list', '--format=%(refname:lstrip=2)', prototypeGlob(n)]);
-  const pushed = await git(['ls-remote', '--heads', 'origin', `refs/heads/${prototypeGlob(n)}`]);
   for (const prototype of prototypes.split('\n').filter(Boolean)) {
     const at = await checkoutOf(prototype, cwd, signal);
     if (at) {
@@ -161,19 +160,10 @@ export async function removeLane(
     }
     await git(['branch', '-D', prototype], true);
   }
-  const refused = pushed
-    ? await deleteRemoteBranches(
-        pushed.split('\n').map((line) => line.slice(line.indexOf('\t') + 1).replace(/^refs\/heads\//, '')),
-        cwd,
-        signal,
-        env,
-      )
-    : [];
   if (checkout) {
     signal?.throwIfAborted();
     await run('git', ['worktree', 'unlock', checkout], { cwd, signal });
     await removeCheckout(checkout, cwd, false, signal);
   }
   await git(['branch', '-D', branch], true);
-  return refused;
 }

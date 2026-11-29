@@ -506,8 +506,7 @@ landing that ends with 4 or 5 gets `## Landing refused` with its last `land:` li
 `ready-for-human`. Each answer of a press is `{accepted: true, run: null}` when the landing ends with 0,
 else 409 with the `land:` line and its exit code. `/held-discard` pushes the lane branch to `origin`,
 closes the issue as `wontfix`, and removes the lane worktree, and a refusal of any act leaves the
-earlier acts in place, so the press can run again. When GitHub refuses the deletion of a remote
-prototype branch with HTTP 403, the answer is 409 with code 6 and a line that names each such branch.
+earlier acts in place, so the press can run again.
 The `ls-remote` and the fetch of `/held-land`, and the push and the lane removal of `/held-discard`, run
 with no prompt (`GIT_TERMINAL_PROMPT=0`, an empty `GIT_ASKPASS`). They use the `GIT_SSH_COMMAND` of
 the daemon unchanged. With none, they use the effective `core.sshCommand` of the main checkout with
