@@ -169,8 +169,9 @@ The workflow is disabled in this repository (ADR-0135), so it does not run.
 The workflow `docs.yml` builds the site of `website/` and deploys it to GitHub Pages on each push
 to `main`. It is no check of a change.
 
-The workflow `release.yml` runs on a pushed release tag `v<X.Y.Z>` and publishes that version to npm
-(ADR-0138; "The release"). It is no check of a change either.
+The workflow `release.yml` runs on a pushed release tag `v<X.Y.Z>` and stages that version on npm
+for the approval of the maintainer (ADR-0138, ADR-0169; "The release"). It is no check of a change
+either.
 
 ## The pin installer
 
@@ -215,9 +216,11 @@ JSON parse error and exit 1, and nothing was tagged.
 On success it prints `release: v<X.Y.Z> -> <full commit>` and exits 0.
 
 The pushed tag runs the workflow `release.yml`. Its job checks out the tag, runs the verify gate,
-and runs `scripts/package.ts <X.Y.Z> "$RUNNER_TEMP/celetis"` at the top of that checkout. It runs
-`npm publish` on the tarball `"$RUNNER_TEMP/celetis/celetis-<X.Y.Z>.tgz"` that the script packed and
-read, through trusted publishing with no stored token, only when the last line is `package: publish`.
+and runs `scripts/package.ts <X.Y.Z> "$RUNNER_TEMP/celetis"` at the top of that checkout. Its step
+`Stage` runs `npm stage publish` on the tarball `"$RUNNER_TEMP/celetis/celetis-<X.Y.Z>.tgz"` that the
+script packed and read, only when the last line is `package: publish`. It runs through the trusted
+publisher of the package, which allows only stage publish, with no stored token. npm does not make the
+staged version public until the maintainer approves it with 2FA.
 
 `scripts/package.ts <X.Y.Z> <folder>` makes the npm package of a release. It refuses unless the
 current folder is the top of a checkout, `HEAD` is the commit of the tag `v<X.Y.Z>`, the tree is clean, both
@@ -248,32 +251,54 @@ stamp of the published tarball has the same version and commit. It publishes not
 - Exit 6: another Git command failed, `npm pack` failed or wrote no tarball, or the registry cannot
   be read. The folder can stay.
 
-A failed job leaves the tag, and `latest` of npm stays at the older version. Rerun the failed job in
-GitHub Actions: it publishes when npm has no such version, and it passes with no write when npm
-holds the version at the same commit. When npm holds the version at another commit, the job fails,
-and npm lets no one replace a published version; make a new release. When npm has no such version
-but holds a newer one, published after the failed job, the rerun prints `package: publish` and
-`npm publish` fails: npm refuses to apply the `latest` tag to an older version. `latest` does not
-move. Make a new release.
+A run of the job for one tag ends in one of these states:
 
-The documents of npm do not say that trusted publishing works for the first publish of a new
-package. If the job of the first npm release fails at `npm publish`, publish that version by hand
-from a temporary worktree at the tag, then remove the worktree:
+| State of npm for X.Y.Z | Last line of `package.ts` | Act of the job | Result |
+| --- | --- | --- | --- |
+| No version, no stage | `package: publish` | `npm stage publish` | Pass. The log holds the stage ID, the `npm notice shasum:` line, and the `integrity:` line. |
+| Staged, not approved yet | `package: publish` | `npm stage publish` | Fail: npm refuses a version that exists as a staged version. Nothing changes. |
+| Staged, then rejected | `package: publish` | `npm stage publish` | Pass: a new stage. |
+| Approved (public), same commit | `package: published` | none | Pass, no write. |
+| Public at another commit | (exit 3 of `package.ts`) | none | Fail. Make a new release. |
+| A newer version is public | `package: publish` | `npm stage publish` | Fail: npm refuses to apply `latest` to an older version. Make a new release. |
 
-```sh
-git worktree add --detach <dir> v<X.Y.Z>
-cd <dir>
-bun --no-env-file --no-install --config=/dev/null --no-macros scripts/worktree-setup.ts "$PWD"
-bun --no-env-file --no-install --config=/dev/null --no-macros scripts/package.ts <X.Y.Z> <absolute new folder>
-npm login
-npm publish <absolute new folder>/celetis-<X.Y.Z>.tgz --access public
-```
+A failed job leaves the tag, and `latest` of npm stays at the older version. npm lets no one replace
+a published version. Rerun a failed job in GitHub Actions; the table gives the result of the rerun.
+While a stage of the version waits, approve or reject the stage first, then rerun.
 
-Then rerun the failed job. It prints `package: published` and publishes nothing. A version that was
-published by hand has no provenance. Add the trusted publisher of the package `celetis` on
-npmjs.com, with the repository `ddinkov10/celetis` and the workflow `release.yml`, at most 2 days
-before the next release: a new publisher configuration expires after 2 days with no successful
-publish.
+After a run passes, the maintainer approves the staged version with the npm account of the package
+and 2FA:
+
+1. Run `npm stage list celetis` and `npm stage view <stage-id>`, or open the Staged Packages tab of
+   the package on npmjs.com.
+2. Compare the version, the tag `latest`, and the SHASUM of the staged version with the
+   `npm notice shasum:` line of the job log. On a difference, run `npm stage reject <stage-id>`, and
+   do not approve.
+3. Run `npm stage approve <stage-id>`, or select Approve on npmjs.com. The version is then public,
+   with the tag `latest`.
+
+Until the approval, `latest` stays at the older version, and `celetis update` and
+`bunx celetis@latest install` see only the older version. The plugin tag can be newer than `latest`
+during that wait; the contract pair check stops an incompatible pair (ADR-0138).
+
+The trusted publisher is a setting of the package `celetis` on npm. The maintainer sets it up with
+the npm account of the package and 2FA:
+
+1. Run `npm trust list celetis`. When a connection with "Allow publish" exists, run
+   `npm trust revoke celetis --id=<trust-id>`: a connection cannot change.
+2. Run `npm trust github celetis --file release.yml --repo ddinkov10/celetis --allow-stage-publish`.
+   On npmjs.com, the same publisher is in the Settings of the package, Trusted publishing: GitHub
+   Actions, the user `ddinkov10`, the repository `celetis`, the workflow `release.yml`, no
+   environment, "Allow publish" not selected, and no dist-tag permission. A stage publish is always
+   allowed.
+3. On the access page of the package, select "Require two-factor authentication and disallow
+   tokens". The trusted publisher keeps working, because it uses OIDC tokens.
+4. Delete each granular access token of the account with "bypass 2FA" that no other use needs.
+
+A new publisher configuration expires after 2 days with no successful publish, so add it at most 2
+days before the next tag push. When the step `Stage` fails with an auth error (`E404`, `E403`, or
+`ENEEDAUTH`), read `npm trust list celetis`. When it lists no connection for `release.yml`, add the
+publisher again by step 2, and rerun the failed job.
 
 ## The Herdr lab
 
