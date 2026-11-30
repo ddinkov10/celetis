@@ -74,7 +74,8 @@ daemon, nothing serves the board.
 [The master daemon](../README.md#the-master-daemon), "The start", gives the order of the start and
 the refusal of the requests of the board before the takeover. The board start checks no update
 policy: each run checks the policy of its own host before it starts a session. After it listens, the
-board starts an update check. At each New intake, Assist, or Make visual, the fixed adapter
+board starts an update check of the engine and of the plugin hosts in the agent order of its
+project. At each New intake, Assist, or Make visual, the fixed adapter
 (`adapter.ts`) reads the installed `celetis` engine for its argv ("The argv of a press").
 
 **The port** starts at `board.port` of the main `.celetis.yaml`, or 4403. With no effective `PORT`,

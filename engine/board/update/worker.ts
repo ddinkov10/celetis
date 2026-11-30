@@ -44,6 +44,9 @@ async function main(): Promise<void> {
     throw new Error('update worker: invalid request');
   const { inspectUpdate, executeUpdate } = await import('../../lib/update/updater.ts');
   const { observeUpdateChildren } = await import('../../lib/update/lock.ts');
+  const { readAgentOrder } = await import('../../lib/agent/order.ts');
+  const { commonDir } = await import('../../lib/process/git.ts');
+  const { pluginHosts } = await import('../../lib/host/names.ts');
   const owned = new Set<number>();
   const send = (value: WorkerRecord) => process.stdout.write(`${JSON.stringify(value)}\n`);
   let stopping = false;
@@ -83,9 +86,11 @@ async function main(): Promise<void> {
   process.stdout.on('error', stop);
   try {
     lostParent();
+    const order = offer === undefined ? (await readAgentOrder(await commonDir(process.cwd()))).order : [];
+    const hosts = pluginHosts.filter((host) => order.includes(host));
     const value =
       offer === undefined
-        ? await inspectUpdate(process.cwd())
+        ? await inspectUpdate(process.cwd(), null, hosts)
         : await executeUpdate(offer, (value) => send({ type: 'stage', value }), parent);
     if (!stopping) send({ type: 'result', value });
   } finally {

@@ -1004,6 +1004,10 @@ The rules of an agent for `celetis update check` and `celetis update` are the **
 [The contract](references/procedures/entry.md#the-contract): an agent runs the check only on an
 explicit request, and never runs an update or answers its question.
 
+The update check of the board reads the engine and only the plugin hosts in the agent order of its
+project (`celetis agents read`). It starts no host outside that order, and its offer updates only
+those parts.
+
 The board gives a separate human confirmation. A direct click of a person on **Update and restart**
 approves the exact offer that that board holds, for one attempt. The browser supplies only an opaque
 offer identifier. The updater checks all installed identities before the first change, and each part

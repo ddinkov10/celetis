@@ -534,6 +534,7 @@ function claudeStops(plugins: PluginUpdate[]): string[] {
 async function discoverUpdate(
   cwd: string,
   request: string | null,
+  hosts: readonly PluginHost[],
   ownerPid?: number,
   changed = false,
 ): Promise<{ parts: Part[]; prepared: PreparedUpdate | null; error: string | null }> {
@@ -589,7 +590,7 @@ async function discoverUpdate(
         };
       }),
     ];
-    for (const host of pluginHosts)
+    for (const host of hosts)
       found.push(
         await settle(host, async () => {
           const inspected = await inspectPlugin(host, cwd, request, ownerPid);
@@ -613,7 +614,7 @@ async function discoverUpdate(
     else if (!engine || !target)
       error =
         'update: the celetis engine is not installed; run the first install of plugins/celetis/README.md, "First install"';
-    else if (!plugins.length)
+    else if (hosts.length > 0 && !plugins.length)
       error =
         'update: no host has Celetis installed; install the plugin as plugins/celetis/README.md, "Wire a product project", says';
     else error = pairLines(serves, target, plugins, needs, changed).join('\n') || null;
@@ -627,8 +628,12 @@ async function discoverUpdate(
   }
 }
 
-export async function inspectUpdate(cwd: string, request: string | null = null): Promise<UpdateCheck> {
-  const { parts, prepared, error } = await discoverUpdate(cwd, request);
+export async function inspectUpdate(
+  cwd: string,
+  request: string | null = null,
+  hosts: readonly PluginHost[] = pluginHosts,
+): Promise<UpdateCheck> {
+  const { parts, prepared, error } = await discoverUpdate(cwd, request, hosts);
   return {
     parts,
     offer: prepared?.parts.some((part) => 'installed' in part && partDiffers(part)) ? prepared : null,
@@ -1104,8 +1109,9 @@ export async function executeUpdate(
   const pending = pendingParts(offer);
   const completed: ('engine' | PluginHost)[] = [];
   const expected = structuredClone(offer);
+  const hosts = offer.parts.flatMap((part) => (isPluginHost(part.part) ? [part.part] : []));
   try {
-    const before = await discoverUpdate(process.cwd(), offer.request, ownerPid);
+    const before = await discoverUpdate(process.cwd(), offer.request, hosts, ownerPid);
     if (before.error || !isDeepStrictEqual(before.prepared, offer))
       throw new HostError(
         [
@@ -1148,7 +1154,7 @@ export async function executeUpdate(
       completed.push(part);
       stage({ part, state: 'completed' });
     }
-    const final = await discoverUpdate(process.cwd(), offer.request, ownerPid, true);
+    const final = await discoverUpdate(process.cwd(), offer.request, hosts, ownerPid, true);
     if (final.error || !isDeepStrictEqual(final.prepared, expected))
       throw new HostError(
         [
