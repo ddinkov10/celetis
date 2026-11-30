@@ -171,7 +171,7 @@ class Status {
         this.add('missing', configFile, 'no file; setup writes schema, tracker, landing, and suite with merge');
       else if (error.ioCode) this.add('blocked', configFile, `${error.field}: ${error.message}`);
       else {
-        const line = describeConfigError(error, await engineReader());
+        const line = describeConfigError(error, await engineReader(this.root));
         this.add('invalid', configFile, error.schema === undefined ? `${line}; repair it by hand` : line);
       }
       return null;

@@ -202,6 +202,10 @@ paths compare with `/` separators and no final slash. A record that names the lo
 newer one, and the update act when it reads an older one or has no `config-schema.json`. Another
 root, no applicable record, a missing or malformed file, and a denied or failed read give the update
 act followed by `the installed copy could not be checked: <cause>`; the entry stops in each case.
+When the root of the checkout has a `.git` file, the update act and the "could not be checked" act
+end with `; when this branch raised the schema, set schema: M in .celetis.yaml of this checkout`
+(`M` is the schema that the plugin copy reads); `run /reload-plugins, or start a new session` gets no
+such end.
 The hook makes these reads only at a newer-schema stop, and again at each such entry, also when the
 native `Read` answers that the config is unchanged.
 
@@ -265,7 +269,9 @@ number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 2):
   `the engine <first 12 characters of its revision>`, or `the engine at <engine root>` when the
   revision cannot be read. The act is `run celetis update, then restart the daemon` in the daemon,
   `run celetis update, then start a new Codex session` for `--agent codex` of the reader CLI only,
-  and `run celetis update` in each other case, also for `--agent codex` of another command.
+  and `run celetis update` in each other case, also for `--agent codex` of another command. In a
+  linked worktree (a checkout whose root has a `.git` file), the act of an engine reader ends with
+  `; when this branch raised the schema, set schema: M in .celetis.yaml of this checkout`.
 - N below M: the other checks run, and an error line adds
   `; the file has schema N, and <reader> reads schema M; run /celetis:setup to convert the file`.
 

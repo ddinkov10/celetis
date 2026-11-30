@@ -1,7 +1,8 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import { HostError } from '../engine/lib/command/errors.ts';
-import { ConfigError, configSchema, parseConfigText, validateConfig } from '../engine/lib/config/core.ts';
+import { convertConfig } from '../engine/lib/config/convert.ts';
+import { ConfigError, configErrors, configSchema, parseConfigText, readSchema } from '../engine/lib/config/core.ts';
 import {
   type CommandName,
   capPrefix,
@@ -806,15 +807,30 @@ export function checkConfigSchema(files: ReadonlyMap<string, string>): string[] 
   const digest = configDigest(files.get(configSourceFile) ?? '');
   if (record.digest !== digest)
     errors.push(
-      `${prefix}the validation of .celetis.yaml changed, and schema ${configSchema} records another digest; when the accepted set changed, raise configSchema to ${configSchema + 1}, add its row to plugins/celetis/docs/configuration.md, "Schema versions", set schema: ${configSchema + 1} in .celetis.yaml, and run the gate again for the digest; else write { "schema": ${configSchema}, "digest": "${digest}" } in ${configSchemaFile}`,
+      `${prefix}the validation of .celetis.yaml changed, and schema ${configSchema} records another digest; when the accepted set changed, raise configSchema to ${configSchema + 1}, add its row to plugins/celetis/docs/configuration.md, "Schema versions", add its step to rules of engine/lib/config/convert.ts, keep schema of .celetis.yaml as it is, and run the gate again for the digest; else write { "schema": ${configSchema}, "digest": "${digest}" } in ${configSchemaFile}`,
     );
+  const text = files.get('.celetis.yaml');
+  if (text === undefined) return errors;
+  const fieldLine = (error: ConfigError) => `${prefix}.celetis.yaml: ${error.field}: ${error.message}`;
+  const fieldLines: string[] = [];
   try {
-    const config = validateConfig(parseConfigText(files.get('.celetis.yaml') ?? ''));
-    if (config.schema !== configSchema)
-      errors.push(`${prefix}.celetis.yaml has schema ${config.schema}; set schema: ${configSchema}`);
+    const found = readSchema(parseConfigText(text));
+    if (found > configSchema) {
+      errors.push(
+        `${prefix}.celetis.yaml has schema ${found}, above configSchema ${configSchema} of ${configSourceFile}; set schema to the number that the installed engine reads, at most ${configSchema}`,
+      );
+      return errors;
+    }
+    fieldLines.push(...configErrors(parseConfigText(convertConfig(text)?.text ?? text)).map(fieldLine));
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
+    fieldLines.push(fieldLine(error));
   }
+  if (fieldLines.length)
+    errors.push(
+      ...fieldLines,
+      `${prefix}.celetis.yaml does not validate with schema ${configSchema} after the conversion of setup; add the step of the raise to rules of engine/lib/config/convert.ts, or edit the file by hand`,
+    );
   return errors;
 }
 

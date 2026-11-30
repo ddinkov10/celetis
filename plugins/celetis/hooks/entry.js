@@ -13204,6 +13204,9 @@ function describeConfigError(error, reader) {
   const skew = `the file has schema ${error.schema}, and ${reader.part} reads schema ${configSchema}`;
   return error.schema > configSchema ? `schema: ${skew}; ${reader.act}` : `${line}; ${skew}; run /celetis:setup to convert the file`;
 }
+function laneAct(act) {
+  return `${act}; when this branch raised the schema, set schema: ${configSchema} in .celetis.yaml of this checkout`;
+}
 
 // engine/lib/contract/entry-text.ts
 function entryParts(text) {
@@ -13307,7 +13310,7 @@ async function checkout($, reader, cache, agentId) {
     const path = joined(folder, ".git");
     const stat = await metadata($, path);
     if (stat?.kind === "dir")
-      return folder;
+      return { root: folder, linked: false };
     if (stat) {
       if (stat.kind !== "file" || stat.isLink !== false)
         throw new Error(`${path} <document>: invalid Git boundary`);
@@ -13319,7 +13322,7 @@ async function checkout($, reader, cache, agentId) {
       });
       if ((await metadata($, directory))?.kind !== "dir")
         throw new Error(`${path} <document>: invalid gitdir directory`);
-      return folder;
+      return { root: folder, linked: true };
     }
     const above = parent(folder);
     if (above === folder)
@@ -13328,6 +13331,7 @@ async function checkout($, reader, cache, agentId) {
   }
 }
 var updateAct = "run celetis update, then /reload-plugins";
+var reloadAct = "run /reload-plugins, or start a new session";
 function trimmed(path) {
   return slashed(path).replace(/\/+$/, "");
 }
@@ -13382,7 +13386,7 @@ async function skewAct($, reader, cache, root, newer) {
       const file = joined(other, "config-schema.json");
       const info = await metadata($, file);
       if (info && await read(reader, file, info, cache, (content) => parsed(file, () => copySchema(content))) >= newer)
-        return "run /reload-plugins, or start a new session";
+        return reloadAct;
     }
     return updateAct;
   } catch (error) {
@@ -13390,9 +13394,10 @@ async function skewAct($, reader, cache, root, newer) {
   }
 }
 async function load($, name, reader, cache, agentId) {
-  const root = await checkout($, reader, cache, agentId);
-  if (!root)
-    return { root, custom: "" };
+  const found = await checkout($, reader, cache, agentId);
+  if (!found)
+    return { root: null, custom: "" };
+  const { root, linked } = found;
   const path = joined(root, ".celetis.yaml");
   const stat = await metadata($, path);
   if (!stat)
@@ -13414,7 +13419,8 @@ async function load($, name, reader, cache, agentId) {
     }
   });
   if ("newer" in outcome) {
-    const act = await skewAct($, reader, cache, root, outcome.schema);
+    const skew = await skewAct($, reader, cache, root, outcome.schema);
+    const act = linked && skew !== reloadAct ? laneAct(skew) : skew;
     throw new Error(`${path} ${describeConfigError(outcome.newer, { part, act })}`);
   }
   if ("older" in outcome) {

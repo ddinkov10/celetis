@@ -712,7 +712,7 @@ class Setup {
   }
   async configError(checkout: string, error: unknown): Promise<void> {
     if (!(error instanceof ConfigError)) throw error;
-    console.error(formatConfigError(checkout, error, await engineReader()));
+    console.error(formatConfigError(checkout, error, await engineReader(checkout)));
   }
   async configOf(dir: string, announce = false): Promise<{ config: Config; conversion: Conversion | null } | null> {
     if (!(await hasConfig(dir))) return null;
@@ -735,7 +735,7 @@ class Setup {
       return { config: validateConfig(parseConfigText(conversion?.text ?? text)), conversion };
     } catch (error) {
       if (error instanceof ConfigError)
-        throw new HostError(formatConfigError(dir, error, await engineReader()), exits.usage);
+        throw new HostError(formatConfigError(dir, error, await engineReader(dir)), exits.usage);
       throw error;
     }
   }
@@ -1095,7 +1095,7 @@ class Setup {
       return readConfig(checkout);
     } catch (error) {
       if (error instanceof ConfigError)
-        throw new HostError(formatConfigError(checkout, error, await engineReader()), exits.usage);
+        throw new HostError(formatConfigError(checkout, error, await engineReader(checkout)), exits.usage);
       throw error;
     }
   }

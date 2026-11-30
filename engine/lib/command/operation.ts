@@ -81,7 +81,7 @@ export async function createOperation(
       return read();
     } catch (error) {
       if (error instanceof ConfigError)
-        throw new HostError(formatConfigError(path, error, await engineReader()), exits.usage);
+        throw new HostError(formatConfigError(path, error, await engineReader(path)), exits.usage);
       throw error;
     }
   };

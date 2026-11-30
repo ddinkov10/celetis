@@ -59,7 +59,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
               exits.usage,
               config,
               error instanceof ConfigError
-                ? describeConfigError(error, await engineReader())
+                ? describeConfigError(error, await engineReader(root))
                 : error instanceof Error
                   ? error.message
                   : String(error),

@@ -6,6 +6,7 @@ import {
   configSchema,
   describeConfigError,
   isOlder,
+  laneAct,
   parseConfigText,
   skillName,
   validateConfig,
@@ -146,7 +147,7 @@ async function checkout($: NativeTools, reader: Reader, cache: Map<string, Cache
   while (true) {
     const path = joined(folder, '.git');
     const stat = await metadata($, path);
-    if (stat?.kind === 'dir') return folder;
+    if (stat?.kind === 'dir') return { root: folder, linked: false };
     if (stat) {
       if (stat.kind !== 'file' || stat.isLink !== false) throw new Error(`${path} <document>: invalid Git boundary`);
       const directory = await read(reader, path, stat, cache, (content) => {
@@ -156,7 +157,7 @@ async function checkout($: NativeTools, reader: Reader, cache: Map<string, Cache
       });
       if ((await metadata($, directory))?.kind !== 'dir')
         throw new Error(`${path} <document>: invalid gitdir directory`);
-      return folder;
+      return { root: folder, linked: true };
     }
     const above = parent(folder);
     if (above === folder) return null;
@@ -165,6 +166,7 @@ async function checkout($: NativeTools, reader: Reader, cache: Map<string, Cache
 }
 
 const updateAct = 'run celetis update, then /reload-plugins';
+const reloadAct = 'run /reload-plugins, or start a new session';
 
 function trimmed(path: string) {
   return slashed(path).replace(/\/+$/, '');
@@ -232,7 +234,7 @@ async function skewAct($: NativeTools, reader: Reader, cache: Map<string, Cached
         info &&
         (await read(reader, file, info, cache, (content) => parsed(file, () => copySchema(content)))) >= newer
       )
-        return 'run /reload-plugins, or start a new session';
+        return reloadAct;
     }
     return updateAct;
   } catch (error) {
@@ -241,8 +243,9 @@ async function skewAct($: NativeTools, reader: Reader, cache: Map<string, Cached
 }
 
 async function load($: NativeTools, name: string, reader: Reader, cache: Map<string, Cached>, agentId?: string) {
-  const root = await checkout($, reader, cache, agentId);
-  if (!root) return { root, custom: '' };
+  const found = await checkout($, reader, cache, agentId);
+  if (!found) return { root: null, custom: '' };
+  const { root, linked } = found;
   const path = joined(root, '.celetis.yaml');
   const stat = await metadata($, path);
   if (!stat) return { root, custom: '' };
@@ -266,7 +269,8 @@ async function load($: NativeTools, name: string, reader: Reader, cache: Map<str
     },
   );
   if ('newer' in outcome) {
-    const act = await skewAct($, reader, cache, root, outcome.schema);
+    const skew = await skewAct($, reader, cache, root, outcome.schema);
+    const act = linked && skew !== reloadAct ? laneAct(skew) : skew;
     throw new Error(`${path} ${describeConfigError(outcome.newer, { part, act })}`);
   }
   if ('older' in outcome) {

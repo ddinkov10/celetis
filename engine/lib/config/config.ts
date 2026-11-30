@@ -8,6 +8,7 @@ import {
   ConfigError,
   type ConfigReader,
   type ConfigSource,
+  laneAct,
   parseConfigText,
   validateConfig,
 } from './core.ts';
@@ -69,7 +70,7 @@ export function readAsDaemon(): void {
   daemon = true;
 }
 
-export async function engineReader(host?: Host): Promise<ConfigReader> {
+export async function engineReader(checkout: string, host?: Host): Promise<ConfigReader> {
   const root = resolve(import.meta.dir, '../../..');
   const part = await engineRevision(root).then(
     (revision) => `the engine ${revision.slice(0, 12)}`,
@@ -80,5 +81,9 @@ export async function engineReader(host?: Host): Promise<ConfigReader> {
     : host === 'codex'
       ? 'run celetis update, then start a new Codex session'
       : 'run celetis update';
-  return { part, act };
+  const linked = await fs.promises.lstat(`${checkout}/.git`).then(
+    (entry) => entry.isFile(),
+    () => false,
+  );
+  return { part, act: linked ? laneAct(act) : act };
 }

@@ -28,7 +28,7 @@ async function read(checkout: string, plugin: string, explicit?: string): Promis
       formatConfigError(
         checkout,
         error,
-        await engineReader(explicit === undefined ? undefined : validateHost(explicit)),
+        await engineReader(checkout, explicit === undefined ? undefined : validateHost(explicit)),
       ),
     );
     return exits.usage;

@@ -525,6 +525,10 @@ export function describeConfigError(error: ConfigError, reader: ConfigReader): s
     : `${line}; ${skew}; run /celetis:setup to convert the file`;
 }
 
+export function laneAct(act: string): string {
+  return `${act}; when this branch raised the schema, set schema: ${configSchema} in .celetis.yaml of this checkout`;
+}
+
 export function formatConfigError(checkout: string, error: ConfigError, reader: ConfigReader): string {
   return `celetis: ${checkout}/.celetis.yaml: ${describeConfigError(error, reader)}`;
 }

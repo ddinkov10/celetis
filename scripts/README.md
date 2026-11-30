@@ -30,9 +30,10 @@ pin installer.
 - `checkContractVersion`: the contract version of the plugin against the served versions, and
   the digest of the declarations of `engine/lib/contract/contract.ts`
   ("The contract version and the config schema" gives the rule, ADR-0090).
-- `checkConfigSchema`: the schema number of `.celetis.yaml` against `engine/lib/config/schema.json`, and the
-  digest of the validation in `engine/lib/config/core.ts`
-  ("The contract version and the config schema" gives the rule).
+- `checkConfigSchema`: the number and the digest of `engine/lib/config/schema.json` against `configSchema` and the
+  validation in `engine/lib/config/core.ts`, and the `.celetis.yaml` of this repository: its `schema` is not above
+  `configSchema`, and it validates after the conversion of setup
+  ("The contract version and the config schema" gives the rule, ADR-0171).
 - `checkTools`: the MCP tools that `engine/lib/mcp/tools.ts` builds from the agent forms of
   `engine/lib/contract/contract.ts`
   ([`engine/README.md`](../engine/README.md#the-mcp-server), "The gate", lists its rules, ADR-0125).
@@ -109,9 +110,12 @@ digest covers no prose field (`description`, `help`, `purpose`, `meaning`, `prer
 
 The gate also refuses a change of the validation of `.celetis.yaml` (`engine/lib/config/core.ts` and the value
 lists that it reads) that keeps the digest of `engine/lib/config/schema.json`. When the accepted set of the
-file changed, raise `configSchema`, add its row to `plugins/celetis/docs/configuration.md`, "Schema versions", and
-set `schema` in `.celetis.yaml`; else write the printed digest under the same number. `scripts/build.ts` writes
-the number to `plugins/celetis/config-schema.json`.
+file changed, raise `configSchema`, add its row to `plugins/celetis/docs/configuration.md`, "Schema versions", add
+its step to `rules` of `engine/lib/config/convert.ts`, and keep `schema` of `.celetis.yaml` at the number that the
+installed engine reads; else write the printed digest under the same number. The gate refuses the file only above
+`configSchema`, or when it does not validate after the conversion of setup. The file goes to the new number after
+the landing and `celetis update`, at the next `/celetis:setup`, or in a later change that uses a new field.
+`scripts/build.ts` writes the number to `plugins/celetis/config-schema.json`.
 
 ## The packages
 
