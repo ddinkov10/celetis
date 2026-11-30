@@ -5,6 +5,7 @@ import {
   checkSkills,
   configSchema,
   describeConfigError,
+  isOlder,
   parseConfigText,
   skillName,
   validateConfig,
@@ -253,12 +254,13 @@ async function load($: NativeTools, name: string, reader: Reader, cache: Map<str
     path,
     stat,
     cache,
-    (content): { config: Config } | { newer: ConfigError; schema: number } => {
+    (content): { config: Config } | { newer: ConfigError; schema: number } | { older: ConfigError } => {
       try {
         return { config: validateConfig(parseConfigText(content)) };
       } catch (error) {
         if (!(error instanceof ConfigError)) throw new Error(`${path} <document>: ${message(error)}`);
         if (error.schema !== undefined && error.schema > configSchema) return { newer: error, schema: error.schema };
+        if (isOlder(error)) return { older: error };
         throw new Error(`${path} ${describeConfigError(error, { part, act: '' })}`);
       }
     },
@@ -266,6 +268,10 @@ async function load($: NativeTools, name: string, reader: Reader, cache: Map<str
   if ('newer' in outcome) {
     const act = await skewAct($, reader, cache, root, outcome.schema);
     throw new Error(`${path} ${describeConfigError(outcome.newer, { part, act })}`);
+  }
+  if ('older' in outcome) {
+    if (name === 'setup') return { root, custom: '' };
+    throw new Error(`${path} ${describeConfigError(outcome.older, { part, act: '' })}`);
   }
   const { config } = outcome;
   await checkSkills(config, $.plugin.root, async (file) => {

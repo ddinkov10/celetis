@@ -12690,7 +12690,7 @@ var commands = [
   entry("setup", true, [
     form("setup check", [], {
       ...changes,
-      purpose: "Reads the saved answers of setup and checks that they are valid."
+      purpose: "Reads the saved answers of setup and the values of .celetis.yaml, converts an older file in memory and prints each change, and checks that they are valid."
     }),
     form("setup write", setupOptions, {
       ...changes,
@@ -12713,7 +12713,7 @@ var commands = [
       ...changes,
       purpose: "Commits the planned paths of setup, deletions too, and pushes them."
     })
-  ], "The deterministic part of `/celetis:setup`: validated saved answers from `check`, bounded owned refresh and removal in `write`, the test lane (`try` makes it and runs the worktree setup there, and `try --remove` removes it), the run of the worktree setup in a lane that exists (`lane`), and the commit of planned paths, including deletions, with the push. Every setup run calls the engine; no product launcher is written"),
+  ], "The deterministic part of `/celetis:setup`: `check` prints each change of the conversion of an older `.celetis.yaml` on stderr, then the validated saved answers and the values of `.celetis.yaml` as `answers` and `config` of one JSON line on stdout; bounded owned refresh and removal in `write`, the test lane (`try` makes it and runs the worktree setup there, and `try --remove` removes it), the run of the worktree setup in a lane that exists (`lane`), and the commit of planned paths, including deletions, with the push. Every setup run calls the engine; no product launcher is written"),
   entry("setup", true, [
     form("setup status", [], {
       ...helped(3, "Reports each part of the required wiring that this checkout lacks; writes nothing."),
@@ -12972,10 +12972,12 @@ function checkMetadata(nodes) {
       (node) => node.tag === coreTag("float") && typeof node.value === "number" && !Number.isFinite(node.value) && node.path
     ]
   ];
-  checkRules(nodes, rules);
+  const error = firstRuleError(nodes, rules);
+  if (error)
+    throw error;
 }
 var inProfiles = (path, pattern) => ["codexProfiles", "opencodeProfiles"].some((name) => at(path, `${name}.${pattern}`));
-function checkFieldMetadata(nodes) {
+function fieldMetadataError(nodes) {
   const rules = [
     [
       "use a literal block for multiline text",
@@ -12986,14 +12988,14 @@ function checkFieldMetadata(nodes) {
       (node) => !node.key && (node.tag === coreTag("float") || node.plain === "-0" || /^[-+]?0[0-7]*[89][0-9]*$/.test(node.plain ?? "")) && (at(node.path, "board.port") || inProfiles(node.path, "*.reviewer.rank")) && node.path
     ]
   ];
-  checkRules(nodes, rules);
+  return firstRuleError(nodes, rules);
 }
-function checkRules(nodes, rules) {
+function firstRuleError(nodes, rules) {
   for (const [message, hit] of rules) {
     for (const node of nodes) {
       const path = hit(node);
       if (path)
-        throw new ConfigError(path, message);
+        return new ConfigError(path, message);
     }
   }
 }
@@ -13109,25 +13111,27 @@ function configError(issue, value, prefix = []) {
     return new ConfigError(path, leaf[1](child(value, path)));
   return new ConfigError(path, "need an object");
 }
-function checkSchema(value) {
-  const found = configShape.safeParse(value);
-  if (!found.success)
-    throw configError(found.error.issues[0], value);
-  const config = found.data;
+function crossFieldError(config) {
   if (config.tracker === "local" && config.landing === "pr")
-    throw new ConfigError(["tracker"], "the tracker local needs the landing merge");
+    return new ConfigError(["tracker"], "the tracker local needs the landing merge");
   if (config.holdLanding && config.landing === "pr")
-    throw new ConfigError(["holdLanding"], "the landing pr has no hold");
+    return new ConfigError(["holdLanding"], "the landing pr has no hold");
   if (config.landing === "merge" && config.suite === undefined)
-    throw new ConfigError(["suite"], "required field");
+    return new ConfigError(["suite"], "required field");
   if (config.suite !== undefined) {
     const { suite } = config;
     if (config.landing === "pr")
-      throw new ConfigError(["suite"], "the landing pr runs no suite");
+      return new ConfigError(["suite"], "the landing pr runs no suite");
     if (suite.startsWith("/") || /^[A-Za-z]:\//.test(suite) || suite.includes("\\") || suite.split("/").includes("..") || !suite.endsWith(".ts")) {
-      throw new ConfigError(["suite"], pathLine);
+      return new ConfigError(["suite"], pathLine);
     }
   }
+}
+function checkSchema(value) {
+  const found = configShape.safeParse(value);
+  const error = found.success ? crossFieldError(found.data) : configError(found.error.issues[0], value);
+  if (error)
+    throw error;
 }
 function parseConfigText(text) {
   checkCharacters(text);
@@ -13146,11 +13150,12 @@ function freeze(value) {
   Object.freeze(value);
 }
 var schemaNumber = int3().min(1);
-function fileSchema(value, nodes) {
+function readSchema(source) {
+  const { value, nodes } = source[sourceData];
   if (!isMapping(value))
     throw new ConfigError([], "need an object");
   if (!Object.hasOwn(value, "schema"))
-    throw new ConfigError(["schema"], `required field; add "schema: ${configSchema}" as a root field`);
+    return 0;
   const node = nodes.find((each) => !each.key && at(each.path, "schema"));
   if (typeof value.schema !== "number" || !/^(?:0|-?[1-9][0-9]*)$/.test(node?.plain ?? ""))
     throw new ConfigError(["schema"], "need an integer");
@@ -13159,13 +13164,20 @@ function fileSchema(value, nodes) {
     throw new ConfigError(["schema"], "integer is out of range");
   return found.data;
 }
+function isOlder(error) {
+  return error.schema !== undefined && error.schema < configSchema;
+}
 function validateConfig(source) {
   const { value, nodes } = source[sourceData];
-  const schema = fileSchema(value, nodes);
+  const schema = readSchema(source);
+  if (schema === 0)
+    throw Object.assign(new ConfigError(["schema"], "required field"), { schema });
   if (schema > configSchema)
     throw Object.assign(new ConfigError(["schema"], `the file has schema ${schema}, a newer one`), { schema });
   try {
-    checkFieldMetadata(nodes);
+    const error = fieldMetadataError(nodes);
+    if (error)
+      throw error;
     checkSchema(value);
   } catch (error) {
     if (error instanceof ConfigError && schema !== configSchema)
@@ -13187,8 +13199,10 @@ function describeConfigError(error, reader) {
   const line = `${error.field}: ${error.message}`;
   if (error.schema === undefined)
     return line;
+  if (error.schema === 0)
+    return `${line}; run /celetis:setup to convert the file to schema ${configSchema}`;
   const skew = `the file has schema ${error.schema}, and ${reader.part} reads schema ${configSchema}`;
-  return error.schema > configSchema ? `schema: ${skew}; ${reader.act}` : `${line}; ${skew}; plugins/celetis/docs/configuration.md, "Schema versions", says how to change the file`;
+  return error.schema > configSchema ? `schema: ${skew}; ${reader.act}` : `${line}; ${skew}; run /celetis:setup to convert the file`;
 }
 
 // engine/lib/contract/entry-text.ts
@@ -13394,12 +13408,19 @@ async function load($, name, reader, cache, agentId) {
         throw new Error(`${path} <document>: ${message(error)}`);
       if (error.schema !== undefined && error.schema > configSchema)
         return { newer: error, schema: error.schema };
+      if (isOlder(error))
+        return { older: error };
       throw new Error(`${path} ${describeConfigError(error, { part, act: "" })}`);
     }
   });
   if ("newer" in outcome) {
     const act = await skewAct($, reader, cache, root, outcome.schema);
     throw new Error(`${path} ${describeConfigError(outcome.newer, { part, act })}`);
+  }
+  if ("older" in outcome) {
+    if (name === "setup")
+      return { root, custom: "" };
+    throw new Error(`${path} ${describeConfigError(outcome.older, { part, act: "" })}`);
   }
   const { config } = outcome;
   await checkSkills(config, $.plugin.root, async (file) => {

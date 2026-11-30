@@ -48,11 +48,15 @@ function decode(bytes: Uint8Array): string {
   }
 }
 
-export function readConfigSource(checkout: string): ConfigSource {
+export function readConfigText(checkout: string): string {
   if (Bun.semver.order(Bun.version, bunFloor) < 0) {
     throw new ConfigError([], `need Bun >=${bunFloor} on PATH, found ${Bun.version}`);
   }
-  return parseConfigText(decode(readSnapshot(`${checkout}/.celetis.yaml`)));
+  return decode(readSnapshot(`${checkout}/.celetis.yaml`));
+}
+
+export function readConfigSource(checkout: string): ConfigSource {
+  return parseConfigText(readConfigText(checkout));
 }
 
 export function readConfig(checkout: string): Config {

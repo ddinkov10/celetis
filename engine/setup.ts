@@ -4,20 +4,24 @@ import { access, lstat, mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile } 
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep, win32 } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { CST, Parser } from 'yaml';
 import { initializeAgentOrder, readAgentOrder, validateAgentOrder } from './lib/agent/order.ts';
 import { CodeHostError } from './lib/code-host/code-host.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts, type Operation } from './lib/command/operation.ts';
-import { engineReader, readConfig } from './lib/config/config.ts';
+import { engineReader, readConfig, readConfigText } from './lib/config/config.ts';
+import { type Conversion, convertConfig } from './lib/config/convert.ts';
 import {
   type Config,
   ConfigError,
+  configErrors,
   configSchema,
   formatConfigError,
   type Host,
+  parseConfigText,
+  validateConfig,
   validateWorktreeSetup,
 } from './lib/config/core.ts';
+import { editConfig } from './lib/config/edit.ts';
 import { type ExitCode, exits, labels, usage } from './lib/contract/contract.ts';
 import { hostAdapter, type Need, requireCan } from './lib/host/hosts.ts';
 import { checkClaudePolicy } from './lib/plugin/policy.ts';
@@ -109,78 +113,6 @@ async function fromGitHub<T>(call: Promise<T>, message: string): Promise<T> {
     process.stderr.write(error.stderr ?? `${error.text}\n`);
     return fail(message, exits.blocked);
   });
-}
-function editConfig(source: string, updates: Map<string, string | number | undefined>): string {
-  if (!updates.size) return source;
-  if (!source)
-    return [...updates]
-      .filter(([, value]) => value !== undefined)
-      .map(([key, value]) => `${key}: ${JSON.stringify(value)}\n`)
-      .join('');
-  const tokens = [...new Parser().parse(source)];
-  const document = tokens.find((token) => token.type === 'document');
-  if (
-    document?.type !== 'document' ||
-    !document.value ||
-    (document.value.type !== 'block-map' && document.value.type !== 'flow-collection')
-  )
-    fail(`${configFile}: cannot edit its mapping; repair its fields by hand first`);
-  const map = document.value;
-  const flow = map.type === 'flow-collection';
-  for (const [key, value] of updates) {
-    const index = map.items.findIndex((item) => item.key && CST.resolveAsScalar(item.key)?.value === key);
-    const item = map.items[index];
-    if (item) {
-      if (value !== undefined) {
-        if (!item.value) fail(`${configFile}: ${key} has no editable value`);
-        CST.setScalarValue(item.value, String(value), { type: typeof value === 'number' ? 'PLAIN' : 'QUOTE_DOUBLE' });
-      } else {
-        const retained = [
-          ...item.start.filter((token) => token.type !== 'comma'),
-          ...(item.sep ?? []).filter((token) => ['comment', 'newline'].includes(token.type)),
-          ...(item.value && 'end' in item.value ? (item.value.end ?? []) : []),
-          ...(item.value?.type === 'block-scalar'
-            ? item.value.props.filter(
-                (token): token is CST.SourceToken =>
-                  token.type === 'comment' || token.type === 'space' || token.type === 'newline',
-              )
-            : []),
-        ];
-        map.items.splice(index, 1);
-        const next = map.items[index];
-        if (next) {
-          if (flow && index === 0) next.start = next.start.filter((token) => token.type !== 'comma');
-          next.start.unshift(...retained);
-        } else if (map.type === 'flow-collection') map.end.unshift(...retained);
-        else document.end = [...retained, ...(document.end ?? [])];
-      }
-    } else if (value !== undefined) {
-      const token = [...new Parser().parse(`${JSON.stringify(key)}: ${JSON.stringify(value)}\n`)].find(
-        (token) => token.type === 'document',
-      );
-      if (token?.type !== 'document' || !token.value || token.value.type !== 'block-map' || !token.value.items[0])
-        fail(`${configFile}: cannot add ${key}`);
-      const addition = token.value.items[0];
-      if (flow) {
-        const trailing = map.items.at(-1);
-        if (trailing && !trailing.key && !trailing.value && trailing.start.some((token) => token.type === 'comma')) {
-          addition.start.unshift(...trailing.start);
-          map.items.pop();
-        } else if (map.items.length)
-          addition.start.push(
-            { type: 'comma', source: ',', offset: 0, indent: 0 },
-            { type: 'space', source: ' ', offset: 0, indent: 0 },
-          );
-        if (addition.value && 'end' in addition.value) addition.value.end = [];
-        map.items.push(addition);
-      } else {
-        if (map.indent && map.items[0])
-          map.items[0].start.unshift({ type: 'space', source: ' '.repeat(map.indent), offset: 0, indent: map.indent });
-        map.items.unshift(addition);
-      }
-    }
-  }
-  return tokens.map((token) => CST.stringify(token)).join('');
 }
 function badUsage(): never {
   throw new HostError(usage('setup'), exits.usage);
@@ -782,15 +714,38 @@ class Setup {
     if (!(error instanceof ConfigError)) throw error;
     console.error(formatConfigError(checkout, error, await engineReader()));
   }
+  async configOf(dir: string, announce = false): Promise<{ config: Config; conversion: Conversion | null } | null> {
+    if (!(await hasConfig(dir))) return null;
+    try {
+      const text = readConfigText(dir);
+      const conversion = convertConfig(text);
+      if (conversion) {
+        if (announce) {
+          this.output(
+            `setup: ${configFile}: schema ${conversion.from || 'none'}: setup converts the file to schema ${configSchema}\n`,
+          );
+          for (const change of conversion.changes) this.output(`setup: ${configFile}: ${change}\n`);
+        }
+        const errors = configErrors(parseConfigText(conversion.text));
+        if (errors.length) {
+          for (const error of errors) console.error(`setup: ${configFile}: ${error.field}: ${error.message}`);
+          fail(`${configFile}: edit these fields by hand, then run setup again`, exits.usage);
+        }
+      }
+      return { config: validateConfig(parseConfigText(conversion?.text ?? text)), conversion };
+    } catch (error) {
+      if (error instanceof ConfigError)
+        throw new HostError(formatConfigError(dir, error, await engineReader()), exits.usage);
+      throw error;
+    }
+  }
   async planConfig(opts: Options, scratch: string): Promise<void> {
     let original: Partial<Config> & { suite?: string } = {};
-    if (await this.there(configFile)) {
-      try {
-        original = this.config ??= readConfig(this.cwd);
-      } catch (error) {
-        await this.configError(this.cwd, error);
-        fail(`cannot read ${configFile}; fix the cause above first`, exits.usage);
-      }
+    const found = await this.configOf(this.cwd);
+    if (found) {
+      this.config = found.config;
+      original = { ...found.config };
+      for (const key of found.conversion?.added ?? []) delete original[key as keyof typeof original];
     }
     const desired = { ...original };
     const updates = new Map<string, string | number | undefined>();
@@ -834,7 +789,7 @@ class Setup {
       }
     }
     const source = await this.get(configFile);
-    const proposed = editConfig(source, updates);
+    const proposed = editConfig(found?.conversion?.text ?? source, updates);
     if (proposed !== source) {
       await writeFile(join(scratch, configFile), proposed);
       let actual: Config;
@@ -1159,9 +1114,8 @@ class Setup {
       !(await worktrees(this.cwd)).some((tree) => tree.path === path)
     )
       fail(`${input} is no lane worktree in ${laneFolderName}/ of this repository`, exits.usage);
-    const target = await createOperation(await locateCheckouts(path), this.operation.selection, 'active');
-    const config = target.mainConfig as Config;
-    if (!(config.worktreeSetup ?? '')) fail(`the main ${configFile} has no worktreeSetup to run`);
+    const config = this.operation.mainConfig;
+    if (!config?.worktreeSetup) fail(`the main ${configFile} has no worktreeSetup to run`);
     await rm(await markerOf(path), { force: true });
     const code = await runSetup(path, config, this.top).catch((error: unknown) => {
       if (!(error instanceof HostError)) throw error;
@@ -1173,11 +1127,13 @@ class Setup {
   async execute(input: Exclude<Command, { command: 'status' }>): Promise<ExitCode> {
     const { command } = input;
     if (this.operation.checkout.common === null) fail('need a Git checkout');
+    const main = this.operation.checkout.main as string;
     if (input.command === 'check') {
       this.diagnostic = true;
+      this.config = (await this.configOf(main, true))?.config ?? null;
       await this.check();
       const record = await this.readRecord();
-      process.stdout.write(`${JSON.stringify({ answers: record.answers ?? {} })}\n`);
+      process.stdout.write(`${JSON.stringify({ answers: record.answers ?? {}, config: this.config })}\n`);
       return exits.done;
     }
     if (input.command === 'push') {
@@ -1196,6 +1152,7 @@ class Setup {
     const opts = input.options;
     this.answers = { tracker: opts.tracker, landing: opts.landing };
     this.diagnostic = command === 'try';
+    this.config = (await this.configOf(main, true))?.config ?? null;
     await this.check(opts.setup);
     const scratch = await mkdtemp(join(tmpdir(), 'celetis-plan.'));
     try {
@@ -1204,9 +1161,7 @@ class Setup {
         await this.live(['worktree', 'add', '--detach', this.testLane, 'HEAD']);
         const checkout = await locateCheckouts(this.testLane);
         this.cwd = checkout.active as string;
-        this.config = (await hasConfig(this.cwd))
-          ? (await createOperation(checkout, this.operation.selection, 'active')).activeConfig
-          : null;
+        this.config = (await this.configOf(this.cwd))?.config ?? null;
       }
       await this.plan(opts, scratch);
       await readAgentOrder(this.operation.checkout.common);
@@ -1250,9 +1205,8 @@ export async function main(argv: string[]): Promise<ExitCode> {
       requireCan(status.host, need, 'celetis');
       return await setupStatus(status);
     }
-    const config = checkout.main !== null && (await hasConfig(checkout.main));
-    const full = ['check', 'write', 'lane', 'try'].includes(input.command);
-    const operation = await createOperation(checkout, selection, full && config ? 'main' : 'host');
+    const config = input.command === 'lane' && checkout.main !== null && (await hasConfig(checkout.main));
+    const operation = await createOperation(checkout, selection, config ? 'main' : 'host');
     requireCan(operation.host, need, 'celetis');
     await hostAdapter(operation.host).checkHome();
     return await new Setup(operation).execute(input);

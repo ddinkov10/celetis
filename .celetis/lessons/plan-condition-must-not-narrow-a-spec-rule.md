@@ -11,8 +11,31 @@
   ],
   "date": "2026-11-29",
   "status": "active",
-  "source": "The implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
+  "source": "The implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
   "incidents": [
+    {
+      "id": "84692e3b-ad2f-4cdc-a6d7-6d187478cb2a",
+      "date": "2026-11-30",
+      "action": "Task 4 of #427 rewrote step 4 of plugins/celetis/skills/setup/SKILL.md and replaced \"...only when hosts are absent or the invocation explicitly requests a change that needs an answer; with two or more, resolve their priority order.\" with \"...When a question gives two or more hosts, resolve their priority order.\"",
+      "expected": "The priority-order rule keeps its base scope: every selection of two or more hosts, with or without a question (spec of #427, Requirement 9 changes only when the questions are asked).",
+      "observed": "The task reviewer read the diff 4c0bfce..5c7c6a8 and ran a reading probe (claude -p, n=3): base runs state the order rule outright; one head run said an invocation that names claude and codex \"has no defined rule\". The fix ecca2c9 restored \"With two or more selected hosts, resolve their priority order.\"",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Head: \"When a question gives two or more hosts, resolve their priority order.\" Head run 1: \"Not clearly: ... it resolves priority only 'when a question gives two or more hosts', so 'claude and codex' in the invocation (not a question) has no defined rule\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/427"
+      },
+      "inference": "The rewrite folded the order rule into the new ask-after-conversion sentence, and the self-review did not pair the new sentence with the base sentence. Alternative: the implementer read the order rule as part of the question only.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "5c7c6a8",
+      "brief": "The Task 4 brief of #427 carried .celetis/lessons/plan-condition-must-not-narrow-a-spec-rule.md sha256:78affbff0c09c5984633388436c2218262c473dd6bd45306091f65b4d9029fe6 in its Lesson rules.",
+      "lesson": {
+        "name": "plan-condition-must-not-narrow-a-spec-rule",
+        "revision": "add19685b28c9efef5c7a86810c8b1a1f9c696ec",
+        "digest": "78affbff0c09c5984633388436c2218262c473dd6bd45306091f65b4d9029fe6"
+      }
+    },
     {
       "id": "2f9a7c41-8e3b-4d6a-b0c5-71e2a9d4f816",
       "date": "2026-11-29",
@@ -185,7 +208,7 @@
       "revision": "44d1e65"
     }
   ],
-  "recurrences": 7,
+  "recurrences": 8,
   "reviews": [
     {
       "id": "8385ab4c-cffb-479f-9c23-69fddfe2c2e9",
@@ -292,6 +315,21 @@
         "detail": "The earlier proposed follow-ups stay open. A further one is added: the implement skill asks each text task report to pair each sentence that restates a spec rule with its quoted spec sentence; its check is a text task report that lacks the pairs. It needs separate authorization; this review changes no skill or procedure.",
         "owner": "the plugin celetis"
       }
+    },
+    {
+      "id": "ad3625bf-4369-463a-ac8c-96493e98e10f",
+      "requestDigest": "ab821726e94c17b83c5167a5238f8e6a3efad4c5cf567f64b91c4cd79add2a10",
+      "date": "2026-11-30",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #427; claude child opus/high\n\nMerge (reviewer rules: a proposal into an active lesson that states the same rule, every incident kept). The incident is observed: the task review of #427 read the diff 4c0bfce..5c7c6a8 and ran a reading probe in which a head run gave no order rule for an invocation that names two hosts; fix ecca2c9 restored the base scope. The active lesson plan-condition-must-not-narrow-a-spec-rule already covers a build that restates a rule in new words with a narrower scope, with the same action (pair each sentence with its base sentence and mark each scope word that differs); the Task 4 brief carried it, and the proposal diagnoses not-followed and itself proposes this merge. The survivor adds the incident to What happened, Root cause, and Detection signature, and names a new sentence that absorbs an existing rule in its applicability. The rule widens no permission, weakens no check or gate, adds no network or credential act, and agrees with step 4 of the setup skill in the lane and with AGENTS.md. Facts and inferred causes stay apart.",
+      "related": [
+        "a-restated-rule-keeps-the-scope-of-the-text-it-replaces",
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The merge is the curation edit that the proposal named. The rule stays text: whether a new clause narrows a rule needs judgment about the meaning of prose. The earlier proposed follow-ups of this lesson stay as they are."
+      }
     }
   ]
 }
@@ -300,7 +338,7 @@
 
 ## What happened
 
-Eight incidents. In #182, the plan added a link-label condition to the spec's session rule for a
+Nine incidents. In #182, the plan added a link-label condition to the spec's session rule for a
 runner foreground. The build followed the plan. A hand-run `celetis-flow --resume <n>` sets no
 link label, so its terminal got no board card. The Task 3 review reproduced it at the
 `sessionsOf` boundary (`hand-run resume, no link label: []`), and fix 6506cd7 also accepts a
@@ -368,6 +406,15 @@ module that reads the URL, the log, or the DOM. The final whole-branch review gr
 narrowings with no maintainer decision. Fix cd49b78 changed the rewind to "when a step is selected"
 and removed the narrowing of the module. The Task 3 brief carried this lesson.
 
+In #427, Task 4 rewrote step 4 of the setup skill to add the ask-after-conversion rule. The base
+text applied the priority-order rule to each selection of two or more hosts ("with two or more,
+resolve their priority order"). The new text said "When a question gives two or more hosts, resolve
+their priority order", so the rule applied only to the answer of a question. The spec of #427
+changes only when the questions are asked. The task reviewer read the diff 4c0bfce..5c7c6a8 and ran
+a reading probe (`claude -p`, n=3): one head run said that an invocation that names claude and
+codex "has no defined rule". Fix ecca2c9 restored "With two or more selected hosts, resolve their
+priority order." The Task 4 brief carried this lesson.
+
 ## Root cause
 
 Inferred, not established: in #182 the condition was added to hold out a stale status between two
@@ -416,6 +463,11 @@ session checked its sentences against the plan step only, while it merged severa
 one list, and did not put each sentence beside the spec sentence that it restates or read the
 sibling rules of the same file. The earlier applicability named a plan, a brief, a ruling, and a
 refine fix, not the text that a build writes. Uncertain: the session transcript was not read.
+
+In #427, inferred: the rewrite folded the order rule into the new sentence about the question, and
+the self-review did not pair the new sentence with the base sentence. The brief carried this
+lesson, so this is a further recurrence of a rule that was not followed. Uncertain alternative: the
+implementer read the order rule as a part of the question.
 
 ## Fix
 
@@ -477,14 +529,17 @@ condition to a set that the spec names ("each issue card" built as `hold: issue.
 or that gives a state to one act of a set ("a running action" built for Land only). A build
 sentence that restates a spec rule with a scope word that the spec sentence lacks ("when an
 earlier step is selected" for "a click on an entry"; "and nothing else"), or that contradicts a
-sibling rule of the same file.
+sibling rule of the same file. A rewrite that moves a rule of a step into a new clause with a
+condition that the base sentence lacks ("When a question gives two or more hosts" for "with two or
+more").
 
 ## Rule
 
 Applies when a plan, a task brief, a repair brief, a fix brief, a review ruling, or a refine fix of
 a design review or of another refine pass changes a rule
 that the approved spec states, or a build writes text that restates such a rule in new words (also
-a merge of several spec bullets into one list, or a new anti-pattern line) (an added condition, a removed case, a narrower scope, or a change of
+a merge of several spec bullets into one list, a new sentence that absorbs an existing rule of the
+same step, or a new anti-pattern line) (an added condition, a removed case, a narrower scope, or a change of
 what a check refuses or passes), or changes a mode of an element or an operation that other spec
 rules of that element cover (for example how a dialog opens, or when a process stops). Action: quote each affected spec rule, including each
 other rule of the same element that the changed mode can reach; name every mode, caller, entry

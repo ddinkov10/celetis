@@ -50,7 +50,7 @@ installs the plugin, that the worktree setup works, or that the wiring is on the
 
 The session runs `setup check` first and reuses its validated saved tracker and ordered hosts.
 It uses landing and, with `merge`, suite from the current valid `.celetis.yaml`. It asks only
-for an absent answer or a change explicitly requested in the invocation. An invalid present
+for an absent answer or a change explicitly requested in the invocation. After a conversion of an older file, the session also asks the tracker question and the hosts question when `answers` hold them, and proposes the saved answers as the defaults. An invalid present
 answer refuses; it is not treated as absent. The saved tracker is `github` or `local`, and `check`
 prints it in the `answers` object. The tracker `local` takes the landing `merge`: `write` and `try`
 refuse `--tracker local --landing pr` as bad usage. A project with no saved answer and no valid
@@ -58,6 +58,15 @@ config reads its trunk from GitHub with `gh` first. When that read fails, `check
 from `origin` with `git ls-remote --symref origin HEAD`, so a first-time local setup needs no
 `gh`; when both reads fail, `check` prints the GitHub line and exits 6. Both `try` and `write` receive the same
 resolved selection and configuration options, `--tracker` included.
+
+`check` reads `.celetis.yaml` of the main checkout before its other checks. With an older file,
+it converts the file in memory by the rules of
+[Schema versions](configuration.md#schema-versions), prints on stderr
+`setup: .celetis.yaml: schema <number, or none>: setup converts the file to schema <current>` and
+one line for each change, and changes no file; `try` prints the same lines. A field error that
+is left after the conversion prints one line for each field, and `check` exits 2. Its output is
+one JSON line `{"answers":{...},"config":...}`: `config` is the validated configuration, after
+the conversion of an older file, or `null` with no file.
 
 ## `setup try`
 
@@ -116,8 +125,12 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
   valid file, it adds missing entries, refreshes recorded owned values, and removes an obsolete
   owned suite for `pr`, while preserving unrelated bytes and values. A differing unowned value
   stays with an exact warning; change that field by hand when the answer is the intended value.
-  An unowned suite that blocks `pr` refuses before writes. Invalid current configuration still
-  needs owner repair; setup reads no old configuration format. Each other field stays by hand.
+  An unowned suite that blocks `pr` refuses before writes. Setup converts an older file, with a
+  smaller `schema` or none, by the rules of
+  [Schema versions](configuration.md#schema-versions) in the same planned write and commit, and
+  prints each change before its `setup: changed` lines. A field error that is left after the
+  conversion prints `setup: .celetis.yaml: <field>: <message>` and refuses before any write.
+  Invalid current configuration still needs owner repair. Each other field stays by hand.
 - After your yes, setup adds a missing `worktreeSetup` as a quoted file reference at the end of
   the file, for example `worktreeSetup: "scripts/worktree-setup.ts"`; a new file holds `schema`,
   `tracker`, `landing`, `suite` with `merge`, and then the reference. `worktreeSetup`, also exactly `""`, stays

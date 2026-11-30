@@ -206,13 +206,14 @@ function checkMetadata(nodes: NodeRecord[]): void {
         node.tag === coreTag('float') && typeof node.value === 'number' && !Number.isFinite(node.value) && node.path,
     ],
   ];
-  checkRules(nodes, rules);
+  const error = firstRuleError(nodes, rules);
+  if (error) throw error;
 }
 
 const inProfiles = (path: Path, pattern: string) =>
   ['codexProfiles', 'opencodeProfiles'].some((name) => at(path, `${name}.${pattern}`));
 
-function checkFieldMetadata(nodes: NodeRecord[]): void {
+function fieldMetadataError(nodes: NodeRecord[]): ConfigError | undefined {
   const rules: [string, (node: NodeRecord) => Path | false][] = [
     [
       'use a literal block for multiline text',
@@ -227,14 +228,17 @@ function checkFieldMetadata(nodes: NodeRecord[]): void {
         node.path,
     ],
   ];
-  checkRules(nodes, rules);
+  return firstRuleError(nodes, rules);
 }
 
-function checkRules(nodes: NodeRecord[], rules: [string, (node: NodeRecord) => Path | false][]): void {
+function firstRuleError(
+  nodes: NodeRecord[],
+  rules: [string, (node: NodeRecord) => Path | false][],
+): ConfigError | undefined {
   for (const [message, hit] of rules) {
     for (const node of nodes) {
       const path = hit(node);
-      if (path) throw new ConfigError(path, message);
+      if (path) return new ConfigError(path, message);
     }
   }
 }
@@ -390,18 +394,15 @@ export function validateWorktreeSetup(value: unknown): string {
   return found.data;
 }
 
-function checkSchema(value: unknown): asserts value is Config {
-  const found = configShape.safeParse(value);
-  if (!found.success) throw configError(found.error.issues[0] as z.core.$ZodIssue, value);
-  const config = found.data;
+function crossFieldError(config: z.output<typeof configShape>): ConfigError | undefined {
   if (config.tracker === 'local' && config.landing === 'pr')
-    throw new ConfigError(['tracker'], 'the tracker local needs the landing merge');
+    return new ConfigError(['tracker'], 'the tracker local needs the landing merge');
   if (config.holdLanding && config.landing === 'pr')
-    throw new ConfigError(['holdLanding'], 'the landing pr has no hold');
-  if (config.landing === 'merge' && config.suite === undefined) throw new ConfigError(['suite'], 'required field');
+    return new ConfigError(['holdLanding'], 'the landing pr has no hold');
+  if (config.landing === 'merge' && config.suite === undefined) return new ConfigError(['suite'], 'required field');
   if (config.suite !== undefined) {
     const { suite } = config;
-    if (config.landing === 'pr') throw new ConfigError(['suite'], 'the landing pr runs no suite');
+    if (config.landing === 'pr') return new ConfigError(['suite'], 'the landing pr runs no suite');
     if (
       suite.startsWith('/') ||
       /^[A-Za-z]:\//.test(suite) ||
@@ -409,9 +410,34 @@ function checkSchema(value: unknown): asserts value is Config {
       suite.split('/').includes('..') ||
       !suite.endsWith('.ts')
     ) {
-      throw new ConfigError(['suite'], pathLine);
+      return new ConfigError(['suite'], pathLine);
     }
   }
+}
+
+function checkSchema(value: unknown): asserts value is Config {
+  const found = configShape.safeParse(value);
+  const error = found.success
+    ? crossFieldError(found.data)
+    : configError(found.error.issues[0] as z.core.$ZodIssue, value);
+  if (error) throw error;
+}
+
+export function configErrors(source: ConfigSource): ConfigError[] {
+  const { value, nodes } = source[sourceData];
+  const found = configShape.safeParse(value);
+  const errors = [
+    fieldMetadataError(nodes),
+    ...(found.success
+      ? [crossFieldError(found.data)]
+      : found.error.issues.flatMap((issue) =>
+          issue.code === 'unrecognized_keys'
+            ? issue.keys.map((key) => configError({ ...issue, keys: [key] }, value))
+            : [configError(issue, value)],
+        )),
+  ].filter((error) => error !== undefined);
+  const seen = new Set<string>();
+  return errors.filter((error) => !seen.has(error.field) && seen.add(error.field));
 }
 
 export function parseConfigText(text: string): ConfigSource {
@@ -439,10 +465,10 @@ function freeze(value: unknown): void {
 
 const schemaNumber = z.int().min(1);
 
-function fileSchema(value: unknown, nodes: NodeRecord[]): number {
+export function readSchema(source: ConfigSource): number {
+  const { value, nodes } = source[sourceData];
   if (!isMapping(value)) throw new ConfigError([], 'need an object');
-  if (!Object.hasOwn(value, 'schema'))
-    throw new ConfigError(['schema'], `required field; add "schema: ${configSchema}" as a root field`);
+  if (!Object.hasOwn(value, 'schema')) return 0;
   const node = nodes.find((each) => !each.key && at(each.path, 'schema'));
   if (typeof value.schema !== 'number' || !/^(?:0|-?[1-9][0-9]*)$/.test(node?.plain ?? ''))
     throw new ConfigError(['schema'], 'need an integer');
@@ -451,13 +477,23 @@ function fileSchema(value: unknown, nodes: NodeRecord[]): number {
   return found.data;
 }
 
+export function sourceValue(source: ConfigSource): unknown {
+  return source[sourceData].value;
+}
+
+export function isOlder(error: ConfigError): boolean {
+  return error.schema !== undefined && error.schema < configSchema;
+}
+
 export function validateConfig(source: ConfigSource): Config {
   const { value, nodes } = source[sourceData];
-  const schema = fileSchema(value, nodes);
+  const schema = readSchema(source);
+  if (schema === 0) throw Object.assign(new ConfigError(['schema'], 'required field'), { schema });
   if (schema > configSchema)
     throw Object.assign(new ConfigError(['schema'], `the file has schema ${schema}, a newer one`), { schema });
   try {
-    checkFieldMetadata(nodes);
+    const error = fieldMetadataError(nodes);
+    if (error) throw error;
     checkSchema(value);
   } catch (error) {
     if (error instanceof ConfigError && schema !== configSchema) error.schema = schema;
@@ -482,10 +518,11 @@ export async function checkSkills(
 export function describeConfigError(error: ConfigError, reader: ConfigReader): string {
   const line = `${error.field}: ${error.message}`;
   if (error.schema === undefined) return line;
+  if (error.schema === 0) return `${line}; run /celetis:setup to convert the file to schema ${configSchema}`;
   const skew = `the file has schema ${error.schema}, and ${reader.part} reads schema ${configSchema}`;
   return error.schema > configSchema
     ? `schema: ${skew}; ${reader.act}`
-    : `${line}; ${skew}; plugins/celetis/docs/configuration.md, "Schema versions", says how to change the file`;
+    : `${line}; ${skew}; run /celetis:setup to convert the file`;
 }
 
 export function formatConfigError(checkout: string, error: ConfigError, reader: ConfigReader): string {

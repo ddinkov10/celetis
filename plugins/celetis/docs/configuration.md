@@ -51,11 +51,13 @@ gate of the triage of an issue with no lane. The value of a lane is one of these
 An omitted `gates`, an omitted key, an empty mapping, and an omitted step give `manual`. The config
 is invalid with any other key, step key, or value, for example the step-keyed form
 `gates: {plan: auto}` of older versions, `gates.chore.plan`, or `gates.bug.triage`. The former value
-`me` is invalid too. There is no automatic conversion. A step-keyed file of older versions with keys
-only from `triage`, `bug`, `chore`, and `hotfix` and the values `manual` or `auto` stays valid, and
-its `gates.bug: auto` now sets each step of the lane `bug`, also `plan` and `implement`. `chore` and
-`hotfix` keep their meaning, because each of those lanes has one step. `gates.bug`
-names the lane `bug`, while `agents.bug` and `sessions.bug` name the step `bug`.
+`me` is invalid too. `/celetis:setup` converts the step-keyed `gates`, `me`, and the old root `host`
+of a file with no `schema` ("Schema versions"); each other reader refuses them. A step-keyed file of
+older versions with a `tracker`, keys only from `triage`, `bug`, `chore`, and `hotfix`, and the
+values `manual` or `auto` keeps its `gates`, and its `gates.bug: auto` now sets each step of the
+lane `bug`, also `plan` and `implement`. `chore` and `hotfix` keep their meaning, because each of
+those lanes has one step. `gates.bug` names the lane `bug`, while `agents.bug` and `sessions.bug`
+name the step `bug`.
 The `agents` keys are the seven step names `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`,
 and `implement`, and the allowed values are `claude`, `codex`, and `opencode`. A step with no entry, an omitted `agents` field, and an empty `agents` mapping give no
 preference.
@@ -250,11 +252,12 @@ and full validation.
 
 Source reads require safe file access, strict UTF-8, one mapping document, string keys, unique keys,
 supported tags, finite scalars, and no aliases or merge keys. Full validation reads the root
-`schema` first. A missing `schema` gives `schema: required field; add "schema: 1" as a root field`.
+`schema` first. A missing `schema` gives
+`schema: required field; run /celetis:setup to convert the file to schema 2`.
 The value must be a plain decimal integer: a quoted, float, `-0`, leading-zero, hexadecimal, or
 empty value gives `schema: need an integer`, and a value below 1 or above 2^53−1 gives
 `schema: integer is out of range`. The reader then compares the number N of the file with the
-number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 1):
+number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 2):
 
 - N equal to M: the other checks run, and an error gives the line `<field>: <message>`.
 - N above M: no other check runs. The line is
@@ -264,7 +267,7 @@ number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 1):
   `run celetis update, then start a new Codex session` for `--agent codex` of the reader CLI only,
   and `run celetis update` in each other case, also for `--agent codex` of another command.
 - N below M: the other checks run, and an error line adds
-  `; the file has schema N, and <reader> reads schema M; plugins/celetis/docs/configuration.md, "Schema versions", says how to change the file`.
+  `; the file has schema N, and <reader> reads schema M; run /celetis:setup to convert the file`.
 
 Then full validation checks allowed fields,
 the form of each `custom` key, required `tracker` and `landing`, `landing: merge` with
@@ -363,13 +366,17 @@ not a filesystem transaction across checkouts or a transaction with GitHub.
 
 `schema` names the accepted set of fields and values that the file was written for. The number
 goes up when a change of the engine changes that set. An engine reads only its own number in full;
-a newer file stops each read with the schema line above, and an older file gets the note of this
-section on its field error. There is no default and no automatic conversion: change an older file
-by hand, by the row of its number.
+a newer file stops each read with the schema line above, and an older file gets a stop line that
+names `/celetis:setup` as its act. `/celetis:setup` converts an older file to the current schema in
+its normal write: it applies the rows after the number of the file, in order, and writes one
+`schema`. A rule changes only a root key, and a rule that finds nothing to change changes nothing.
+Each other reader refuses an older file and changes nothing. Setup does not convert a value that
+no row names, for example an unknown field: its validation refuses the result.
 
-| Schema | Change of the accepted set | How to change an older file |
+| Schema | Change of the accepted set | What setup converts |
 | --- | --- | --- |
-| 1 | The first number: the accepted set of #379 | Add `schema: 1` as a root field |
+| none | The files before #379 | Remove a root `host`. Convert `gates` in the step form to the lane form: the step form is a mapping of scalar values with keys only from `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`, and `implement`, and with a key `specify`, `plan`, or `implement` or no root `tracker`. `me` becomes `manual`, and each lane takes the values of its steps. Add `tracker: github` when `tracker` is absent. Then set `schema` by the rows below |
+| 1 | The first number: the accepted set of #379 | Set `schema: 1` |
 | 2 | Adds `opencodeProfiles`, and `:` in a model ID (#316) | Set `schema: 2`; no other field changes |
 
 ## Start the board
@@ -456,8 +463,8 @@ shared by the main checkout and all linked worktrees on this machine, and it cha
 file. Its schema is exactly `{"schema":1,"order":["claude","codex"]}`. That is also the order with
 no record: OpenCode starts excluded from default work. The three hosts are the agents of the agent
 registry of the engine, in that order. For the record that setup writes, see `docs/setup.md`, "`setup write`".
-YAML `host` is an unknown field; there is no migration. Check
-selection with an explicit host:
+YAML `host` is an unknown field. `/celetis:setup` removes the old `host` of a file with no `schema`
+("Schema versions"), and each other reader refuses it. Check selection with an explicit host:
 
 ```bash
 celetis --agent codex root

@@ -869,7 +869,8 @@ export const commands: readonly Entry[] = [
     [
       form('setup check', [], {
         ...changes,
-        purpose: 'Reads the saved answers of setup and checks that they are valid.',
+        purpose:
+          'Reads the saved answers of setup and the values of .celetis.yaml, converts an older file in memory and prints each change, and checks that they are valid.',
       }),
       form('setup write', setupOptions, {
         ...changes,
@@ -893,7 +894,7 @@ export const commands: readonly Entry[] = [
         purpose: 'Commits the planned paths of setup, deletions too, and pushes them.',
       }),
     ],
-    'The deterministic part of `/celetis:setup`: validated saved answers from `check`, bounded owned refresh and removal in `write`, the test lane (`try` makes it and runs the worktree setup there, and `try --remove` removes it), the run of the worktree setup in a lane that exists (`lane`), and the commit of planned paths, including deletions, with the push. Every setup run calls the engine; no product launcher is written',
+    'The deterministic part of `/celetis:setup`: `check` prints each change of the conversion of an older `.celetis.yaml` on stderr, then the validated saved answers and the values of `.celetis.yaml` as `answers` and `config` of one JSON line on stdout; bounded owned refresh and removal in `write`, the test lane (`try` makes it and runs the worktree setup there, and `try --remove` removes it), the run of the worktree setup in a lane that exists (`lane`), and the commit of planned paths, including deletions, with the push. Every setup run calls the engine; no product launcher is written',
   ),
   entry(
     'setup',

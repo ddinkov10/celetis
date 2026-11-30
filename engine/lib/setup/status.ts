@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { Operation } from '../command/operation.ts';
 import { engineReader, readConfig } from '../config/config.ts';
-import { type Config, ConfigError, configSchema, describeConfigError, type Host } from '../config/core.ts';
+import { type Config, ConfigError, describeConfigError, type Host } from '../config/core.ts';
 import { type ExitCode, exits, labels, setupStatusClosing } from '../contract/contract.ts';
 import { loggedIn } from '../github/github.ts';
 import { run } from '../process/process.ts';
@@ -172,7 +172,7 @@ class Status {
       else if (error.ioCode) this.add('blocked', configFile, `${error.field}: ${error.message}`);
       else {
         const line = describeConfigError(error, await engineReader());
-        this.add('invalid', configFile, (error.schema ?? 0) > configSchema ? line : `${line}; repair it by hand`);
+        this.add('invalid', configFile, error.schema === undefined ? `${line}; repair it by hand` : line);
       }
       return null;
     }
