@@ -9,107 +9,121 @@
 @media (prefers-color-scheme:dark){:root{--ink:#e6e9ee;--muted:#a3adba;--line:#3a4350;--soft:#1f252d;--bg:#14181e;--accent:#7aa2ff;--accent-soft:#1f2c4a;--ok:#5cc98a;--bad:#ff8a80;--bad-soft:#3a1f1d;--ok-soft:#173326}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 10px}h3{font-size:15px;margin:0 0 6px}
-p{margin:0 0 10px}.muted{color:var(--muted)}code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
-.intro{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
-.intro ul{margin:6px 0 0;padding-left:20px}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 10px}h3{font-size:15px;margin:0 0 6px}
+p{margin:0 0 8px}.muted{color:var(--muted)}code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.question{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0 0}
+.question details{margin-top:4px}.question summary{cursor:pointer;color:var(--accent);font-size:14px}
+.question ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 .notice{border:1px solid var(--bad);background:var(--bad-soft);border-radius:8px;padding:10px 12px;margin:12px 0}
-.result{font-weight:600;margin-bottom:10px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.card{text-align:left;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}
+.result{font-size:14px;color:var(--muted);margin:16px 0 8px}
+.cards{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.card{flex:0 0 auto;width:190px;text-align:left;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;font-size:14px}
+.card[aria-selected="true"]{border:2px solid var(--accent);background:var(--accent-soft);padding:7px 9px}
 .card:hover,.card:focus-visible{border-color:var(--accent)}
-.kind{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.mark{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;margin:4px 4px 0 0;border:1px solid var(--line)}
+.kind{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mark{display:inline-block;font-size:12px;border-radius:999px;padding:0 8px;margin:4px 4px 0 0;border:1px solid var(--line)}
 .mark.bad{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
 .mark.ok{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
 .mark.ref{border-style:dashed}
-.diagram{border:1px solid var(--line);border-radius:10px;overflow-x:auto;background:var(--bg)}
-.diagram svg{display:block;max-width:none;height:auto}
-.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin-top:8px}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;margin-top:16px;align-items:start}
+.diagram-wrap{min-width:0}
+.diagram{border:1px solid var(--line);border-radius:12px;overflow:auto;background:var(--bg)}
+.diagram svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--line)}
+.controls{display:flex;flex-direction:column;gap:12px;position:sticky;top:12px}
+@media (max-width:900px){.bench{grid-template-columns:1fr}.controls{position:static;order:-1}.diagram svg{min-width:640px}}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.now{font-size:19px;font-weight:650;line-height:1.3}
+.exit{font-size:13px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--soft)}
+.chip.changed{border-color:var(--accent);background:var(--accent-soft)}
+.rulesline{font-size:13px;margin-top:10px}
+.rulesline ul{margin:4px 0 0;padding-left:18px}
+.nav{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+button.btn{border:1px solid var(--line);background:var(--soft);color:inherit;border-radius:8px;padding:7px 11px;font:inherit;font-size:14px;cursor:pointer}
+button.btn:hover:not(:disabled),button.btn:focus-visible{border-color:var(--accent)}
+button.btn:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.event{display:block;width:100%;text-align:left;margin-top:6px;padding:9px 12px}
+.event .ev{display:block;font-size:11px;color:var(--muted);font-family:ui-monospace,monospace}
+button.primary .ev{color:#dfe7ff}
+.refused summary{cursor:pointer;font-size:14px;color:var(--muted)}
+.refused .row{margin-top:8px}
+.refused .event{margin-top:0;padding:6px 10px;font-size:13px}
+.why{font-size:12px;color:var(--bad);margin-top:2px}
+ol.script{margin:8px 0 0;padding-left:22px;font-size:13.5px}
+ol.script li.done{color:var(--muted)}ol.script li.next{font-weight:650}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:760px){.grid2{grid-template-columns:1fr}}
-.panel{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.stage{font-size:17px;font-weight:600;margin-bottom:6px}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dt{color:var(--muted)}dd{margin:0}
-.changed{background:var(--accent-soft);border-radius:4px;padding:0 4px}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stage{font-weight:600;margin-bottom:6px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0}
+.changed-v{background:var(--accent-soft);border-radius:4px;padding:0 4px}
 .check-field{font-size:11px;color:var(--muted);margin-left:6px}
-.rules{margin:10px 0 0;padding:0;list-style:none}.rules li{margin:4px 0}
-ol.log{margin:0;padding:0;list-style:none;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+ol.log{margin:0;padding:0;list-style:none;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 ol.log li{border-bottom:1px solid var(--line)}ol.log li:last-child{border-bottom:0}
-ol.log button{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:8px 12px;cursor:pointer}
+ol.log button{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;font-size:14px;padding:7px 12px;cursor:pointer}
 ol.log li.sel button{background:var(--accent-soft)}
-.linkrow{display:flex;gap:8px;align-items:center}.linkrow input{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;font:13px ui-monospace,monospace}
-button.btn{border:1px solid var(--line);background:var(--soft);color:inherit;border-radius:8px;padding:7px 11px;font:inherit;cursor:pointer}
-button.btn:hover,button.btn:focus-visible{border-color:var(--accent)}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.action{display:flex;flex-direction:column;gap:3px}
-.action button{text-align:left}.action .ev{font-size:11px;color:var(--muted)}
-.why{font-size:12px;color:var(--bad)}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-.steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.steps .done{opacity:.55}
-details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px}
-summary{cursor:pointer;font-weight:600}
+.linkrow{display:flex;gap:8px;align-items:center;margin-top:10px}.linkrow input{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;font:12px ui-monospace,monospace}
+details.spec{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:24px}
+details.spec summary{cursor:pointer;font-weight:600}
 pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12.5px;max-height:360px}
 table.paths{border-collapse:collapse;width:100%;font-size:13px}
-table.paths td,table.paths th{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+table.paths td,table.paths th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
 </style>
 </head>
 <body>
 <main>
-<h1>The <code>merge</code> landing as a state machine</h1>
-<p class="muted">Spike for #429. Press the buttons and watch a landing move from the lock to the trunk, or end with an exit status.</p>
-<div class="intro" id="intro">
-<p><strong>The question.</strong> Does this XState machine of the <code>merge</code> landing hold the behavior of <code>celetis land</code> today, including each failure exit and its way out, so that it can be the spec of the landing?</p>
-<p><strong>The case.</strong> A single-module demo. The one module is an XState v5 machine that models the trunk code of <code>engine/lib/landing/landing.ts</code> and <code>engine/lib/landing/merge.ts</code>. Each transition cites its line in a code comment of the module block.</p>
-<p><strong>What #429 adds to the logic demo.</strong> The module is an XState machine, so the diagram draws the whole machine from its config, not only the walked steps. The page also writes the Mermaid <code>stateDiagram-v2</code> text, and it generates one test path for each transition.</p>
+<h1>How <code>celetis land</code> lands a change</h1>
+<p class="muted">A clickable model of the <code>merge</code> landing. Pick a scenario, press <strong>Next</strong>, and watch the diagram and the state.</p>
+<div class="question">
+<p><strong>The question:</strong> does this state machine hold what <code>land</code> does today, including each failure exit and its way out, so that it can be the spec of the landing?</p>
+<details><summary>About this demo</summary>
 <ul>
+<li>A single-module demo. The module is an XState v5 machine that models <code>engine/lib/landing/landing.ts</code> and <code>engine/lib/landing/merge.ts</code>. Each transition cites its line in a code comment.</li>
+<li>The diagram draws every state and every transition from the machine. The spec section at the bottom has the Mermaid text and one generated test path for each transition.</li>
 <li>All four hard-case kinds have a scenario: lifecycle, staleness, repeat, and concurrency.</li>
-<li>The model leaves out the hold gate (exit 9), the usage refusals (exit 2), the daemon's line of landings, and the branch removal after the push. The suite check before the suite and the check before the push are one step, "Pushing to the trunk".</li>
+<li>Left out: the hold gate (exit 9), the usage refusals (exit 2), the daemon's line of landings, and the branch removal after the push. The check before the suite and the check before the push are one step.</li>
 <li>Not confirmed in the code: none.</li>
 </ul>
+</details>
 </div>
 <div id="notice" class="notice" hidden></div>
 
-<h2>The scenarios</h2>
 <div class="result" id="result"></div>
-<div class="cards" id="cards"></div>
+<div class="cards" role="tablist" aria-label="Scenarios" id="cards"></div>
 
-<h2>The machine</h2>
+<div class="bench">
+<div class="diagram-wrap">
 <div class="diagram" id="diagram"></div>
-<div class="legend"><span>Solid line: a transition that a scenario or the log walks.</span><span>Dashed line: a transition that no replay walks.</span><span>Blue: the stage and the transition of the selected step.</span><span>A box with a header: a parent state; its transitions apply to each state in it.</span></div>
-<p class="muted" style="font-size:13px;margin-top:6px">The diagram shows every state and every transition of the machine. The solid lines show only the transitions that the scenarios and the log walk.</p>
+</div>
+<div class="controls" id="controls"></div>
+</div>
 
-<details id="spec">
-<summary>The spec for review: Mermaid text and the generated test paths</summary>
+<div class="grid2" style="margin-top:28px">
+<div>
+<h2 style="margin-top:0">What changed in this step</h2>
+<div id="state"></div>
+</div>
+<div>
+<h2 style="margin-top:0">Action log</h2>
+<ol class="log" id="log"></ol>
+<div class="linkrow"><input id="link" readonly aria-label="Link to the selected step"><button class="btn" id="copyLink" type="button">Copy link</button></div>
+</div>
+</div>
+
+<details class="spec" id="spec">
+<summary>For developers: the Mermaid text and the generated test paths</summary>
 <h3 style="margin-top:12px">Mermaid <code>stateDiagram-v2</code></h3>
 <p class="muted">The page writes this text from the machine config. Paste it into a spec, an issue, or a PR.</p>
-<div class="linkrow" style="margin-bottom:6px"><button class="btn" id="copyMermaid" type="button">Copy the Mermaid text</button><span id="copyMermaidDone" class="muted" aria-live="polite"></span></div>
+<div class="linkrow" style="margin:0 0 6px"><button class="btn" id="copyMermaid" type="button">Copy the Mermaid text</button><span id="copyMermaidDone" class="muted" aria-live="polite"></span></div>
 <pre id="mermaid"></pre>
 <h3 style="margin-top:14px">Generated test paths</h3>
 <p class="muted" id="pathsSummary"></p>
 <table class="paths"><thead><tr><th>Transition</th><th>Path of events</th><th></th></tr></thead><tbody id="paths"></tbody></table>
 </details>
-
-<h2>Current state</h2>
-<div class="grid2" id="state"></div>
-
-<h2>Action log</h2>
-<ol class="log" id="log"></ol>
-
-<h2>Link to this step</h2>
-<div class="linkrow"><input id="link" readonly aria-label="Link to the selected step"><button class="btn" id="copyLink" type="button">Copy</button></div>
-
-<h2>Free play</h2>
-<p class="muted">Each button is one event. An event that is not legal now stays pressable: the log records the refusal and the state does not change.</p>
-<div class="actions" id="actions"></div>
-
-<h2>Guided walkthroughs</h2>
-<div class="tabs" role="tablist" id="tabs"></div>
-<div id="tabpanel"></div>
 </main>
 
 <script>/* xstate 5.33.4, MIT License, Copyright (c) 2015 David Khourshid */
@@ -120,7 +134,6 @@ table.paths td,table.paths th{border-bottom:1px solid var(--line);padding:6px 6p
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t="undefined"!=typeof globalThis?globalThis:t||self).XStateGraph={})}(this,function(t){"use strict";class e{constructor(t){this._process=t,this._active=!1,this._current=null,this._last=null}start(){this._active=!0,this.flush()}clear(){this._current&&(this._current.next=null,this._last=this._current)}enqueue(t){const e={value:t,next:null};if(this._current)return this._last.next=e,void(this._last=e);this._current=e,this._last=e,this._active&&this.flush()}flush(){for(;this._current;){const t=this._current;this._process(t.value),this._current=t.next}this._last=null}}const s="xstate.init",n="xstate.stop";function o(){const t="undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:window;if(t.__xstate__)return t.__xstate__}const i=t=>{const e=o();e&&e.register(t)};function r(t,e){return{type:`xstate.done.state.${t}`,output:e}}function a(t){return{type:s,input:t}}function c(t){setTimeout(()=>{throw t})}const h="function"==typeof Symbol&&Symbol.observable||"@@observable";function u(t,e){const s=p(t),n=p(e);return"string"==typeof n?"string"==typeof s&&n===s:"string"==typeof s?s in n:Object.keys(s).every(t=>t in n&&u(s[t],n[t]))}function f(t){if(v(t))return t;const e=[];let s="";for(let n=0;n<t.length;n++){switch(t.charCodeAt(n)){case 92:s+=t[n+1],n++;continue;case 46:e.push(s),s="";continue}s+=t[n]}return e.push(s),e}function p(t){if(It(t))return t.value;if("string"!=typeof t)return t;return function(t){if(1===t.length)return t[0];const e={};let s=e;for(let e=0;e<t.length-1;e++)if(e===t.length-2)s[t[e]]=t[e+1];else{const n=s;s={},n[t[e]]=s}return e}(f(t))}function d(t,e){const s={},n=Object.keys(t);for(let o=0;o<n.length;o++){const i=n[o];s[i]=e(t[i],i,t,o)}return s}function l(t){return v(t)?t:[t]}function y(t){return void 0===t?[]:l(t)}function g(t,e,s,n){return"function"==typeof t?t({context:e,event:s,self:n}):t}function v(t){return Array.isArray(t)}function m(t){return l(t).map(t=>void 0===t||"string"==typeof t?{target:t}:t)}function _(t){if(void 0!==t&&""!==t)return y(t)}function S(t,e,s){const n="object"==typeof t,o=n?t:void 0;return{next:(n?t.next:t)?.bind(o),error:(n?t.error:e)?.bind(o),complete:(n?t.complete:s)?.bind(o)}}function x(t,e){return`${e}.${t}`}function w(t,e){const s=e.match(/^xstate\.invoke\.(\d+)\.(.*)/);if(!s)return t.implementations.actors[e];const[,n,o]=s,i=t.getStateNodeById(o).config.invoke;return(Array.isArray(i)?i[n]:i).src}function b(t){return[...new Set([...t._nodes.flatMap(t=>t.ownEvents)])]}function E(t,e){return`${t.sessionId}.${e}`}let $=0;let k=!1;let I=function(t){return t[t.NotStarted=0]="NotStarted",t[t.Running=1]="Running",t[t.Stopped=2]="Stopped",t}({});const O={clock:{setTimeout:(t,e)=>setTimeout(t,e),clearTimeout:t=>clearTimeout(t)},logger:console.log.bind(console),devTools:!1};class j{constructor(t,s){this.logic=t,this._snapshot=void 0,this.clock=void 0,this.options=void 0,this.id=void 0,this.mailbox=new e(this._process.bind(this)),this.observers=new Set,this.eventListeners=new Map,this.logger=void 0,this._processingStatus=I.NotStarted,this._parent=void 0,this._syncSnapshot=void 0,this.ref=void 0,this._actorScope=void 0,this.systemId=void 0,this.sessionId=void 0,this.system=void 0,this._doneEvent=void 0,this.src=void 0,this._deferred=[];const n={...O,...s},{clock:o,logger:i,parent:r,syncSnapshot:a,id:h,systemId:u,inspect:f}=n;this.system=r?r.system:function(t,e){const s=new Map,n=new Map,o=new WeakMap,i=new Set,r={},{clock:a,logger:c}=e,h={schedule:(t,e,s,n,o=Math.random().toString(36).slice(2))=>{const i={source:t,target:e,event:s,delay:n,id:o,startedAt:Date.now()},c=E(t,o);u._snapshot._scheduledEvents[c]=i;const h=a.setTimeout(()=>{delete r[c],delete u._snapshot._scheduledEvents[c],u._relay(t,e,s)},n);r[c]=h},cancel:(t,e)=>{const s=E(t,e),n=r[s];delete r[s],delete u._snapshot._scheduledEvents[s],void 0!==n&&a.clearTimeout(n)},cancelAll:t=>{for(const e in u._snapshot._scheduledEvents){const s=u._snapshot._scheduledEvents[e];s.source===t&&h.cancel(t,s.id)}}},u={_snapshot:{_scheduledEvents:(e?.snapshot&&e.snapshot.scheduler)??{}},_bookId:()=>"x:"+$++,_register:(t,e)=>(s.set(t,e),t),_unregister:t=>{s.delete(t.sessionId);const e=o.get(t);void 0!==e&&(n.delete(e),o.delete(t))},get:t=>n.get(t),getAll:()=>Object.fromEntries(n.entries()),_set:(t,e)=>{const s=n.get(t);if(s&&s!==e)throw new Error(`Actor with system ID '${t}' already exists.`);n.set(t,e),o.set(e,t)},inspect:t=>{const e=S(t);return i.add(e),{unsubscribe(){i.delete(e)}}},_sendInspectionEvent:e=>{if(!i.size)return;const s={...e,rootId:t.sessionId};i.forEach(t=>t.next?.(s))},_relay:(t,e,s)=>{u._sendInspectionEvent({type:"@xstate.event",sourceRef:t,actorRef:e,event:s}),e._send(s)},scheduler:h,getSnapshot:()=>({_scheduledEvents:{...u._snapshot._scheduledEvents}}),start:()=>{const t=u._snapshot._scheduledEvents;u._snapshot._scheduledEvents={};for(const e in t){const{source:s,target:n,event:o,delay:i,id:r}=t[e];h.schedule(s,n,o,i,r)}},_clock:a,_logger:c};return u}(this,{clock:o,logger:i}),f&&!r&&this.system.inspect(S(f)),this.sessionId=this.system._bookId(),this.id=h??this.sessionId,this.logger=s?.logger??this.system._logger,this.clock=s?.clock??this.system._clock,this._parent=r,this._syncSnapshot=a,this.options=n,this.src=n.src??t,this.ref=this,this._actorScope={self:this,id:this.id,sessionId:this.sessionId,logger:this.logger,defer:t=>{this._deferred.push(t)},system:this.system,stopChild:t=>{if(t._parent!==this)throw new Error(`Cannot stop child actor ${t.id} of ${this.id} because it is not a child`);t._stop()},emit:t=>{const e=this.eventListeners.get(t.type),s=this.eventListeners.get("*");if(!e&&!s)return;const n=[...e?e.values():[],...s?s.values():[]];for(const e of n)try{e(t)}catch(t){c(t)}},actionExecutor:t=>{const e=()=>{if(this._actorScope.system._sendInspectionEvent({type:"@xstate.action",actorRef:this,action:{type:t.type,params:t.params}}),!t.exec)return;const e=k;try{k=!0,t.exec(t.info,t.params)}finally{k=e}};this._processingStatus===I.Running?e():this._deferred.push(e)}},this.send=this.send.bind(this),this.system._sendInspectionEvent({type:"@xstate.actor",actorRef:this}),u&&(this.systemId=u,this.system._set(u,this)),this._initState(s?.snapshot??s?.state),u&&"active"!==this._snapshot.status&&this.system._unregister(this)}_initState(t){try{this._snapshot=t?this.logic.restoreSnapshot?this.logic.restoreSnapshot(t,this._actorScope):t:this.logic.getInitialSnapshot(this._actorScope,this.options?.input)}catch(t){this._snapshot={status:"error",output:void 0,error:t}}}update(t,e){let s;for(this._snapshot=t;s=this._deferred.shift();)try{s()}catch(e){this._deferred.length=0,this._snapshot={...t,status:"error",error:e}}switch(this._snapshot.status){case"active":for(const e of this.observers)try{e.next?.(t)}catch(t){c(t)}break;case"done":for(const e of this.observers)try{e.next?.(t)}catch(t){c(t)}this._stopProcedure(),this._complete(),this._doneEvent=(n=this.id,o=this._snapshot.output,{type:`xstate.done.actor.${n}`,output:o,actorId:n}),this._parent&&this.system._relay(this,this._parent,this._doneEvent);break;case"error":this._error(this._snapshot.error)}var n,o;this.system._sendInspectionEvent({type:"@xstate.snapshot",actorRef:this,event:e,snapshot:t})}subscribe(t,e,s){const n=S(t,e,s);if(this._processingStatus!==I.Stopped)this.observers.add(n);else switch(this._snapshot.status){case"done":try{n.complete?.()}catch(t){c(t)}break;case"error":{const t=this._snapshot.error;if(n.error)try{n.error(t)}catch(t){c(t)}else c(t);break}}return{unsubscribe:()=>{this.observers.delete(n)}}}on(t,e){let s=this.eventListeners.get(t);s||(s=new Set,this.eventListeners.set(t,s));const n=e.bind(void 0);return s.add(n),{unsubscribe:()=>{s.delete(n)}}}select(t,e=Object.is){return{subscribe:s=>{const n=S(s),o=this.getSnapshot();let i=t(o);return this.subscribe(s=>{const o=t(s);e(i,o)||(i=o,n.next?.(o))})},get:()=>t(this.getSnapshot())}}start(){if(this._processingStatus===I.Running)return this;this._syncSnapshot&&this.subscribe({next:t=>{"active"===t.status&&this.system._relay(this,this._parent,{type:`xstate.snapshot.${this.id}`,snapshot:t})},error:()=>{}}),this.system._register(this.sessionId,this),this.systemId&&this.system._set(this.systemId,this),this._processingStatus=I.Running;const t=a(this.options.input);this.system._sendInspectionEvent({type:"@xstate.event",sourceRef:this._parent,actorRef:this,event:t});switch(this._snapshot.status){case"done":return this.update(this._snapshot,t),this;case"error":return this._error(this._snapshot.error),this}if(this._parent||this.system.start(),this.logic.start)try{this.logic.start(this._snapshot,this._actorScope)}catch(t){return this._snapshot={...this._snapshot,status:"error",error:t},this._error(t),this}return this.update(this._snapshot,t),this.options.devTools&&this.attachDevTools(),this.mailbox.start(),this}_process(t){let e,s;try{e=this.logic.transition(this._snapshot,t,this._actorScope)}catch(t){s={err:t}}if(s){const{err:t}=s;return this._snapshot={...this._snapshot,status:"error",error:t},void this._error(t)}this.update(e,t),t.type===n&&(this._stopProcedure(),this._complete())}_stop(){return this._processingStatus===I.Stopped?this:(this.mailbox.clear(),this._processingStatus===I.NotStarted?(this._processingStatus=I.Stopped,this):(this.mailbox.enqueue({type:n}),this))}stop(){if(this._parent)throw new Error("A non-root actor cannot be stopped directly.");return this._stop()}_complete(){for(const t of this.observers)try{t.complete?.()}catch(t){c(t)}this.observers.clear(),this.eventListeners.clear()}_reportError(t){if(!this.observers.size)return this._parent||c(t),void this.eventListeners.clear();let e=!1;for(const s of this.observers){const n=s.error;e||=!n;try{n?.(t)}catch(t){c(t)}}this.observers.clear(),this.eventListeners.clear(),e&&c(t)}_error(t){var e;this._stopProcedure(),this._reportError(t),this._parent&&this.system._relay(this,this._parent,{type:`xstate.error.actor.${e=this.id}`,error:t,actorId:e})}_stopProcedure(){return this._processingStatus!==I.Running||(this.system.scheduler.cancelAll(this),this.mailbox.clear(),this.mailbox=new e(this._process.bind(this)),this._processingStatus=I.Stopped,this.system._unregister(this)),this}_send(t){this._processingStatus!==I.Stopped&&this.mailbox.enqueue(t)}send(t){this.system._relay(void 0,this,t)}attachDevTools(){const{devTools:t}=this.options;if(t){("function"==typeof t?t:i)(this)}}toJSON(){return{xstate$$type:1,id:this.id}}getPersistedSnapshot(t){return this.logic.getPersistedSnapshot(this._snapshot,t)}[h](){return this}getSnapshot(){return this._snapshot}}function T(t,...[e]){return new j(t,e)}function M(t,e,s,n,{sendId:o}){return[e,{sendId:"function"==typeof o?o(s,n):o},void 0]}function N(t,e){t.defer(()=>{t.system.scheduler.cancel(t.self,e.sendId)})}function P(t,e,s,n,{id:o,systemId:i,src:r,input:a,syncSnapshot:c}){const h="string"==typeof r?w(e.machine,r):r,u="function"==typeof o?o(s):o;let f,p;return h&&(p="function"==typeof a?a({context:e.context,event:s.event,self:t.self}):a,f=T(h,{id:u,src:r,parent:t.self,syncSnapshot:c,systemId:i,input:p})),[zt(e,{children:{...e.children,[u]:f}}),{id:o,systemId:i,actorRef:f,src:r,input:p},void 0]}function z(t,{actorRef:e}){e&&t.defer(()=>{e._processingStatus!==I.Stopped&&e.start()})}function A(...[t,{id:e,systemId:s,input:n,syncSnapshot:o=!1}={}]){function i(t,e){}return i.type="xstate.spawnChild",i.id=e,i.systemId=s,i.src=t,i.input=n,i.syncSnapshot=o,i.resolve=P,i.execute=z,i}function J(t,e,s,n,{actorRef:o}){const i="function"==typeof o?o(s,n):o,r="string"==typeof i?e.children[i]:i;let a=e.children;return r&&(a={...a},delete a[r.id]),[zt(e,{children:a}),r,void 0]}function R(t,e){const s=e.getSnapshot();if(s&&"children"in s)for(const e of Object.values(s.children))R(t,e);t.system._unregister(e)}function D(t,e){e&&(R(t,e),e._processingStatus===I.Running?t.defer(()=>{t.stopChild(e)}):t.stopChild(e))}function C(t){function e(t,e){}return e.type="xstate.stopChild",e.actorRef=t,e.resolve=J,e.execute=D,e}function B(t,{context:e,event:s},{guards:n}){return n.every(n=>V(n,e,s,t))}function L(t){function e(t,e){return!1}return e.check=B,e.guards=t,e}function V(t,e,s,n){const{machine:o}=n,i="function"==typeof t,r=i?t:o.implementations.guards["string"==typeof t?t:t.type];if(!i&&!r)throw new Error(`Guard '${"string"==typeof t?t:t.type}' is not implemented.'.`);if("function"!=typeof r)return V(r,e,s,n);const a={context:e,event:s},c=i||"string"==typeof t?void 0:"params"in t?"function"==typeof t.params?t.params({context:e,event:s}):t.params:void 0;if(!("check"in r))return r(a,c);return r.check(n,a,r)}function q(t){return"atomic"===t.type||"final"===t.type}function W(t){return Object.values(t.states).filter(t=>"history"!==t.type)}function G(t,e){const s=[];if(e===t)return s;let n=t.parent;for(;n&&n!==e;)s.push(n),n=n.parent;return s}function F(t){const e=new Set(t),s=K(e);for(const t of e)if("compound"!==t.type||s.get(t)&&s.get(t).length){if("parallel"===t.type)for(const s of W(t))if("history"!==s.type&&!e.has(s)){const t=st(s);for(const s of t)e.add(s)}}else st(t).forEach(t=>e.add(t));for(const t of e){let s=t.parent;for(;s;)e.add(s),s=s.parent}return e}function U(t,e){const s=e.get(t);if(!s)return{};if("compound"===t.type){const t=s[0];if(!t)return{};if(q(t))return t.key}const n={};for(const t of s)n[t.key]=U(t,e);return n}function K(t){const e=new Map;for(const s of t)e.has(s)||e.set(s,[]),s.parent&&(e.has(s.parent)||e.set(s.parent,[]),e.get(s.parent).push(s));return e}function Q(t,e){return U(t,K(F(e)))}function X(t,e){return"compound"===e.type?W(e).some(e=>"final"===e.type&&t.has(e)):"parallel"===e.type?W(e).every(e=>X(t,e)):"final"===e.type}const H=t=>"#"===t[0];function Y(t){const e=t.config.after;if(!e)return[];const s=e=>{const s=(n=e,o=t.id,{type:`xstate.after.${n}.${o}`});var n,o;const i=s.type;return t.entry.push(function(t,e){function s(t,e){}return s.type="xstate.raise",s.event=t,s.id=e?.id,s.delay=e?.delay,s.resolve=Bt,s.execute=Lt,s}(s,{id:i,delay:e})),t.exit.push(function(t){function e(t,e){}return e.type="xstate.cancel",e.sendId=t,e.resolve=M,e.execute=N,e}(i)),i};return Object.keys(e).flatMap(t=>{const n=e[t],o="string"==typeof n?{target:n}:n,i=Number.isNaN(+t)?t:+t,r=s(i);return y(o).map(t=>({...t,event:r,delay:i}))}).map(e=>{const{delay:s}=e;return{...Z(t,e.event,e),delay:s}})}function Z(t,e,s){const n=_(s.target),o=s.reenter??!1,i=function(t,e){if(void 0===e)return;return e.map(e=>{if("string"!=typeof e)return e;if(H(e))return t.machine.getStateNodeById(e);const s="."===e[0];if(s&&!t.parent)return it(t,e.slice(1));const n=s?t.key+e:e;if(!t.parent)throw new Error(`Invalid target: "${e}" is not a valid target from the root node. Did you mean ".${e}"?`);try{return it(t.parent,n)}catch(e){throw new Error(`Invalid transition definition for state node '${t.id}':\n${e.message}`)}})}(t,n),r={...s,actions:y(s.actions),guard:s.guard,target:i,source:t,reenter:o,eventType:e,toJSON:()=>({...r,source:`#${t.id}`,target:i?i.map(t=>`#${t.id}`):void 0})};return r}function tt(t){const e=_(t.config.target);return e?{target:e.map(e=>"string"==typeof e?it(t.parent,e):e)}:"parallel"===t.parent.type?{target:[t.parent]}:t.parent.initial}function et(t){return"history"===t.type}function st(t){const e=nt(t);for(const s of e)for(const n of G(s,t))e.add(n);return e}function nt(t){const e=new Set;return function t(s){if(!e.has(s))if(e.add(s),"compound"===s.type)t(s.initial.target[0]);else if("parallel"===s.type)for(const e of W(s))t(e)}(t),e}function ot(t,e){if(H(e))return t.machine.getStateNodeById(e);if(!t.states)throw new Error(`Unable to retrieve child state '${e}' from '${t.id}'; no child states exist.`);const s=t.states[e];if(!s)throw new Error(`Child state '${e}' does not exist on '${t.id}'`);return s}function it(t,e){if("string"==typeof e&&H(e))try{return t.machine.getStateNodeById(e)}catch{}const s=f(e).slice();let n=t;for(;s.length;){const t=s.shift();if(!t.length)break;n=ot(n,t)}return n}function rt(t,e){if("string"==typeof e){const s=t.states[e];if(!s)throw new Error(`State '${e}' does not exist on '${t.id}'`);return[t,s]}const s=Object.keys(e),n=s.map(e=>ot(t,e)).filter(Boolean);return[t.machine.root,t].concat(n,s.reduce((s,n)=>{const o=ot(t,n);if(!o)return s;const i=rt(o,e[n]);return s.concat(i)},[]))}function at(t,e,s,n){return"string"==typeof e?function(t,e,s,n){const o=ot(t,e).next(s,n);return o&&o.length?o:t.next(s,n)}(t,e,s,n):1===Object.keys(e).length?function(t,e,s,n){const o=Object.keys(e),i=at(ot(t,o[0]),e[o[0]],s,n);return i&&i.length?i:t.next(s,n)}(t,e,s,n):function(t,e,s,n){const o=[];for(const i of Object.keys(e)){const r=e[i];if(!r)continue;const a=at(ot(t,i),r,s,n);a&&o.push(...a)}return o.length?o:t.next(s,n)}(t,e,s,n)}function ct(t){return Object.keys(t.states).map(e=>t.states[e]).filter(t=>"history"===t.type)}function ht(t,e){let s=t;for(;s.parent&&s.parent!==e;)s=s.parent;return s.parent===e}function ut(t,e){const s=new Set(t),n=new Set(e);for(const t of s)if(n.has(t))return!0;for(const t of n)if(s.has(t))return!0;return!1}function ft(t,e,s){const n=new Set;for(const o of t){let t=!1;const i=new Set;for(const r of n)if(ut(lt([o],e,s),lt([r],e,s))){if(!ht(o.source,r.source)){t=!0;break}i.add(r)}if(!t){for(const t of i)n.delete(t);n.add(o)}}return Array.from(n)}function pt(t,e){if(!t.target)return[];const s=new Set;for(const n of t.target)if(et(n))if(e[n.id])for(const t of e[n.id])s.add(t);else for(const t of pt(tt(n),e))s.add(t);else s.add(n);return[...s]}function dt(t,e){const s=pt(t,e);if(!s)return;if(!t.reenter&&s.every(e=>e===t.source||ht(e,t.source)))return t.source;const n=function(t){const[e,...s]=t;for(const t of G(e,void 0))if(s.every(e=>ht(e,t)))return t}(s.concat(t.source));return n||(t.reenter?void 0:t.source.machine.root)}function lt(t,e,s){const n=new Set;for(const o of t)if(o.target?.length){const t=dt(o,s);o.reenter&&o.source===t&&n.add(t);for(const s of e)ht(s,t)&&n.add(s)}return[...n]}function yt(t,e,s,n,o,i){const a=[];if(!t.length)return[e,a];const c=s.actionExecutor;s.actionExecutor=t=>{a.push(t),c(t)};try{const c=new Set(e._nodes);let h=e.historyValue;const u=ft(t,c,h);let f=e;o||([f,h]=function(t,e,s,n,o,i,r){let a=t;const c=lt(n,o,i);let h;c.sort((t,e)=>e.order-t.order);for(const t of c)for(const e of ct(t)){let s;s="deep"===e.history?e=>q(e)&&ht(e,t):e=>e.parent===t,h??={...i},h[e.id]=Array.from(o).filter(s)}for(const t of c)a=wt(a,e,s,[...t.exit,...t.invoke.map(t=>C(t.id))],r,void 0),o.delete(t);return[a,h||i]}(f,n,s,u,c,h,i,s.actionExecutor)),f=wt(f,n,s,u.flatMap(t=>t.actions),i,void 0),f=function(t,e,s,n,o,i,a,c){let h=t;const u=new Set,f=new Set;(function(t,e,s,n){for(const o of t){const t=dt(o,e);for(const i of o.target||[])et(i)||o.source===i&&o.source===t&&!o.reenter||(n.add(i),s.add(i)),vt(i,e,s,n);const i=pt(o,e);for(const r of i){const i=G(r,t);"parallel"===t?.type&&i.push(t),mt(n,e,s,i,!o.source.parent&&o.reenter?void 0:t)}}})(n,a,f,u),c&&f.add(t.machine.root);const p=new Set;for(const t of[...u].sort((t,e)=>t.order-e.order)){o.add(t);const n=[];n.push(...t.entry);for(const e of t.invoke)n.push(A(e.src,{...e,syncSnapshot:!!e.onSnapshot}));if(f.has(t)){const e=t.initial.actions;n.push(...e)}if(h=wt(h,e,s,n,i,t.invoke.map(t=>t.id)),"final"===t.type){const n=t.parent;let a="parallel"===n?.type?n:n?.parent,c=a||t;for("compound"===n?.type&&i.push(r(n.id,void 0!==t.output?g(t.output,h.context,e,s.self):void 0));"parallel"===a?.type&&!p.has(a)&&X(o,a);)p.add(a),i.push(r(a.id)),c=a,a=a.parent;if(a)continue;h=zt(h,{status:"done",output:gt(h,e,s,h.machine.root,c)})}}return h}(f,n,s,u,c,i,h,o);const p=[...c];"done"===f.status&&(f=wt(f,n,s,p.sort((t,e)=>e.order-t.order).flatMap(t=>t.exit),i,void 0));try{return h===e.historyValue&&function(t,e){if(t.length!==e.size)return!1;for(const s of t)if(!e.has(s))return!1;return!0}(e._nodes,c)?[f,a]:[zt(f,{_nodes:p,historyValue:h}),a]}catch(t){throw t}}finally{s.actionExecutor=c}}function gt(t,e,s,n,o){if(void 0===n.output)return;const i=r(o.id,void 0!==o.output&&o.parent?g(o.output,t.context,e,s.self):void 0);return g(n.output,t.context,i,s.self)}function vt(t,e,s,n){if(et(t))if(e[t.id]){const o=e[t.id];for(const t of o)n.add(t),vt(t,e,s,n);for(const i of o)_t(i,t.parent,n,e,s)}else{const o=tt(t);for(const i of o.target)n.add(i),o===t.parent?.initial&&s.add(t.parent),vt(i,e,s,n);for(const i of o.target)_t(i,t.parent,n,e,s)}else if("compound"===t.type){const[o]=t.initial.target;et(o)||(n.add(o),s.add(o)),vt(o,e,s,n),_t(o,t,n,e,s)}else if("parallel"===t.type)for(const o of W(t).filter(t=>!et(t)))[...n].some(t=>ht(t,o))||(et(o)||(n.add(o),s.add(o)),vt(o,e,s,n))}function mt(t,e,s,n,o){for(const i of n)if(o&&!ht(i,o)||t.add(i),"parallel"===i.type)for(const n of W(i).filter(t=>!et(t)))[...t].some(t=>ht(t,n))||(t.add(n),vt(n,e,s,t))}function _t(t,e,s,n,o){mt(s,n,o,G(t,e))}function St(t,e){return t.implementations.actions[e]}function xt(t,e,s,n,o,i){const{machine:r}=t;let a=t;for(const t of n){const n="function"==typeof t,c=n?t:St(r,"string"==typeof t?t:t.type),h={context:a.context,event:e,self:s.self,system:s.system},u=n||"string"==typeof t?void 0:"params"in t?"function"==typeof t.params?t.params({context:a.context,event:e}):t.params:void 0;if(!c||!("resolve"in c)){s.actionExecutor({type:"string"==typeof t?t:"object"==typeof t?t.type:t.name||"(anonymous)",info:h,params:u,exec:c});continue}const f=c,[p,d,l]=f.resolve(s,a,h,u,c,o);a=p,"retryResolve"in f&&i?.push([f,d]),"execute"in f&&s.actionExecutor({type:f.type,info:h,params:d,exec:f.execute.bind(null,s,d)}),l&&(a=xt(a,e,s,l,o,i))}return a}function wt(t,e,s,n,o,i){const r=i?[]:void 0,a=xt(t,e,s,n,{internalQueue:o,deferredActorIds:i},r);return r?.forEach(([t,e])=>{t.retryResolve(s,a,e)}),a}function bt(t,e,o,i){let r=t;const a=[];function c(t,e,s){o.system._sendInspectionEvent({type:"@xstate.microstep",actorRef:o.self,event:e,snapshot:t[0],_transitions:s}),a.push(t)}if(e.type===n)return r=zt(Et(r,e,o),{status:"stopped"}),c([r,[]],e,[]),{snapshot:r,microsteps:a};let h=e;if(h.type!==s){const e=h,s=function(t){return t.type.startsWith("xstate.error.actor")}(e),n=$t(e,r);if(s&&!n.length)return r=zt(Et(r,e,o),{status:"error",error:e.error}),c([r,[]],e,[]),{snapshot:r,microsteps:a};const u=yt(n,t,o,h,!1,i);r=u[0],c(u,e,n)}let u=!0;const f=t.machine.options?.maxIterations??1/0;let p=0;for(;"active"===r.status;){if(p++,p>f)throw new Error(`Infinite loop detected: the machine has processed more than ${f} microsteps without reaching a stable state. This usually happens when there's a cycle of transitions (e.g., eventless transitions or raised events causing state A -> B -> C -> A).`);let t=u?kt(r,h):[];const e=t.length?r:void 0;if(!t.length){if(!i.length)break;h=i.shift(),t=$t(h,r)}const s=yt(t,r,o,h,!1,i);r=s[0],u=r!==e,c(s,h,t)}return"active"!==r.status&&Et(r,h,o),{snapshot:r,microsteps:a}}function Et(t,e,s){return wt(t,e,s,Object.values(t.children).map(t=>C(t)),[],void 0)}function $t(t,e){return e.machine.getTransitionData(e,t)}function kt(t,e){const s=new Set,n=t._nodes.filter(q);for(const o of n)t:for(const n of[o].concat(G(o,void 0)))if(n.always)for(const o of n.always)if(void 0===o.guard||V(o.guard,t.context,e,t)){s.add(o);break t}return ft(Array.from(s),new Set(t._nodes),t.historyValue)}function It(t){return!!t&&"object"==typeof t&&"machine"in t&&"value"in t}const Ot=function(t){return u(t,this.value)},jt=function(t){return this.tags.has(t)},Tt=function(t){const e=this.machine.getTransitionData(this,t);return!!e?.length&&e.some(t=>void 0!==t.target||t.actions.length)},Mt=function(){const{_nodes:t,tags:e,machine:s,getMeta:n,toJSON:o,can:i,hasTag:r,matches:a,...c}=this;return{...c,tags:Array.from(e)}},Nt=function(){return this._nodes.reduce((t,e)=>(void 0!==e.meta&&(t[e.id]=e.meta),t),{})};function Pt(t,e){return{status:t.status,output:t.output,error:t.error,machine:e,context:t.context,_nodes:t._nodes,value:Q(e.root,t._nodes),tags:new Set(t._nodes.flatMap(t=>t.tags)),children:t.children,historyValue:t.historyValue||{},matches:Ot,hasTag:jt,can:Tt,getMeta:Nt,toJSON:Mt}}function zt(t,e={}){return Pt({...t,...e},t.machine)}function At(t){if("object"!=typeof t||null===t)return{};const e={};for(const s in t){const n=t[s];Array.isArray(n)&&(e[s]=n.map(t=>({id:t.id})))}return e}function Jt(t){let e;for(const s in t){const n=t[s];if(n&&"object"==typeof n)if("sessionId"in n&&"send"in n&&"ref"in n)e??=Array.isArray(t)?t.slice():{...t},e[s]={xstate$$type:1,id:n.id};else{const o=Jt(n);o!==n&&(e??=Array.isArray(t)?t.slice():{...t},e[s]=o)}}return e??t}function Rt(t,{machine:e,context:s},n,o){return(i,r)=>{const a=((i,r)=>{if("string"==typeof i){const a=w(e,i);if(!a)throw new Error(`Actor logic '${i}' not implemented in machine '${e.id}'`);const c=T(a,{id:r?.id,parent:t.self,syncSnapshot:r?.syncSnapshot,input:"function"==typeof r?.input?r.input({context:s,event:n,self:t.self}):r?.input,src:i,systemId:r?.systemId});return o[c.id]=c,c}return T(i,{id:r?.id,parent:t.self,syncSnapshot:r?.syncSnapshot,input:r?.input,src:i,systemId:r?.systemId})})(i,r);return o[a.id]=a,t.defer(()=>{a._processingStatus!==I.Stopped&&a.start()}),a}}function Dt(t,e,s,n,{assignment:o}){if(!e.context)throw new Error("Cannot assign to undefined `context`. Ensure that `context` is defined in the machine config.");const i={},r={context:e.context,event:s.event,spawn:Rt(t,e,s.event,i),self:t.self,system:t.system};let a={};if("function"==typeof o)a=o(r,n);else for(const t of Object.keys(o)){const e=o[t];a[t]="function"==typeof e?e(r,n):e}return[zt(e,{context:Object.assign({},e.context,a),children:Object.keys(i).length?{...e.children,...i}:e.children}),void 0,void 0]}function Ct(t){function e(t,e){}return e.type="xstate.assign",e.assignment=t,e.resolve=Dt,e}function Bt(t,e,s,n,{event:o,id:i,delay:r},{internalQueue:a}){const c=e.machine.implementations.delays;if("string"==typeof o)throw new Error(`Only event objects may be used with raise; use raise({ type: "${o}" }) instead`);const h="function"==typeof o?o(s,n):o;let u;if("string"==typeof r){const t=c&&c[r];u="function"==typeof t?t(s,n):t}else u="function"==typeof r?r(s,n):r;return"number"!=typeof u&&a.push(h),[e,{event:h,id:i,delay:u},void 0]}function Lt(t,e){const{event:s,delay:n,id:o}=e;"number"!=typeof n||t.defer(()=>{const e=t.self;t.system.scheduler.schedule(e,e,s,n,o)})}const Vt=(Wt=void 0,{config:qt=t=>{},transition:(t,e,s)=>({...t,context:qt(t.context,e,s)}),getInitialSnapshot:(t,e)=>({status:"active",output:void 0,error:void 0,context:"function"==typeof Wt?Wt({input:e}):Wt}),getPersistedSnapshot:t=>t,restoreSnapshot:t=>t});var qt,Wt;const Gt=new WeakMap;function Ft(t,e,s){let n=Gt.get(t);return n?e in n||(n[e]=s()):(n={[e]:s()},Gt.set(t,n)),n[e]}const Ut={},Kt=t=>"string"==typeof t?{type:t}:"function"==typeof t?"resolve"in t?{type:t.type}:{type:t.name}:t;class Qt{constructor(t,e){if(this.config=t,this.key=void 0,this.id=void 0,this.type=void 0,this.path=void 0,this.states=void 0,this.history=void 0,this.entry=void 0,this.exit=void 0,this.parent=void 0,this.machine=void 0,this.meta=void 0,this.output=void 0,this.order=-1,this.description=void 0,this.tags=[],this.transitions=void 0,this.always=void 0,this.parent=e._parent,this.key=e._key,this.machine=e._machine,this.path=this.parent?this.parent.path.concat(this.key):[],this.id=this.config.id||[this.machine.id,...this.path].join("."),this.type=this.config.type||(this.config.states&&Object.keys(this.config.states).length?"compound":this.config.history?"history":"atomic"),this.description=this.config.description,this.order=this.machine.idMap.size,this.machine.idMap.set(this.id,this),this.states=this.config.states?d(this.config.states,(t,e)=>new Qt(t,{_parent:this,_key:e,_machine:this.machine})):Ut,"compound"===this.type&&!this.config.initial)throw new Error(`No initial state specified for compound state node "#${this.id}". Try adding { initial: "${Object.keys(this.states)[0]}" } to the state config.`);this.history=!0===this.config.history?"shallow":this.config.history||!1,this.entry=y(this.config.entry).slice(),this.exit=y(this.config.exit).slice(),this.meta=this.config.meta,this.output="final"!==this.type&&this.parent?void 0:this.config.output,this.tags=y(t.tags).slice()}_initialize(){this.transitions=function(t){const e=new Map;if(t.config.on)for(const s of Object.keys(t.config.on)){if(""===s)throw new Error('Null events ("") cannot be specified as a transition key. Use `always: { ... }` instead.');const n=t.config.on[s];e.set(s,m(n).map(e=>Z(t,s,e)))}if(t.config.onDone){const s=`xstate.done.state.${t.id}`;e.set(s,m(t.config.onDone).map(e=>Z(t,s,e)))}for(const s of t.invoke){if(s.onDone){const n=`xstate.done.actor.${s.id}`;e.set(n,m(s.onDone).map(e=>Z(t,n,e)))}if(s.onError){const n=`xstate.error.actor.${s.id}`;e.set(n,m(s.onError).map(e=>Z(t,n,e)))}if(s.onSnapshot){const n=`xstate.snapshot.${s.id}`;e.set(n,m(s.onSnapshot).map(e=>Z(t,n,e)))}}for(const s of t.after){let t=e.get(s.eventType);t||(t=[],e.set(s.eventType,t)),t.push(s)}return e}(this),this.config.always&&(this.always=m(this.config.always).map(t=>Z(this,"",t))),Object.keys(this.states).forEach(t=>{this.states[t]._initialize()})}get definition(){return{id:this.id,key:this.key,version:this.machine.version,type:this.type,initial:this.initial?{target:this.initial.target,source:this,actions:this.initial.actions.map(Kt),eventType:null,reenter:!1,meta:this.initial.meta,description:this.initial.description,toJSON:()=>({target:this.initial.target.map(t=>`#${t.id}`),source:`#${this.id}`,actions:this.initial.actions.map(Kt),eventType:null,meta:this.initial.meta,description:this.initial.description})}:void 0,history:this.history,states:d(this.states,t=>t.definition),on:this.on,transitions:[...this.transitions.values()].flat().map(t=>({...t,actions:t.actions.map(Kt)})),entry:this.entry.map(Kt),exit:this.exit.map(Kt),meta:this.meta,order:this.order||-1,output:this.output,invoke:this.invoke,description:this.description,tags:this.tags}}toJSON(){return this.definition}get invoke(){return Ft(this,"invoke",()=>y(this.config.invoke).map((t,e)=>{const{src:s,systemId:n}=t,o=t.id??x(this.id,e),i="string"==typeof s?s:`xstate.invoke.${x(this.id,e)}`;return{...t,src:i,id:o,systemId:n,toJSON(){const{onDone:e,onError:s,...n}=t;return{...n,type:"xstate.invoke",src:i,id:o}}}}))}get on(){return Ft(this,"on",()=>[...this.transitions].flatMap(([t,e])=>e.map(e=>[t,e])).reduce((t,[e,s])=>(t[e]=t[e]||[],t[e].push(s),t),{}))}get after(){return Ft(this,"delayedTransitions",()=>Y(this))}get initial(){return Ft(this,"initial",()=>function(t,e){const s="string"==typeof e?t.states[e]:e?t.states[e.target]:void 0;if(!s&&e)throw new Error(`Initial state node "${e}" not found on parent state node #${t.id}`);const n={source:t,actions:e&&"string"!=typeof e?y(e.actions):[],eventType:null,reenter:!1,target:s?[s]:[],meta:"object"==typeof e?e.meta:void 0,description:"object"==typeof e?e.description:void 0,toJSON:()=>({...n,source:`#${t.id}`,target:s?[`#${s.id}`]:[]})};return n}(this,this.config.initial))}next(t,e){const s=e.type,n=[];let o;const i=Ft(this,`candidates-${s}`,()=>function(t,e){const s=t.transitions.get(e),n=[...t.transitions.keys()].filter(t=>t!==e&&function(t,e){if(e===t)return!0;if("*"===e)return!0;if(!e.endsWith(".*"))return!1;const s=e.split("."),n=t.split(".");for(let t=0;t<s.length;t++){const e=s[t],o=n[t];if("*"===e)return t===s.length-1;if(e!==o)return!1}return!0}(e,t)).sort((t,e)=>e.length-t.length).flatMap(e=>t.transitions.get(e));return s?[...s,...n]:n}(this,s));for(const r of i){const{guard:i}=r,a=t.context;let c=!1;try{c=!i||V(i,a,e,t)}catch(t){const e="string"==typeof i?i:"object"==typeof i?i.type:void 0;throw new Error(`Unable to evaluate guard ${e?`'${e}' `:""}in transition for event '${s}' in state node '${this.id}':\n${t.message}`)}if(c){n.push(...r.actions),o=r;break}}return o?[o]:void 0}get events(){return Ft(this,"events",()=>{const{states:t}=this,e=new Set(this.ownEvents);if(t)for(const s of Object.keys(t)){const n=t[s];if(n.states)for(const t of n.events)e.add(`${t}`)}return Array.from(e)})}get ownEvents(){const t=Object.keys(Object.fromEntries(this.transitions)),e=new Set(t.filter(t=>this.transitions.get(t).some(t=>!(!t.target&&!t.actions.length&&!t.reenter))));return Array.from(e)}}class Xt{constructor(t,e){this.config=t,this.version=void 0,this.schemas=void 0,this.implementations=void 0,this.options=void 0,this.__xstatenode=!0,this.idMap=new Map,this.root=void 0,this.id=void 0,this.states=void 0,this.events=void 0,this.id=t.id||"(machine)",this.implementations={actors:e?.actors??{},actions:e?.actions??{},delays:e?.delays??{},guards:e?.guards??{}},this.version=this.config.version,this.schemas=this.config.schemas,this.options={maxIterations:1/0,...this.config.options},this.transition=this.transition.bind(this),this.getInitialSnapshot=this.getInitialSnapshot.bind(this),this.getPersistedSnapshot=this.getPersistedSnapshot.bind(this),this.restoreSnapshot=this.restoreSnapshot.bind(this),this.start=this.start.bind(this),this.root=new Qt(t,{_key:this.id,_machine:this}),this.root._initialize(),function(t){const e=[],s=n=>{Object.values(n).forEach(n=>{if(n.config.route&&n.config.id){const s=n.config.id,o=n.config.route.guard,i=({event:t})=>t.to===`#${s}`,r={...n.config.route,guard:o?L([i,o]):i,target:`#${s}`};e.push(Z(t,"xstate.route",r))}n.states&&s(n.states)})};s(t.states),e.length>0&&t.transitions.set("xstate.route",e)}(this.root),this.states=this.root.states,this.events=this.root.events}provide(t){const{actions:e,guards:s,actors:n,delays:o}=this.implementations;return new Xt(this.config,{actions:{...e,...t.actions},guards:{...s,...t.guards},actors:{...n,...t.actors},delays:{...o,...t.delays}})}resolveState(t){const e=(s=this.root,n=t.value,Q(s,[...F(rt(s,n))]));var s,n;const o=F(rt(this.root,e));return Pt({_nodes:[...o],context:t.context||{},children:{},status:X(o,this.root)?"done":t.status||"active",output:t.output,error:t.error,historyValue:t.historyValue},this)}transition(t,e,s){return bt(t,e,s,[]).snapshot}microstep(t,e,s){return bt(t,e,s,[]).microsteps.map(([t])=>t)}getTransitionData(t,e){return at(this.root,t.value,t,e)||[]}_getPreInitialState(t,e,s){const{context:n}=this.config,o=Pt({context:"function"!=typeof n&&n?n:{},_nodes:[this.root],children:{},status:"active"},this);if("function"==typeof n){return wt(o,e,t,[Ct(({spawn:t,event:e,self:s})=>n({spawn:t,input:e.input,self:s}))],s,void 0)}return o}getInitialSnapshot(t,e){const s=a(e),n=[];let o=Pt({context:"function"!=typeof this.config.context&&this.config.context?this.config.context:{},_nodes:[this.root],children:{},status:"active"},this);try{o=this._getPreInitialState(t,s,n);const[e]=function(t,e,s,n,o){return yt([{target:[...nt(t)],source:t,reenter:!0,actions:[],eventType:null,toJSON:null}],e,s,n,!0,o)}(this.root,o,t,s,n),{snapshot:i}=bt(e,s,t,n);return i}catch(t){return zt(o,{status:"error",error:t})}}start(t){Object.values(t.children).forEach(t=>{"active"===t.getSnapshot().status&&t.start()})}getStateNodeById(t){const e=f(t),s=e.slice(1),n=H(e[0])?e[0].slice(1):e[0],o=this.idMap.get(n);if(!o)throw new Error(`Child state node '#${n}' does not exist on machine '${this.id}'`);return it(o,s)}get definition(){return this.root.definition}toJSON(){return this.definition}getPersistedSnapshot(t,e){return function(t,e){const{_nodes:s,tags:n,machine:o,children:i,context:r,can:a,hasTag:c,matches:h,getMeta:u,toJSON:f,...p}=t,d={};for(const t in i){const s=i[t];d[t]={snapshot:s.getPersistedSnapshot(e),src:s.src,systemId:s.systemId,syncSnapshot:s._syncSnapshot}}return{...p,context:Jt(r),children:d,historyValue:At(p.historyValue)}}(t,e)}restoreSnapshot(t,e){const s={},n=t.children;function o(t,e){if(e instanceof Qt)return e;try{return t.machine.getStateNodeById(e.id)}catch{}}Object.keys(n).forEach(t=>{const o=n[t],i=o.snapshot,r=o.src,a="string"==typeof r?w(this,r):r;if(!a)return;const c=T(a,{id:t,parent:e.self,syncSnapshot:o.syncSnapshot,snapshot:i,src:r,systemId:o.systemId});s[t]=c});const i=function(t,e){if(!e||"object"!=typeof e)return{};const s={};for(const n in e){const i=e[n];for(const e of i){const i=o(t,e);i&&(s[n]??=[],s[n].push(i))}}return s}(this.root,t.historyValue),r=Pt({...t,children:s,_nodes:Array.from(F(rt(this.root,t.value))),historyValue:i},this),a=new Set;return function t(e,s){if(!a.has(e)){a.add(e);for(const n in e){const o=e[n];if(o&&"object"==typeof o){if("xstate$$type"in o&&1===o.xstate$$type){e[n]=s[o.id];continue}t(o,s)}}}}(r.context,s),r}}function Ht(t){return JSON.stringify(t)}function Yt(t){const e=Object.keys(t.context).length?`(${JSON.stringify(t.context)})`:"",s=t._nodes.filter(t=>"atomic"===t.type||"final"===t.type).map(({id:e,path:s})=>{const n=t.getMeta()[e];if(!n)return`"${s.join(".")}"`;const{description:o}=n;return"function"==typeof o?o(t):o?`"${o}"`:JSON.stringify(t.value)});return`state${1===s.length?"":"s"} `+s.join(", ")+` ${e}`.trim()}const Zt=()=>(t,e)=>ge(t,e),te=()=>(t,e)=>ve(t,e),ee=t=>{if(t.invoke.length>0)throw new Error("Invocations on test machines are not supported");if(t.after.length>0)throw new Error("After events on test machines are not supported");[...t.entry,...t.exit,...[...t.transitions.values()].flatMap(t=>t.flatMap(t=>t.actions))].forEach(t=>{if("function"==typeof t&&"resolve"in t&&"number"==typeof t.delay)throw new Error("Delayed actions on test machines are not supported")});for(const e of Object.values(t.states))ee(e)};class se{getDefaultOptions(){return{serializeState:t=>Ht(t),serializeEvent:t=>Ht(t),serializeTransition:(t,e)=>`${Ht(t)}|${e?.type}`,events:[],stateMatcher:(t,e)=>"*"===e,logger:{log:console.log.bind(console),error:console.error.bind(console)}}}constructor(t,e){this.testLogic=t,this.options=void 0,this.defaultTraversalOptions=void 0,this._toTestPath=t=>{const e=t.steps.map(t=>function(t){const{type:e,...s}=t;return`${e}${Object.keys(s).length?` (${JSON.stringify(s)})`:""}`}(t.event)).join(" → ");return{...t,test:e=>this.testPath(t,e),description:It(t.state)?`Reaches ${Yt(t.state).trim()}: ${e}`:JSON.stringify(t.state)}},this.options={...this.getDefaultOptions(),...e}}getPaths(t,e){const s=e?.allowDuplicatePaths??!1,n=t(this.testLogic,this._resolveOptions(e));return(s?n:((t,e=Ht)=>{const s=[];t.forEach(t=>{s.push({path:t,eventSequence:t.steps.map(t=>e(t.event))})}),s.sort((t,e)=>e.path.steps.length-t.path.steps.length);const n=[];t:for(const t of s){e:for(const e of n){for(const s in t.eventSequence)if(t.eventSequence[s]!==e.eventSequence[s])continue e;continue t}n.push(t)}return n.map(t=>t.path)})(n)).map(this._toTestPath)}getShortestPaths(t){return this.getPaths(Zt(),t)}getShortestPathsFrom(t,e){const s=[];for(const n of t){const t=this.getShortestPaths({...e,fromState:n.state});for(const e of t)s.push(this._toTestPath(pe(n,e)))}return s}getSimplePaths(t){return this.getPaths(te(),t)}getSimplePathsFrom(t,e){const s=[];for(const n of t){const t=this.getSimplePaths({...e,fromState:n.state});for(const e of t)s.push(this._toTestPath(pe(n,e)))}return s}getPathsFromEvents(t,e){return ye(this.testLogic,t,e).map(this._toTestPath)}getAdjacencyMap(){return de(this.testLogic,this.options)}async testPath(t,e,s){const n={steps:[],state:{error:null}};try{for(const o of t.steps){const t={step:o,state:{error:null},event:{error:null}};n.steps.push(t);try{await this.testTransition(e,o)}catch(e){throw t.event.error=e,e}try{await this.testState(e,o.state,s)}catch(e){throw t.state.error=e,e}}}catch(e){throw e.message+=function(t,e,s){const n={formatColor:(t,e)=>e,serializeState:Ht,serializeEvent:Ht,...s},{formatColor:o,serializeState:i,serializeEvent:r}=n,{state:a}=t,c=i(a,t.steps.length?t.steps[t.steps.length-1].event:void 0);let h="",u=!1;return h+="\nPath:\n"+e.steps.map((t,e,s)=>{const n=i(t.step.state,e>0?s[e-1].step.event:void 0),a=r(t.step.event);return[`\tState: ${u?o("gray",n):t.state.error?(u=!0,o("redBright",n)):o("greenBright",n)}`,`\tEvent: ${u?o("gray",a):t.event.error?(u=!0,o("red",a)):o("green",a)}`].join("\n")}).concat(`\tState: ${u?o("gray",c):e.state.error?o("red",c):o("green",c)}`).join("\n\n"),h}(t,n,this.options),e}return n}async testState(t,e,s){const n=this._resolveOptions(s),o=this._getStateTestKeys(t,e,n);for(const s of o)await(t.states?.[s](e))}_getStateTestKeys(t,e,s){const n=t.states||{},o=Object.keys(n).filter(t=>s.stateMatcher(e,t));return!o.length&&"*"in n&&o.push("*"),o}_getEventExec(t,e){const s=t.events?.[e.event.type];return s}async testTransition(t,e){const s=this._getEventExec(t,e);await(s?.(e))}_resolveOptions(t){return{...this.defaultTraversalOptions,...this.options,...t}}}function ne(t,e){if(t===e)return!0;if(void 0===t||void 0===e)return!1;if("string"==typeof t||"string"==typeof e)return t===e;const s=Object.keys(t),n=Object.keys(e);return s.length===n.length&&s.every(s=>ne(t[s],e[s]))}function oe(t,e,s,{serializeEvent:n}){if(!e||s&&ne(s.value,t.value))return"";const o=s?` from ${Ht(s.value)}`:"";return` via ${n(e)}${o}`}function ie(){const t=T(Vt);return{self:t,logger:console.log,id:"",sessionId:Math.random().toString(32).slice(2),defer:()=>{},system:t.system,stopChild:()=>{},emit:()=>{},actionExecutor:()=>{}}}function re(t){if(!t.states)return[];return Object.keys(t.states).map(e=>t.states[e])}function ae(t){const{value:e,context:s}=t;return JSON.stringify({value:e,context:Object.keys(s??{}).length?s:void 0})}function ce(t){return JSON.stringify(t)}function he(t,e){const{events:s,...n}=e??{};return{serializeState:ae,serializeEvent:ce,events:t=>{const e="function"==typeof s?s(t):s??[];return b(t).flatMap(t=>{const s=e.filter(e=>e.type===t);return s.length?s:[{type:t}]})},fromState:t.getInitialSnapshot(ie(),e?.input),...n}}function ue(){return{serializeState:t=>JSON.stringify(t),serializeEvent:ce}}function fe(t,e,s){const n=s??(function(t){return"getStateNodeById"in t}(t)?he(t,e):void 0);return{serializeState:e?.serializeState??n?.serializeState??(t=>JSON.stringify(t)),serializeEvent:ce,events:[],filterEvents:void 0,limit:1/0,fromState:void 0,toState:void 0,stopWhen:e?.toState,...n,...e}}function pe(t,e){if(e.steps[0].state!==t.state)throw new Error("Paths cannot be joined");return{state:e.state,steps:t.steps.concat(e.steps.slice(1)),weight:t.weight+e.weight}}function de(t,e){const{transition:s}=t,{serializeEvent:n,serializeState:o,events:i,filterEvents:r,limit:a,fromState:c,stopWhen:h}=fe(t,e),u=ie(),f={};let p=0;const d=[{nextState:c??t.getInitialSnapshot(u,e.input),event:void 0,prevState:void 0}],l=new Map;for(;d.length;){const{nextState:t,event:e,prevState:c}=d.shift();if(p++>a)throw new Error("Traversal limit exceeded");const y=o(t,e,c);if(f[y])continue;if(l.set(y,t),f[y]={state:t,transitions:{}},h&&h(t))continue;const g="function"==typeof i?i(t):i;for(const e of g){if(r&&!r(t,e))continue;const o=s(t,e,u);f[y].transitions[n(e)]={event:e,state:o},d.push({nextState:o,event:e,prevState:t})}}return f}function le(t){let e=[];if(t.steps.length){for(let s=0;s<t.steps.length;s++){const n=t.steps[s];e.push({state:n.state,event:0===s?{type:"xstate.init"}:t.steps[s-1].event})}e.push({state:t.state,event:t.steps[t.steps.length-1].event})}else e=[{state:t.state,event:{type:"xstate.init"}}];return{...t,steps:e}}function ye(t,e,s){const n=fe(t,{events:e,...s},(o=t)&&"__xstatenode"in o?he(t):ue());var o;const i=ie(),r=n.fromState??t.getInitialSnapshot(i,s?.input),{serializeState:a,serializeEvent:c}=n,h=de(t,n),u=new Map,f=[],p=a(r,void 0,void 0);u.set(p,r);let d=p,l=r;for(const t of e){f.push({state:u.get(d),event:t});const e=c(t),{state:s,event:n}=h[d].transitions[e];if(!s)throw new Error(`Invalid transition from ${d} with ${e}`);const o=a(s,t,u.get(d));u.set(o,s),d=o,l=s}return n.toState&&!n.toState(l)?[]:[le({state:l,steps:f,weight:f.length})]}function ge(t,e){const s=fe(t,e),n=s.serializeState,o=s.fromState??t.getInitialSnapshot(ie(),e?.input),i=de(t,s),r=new Map,a=new Map,c=n(o,void 0,void 0);a.set(c,o),r.set(c,{weight:0,state:void 0,event:void 0});const h=new Set,u=new Set;h.add(c);for(const t of h){const e=a.get(t),{weight:s}=r.get(t);for(const o of Object.keys(i[t].transitions)){const{state:c,event:f}=i[t].transitions[o],p=n(c,f,e);if(a.set(p,c),r.has(p)){const{weight:e}=r.get(p);e>s+1&&r.set(p,{weight:s+1,state:t,event:f})}else r.set(p,{weight:s+1,state:t,event:f});u.has(p)||h.add(p)}u.add(t),h.delete(t)}const f={},p=[];return r.forEach(({weight:t,state:e,event:s},n)=>{const o=a.get(n),i=e?f[e].paths[0].steps.concat({state:a.get(e),event:s}):[];p.push({state:o,steps:i,weight:t}),f[n]={state:o,paths:[{state:o,steps:i,weight:t}]}}),s.toState?p.filter(t=>s.toState(t.state)).map(le):p.map(le)}function ve(t,e){const s=fe(t,e),n=ie(),o=s.fromState??t.getInitialSnapshot(n,e?.input),i=s.serializeState,r=de(t,s),a=new Map,c={vertices:new Set,edges:new Set},h=[],u={};function f(t,e){const s=a.get(t);if(c.vertices.add(t),t===e){u[e]||(u[e]={state:a.get(e),paths:[]});const t=u[e],n={state:s,weight:h.length,steps:[...h]};t.paths.push(n)}else for(const s of Object.keys(r[t].transitions)){const{state:n,event:o}=r[t].transitions[s];if(!(s in r[t].transitions))continue;const u=a.get(t),p=i(n,o,u);a.set(p,n),c.vertices.has(p)||(c.edges.add(s),h.push({state:a.get(t),event:o}),f(p,e))}h.pop(),c.vertices.delete(t)}const p=i(o,void 0);a.set(p,o);for(const t of Object.keys(r))f(p,t);const d=Object.values(u).flatMap(t=>t.paths);return s.toState?d.filter(t=>s.toState(t.state)).map(le):d.map(le)}t.TestModel=se,t.adjacencyMapToArray=function(t){const e=[];for(const s of Object.values(t))for(const t of Object.values(s.transitions))e.push({state:s.state,event:t.event,nextState:t.state});return e},t.createShortestPathsGen=Zt,t.createSimplePathsGen=te,t.createTestModel=function(t,e){(t=>{ee(t.root)})(t);const s=e?.serializeEvent??Ht,n=e?.serializeTransition??oe,{events:o,...i}=e??{};return new se(t,{serializeState:(t,e,o)=>`${ae(t)}${n(t,e,o,{serializeEvent:s})}`,stateMatcher:(e,s)=>s.startsWith("#")?e._nodes.includes(t.getStateNodeById(s)):e.matches(s),events:t=>{const e="function"==typeof o?o(t):o??[];return b(t).flatMap(t=>e.some(e=>e.type===t)?e.filter(e=>e.type===t):[{type:t}])},...i})},t.getAdjacencyMap=de,t.getPathsFromEvents=ye,t.getShortestPaths=ge,t.getSimplePaths=ve,t.getStateNodes=function t(e){const{states:s}=e;return Object.keys(s).reduce((e,n)=>{const o=s[n],i=t(o);return e.push(o,...i),e},[])},t.joinPaths=pe,t.serializeSnapshot=ae,t.toDirectedGraph=function t(e){const s=e instanceof Xt?e.root:e,n=[...s.transitions.values()].flat().flatMap((t,e)=>(t.target?t.target:[s]).map((n,o)=>{const i={id:`${s.id}:${e}:${o}`,source:s,target:n,transition:t,label:{text:t.eventType,toJSON:()=>({text:t.eventType})},toJSON:()=>{const{label:t}=i;return{source:s.id,target:n.id,label:t}}};return i})),o={id:s.id,stateNode:s,children:re(s).map(t),edges:n,toJSON:()=>{const{id:t,children:e,edges:s}=o;return{id:t,children:e,edges:s}}};return o},Object.defineProperty(t,"__esModule",{value:!0})});
 //# sourceMappingURL=xstate-graph.umd.min.js.map
 </script>
-
 <script>
 // The module. In product code: import { setup, assign } from 'xstate'.
 const LandingModule = (() => {
@@ -241,22 +254,27 @@ const LandingModule = (() => {
   });
 
   const events = [
-    ['LOCK_TAKEN', 'The landing took the lock'],
-    ['LOCK_HELD_BY_OTHER', 'Another landing holds the lock'],
-    ['BRANCH_CONTAINS_TRUNK', 'The branch contains the trunk head'],
-    ['CHANGE_FOUND_ON_TRUNK', 'The change is already on the trunk'],
-    ['BRANCH_BEHIND_TRUNK', 'The branch is behind the trunk'],
-    ['MAIN_CHECKOUT_DIRTY', 'The main checkout has uncommitted changes'],
-    ['SUITE_PASSED', 'The suite passed'],
-    ['SUITE_FAILED', 'The suite failed'],
-    ['TRUNK_MOVED', 'Someone moved the trunk during the suite'],
-    ['PUSH_ACCEPTED', 'The push to the trunk was accepted'],
-    ['PUSH_REJECTED', 'The push to the trunk was rejected'],
-    ['ISSUE_CLOSED', 'The issue was closed'],
-    ['TRACKER_UNREACHABLE', 'The issue tracker did not answer'],
-    ['CLIENT_WENT_AWAY', 'The client went away (signal or ended session)'],
-    ['LAND_RUN_AGAIN', 'Someone ran land again'],
-  ].map(([type, label]) => ({ type, label, id: type.toLowerCase().replaceAll('_', '-') }));
+    ['LOCK_TAKEN', 'The landing took the lock', 'lock taken'],
+    ['LOCK_HELD_BY_OTHER', 'Another landing holds the lock', 'lock held elsewhere'],
+    ['BRANCH_CONTAINS_TRUNK', 'The branch contains the trunk head', 'branch is current'],
+    ['CHANGE_FOUND_ON_TRUNK', 'The change is already on the trunk', 'change already on the trunk'],
+    ['BRANCH_BEHIND_TRUNK', 'The branch is behind the trunk', 'branch behind the trunk'],
+    ['MAIN_CHECKOUT_DIRTY', 'The main checkout has uncommitted changes', 'main checkout dirty'],
+    ['SUITE_PASSED', 'The suite passed', 'suite passed'],
+    ['SUITE_FAILED', 'The suite failed', 'suite failed'],
+    ['TRUNK_MOVED', 'Someone moved the trunk during the suite', 'trunk moved'],
+    ['PUSH_ACCEPTED', 'The push to the trunk was accepted', 'push accepted'],
+    ['PUSH_REJECTED', 'The push to the trunk was rejected', 'push rejected'],
+    ['ISSUE_CLOSED', 'The issue was closed', 'issue closed'],
+    ['TRACKER_UNREACHABLE', 'The issue tracker did not answer', 'tracker did not answer'],
+    ['CLIENT_WENT_AWAY', 'The client went away (a signal or an ended session)', 'client went away'],
+    ['LAND_RUN_AGAIN', 'Someone ran land again', 'land run again'],
+  ].map(([type, label, short]) => ({ type, label, short, id: type.toLowerCase().replaceAll('_', '-') }));
+
+  const guardText = {
+    changeIsOnTrunk: 'if it is on the trunk',
+    changeIsNotOnTrunk: 'if not on the trunk yet',
+  };
 
   const guardReasons = {
     changeIsOnTrunk: 'the change is not on the trunk',
@@ -318,7 +336,7 @@ const LandingModule = (() => {
 
   const ruleResults = (s) => rules.map((r) => ({ ...r, reason: r.check(s) }));
 
-  return { machine, events, rules, initial, step, stage, whyNot, ruleResults, leafOf };
+  return { machine, events, guardText, rules, initial, step, stage, whyNot, ruleResults, leafOf };
 })();
 </script>
 
@@ -326,6 +344,7 @@ const LandingModule = (() => {
 const M = LandingModule;
 const $ = (id) => document.getElementById(id);
 const byId = Object.fromEntries(M.events.map((e) => [e.id, e]));
+const byType = Object.fromEntries(M.events.map((e) => [e.type, e]));
 const SVGNS = 'http://www.w3.org/2000/svg';
 function h(tag, attrs = {}, ...kids) {
   const el = tag.startsWith('svg:') ? document.createElementNS(SVGNS, tag.slice(4)) : document.createElement(tag);
@@ -335,7 +354,7 @@ function h(tag, attrs = {}, ...kids) {
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const k of kids.flat()) if (k !== null && k !== undefined) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
   return el;
 }
 
@@ -347,7 +366,7 @@ const scenarios = [
     text: 'The suite fails. The landing ends with exit 5, and nothing reaches the trunk.',
     actions: ['lock-taken', 'branch-contains-trunk', 'suite-failed'] },
   { key: 'push-before-suite', name: 'A push before the suite', kind: 'Illegal attempt',
-    text: 'Someone tries to skip steps: a push while the suite runs, and "already on the trunk" when it is not. The machine refuses both.',
+    text: 'Someone tries to skip steps: "already on the trunk" when it is not, and a push while the suite runs. The machine refuses both.',
     actions: ['lock-taken', 'change-found-on-trunk', 'branch-contains-trunk', 'push-accepted', 'suite-passed', 'push-accepted', 'issue-closed'] },
   { key: 'client-leaves-after-push', name: 'The client goes away after the push', kind: 'Lifecycle',
     text: 'The push is done, then the session ends before the issue closes. The landing ends with exit 7 and a cleanup line. A new land finds the change on the trunk and only closes the issue.',
@@ -356,10 +375,10 @@ const scenarios = [
     text: 'Another change lands on the trunk while the suite runs. The check before the push sees the new head and ends with exit 4: merge the trunk and land again.',
     actions: ['lock-taken', 'branch-contains-trunk', 'suite-passed', 'trunk-moved'] },
   { key: 'retry-after-failed-suite', name: 'A retry after a failed suite', kind: 'Repeat',
-    text: 'The suite fails, the maintainer fixes the branch and runs land again. The second attempt starts clean.',
+    text: 'The suite fails, the maintainer fixes the branch, and runs land again. The second attempt starts clean.',
     actions: ['lock-taken', 'branch-contains-trunk', 'suite-failed', 'land-run-again', 'lock-taken', 'branch-contains-trunk', 'suite-passed', 'push-accepted', 'issue-closed'] },
   { key: 'lock-held-elsewhere', name: 'Another landing holds the lock', kind: 'Concurrency',
-    text: 'A second land process starts while the first holds land-<n>. It ends with exit 3 and touches nothing. When the first is done, land runs again.',
+    text: 'A second land process starts while the first holds the lock. It ends with exit 3 and touches nothing. When the first is done, land runs again.',
     actions: ['lock-held-by-other', 'land-run-again', 'lock-taken', 'branch-contains-trunk', 'suite-passed', 'push-accepted', 'issue-closed'] },
 ];
 const scenarioByKey = Object.fromEntries(scenarios.map((s) => [s.key, s]));
@@ -380,10 +399,8 @@ function replay(actions) {
 }
 const brokenIn = (s) => M.ruleResults(s).filter((r) => r.reason);
 
-// Diagram: every state and transition from the machine config.
 const root = M.machine.root;
 const children = (n) => Object.values(n.states ?? {});
-function resolveLeaf(n) { while (n.type === 'compound') n = n.initial.target[0]; return n; }
 function allEdges() {
   const edges = [];
   const walk = (n) => {
@@ -399,109 +416,129 @@ function allEdges() {
 }
 const EDGES = allEdges();
 
-const CELL = 176, GAP = 150, NODE_H = 52, HEAD = 26, PAD = 14, ROW_GAP = 210, LEFT = 40, TOP = 56;
+// Layout: the main flow runs down the left column; a parent state whose children take no event of their own (the ends) goes to the right column.
+const NODE_W = 214, NODE_H = 50, VGAP = 40, HEAD = 24, PAD = 12, COLGAP = 300, LEFT = 210, TOP = 60;
+const isSink = (n) => n.type === 'compound' && children(n).every((c) => c.transitions.size === 0);
 function layout() {
   const boxes = {};
-  const rows = [[]];
-  let used = 0;
-  for (const n of children(root)) {
-    const width = n.type === 'compound' ? children(n).length : 1;
-    if (used + width > 6 && used > 0) { rows.push([]); used = 0; }
-    rows.at(-1).push(n); used += width;
-  }
-  rows.forEach((row, r) => {
-    let x = LEFT;
-    const y = TOP + r * (NODE_H + HEAD + PAD * 2 + ROW_GAP);
-    for (const n of row) {
-      if (n.type === 'compound') {
-        const kids = children(n);
-        const w = kids.length * CELL + (kids.length - 1) * GAP + PAD * 2;
-        boxes[n.id] = { x, y, w, h: HEAD + NODE_H + PAD * 2, group: true, node: n, row: r };
-        kids.forEach((k, i) => { boxes[k.id] = { x: x + PAD + i * (CELL + GAP), y: y + HEAD + PAD, w: CELL, h: NODE_H, node: k, row: r }; });
-        x += w + GAP;
-      } else {
-        boxes[n.id] = { x, y: y + HEAD + PAD, w: CELL, h: NODE_H, node: n, row: r };
-        x += CELL + GAP;
-      }
+  let y = TOP;
+  for (const n of children(root).filter((n) => !isSink(n))) {
+    if (n.type === 'compound') {
+      const kids = children(n);
+      const gh = HEAD + PAD * 2 + kids.length * NODE_H + (kids.length - 1) * VGAP;
+      boxes[n.id] = { x: LEFT - PAD, y, w: NODE_W + PAD * 2, h: gh, group: true, node: n, col: 0 };
+      kids.forEach((k, i) => { boxes[k.id] = { x: LEFT, y: y + HEAD + PAD + i * (NODE_H + VGAP), w: NODE_W, h: NODE_H, node: k, col: 0 }; });
+      y += gh + VGAP;
+    } else {
+      boxes[n.id] = { x: LEFT, y, w: NODE_W, h: NODE_H, node: n, col: 0 };
+      y += NODE_H + VGAP;
     }
-  });
-  const width = Math.max(...Object.values(boxes).map((b) => b.x + b.w)) + 30;
-  const height = Math.max(...Object.values(boxes).map((b) => b.y + b.h)) + 30;
+  }
+  const x1 = LEFT + NODE_W + COLGAP;
+  for (const n of children(root).filter(isSink)) {
+    const kids = children(n).map((k, order) => {
+      const srcs = EDGES.filter((e) => e.to === k.id).map((e) => boxes[e.from]).filter(Boolean);
+      const want = srcs.length ? srcs.reduce((a, b) => a + b.y + b.h / 2, 0) / srcs.length : TOP;
+      return { k, want, order };
+    }).sort((a, b) => a.want - b.want || a.order - b.order);
+    let prev = -Infinity;
+    for (const { k, want } of kids) {
+      const top = Math.max(want - NODE_H / 2, prev + 14, TOP + HEAD + PAD);
+      boxes[k.id] = { x: x1, y: top, w: NODE_W, h: NODE_H, node: k, col: 1 };
+      prev = top + NODE_H;
+    }
+    const ys = kids.map(({ k }) => boxes[k.id]);
+    const gy = Math.min(...ys.map((b) => b.y)) - HEAD - PAD;
+    boxes[n.id] = { x: x1 - PAD, y: gy, w: NODE_W + PAD * 2, h: prev + PAD - gy, group: true, node: n, col: 1 };
+  }
+  const width = Math.max(...Object.values(boxes).map((b) => b.x + b.w)) + 24;
+  const height = Math.max(...Object.values(boxes).map((b) => b.y + b.h)) + 24;
   return { boxes, width, height };
 }
 const LAYOUT = layout();
+const cy = (b) => b.y + b.h / 2;
 
-const midY = (b) => (b.group ? b.y + HEAD + PAD + NODE_H / 2 : b.y + b.h / 2);
-function anchor(b, other) {
-  const ocx = other.x + other.w / 2, ocy = other.y + other.h / 2;
-  const x = Math.min(Math.max(ocx, b.x + 16), b.x + b.w - 16);
-  return { x, y: ocy < b.y ? b.y : b.y + b.h };
+function edgeLines(e) {
+  const ev = byType[e.event];
+  return e.guard ? [ev.short, `(${M.guardText[e.guard]})`] : [ev.short];
 }
-function between(a, b) {
-  const lo = Math.min(a.x + a.w, b.x + b.w), hi = Math.max(a.x, b.x);
-  return Object.values(LAYOUT.boxes).some((c) => !c.group && c.row === a.row && c !== a && c !== b && c.x >= lo && c.x + c.w <= hi);
-}
+
 function drawDiagram(walked, current) {
   const { boxes, width, height } = LAYOUT;
-  const svg = h('svg:svg', { viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', 'aria-labelledby': 'dtitle' });
-  svg.append(h('svg:title', { id: 'dtitle' }, 'The landing machine: every state and transition'));
+  const svg = h('svg:svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-labelledby': 'dtitle' });
+  svg.append(h('svg:title', { id: 'dtitle' }, `The landing machine. Now: ${current.stage}`));
   const defs = h('svg:defs');
-  for (const [id, color] of [['arr', 'var(--muted)'], ['arrA', 'var(--accent)']]) {
+  for (const [id, color] of [['arr', 'var(--muted)'], ['arrI', 'var(--ink)'], ['arrA', 'var(--accent)']])
     defs.append(h('svg:marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
       h('svg:path', { d: 'M0,0 L10,5 L0,10 z', fill: color })));
-  }
   svg.append(defs);
   for (const b of Object.values(boxes).filter((b) => b.group)) {
     svg.append(h('svg:rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 12, fill: 'var(--soft)', stroke: 'var(--line)' }));
-    const t = h('svg:text', { x: b.x + 12, y: b.y + 18, 'font-size': 12, fill: 'var(--muted)', 'font-weight': 600 });
-    t.textContent = b.node.key === 'ended' ? 'ended (the lock is released)' : b.node.key;
+    const t = h('svg:text', { x: b.x + 12, y: b.y + 17, 'font-size': 12, fill: 'var(--muted)', 'font-weight': 600 });
+    t.textContent = b.node.key === 'ended' ? 'Ended (the lock is released)' : 'Running (holds the lock)';
     svg.append(t);
   }
-  const grouped = new Map();
+  const placed = [];
+  const fits = (x, y, w, hgt, anchorText) => {
+    const x0 = anchorText === 'start' ? x : anchorText === 'end' ? x - w : x - w / 2;
+    const r = { x0, y0: y - 11, x1: x0 + w, y1: y - 11 + hgt };
+    if (placed.some((p) => r.x0 < p.x1 && r.x1 > p.x0 && r.y0 < p.y1 && r.y1 > p.y0)) return null;
+    return r;
+  };
+  const labels = [];
+  const groups = new Map();
   for (const e of EDGES) {
     const k = `${e.from}>${e.to}`;
-    if (!grouped.has(k)) grouped.set(k, []);
-    grouped.get(k).push(e);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
   }
-  let over = 0;
-  const labels = [];
-  for (const list of grouped.values()) {
-    const a = boxes[list[0].from], b = boxes[list[0].to];
-    const isWalked = list.some((e) => walked.has(e.key));
-    const isCurrent = list.some((e) => e.key === current.edge);
+  for (const list of groups.values()) {
+    const e = list[0];
+    const a = boxes[e.from], b = boxes[e.to];
+    const isWalked = list.some((x) => walked.has(x.key)), isCurrent = list.some((x) => x.key === current.edge);
     const stroke = isCurrent ? 'var(--accent)' : isWalked ? 'var(--ink)' : 'var(--muted)';
-    let d, lx, ly, anchorText = 'middle';
-    if (b.row < a.row) {
-      const p = { x: a.x, y: midY(a) }, q = { x: b.x, y: midY(b) };
-      d = `M${p.x},${p.y} H12 V${q.y} H${q.x}`;
-      lx = 16; ly = (p.y + q.y) / 2; anchorText = 'start';
-    } else if (b.row === a.row && !between(a, b)) {
-      const right = b.x > a.x;
-      const p = { x: right ? a.x + a.w : a.x, y: midY(a) }, q = { x: right ? b.x : b.x + b.w, y: midY(a) };
-      d = `M${p.x},${p.y} L${q.x},${q.y}`;
-      lx = (p.x + q.x) / 2; ly = p.y - 8 - (list.length - 1) * 13 - (list.some((e) => e.guard) ? 13 : 0);
-    } else if (b.row === a.row) {
-      const top = TOP - 22 - over++ * 16;
-      const p = { x: a.x + a.w / 2, y: a.y }, q = { x: b.x + b.w / 2, y: b.y };
-      d = `M${p.x},${p.y} V${top} H${q.x} V${q.y}`;
-      lx = (p.x + q.x) / 2; ly = top - 5 - list.filter((e) => e.guard).length * 13 - (list.length - 1) * 13;
+    const lines = list.flatMap(edgeLines);
+    const lw = Math.max(...lines.map((l) => l.length)) * 6.3 + 8, lh = lines.length * 14;
+    let d, cands, anchorText = 'middle';
+    if (a.col === 1 && b.col === 0) {
+      const sx = a.x + a.w / 2, top = 18;
+      d = `M${sx},${a.y} V${top} H${b.x + b.w / 2} V${b.y}`;
+      cands = [[(sx + b.x + b.w / 2) / 2, top - 4]];
+    } else if (a.col === 0 && b.col === 0) {
+      const between = Object.values(boxes).some((c) => !c.group && c.col === 0 && c !== a && c !== b && c.y > a.y && c.y < b.y);
+      if (!between) {
+        const x = LEFT + NODE_W / 2, y0 = a.y + a.h, y1 = b.y;
+        d = `M${x},${y0} V${y1}`;
+        anchorText = 'start';
+        cands = [[x + 8, (y0 + y1) / 2 + 4 - (lines.length - 1) * 7]];
+      } else {
+        const lx = LEFT - PAD - 28;
+        d = `M${a.x},${cy(a)} H${lx} V${cy(b)} H${b.x}`;
+        anchorText = 'end';
+        cands = [[lx - 6, (cy(a) + cy(b)) / 2 - (lines.length - 1) * 7]];
+      }
     } else {
-      const p = anchor(a, b), q = anchor(b, a);
+      const ty = cy(b);
+      const sy = a.group ? Math.min(Math.max(ty, a.y + HEAD + 10), a.y + a.h - 10) : cy(a);
+      const p = { x: a.x + a.w, y: sy }, q = { x: b.x, y: ty };
       d = `M${p.x},${p.y} L${q.x},${q.y}`;
-      const t = Math.abs(p.x - q.x) < 2 ? 0.35 : 0.2;
-      lx = p.x + (q.x - p.x) * t; ly = p.y + (q.y - p.y) * t;
+      cands = [0.5, 0.35, 0.65, 0.25, 0.75, 0.45, 0.55, 0.15, 0.85, 0.3, 0.7, 0.2, 0.8].map((t) => [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t - 4 - (lines.length - 1) * 7]);
     }
-    const path = h('svg:path', { d, fill: 'none', stroke, 'stroke-width': isCurrent ? 2.5 : 1.4,
-      'stroke-dasharray': isWalked || isCurrent ? null : '5 4', 'marker-end': `url(#${isCurrent ? 'arrA' : 'arr'})` });
-    path.append(h('svg:title', {}, list.map((e) => e.event).join(', ')));
+    let spot = null;
+    for (const [x, y] of cands) { const r = fits(x, y, lw, lh, anchorText); if (r) { spot = [x, y]; placed.push(r); break; } }
+    if (!spot) { spot = cands[0]; placed.push(fits(-1e6, -1e6, 0, 0, 'start') ?? { x0: 0, y0: 0, x1: 0, y1: 0 }); }
+    const path = h('svg:path', { d, fill: 'none', stroke, 'stroke-width': isCurrent ? 3 : isWalked ? 1.6 : 1.2,
+      'stroke-dasharray': isWalked || isCurrent ? null : '5 4', 'marker-end': `url(#${isCurrent ? 'arrA' : isWalked ? 'arrI' : 'arr'})` });
+    path.append(h('svg:title', {}, list.map((x) => `${byType[x.event].label} (${x.event})`).join('; ')));
     svg.append(path);
-    labels.push({ lx, ly, list, stroke, anchorText });
+    labels.push({ spot, lines, stroke, anchorText, isCurrent, title: list.map((x) => `${byType[x.event].label} (${x.event}${x.guard ? `, ${x.guard}` : ''})`).join('; ') });
   }
-  for (const { lx, ly, list, stroke, anchorText } of labels) {
-    const t = h('svg:text', { x: lx, y: ly, 'font-size': 10.5, 'font-family': 'ui-monospace,monospace',
-      fill: stroke, 'text-anchor': anchorText, 'paint-order': 'stroke', stroke: 'var(--bg)', 'stroke-width': 4 });
-    list.flatMap((e) => (e.guard ? [e.event, `[${e.guard}]`] : [e.event])).forEach((line, k) => {
-      const s = h('svg:tspan', { x: lx, dy: k === 0 ? 0 : 13 });
+  for (const { spot: [x, y], lines, stroke, anchorText, isCurrent, title } of labels) {
+    const t = h('svg:text', { x, y, 'font-size': 12, fill: stroke, 'text-anchor': anchorText, 'font-weight': isCurrent ? 700 : 400,
+      'paint-order': 'stroke', stroke: 'var(--bg)', 'stroke-width': 4 });
+    t.append(h('svg:title', {}, title));
+    lines.forEach((line, k) => {
+      const s = h('svg:tspan', { x, dy: k === 0 ? 0 : 14, 'font-size': line.startsWith('(') ? 10.5 : 12 });
       s.textContent = line;
       t.append(s);
     });
@@ -510,20 +547,24 @@ function drawDiagram(walked, current) {
   for (const b of Object.values(boxes).filter((b) => !b.group)) {
     const on = b.node.id === current.node;
     svg.append(h('svg:rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 9, fill: on ? 'var(--accent-soft)' : 'var(--bg)',
-      stroke: on ? 'var(--accent)' : 'var(--line)', 'stroke-width': on ? 2.5 : 1.2 }));
-    const t1 = h('svg:text', { x: b.x + 10, y: b.y + 21, 'font-size': 12.5, fill: 'var(--ink)', 'font-weight': 600 });
+      stroke: on ? 'var(--accent)' : 'var(--line)', 'stroke-width': on ? 3 : 1.2 }));
+    const t1 = h('svg:text', { x: b.x + 12, y: b.y + 21, 'font-size': 13.5, fill: 'var(--ink)', 'font-weight': 600 });
     t1.textContent = b.node.meta?.stage ?? b.node.key;
-    const t2 = h('svg:text', { x: b.x + 10, y: b.y + 39, 'font-size': 10.5, fill: 'var(--muted)', 'font-family': 'ui-monospace,monospace' });
-    t2.textContent = b.node.meta?.exit !== undefined ? `${b.node.key} · exit ${b.node.meta.exit}` : b.node.key;
+    const t2 = h('svg:text', { x: b.x + 12, y: b.y + 39, 'font-size': 11.5, fill: on ? 'var(--accent)' : 'var(--muted)', 'font-weight': on ? 700 : 400 });
+    t2.textContent = on ? 'You are here' : b.node.meta?.exit !== undefined ? `exit ${b.node.meta.exit}` : '';
     svg.append(t1, t2);
   }
-  const start = boxes[resolveLeaf(root).id];
-  svg.append(h('svg:circle', { cx: start.x - 16, cy: start.y + start.h / 2, r: 5, fill: 'var(--ink)' }));
-  svg.append(h('svg:path', { d: `M${start.x - 11},${start.y + start.h / 2} H${start.x}`, stroke: 'var(--ink)', 'marker-end': 'url(#arr)' }));
-  $('diagram').replaceChildren(svg);
+  const start = boxes[children(root)[0].id];
+  svg.append(h('svg:circle', { cx: start.x - 26, cy: cy(start), r: 5, fill: 'var(--ink)' }));
+  svg.append(h('svg:path', { d: `M${start.x - 21},${cy(start)} H${start.x}`, stroke: 'var(--ink)', 'marker-end': 'url(#arrI)' }));
+  const legend = h('div', { class: 'legend' },
+    h('span', {}, 'Solid: a step that a scenario or the log takes.'),
+    h('span', {}, 'Dashed: a step that no scenario takes.'),
+    h('span', {}, 'Blue: where you are, and the step that got you there.'),
+    h('span', {}, 'An arrow from a grey box applies to each state in it.'));
+  $('diagram').replaceChildren(svg, legend);
 }
 
-// Mermaid text from the machine config.
 function mermaid() {
   const lines = ['stateDiagram-v2'];
   const edge = (e, ind) => lines.push(`${ind}${e.from.split('.').at(-1)} --> ${e.to.split('.').at(-1)} : ${e.event}${e.guard ? ` [${e.guard}]` : ''}`);
@@ -542,7 +583,6 @@ function mermaid() {
   return lines.join('\n');
 }
 
-// Test paths: one shortest path for each transition of the machine.
 function testPaths() {
   const serialize = (s) => JSON.stringify([s.value, s.context.trunkHasChange, s.context.issueOpen, s.context.lockHeld, s.context.suitePassed]);
   const adj = XStateGraph.getAdjacencyMap(M.machine, { events: M.events.map((e) => ({ type: e.type })), serializeState: serialize });
@@ -571,64 +611,115 @@ function testPaths() {
   return EDGES.map((e) => ({ edge: e, path: best[e.key] ?? null }));
 }
 
-function render() {
+const FIELDS = [
+  ['Lock held', (x) => (x.context.lockHeld ? 'yes' : 'no')],
+  ['Suite passed', (x) => (x.context.suitePassed ? 'yes' : 'no')],
+  ['Change on the trunk', (x) => (x.context.trunkHasChange ? 'yes' : 'no')],
+  ['Issue open', (x) => (x.context.issueOpen ? 'yes' : 'no')],
+  ['Attempt', (x) => x.context.attempt],
+];
+
+function render(focusNext = false) {
   const { states, entries } = replay(log);
   selected = Math.min(selected, log.length);
   const s = states[selected];
+  const before = selected > 0 ? states[selected - 1] : null;
+  const sc = scenarioByKey[scenarioKey];
 
-  // Result and cards.
-  const runs = scenarios.map((sc) => {
-    const r = replay(sc.actions);
-    return { sc, broken: r.states.some((x) => brokenIn(x).length), refused: r.entries.filter((e) => e.refused).length, end: M.stage(r.states.at(-1)) };
+  const runs = scenarios.map((x) => {
+    const r = replay(x.actions);
+    return { sc: x, broken: r.states.some((y) => brokenIn(y).length), refused: r.entries.filter((e) => e.refused).length, end: M.stage(r.states.at(-1)) };
   });
-  $('result').textContent = `${scenarios.length} scenarios. ${runs.filter((r) => r.broken).length} break a rule of the domain.`;
-  $('cards').replaceChildren(...runs.map((r) => h('button', { class: 'card', type: 'button', onclick: () => openScenario(r.sc.key) },
+  $('result').textContent = `${scenarios.length} scenarios. ${runs.filter((r) => r.broken).length} break a rule of the domain. Pick one, or use free play.`;
+  const freeCard = h('button', { class: 'card', type: 'button', role: 'tab', 'aria-selected': String(!sc), onclick: () => openScenario(null) },
+    h('div', { class: 'kind' }, 'Free play'), h('div', { style: 'font-weight:600' }, 'Press any event'), h('div', { class: 'muted', style: 'font-size:12.5px' }, 'Start from the beginning'));
+  $('cards').replaceChildren(freeCard, ...runs.map((r) => h('button', { class: 'card', type: 'button', role: 'tab',
+    'aria-selected': String(r.sc.key === scenarioKey), onclick: () => openScenario(r.sc.key) },
     h('div', { class: 'kind' }, r.sc.kind), h('div', { style: 'font-weight:600' }, r.sc.name),
-    h('div', { class: 'muted', style: 'font-size:13px' }, `Ends: ${r.end}`),
-    h('span', { class: `mark ${r.broken ? 'bad' : 'ok'}` }, r.broken ? 'Rule broken' : 'No rule broken'),
+    h('div', { class: 'muted', style: 'font-size:12.5px' }, `Ends: ${r.end}`),
+    h('span', { class: `mark ${r.broken ? 'bad' : 'ok'}` }, r.broken ? 'Rule broken' : 'Rules hold'),
     r.refused ? h('span', { class: 'mark ref' }, `${r.refused} refused`) : null)));
 
-  // Diagram.
   const walked = new Set();
-  for (const sc of scenarios) replay(sc.actions).entries.forEach((e) => e.via && walked.add(`${e.via.from}|${e.via.event}`));
+  for (const x of scenarios) replay(x.actions).entries.forEach((e) => e.via && walked.add(`${e.via.from}|${e.via.event}`));
   entries.forEach((e) => e.via && walked.add(`${e.via.from}|${e.via.event}`));
   const sel = selected > 0 ? entries[selected - 1] : null;
-  drawDiagram(walked, { node: M.leafOf(s).id, edge: sel?.via ? `${sel.via.from}|${sel.via.event}` : null });
+  drawDiagram(walked, { node: M.leafOf(s).id, edge: sel?.via ? `${sel.via.from}|${sel.via.event}` : null, stage: M.stage(s) });
 
-  // State panel with the rewind.
-  const fields = [
+  // Controls.
+  const ctl = [];
+  if (sc) {
+    const onScript = log.slice(0, selected).every((a, i) => sc.actions[i] === a);
+    const nextId = onScript ? sc.actions[selected] : null;
+    ctl.push(h('div', { class: 'box' },
+      h('div', { class: 'kind' }, sc.kind), h('h3', {}, sc.name), h('p', { style: 'font-size:14px' }, sc.text),
+      onScript
+        ? nextId
+          ? h('button', { class: 'btn primary event', type: 'button', id: 'next', onclick: () => press(nextId) },
+            `Next: ${byId[nextId].label}`, h('span', { class: 'ev', style: 'font-family:inherit' }, M.whyNot(s, byId[nextId].type) ? 'Not legal now: watch the refusal' : 'Press to take this step'))
+          : h('p', { style: 'font-weight:600;margin-top:8px' }, 'The scenario is complete.')
+        : h('p', { class: 'why' }, 'You left the script of this scenario. '),
+      h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: () => openScenario(sc.key) }, 'Restart the scenario'),
+      h('details', {}, h('summary', { style: 'cursor:pointer;font-size:13px;color:var(--muted);margin-top:8px' }, `All ${sc.actions.length} steps of the scenario`), h('ol', { class: 'script' }, sc.actions.map((a, i) => h('li', { class: onScript ? (i < selected ? 'done' : i === selected ? 'next' : null) : null }, byId[a].label))))));
+  }
+
+  const results = M.ruleResults(s);
+  const broken = results.filter((r) => r.reason);
+  ctl.push(h('div', { class: 'box' },
+    h('div', { class: 'nav' },
+      h('button', { class: 'btn', type: 'button', disabled: selected === 0, onclick: () => { selected--; render(); }, 'aria-label': 'Step back' }, '◀'),
+      h('span', {}, `Step ${selected} of ${log.length}`),
+      h('button', { class: 'btn', type: 'button', disabled: selected === log.length, onclick: () => { selected++; render(); }, 'aria-label': 'Step forward' }, '▶')),
+    sel ? h('div', { class: 'muted', style: 'font-size:13px;margin-top:8px' }, sel.refused ? `Refused: ${byId[sel.id].label}` : `Last: ${byId[sel.id].label}`) : null,
+    h('div', { class: 'now' }, M.stage(s)),
+    h('div', { class: 'exit muted' }, s.context.exitCode === null ? 'Still running' : `Ended with exit ${s.context.exitCode}`),
+    h('div', { class: 'chips' }, FIELDS.map(([label, f]) => {
+      const changed = before && String(f(before)) !== String(f(s));
+      return h('span', { class: `chip ${changed ? 'changed' : ''}` }, `${label}: ${f(s)}`, changed ? ' ●' : '');
+    })),
+    h('div', { class: 'rulesline' },
+      broken.length ? h('span', { class: 'mark bad' }, `${broken.length} rule broken`) : h('span', { class: 'mark ok' }, `All ${results.length} rules hold`),
+      h('details', { open: broken.length ? true : null }, h('summary', { style: 'cursor:pointer;font-size:13px;color:var(--muted)' }, 'The rules of the domain'),
+        h('ul', {}, results.map((r) => h('li', {}, r.text, r.reason ? h('div', { class: 'why' }, r.reason) : null)))))));
+
+  const legal = M.events.filter((e) => !M.whyNot(s, e.type));
+  const refused = M.events.filter((e) => M.whyNot(s, e.type));
+  ctl.push(h('div', { class: 'box' },
+    h('h3', {}, sc ? 'Or try something else' : 'What can happen now'),
+    legal.length ? legal.map((e) => h('button', { class: `btn event ${sc ? '' : 'primary'}`, type: 'button', onclick: () => press(e.id) }, e.label, h('span', { class: 'ev' }, e.type)))
+      : h('p', { class: 'muted' }, 'Nothing. The landing is complete.'),
+    h('details', { class: 'refused', style: 'margin-top:10px' },
+      h('summary', {}, `Not possible now (${refused.length}): press one to see the refusal`),
+      refused.map((e) => h('div', { class: 'row' },
+        h('button', { class: 'btn event', type: 'button', 'aria-describedby': `why-${e.id}`, onclick: () => press(e.id) }, e.label),
+        h('div', { class: 'why', id: `why-${e.id}` }, `Not legal now: ${M.whyNot(s, e.type)}`))))));
+  $('controls').replaceChildren(...ctl);
+
+  // What changed.
+  const full = [
     ['Stage', (x) => M.stage(x)],
     ['Exit status', (x) => x.context.exitCode ?? 'none yet'],
-    ['Lock land-<n> held', (x) => (x.context.lockHeld ? 'yes' : 'no')],
-    ['Suite passed in this attempt', (x) => (x.context.suitePassed ? 'yes' : 'no')],
-    ['Change on the trunk', (x) => (x.context.trunkHasChange ? 'yes' : 'no')],
-    ['Issue open', (x) => (x.context.issueOpen ? 'yes' : 'no')],
-    ['Attempt', (x) => x.context.attempt],
+    ...FIELDS,
     ['Pushed without a passing suite', (x) => (x.context.pushedWithoutSuite ? 'yes' : 'no'), true],
-    ['Machine state value', (x) => JSON.stringify(x.value)],
   ];
-  const panel = (title, x, other) => h('div', { class: 'panel' },
-    h('div', { class: 'kind' }, title), h('div', { class: 'stage' }, M.stage(x)),
-    h('dl', {}, fields.flatMap(([label, f, check]) => {
+  const panel = (title, x, other) => h('div', { class: 'panel', style: 'margin-bottom:10px' },
+    h('div', { class: 'kind' }, title),
+    h('dl', {}, full.flatMap(([label, f, check]) => {
       const v = String(f(x)), changed = other && String(f(other)) !== v;
       return [h('dt', {}, label, check ? h('span', { class: 'check-field' }, '(field of the check)') : null),
-        h('dd', {}, h('span', { class: changed ? 'changed' : null }, v), changed ? h('span', { class: 'muted', style: 'font-size:12px' }, ' · changed') : null)];
-    })),
-    h('ul', { class: 'rules' }, M.ruleResults(x).map((r) => h('li', {},
-      h('span', { class: `mark ${r.reason ? 'bad' : 'ok'}` }, r.reason ? 'Breaks' : 'Holds'), ' ', r.text,
-      r.reason ? h('div', { class: 'why' }, r.reason) : null))));
+        h('dd', {}, h('span', { class: changed ? 'changed-v' : null }, v), changed ? h('span', { class: 'muted', style: 'font-size:12px' }, ' · changed') : null)];
+    })));
   $('state').replaceChildren(...(selected === 0
-    ? [panel('Step 0: the initial state', s)]
-    : [panel(`Before step ${selected}`, states[selected - 1]), panel(`After step ${selected}: ${byId[log[selected - 1]].label}`, s, states[selected - 1])]));
+    ? [panel('Step 0: the start', s)]
+    : [h('p', { style: 'font-size:14px' }, sel.refused ? `Step ${selected} was refused: ${sel.refused}. Nothing changed.` : `Step ${selected}: ${byId[sel.id].label}.`),
+      panel('Before', before), panel('After', s, before)]));
 
-  // Log.
   const item = (n, text, marks) => h('li', { class: n === selected ? 'sel' : null },
     h('button', { type: 'button', onclick: () => { selected = n; render(); } }, h('span', { class: 'mono' }, `${n}. `), text, ...marks));
-  $('log').replaceChildren(item(0, 'The initial state', []), ...entries.map((e, i) => item(i + 1, byId[e.id].label, [
+  $('log').replaceChildren(item(0, 'The start', []), ...entries.map((e, i) => item(i + 1, byId[e.id].label, [
     e.refused ? h('span', { class: 'mark ref' }, `Refused: ${e.refused}`) : null,
     brokenIn(states[i + 1]).length ? h('span', { class: 'mark bad' }, 'Rule broken') : null])));
 
-  // Link.
   const parts = [];
   if (scenarioKey) parts.push(`scenario=${scenarioKey}`);
   if (log.length) parts.push(`actions=${log.join(',')}`);
@@ -636,31 +727,11 @@ function render() {
   history.replaceState(null, '', `#${parts.join('&')}`);
   $('link').value = location.href;
 
-  // Free play.
-  $('actions').replaceChildren(...M.events.map((e) => {
-    const why = M.whyNot(s, e.type);
-    return h('div', { class: 'action' },
-      h('button', { class: 'btn', type: 'button', 'aria-describedby': why ? `why-${e.id}` : null, onclick: () => press(e.id) },
-        e.label, h('div', { class: 'ev mono' }, e.type)),
-      why ? h('div', { class: 'why', id: `why-${e.id}` }, `Not legal now: ${why}`) : null);
-  }));
-
-  // Walkthroughs.
-  $('tabs').replaceChildren(...scenarios.map((sc) => h('button', { class: 'btn', type: 'button', role: 'tab',
-    'aria-selected': String(sc.key === scenarioKey), onclick: () => openScenario(sc.key) }, sc.name)));
-  const sc = scenarioByKey[scenarioKey];
-  if (!sc) { $('tabpanel').replaceChildren(h('p', { class: 'muted' }, 'Open a tab to run a scenario step by step.')); return; }
-  const onScript = log.slice(0, selected).every((a, i) => sc.actions[i] === a);
-  $('tabpanel').replaceChildren(h('div', { class: 'panel' },
-    h('div', { class: 'kind' }, sc.kind), h('h3', {}, sc.name), h('p', {}, sc.text),
-    onScript ? null : h('p', { class: 'why' }, 'The log is off the script of this scenario. ', h('button', { class: 'btn', type: 'button', onclick: () => openScenario(sc.key) }, 'Restart it')),
-    h('div', { class: 'steps' }, sc.actions.map((a, i) => h('button', {
-      class: `btn ${onScript && i === selected ? 'primary' : ''} ${i < selected && onScript ? 'done' : ''}`, type: 'button',
-      disabled: !onScript || i !== selected ? true : null, onclick: () => press(a) }, `${i + 1}. ${byId[a].label}`)))));
+  if (focusNext) ($('next') ?? $('controls').querySelector('button.primary'))?.focus({ preventScroll: true });
 }
 
-function press(id) { log = log.slice(0, selected).concat(id); selected = log.length; render(); }
-function openScenario(key) { scenarioKey = key; log = []; selected = 0; render(); }
+function press(id) { log = log.slice(0, selected).concat(id); selected = log.length; render(true); }
+function openScenario(key) { scenarioKey = key; log = []; selected = 0; render(true); }
 
 function load() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -690,8 +761,8 @@ $('paths').replaceChildren(...tp.map(({ edge, path }) => h('tr', {},
   h('td', { class: 'mono' }, `${edge.from.replace('landing.', '')} → ${edge.to.replace('landing.', '')}`, h('br'), edge.event),
   h('td', { class: 'mono' }, path ? path.join(' → ') : 'not reachable'),
   h('td', {}, path ? h('button', { class: 'btn', type: 'button', onclick: () => {
-    scenarioKey = null; log = path.map((t) => t.toLowerCase().replaceAll('_', '-')); selected = log.length; render();
-    $('state').scrollIntoView({ behavior: 'smooth' });
+    scenarioKey = null; log = path.map((t) => byType[t].id); selected = log.length; render();
+    $('cards').scrollIntoView({ behavior: 'smooth' });
   } }, 'Replay') : null))));
 try { load(); } catch { log = []; selected = 0; }
 render();
