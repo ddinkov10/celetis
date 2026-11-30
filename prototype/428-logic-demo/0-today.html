@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify and Land in a fresh session: a compare demo (#423)</title>
+<style>
+  :root { --ink: #1d2126; --muted: #5b636d; --line: #d9dde2; --bg: #fafaf8; --card: #ffffff; --accent: #2457c5; --accent-soft: #e8eefb; --new: #1e7a3c; --new-soft: #e4f3e8; --old: #b3261e; --old-soft: #fbe9e7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 12px; }
+  h3 { font-size: 1rem; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  .lead { font-size: 1.05rem; max-width: 60em; }
+  .intro { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin-top: 16px; max-width: 60em; }
+  .intro ul { margin: 4px 0 10px; padding-left: 20px; }
+  .muted { color: var(--muted); }
+  .result { font-size: 1.05rem; margin-bottom: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .card { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; font: inherit; color: inherit; }
+  .card:hover, .card:focus-visible { border-color: var(--accent); }
+  .card[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .card .kind { color: var(--muted); font-size: 0.85rem; }
+  .card .name { font-weight: 600; display: block; margin-bottom: 2px; }
+  .marks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .mark { font-size: 0.78rem; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; background: #f3f4f6; white-space: nowrap; }
+  .mark.differs { border-color: var(--accent); background: var(--accent-soft); }
+  .mark.broken { border-color: var(--old); background: var(--old-soft); }
+  .mark.refused { border-style: dashed; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+  .switch button { font: inherit; border: 0; background: var(--card); padding: 6px 14px; cursor: pointer; color: var(--ink); }
+  .switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .diagram-wrap { overflow-x: auto; }
+  .diagram-wrap svg { min-width: 980px; width: 100%; height: auto; display: block; }
+  .flows { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .flows { grid-template-columns: 1fr; } }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 0.8rem; }
+  tr.changed td { background: var(--accent-soft); }
+  .tag { font-size: 0.72rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; color: var(--muted); white-space: nowrap; }
+  .tag.changed { border-color: var(--accent); color: var(--accent); }
+  .stage { font-weight: 600; }
+  .rules { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.88rem; }
+  .rules li { padding: 3px 0; }
+  .rules .no { color: var(--old); font-weight: 600; }
+  .log { list-style: none; padding: 0; margin: 0; }
+  .log li { margin: 0 0 6px; }
+  .log button { width: 100%; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+  .log button[aria-current="step"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .log .outcome { font-size: 0.85rem; color: var(--muted); display: block; }
+  .linkrow { display: flex; gap: 8px; }
+  .linkrow input { flex: 1; min-width: 0; font: 0.85rem ui-monospace, Consolas, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .btn { font: inherit; border: 1px solid var(--accent); background: var(--card); color: var(--accent); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:disabled { border-color: var(--line); color: var(--muted); cursor: default; background: #f3f4f6; }
+  .actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+  .action { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .action .btn { width: 100%; text-align: left; }
+  .why { font-size: 0.82rem; color: var(--muted); display: block; margin-top: 4px; }
+  .why .nl { color: var(--old); font-weight: 600; }
+  .notice { border: 1px solid var(--old); background: var(--old-soft); border-radius: 8px; padding: 10px 14px; margin: 16px 0 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+  .tabs [role="tab"] { font: inherit; border: 1px solid var(--line); border-bottom: 0; background: #f3f4f6; border-radius: 8px 8px 0 0; padding: 6px 12px; cursor: pointer; color: var(--ink); }
+  .tabs [role="tab"][aria-selected="true"] { background: var(--card); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .tabpanel { background: var(--card); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 16px; }
+  .script { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+  .script .btn { width: 100%; text-align: left; }
+  .script .done { color: var(--muted); border-color: var(--line); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Verify and Land in a fresh session</h1>
+  <p class="lead">Does the implement step behave well when its build session ends after the final review and a fresh session, started by the daemon with no history of the build, runs Verify and Land?</p>
+  <div class="intro">
+    <p><strong>This is a compare demo.</strong> Each step that you press goes through two flows at the same time, and the page shows where they differ.</p>
+    <ul>
+      <li><strong>Today</strong> models the trunk: one implement session builds the tasks, runs the final review, Verify, the build mark, and Land, with the whole build history in its context.</li>
+      <li><strong>Proposed</strong>: the build session posts the build mark (<code>## Built</code>) right after the final review and the re-run of the verify gate. The daemon ends that session at its next idle check and continues the same step at once, with no gate press, in a fresh session that runs Verify and Land from the issue and the branch.</li>
+    </ul>
+    <p><strong>The rules of the domain.</strong> Each flow checks each rule after each step:</p>
+    <ul id="rule-list"></ul>
+    <p><strong>Hard cases.</strong> No hard-case kind is left out: lifecycle, staleness, repeat, and concurrency each have a scenario.</p>
+    <p><strong>Not confirmed in the code.</strong> Today, after the session stops before the build mark, a new Run sees a planned build and the session builds the plan again (<code>workflow.ts:382-383</code>, <code>SKILL.md:16</code>). The upstream task loop may skip tasks that are already committed, so a second full build is a model, not a fact of the code.</p>
+  </div>
+  <div id="notice" class="notice" hidden></div>
+</header>
+
+<section aria-labelledby="h-result">
+  <h2 id="h-result">The result</h2>
+  <p class="result" id="result"></p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section aria-labelledby="h-diagram">
+  <h2 id="h-diagram">The stages and the steps</h2>
+  <div class="panel">
+    <div class="switch" role="group" aria-label="Flow of the diagram">
+      <button type="button" data-flow="today" aria-pressed="false">Today</button>
+      <button type="button" data-flow="proposed" aria-pressed="true">Proposed</button>
+    </div>
+    <div class="diagram-wrap"><svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagram-title"><title id="diagram-title">The stages of the flow and the steps between them</title></svg></div>
+    <p class="muted">The diagram shows only the steps that the scenarios and the current log walk, not each possible step. In the Proposed view, a stage or a step only of the proposed flow shows "New"; one only of today shows "Removed". The heavy outline marks the stage after the selected step and the step that it took.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-state">
+  <h2 id="h-state">The state at the selected step</h2>
+  <div class="panel" id="state"></div>
+</section>
+
+<section aria-labelledby="h-log">
+  <h2 id="h-log">The log</h2>
+  <p class="muted">Select a step to see the state before and after it. A new step at an earlier step drops the later steps.</p>
+  <ol class="log" id="log"></ol>
+</section>
+
+<section aria-labelledby="h-link">
+  <h2 id="h-link">The link of the selected step</h2>
+  <div class="linkrow"><input id="link" readonly aria-label="The link of the selected step"><button type="button" class="btn" id="copy">Copy</button></div>
+  <p class="muted" id="copied" aria-live="polite"></p>
+</section>
+
+<section aria-labelledby="h-free">
+  <h2 id="h-free">Free play</h2>
+  <p class="muted">Press any event in any order. It is added after the selected step. An event that is not legal now goes into the log as a refused attempt.</p>
+  <div class="actions" id="actions"></div>
+</section>
+
+<section aria-labelledby="h-walk">
+  <h2 id="h-walk">Walkthroughs</h2>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+  <div class="tabpanel" role="tabpanel" id="tabpanel"></div>
+</section>
+</main>
+
+<script id="module-today">
+const Today = (() => {
+  const B = 'Building the tasks', FR = 'Final review', V = 'Verifying', L = 'Landing', W = 'Waiting for the maintainer', N = 'No session', D = 'Landed';
+  const events = ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-pass', 'verify-fail', 'needs-human-act', 'human-act-reported', 'land-ok', 'land-refused', 'trunk-moves', 'session-dies', 'run-again', 'mark-again'];
+  const checkFields = ['buildPasses', 'verifiedWithHistory', 'landedWithHistory', 'startBuild', 'progressLost', 'landedUnverified', 'landedNoReport'];
+
+  function initial() {
+    return { phase: B, build: 'planned', session: { number: 1, holdsBuildHistory: true }, sessionsStarted: 1, run: 'runs', report: 'none', verified: false, trunkMoved: false,
+      buildPasses: 1, verifiedWithHistory: false, landedWithHistory: false, startBuild: 'planned', progressLost: false, landedUnverified: false, landedNoReport: false };
+  }
+
+  function legal(s, e) {
+    switch (e) {
+      case 'tasks-review-clean':
+        return s.phase === B ? null : 'no task of the plan is being built now'; // SKILL.md:104
+      case 'final-review-done':
+        return s.phase === FR ? null : 'the final review runs only after the last task is review-clean'; // SKILL.md:104
+      case 'idle-check':
+        return s.session ? null : 'no session is open, so the daemon has no session to check'; // activities.ts:717
+      case 'verify-pass':
+      case 'verify-fail':
+      case 'needs-human-act':
+        return s.phase === V ? null : 'the Verify phase does not run now'; // SKILL.md:110
+      case 'human-act-reported':
+        return s.phase === W ? null : 'no act of the maintainer is open'; // workflow.ts:226
+      case 'land-ok':
+        if (s.phase === D) return 'the change is already on the trunk'; // workflow.ts:360
+        if (s.phase !== L) return 'Verify has not passed'; // SKILL.md:111
+        return s.trunkMoved ? 'the branch does not hold the trunk head; land refuses' : null; // landing.md:174
+      case 'land-refused':
+        return s.phase === L ? null : 'land has not run'; // landing.md:170
+      case 'trunk-moves':
+        return null; // landing.md:30
+      case 'session-dies':
+        return s.session ? null : 'no session runs now'; // activities.ts:725
+      case 'run-again':
+        if (s.run === 'runs') return 'the issue lock is busy'; // server.ts:713
+        if (s.phase === D) return 'the issue is finished; the run ends at its first decision'; // workflow.ts:360
+        if (s.phase === W) return 'the issue waits for the maintainer (ready-for-human)'; // workflow.ts:363
+        return null; // workflow.ts:383
+      case 'mark-again':
+        if (s.build === 'built') return 'issue built refuses: the build is already built'; // issue-tracker.md:55
+        return s.phase === L ? null : 'the skill posts the mark only at Land step 1'; // landing.md:34
+    }
+    return 'this flow does not know the event';
+  }
+
+  function step(s, e) {
+    switch (e) {
+      case 'tasks-review-clean':
+        return { ...s, phase: FR }; // SKILL.md:104
+      case 'final-review-done':
+        return { ...s, phase: V }; // SKILL.md:109 and SKILL.md:110: the same session goes on to Verify
+      case 'idle-check':
+        return s; // workflow.ts:391 and activities.ts:721: the decision stays the same Run of implement, so the session stays open
+      case 'verify-pass':
+        // runtime-verification.md:196: the report comes before the mark; landing.md:34: Land step 1 posts the mark
+        return { ...s, verified: true, report: 'published', build: 'built', phase: L,
+          verifiedWithHistory: s.verifiedWithHistory || s.session.holdsBuildHistory };
+      case 'verify-fail':
+        return { ...s, verified: false }; // SKILL.md:143
+      case 'needs-human-act':
+        // SKILL.md:137: the report comes first; workflow.ts:223: ## Before landing also marks built; SKILL.md:138: the session stops
+        return { ...s, report: 'published', build: 'built', session: null, run: 'ended: waits for the maintainer', phase: W };
+      case 'human-act-reported':
+        return { ...s, phase: N }; // workflow.ts:231: the hold is clear; nothing starts by itself
+      case 'land-ok':
+        return { ...s, phase: D, run: 'ended: finished', session: null, // landing.md:79
+          landedWithHistory: s.landedWithHistory || s.session.holdsBuildHistory,
+          landedUnverified: s.landedUnverified || !s.verified,
+          landedNoReport: s.landedNoReport || s.report === 'none' };
+      case 'land-refused':
+        return { ...s, trunkMoved: false, verified: false, phase: V }; // landing.md:170 and SKILL.md:115: a fix task, then the evidence again
+      case 'trunk-moves':
+        if (s.phase === D) return s;
+        return { ...s, trunkMoved: true, verified: s.phase === L ? false : s.verified }; // runtime-verification.md:108
+      case 'session-dies':
+        // machine.ts:573 and workflow.ts:391: Run of implement before and after counts as the same result, also when build went planned to built
+        return { ...s, session: null, phase: N, run: 'ended: no progress', progressLost: s.progressLost || s.build !== s.startBuild };
+      case 'run-again': {
+        const session = { number: s.sessionsStarted + 1, holdsBuildHistory: false };
+        const started = { ...s, sessionsStarted: s.sessionsStarted + 1, run: 'runs', startBuild: s.build };
+        // workflow.ts:382-383 and SKILL.md:16: a planned build goes to the task loop again (not confirmed in the code: the upstream loop may skip committed tasks)
+        if (s.build === 'planned') return { ...started, session: { ...session, holdsBuildHistory: true }, phase: B, buildPasses: s.buildPasses + 1 };
+        return { ...started, session, phase: V, trunkMoved: false }; // SKILL.md:16: built re-entry, no build, worktree merges the trunk
+      }
+      case 'mark-again':
+        return { ...s, build: 'built' }; // landing.md:36
+    }
+    return s;
+  }
+
+  const stage = (s) => s.phase;
+
+  function facts(s) {
+    const active = (s.phase === V || s.phase === L) && s.session;
+    const idle = s.phase === W || s.phase === N;
+    return {
+      whoVerifies: active ? (s.session.holdsBuildHistory ? 'the build session' : 'a fresh session')
+        : s.phase === D ? (s.verifiedWithHistory ? 'the build session' : 'a fresh session')
+        : idle ? 'no session now' : 'none yet',
+      historyInContext: active ? (s.session.holdsBuildHistory ? 'yes' : 'no')
+        : s.phase === D ? (s.verifiedWithHistory || s.landedWithHistory ? 'yes' : 'no')
+        : idle ? 'no session now' : 'not yet',
+      build: s.build,
+      report: s.report,
+      run: s.run,
+      onTrunk: s.phase === D ? 'yes' : 'no',
+      sessions: String(s.sessionsStarted),
+    };
+  }
+
+  function rules(s) {
+    return {
+      R1: s.verifiedWithHistory ? 'Verify passed in a session that holds the build history'
+        : s.landedWithHistory ? 'land ran in a session that holds the build history' : null,
+      R2: s.landedUnverified ? 'the change landed with no Verify pass on the tip that landed' : null,
+      R3: s.buildPasses > 1 ? 'the tasks of the plan were built ' + s.buildPasses + ' times' : null,
+      R4: s.progressLost ? 'the run reported no progress, but the step posted the build mark' : null,
+      R5: s.landedNoReport ? 'the change landed with no runtime report on the issue' : null,
+    };
+  }
+
+  return { events, checkFields, initial, legal, step, stage, facts, rules };
+})();
+</script>
+
+<script id="module-proposed">
+const Proposed = (() => {
+  const B = 'Building the tasks', FR = 'Final review', H = 'Handoff: waiting for the daemon', V = 'Verifying', L = 'Landing', W = 'Waiting for the maintainer', N = 'No session', D = 'Landed';
+  const events = ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-pass', 'verify-fail', 'needs-human-act', 'human-act-reported', 'land-ok', 'land-refused', 'trunk-moves', 'session-dies', 'run-again', 'mark-again'];
+  const checkFields = ['buildPasses', 'verifiedWithHistory', 'landedWithHistory', 'startBuild', 'progressLost', 'landedUnverified', 'landedNoReport'];
+
+  function initial() {
+    return { phase: B, build: 'planned', session: { number: 1, holdsBuildHistory: true }, sessionsStarted: 1, run: 'runs', report: 'none', verified: false, trunkMoved: false,
+      buildPasses: 1, verifiedWithHistory: false, landedWithHistory: false, startBuild: 'planned', progressLost: false, landedUnverified: false, landedNoReport: false };
+  }
+
+  function legal(s, e) {
+    switch (e) {
+      case 'tasks-review-clean':
+        return s.phase === B ? null : 'no task of the plan is being built now';
+      case 'final-review-done':
+        return s.phase === FR ? null : 'the final review runs only after the last task is review-clean';
+      case 'idle-check':
+        return s.session ? null : 'no session is open, so the daemon has no session to check';
+      case 'verify-pass':
+      case 'verify-fail':
+      case 'needs-human-act':
+        return s.phase === V ? null : 'the Verify phase does not run now';
+      case 'human-act-reported':
+        return s.phase === W ? null : 'no act of the maintainer is open';
+      case 'land-ok':
+        if (s.phase === D) return 'the change is already on the trunk';
+        if (s.phase !== L) return 'Verify has not passed';
+        return s.trunkMoved ? 'the branch does not hold the trunk head; land refuses' : null;
+      case 'land-refused':
+        return s.phase === L ? null : 'land has not run';
+      case 'trunk-moves':
+        return null;
+      case 'session-dies':
+        return s.session ? null : 'no session runs now';
+      case 'run-again':
+        if (s.run === 'runs') return 'the issue lock is busy';
+        if (s.phase === D) return 'the issue is finished; the run ends at its first decision';
+        if (s.phase === W) return 'the issue waits for the maintainer (ready-for-human)';
+        return null;
+      case 'mark-again':
+        return s.build === 'built' ? 'issue built refuses: the build is already built' : 'the mark comes after the final review';
+    }
+    return 'this flow does not know the event';
+  }
+
+  const fresh = (s) => ({ ...s, session: { number: s.sessionsStarted + 1, holdsBuildHistory: false }, sessionsStarted: s.sessionsStarted + 1,
+    run: 'runs', startBuild: s.build, trunkMoved: false, phase: V });
+
+  function step(s, e) {
+    switch (e) {
+      case 'tasks-review-clean':
+        return { ...s, phase: FR };
+      case 'final-review-done':
+        return { ...s, build: 'built', phase: H };
+      case 'idle-check':
+        return s.phase === H ? fresh(s) : s;
+      case 'verify-pass':
+        return { ...s, verified: true, report: 'published', phase: L, verifiedWithHistory: s.verifiedWithHistory || s.session.holdsBuildHistory };
+      case 'verify-fail':
+        return { ...s, verified: false };
+      case 'needs-human-act':
+        return { ...s, report: 'published', build: 'built', session: null, run: 'ended: waits for the maintainer', phase: W };
+      case 'human-act-reported':
+        return { ...s, phase: N };
+      case 'land-ok':
+        return { ...s, phase: D, run: 'ended: finished', session: null,
+          landedWithHistory: s.landedWithHistory || s.session.holdsBuildHistory,
+          landedUnverified: s.landedUnverified || !s.verified,
+          landedNoReport: s.landedNoReport || s.report === 'none' };
+      case 'land-refused':
+        return { ...s, trunkMoved: false, verified: false, phase: V };
+      case 'trunk-moves':
+        if (s.phase === D) return s;
+        return { ...s, trunkMoved: true, verified: s.phase === L ? false : s.verified };
+      case 'session-dies':
+        if (s.build !== s.startBuild) return fresh(s);
+        return { ...s, session: null, phase: N, run: 'ended: no progress' };
+      case 'run-again':
+        if (s.build === 'planned')
+          return { ...s, session: { number: s.sessionsStarted + 1, holdsBuildHistory: true }, sessionsStarted: s.sessionsStarted + 1, run: 'runs', startBuild: 'planned', phase: B, buildPasses: s.buildPasses + 1 };
+        return fresh(s);
+    }
+    return s;
+  }
+
+  const stage = (s) => s.phase;
+
+  function facts(s) {
+    const active = (s.phase === V || s.phase === L) && s.session;
+    const idle = s.phase === W || s.phase === N;
+    return {
+      whoVerifies: active ? (s.session.holdsBuildHistory ? 'the build session' : 'a fresh session')
+        : s.phase === D ? (s.verifiedWithHistory ? 'the build session' : 'a fresh session')
+        : idle ? 'no session now' : 'none yet',
+      historyInContext: active ? (s.session.holdsBuildHistory ? 'yes' : 'no')
+        : s.phase === D ? (s.verifiedWithHistory || s.landedWithHistory ? 'yes' : 'no')
+        : idle ? 'no session now' : 'not yet',
+      build: s.build,
+      report: s.report,
+      run: s.run,
+      onTrunk: s.phase === D ? 'yes' : 'no',
+      sessions: String(s.sessionsStarted),
+    };
+  }
+
+  function rules(s) {
+    return {
+      R1: s.verifiedWithHistory ? 'Verify passed in a session that holds the build history'
+        : s.landedWithHistory ? 'land ran in a session that holds the build history' : null,
+      R2: s.landedUnverified ? 'the change landed with no Verify pass on the tip that landed' : null,
+      R3: s.buildPasses > 1 ? 'the tasks of the plan were built ' + s.buildPasses + ' times' : null,
+      R4: s.progressLost ? 'the run reported no progress, but the step posted the build mark' : null,
+      R5: s.landedNoReport ? 'the change landed with no runtime report on the issue' : null,
+    };
+  }
+
+  return { events, checkFields, initial, legal, step, stage, facts, rules };
+})();
+</script>
+
+<script id="page">
+const EVENTS = [
+  { id: 'tasks-review-clean', label: 'The last task of the plan is review-clean', short: 'last task review-clean' },
+  { id: 'final-review-done', label: 'The final review ends and the verify gate passes again', short: 'final review ends' },
+  { id: 'idle-check', label: 'The session is idle and the daemon reads the issue', short: 'idle check' },
+  { id: 'verify-pass', label: 'The Verify scenarios pass', short: 'Verify passes' },
+  { id: 'verify-fail', label: 'A Verify scenario fails, and a fix task repairs it', short: 'Verify fails, fix' },
+  { id: 'needs-human-act', label: 'Verify needs an act of the maintainer', short: 'needs the maintainer' },
+  { id: 'human-act-reported', label: 'The maintainer reports the act', short: 'act reported' },
+  { id: 'land-ok', label: 'land puts the change on the trunk', short: 'land succeeds' },
+  { id: 'land-refused', label: 'land refuses for a cause of the change, and a fix task repairs it', short: 'land refuses, fix' },
+  { id: 'trunk-moves', label: 'The trunk gets a new commit', short: 'trunk moves' },
+  { id: 'session-dies', label: 'The session stops (usage limit or crash)', short: 'session stops' },
+  { id: 'run-again', label: 'The maintainer presses Run', short: 'Run pressed' },
+  { id: 'mark-again', label: 'A session posts the build mark a second time', short: 'mark again' },
+];
+const FACTS = [
+  { id: 'whoVerifies', label: 'Who runs Verify' },
+  { id: 'historyInContext', label: 'The context of Verify and Land holds the build history' },
+  { id: 'build', label: 'Build state on the issue' },
+  { id: 'report', label: 'Runtime report on the issue' },
+  { id: 'run', label: 'The run' },
+  { id: 'onTrunk', label: 'The change is on the trunk' },
+  { id: 'sessions', label: 'Sessions started' },
+];
+const RULES = [
+  { id: 'R1', text: 'Verify and Land run in a context that holds no history of the build' },
+  { id: 'R2', text: 'A change lands only after its Verify scenarios pass on the tip that lands' },
+  { id: 'R3', text: 'No task of the plan is built twice' },
+  { id: 'R4', text: 'A run reports no progress only when the step made none' },
+  { id: 'R5', text: 'The runtime report is on the issue before the change lands' },
+];
+const FIELDS = [
+  { id: 'phase', label: 'Stage' },
+  { id: 'build', label: 'Build state on the issue' },
+  { id: 'session', label: 'Session' },
+  { id: 'sessionsStarted', label: 'Sessions started' },
+  { id: 'run', label: 'The run' },
+  { id: 'report', label: 'Runtime report on the issue' },
+  { id: 'verified', label: 'Verify passed on this tip' },
+  { id: 'trunkMoved', label: 'The trunk moved after the last merge' },
+  { id: 'buildPasses', label: 'Times the plan was built' },
+  { id: 'verifiedWithHistory', label: 'Verify passed with the build history in context' },
+  { id: 'landedWithHistory', label: 'land ran with the build history in context' },
+  { id: 'startBuild', label: 'Build state when this session started' },
+  { id: 'progressLost', label: 'No progress reported after a build mark' },
+  { id: 'landedUnverified', label: 'Landed with no Verify pass on the tip' },
+  { id: 'landedNoReport', label: 'Landed with no runtime report' },
+];
+const FLOWS = [
+  { key: 'today', name: 'Today', mod: Today },
+  { key: 'proposed', name: 'Proposed', mod: Proposed },
+];
+const SCENARIOS = [
+  { key: 'happy-path', name: 'Happy path', kind: 'happy path',
+    about: 'The build ends, Verify passes, and land puts the change on the trunk. Watch who runs Verify: today the build session, with the whole build in its context; in the proposed flow a fresh session that the daemon starts after the build mark.',
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-pass', 'land-ok'] },
+  { key: 'verify-fails-once', name: 'Verify fails once', kind: 'edge case',
+    about: 'A Verify scenario fails once, and a fix task repairs it. Watch that the fix happens in the session that runs Verify, and that the fresh session does not go back to the build.',
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-fail', 'verify-pass', 'land-ok'] },
+  { key: 'verify-needs-maintainer', name: 'Verify needs the maintainer', kind: 'edge case',
+    about: 'Verify needs an act of the maintainer. The session posts ## Before landing and stops; the maintainer reports the act and presses Run. Watch the number of sessions and which session verifies.',
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'needs-human-act', 'human-act-reported', 'run-again', 'verify-pass', 'land-ok'] },
+  { key: 'session-stops-after-review', name: 'The session stops after the final review', kind: 'lifecycle',
+    about: 'The session stops (a usage limit or a crash) right after the final review. Today the build mark is not on the issue yet, so the next Run sees a planned build. In the proposed flow the mark is on the issue, so the daemon goes on in a fresh session.',
+    script: ['tasks-review-clean', 'final-review-done', 'session-dies', 'run-again', 'verify-pass', 'land-ok'] },
+  { key: 'fresh-session-stops', name: 'The fresh session stops in Verify', kind: 'lifecycle',
+    about: 'The session that runs Verify stops. Watch the run: it ends with no progress, and the next Run must not build the plan again.',
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'session-dies', 'run-again', 'verify-pass', 'land-ok'] },
+  { key: 'trunk-moves', name: 'The trunk moves before land', kind: 'staleness',
+    about: 'Verify passes, then the trunk gets a new commit before land. land refuses, a fix task merges the trunk, and Verify runs again on the new tip.',
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-pass', 'trunk-moves', 'land-ok', 'land-refused', 'verify-pass', 'land-ok'] },
+  { key: 'mark-twice', name: 'The build mark comes twice', kind: 'repeat',
+    about: 'A session tries to post the build mark a second time, and the daemon checks the idle session twice. Watch that the second mark is refused and that the second idle check changes nothing.',
+    script: ['tasks-review-clean', 'final-review-done', 'mark-again', 'idle-check', 'idle-check', 'verify-pass', 'land-ok'] },
+  { key: 'run-during-handoff', name: 'Run pressed during the handoff', kind: 'concurrency',
+    about: 'The maintainer presses Run while the build session waits for the daemon. Two actors act on the same issue: the daemon and the maintainer. Watch that only one session goes on.',
+    script: ['tasks-review-clean', 'final-review-done', 'run-again', 'idle-check', 'verify-pass', 'land-ok'] },
+  { key: 'land-before-verify', name: 'Land before Verify', kind: 'illegal attempt',
+    about: 'land is attempted before any Verify scenario passes. Both flows must refuse it.',
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'land-ok'] },
+];
+
+const eventOf = (id) => EVENTS.find((e) => e.id === id);
+const knownEvent = (id) => FLOWS.some(({ mod }) => mod.events.includes(id));
+
+function replay(mod, log) {
+  let state = mod.initial();
+  const steps = [{ state, outcome: 'initial' }];
+  for (const id of log) {
+    if (!mod.events.includes(id)) { steps.push({ state, outcome: 'not-in-flow' }); continue; }
+    const reason = mod.legal(state, id);
+    if (reason) { steps.push({ state, outcome: 'refused', reason }); continue; }
+    const before = state;
+    state = mod.step(state, id);
+    steps.push({ state, outcome: 'done', from: mod.stage(before), to: mod.stage(state) });
+  }
+  return steps;
+}
+const replayAll = (log) => ({ today: replay(Today, log), proposed: replay(Proposed, log) });
+
+function differingFacts(runs, i) {
+  const a = Today.facts(runs.today[i].state), b = Proposed.facts(runs.proposed[i].state);
+  return FACTS.filter((f) => a[f.id] !== b[f.id]).map((f) => f.id);
+}
+function broken(mod, state) {
+  const r = mod.rules(state);
+  return RULES.filter((x) => r[x.id]).map((x) => ({ ...x, reason: r[x.id] }));
+}
+function marksOf(runs, i) {
+  const t = runs.today[i], p = runs.proposed[i];
+  const notIn = t.outcome === 'not-in-flow' || p.outcome === 'not-in-flow';
+  const marks = [differingFacts(runs, i).length || notIn ? 'Differs from today' : 'Same as today'];
+  if (t.outcome === 'not-in-flow') marks.push("Not in today's flow");
+  if (p.outcome === 'not-in-flow') marks.push('Not in the proposed flow');
+  if (t.outcome === 'refused') marks.push('Refused (Today)');
+  if (p.outcome === 'refused') marks.push('Refused (Proposed)');
+  if (broken(Today, t.state).length) marks.push('Rule broken today');
+  if (broken(Proposed, p.state).length) marks.push('Rule broken in the proposed flow');
+  return marks;
+}
+function scenarioMarks(script) {
+  const runs = replayAll(script);
+  const steps = runs.today.map((_, i) => marksOf(runs, i));
+  const all = new Set(steps.flat());
+  const scenario = [all.has('Differs from today') ? 'Differs from today' : 'Same as today'];
+  for (const m of ["Not in today's flow", 'Not in the proposed flow', 'Refused (Today)', 'Refused (Proposed)', 'Rule broken today', 'Rule broken in the proposed flow'])
+    if (all.has(m)) scenario.push(m);
+  return { steps, scenario };
+}
+function fragmentOf(scenario, log, step) {
+  const parts = [];
+  if (scenario) parts.push('scenario=' + scenario);
+  if (log.length) parts.push('actions=' + log.join(','));
+  parts.push('step=' + step);
+  return '#' + parts.join('&');
+}
+function parseFragment(hash) {
+  const notices = [];
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  let scenario = null, ok = true;
+  const key = p.get('scenario');
+  if (key !== null) {
+    if (SCENARIOS.some((s) => s.key === key)) scenario = key;
+    else { notices.push('the scenario "' + key + '" is unknown'); ok = false; }
+  }
+  const log = [];
+  const raw = p.get('actions');
+  const ids = raw ? raw.split(',') : [];
+  for (let i = 0; i < ids.length; i++) {
+    if (!knownEvent(ids[i])) { notices.push('the action "' + ids[i] + '" at step ' + (i + 1) + ' is unknown'); ok = false; break; }
+    if (ok) log.push(ids[i]);
+  }
+  let step = log.length;
+  const rawStep = p.get('step');
+  if (rawStep !== null) {
+    if (/^\d+$/.test(rawStep) && Number(rawStep) <= log.length) step = Number(rawStep);
+    else notices.push('the step "' + rawStep + '" is out of range');
+  }
+  return { scenario, log, step, notices };
+}
+
+function boot() {
+  const ui = { scenario: null, log: [], step: 0, flow: 'proposed' };
+  const $ = (id) => document.getElementById(id);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    return el;
+  }
+  function s(tag, attrs, text) {
+    const el = document.createElementNS(svgNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  const markClass = (m) => 'mark' + (m === 'Differs from today' ? ' differs' : '') + (m.startsWith('Rule broken') ? ' broken' : '') + (m.startsWith('Refused') ? ' refused' : '');
+  const markList = (marks) => h('span', { class: 'marks' }, marks.map((m) => h('span', { class: markClass(m) }, m)));
+  const show = (v) => v === null ? 'none' : typeof v === 'boolean' ? (v ? 'yes' : 'no')
+    : typeof v === 'object' ? 'Session ' + v.number + (v.holdsBuildHistory ? ' (holds the build history)' : ' (no build history)') : String(v);
+
+  for (const r of RULES) $('rule-list').append(h('li', {}, r.id + ': ' + r.text + '.'));
+
+  function act(id) {
+    ui.log = ui.log.slice(0, ui.step).concat(id);
+    ui.step = ui.log.length;
+    render();
+  }
+  function select(n) { ui.step = n; render(); }
+  function openScenario(key) { ui.scenario = key; ui.log = []; ui.step = 0; render(); }
+
+  $('copy').addEventListener('click', async () => {
+    const url = $('link').value;
+    try { await navigator.clipboard.writeText(url); }
+    catch { $('link').select(); document.execCommand('copy'); }
+    $('copied').textContent = 'The link is copied.';
+  });
+  for (const b of document.querySelectorAll('.switch button'))
+    b.addEventListener('click', () => { ui.flow = b.dataset.flow; render(); });
+
+  function renderResult() {
+    const results = SCENARIOS.map((sc) => scenarioMarks(sc.script).scenario);
+    const differ = results.filter((m) => m.includes('Differs from today')).length;
+    const bt = results.filter((m) => m.includes('Rule broken today')).length;
+    const bp = results.filter((m) => m.includes('Rule broken in the proposed flow')).length;
+    $('result').textContent = SCENARIOS.length + ' scenarios: ' + (SCENARIOS.length - differ) + ' the same as today, ' + differ + ' differ from today. A rule breaks today in ' + bt + ', and in the proposed flow in ' + bp + '.';
+    const cards = $('cards'); cards.replaceChildren();
+    SCENARIOS.forEach((sc, i) => cards.append(h('button', { type: 'button', class: 'card', 'aria-current': ui.scenario === sc.key ? 'true' : null, onclick: () => openScenario(sc.key) },
+      h('span', { class: 'name' }, sc.name), h('span', { class: 'kind' }, sc.kind), markList(results[i]))));
+  }
+
+  function renderDiagram(runs) {
+    const logs = SCENARIOS.map((sc) => sc.script).concat([ui.log]);
+    const order = [], edges = { today: new Map(), proposed: new Map() }, nodes = { today: new Set(), proposed: new Set() };
+    const seen = (st) => { if (!order.includes(st)) order.push(st); };
+    for (const log of logs) for (const f of FLOWS) {
+      const steps = replay(f.mod, log);
+      seen(f.mod.stage(steps[0].state)); nodes[f.key].add(f.mod.stage(steps[0].state));
+      for (let i = 1; i < steps.length; i++) {
+        const st = steps[i];
+        if (st.outcome !== 'done') continue;
+        seen(st.to); nodes[f.key].add(st.to);
+        edges[f.key].set(st.from + '|' + log[i - 1] + '|' + st.to, { from: st.from, to: st.to, event: log[i - 1] });
+      }
+    }
+    const dist = new Map();
+    const queue = [];
+    for (const f of FLOWS) { const s0 = f.mod.stage(f.mod.initial()); if (!dist.has(s0)) { dist.set(s0, 0); queue.push(s0); } }
+    const all = [...edges.today.values(), ...edges.proposed.values()];
+    while (queue.length) { const cur = queue.shift(); for (const e of all) if (e.from === cur && !dist.has(e.to)) { dist.set(e.to, dist.get(cur) + 1); queue.push(e.to); } }
+    const W = 172, H = 54, CX = 236, RY = 170, TOP = 120, LEFT = 24;
+    const rowsUsed = {};
+    const pos = new Map();
+    for (const st of order) { const c = dist.get(st) ?? 0; const r = rowsUsed[c] = (rowsUsed[c] ?? -1) + 1; pos.set(st, { x: LEFT + c * CX, y: TOP + r * RY }); }
+    const maxCol = Math.max(...[...pos.values()].map((p) => (p.x - LEFT) / CX));
+    const maxRow = Math.max(...Object.values(rowsUsed));
+    const width = LEFT * 2 + maxCol * CX + W, height = TOP + maxRow * RY + H + 190;
+    const svg = $('diagram');
+    svg.replaceChildren(s('title', { id: 'diagram-title' }, 'The stages of the ' + (ui.flow === 'today' ? 'flow of today' : 'proposed flow') + ' and the steps between them'));
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    const defs = s('defs');
+    for (const [id, color] of [['a-plain', '#7a828c'], ['a-new', '#1e7a3c'], ['a-old', '#b3261e'], ['a-sel', '#2457c5']]) {
+      const m = s('marker', { id, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
+      m.append(s('path', { d: 'M0,0 L10,5 L0,10 z', fill: color })); defs.append(m);
+    }
+    svg.append(defs);
+    const view = ui.flow;
+    const inView = (inT, inP) => view === 'today' ? (inT ? 'plain' : null) : inT && inP ? 'plain' : inP ? 'new' : 'old';
+    const sel = ui.step > 0 && runs[view][ui.step].outcome === 'done' ? { from: runs[view][ui.step].from, to: runs[view][ui.step].to, event: ui.log[ui.step - 1] } : null;
+    const selStage = FLOWS.find((f) => f.key === view).mod.stage(runs[view][ui.step].state);
+    const groups = new Map();
+    const keys = new Set([...edges.today.keys(), ...edges.proposed.keys()]);
+    for (const k of keys) {
+      const e = edges.today.get(k) || edges.proposed.get(k);
+      const status = inView(edges.today.has(k), edges.proposed.has(k));
+      if (!status) continue;
+      const g = e.from + '|' + e.to;
+      if (!groups.has(g)) groups.set(g, { from: e.from, to: e.to, items: [] });
+      groups.get(g).items.push({ event: e.event, status, selected: !!sel && sel.from === e.from && sel.to === e.to && sel.event === e.event });
+    }
+    const colors = { plain: '#7a828c', new: '#1e7a3c', old: '#b3261e', sel: '#2457c5' };
+    const edgeLayer = s('g'), labelLayer = s('g'), nodeLayer = s('g');
+    let back = 0;
+    for (const g of groups.values()) {
+      const a = pos.get(g.from), b = pos.get(g.to);
+      const statuses = new Set(g.items.map((i) => i.status));
+      const status = g.items.some((i) => i.selected) ? 'sel' : statuses.size === 1 ? [...statuses][0] : 'plain';
+      let d, lx, ly, anchor = 'middle';
+      if (g.from === g.to) {
+        const x1 = a.x + W * 0.3, x2 = a.x + W * 0.7;
+        d = 'M' + x1 + ',' + a.y + ' C' + (x1 - 20) + ',' + (a.y - 60) + ' ' + (x2 + 20) + ',' + (a.y - 60) + ' ' + x2 + ',' + a.y;
+        lx = a.x + W / 2; ly = a.y - 52 - (g.items.length - 1) * 15;
+      } else if (b.x > a.x) {
+        const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, mx = (x1 + x2) / 2;
+        d = 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2;
+        lx = mx; ly = (y1 + y2) / 2 - 6 - (g.items.length - 1) * 15;
+      } else {
+        back++;
+        const x1 = a.x + W * 0.5, y1 = a.y + H, x2 = b.x + W * 0.5 + (a.x === b.x ? 0 : 0), y2 = b.y + H;
+        const dip = Math.max(y1, y2) + 40 + back * 26;
+        if (a.x === b.x) {
+          const sx = a.x + W, ex = b.x + W, cx = a.x + W + 50 + back * 10;
+          d = 'M' + sx + ',' + (a.y + H / 2) + ' C' + cx + ',' + (a.y + H / 2) + ' ' + cx + ',' + (b.y + H / 2) + ' ' + ex + ',' + (b.y + H / 2);
+          lx = cx - 8; ly = (a.y + b.y + H) / 2 - (g.items.length - 1) * 7; anchor = 'start';
+        } else {
+          d = 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + dip + ' ' + x2 + ',' + dip + ' ' + x2 + ',' + y2;
+          lx = (x1 + x2) / 2; ly = (y1 + 3 * dip + 3 * dip + y2) / 8 + 4;
+        }
+      }
+      edgeLayer.append(s('path', { d, fill: 'none', stroke: colors[status], 'stroke-width': status === 'sel' ? 3 : 1.6, 'stroke-dasharray': status === 'old' ? '6 4' : 'none', 'marker-end': 'url(#a-' + status + ')' }));
+      const text = s('text', { x: lx, y: ly, 'text-anchor': anchor, 'font-size': 12 });
+      g.items.forEach((it, i) => {
+        const t = s('tspan', { x: lx, dy: i ? 15 : 0, fill: it.selected ? colors.sel : colors[it.status] === colors.plain ? '#1d2126' : colors[it.status], 'font-weight': it.selected ? 700 : 400 },
+          eventOf(it.event).short + (it.status === 'new' ? ' (New)' : it.status === 'old' ? ' (Removed)' : ''));
+        text.append(t);
+      });
+      labelLayer.append(text);
+    }
+    for (const st of order) {
+      const inT = nodes.today.has(st), inP = nodes.proposed.has(st);
+      const status = inView(inT, inP);
+      if (!status) continue;
+      const p = pos.get(st);
+      const isSel = st === selStage;
+      const g = s('g');
+      g.append(s('rect', { x: p.x, y: p.y, width: W, height: H, rx: 10, fill: status === 'new' ? '#e4f3e8' : status === 'old' ? '#fbe9e7' : '#ffffff',
+        stroke: isSel ? colors.sel : colors[status], 'stroke-width': isSel ? 3.5 : 1.5, 'stroke-dasharray': status === 'old' ? '6 4' : 'none' }));
+      const words = st.split(': ');
+      const lines = words.length > 1 ? [words[0] + ':', words[1]] : [st];
+      if (status !== 'plain') lines.push(status === 'new' ? 'New' : 'Removed');
+      lines.forEach((line, i) => g.append(s('text', { x: p.x + W / 2, y: p.y + H / 2 + 5 + (i - (lines.length - 1) / 2) * 15, 'text-anchor': 'middle', 'font-size': 13,
+        'font-weight': i === lines.length - 1 && status !== 'plain' ? 400 : 600, fill: i === lines.length - 1 && status !== 'plain' ? colors[status] : '#1d2126' }, line)));
+      nodeLayer.append(g);
+    }
+    svg.append(edgeLayer, nodeLayer, labelLayer);
+    for (const text of labelLayer.querySelectorAll('text')) {
+      const bb = text.getBBox();
+      labelLayer.insertBefore(s('rect', { x: bb.x - 3, y: bb.y - 1, width: bb.width + 6, height: bb.height + 2, fill: '#fafaf8', opacity: 0.92, rx: 3 }), text);
+    }
+    for (const b of document.querySelectorAll('.switch button')) b.setAttribute('aria-pressed', String(b.dataset.flow === ui.flow));
+  }
+
+  function renderState(runs) {
+    const panel = $('state'); panel.replaceChildren();
+    const i = ui.step;
+    const title = i === 0 ? 'Step 0: the initial state' : 'Step ' + i + ': ' + eventOf(ui.log[i - 1]).label;
+    panel.append(h('h3', {}, title), markList(marksOf(runs, i)));
+    const diff = differingFacts(runs, i);
+    const ft = FLOWS.map((f) => f.mod.facts(runs[f.key][i].state));
+    panel.append(h('table', { style: 'margin-top:12px' },
+      h('caption', { class: 'muted', style: 'text-align:left;padding-bottom:4px' }, 'What a person or another system can see, after this step'),
+      h('thead', {}, h('tr', {}, h('th', {}, 'Fact'), h('th', {}, 'Today'), h('th', {}, 'Proposed'))),
+      h('tbody', {}, FACTS.map((f) => h('tr', { class: diff.includes(f.id) ? 'changed' : null },
+        h('td', {}, f.label, diff.includes(f.id) ? h('span', { class: 'tag changed' }, 'differs') : null),
+        h('td', {}, ft[0][f.id]), h('td', {}, ft[1][f.id]))))));
+    const flows = h('div', { class: 'flows', style: 'margin-top:16px' });
+    for (const f of FLOWS) {
+      const run = runs[f.key];
+      const after = run[i].state, before = i > 0 ? run[i - 1].state : null;
+      const box = h('div', {});
+      const stepInfo = i === 0 ? null : run[i].outcome === 'refused' ? 'Refused: ' + run[i].reason + '. The state stays the same.'
+        : run[i].outcome === 'not-in-flow' ? 'Not in this flow. The state stays the same.' : null;
+      box.append(h('h3', {}, f.name + ': ', h('span', { class: 'stage' }, f.mod.stage(after))));
+      if (stepInfo) box.append(h('p', { class: 'muted' }, stepInfo));
+      const head = before ? h('tr', {}, h('th', {}, 'Field'), h('th', {}, 'Before'), h('th', {}, 'After')) : h('tr', {}, h('th', {}, 'Field'), h('th', {}, 'Initial'));
+      const rows = FIELDS.map((fd) => {
+        const changed = before && show(before[fd.id]) !== show(after[fd.id]);
+        return h('tr', { class: changed ? 'changed' : null },
+          h('td', {}, fd.label, f.mod.checkFields.includes(fd.id) ? h('span', { class: 'tag' }, 'check field') : null, changed ? h('span', { class: 'tag changed' }, 'changed') : null),
+          before ? h('td', {}, show(before[fd.id])) : null, h('td', {}, show(after[fd.id])));
+      });
+      box.append(h('table', {}, h('thead', {}, head), h('tbody', {}, rows)));
+      const r = f.mod.rules(after);
+      box.append(h('ul', { class: 'rules' }, RULES.map((x) => h('li', {}, x.id + ' ', r[x.id] ? h('span', { class: 'no' }, 'broken: ' + r[x.id]) : 'holds', ' (' + x.text + ')'))));
+      flows.append(box);
+    }
+    panel.append(flows);
+  }
+
+  function renderLog(runs) {
+    const ol = $('log'); ol.replaceChildren();
+    for (let i = 0; i <= ui.log.length; i++) {
+      const label = i === 0 ? 'Step 0: the initial state' : 'Step ' + i + ': ' + eventOf(ui.log[i - 1]).label;
+      const outs = i === 0 ? [] : FLOWS.map((f) => {
+        const st = runs[f.key][i];
+        return f.name + ': ' + (st.outcome === 'refused' ? 'refused: ' + st.reason : st.outcome === 'not-in-flow' ? 'not in this flow' : st.from + ' to ' + st.to);
+      });
+      ol.append(h('li', {}, h('button', { type: 'button', 'aria-current': i === ui.step ? 'step' : null, onclick: () => select(i) },
+        h('strong', {}, label), outs.map((o) => h('span', { class: 'outcome' }, o)), markList(marksOf(runs, i)))));
+    }
+  }
+
+  function renderActions(runs) {
+    const box = $('actions'); box.replaceChildren();
+    for (const ev of EVENTS) {
+      const answers = FLOWS.map((f) => {
+        if (!f.mod.events.includes(ev.id)) return { f, text: f.name + ': not in this flow', ok: false };
+        const reason = f.mod.legal(runs[f.key][ui.step].state, ev.id);
+        return { f, text: reason ? f.name + ': not legal now: ' + reason : f.name + ': legal now', ok: !reason };
+      });
+      const allOk = answers.every((a) => a.ok);
+      const whyId = 'why-' + ev.id;
+      box.append(h('div', { class: 'action' },
+        h('button', { type: 'button', class: 'btn', 'aria-describedby': whyId, onclick: () => act(ev.id) }, ev.label),
+        h('span', { class: 'why', id: whyId }, allOk ? 'Legal now in both flows.' : [h('span', { class: 'nl' }, 'Not legal now. '), answers.map((a) => a.text).join('. ') + '.'])));
+    }
+  }
+
+  function renderTabs() {
+    const tabs = $('tabs'); tabs.replaceChildren();
+    SCENARIOS.forEach((sc, i) => tabs.append(h('button', { type: 'button', role: 'tab', id: 'tab-' + sc.key, 'aria-controls': 'tabpanel', 'aria-selected': String(ui.scenario === sc.key), tabindex: ui.scenario === sc.key || (!ui.scenario && i === 0) ? '0' : '-1',
+      onclick: () => openScenario(sc.key),
+      onkeydown: (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const n = SCENARIOS[(i + (e.key === 'ArrowRight' ? 1 : SCENARIOS.length - 1)) % SCENARIOS.length]; openScenario(n.key); document.getElementById('tab-' + n.key).focus(); } },
+      (i + 1) + '. ' + sc.name)));
+    const panel = $('tabpanel'); panel.replaceChildren();
+    const sc = SCENARIOS.find((x) => x.key === ui.scenario);
+    if (!sc) { panel.removeAttribute('aria-labelledby'); panel.append(h('p', { class: 'muted' }, 'Free play. Open a tab to run a scenario from its initial state.')); return; }
+    panel.setAttribute('aria-labelledby', 'tab-' + sc.key);
+    const { scenario } = scenarioMarks(sc.script);
+    panel.append(h('h3', {}, sc.name + ' (' + sc.kind + ')'), h('p', {}, sc.about), markList(scenario));
+    const onScript = ui.log.length <= sc.script.length && ui.log.every((id, i) => id === sc.script[i]);
+    if (!onScript) panel.append(h('p', { class: 'notice' }, 'The log is off the script of this scenario. ', h('button', { type: 'button', class: 'btn', onclick: () => openScenario(sc.key) }, 'Restart the scenario')));
+    const list = h('ol', { class: 'script' });
+    sc.script.forEach((id, i) => {
+      const n = i + 1;
+      const done = onScript && n <= ui.step;
+      const next = onScript && n === ui.step + 1;
+      list.append(h('li', {}, h('button', { type: 'button', class: 'btn' + (next ? ' primary' : '') + (done ? ' done' : ''), disabled: !done && !next,
+        onclick: () => (done ? select(n) : act(id)) }, 'Step ' + n + ': ' + eventOf(id).label + (done ? ' (done; select it)' : next ? ' (next)' : ''))));
+    });
+    panel.append(list);
+  }
+
+  function render() {
+    const runs = replayAll(ui.log);
+    history.replaceState(null, '', fragmentOf(ui.scenario, ui.log, ui.step));
+    $('link').value = location.href;
+    $('copied').textContent = '';
+    renderResult(); renderDiagram(runs); renderState(runs); renderLog(runs); renderActions(runs); renderTabs();
+  }
+
+  const parsed = parseFragment(location.hash);
+  Object.assign(ui, { scenario: parsed.scenario, log: parsed.log, step: parsed.step });
+  if (parsed.notices.length) { const n = $('notice'); n.hidden = false; n.textContent = 'The link has bad parts, so the replay stops at the last valid step: ' + parsed.notices.join('; ') + '.'; }
+  render();
+}
+
+if (typeof document !== 'undefined') boot();
+</script>
+</body>
+</html>
