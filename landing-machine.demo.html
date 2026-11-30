@@ -34,7 +34,8 @@ button{font:inherit;color:inherit}
 .app{max-width:1320px;margin:0 auto;padding:18px 20px 40px}
 header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
 h1{margin:0;color:var(--ink);font-size:1.03rem;font-weight:600;letter-spacing:-.012em}
-.sub{margin:2px 0 0;color:var(--faint);max-width:70ch}
+.sub{margin:2px 0 0;color:var(--faint);max-width:70ch;text-wrap:pretty}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .icon-btn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--faint);cursor:pointer}
 .icon-btn:hover:not(:disabled){background:var(--veil-strong);color:var(--ink)}
 .icon-btn:disabled{opacity:.35;cursor:default}
@@ -48,7 +49,7 @@ h1{margin:0;color:var(--ink);font-size:1.03rem;font-weight:600;letter-spacing:-.
 .tab{flex:none;height:28px;padding:0 11px;border:0;border-radius:7px;background:transparent;color:var(--faint);font-weight:500;font-size:.78rem;cursor:pointer;white-space:nowrap}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--raise)}
-.story{margin:10px 2px 0;color:var(--muted);min-height:1.5em;max-width:90ch}
+.story{margin:10px 2px 0;color:var(--muted);min-height:1.5em;max-width:90ch;text-wrap:pretty}
 .bench{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;margin-top:14px;align-items:start}
 .stage{background:var(--column);border:1px solid var(--hair);border-radius:14px;overflow:hidden;min-width:0}
 .canvas{overflow:auto}
@@ -70,6 +71,8 @@ h1{margin:0;color:var(--ink);font-size:1.03rem;font-weight:600;letter-spacing:-.
 .exit{display:inline-flex;align-items:center;gap:6px;margin-top:6px;height:22px;padding:0 8px;border-radius:6px;font-size:.75rem;font-weight:500;background:var(--veil);color:var(--muted)}
 .exit .pip{width:6px;height:6px;border-radius:50%;background:currentColor}
 .exit.run{color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.exit.wait{color:var(--muted)}
+.meaning{margin:8px 0 0;color:var(--muted);text-wrap:pretty}
 .exit.ok{color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
 .exit.fail{color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
 .exit.you{color:var(--orange);background:color-mix(in srgb,var(--orange) 12%,transparent)}
@@ -78,10 +81,10 @@ h1{margin:0;color:var(--ink);font-size:1.03rem;font-weight:600;letter-spacing:-.
 .facts li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--hair)}
 .facts li:first-child{border-top:0}
 .facts .v{color:var(--ink);font-weight:500;display:inline-flex;align-items:center;gap:6px}
-.facts .was{color:var(--faint);font-size:.72rem;font-weight:400}
-.facts li.changed .v{color:var(--blue)}
+.facts .was{color:var(--faint);font-weight:400}
+.facts li.changed .v{color:var(--ink)}
 .facts li.changed{animation:flash .9s cubic-bezier(.16,1,.3,1)}
-@keyframes flash{from{background:color-mix(in srgb,var(--blue) 14%,transparent)}to{background:transparent}}
+@keyframes flash{from{background:var(--veil-strong)}to{background:transparent}}
 .refusal{margin-top:12px;padding:9px 10px;border-radius:8px;background:color-mix(in srgb,var(--red) 10%,transparent);border:1px solid color-mix(in srgb,var(--red) 35%,transparent);color:var(--ink)}
 .refusal b{color:var(--red);font-weight:600}
 .primary{width:100%;min-height:36px;padding:8px 12px;border:0;border-radius:8px;background:var(--ink);color:var(--ink-on);font-weight:500;font-size:.82rem;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -92,10 +95,10 @@ h1{margin:0;color:var(--ink);font-size:1.03rem;font-weight:600;letter-spacing:-.
 .choice:hover{background:var(--veil-strong);border-color:var(--hair-strong)}
 .done{color:var(--faint);margin:0}
 details.more{margin-top:10px}
-details.more summary{cursor:pointer;color:var(--faint);font-size:.75rem;list-style:none}
+details.more summary{cursor:pointer;color:var(--faint);font-size:.75rem;list-style:none;display:flex;align-items:center;gap:6px}
+details summary .chev{width:13px;height:13px;flex:none;transition:transform .2s cubic-bezier(.16,1,.3,1)}
+details[open]>summary .chev{transform:rotate(90deg)}
 details.more summary::-webkit-details-marker{display:none}
-details.more summary::before{content:"+ "}
-details.more[open] summary::before{content:"– "}
 .blocked{display:grid;gap:4px;margin-top:8px}
 .blocked button{border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;color:var(--muted);font-size:.75rem}
 .blocked button:hover{color:var(--ink)}
@@ -105,9 +108,17 @@ details.more[open] summary::before{content:"– "}
 .rules.bad .pip{background:var(--red)}
 .rules-list{margin:8px 0 0;padding-left:16px;color:var(--muted)}
 .rules-list li{margin:3px 0}.rules-list .why{color:var(--red)}
+.refused-list{margin:6px 0 0;padding-left:18px;color:var(--ink)}
+.hint{color:var(--faint);margin:0}
+.empty-track{color:var(--faint);font-size:.75rem;padding-left:6px}
+.nowstrip{display:none}
+.group-label{color:var(--faint);font-size:.69rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;margin:10px 0 2px}
 .edge-btn{cursor:pointer}
 .edge-btn:focus{outline:none}
-.edge-btn:focus-visible rect,.edge-btn:hover rect{stroke-width:2}
+.edge-btn .face{transition:fill .15s}
+.edge-btn:hover .face{fill:var(--card-hover);stroke:var(--ink)}
+.edge-btn .ring{fill:none;stroke:transparent;stroke-width:2}
+.edge-btn:focus-visible .ring{stroke:var(--blue)}
 .shake{animation:shake .35s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
 .beacon{animation:beacon 1.8s cubic-bezier(.16,1,.3,1) infinite;transform-box:fill-box;transform-origin:center}
@@ -117,7 +128,7 @@ details.more[open] summary::before{content:"– "}
 .spec>summary{cursor:pointer;color:var(--ink);font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
 .spec>summary::-webkit-details-marker{display:none}
 .spec>summary svg{width:15px;height:15px;color:var(--faint)}
-.spec h3{color:var(--ink);font-size:.82rem;font-weight:600;margin:16px 0 6px}
+.spec h2{color:var(--ink);font-size:.82rem;font-weight:600;margin:16px 0 6px}
 .spec p{margin:0 0 8px;color:var(--faint)}
 pre{margin:0;background:var(--card);border:1px solid var(--hair);border-radius:8px;padding:12px;overflow:auto;font:400 .72rem/1.55 var(--mono);color:var(--ink);max-height:340px}
 table{border-collapse:collapse;width:100%}
@@ -128,11 +139,20 @@ td.mono{font:400 .72rem/1.5 var(--mono);color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);color:var(--ink);border-radius:9px;padding:8px 14px;box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 0 1px var(--hair-strong);opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
 .keys{color:var(--faint);font-size:.72rem;margin-left:auto;white-space:nowrap}
-.keys kbd{font:400 .68rem var(--mono);padding:1px 5px;border-radius:4px;background:var(--veil);color:var(--muted)}
+.keys kbd{font:400 .68rem var(--mono);padding:1px 5px;border-radius:5px;background:var(--veil);color:var(--muted)}
 @media (max-width:900px){
-  .bench{grid-template-columns:1fr}.side{position:static;order:-1}
-  .canvas svg{min-width:600px}.keys{display:none}
+  .bench{grid-template-columns:1fr}.side{position:static}
+  .keys{display:none}
   header.top{flex-direction:column}.tools{align-self:flex-start}
+  .tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .nowstrip{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--hair)}
+  .strip-choices{flex-basis:100%;display:grid;gap:6px}
+  .strip-choices .choice{min-height:44px}
+  .nowstrip .t{flex:1;min-width:0;color:var(--ink);font-weight:600;line-height:1.3}
+  .nowstrip .primary{width:auto;min-height:44px}
+  .next-panel{display:none}
+  .dot{width:32px;height:44px}
+  .icon-btn{width:44px;height:44px}
 }
 /* Geist and Geist Mono: SIL Open Font License 1.1, Copyright (c) 2023 Vercel, in collaboration with basement.studio */
 </style>
@@ -142,7 +162,7 @@ td.mono{font:400 .72rem/1.5 var(--mono);color:var(--ink)}
 <header class="top">
   <div>
     <h1>How <code style="font-family:var(--mono);font-size:.92em">celetis land</code> lands a change</h1>
-    <p class="sub">Is this state machine a correct spec of the <code style="font-family:var(--mono)">merge</code> landing? Click a blue arrow to take a step, or play a scenario.</p>
+    <p class="sub">How a change gets onto the trunk, and where it stops when something goes wrong. Pick a scenario, or click a step on the diagram.</p>
   </div>
   <div class="tools">
     <button class="ghost" type="button" id="copyLink"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.8 2.8 0 014 4l-1 1M9 11.5l-1 1a2.8 2.8 0 01-4-4l1-1"/></svg>Copy link</button>
@@ -151,11 +171,13 @@ td.mono{font:400 .72rem/1.5 var(--mono);color:var(--ink)}
 </header>
 <div id="notice" class="notice" hidden></div>
 <div class="tabs" role="tablist" aria-label="Scenario" id="tabs"></div>
+<div class="sr-only" aria-live="polite" id="live"></div>
 <p class="story" id="story"></p>
 
-<div class="bench">
+<div class="bench" role="tabpanel" id="bench" aria-labelledby="tab-free">
   <section class="stage" aria-label="The landing machine">
     <div class="canvas" id="canvas"></div>
+    <div class="nowstrip" id="nowstrip"></div>
     <div class="transport">
       <button class="icon-btn" type="button" id="back" aria-label="Step back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8 10 12.5"/></svg></button>
       <button class="icon-btn" type="button" id="play" aria-label="Play"></button>
@@ -169,14 +191,15 @@ td.mono{font:400 .72rem/1.5 var(--mono);color:var(--ink)}
 </div>
 
 <details class="spec" id="spec">
-  <summary><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/></svg>The spec: Mermaid text and generated test paths</summary>
-  <h3>Mermaid <code style="font-family:var(--mono)">stateDiagram-v2</code></h3>
+  <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"/></svg>For developers: the Mermaid text, the test paths, and the coverage</summary>
+  <h2>Mermaid <code style="font-family:var(--mono)">stateDiagram-v2</code></h2>
   <p>Written from the machine config. <button class="ghost" type="button" id="copyMermaid" style="height:26px;margin-left:6px">Copy</button></p>
   <pre id="mermaid"></pre>
-  <h3>Test paths</h3>
+  <h2>Test paths</h2>
   <p id="pathsSummary"></p>
+  <p id="coverage"></p>
   <table><thead><tr><th>Transition</th><th>Shortest path</th><th></th></tr></thead><tbody id="paths"></tbody></table>
-  <h3>About this model</h3>
+  <h2>About this model</h2>
   <p>An XState v5 machine of <code style="font-family:var(--mono)">engine/lib/landing/landing.ts</code> and <code style="font-family:var(--mono)">merge.ts</code>; each transition cites its line in the source of this file. Left out: the hold gate (exit 9), usage refusals (exit 2), the daemon's line of landings, and the branch removal after the push.</p>
 </details>
 </div>
@@ -283,7 +306,7 @@ const LandingModule = (() => {
       },
       landed: {
         type: 'final',
-        meta: { stage: 'Landed', exit: 0 },
+        meta: { stage: 'Landed', exit: 0, meaning: 'The change is on the trunk and the issue is closed.' },
         entry: assign({ lockHeld: false, exitCode: 0 }),
       },
       ended: {
@@ -298,42 +321,42 @@ const LandingModule = (() => {
           },
         },
         states: {
-          prerequisite: { meta: { stage: 'Ended: lock held elsewhere', exit: 3 }, entry: assign({ exitCode: 3 }) },
-          blocked: { meta: { stage: 'Ended: blocked', exit: 6 }, entry: assign({ exitCode: 6 }) },
-          checks: { meta: { stage: 'Ended: suite failed', exit: 5 }, entry: assign({ exitCode: 5 }) },
-          repair: { meta: { stage: 'Ended: branch needs repair', exit: 4 }, entry: assign({ exitCode: 4 }) },
-          cleanup: { meta: { stage: 'Ended: needs cleanup', exit: 7 }, entry: assign({ exitCode: 7 }) },
-          stopped: { meta: { stage: 'Ended: stopped', exit: 143 }, entry: assign({ exitCode: 143 }) },
+          prerequisite: { meta: { stage: 'Lock held elsewhere', exit: 3, meaning: 'Another landing holds the lock. Run land again when it ends.' }, entry: assign({ exitCode: 3 }) },
+          blocked: { meta: { stage: 'Blocked', exit: 6, meaning: 'Something outside the branch stops the landing. Fix it, then run land again.' }, entry: assign({ exitCode: 6 }) },
+          checks: { meta: { stage: 'Suite failed', exit: 5, meaning: 'The checks failed. Fix the branch, then run land again.' }, entry: assign({ exitCode: 5 }) },
+          repair: { meta: { stage: 'Branch needs repair', exit: 4, meaning: 'The branch is behind the trunk. Merge the trunk, then run land again.' }, entry: assign({ exitCode: 4 }) },
+          cleanup: { meta: { stage: 'Needs cleanup', exit: 7, meaning: 'The change is on the trunk, but the issue is still open. Run land again to finish.' }, entry: assign({ exitCode: 7 }) },
+          stopped: { meta: { stage: 'Stopped', exit: 143, meaning: 'The landing stopped before the push. Nothing changed. Run land again.' }, entry: assign({ exitCode: 143 }) },
         },
       },
     },
   });
 
   const events = [
-    ['LOCK_TAKEN', 'The landing took the lock', 'lock taken'],
-    ['LOCK_HELD_BY_OTHER', 'Another landing holds the lock', 'lock held elsewhere'],
-    ['BRANCH_CONTAINS_TRUNK', 'The branch contains the trunk head', 'branch is current'],
-    ['CHANGE_FOUND_ON_TRUNK', 'The change is already on the trunk', 'change already on the trunk'],
-    ['BRANCH_BEHIND_TRUNK', 'The branch is behind the trunk', 'branch behind the trunk'],
-    ['MAIN_CHECKOUT_DIRTY', 'The main checkout has uncommitted changes', 'main checkout dirty'],
-    ['SUITE_PASSED', 'The suite passed', 'suite passed'],
-    ['SUITE_FAILED', 'The suite failed', 'suite failed'],
-    ['TRUNK_MOVED', 'Someone moved the trunk during the suite', 'trunk moved'],
-    ['PUSH_ACCEPTED', 'The push to the trunk was accepted', 'push accepted'],
-    ['PUSH_REJECTED', 'The push to the trunk was rejected', 'push rejected'],
-    ['ISSUE_CLOSED', 'The issue was closed', 'issue closed'],
-    ['TRACKER_UNREACHABLE', 'The issue tracker did not answer', 'tracker did not answer'],
-    ['CLIENT_WENT_AWAY', 'The client went away (a signal or an ended session)', 'client went away'],
-    ['LAND_RUN_AGAIN', 'Someone ran land again', 'land run again'],
-  ].map(([type, label, short]) => ({ type, label, short, id: type.toLowerCase().replaceAll('_', '-') }));
+    ['LOCK_TAKEN', 'Lock taken'],
+    ['LOCK_HELD_BY_OTHER', 'Lock held by another landing'],
+    ['BRANCH_CONTAINS_TRUNK', 'Branch is up to date'],
+    ['CHANGE_FOUND_ON_TRUNK', 'Change already on the trunk'],
+    ['BRANCH_BEHIND_TRUNK', 'Branch is behind the trunk'],
+    ['MAIN_CHECKOUT_DIRTY', 'Main checkout has changes'],
+    ['SUITE_PASSED', 'Suite passed'],
+    ['SUITE_FAILED', 'Suite failed'],
+    ['TRUNK_MOVED', 'Trunk moved'],
+    ['PUSH_ACCEPTED', 'Push accepted'],
+    ['PUSH_REJECTED', 'Push rejected'],
+    ['ISSUE_CLOSED', 'Issue closed'],
+    ['TRACKER_UNREACHABLE', 'Tracker did not answer'],
+    ['CLIENT_WENT_AWAY', 'Session ended'],
+    ['LAND_RUN_AGAIN', 'Land run again'],
+  ].map(([type, label]) => ({ type, label, id: type.toLowerCase().replaceAll('_', '-') }));
 
   const guardText = {
-    changeIsOnTrunk: 'if it is on the trunk',
-    changeIsNotOnTrunk: 'if not on the trunk yet',
+    changeIsOnTrunk: 'only if it is on the trunk',
+    changeIsNotOnTrunk: 'only if not on the trunk yet',
   };
 
   const guardReasons = {
-    changeIsOnTrunk: 'the change is not on the trunk',
+    changeIsOnTrunk: 'the change is not on the trunk yet',
     changeIsNotOnTrunk: 'the change is already on the trunk',
   };
 
@@ -373,14 +396,14 @@ const LandingModule = (() => {
   }
 
   function whyNot(s, type) {
-    if (s.status === 'done') return `the landing has ended with exit ${s.context.exitCode}; nothing more happens`;
+    if (s.status === 'done') return 'the landing has ended';
     if (firing(s, type)) return null;
     for (let node = leafOf(s); node; node = node.parent)
       for (const t of node.transitions.get(type) ?? []) {
         const g = typeof t.guard === 'string' ? t.guard : t.guard?.type;
         if (g) return guardReasons[g];
       }
-    return `"${stage(s)}" does not take this event`;
+    return `the landing is at “${stage(s)}”`;
   }
 
   function step(s, type) {
@@ -414,25 +437,27 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 const icon = (d, extra = {}) => h('svg:svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', ...extra }, h('svg:path', { d }));
-const ICON_PLAY = 'M5 3.5v9l7-4.5z', ICON_PAUSE = 'M5.5 3.5v9M10.5 3.5v9', ICON_NEXT = 'M3 8h9M8.5 4.5L12 8l-3.5 3.5';
+const ICON_PLAY = 'M5 3.5v9l7-4.5z', ICON_PAUSE = 'M5.5 3.5v9M10.5 3.5v9', ICON_NEXT = 'M3 8h9M8.5 4.5L12 8l-3.5 3.5', ICON_CHEV = 'M6 3.5L10.5 8 6 12.5';
+const chev = () => icon(ICON_CHEV, { class: 'chev' });
 
 const scenarios = [
   { key: 'clean-landing', tab: 'Clean landing', story: 'Everything goes right: the suite passes, the push lands, and the issue closes.',
     actions: ['lock-taken', 'branch-contains-trunk', 'suite-passed', 'push-accepted', 'issue-closed'] },
   { key: 'suite-fails', tab: 'Suite fails', story: 'The suite fails, so nothing reaches the trunk.',
     actions: ['lock-taken', 'branch-contains-trunk', 'suite-failed'] },
-  { key: 'push-before-suite', tab: 'Skip steps', story: 'Someone tries to skip steps. Watch the machine refuse them.',
+  { key: 'push-before-suite', tab: 'Skip steps', story: 'Someone tries to skip steps. The landing refuses each one.',
     actions: ['lock-taken', 'change-found-on-trunk', 'branch-contains-trunk', 'push-accepted', 'suite-passed', 'push-accepted', 'issue-closed'] },
-  { key: 'client-leaves-after-push', tab: 'Client leaves', story: 'The session ends right after the push. A second run only has to close the issue.',
+  { key: 'client-leaves-after-push', tab: 'Session ends', story: 'The session ends right after the push. A second run only has to close the issue.',
     actions: ['lock-taken', 'branch-contains-trunk', 'suite-passed', 'push-accepted', 'client-went-away', 'land-run-again', 'lock-taken', 'change-found-on-trunk', 'issue-closed'] },
   { key: 'trunk-moves', tab: 'Trunk moves', story: 'Another change lands while the suite runs, so this branch must merge the trunk again.',
     actions: ['lock-taken', 'branch-contains-trunk', 'suite-passed', 'trunk-moved'] },
   { key: 'retry-after-failed-suite', tab: 'Retry', story: 'The suite fails, the branch is fixed, and a second run lands the change.',
     actions: ['lock-taken', 'branch-contains-trunk', 'suite-failed', 'land-run-again', 'lock-taken', 'branch-contains-trunk', 'suite-passed', 'push-accepted', 'issue-closed'] },
-  { key: 'lock-held-elsewhere', tab: 'Lock busy', story: 'A second land starts while the first runs. It backs off, then runs again later.',
+  { key: 'lock-held-elsewhere', tab: 'Lock busy', story: 'A second landing starts while the first runs. It backs off, then runs again later.',
     actions: ['lock-held-by-other', 'land-run-again', 'lock-taken', 'branch-contains-trunk', 'suite-passed', 'push-accepted', 'issue-closed'] },
 ];
 const scenarioByKey = Object.fromEntries(scenarios.map((s) => [s.key, s]));
+const FREE_STORY = 'Start at the lock and click any step that the landing allows now.';
 
 let log = [];
 let selected = 0;
@@ -440,6 +465,7 @@ let scenarioKey = null;
 let allLabels = false;
 let timer = null;
 let lastSelected = -1;
+let lastAnnounced = '';
 
 function replay(actions) {
   const states = [M.initial()];
@@ -468,86 +494,96 @@ const EDGES = (() => {
   return edges;
 })();
 
-const NODE_W = 210, NODE_H = 50, VGAP = 42, HEAD = 26, PAD = 12, COLGAP = 280, LEFT = 190, TOP = 60;
+const WIDE = { NODE_W: 210, END_W: 210, NODE_H: 50, VGAP: 42, HEAD: 26, PAD: 12, COLGAP: 280, LEFT: 190, TOP: 60, F: 1 };
+const NARROW = { NODE_W: 172, END_W: 188, NODE_H: 52, VGAP: 40, HEAD: 28, PAD: 10, COLGAP: 44, LEFT: 28, TOP: 60, F: 1.2, narrow: true };
+const narrowQuery = matchMedia('(max-width: 640px)');
 const isSink = (n) => n.type === 'compound' && children(n).every((c) => c.transitions.size === 0);
-const LAYOUT = (() => {
+function layout(P) {
   const boxes = {};
-  let y = TOP;
+  let y = P.TOP;
   for (const n of children(root).filter((n) => !isSink(n))) {
     if (n.type === 'compound') {
       const kids = children(n);
-      const gh = HEAD + PAD * 2 + kids.length * NODE_H + (kids.length - 1) * VGAP;
-      boxes[n.id] = { x: LEFT - PAD, y, w: NODE_W + PAD * 2, h: gh, group: true, node: n, col: 0 };
-      kids.forEach((k, i) => { boxes[k.id] = { x: LEFT, y: y + HEAD + PAD + i * (NODE_H + VGAP), w: NODE_W, h: NODE_H, node: k, col: 0 }; });
-      y += gh + VGAP;
+      const gh = P.HEAD + P.PAD * 2 + kids.length * P.NODE_H + (kids.length - 1) * P.VGAP;
+      boxes[n.id] = { x: P.LEFT - P.PAD, y, w: P.NODE_W + P.PAD * 2, h: gh, group: true, node: n, col: 0 };
+      kids.forEach((k, i) => { boxes[k.id] = { x: P.LEFT, y: y + P.HEAD + P.PAD + i * (P.NODE_H + P.VGAP), w: P.NODE_W, h: P.NODE_H, node: k, col: 0 }; });
+      y += gh + P.VGAP;
     } else {
-      boxes[n.id] = { x: LEFT, y, w: NODE_W, h: NODE_H, node: n, col: 0 };
-      y += NODE_H + VGAP;
+      boxes[n.id] = { x: P.LEFT, y, w: P.NODE_W, h: P.NODE_H, node: n, col: 0 };
+      y += P.NODE_H + P.VGAP;
     }
   }
-  const x1 = LEFT + NODE_W + COLGAP;
+  const x1 = P.LEFT + P.NODE_W + P.COLGAP;
   for (const n of children(root).filter(isSink)) {
     const kids = children(n).map((k, order) => {
       const srcs = EDGES.filter((e) => e.to === k.id).map((e) => boxes[e.from]).filter(Boolean);
-      return { k, order, want: srcs.length ? srcs.reduce((a, b) => a + b.y + b.h / 2, 0) / srcs.length : TOP };
+      return { k, order, want: srcs.length ? srcs.reduce((a, b) => a + b.y + b.h / 2, 0) / srcs.length : P.TOP };
     }).sort((a, b) => a.want - b.want || a.order - b.order);
     let prev = -Infinity;
     for (const { k, want } of kids) {
-      const top = Math.max(want - NODE_H / 2, prev + 14, TOP + HEAD + PAD);
-      boxes[k.id] = { x: x1, y: top, w: NODE_W, h: NODE_H, node: k, col: 1 };
-      prev = top + NODE_H;
+      const top = Math.max(want - P.NODE_H / 2, prev + 14, P.TOP + P.HEAD + P.PAD);
+      boxes[k.id] = { x: x1, y: top, w: P.END_W, h: P.NODE_H, node: k, col: 1 };
+      prev = top + P.NODE_H;
     }
-    const gy = Math.min(...kids.map(({ k }) => boxes[k.id].y)) - HEAD - PAD;
-    boxes[n.id] = { x: x1 - PAD, y: gy, w: NODE_W + PAD * 2, h: prev + PAD - gy, group: true, node: n, col: 1 };
+    const gy = Math.min(...kids.map(({ k }) => boxes[k.id].y)) - P.HEAD - P.PAD;
+    boxes[n.id] = { x: x1 - P.PAD, y: gy, w: P.END_W + P.PAD * 2, h: prev + P.PAD - gy, group: true, node: n, col: 1 };
   }
-  const width = Math.max(...Object.values(boxes).map((b) => b.x + b.w)) + 24;
-  const height = Math.max(...Object.values(boxes).map((b) => b.y + b.h)) + 24;
-  return { boxes, width, height };
-})();
+  const width = Math.max(...Object.values(boxes).map((b) => b.x + b.w)) + 16;
+  const height = Math.max(...Object.values(boxes).map((b) => b.y + b.h)) + 20;
+  return { boxes, width, height, P };
+}
+const LAYOUTS = { wide: layout(WIDE), narrow: layout(NARROW) };
 const cy = (b) => b.y + b.h / 2;
 
 function kindOf(node) {
   if (node.type === 'final') return 'ok';
   if (node.parent?.key === 'ended') return node.meta?.exit === 5 ? 'fail' : 'you';
+  if (node.key === 'waitingForLock') return 'wait';
   return 'run';
 }
-const KIND_COLOR = { ok: 'var(--green)', fail: 'var(--red)', you: 'var(--orange)', run: 'var(--blue)' };
+const KIND = {
+  wait: { color: 'var(--blue)', pill: 'Waiting' }, run: { color: 'var(--blue)', pill: 'Working' },
+  ok: { color: 'var(--green)', pill: 'Finished' }, fail: { color: 'var(--red)', pill: 'Failed' }, you: { color: 'var(--orange)', pill: 'Needs you' },
+};
 
-function route(a, b, list) {
-  const { boxes } = LAYOUT;
+function route(L, a, b) {
+  const { boxes, P } = L;
   if (a.col === 1 && b.col === 0) {
-    const sx = a.x + a.w / 2, top = 20;
-    return { d: `M${sx},${a.y} V${top} H${b.x + b.w / 2} V${b.y}`, spots: [[(sx + b.x + b.w / 2) / 2, top]] };
+    const sx = a.x + a.w / 2, top = 22;
+    return { d: `M${sx},${a.y} V${top} H${b.x + b.w / 2} V${b.y}`, spots: [[(sx + b.x + b.w / 2) / 2, top]], vertical: false };
   }
   if (a.col === 0 && b.col === 0) {
     const between = Object.values(boxes).some((c) => !c.group && c.col === 0 && c !== a && c !== b && c.y > a.y && c.y < b.y);
     if (!between) {
-      const x = LEFT + NODE_W / 2;
-      return { d: `M${x},${a.y + a.h} V${b.y}`, spots: [[x, (a.y + a.h + b.y) / 2]] };
+      const x = P.LEFT + P.NODE_W / 2;
+      return { d: `M${x},${a.y + a.h} V${b.y}`, spots: [[x, (a.y + a.h + b.y) / 2]], vertical: true };
     }
-    const lx = LEFT - PAD - 30;
-    return { d: `M${a.x},${cy(a)} H${lx} V${cy(b)} H${b.x}`, spots: [[lx, (cy(a) + cy(b)) / 2]] };
+    const lx = P.LEFT - P.PAD - Math.min(30, P.LEFT - P.PAD - 6);
+    return { d: `M${a.x},${cy(a)} H${lx} V${cy(b)} H${b.x}`, spots: [[lx, (cy(a) + cy(b)) / 2]], vertical: true, left: true };
   }
   const ty = cy(b);
-  const sy = a.group ? a.y + HEAD / 2 + 4 : cy(a);
+  const sy = a.group ? a.y + P.HEAD / 2 + 4 : cy(a);
   const p = { x: a.x + a.w, y: sy }, q = { x: b.x, y: ty };
-  return { d: `M${p.x},${p.y} L${q.x},${q.y}`, spots: [0.5, 0.35, 0.65, 0.25, 0.75, 0.2, 0.8].map((t) => [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t]) };
+  return { d: `M${p.x},${p.y} L${q.x},${q.y}`, spots: [0.5, 0.35, 0.65, 0.25, 0.75, 0.2, 0.8].map((t) => [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t]), vertical: false };
 }
 
-function drawDiagram(s, walked, lastEdge, refusedNow) {
-  const { boxes, width, height } = LAYOUT;
+function drawDiagram(s, trail, lastEdge, refusedNow) {
+  const L = narrowQuery.matches ? LAYOUTS.narrow : LAYOUTS.wide;
+  const { boxes, width, height, P } = L;
+  const F = P.F;
+  const scale = Math.min(1, ($('canvas').clientWidth || width) / width);
   const here = M.leafOf(s);
-  const svg = h('svg:svg', { viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': `The landing machine. You are at: ${M.stage(s)}` });
+  const svg = h('svg:svg', { viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': `The landing. Now: ${M.stage(s)}` });
   const defs = h('svg:defs');
-  for (const [id, color] of [['a-faint', 'var(--hair-strong)'], ['a-walk', 'var(--faint)'], ['a-blue', 'var(--blue)']])
+  for (const [id, color] of [['a-faint', 'var(--hair-strong)'], ['a-ink', 'var(--ink)'], ['a-muted', 'var(--faint)']])
     defs.append(h('svg:marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
       h('svg:path', { d: 'M0,0 L10,5 L0,10 z', fill: color })));
   svg.append(defs);
 
   for (const b of Object.values(boxes).filter((b) => b.group)) {
     svg.append(h('svg:rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 12, fill: 'var(--veil)', stroke: 'var(--hair)' }));
-    const t = h('svg:text', { x: b.x + 12, y: b.y + 18, 'font-size': 10.5, 'font-weight': 600, 'letter-spacing': '.07em', fill: 'var(--faint)' });
-    t.textContent = b.node.key === 'ended' ? 'ENDED · LOCK RELEASED' : 'RUNNING · LOCK HELD';
+    const t = h('svg:text', { x: b.x + 12, y: b.y + 18 * F, 'font-size': 10.5 * F, 'font-weight': 600, 'letter-spacing': '.07em', fill: 'var(--faint)' });
+    t.textContent = b.node.key === 'ended' ? (P.narrow ? 'STOPPED' : 'STOPPED · LOCK RELEASED') : (P.narrow ? 'RUNNING' : 'RUNNING · LOCK HELD');
     svg.append(t);
   }
 
@@ -561,52 +597,60 @@ function drawDiagram(s, walked, lastEdge, refusedNow) {
   const placed = [];
   const overlaps = (r) => placed.some((p) => r.x0 < p.x1 && r.x1 > p.x0 && r.y0 < p.y1 && r.y1 > p.y0);
   const labelLayer = h('svg:g');
+  const clampX = (x, w) => Math.min(Math.max(x, w / 2 + 4), width - w / 2 - 4);
 
   for (const list of groups.values()) {
     const a = boxes[list[0].from], b = boxes[list[0].to];
     const live = list.filter((e) => available.has(e.key));
-    const isLast = list.some((e) => e.key === lastEdge);
-    const isWalked = list.some((e) => walked.has(e.key));
-    const { d, spots } = route(a, b, list);
-    const stroke = live.length || isLast ? 'var(--blue)' : isWalked ? 'var(--faint)' : 'var(--hair-strong)';
-    const path = h('svg:path', { d, fill: 'none', stroke, 'stroke-width': isLast ? 2.6 : live.length ? 1.8 : 1.2,
-      'stroke-dasharray': live.length || isLast || isWalked ? null : '4 4', 'marker-end': `url(#${live.length || isLast ? 'a-blue' : isWalked ? 'a-walk' : 'a-faint'})` });
-    path.append(h('svg:title', {}, list.map((e) => `${byType[e.event].label} (${e.event})`).join('; ')));
+    const last = list.find((e) => e.key === lastEdge);
+    const onTrail = list.some((e) => trail.has(e.key));
+    const r = route(L, a, b);
+    const stroke = last ? 'var(--ink)' : onTrail || live.length ? 'var(--faint)' : 'var(--hair-strong)';
+    const path = h('svg:path', { d: r.d, fill: 'none', stroke, 'stroke-width': last ? 2.6 : onTrail ? 1.8 : 1.1,
+      'marker-end': `url(#${last ? 'a-ink' : onTrail || live.length ? 'a-muted' : 'a-faint'})` });
+    path.append(h('svg:title', {}, list.map((e) => byType[e.event].label).join(' · ')));
     svg.append(path);
 
-    const shown = live.length ? live : isLast || allLabels ? list : [];
+    const pill = live.length > 0 && !P.narrow;
+    const shown = pill ? live : last ? [last] : allLabels && !P.narrow ? list : [];
     if (!shown.length) continue;
-    const lines = shown.flatMap((e) => [{ e, text: byType[e.event].short, guard: e.guard ? M.guardText[e.guard] : null }]);
-    const pill = live.length > 0;
-    const lw = Math.max(...lines.map((l) => Math.max(l.text.length * 6.4, (l.guard?.length ?? 0) * 5.4))) + (pill ? 22 : 10);
-    const rowH = (l) => (l.guard ? 30 : 20);
-    const lh = lines.reduce((t, l) => t + rowH(l) + 4, -4);
+    const fs = 12 * F, gs = 9.5 * F;
+    const rows = shown.map((e) => ({ e, text: byType[e.event].label, guard: e.guard ? M.guardText[e.guard] : null }));
+    const rowH = (row) => (row.guard ? 30 * F : 21 * F);
+    const lw = Math.max(...rows.map((row) => Math.max(row.text.length * 6.5 * F, (row.guard?.length ?? 0) * 5.3 * F))) + (pill ? 22 : 8);
+    const lh = rows.reduce((t, row) => t + rowH(row) + 4, -4);
     let spot = null;
-    for (const [x, y] of spots) {
-      const r = { x0: x - lw / 2, y0: y - lh / 2, x1: x + lw / 2, y1: y + lh / 2 };
-      if (!overlaps(r)) { spot = [x, y]; placed.push(r); break; }
+    const side = !pill && r.vertical && !r.left;
+    for (const [x0, y0] of r.spots) {
+      const x = side ? x0 + 8 : clampX(x0, lw);
+      const rr = side ? { x0: x, y0: y0 - lh / 2, x1: x + lw, y1: y0 + lh / 2 } : { x0: x - lw / 2, y0: y0 - lh / 2, x1: x + lw / 2, y1: y0 + lh / 2 };
+      if (!overlaps(rr)) { spot = [x, y0]; placed.push(rr); break; }
     }
-    if (!spot) spot = spots[0];
+    if (!spot) spot = [side ? r.spots[0][0] + 8 : clampX(r.spots[0][0], lw), r.spots[0][1]];
     let yy = spot[1] - lh / 2;
-    for (const l of lines) {
-      const rh = rowH(l);
+    for (const row of rows) {
+      const rh = rowH(row);
+      const name = byType[row.e.event].label;
       if (pill) {
-        const btn = h('svg:g', { class: 'edge-btn', role: 'button', tabindex: 0, 'aria-label': `Take this step: ${byType[l.e.event].label}`,
-          onclick: () => press(byType[l.e.event].id),
-          onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); press(byType[l.e.event].id); } } });
-        btn.append(h('svg:rect', { x: spot[0] - lw / 2, y: yy, width: lw, height: rh, rx: 9, fill: 'var(--card)', stroke: 'var(--blue)', 'stroke-width': 1.3 }));
-        const t = h('svg:text', { x: spot[0], y: yy + 14, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 500, fill: 'var(--blue)' });
-        t.textContent = l.text;
+        const take = () => press(byType[row.e.event].id);
+        const btn = h('svg:g', { class: 'edge-btn', role: 'button', tabindex: 0, 'aria-label': `Take this step: ${name}${row.guard ? `, ${row.guard}` : ''}`,
+          onclick: take, onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); take(); } } });
+        const hit = Math.max(rh, 44 / scale);
+        btn.append(h('svg:rect', { x: spot[0] - lw / 2, y: yy + rh / 2 - hit / 2, width: lw, height: hit, fill: 'transparent' }));
+        btn.append(h('svg:rect', { class: 'ring', x: spot[0] - lw / 2 - 3, y: yy - 3, width: lw + 6, height: rh + 6, rx: 11 }));
+        btn.append(h('svg:rect', { class: 'face', x: spot[0] - lw / 2, y: yy, width: lw, height: rh, rx: 9, fill: 'var(--card)', stroke: 'color-mix(in srgb, var(--ink) 55%, transparent)', 'stroke-width': 1.2 }));
+        const t = h('svg:text', { x: spot[0], y: yy + 14.5 * F, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 500, fill: 'var(--ink)' });
+        t.textContent = name;
         btn.append(t);
-        if (l.guard) { const g = h('svg:text', { x: spot[0], y: yy + 25, 'text-anchor': 'middle', 'font-size': 9.5, fill: 'var(--faint)' }); g.textContent = l.guard; btn.append(g); }
-        btn.append(h('svg:title', {}, `${byType[l.e.event].label} (${l.e.event})`));
+        if (row.guard) { const g = h('svg:text', { x: spot[0], y: yy + 25.5 * F, 'text-anchor': 'middle', 'font-size': gs, fill: 'var(--faint)' }); g.textContent = row.guard; btn.append(g); }
         labelLayer.append(btn);
       } else {
-        const t = h('svg:text', { x: spot[0], y: yy + 14, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': isLast ? 600 : 400,
-          fill: isLast ? 'var(--blue)' : 'var(--faint)', 'paint-order': 'stroke', stroke: 'var(--column)', 'stroke-width': 5 });
-        t.textContent = l.text;
+        const anchor = side ? 'start' : 'middle';
+        const t = h('svg:text', { x: spot[0], y: yy + 14.5 * F, 'text-anchor': anchor, 'font-size': 11.5 * F, 'font-weight': last ? 600 : 400,
+          fill: last ? 'var(--ink)' : 'var(--faint)', 'paint-order': 'stroke', stroke: 'var(--column)', 'stroke-width': 5 });
+        t.textContent = name;
         labelLayer.append(t);
-        if (l.guard) { const g = h('svg:text', { x: spot[0], y: yy + 25, 'text-anchor': 'middle', 'font-size': 9.5, fill: 'var(--faint)', 'paint-order': 'stroke', stroke: 'var(--column)', 'stroke-width': 5 }); g.textContent = l.guard; labelLayer.append(g); }
+        if (row.guard) { const g = h('svg:text', { x: spot[0], y: yy + 25.5 * F, 'text-anchor': anchor, 'font-size': gs, fill: 'var(--faint)', 'paint-order': 'stroke', stroke: 'var(--column)', 'stroke-width': 5 }); g.textContent = row.guard; labelLayer.append(g); }
       }
       yy += rh + 4;
     }
@@ -615,33 +659,41 @@ function drawDiagram(s, walked, lastEdge, refusedNow) {
   for (const b of Object.values(boxes).filter((b) => !b.group)) {
     const on = b.node === here;
     const kind = kindOf(b.node);
-    const color = KIND_COLOR[kind];
+    const color = KIND[kind].color;
     const g = h('svg:g', { class: on && refusedNow ? 'shake' : null });
-    if (on && s.status !== 'done' && !s.matches('ended'))
-      g.append(h('svg:rect', { class: 'beacon', x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill: 'none', stroke: 'var(--blue)', 'stroke-width': 2 }));
-    const tint = kind === 'run' ? 'var(--card)' : `color-mix(in srgb, ${color} ${on ? 16 : 7}%, var(--card))`;
-    g.append(h('svg:rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill: on && kind === 'run' ? 'color-mix(in srgb, var(--blue) 12%, var(--card))' : tint,
-      stroke: on ? color : kind === 'run' ? 'var(--hair-strong)' : `color-mix(in srgb, ${color} 40%, transparent)`, 'stroke-width': on ? 2 : 1 }));
-    const t1 = h('svg:text', { x: b.x + 14, y: b.y + (b.node.meta?.exit !== undefined || on ? 21 : 30), 'font-size': 13, 'font-weight': 600, fill: 'var(--ink)' });
-    t1.textContent = (b.node.meta?.stage ?? b.node.key).replace(/^Ended: /, '');
+    if (on && kind === 'you')
+      g.append(h('svg:rect', { class: 'beacon', x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill: 'none', stroke: color, 'stroke-width': 2 }));
+    const ended = kind === 'ok' || kind === 'fail' || kind === 'you';
+    const fill = on ? `color-mix(in srgb, ${color} 14%, var(--card))` : ended ? `color-mix(in srgb, ${color} 6%, var(--card))` : 'var(--card)';
+    const border = on ? color : ended ? `color-mix(in srgb, ${color} 38%, transparent)` : 'var(--hair-strong)';
+    g.append(h('svg:rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill, stroke: border, 'stroke-width': on ? 2 : 1 }));
+    const exit = b.node.meta?.exit;
+    const two = exit !== undefined || on;
+    const t1 = h('svg:text', { x: b.x + 12, y: b.y + (two ? 21 * F : b.h / 2 + 4.5 * F), 'font-size': 13 * F, 'font-weight': 600, fill: 'var(--ink)' });
+    t1.textContent = b.node.meta?.stage ?? b.node.key;
     g.append(t1);
-    const sub = on ? 'You are here' : b.node.meta?.exit !== undefined ? `exit ${b.node.meta.exit}` : '';
-    if (sub) {
-      const t2 = h('svg:text', { x: b.x + 14, y: b.y + 38, 'font-size': 11, 'font-weight': on ? 600 : 400, fill: on ? color : 'var(--faint)', 'font-family': on ? 'inherit' : 'var(--mono)' });
-      t2.textContent = sub;
+    if (two) {
+      const t2 = h('svg:text', { x: b.x + 12, y: b.y + 38 * F, 'font-size': 11 * F, 'font-weight': on ? 600 : 400, fill: on ? color : 'var(--faint)', 'font-family': on ? 'inherit' : 'var(--mono)' });
+      t2.textContent = on ? (exit !== undefined ? `You are here · exit ${exit}` : 'You are here') : `exit ${exit}`;
       g.append(t2);
     }
     svg.append(g);
   }
   const start = boxes[children(root)[0].id];
-  svg.append(h('svg:circle', { cx: start.x - 28, cy: cy(start), r: 4.5, fill: 'var(--faint)' }));
-  svg.append(h('svg:path', { d: `M${start.x - 23},${cy(start)} H${start.x}`, stroke: 'var(--faint)', 'stroke-width': 1.2, 'marker-end': 'url(#a-walk)' }));
+  if (start.x > 30) {
+    svg.append(h('svg:circle', { cx: start.x - 26, cy: cy(start), r: 4.5, fill: 'var(--faint)' }));
+    svg.append(h('svg:path', { d: `M${start.x - 21},${cy(start)} H${start.x}`, stroke: 'var(--faint)', 'stroke-width': 1.2, 'marker-end': 'url(#a-muted)' }));
+  }
   svg.append(labelLayer);
 
+  const flip = () => { allLabels = !allLabels; render(); };
+  const tw = 128 * F, th = 24 * F;
   const toggle = h('svg:g', { class: 'edge-btn', role: 'button', tabindex: 0, 'aria-pressed': String(allLabels),
-    onclick: () => { allLabels = !allLabels; render(); }, onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); allLabels = !allLabels; render(); } } });
-  toggle.append(h('svg:rect', { x: width - 132, y: 10, width: 120, height: 24, rx: 7, fill: 'var(--veil)', stroke: 'transparent' }));
-  const tt = h('svg:text', { x: width - 72, y: 26, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 500, fill: 'var(--muted)' });
+    onclick: flip, onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); flip(); } } });
+  toggle.append(h('svg:rect', { x: width - tw - 10, y: 10 + th / 2 - Math.max(th, 44 / scale) / 2, width: tw, height: Math.max(th, 44 / scale), fill: 'transparent' }));
+  toggle.append(h('svg:rect', { class: 'ring', x: width - tw - 13, y: 7, width: tw + 6, height: th + 6, rx: 9 }));
+  toggle.append(h('svg:rect', { class: 'face', x: width - tw - 10, y: 10, width: tw, height: th, rx: 7, fill: 'var(--veil)' }));
+  const tt = h('svg:text', { x: width - tw / 2 - 10, y: 10 + th / 2 + 4 * F, 'text-anchor': 'middle', 'font-size': 11.5 * F, 'font-weight': 500, fill: 'var(--muted)' });
   tt.textContent = allLabels ? 'Hide step names' : 'Show all step names';
   toggle.append(tt);
   svg.append(toggle);
@@ -650,18 +702,17 @@ function drawDiagram(s, walked, lastEdge, refusedNow) {
 
 const FIELDS = [
   ['Lock held', (x) => x.context.lockHeld],
-  ['Suite passed', (x) => x.context.suitePassed],
+  ['Suite passed (this attempt)', (x) => x.context.suitePassed],
   ['Change on the trunk', (x) => x.context.trunkHasChange],
   ['Issue open', (x) => x.context.issueOpen],
   ['Attempt', (x) => x.context.attempt],
 ];
 const show = (v) => (v === true ? 'yes' : v === false ? 'no' : String(v));
 
-function exitPill(s) {
+function statusPill(s) {
   const kind = kindOf(M.leafOf(s));
   const code = s.context.exitCode;
-  const text = { run: 'Running', ok: 'Landed', fail: 'Failed', you: 'Needs you' }[kind];
-  return h('span', { class: `exit ${kind}` }, h('span', { class: 'pip' }), text, code !== null ? h('span', { class: 'mono' }, `exit ${code}`) : null);
+  return h('span', { class: `exit ${kind}` }, h('span', { class: 'pip' }), KIND[kind].pill, code !== null ? h('span', { class: 'mono' }, `exit ${code}`) : null);
 }
 
 function render() {
@@ -673,25 +724,29 @@ function render() {
   const sc = scenarioByKey[scenarioKey];
   const moved = selected !== lastSelected;
   lastSelected = selected;
+  const leaf = M.leafOf(s);
+  const onScript = sc && log.every((a, i) => sc.actions[i] === a);
 
-  $('tabs').replaceChildren(
-    h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': String(!sc), onclick: () => openScenario(null) }, 'Free play'),
-    ...scenarios.map((x) => h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': String(x.key === scenarioKey), onclick: () => openScenario(x.key) }, x.tab)));
-  $('story').textContent = sc ? sc.story : 'Start from the lock and take any step the machine allows.';
+  const tabKeys = [null, ...scenarios.map((x) => x.key)];
+  $('tabs').replaceChildren(...tabKeys.map((key) => {
+    const on = key === scenarioKey;
+    return h('button', { class: 'tab', role: 'tab', type: 'button', id: `tab-${key ?? 'free'}`, 'aria-selected': String(on), 'aria-controls': 'bench',
+      tabindex: on ? 0 : -1, onclick: () => openScenario(key) }, key ? scenarioByKey[key].tab : 'Free play');
+  }));
+  $('bench').setAttribute('aria-labelledby', `tab-${scenarioKey ?? 'free'}`);
+  $('story').textContent = sc ? sc.story : FREE_STORY;
 
-  const walked = new Set();
-  for (const x of scenarios) replay(x.actions).entries.forEach((e) => e.via && walked.add(`${e.via.from}|${e.via.event}`));
-  entries.forEach((e) => e.via && walked.add(`${e.via.from}|${e.via.event}`));
-  drawDiagram(s, walked, sel?.via ? `${sel.via.from}|${sel.via.event}` : null, moved && sel?.refused);
+  const trail = new Set(entries.slice(0, selected).filter((e) => e.via).map((e) => `${e.via.from}|${e.via.event}`));
+  drawDiagram(s, trail, sel?.via ? `${sel.via.from}|${sel.via.event}` : null, moved && sel?.refused);
 
-  $('track').replaceChildren(...[0, ...entries.map((_, i) => i + 1)].map((n) => {
+  $('track').replaceChildren(...(log.length === 0 ? [h('span', { class: 'empty-track' }, 'Your steps show here.')] : [0, ...entries.map((_, i) => i + 1)].map((n) => {
     const e = n ? entries[n - 1] : null;
     const label = n ? `Step ${n}: ${byId[e.id].label}${e.refused ? ' (refused)' : ''}` : 'The start';
     return h('button', { class: `dot ${n < selected ? 'past' : ''} ${e?.refused ? 'refused' : ''} ${n === selected ? 'now' : ''}`, type: 'button',
       title: label, 'aria-label': label, 'aria-current': n === selected ? 'step' : null, onclick: () => { stop(); selected = n; render(); } });
-  }));
+  })));
   $('track').querySelector('.now')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  $('count').textContent = `${selected}/${log.length}`;
+  $('count').textContent = log.length ? `${selected}/${log.length}` : '';
   $('back').disabled = selected === 0;
   $('fwd').disabled = selected === log.length;
   $('play').replaceChildren(icon(timer ? ICON_PAUSE : ICON_PLAY, timer ? {} : { fill: 'currentColor', stroke: 'none' }));
@@ -702,38 +757,63 @@ function render() {
   const broken = results.filter((r) => r.reason);
   const now = h('div', { class: 'panel' },
     h('p', { class: 'label' }, selected === 0 ? 'Start' : `After step ${selected}`),
-    h('p', { class: 'now' }, M.stage(s).replace(/^Ended: /, '')),
-    exitPill(s),
+    h('p', { class: 'now' }, M.stage(s)),
+    statusPill(s),
+    leaf.meta?.meaning ? h('p', { class: 'meaning' }, leaf.meta.meaning) : null,
     sel?.refused ? h('div', { class: 'refusal' }, h('b', {}, 'Refused. '), `“${byId[sel.id].label}” cannot happen now: ${sel.refused}.`) : null,
     h('ul', { class: 'facts' }, FIELDS.map(([label, f]) => {
       const changed = before && f(before) !== f(s);
-      return h('li', { class: changed && moved ? 'changed' : changed ? 'changed-static' : null },
+      return h('li', { class: changed && moved ? 'changed' : null },
         h('span', {}, label),
-        h('span', { class: 'v' }, changed ? h('span', { class: 'was' }, `was ${show(f(before))}`) : null, show(f(s))));
+        h('span', { class: 'v' }, changed ? h('span', { class: 'was' }, `${show(f(before))} →`) : null, show(f(s))));
     })),
     h('details', { class: 'more', open: broken.length ? true : null },
-      h('summary', {}, h('span', { class: `rules ${broken.length ? 'bad' : ''}`, style: 'display:inline-flex' }, h('span', { class: 'pip' }),
-        broken.length ? ` ${broken.length} of ${results.length} rules broken` : ` All ${results.length} rules hold`)),
+      h('summary', {}, chev(), h('span', { class: `rules ${broken.length ? 'bad' : ''}` }, h('span', { class: 'pip' }),
+        broken.length ? `${broken.length} of ${results.length} rules broken` : `All ${results.length} rules hold`)),
       h('ul', { class: 'rules-list' }, results.map((r) => h('li', {}, r.text, r.reason ? h('div', { class: 'why' }, r.reason) : null)))));
 
-  const next = h('div', { class: 'panel' });
-  const legal = M.events.filter((e) => !M.whyNot(s, e.type));
-  const blocked = M.events.filter((e) => M.whyNot(s, e.type));
-  if (sc && selected < log.length && log.every((a, i) => sc.actions[i] === a)) {
+  const panels = [now];
+  if (sc && onScript && selected < log.length) {
     const n = byId[log[selected]];
-    next.append(h('p', { class: 'label' }, `Next in “${sc.tab}”`),
-      h('button', { class: 'primary', type: 'button', id: 'nextBtn', onclick: () => { stop(); selected++; render(); } }, n.label, icon(ICON_NEXT)));
-  } else {
-    next.append(h('p', { class: 'label' }, s.status === 'done' ? 'Done' : 'What can happen now'));
-    if (sc && selected === log.length) next.append(h('p', { class: 'done', style: 'margin-bottom:8px' }, 'The scenario is complete.'));
-    if (legal.length) next.append(h('div', { class: 'choices' }, legal.map((e) => h('button', { class: 'choice', type: 'button', onclick: () => press(e.id) }, e.label))));
-    else next.append(h('p', { class: 'done' }, 'The change is on the trunk and the issue is closed.'));
+    panels.push(h('div', { class: 'panel next-panel' }, h('p', { class: 'label' }, `Next in “${sc.tab}”`),
+      h('button', { class: 'primary', type: 'button', id: 'nextBtn', onclick: () => { stop(); selected++; render(); } }, n.label, icon(ICON_NEXT))));
+  } else if (sc && onScript) {
+    const refused = entries.filter((e) => e.refused);
+    const brokenAny = states.some((x) => M.ruleResults(x).some((r) => r.reason));
+    panels.push(h('div', { class: 'panel' }, h('p', { class: 'label' }, `Result of “${sc.tab}”`),
+      h('p', { class: 'now' }, M.stage(s)), statusPill(s),
+      leaf.meta?.meaning ? h('p', { class: 'meaning' }, leaf.meta.meaning) : null,
+      refused.length
+        ? [h('p', { class: 'group-label' }, `${refused.length} ${refused.length === 1 ? 'step' : 'steps'} refused`), h('ul', { class: 'refused-list' }, refused.map((e) => h('li', {}, `“${byId[e.id].label}”, because ${e.refused}.`)))]
+        : h('p', { class: 'meaning' }, 'No step was refused.'),
+      h('p', { class: 'meaning' }, brokenAny ? 'A rule broke during this scenario.' : `All ${results.length} rules held at every step.`),
+      h('button', { class: 'ghost', type: 'button', style: 'margin-top:12px', onclick: () => openScenario(sc.key) }, icon(ICON_PLAY, { fill: 'currentColor', stroke: 'none' }), 'Play again')));
+  } else if (s.status !== 'done') {
+    const blocked = M.events.filter((e) => M.whyNot(s, e.type));
+    const guarded = blocked.filter((e) => !M.whyNot(s, e.type).startsWith('the landing is at'));
+    const other = blocked.filter((e) => !guarded.includes(e));
+    panels.push(h('div', { class: 'panel' },
+      h('p', { class: 'label' }, 'What can happen now'),
+      h('p', { class: 'hint' }, narrowQuery.matches ? `Tap one of the ${M.events.length - blocked.length} steps under the diagram.` : `Click one of the ${M.events.length - blocked.length} steps on the diagram.`),
+      h('details', { class: 'more' }, h('summary', {}, chev(), 'Try a step that is not allowed'),
+        h('div', { class: 'blocked' },
+          guarded.map((e) => h('button', { type: 'button', onclick: () => press(e.id) }, e.label, h('span', { class: 'why' }, ` · ${M.whyNot(s, e.type)}`))),
+          other.length ? h('p', { class: 'group-label' }, `Not part of “${M.stage(s)}”`) : null,
+          other.map((e) => h('button', { type: 'button', onclick: () => press(e.id) }, e.label))))));
   }
-  if (blocked.length && s.status !== 'done')
-    next.append(h('details', { class: 'more' }, h('summary', {}, `Try a step that is not allowed (${blocked.length})`),
-      h('div', { class: 'blocked' }, blocked.map((e) => h('button', { type: 'button', onclick: () => press(e.id) },
-        e.label, h('span', { class: 'why' }, ` · ${M.whyNot(s, e.type)}`))))));
-  $('side').replaceChildren(now, next);
+  $('side').replaceChildren(...panels);
+
+  const strip = [h('div', { class: 't' }, M.stage(s), h('div', {}, statusPill(s)))];
+  if (sc && onScript && selected < log.length)
+    strip.push(h('button', { class: 'primary', type: 'button', onclick: () => { stop(); selected++; render(); } }, 'Next', icon(ICON_NEXT)));
+  else if (sc && onScript)
+    strip.push(h('button', { class: 'ghost', type: 'button', style: 'height:44px', onclick: () => openScenario(sc.key) }, 'Play again'));
+  else if (s.status !== 'done')
+    strip.push(h('div', { class: 'strip-choices' }, M.events.filter((e) => !M.whyNot(s, e.type)).map((e) => h('button', { class: 'choice', type: 'button', onclick: () => press(e.id) }, e.label))));
+  $('nowstrip').replaceChildren(...strip);
+
+  const say = selected === 0 ? `Start. Now: ${M.stage(s)}.` : sel.refused ? `Step ${selected}: ${byId[sel.id].label} was refused. Still at: ${M.stage(s)}.` : `Step ${selected}: ${byId[sel.id].label}. Now: ${M.stage(s)}.`;
+  if (moved && say !== lastAnnounced) { $('live').textContent = say; lastAnnounced = say; }
 
   const parts = [];
   if (scenarioKey) parts.push(`scenario=${scenarioKey}`);
@@ -744,31 +824,38 @@ function render() {
 
 function press(id) {
   stop();
-  if (selected < log.length && log[selected] === id) selected++;
-  else { if (scenarioKey) scenarioKey = null; log = log.slice(0, selected).concat(id); selected = log.length; }
+  if (selected < log.length && log[selected] === id) { selected++; render(); return; }
+  const left = scenarioKey !== null;
+  scenarioKey = null;
+  log = log.slice(0, selected).concat(id);
+  selected = log.length;
   render();
+  if (left) toast('You left the scenario. This is free play now.');
 }
-function openScenario(key) {
+function openScenario(key, autoplay = true) {
   stop();
   scenarioKey = key;
   log = key ? [...scenarioByKey[key].actions] : [];
   selected = 0;
   render();
-  if (key) play();
+  if (key && autoplay) play();
 }
-function stop() { if (timer) { clearInterval(timer); timer = null; } }
+function stop() { if (timer) { clearTimeout(timer); timer = null; } }
+function tick() {
+  if (selected >= log.length) { stop(); render(); return; }
+  selected++;
+  const { entries } = replay(log.slice(0, selected));
+  const held = entries.at(-1)?.refused;
+  timer = selected < log.length ? setTimeout(tick, held ? 3200 : 1600) : null;
+  render();
+}
 function play() {
   if (timer) { stop(); render(); return; }
   if (selected >= log.length) return;
-  timer = setInterval(() => {
-    if (selected >= log.length) { stop(); render(); return; }
-    selected++;
-    if (selected >= log.length) stop();
-    render();
-  }, 1100);
+  timer = setTimeout(tick, 900);
   render();
 }
-function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1600); }
+function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
 
 function load() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -836,16 +923,34 @@ $('play').addEventListener('click', play);
 $('copyLink').addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch { toast('Copy the address bar'); } });
 $('openSpec').addEventListener('click', () => { $('spec').open = true; $('spec').scrollIntoView({ behavior: 'smooth' }); });
 $('copyMermaid').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('mermaid').textContent); toast('Mermaid copied'); } catch { toast('Select the text to copy it'); } });
+$('tabs').addEventListener('keydown', (ev) => {
+  const keys = [null, ...scenarios.map((x) => x.key)];
+  const i = keys.indexOf(scenarioKey);
+  const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: keys.length - 1 }[ev.key];
+  if (to === undefined) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  openScenario(keys[(to + keys.length) % keys.length], false);
+  $(`tab-${scenarioKey ?? 'free'}`).focus();
+});
 document.addEventListener('keydown', (ev) => {
-  if (ev.target.closest('input, textarea, [role="button"], button, summary') && ev.key === ' ') return;
+  if (ev.target.closest('[role="tablist"], input, textarea')) return;
+  if (ev.key === ' ' && ev.target.closest('button, [role="button"], summary')) return;
   if (ev.key === 'ArrowLeft' && selected > 0) { stop(); selected--; render(); }
   else if (ev.key === 'ArrowRight' && selected < log.length) { stop(); selected++; render(); }
   else if (ev.key === ' ') { ev.preventDefault(); play(); }
 });
+narrowQuery.addEventListener('change', () => render());
 
 $('mermaid').textContent = mermaid();
 const tp = testPaths();
 $('pathsSummary').textContent = `${tp.filter((p) => p.path).length} of ${tp.length} transitions have a generated path, failure transitions included.`;
+const covered = new Set();
+for (const x of scenarios) replay(x.actions).entries.forEach((e) => e.via && covered.add(`${e.via.from}|${e.via.event}`));
+const uncovered = EDGES.filter((e) => !covered.has(e.key));
+$('coverage').textContent = uncovered.length
+  ? `The scenarios use ${EDGES.length - uncovered.length} of ${EDGES.length} transitions. Not used by a scenario: ${uncovered.map((e) => e.event).join(', ')}.`
+  : `The scenarios use all ${EDGES.length} transitions.`;
 $('paths').replaceChildren(...tp.map(({ edge, path }) => h('tr', {},
   h('td', { class: 'mono' }, edge.event, h('br'), h('span', { style: 'color:var(--faint)' }, `${edge.from.split('.').at(-1)} → ${edge.to.split('.').at(-1)}`)),
   h('td', { class: 'mono' }, path ? path.join(' → ') : 'not reachable'),
