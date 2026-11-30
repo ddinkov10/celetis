@@ -274,7 +274,7 @@ does not reach a running daemon ([the engine document](../../engine/README.md#th
 
 **Errors and exit codes.** `engine/lib/contract/contract.ts` is the one module that declares the
 commands, their forms, and their exit classes. `scripts/build.ts` writes the command table and the
-exit-class table of [the plugin README](../../plugins/celetis/README.md#the-commands) from it, and
+exit-class table of [the command manual](../../plugins/celetis/docs/commands.md) from it, and
 `checkContract` in `scripts/verify.ts` checks the agent text against it
 ([ADR-0079](../../docs/adr/0079-one-contract-module-declares-the-commands-and-the-exit-classes.md)).
 

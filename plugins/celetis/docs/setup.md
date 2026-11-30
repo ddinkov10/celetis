@@ -13,6 +13,20 @@ exception is the white space between the members or the items of a container tha
 ([Claude permissions](#claude-permissions-claudesettingsjson)). Product procedures and stores stay
 with their owner.
 
+## What a product project holds
+
+No file of the plugin names a part of a product, apart from the records of `docs/adr/`. The plugin
+names a role, for example "the verify gate of the project", and the product project names the thing.
+A lane ends when the change is on the trunk, the default branch of the repository on GitHub. The
+verify gate, the deployment, and each other part of a product stay in the product project. The
+plugin on `main` has no `version`; only the commit of a release tag holds the version of that tag.
+The plugin has no declared dependency. Shared permissions restrict direct merges, and personal host
+rules allow landing. Native skill entry reads its whole active file through the permission controls
+of the host, and applies only the custom text of that skill.
+
+Each skill starts with one entry line. `references/procedures/entry.md` gives the entry on each host
+(ADR-0047, ADR-0050). ADR-0042 owns the engine, its install, and its update.
+
 ## `setup status`
 
 `celetis --agent <host> setup status` reads that required set in the active checkout, for the

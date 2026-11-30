@@ -63,17 +63,17 @@ agent that waits.
   the notes of the daemon), with an inline dialog group with key controls for a dialog of its host,
   a message field, and the acts Interrupt, End session, and Go. The item Coordinator shows the state of
   that session. `engine/board/README.md`, "The layout, the
-  keys, and the errors", is the design document and the source of truth for behavior and copy.
+  keys, and the errors", holds the keys and the errors; the page sources in `engine/board/page/` are
+  the source of truth for the layout and the copy.
 - The board holds nothing of one repository: the lanes, steps, stages, and tracker name come from
   the data document. Only the folder name of the main checkout identifies the repository.
 - The board page loads nothing from the network. It carries its own fonts, and its packages are
   bundled into `board.js` at build time. A visual page served at `/visual/<sha>` is the output of
   `visual-explainer`: it loads its CDN fonts and libraries, and it runs in a sandbox with an opaque
   origin.
-- The trust files of the board are trust boundaries: the files that `AGENTS.md`, "The board",
-  lists.
-  `engine/board/README.md`, "The trust boundary", maps each file to its rules. UI work must not
-  widen them, including the Content-Security-Policy of the board page. ADR-0065 records the one
+- The trust files of the board are trust boundaries: the files that
+  `engine/board/README.md`, "The trust boundary", lists, with the rules that each file enforces.
+  UI work must not widen them, including the Content-Security-Policy of the board page. ADR-0065 records the one
   sandboxed route.
 - Browser sources are TypeScript. `scripts/build.ts` generates the browser bundles `theme.js` and `board.js`,
   and the stylesheet `app.css` with the Tailwind CLI of the lockfile.
@@ -96,8 +96,8 @@ agent that waits.
 - `plugins/celetis/README.md`: the product, the requirements, the install, the full loop, the skills,
   the commands, and the update rule.
 - `plugins/celetis/docs/setup.md`: what setup writes.
-- `engine/board/README.md`: the full board specification, including the requirements, layout, keys,
-  errors, and trust boundary.
+- `engine/board/README.md`: the board reference: the requirements, the data, the cards, the keys and errors,
+  and the trust boundary. The layout and the copy are in `engine/board/page/`.
 - `engine/README.md`: the daemon and the runs.
 - `plugins/celetis/docs/workflow.md`: the steps of a run as a session and a person meet them, and the
   acceptance status of each host.

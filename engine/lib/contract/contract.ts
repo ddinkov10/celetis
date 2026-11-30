@@ -556,7 +556,7 @@ export const commands: readonly Entry[] = [
         names: { FILE: 'file' },
       }),
     ],
-    'Reads a review request and returns its exact before/after contents of the store of `read main`, watched digests, and snapshot digest without lesson writes. Select pending UUIDs and complete resulting documents as defined in [the lesson format](references/procedures/lesson-format.md)',
+    'Reads a review request and returns its exact before/after contents of the store of `read main`, watched digests, and snapshot digest without lesson writes. Select pending UUIDs and complete resulting documents as defined in [the lesson format](../references/procedures/lesson-format.md)',
   ),
   entry(
     'lesson-store',
@@ -1010,7 +1010,7 @@ export const helpText = [
   '',
   'In a terminal, --agent claude|codex|opencode is optional. CELETIS_AGENT is an explicit choice too.',
   'With neither, the local agent order applies; its initial order is claude, codex.',
-  'The skills run the other commands. plugins/celetis/README.md, "The commands", in the folder that celetis root',
+  'The skills run the other commands. plugins/celetis/docs/commands.md, in the folder that celetis root',
   'prints, lists all of them.',
 ].join('\n');
 

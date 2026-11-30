@@ -2,43 +2,34 @@
 
 Celetis is a software factory harness: the process and the runtime around coding agents that take
 each change of a product through its lifecycle. The goal is intent to release. Today a change goes
-from intent to the trunk, and each product project does its own release. The plugin `celetis`
-holds skills and instructions for inline use with any agent; today the hosts are Claude Code and
-Codex. The engine has the command `celetis` and a daemon, which runs the phases of the SDLC as
-autonomous workflows. The plugin names roles, and each product project names its own parts, so
-Celetis fits different types of product. This repository holds both modules, and it is also a
-product project of its own plugin.
+from intent to the trunk, and each product project does its own release. This repository holds the
+plugin `celetis` (skills and instructions for Claude Code and Codex) and the engine (the command
+`celetis` and a daemon that runs the phases of the SDLC as workflows). It is also a product project
+of its own plugin.
 
-| Path | Holds |
-| --- | --- |
-| `plugins/celetis/` | The plugin: `skills/`, the procedure modules (`references/procedures/`), the principles (`references/principles/`), the step text (`step-prompt.md`), and the documents (`docs/`) |
-| `engine/` | The engine, with its entry `engine/celetis` |
-| `scripts/` | Maintenance |
-| `docs/hosts/`, `docs/explanation/` | The host documents, the explanation documents |
-| `website/` | The documentation site, deployed by `.github/workflows/docs.yml` |
-| `docs/adr/`, `.celetis/lessons/` | The records |
+Maintainer documents, one line each:
 
-| Document | Holds |
-| --- | --- |
-| `plugins/celetis/README.md` | The install, the full loop, the skills, the commands, and the update rule |
-| `plugins/celetis/docs/setup.md` | What setup writes |
-| `plugins/celetis/docs/workflow.md` | The steps of a run as a session and a person meet them |
-| `plugins/celetis/docs/issue-tracker.md` | The labels, the state of an issue, and the branches |
-| `engine/README.md` | The daemon and the runs |
-| `engine/board/README.md` | The board |
-| `scripts/README.md` | The checks |
+- `plugins/celetis/README.md`: The install, the full loop, the skills, and the update rule.
+- `plugins/celetis/docs/commands.md`: The generated command manual.
+- `plugins/celetis/docs/setup.md`: What setup writes.
+- `plugins/celetis/docs/workflow.md`: The steps of a run as a session and a person meet them.
+- `plugins/celetis/docs/issue-tracker.md`: The labels, the state of an issue, and the branches.
+- `engine/README.md`: The daemon and the runs.
+- `engine/board/README.md`: The board.
+- `scripts/README.md`: The checks.
+- `docs/explanation/`: The explanation documents. `docs/adr/` and `.celetis/lessons/` hold the
+  records.
 
 ## Plugin development
 
-Celetis development uses this repository's issue, checkout, and verification evidence. A change,
-also a breaking change, can be designed, built, verified, and landed with no product adopters. Do
-not discover, enumerate, inspect, prepare, modify, or wait for other product repositories, or
-require their commits, updates, readiness evidence, or approval. Each product maintainer owns
-adoption and wiring; installation and update are separate explicit operations. A missing host
-capability remains a limitation of the Celetis check; product adoption cannot replace that
-evidence. Commands still require the active project's own configuration, issue state, and
-permissions. [ADR-0031](docs/adr/0031-plugin-development-is-independent-of-adoption.md) records
-this boundary and supersedes the historical coordination requirements.
+Develop Celetis with this repository's issue, checkout, and verification evidence. Design, build,
+verify, and land a change, also a breaking one, with no product adopters. Do not discover,
+enumerate, inspect, prepare, modify, or wait for other product repositories, or require their
+commits, updates, readiness evidence, or approval. Each product maintainer owns adoption;
+installation and update are separate explicit operations. A missing host capability stays a
+limitation of the check, and adoption cannot replace that evidence. Commands still need the active
+project's own configuration, issue state, and permissions
+([ADR-0031](docs/adr/0031-plugin-development-is-independent-of-adoption.md)).
 
 ## Host checks
 
@@ -58,51 +49,39 @@ a check, read `scripts/README.md`, "The use of the lab": it gives the steps of a
 ## Verify gate
 
 `scripts/verify.ts` is the verify gate and the only check of this repository. Its last line is
-`verify: PASS`. The `merge` landing runs it as its suite. The workflow `test.yml` holds the same
-check on Bun 1.4.4, and it is disabled (ADR-0135). Add no test to the repository: the gate refuses
-a tracked test file (ADR-0029).
+`verify: PASS`. The `merge` landing runs it as its suite. Add no test to the repository: the gate
+refuses a tracked test file (ADR-0029).
 
 ```sh
 BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/verify.ts
 ```
 
-- Install the locked packages of the engine, the devDependencies too (the gate tools and the
-  packages of the board page), into `engine/node_modules` first, in a checkout with no full
-  install, and again after a change of `engine/bun.lock`. A new lane worktree runs it as its
-  worktree setup (`worktreeSetup` in `.celetis.yaml`). It comes before the tool install, because
-  `scripts/install-tools.ts` imports the engine:
+- Install the locked packages of the engine, the devDependencies too, into `engine/node_modules`
+  first, in a checkout with no full install, and again after a change of `engine/bun.lock`. A new
+  lane worktree runs it as its worktree setup (`worktreeSetup` in `.celetis.yaml`). It comes before
+  the tool install:
 
   ```sh
   bun --no-env-file --no-install --config=/dev/null --no-macros scripts/worktree-setup.ts "$PWD"
   ```
 
 - Install `actionlint`, and with `--claude` Claude Code, into a private directory, then put its
-  `bin` folder on `PATH`:
+  `bin` folder on `PATH`. On Windows, omit `--claude`. The pins and the flags are in
+  `scripts/README.md`, "The pin installer":
 
   ```sh
   bun --no-env-file --no-install --config=/dev/null --no-macros scripts/install-tools.ts /absolute/private-tools --claude
   ```
 
-  `scripts/install-tools.ts` owns the pins of `actionlint`, Claude Code, and herdr-core, and checks
-  the official native actionlint hash and the official hash of the herdr-core archive. On Windows,
-  omit `--claude`: the installer refuses it. On Linux, `--herdr-core` also installs the pinned
-  `hc` for the Herdr lab ("Host checks"); the installer refuses that flag on macOS and Windows.
-  The gate finds Biome, TypeScript, and the type root in `engine/node_modules` of its checkout, and
-  `actionlint` on `PATH`. Checks install nothing.
 - The `merge` landing runs the gate as its suite in the master daemon, with the environment of the
   shell of `celetis daemon start`, so start the daemon from a shell with that `bin` folder on
   `PATH`. With no daemon, `land` runs the suite in its own process, so run `land` from such a
   shell.
 - The gate reads `git ls-files -z`: stage a new file before the gate. Give each new file type a
   check or an explicit role in `scripts/verify.ts`.
-- Author each first-party program in TypeScript. Bun 1.4.4 or later runs commands.
-  `scripts/build.ts` uses exactly Bun 1.4.4 to write the generated files, also the browser assets
-  and the generated blocks of `plugins/celetis/README.md` and
-  `plugins/celetis/docs/issue-tracker.md` (`scripts/README.md`, "The build"). After an edit of
-  their sources, run the build. `--check` compares bytes, and modes on macOS and Linux, without
-  writes.
-- Strict types have three environments: runtime commands and server modules; browser DOM modules;
-  and the native hook API and its actual globals.
+- Author each first-party program in TypeScript. Bun 1.4.4 or later runs commands. After an edit of
+  the source of a generated file, run `scripts/build.ts` (`--check` compares without writes). It
+  uses exactly Bun 1.4.4 (`scripts/README.md`, "The build").
 - Before a change of a package pin of the engine or of the packages of `website/`, read
   `scripts/README.md`, "The packages". Before a change of the declarations of
   `engine/lib/contract/contract.ts` or of the validation of `.celetis.yaml`, read
@@ -111,22 +90,21 @@ BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-instal
 
 ## General text
 
-A session reads a skill, the step text, and each line that a script prints inside a product
-project, not here. So the text of this repository is general:
+The text of this repository is read inside a product project, so it is general
+([About the skills and the agent text](docs/explanation/agent-text.md)):
 
 - **It names a role, not a part of a product:** "the verify gate of the project", "the trunk". A
-  product line has one of three homes. The first is the `AGENTS.md` of the product project, for a
-  fact that more than one step needs. The second is a custom part of that project
-  (`custom.<skill>` in `.celetis.yaml`), for an addition to one step. The third is no home, when a
-  permission rule or the verify gate of that project holds the line already.
-- **A path with no prefix is a path of the product project.** A skill, a module, a principle,
-  and the step text cite a file of the plugin as `<plugin>/<path>`. The entry line of a skill binds
-  `<plugin>` from the path of the loaded `SKILL.md`; on Claude Code, the `- plugin:` line of the
-  entry block gives it. The step text takes `<plugin>` from the entry and compares it with the
-  plugin root of its header. A relative Markdown link in a plugin file resolves relative to its
-  containing file. In this repository, `<plugin>/<path>` is the file `plugins/celetis/<path>`.
-- **In a skill, a module, a principle, and the step text, an ADR number says its store:**
-  "ADR-0008 of the plugin `celetis`". A product project has an ADR store of its own.
+  product line goes to the `AGENTS.md` of the product project (a fact that more than one step needs),
+  to `custom.<skill>` in `.celetis.yaml` (an addition to one step), or nowhere (a permission rule or
+  the verify gate of that project holds it already).
+- **A path with no prefix is a path of the product project.** A skill, a module, a principle, and the
+  step text cite a file of the plugin as `<plugin>/<path>`; in this repository it is
+  `plugins/celetis/<path>`. The entry line of a skill binds `<plugin>` from the path of the loaded
+  `SKILL.md`; on Claude Code, the `- plugin:` line of the entry block gives it. The step text takes
+  `<plugin>` from the entry and compares it with the plugin root of its header. A relative Markdown
+  link in a plugin file resolves relative to its containing file.
+- **An ADR number says its store** in a skill, a module, a principle, and the step text: "ADR-0008 of
+  the plugin `celetis`".
 
 ## Where agent text lives
 
@@ -139,97 +117,55 @@ Agent text has four layers:
 | Procedure module | `plugins/celetis/references/procedures/<name>.md` | When a step of a skill names it |
 | Principle | `plugins/celetis/references/principles/<name>.md` | When a step cites it, or when its wrapper skill is invoked |
 
-The folders of `plugins/celetis/` follow one layout rule (ADR-0095). `references/` holds the agent
-text that more than one caller can load: the procedure modules and the principles. A file that only
-one skill reads lives in the folder of that skill, for example the ADR guide and the ADR template
-in `plugins/celetis/skills/record-architecture-decisions/`. `docs/` holds only documents that
-people read.
-
 One placement rule decides the home of each piece of agent text (ADR-0047, with the principle
 exception in [ADR-0050](docs/adr/0050-standalone-engineering-principles-have-canonical-rules.md)):
 
-1. **General principle.** A general engineering rule has one canonical file in
-   `plugins/celetis/references/principles/`, regardless of caller count, with `Applies when`,
-   `Rule`, and `Check` sections. A skill or a workflow step cites the file at the step where it
-   can apply. The agent applies it when its `Applies when` holds; the caller restates no trigger,
-   and the rule body stays in the file.
-2. **Shared procedure.** Text that two or more skills, or a skill and the step text, need is a
-   module. The skills cite it at the step that uses it.
-3. **Own procedure.** Text that one skill needs stays in that skill: in its `SKILL.md`, or in a
-   file of its folder that only that skill reads.
+1. **General principle.** One canonical file in `plugins/celetis/references/principles/`, with
+   `Applies when`, `Rule`, and `Check` sections. A skill or a step cites it where it can apply, and
+   restates no trigger.
+2. **Shared procedure.** Text that two or more callers need is a module that they cite.
+3. **Own procedure.** Text that one skill needs stays in its `SKILL.md`, or in its folder.
 4. **Host-specific text** lives only in modules, under a `Claude Code` and a `Codex` part. Skills
-   and principles never name a host tool. The exception is the entry block of the hook, which
-   carries the Claude Code part of the contract.
-5. **Engine-enforced policy** is not restated. A skill names the command, and only the outcomes
-   that the agent must act on (exit classes, printed lines).
-6. **Product text** has two homes. `custom.<skill>` is an addition to that one skill and reaches
-   only its invocation. A product fact that two or more skills need goes into the `AGENTS.md` of
-   the product.
-7. **Maintainer document.** `plugins/celetis/docs/workflow.md`,
-   `plugins/celetis/docs/setup.md`, `plugins/celetis/docs/configuration.md`,
-   `plugins/celetis/docs/capability.md`, `plugins/celetis/docs/issue-tracker.md`, `docs/hosts/`, and
-   the ADRs are never read at entry. A skill or a module cites a named section of one when a step
-   needs a definition. Skills, modules, and principles never cite `docs/hosts/`. `engine/README.md`,
-   `engine/board/README.md`, and `scripts/README.md` are maintainer documents of the engine that no
-   agent text cites, because the installed plugin has no `engine/` and no `scripts/`.
+   and principles never name a host tool. The exception is the entry block of the hook.
+5. **Engine-enforced policy** is not restated. A skill names the command and the outcomes to act on.
+6. **Product text** goes to `custom.<skill>` for one skill, or to the `AGENTS.md` of the product for
+   a fact that two or more skills need.
+7. **Maintainer document.** `plugins/celetis/docs/`, `docs/hosts/`, and the ADRs are never read at
+   entry. A skill or a module cites a named section of one when a step needs a definition, and
+   never cites `docs/hosts/`. No agent text cites `engine/README.md`, `engine/board/README.md`, or
+   `scripts/README.md`, because the installed plugin has no `engine/` and no `scripts/`.
 
 A module is self-contained: it cites another module only for a branch that some runs take. No
-skill reads another skill's `SKILL.md`. A module stays short enough to read whole in one native
-read, with a target of under 100 lines; a longer module starts with a `## Contents` list of its
-sections. A principle stands alone and has no minimum citer count. It holds no workflow or host
-procedure, and entry does not load a principle catalog.
+skill reads another skill's `SKILL.md`. A module stays under about 100 lines, or starts with a
+`## Contents` list.
 
-`checkCitations` and `checkContract` of `scripts/verify.ts` check the skills, the procedure modules,
-the principles, and the step text: each citation, section name, and relative link resolves; each
-module has two or more citers among the skills and the step text; each `SKILL.md` holds the entry
-line once; no TypeScript file is in `plugins/celetis/`; each `celetis` form and exit code matches
-`engine/lib/contract/contract.ts`; and no text restates a policy (ADR-0084). Before you write or
-change such text, read `scripts/README.md`, "The checks of the agent text", for each exact rule
-and its known limits.
+`checkCitations` and `checkContract` of `scripts/verify.ts` check this text. Before you write or
+change it, read `scripts/README.md`, "The checks of the agent text", for each exact rule and its
+known limits.
 
 ## Celetis workflow
 
 The lanes of this repository are the skills of the plugin itself, on the issues of
-`ddinkov10/celetis` (`plugins/celetis/README.md`, "The full loop"). The landing is `merge`
-(`landing` in `.celetis.yaml`): a build step runs the verify gate locally, then ends with
-`celetis --agent <host> land <n> '<subject>'`, which runs `suite` (`scripts/verify.ts`) on the
-commit that it lands and puts one squash commit on `main` without a PR. The landing is the last
-act of a change.
+`ddinkov10/celetis` (`plugins/celetis/README.md`, "The full loop"). The landing is `merge`: after the
+local verify gate, `celetis --agent <host> land <n> '<subject>'` runs `suite` on the commit and puts
+one squash commit on `main` with no PR. The landing is the last act of a change.
 
 - This repository deploys only its documentation site, with `.github/workflows/docs.yml` on each
-  push to `main`. The repository is public, the site is at `https://ddinkov10.github.io/celetis/`,
-  and `docs.yml` is the only workflow that a push to `main` runs (ADR-0135, ADR-0138).
-- A release is a separate act of the maintainer: `scripts/release.ts <X.Y.Z>` pushes the tag
-  `v<X.Y.Z>`, and the workflow `.github/workflows/release.yml` of that tag publishes that version
-  to npm (`scripts/README.md`, "The release"; ADR-0118). The manifests on `main` hold no
-  `version`: a `version` there stops each machine that follows `main` at that copy.
+  push to `main` (ADR-0135, ADR-0138).
+- A release is a separate act of the maintainer (`scripts/release.ts <X.Y.Z>`; ADR-0118). Add no
+  `version` to the manifests on `main`: a machine that follows `main` stops at that copy.
 - For installation changes, follow `plugins/celetis/README.md`, "Updates".
 - The maintainer starts the daemon and turns auto mode on; an agent starts a run only when its task
   says so, and with a number.
-- A change of `plugins/celetis/skills/`, `plugins/celetis/step-prompt.md`, `engine/`, or
-  `scripts/` changes the behavior of each product project, so its lane is `bug` or `feature`, not
-  `chore`.
+- A change of `plugins/celetis/skills/`, `plugins/celetis/step-prompt.md`, `engine/`, or `scripts/`
+  changes the behavior of each product project, so its lane is `bug` or `feature`, not `chore`.
 
 ## The board
 
-`engine/board/` is the board of the engine (ADR-0020). For a change there, follow these two rules:
+`engine/board/` is the board of the engine (ADR-0020). For a change there, follow these rules:
 
-- Keep the trust boundaries of the trust files: `engine/board/perimeter.ts`,
-  `engine/board/requests.ts`, `engine/board/presses.ts`, the fixed adapter `engine/board/adapter.ts`,
-  `engine/board/coordinator.ts`, `engine/board/chat/chat.ts`, `engine/board/chat/claude.ts`,
-  `engine/board/chat/codex.ts`, `engine/board/update/worker.ts`, `engine/board/start.ts`, the page
-  modules of `engine/board/page/` (its `.ts` and `.tsx` files), `engine/lib/board-read/board-read.ts`,
-  `engine/lib/workflow/visual.ts`, `engine/lib/state/fields.ts`, `engine/lib/state/schemas.ts`,
-  `engine/lib/tracker/key.ts`, `engine/lib/tracker/grammar.ts`, `engine/lib/host/names.ts`,
-  `engine/lib/terminal/terminal.ts`, `engine/lib/workflow/effort.ts`, `engine/lib/process/process.ts`,
-  `engine/lib/update/updater.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/types.ts`, `engine/lib/update/target.ts`, `engine/lib/release/release.ts`,
-  `engine/lib/install/installation.ts`,
-  `engine/lib/install/dependencies.ts`, `engine/lib/landing/press.ts`, `engine/lib/package/archive.ts`, `engine/lib/package/package.ts`,
-  `engine/lib/package/registry.ts`, `engine/lib/queue/queue.ts`, `engine/lib/queue/types.ts`,
-  `engine/lib/coordinator/coordinator.ts`, `engine/lib/coordinator/types.ts`,
-  `engine/lib/host/codex/app-server.ts`, `engine/lib/daemon/server.ts`, and
-  `engine/lib/daemon/types.ts`.
-  `engine/board/README.md`, "The trust boundary", maps each file to its rules.
+- Keep the trust boundaries of the trust files. `engine/board/README.md`, "The trust boundary",
+  names each trust file and maps it to its rules.
 - Check a UI change in Chromium at desktop width and at 375×812.
 - Edit the global rules of the board in `engine/board/page/app.css`, and write each other rule as
   utilities of its owner component.
@@ -238,17 +174,7 @@ A look decision of the board uses these two facts:
 
 - The kind is web, with the default row of `prototype` (`plugins/celetis/references/procedures/ui.md`, "The platform
   rows").
-- A prototype board with live data starts in the prototype checkout. That checkout first runs the
-  install command of "Verify gate", `scripts/worktree-setup.ts "$PWD"`. A throwaway script there calls
-  `startBoard` of `engine/board/start.ts` with the main checkout, a port other than 4404, an
-  adapter, and the context `{ env: process.env, revision, successor: false, versioned: false,
-  restarting: () => false, restart: () => {} }`, and keeps its process alive. The
-  adapter rejects each method except two: `status` answers a fixed status with auto mode off, and
-  `coordinator` answers `null`. So the item `Daemon` shows `auto off`, the queue shows its read
-  view, and the control Coordinator shows `no session`. The server reads its page files from its own folder
-  (`HERE` in `engine/board/perimeter.ts`), so the variants show with the live issues and sessions.
-  After an edit of a page module or a page stylesheet, `scripts/build.ts` writes
-  `engine/board/board.js` and `engine/board/app.css` in that checkout.
+- A prototype board with live data starts as `engine/board/README.md`, "Start", says.
 
 ## The engine layout
 
@@ -262,7 +188,7 @@ Put a new file of the engine library or the board in a feature folder (ADR-0114)
 - The head file of a folder has the name of the folder (`queue/queue.ts`). The other files drop
   the prefix that the folder states (`queue/actions.ts`).
 - Two `.ts` or `.tsx` files of one folder of `engine/lib/` or `engine/board/`, at any depth, never share the
-  part before the first hyphen (`x-a.ts` and `x-b.ts`, or `x.ts` and `x-a.ts`): give them a folder.
+  part before the first hyphen: give them a folder.
 - Each import names the real file; the engine has no `index.ts` or `mod.ts`.
 
 `checkLayout` of `scripts/verify.ts` refuses a file directly in `engine/lib/` and a pair of the
@@ -270,22 +196,21 @@ fourth rule. The other rules have no check.
 
 ## Decision records
 
-`docs/adr/index.md` names, for each record of `docs/adr/`, the later records that replace parts of
-it. A record after ADR-0080 names in its `## Supersedes` section only the records that it replaces in
-part, each by a Markdown link to its file, for example
+`docs/adr/index.md` names, for each record, the later records that replace parts of it. A record
+after ADR-0080 names in its `## Supersedes` section only the records that it replaces in part, each
+by a Markdown link to its file, for example
 `[The board is a part of the engine](0035-the-board-is-a-part-of-the-engine.md)`. A mention for
-context goes to `## Context` or `## Related`. `scripts/build.ts` writes the index, and refuses a repeated record number and a `## Supersedes`
-section that it cannot resolve.
+context goes to `## Context` or `## Related`. `scripts/build.ts` writes the index, and refuses a
+repeated record number and a `## Supersedes` section that it cannot resolve.
 
 ## External facts
 
 For the lookup of `plugins/celetis/references/procedures/docs-lookup.md`, read `claude --version`.
-A Codex or OpenCode fact comes from the documents of that host, recorded as `(latest)` in the form
-of `plugins/celetis/references/procedures/docs-lookup.md`, because this repository does not use
-that host. Claude's documents are `https://code.claude.com/docs/en/<page>`; Codex's are
-`https://learn.chatgpt.com/docs/`. Check the current CLI help and active tool schema before
-using a host operation. `plugins/celetis/docs/workflow.md`, "Acceptance status", separates observed versions
-from open runtime checks (ADR-0014).
+A Codex or OpenCode fact comes from the documents of that host, recorded as `(latest)`, because this
+repository does not use that host. Claude's documents are `https://code.claude.com/docs/en/<page>`;
+Codex's are `https://learn.chatgpt.com/docs/`. Check the current CLI help and active tool schema
+before using a host operation. `plugins/celetis/docs/workflow.md`, "Acceptance status", separates
+observed versions from open runtime checks (ADR-0014).
 
 ## Traps
 
@@ -306,7 +231,7 @@ do not state its fact, and a line goes when its fact stops being true (ADR-0006)
 - **The skills table of `plugins/celetis/README.md` is written by hand.** A new skill or a removed skill also changes
   the README, and no check fails when it does not. A new command, form, act, or exit class goes into
   `engine/lib/contract/contract.ts`; `scripts/build.ts` writes from it the help block, the command table, and
-  the exit-class table of `plugins/celetis/README.md`, and the act table of
+  the exit-class table of `plugins/celetis/docs/commands.md`, and the act table of
   `plugins/celetis/docs/issue-tracker.md`.
 - **The skill `writing-for-agents` is vendored** from `mattpocock/skills`
   (ddinkov10/fwrh_calculator#265).

@@ -61,7 +61,7 @@ const table = (header: string[], rows: string[][]) => [
   `|${header.map(() => '---').join('|')}|`,
   ...rows.map((row) => `| ${row.join(' | ')} |`),
 ];
-const readmeBlocks = [
+const commandBlocks = [
   { ...helpMarks, body: ['```text', ...helpText.split('\n'), '```'] },
   {
     ...marks('command table'),
@@ -563,7 +563,7 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
   built.push({ output: 'engine/celetis', mode: 0o755, bytes: Buffer.from(engineEntry) });
   built.push({ output: 'engine/bootstrap', mode: 0o755, bytes: Buffer.from(bootstrapEntry) });
   for (const [output, blocks] of [
-    ['plugins/celetis/README.md', readmeBlocks],
+    ['plugins/celetis/docs/commands.md', commandBlocks],
     ['plugins/celetis/docs/issue-tracker.md', trackerBlocks],
   ] as const) {
     const text = spliceBlocks(await readFile(join(root, output), 'utf8'), output, [...blocks]);

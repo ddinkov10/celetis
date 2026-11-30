@@ -5,8 +5,8 @@ issue of the flow. It also starts a step of an issue with one press. This docume
 the board shows, where the data comes from, and why no card moves by hand. It also tells how the
 board came to be a part of the daemon.
 
-[The board document](../../engine/board/README.md) is the reference: it gives each rule, key, and
-text. [About Celetis](overview.md) gives the context of the whole product.
+[The board document](../../engine/board/README.md) is the reference: it gives each rule and key. The
+labels and the copy are in `engine/board/page/`. [About Celetis](overview.md) gives the context of the whole product.
 
 ## What the board shows
 
@@ -76,7 +76,7 @@ shows in `hc`. The next read puts a card for that session in the page. No card m
 ([the board document](../../engine/board/README.md)).
 
 The code of the board is in `engine/board/`, and the read model is in `engine/lib/board-read/`. The
-full list of fields and of the rules of each state is in
+types of the fields and the rules of each state are in
 [The data](../../engine/board/README.md#the-data).
 
 ## Why no card moves by hand
@@ -108,7 +108,7 @@ The design of the board follows this rule in three ways:
   the daemon, with fixed fields. During a Run or Resume press, the card shows `Starting` while the
   request runs, and the next read puts the card where its state belongs. A press that fails ends
   `Starting` and gives the cause
-  ([The commands of the board](../../engine/board/README.md#the-commands-of-the-board)).
+  ([The cards](../../engine/board/README.md#the-cards)).
 
 The board also does not start a step on its own. Each step of a lane has a gate. A `manual` gate means that a
 person starts the step. The person presses Run, adds the issue to an empty queue, or continues the

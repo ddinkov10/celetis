@@ -17,7 +17,9 @@ pin installer.
 
 - The role of each tracked path.
 - Biome on the authored TypeScript, JSON, and CSS, also of `website/`.
-- Strict types, also of the TypeScript of `website/`, with no site packages.
+- Strict types, also of the TypeScript of `website/`, with no site packages. They have three
+  environments: runtime commands and server modules; browser DOM modules; and the native hook API
+  and its actual globals.
 - Native actionlint, and YAML validation.
 - Plugin validation: `claude plugin validate plugins/celetis` and `claude plugin validate .`.
 - `checkCitations`: the citations and the links of the agent text
@@ -127,7 +129,7 @@ imports one. A local build runs `bun install` in `website/` first (ADR-0122).
 
 `scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4: the browser
 assets (also the stylesheet `engine/board/app.css` from `engine/board/page/app.css`), the native
-hook modules, the generated blocks of `plugins/celetis/README.md` and
+hook modules, the generated blocks of `plugins/celetis/docs/commands.md` and
 `plugins/celetis/docs/issue-tracker.md` from `engine/lib/contract/contract.ts`, `docs/adr/index.md`
 from the records of `docs/adr/`, the engine entry `engine/celetis`, the package entry `engine/bootstrap`, and
 `plugins/celetis/hooks/entry.js`, which embeds `plugins/celetis/references/procedures/entry.md`. An edit of
@@ -172,12 +174,15 @@ The workflow `release.yml` runs on a pushed release tag `v<X.Y.Z>` and publishes
 
 ## The pin installer
 
-`scripts/install-tools.ts` installs the native `actionlint` after a check of its hash, with
-`--claude` Claude Code, and with `--herdr-core` the pinned `hc` of herdr-core after a check of the hash of its
-archive. The flag `--herdr-core` works on Linux only: macOS and Windows refuse it, because the Herdr app
-supplies `hc` there. Biome, TypeScript, and `@types/bun` are devDependencies of
-`engine/package.json`: the gate runs the JavaScript entries of Biome and TypeScript from
-`engine/node_modules` on the selected Bun. [`AGENTS.md`](../AGENTS.md#verify-gate) gives its command.
+`scripts/install-tools.ts` owns the pins of `actionlint`, Claude Code, and herdr-core. It runs after
+the worktree setup, because it imports the engine. It installs the native `actionlint` after a check
+of its official hash, with `--claude` Claude Code (Windows refuses `--claude`), and with
+`--herdr-core` the pinned `hc` of herdr-core after a check of the hash of its archive. The flag
+`--herdr-core` works on Linux only: macOS and Windows refuse it, because the Herdr app supplies `hc`
+there. Biome, TypeScript, and `@types/bun` are devDependencies of `engine/package.json`: the gate
+runs the JavaScript entries of Biome and TypeScript from `engine/node_modules` on the selected Bun,
+and it finds `actionlint` on `PATH`.
+[`AGENTS.md`](../AGENTS.md#verify-gate) gives its command.
 
 ## The release
 

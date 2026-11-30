@@ -392,7 +392,8 @@ made. The board start checks no replacement policy; the daemon run of each Run a
 it. The board can remain open during a manual update. The agent order of the Control screen reads and replaces the local
 order through the `agents` command, with the version that it read; a stale version returns the
 current order and writes nothing. A board Run choice applies only to that start; Resume
-uses its saved host. See [the board document](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md#the-commands-of-the-board) for the refusal of each press.
+uses its saved host. The conditions and the refusals of each press are in
+[`engine/board/presses.ts`](https://github.com/ddinkov10/celetis/blob/main/engine/board/presses.ts).
 
 A deterministic gate check does not replace live board acceptance. Stable installed resources,
 changed-pair child controls on required CLI surfaces, managed Claude setup, and complete child

@@ -12515,7 +12515,7 @@ var commands = [
       ...reads,
       names: { FILE: "file" }
     })
-  ], "Reads a review request and returns its exact before/after contents of the store of `read main`, watched digests, and snapshot digest without lesson writes. Select pending UUIDs and complete resulting documents as defined in [the lesson format](references/procedures/lesson-format.md)"),
+  ], "Reads a review request and returns its exact before/after contents of the store of `read main`, watched digests, and snapshot digest without lesson writes. Select pending UUIDs and complete resulting documents as defined in [the lesson format](../references/procedures/lesson-format.md)"),
   entry("lesson-store", true, [
     form("lesson-store apply SNAPSHOT DIGEST", [], {
       ...helped(23, "Applies a reviewed snapshot and commits it in a linked checkout; requires explicit --agent."),
@@ -12761,7 +12761,7 @@ var helpText = [
   "",
   "In a terminal, --agent claude|codex|opencode is optional. CELETIS_AGENT is an explicit choice too.",
   "With neither, the local agent order applies; its initial order is claude, codex.",
-  'The skills run the other commands. plugins/celetis/README.md, "The commands", in the folder that celetis root',
+  "The skills run the other commands. plugins/celetis/docs/commands.md, in the folder that celetis root",
   "prints, lists all of them."
 ].join(`
 `);
