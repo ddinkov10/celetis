@@ -15,6 +15,17 @@ Because it's one file with nothing to install, you can hand it to a non-develope
 
 If the question is "what should this look like," this is the wrong branch. Use `<plugin>/references/procedures/ui.md`.
 
+## The logic decision
+
+A change of a design is a **logic decision** when both hold:
+
+- it adds, removes, or changes a state, an event, or a transition of a state model or a workflow: one that the product has today, or a new one;
+- at least one hard-case kind of step 3 (lifecycle, staleness, repeat, concurrency) applies to the changed part, or the result of the changed part depends on the order of two or more events.
+
+A change with one linear path, a new field with no new state, and a set of pure functions with no current state are no logic decision. The test is the call of the session; the maintainer can still ask for a demo.
+
+A design that touches a state model or a workflow and is no logic decision gets no demo from this test, and it is not silent: its spec holds a `## Logic demo` section at the place of [The record](#the-record), whose only text is one sentence, `None: <the reason>.` The reason says which part of the test is false. A design that touches no state model and no workflow has no `## Logic demo` section.
+
 ## Process
 
 ### 1. State the question
@@ -123,12 +134,57 @@ Say that the counts and the diagram cover only the flows that the scenarios and 
 - each gap of the design: each rule broken in the proposed flow, which the spec closes or accepts;
 - each behavior of today marked "not confirmed in the code".
 
+### The verdict
+
+This part applies to a demo that a step of a lane asked for, for example `specify` for a logic decision. A **gap of the design** is a rule of the domain that the proposed flow breaks: in a compare demo, each gap of the hand-over (step 4); in a single-module demo, each rule that its one flow breaks.
+
+A **round** is one build of the demo with its hand-over. Commit each round on the prototype branch before its hand-over (step 5). After the hand-over of step 4, ask the maintainer in one ask:
+
+1. Does the proposed flow do what you want? Accept it, or change it and say what to change.
+2. For each gap of the design: does the spec close it (and how), or accept it?
+
+A demo with no gap of the design asks only the first question. Sort each reply by this table:
+
+| Reply | Act |
+| --- | --- |
+| Accepts the proposed flow and answers each gap: closed, with how the spec closes it, or accepted | The verdict of the round is complete. Record the reply verbatim. |
+| Free text in reply to the verdict question that means one of the answers, for example "looks fine", "ok, ship it", or "fine, but close G1 by a lock" | Read it as that answer, and act on its row. Record the words verbatim. |
+| Changes the flow, with what to change, also with answers for the gaps | Record the reply verbatim as the verdict of this round. Start a new round: revise the Proposed module (the one module of a single-module demo), commit the round, give the hand-over, and ask again. |
+| Answers only some parts, for example accepts the flow and names no gap | Record the answered parts verbatim, and ask again only for the parts with no answer. The verdict of the round is complete when each part has an answer. |
+| An answer and another request, for example "accept, close G1, accept G2, and rename the issue" | Act on the row of the answer, then do the other request as usual. |
+| A reply to another question, also "looks fine", or no reply | No verdict. Ask the verdict question, or wait for its answer. |
+| Unclear, or no answer for a part | Ask again for that part. |
+
+The verdict is the answer of the maintainer to the latest round, verbatim. The session writes no verdict of its own: silence is no verdict, and an answer to another question, also "looks fine", is no verdict. [The record](#the-record) holds the answer of each round.
+
 ### 5. Capture the answer and the prototype
 
 Once the prototype has answered its question, capture the answer, then capture the prototype the way the [SKILL](SKILL.md) describes. The logic-specific mapping: the validated reducer / machine / function set lifts into the real module (the decision, absorbed); the HTML file goes on the branch that keeps the prototype as a primary source, and being one self-contained file, it stays trivially re-runnable there.
 
-- **With an issue:** from the lane worktree, `git worktree add -b prototype/<n>-<slug> <main>/.claude/worktrees/prototype-<n>-<slug>` checks out the prototype branch (`<main>` is the main checkout). Put the demo file there, commit it with a message that references `#<n>`, push the branch, and remove the checkout with `git worktree remove`. Give the branch and the commit to the record of the step that asked for the prototype. The branch stays on `origin` after the landing (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge").
+- **With an issue:** from the lane worktree, `git worktree add -b prototype/<n>-<slug> <main>/.claude/worktrees/prototype-<n>-<slug>` checks out the prototype branch (`<main>` is the main checkout). Put the demo file there, and commit it with a message that references `#<n>`. For a demo that a step of a lane asked for, make this checkout before the first hand-over, and commit each round there before its hand-over ([The verdict](#the-verdict)): a later round changes the same demo file and adds a commit, and the checkout stays until the verdict is complete. Then push the branch, and remove the checkout with `git worktree remove`. Give the branch, the path of the demo file on it, and the commit of each round to the record of the step that asked for the prototype ([The record](#the-record)). The branch stays on `origin` after the landing (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge").
 - **With no issue:** the checkout, the commit, and the two removal commands of `<plugin>/references/procedures/ui.md`, "A direct run", apply to the branch `prototype/<slug>`, with the demo file in place of the variants.
+
+### The record
+
+A demo that `specify` built for a logic decision is recorded in the spec as a section `## Logic demo`. It is a section of its own, not the `## Prototype` record of a look decision, because `plan` adds the UI tasks from a `## Prototype` record. It comes after `## Prior art` and before the Approaches part. Write it after step 5.
+
+Write one line for each slot below, in this order. Each line starts with the label of its slot, and each slot is filled: write "none" after the label of a slot with nothing, so that an omission shows.
+
+- **Question:** the question of step 1.
+- **Case:** "compare demo", with the behavior of today that it models, or "single-module demo".
+- **Rules:** each rule of the domain, in domain language.
+- **Rounds:** for each round, its number, the branch `prototype/<n>-<slug>`, the path of the demo file on that branch, and the commit.
+- **Scenarios:** for each scenario of the latest round, its name, its kind, and its marks.
+- **Findings of today:** each flaw of today and each rule broken today (a compare demo only).
+- **Gaps of the design:** each gap of the design ("The verdict"), with the answer of the maintainer: closed, and how the spec closes it, or accepted.
+- **Not confirmed in the code:** each behavior of today with the mark "not confirmed in the code".
+- **Verdict:** the answer of each round, verbatim, with its round.
+
+Write each whole value in each place. The Rounds slot names the branch, the path, and the commit for each round, also when the rounds share a branch or a path: never a value stated once for several rounds, or "the same". The Verdict slot quotes each answer whole, and each part of an answer that came in parts: never a summary, a paraphrase, or an ellipsis.
+
+The record holds no link: no `file://` URL and no fragment of a step. A `file://` link of the session opens on no other machine, and the demo on the branch computes each link again.
+
+A design that is no logic decision has the one sentence of [The logic decision](#the-logic-decision) in place of these slots.
 
 ## Anti-patterns
 
