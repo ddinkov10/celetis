@@ -15,6 +15,16 @@ export type StepStart = Readonly<{
   sessionId: string | null;
 }>;
 export type StepArguments = { args: string[]; applied: Level; model: string | null };
+export type InteractiveStart = Readonly<{
+  title: string;
+  prompt: string;
+  attempt: string;
+  cwd: string;
+  sessionId: string | null;
+  env: NodeJS.ProcessEnv;
+  daemon: boolean;
+}>;
+export type InteractiveArguments = { args: string[]; model: string | null };
 export type Capability = Readonly<{
   steps: 'all' | readonly Step[];
   interactive: boolean;
@@ -41,7 +51,7 @@ export type HostAdapter = Readonly<{
   stepArguments: (start: StepStart) => Promise<StepArguments>;
   resumeArguments: (session: Readonly<{ session_id: string; effort: Level }>) => string[];
   sessionArguments: (sessionId: string) => string[];
-  interactiveArguments: (title: string, prompt: string, attempt: string) => string[];
+  interactiveArguments: (start: InteractiveStart) => Promise<InteractiveArguments>;
   startId: () => string | null;
   claim: (checkout: string, prompt: string, announced: string, startedAt: number) => Promise<Claim>;
   verifySession: (checkout: string, sessionId: string | null, startedAt: number) => Promise<boolean>;

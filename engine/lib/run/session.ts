@@ -273,7 +273,7 @@ export function startLine(prompt: string, start: StartPair, host: Host, applied:
 const squashed = (text: string) => text.replace(/[\s\u2500-\u259f]/g, '');
 
 export async function submitPrompt(
-  issue: IssueKey,
+  label: string,
   host: Host,
   terminal: string,
   tab: string,
@@ -297,7 +297,7 @@ export async function submitPrompt(
       const sent = await pressKeys(terminal, ['Enter']).catch(() => 'unknown' as const);
       if (sent !== 'sent')
         console.error(
-          `daemon: #${issue} ${host} startup: the Enter key of the prompt in the tab ${tab} was not sent (${sent}); submit the prompt in that tab`,
+          `daemon: ${label} ${host} startup: the Enter key of the prompt in the tab ${tab} was not sent (${sent}); submit the prompt in that tab`,
         );
       return;
     }
@@ -306,7 +306,7 @@ export async function submitPrompt(
   }
   if (!signal.aborted)
     console.error(
-      `daemon: #${issue} ${host} startup: the prompt did not show in the tab ${tab} after 60 seconds; submit it in that tab`,
+      `daemon: ${label} ${host} startup: the prompt did not show in the tab ${tab} after 60 seconds; submit it in that tab`,
     );
 }
 

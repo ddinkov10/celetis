@@ -49,7 +49,7 @@ export const claude: HostAdapter = {
   }),
   resumeArguments: (session) => ['--resume', session.session_id, '--effort', session.effort],
   sessionArguments: (sessionId) => ['--session-id', sessionId],
-  interactiveArguments: (title, prompt) => ['-n', title, prompt],
+  interactiveArguments: async ({ title, prompt }) => ({ args: ['-n', title, prompt], model: null }),
   startId: () => randomUUID(),
   claim: async (_checkout, _prompt, announced) => ({ kind: 'one', id: announced }),
   verifySession: async (checkout, sessionId, startedAt) => {

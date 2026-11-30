@@ -28,6 +28,7 @@ import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { processState } from '../process/identity.ts';
 import { run } from '../process/process.ts';
 import { barrierOf, type Place, type RunInput, type RunView, requireSetup, unwatched } from '../run/engine.ts';
+import { submitPrompt } from '../run/session.ts';
 import { isSessionId } from '../state/fields.ts';
 import type { Identity } from '../state/locks.ts';
 import { count, filled, identity, uuidText } from '../state/schemas.ts';
@@ -265,6 +266,7 @@ export function createCoordinator(
   let failing = false;
   let acting = 0;
   const halt = new AbortController();
+  let pressing: AbortController | null = null;
   const stopped = () => {
     if (halt.signal.aborted) throw new HostError(stopLine, exits.prerequisite);
   };
@@ -289,6 +291,7 @@ export function createCoordinator(
   const forget = (record: CoordinatorRecord): Promise<void> => {
     if (!holds(record)) return forgetting;
     current = null;
+    pressing?.abort();
     items.clear();
     console.log(ended);
     forgetting = remove(record).catch((error: unknown) =>
@@ -351,10 +354,16 @@ export function createCoordinator(
       }
       const session = adapter.startId();
       const startedAt = Math.floor(Date.now() / 1000);
-      const args = [
-        ...(session === null ? [] : adapter.sessionArguments(session)),
-        ...adapter.interactiveArguments(tab, promptFor[host](skill), randomUUID()),
-      ];
+      const { args: interactive } = await adapter.interactiveArguments({
+        title: tab,
+        prompt: promptFor[host](skill),
+        attempt: randomUUID(),
+        cwd: main,
+        sessionId: session,
+        env: process.env,
+        daemon: true,
+      });
+      const args = [...(session === null ? [] : adapter.sessionArguments(session)), ...interactive];
       const prompt = args.at(-1) ?? '';
       const argv = daemonArgv(root, [
         '--session-start',
@@ -391,6 +400,20 @@ export function createCoordinator(
         written = true;
         await serial(() => writeAtomic(path, `${JSON.stringify(record)}\n`));
         await writeFile(startFiles(folder).go, '');
+        if (adapter.promptWaits && session !== null) {
+          pressing = new AbortController();
+          void submitPrompt(
+            'coordinator',
+            host,
+            terminal,
+            tab,
+            prompt,
+            main,
+            session,
+            startedAt,
+            AbortSignal.any([halt.signal, pressing.signal]),
+          );
+        }
       } catch (error) {
         throw new HostError(
           `coordinator: cannot write the coordinator record ${path}: ${described(error)}`,

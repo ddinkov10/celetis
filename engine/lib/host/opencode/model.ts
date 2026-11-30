@@ -7,14 +7,17 @@ import type { OpenCodeCall } from './server.ts';
 export type OpenCodeModel = Readonly<{ providerID: string; id: string; variants: readonly string[] }>;
 
 const source = z.object({ info: z.record(z.string(), z.unknown()) });
-const agentModel = z.object({ providerID: z.string(), model: z.string() });
+const agentModel = z.object({ providerID: z.string(), model: z.string(), variant: z.string().optional() });
 const entry = z.object({
   providerID: z.string(),
   id: z.string(),
   variants: z.array(z.object({ id: z.string() })).optional(),
 });
 
-function configured(data: unknown): { providerID: string; model: string } | undefined {
+type Configured = z.infer<typeof agentModel>;
+export type ConfiguredOpenCodeModel = OpenCodeModel & Readonly<{ configuredVariant: string | null }>;
+
+function configured(data: unknown): Configured | undefined {
   const list = z
     .array(z.unknown())
     .parse(data)
@@ -24,8 +27,8 @@ function configured(data: unknown): { providerID: string; model: string } | unde
     });
   let agent = 'build';
   for (const { info } of list) if (typeof info.default_agent === 'string') agent = info.default_agent;
-  let ofAgent: { providerID: string; model: string } | undefined;
-  let root: { providerID: string; model: string } | undefined;
+  let ofAgent: Configured | undefined;
+  let root: Configured | undefined;
   for (const { info } of list) {
     const rootModel = agentModel.safeParse(info.model);
     if (rootModel.success) root = rootModel.data;
@@ -43,20 +46,20 @@ const modelOf = (value: z.infer<typeof entry>): OpenCodeModel => ({
   variants: (value.variants ?? []).map((variant) => variant.id),
 });
 
-export async function readOpenCodeModel(call: OpenCodeCall): Promise<OpenCodeModel> {
+export async function readOpenCodeModel(call: OpenCodeCall): Promise<ConfiguredOpenCodeModel> {
   const wanted = configured(await call('config.get'));
   if (wanted) {
     const models = z.array(z.unknown()).parse(await call('model.list'));
     for (const item of models) {
       const parsed = entry.safeParse(item);
       if (parsed.success && parsed.data.providerID === wanted.providerID && parsed.data.id === wanted.model)
-        return modelOf(parsed.data);
+        return { ...modelOf(parsed.data), configuredVariant: wanted.variant ?? null };
     }
-    return { providerID: wanted.providerID, id: wanted.model, variants: [] };
+    return { providerID: wanted.providerID, id: wanted.model, variants: [], configuredVariant: wanted.variant ?? null };
   }
   const fallback = await call('model.default');
   if (fallback === null) throw new Error('opencode has no default model');
-  return modelOf(entry.parse(fallback));
+  return { ...modelOf(entry.parse(fallback)), configuredVariant: null };
 }
 
 export type OpenCodeRef = Readonly<{ providerID: string; id: string; variant: Level }>;

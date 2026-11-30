@@ -109,6 +109,7 @@ export type UnwatchedStart = Readonly<{
   entry: AttemptOpen;
   session: SessionInput;
   usage: Readonly<{ attempt: UsageAttempt; capture: string }> | null;
+  press: string | null;
 }>;
 export type Start = StepStart | UnwatchedStart;
 export type SessionUsage = Readonly<{ ticket: UsageTicket; capture: string }>;
@@ -132,6 +133,7 @@ type IssueSession = Readonly<{
   wait: KeptWait | null;
 }>;
 type UnwatchedSession = Readonly<{ scope: 'unwatched'; number: IssueKey; terminal: string }>;
+type Press = Readonly<{ tab: string; prompt: string; sessionId: string; startedAt: number }>;
 type Opened = Readonly<{ barrier: Identity; exit: Promise<number | null> }>;
 
 export type State =
@@ -159,7 +161,8 @@ export type State =
   | (Readonly<{ kind: 'live' }> &
       UnwatchedSession &
       (
-        | (Opened & Readonly<{ fresh: true; work: SessionWork; host: Host; usage: SessionUsage | null }>)
+        | (Opened &
+            Readonly<{ fresh: true; work: SessionWork; host: Host; usage: SessionUsage | null; press: Press | null }>)
         | Readonly<{ fresh: false; session: Released }>
       ))
   | Readonly<{ kind: 'closing'; number: IssueKey; cause: Cause }>
@@ -1074,7 +1077,7 @@ export const on: Table = {
     'barrier-reported': (state, event) => {
       const { terminal, tab, barrier, exit, ticket } = event;
       if (state.scope === 'unwatched') {
-        const { usage } = state.start;
+        const { usage, press, sessionId, entry } = state.start;
         if (usage !== null && ticket === null)
           return ending({ ok: false, error: new Error('usage: a resumed session started with no usage attempt') });
         return {
@@ -1089,6 +1092,10 @@ export const on: Table = {
             work: state.start.work,
             host: state.start.host,
             usage: usage === null || ticket === null ? null : { ticket, capture: usage.capture },
+            press:
+              press === null || sessionId === null
+                ? null
+                : { tab, prompt: press, sessionId, startedAt: entry.startedAt },
           },
           effects: [],
         };

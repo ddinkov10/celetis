@@ -155,7 +155,10 @@ export const codex: HostAdapter = {
     session.session_id,
   ],
   sessionArguments: () => [],
-  interactiveArguments: (_title, prompt, attempt) => ['--no-daemon', `${prompt}\nLauncher attempt: ${attempt}.`],
+  interactiveArguments: async ({ prompt, attempt }) => ({
+    args: ['--no-daemon', `${prompt}\nLauncher attempt: ${attempt}.`],
+    model: null,
+  }),
   startId: () => null,
   claim: (checkout, prompt, _announced, startedAt) => codexClaim(checkout, prompt, startedAt),
   verifySession: async (checkout, sessionId, startedAt) => {

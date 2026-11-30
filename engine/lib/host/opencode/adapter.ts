@@ -10,9 +10,9 @@ import type { IssueKey } from '../../tracker/key.ts';
 import { hostLevel } from '../../workflow/effort.ts';
 import { command, type Step } from '../../workflow/workflow.ts';
 import type { HostAdapter } from '../types.ts';
-import { readOpenCodeModel, selectOpenCodeEffort } from './model.ts';
+import { type ConfiguredOpenCodeModel, readOpenCodeModel, selectOpenCodeEffort } from './model.ts';
 import { withOpenCodeServer } from './server.ts';
-import { exportedSession } from './session.ts';
+import { exportedSession, sessionModel } from './session.ts';
 import { readOpenCodeUsage } from './usage.ts';
 
 const configKeys = new Set(['OPENCODE_CONFIG_CONTENT', 'OPENCODE_CONFIG', 'OPENCODE_CONFIG_DIR']);
@@ -65,6 +65,52 @@ function stepEnv(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(source).filter(([key]) => !configKeys.has(configName(key))));
 }
 
+type CreatedRef = Readonly<{ providerID: string; id: string; variant: string | null }>;
+
+function announced(sessionId: string | null): string {
+  if (!isSessionId('opencode', sessionId))
+    throw new HostError('daemon: an opencode start needs its announced session ID', exits.internal);
+  return sessionId;
+}
+
+async function createSession<T extends Readonly<{ ref: CreatedRef }>>(
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  sessionId: string,
+  select: (model: ConfiguredOpenCodeModel) => T,
+): Promise<T> {
+  const createFailed = new HostError(
+    `daemon: cannot create the OpenCode session ${sessionId}; it can exist with no message; start the run again`,
+    exits.blocked,
+  );
+  return withOpenCodeServer(cwd, env, async (call) => {
+    const selected = select(await readOpenCodeModel(call));
+    const { providerID, id, variant } = selected.ref;
+    const created = await call('session.create', {
+      data: {
+        id: sessionId,
+        model: variant === null ? { providerID, id } : { providerID, id, variant },
+        location: { directory: cwd },
+      },
+    }).catch(() => {
+      throw createFailed;
+    });
+    // OpenCode 2.2.5 answers a create with no variant as the variant "default".
+    const session = z.looseObject({
+      id: z.literal(sessionId),
+      model: z.looseObject({
+        providerID: z.literal(providerID),
+        id: z.literal(id),
+        variant: z.literal(variant ?? 'default'),
+      }),
+    });
+    if (!session.safeParse(created).success) throw createFailed;
+    return selected;
+  }).catch((error: unknown) => {
+    throw error instanceof HostError ? error : new HostError(modelUnread, exits.blocked);
+  });
+}
+
 export const opencode: HostAdapter = {
   app: 'opencode',
   capability: { steps: 'all', interactive: true, dispatch: true, landing: true, setup: true },
@@ -83,42 +129,24 @@ export const opencode: HostAdapter = {
   },
   stepPrompt: opencodePrompt,
   stepArguments: async ({ issue, step, cwd, start, sessionId }) => {
-    if (!isSessionId('opencode', sessionId))
-      throw new HostError('daemon: an opencode start needs its announced session ID', exits.internal);
-    const createFailed = new HostError(
-      `daemon: cannot create the OpenCode session ${sessionId}; it can exist with no message; start the run again`,
-      exits.blocked,
+    const id = announced(sessionId);
+    const { applied, ref } = await createSession(cwd, stepEnv(process.env), id, (model) =>
+      selectOpenCodeEffort(model, hostLevel(start)),
     );
-    const { applied, ref } = await withOpenCodeServer(cwd, stepEnv(process.env), async (call) => {
-      const selected = selectOpenCodeEffort(await readOpenCodeModel(call), hostLevel(start));
-      const created = await call('session.create', {
-        data: { id: sessionId, model: selected.ref, location: { directory: cwd } },
-      }).catch(() => {
-        throw createFailed;
-      });
-      const { ref } = selected;
-      const session = z.looseObject({
-        id: z.literal(sessionId),
-        model: z.looseObject({
-          providerID: z.literal(ref.providerID),
-          id: z.literal(ref.id),
-          variant: z.literal(ref.variant),
-        }),
-      });
-      if (!session.safeParse(created).success) throw createFailed;
-      return selected;
-    }).catch((error: unknown) => {
-      throw error instanceof HostError ? error : new HostError(modelUnread, exits.blocked);
-    });
     return {
-      args: ['--standalone', '--auto', '-s', sessionId, '--prompt', opencodePrompt(step, issue)],
+      args: ['--standalone', '--auto', '-s', id, '--prompt', opencodePrompt(step, issue)],
       applied,
       model: `${ref.providerID}/${ref.id}`,
     };
   },
   resumeArguments: (session) => ['--standalone', '--auto', '-s', session.session_id],
   sessionArguments: (sessionId) => ['-s', sessionId],
-  interactiveArguments: (_title, prompt) => ['--standalone', '--prompt', prompt],
+  interactiveArguments: async ({ prompt, cwd, sessionId, env, daemon }) => {
+    const { ref } = await createSession(cwd, daemon ? stepEnv(env) : env, announced(sessionId), (model) => ({
+      ref: { providerID: model.providerID, id: model.id, variant: model.configuredVariant },
+    }));
+    return { args: ['--standalone', '--prompt', prompt], model: `${ref.providerID}/${ref.id}` };
+  },
   startId: newSessionId,
   claim: async (_checkout, _prompt, announced) => ({ kind: 'one', id: announced }),
   verifySession: async (checkout, id, startedAt) => {
@@ -132,7 +160,10 @@ export const opencode: HostAdapter = {
     );
   },
   recovery: 'opencode --standalone -s <session-id>',
-  prepareUsage: async () => [],
+  prepareUsage: async (attempt, _layout, { resumed }) => {
+    if (resumed && attempt.sessionId !== null) attempt.model = await sessionModel(attempt.main, attempt.sessionId);
+    return [];
+  },
   readUsage: (attempt) => readOpenCodeUsage(attempt),
   readFailures: async () => noFailures,
   recordRetry: unrecorded,

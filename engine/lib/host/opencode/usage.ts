@@ -26,12 +26,18 @@ const turnError = z.looseObject({
   message: z.unknown().optional(),
   retryAfterMs: z.unknown().optional(),
 });
+const assistantMessage = z.looseObject({
+  type: z.literal('assistant'),
+  model: z.looseObject({ id: z.string(), providerID: z.string() }),
+});
 type IdleTurn = z.infer<typeof idleTurn>;
+type Turn = { idle: IdleTurn; model: string | null };
 
-function observation(turn: IdleTurn): UsageObservation {
+function observation({ idle: turn, model }: Turn, sessionModel: string | null | undefined): UsageObservation {
   if (turn.outcome === 'succeeded') return { kind: 'available' };
   const error = turnError.safeParse(turn.error).data;
   if (turn.outcome !== 'failed' || !error || !quotaTypes.has(error.type)) return { kind: 'unknown' };
+  if (typeof sessionModel !== 'string' || model !== sessionModel) return { kind: 'unknown' };
   const reason = filledWithin(4096).safeParse(
     typeof error.message === 'string' ? cleanDetail(error.message) : undefined,
   );
@@ -54,9 +60,12 @@ export async function readOpenCodeUsage(attempt: UsageAttempt): Promise<Observed
   )
     return unknown;
   const messages = await exportedSession(attempt.main, attempt.sessionId).catch(() => null);
-  const turns = (messages ?? []).flatMap((message) => {
+  let model: string | null = null;
+  const turns = (messages ?? []).flatMap((message): Turn[] => {
+    const assistant = assistantMessage.safeParse(message);
+    if (assistant.success) model = `${assistant.data.model.providerID}/${assistant.data.model.id}`;
     const turn = idleTurn.safeParse(message);
-    return turn.success && turn.data.time.created >= attempt.startedAt ? [turn.data] : [];
+    return turn.success && turn.data.time.created >= attempt.startedAt ? [{ idle: turn.data, model }] : [];
   });
   const last = turns.at(-1);
   if (!last) return unknown;
@@ -64,6 +73,6 @@ export async function readOpenCodeUsage(attempt: UsageAttempt): Promise<Observed
     attemptId: attempt.id,
     sessionId: attempt.sessionId,
     sequence: turns.length,
-    observation: observation(last),
+    observation: observation(last, attempt.model),
   };
 }

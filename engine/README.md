@@ -146,7 +146,10 @@ and opens no tab. A resumed Claude session gets the usage hook of a new attempt
 code 6. A closed issue (`daemon: #<n> is closed; no assist session starts`) and an issue with no
 hold (`daemon: #<n> has no hold (needs-info, ready-for-human, or deferred); no assist session starts`)
 refuse with code 3. The session starts the skill `assist` with the input `#<n> coordinator` and no
-saved session record, so the record of a stopped step stays for `run resume <n>`. The run has no
+saved session record, so the record of a stopped step stays for `run resume <n>`. On OpenCode, the
+adapter creates the session before the tab opens, with the refusals of the coordinator open
+([The coordinator session](#the-coordinator-session), "The open", step 4), and after the barrier
+release the daemon runs the press of a step with the label `#<n>` until the session ends. The run has no
 step-end watch and ends with the session. The direct command `celetis assist <n>` is no run.
 
 Issue locks and the lock `auto` of auto mode are Git refs under `refs/celetis/locks/`. The owner
@@ -194,7 +197,10 @@ configured model of OpenCode and the supported variant for the level, raised as 
 or failed read or create opens no tab, and a failed create can leave an empty session. The start
 line ends with
 `; opencode keeps its configured model <provider>/<model> and applies <applied level>`. After the
-barrier release, the daemon presses Enter once in the tab when the prompt shows there.
+barrier release, the daemon presses Enter once in the tab when the prompt shows there and the
+session has no user message at or after the start: the TUI submits `--prompt` of a session that
+exists before it attaches only on some starts
+([OpenCode](../docs/hosts/opencode.md#the-daemon), "The prompt submit").
 
 Before the tab opens, the daemon writes the session environment of the host as a JSON object to
 the file `env` of the start folder ([The session tab](#the-session-tab)): for OpenCode,
@@ -1056,7 +1062,12 @@ opens the session with the default agent order and no focus move (the quiet open
 3. checks the native home of the host, the update policy of its plugin, the host on `PATH`, the
    contract version of its plugin ([The engine and the plugin](#the-engine-and-the-plugin)), the file
    `skills/coordinate/SKILL.md` of the plugin root, and `hc` and the Herdr app;
-4. opens the tab `Coordinator` in the main checkout as a session tab
+4. for OpenCode, creates the session on a short private server, with the configured model and a new
+   `ses_` ID ([OpenCode](../docs/hosts/opencode.md#interactive-sessions), "Interactive sessions"). A
+   failed model read refuses the open with `daemon: cannot read the OpenCode model; start the run again`,
+   and a failed create with
+   `daemon: cannot create the OpenCode session <id>; it can exist with no message; start the run again`,
+   each with code 6, and opens no tab. Then it opens the tab `Coordinator` in the main checkout as a session tab
    ([The session tab](#the-session-tab)), with the focus only for `celetis coordinator`. The barrier form
    is `daemon --session-start <folder> <daemon PID> <host> - - <arguments>`. The host gets
    the interactive arguments of `assist` and the prompt of the skill `coordinate`: for Claude Code
@@ -1070,6 +1081,9 @@ opens the session with the default agent order and no focus move (the quiet open
    read of the terminal does not end the wait. A daemon stop in the wait closes the tab, removes the
    start folder, and refuses with code 3 and the stop line;
 6. writes the coordinator record, releases the barrier, and answers `{accepted: true, opened: true}`.
+   For OpenCode (`promptWaits` of the adapter), it then presses Enter once in the tab when the prompt
+   waits there, as for a step ("The arguments of a session"), with the label `coordinator`. The press
+   stops when the daemon removes the record.
 
 Each refusal is a 409 answer with its line and code ("The requests"). The lines of the config reader,
 the contract check, and the setup checks keep their codes.

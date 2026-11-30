@@ -90,7 +90,16 @@ export async function runInteractive(
     startedAt: Date.now(),
     sessionId: adapter.startId(),
   };
-  const args = adapter.interactiveArguments(title, prompt, attempt.id);
+  const { args, model } = await adapter.interactiveArguments({
+    title,
+    prompt,
+    attempt: attempt.id,
+    cwd: main,
+    sessionId: attempt.sessionId,
+    env,
+    daemon: false,
+  });
+  attempt.model = model;
   const ticket = await beginUsageAttempt(common, attempt);
   const layout = repositoryLayout(common);
   const capture = layout.usageCapture(attempt.id);

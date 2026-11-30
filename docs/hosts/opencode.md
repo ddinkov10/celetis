@@ -89,8 +89,9 @@ of the TUI) and does not start or use the background service of the maintainer.
   `daemon: #<n> opencode startup: the prompt did not show in the tab <tab> after 60 seconds; submit it in that tab`.
   When the press is not sent, it prints
   `daemon: #<n> opencode startup: the Enter key of the prompt in the tab <tab> was not sent (<result>); submit the prompt in that tab`.
-  It never presses a second Enter, and the session check goes on in each case. A Resume, an
-  adopted session, and the interactive sessions get no press.
+  It never presses a second Enter, and the session check goes on in each case. A Resume and an
+  adopted session get no press. Of the interactive sessions, the coordinator session and the
+  session of `run assist` get the same press ("Interactive sessions").
 - **Permissions (D2).** The start and the Resume pass `--auto`: OpenCode approves each action that
   a rule of the maintainer does not deny. A deny rule still holds. A `question` tool call shows as
   the waiting state of the session.
@@ -124,7 +125,7 @@ of the TUI) and does not start or use the background service of the maintainer.
   `failed`, or `interrupted` and an optional `error` `{ type, message, retryAfterMs? }`. An `idle`
   message counts as a turn whatever the form of its `error`.
   - The observation comes from the last turn. `succeeded` is `available`. `failed` with an
-    `error.type` of the quota set is `blocked`: `provider.quota`, `provider.go-limit`,
+    `error.type` of the quota set, on the model of the attempt (next item), is `blocked`: `provider.quota`, `provider.go-limit`,
     `provider.free-limit`, `provider.budget-limit`, `provider.model-budget-limit`,
     `provider.chatgpt-limit`, and `provider.chatgpt-workspace-limit` (the account limits of
     `toSessionError` of OpenCode 2.4.2). The reason of the block is `error.message` after
@@ -135,6 +136,16 @@ of the TUI) and does not start or use the background service of the maintainer.
     `time.created + retryAfterMs` when `retryAfterMs` is a nonnegative integer, else no reset
     time. Each other turn is `unknown`, also `provider.rate-limit`, `interrupted`, and a
     `failed` turn with no error or with an `error` that has no string `type`.
+  - The model of the attempt decides which quota failure counts. The model of a turn is the
+    `model` of the last `assistant` message of the export before its `idle` message, also a message
+    from before the start of the attempt. A `failed` turn of the quota set on another model, for
+    example a model that the person picked in the TUI, is `unknown`; so is such a turn with no
+    `assistant` message before it, and each such turn of an attempt with no model. The attempt gets
+    `<providerID>/<id>` of the session that the engine made: the model of `stepArguments` for a step
+    session, and the model of the created session for an interactive session. A Resume reads
+    `info.model` of the export of its session in `prepareUsage` (`sessionModel` of
+    `engine/lib/host/opencode/session.ts`), and a failed read gives no model. So a limit of a model
+    that the configuration does not select records no block for the host `opencode`.
   - The sequence is the number of turns. An `idle` message does not change, so the same export
     gives the same sequence, and a new turn raises it; the adapter keeps no sequence file.
   - A failed read (a `session list` or `session export` that fails or gives invalid JSON, a
@@ -144,7 +155,8 @@ of the TUI) and does not start or use the background service of the maintainer.
     report a weekly or 5-hour limit as such a throttle (https://github.com/anomalyco/opencode/issues/39790).
     The session then waits with no `idle` message, so no block is recorded, and the run stays on
     OpenCode until the turn ends.
-  - An interactive session ("Interactive sessions") gets the same read after its session check.
+  - An interactive session ("Interactive sessions") gets the same read after its session check, with
+    the model that the engine gave the session.
 
 **Manual recovery.** The recovery line of a startup error is
 `opencode --standalone -s <session-id>`, from the main checkout. Get the session ID from
@@ -167,13 +179,43 @@ of the issue has the ID too, after a verified turn.
 The commands `assist`, `intake`, and `visual`, the coordinator session, and the session of
 `run assist` are interactive sessions. Each one starts in the main checkout.
 
-- **The arguments.** The session starts as `opencode -s <id> --standalone --prompt <prompt>`, with a
-  new `ses_` ID of the adapter (`startId`, `sessionArguments`, and `interactiveArguments`).
-  `runInteractive` of `engine/lib/host/interactive.ts` adds the `sessionArguments` of the adapter
-  only when the arguments of the usage preparation do not hold the session ID already. The usage
-  preparation of OpenCode gives no arguments, so a start from the CLI gets `-s <id>`. The usage
-  preparation of Claude Code (`prepareClaudeUsage`) gives `--session-id <uuid>` already, so the
-  arguments of a Claude Code start from the CLI hold `--session-id` once.
+- **The session.** Before the tab opens, `interactiveArguments` of the adapter creates the
+  session, as `stepArguments` does ("The model and the level (D1)"): a short private server in the main
+  checkout (for a start from the CLI, the environment of the TUI child of `runInteractive`: the
+  environment of the shell with the `OPENCODE_CONFIG_CONTENT` of "The environment"; for a tab of
+  the daemon, the environment of the daemon after `stepEnv`), `readOpenCodeModel`, and `session.create` with a new `ses_`
+  ID of the adapter (`startId`), the model, and the main checkout as `location.directory`. The
+  reply must be that session with that model and variant. The TUI then attaches with
+  `opencode -s <id> --standalone --prompt <prompt>` (`sessionArguments` and
+  `interactiveArguments`).
+  - **The model and the variant.** The session gets the model of the OpenCode configuration and the
+    `variant` of the configuration entry that gave the model, when that entry names one. With no
+    such variant, also with `model.default`, `session.create` has no `variant` field, and OpenCode
+    uses the default of the model. An interactive session gets no Celetis level, so a model with no
+    variant of a Celetis level starts. opencode 2.2.5 answers a create with no variant as the
+    variant `default`, and the check of the reply accepts it.
+  - A failed server start or model read prints
+    `daemon: cannot read the OpenCode model; start the run again` (exit 6). A failed create, or a
+    reply that is not that session with that model and variant, prints
+    `daemon: cannot create the OpenCode session <id>; it can exist with no message; start the run again`
+    (exit 6). Each refuses the start before the tab opens. A start that fails after the create leaves
+    one OpenCode session with no message, and the next start makes a new ID.
+  - `runInteractive` of `engine/lib/host/interactive.ts` adds the `sessionArguments` of the adapter
+    only when the arguments of the usage preparation do not hold the session ID already. The usage
+    preparation of OpenCode gives no arguments, so a start from the CLI gets `-s <id>`. The usage
+    preparation of Claude Code (`prepareClaudeUsage`) gives `--session-id <uuid>` already, so the
+    arguments of a Claude Code start from the CLI hold `--session-id` once.
+- **The prompt submit.** The TUI submits `--prompt` of a created session by itself on some
+  starts, and keeps it in the input box until one Enter on the others ("The daemon", "The prompt
+  submit"). For a start from the CLI (`assist`, `intake`, `visual`, also in the tab that the board
+  opens for each of them), the engine presses nothing: the person presses Enter in the tab when the prompt waits. In a tab of the daemon (the coordinator
+  session and the session of `run assist`), the daemon runs the same press as for a step
+  (`submitPrompt` of `engine/lib/run/session.ts`, when `promptWaits` of the adapter is true), after
+  the release of the start barrier. It presses Enter once, only while the session has no user
+  message at or after the start, and it prints the same two lines with the label `coordinator` or
+  `#<n>` in place of `#<n>`, for example
+  `daemon: coordinator opencode startup: the prompt did not show in the tab <tab> after 60 seconds; submit it in that tab`.
+  A `run resume` session gets no press.
 - **Permissions.** An interactive session has no `--auto`, so the permission rules of the OpenCode
   configuration of the maintainer apply as they are. With no configuration, the default agent
   `build` allows each action except a read of a file that matches `*.env` or `*.env.*`, which asks;
@@ -234,4 +276,6 @@ setup: true }`. It allows each step of a run, the landing (`land`), each interac
     `instructions` file, and the shell tool of the session sees `OPENCODE_SESSION_ID`.
   - P5: a `question` tool call reports the state `blocked` with the kind `question`.
 - The Verify report on #308 records the live start, the Resume, and the end on these releases.
+- opencode 2.2.5, on macOS, 2026-11-30 (#413): `session.create` with no `variant` answers a session
+  with the variant `default`.
 - `plugins/celetis/docs/workflow.md`, "Acceptance status", separates observed versions from open checks.

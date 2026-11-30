@@ -1641,6 +1641,7 @@ async function prepareResume(
       },
       session,
       usage: { attempt, capture: io.place.state.usageCapture(attempt.id).path },
+      press: null,
     },
   };
 }
@@ -1677,10 +1678,16 @@ async function prepareAssist(
   const adapter = hostAdapter(host);
   const attempt = randomUUID();
   const sessionId = adapter.startId();
-  const args = [
-    ...(sessionId === null ? [] : adapter.sessionArguments(sessionId)),
-    ...adapter.interactiveArguments(tabLabel(n, 'assist'), assistPrompt(host, n, plugin, true), attempt),
-  ];
+  const { args: interactive } = await adapter.interactiveArguments({
+    title: tabLabel(n, 'assist'),
+    prompt: assistPrompt(host, n, plugin, true),
+    attempt,
+    cwd: main,
+    sessionId,
+    env: process.env,
+    daemon: true,
+  });
+  const args = [...(sessionId === null ? [] : adapter.sessionArguments(sessionId)), ...interactive];
   return {
     kind: 'prepared',
     start: {
@@ -1703,6 +1710,7 @@ async function prepareAssist(
       },
       session: { plugin: async () => plugin, stepText: null },
       usage: null,
+      press: adapter.promptWaits ? (interactive.at(-1) ?? null) : null,
     },
   };
 }
@@ -1747,6 +1755,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
     main,
     startedAt: Date.now(),
     sessionId,
+    model,
   };
   const capture = state.usageCapture(attempt.id).path;
   const sessionArgs = [...(await adapter.prepareUsage(attempt, state, { resumed: false })), ...args];
@@ -1933,7 +1942,25 @@ async function liveUnwatched(
   const { barrier, exit: ended } = at;
   await noteBarrier(barrier, Date.now());
   await releaseBarrier();
-  return unwatchedEnd(io, at.number, at.work, ended, barrier, at.terminal, at.usage);
+  const { press } = at;
+  const pressing = new AbortController();
+  if (press !== null)
+    void submitPrompt(
+      `#${at.number}`,
+      at.host,
+      at.terminal,
+      press.tab,
+      press.prompt,
+      io.place.main,
+      press.sessionId,
+      Math.floor(press.startedAt / 1000),
+      AbortSignal.any([pressing.signal, io.detach.signal]),
+    );
+  try {
+    return await unwatchedEnd(io, at.number, at.work, ended, barrier, at.terminal, at.usage);
+  } finally {
+    pressing.abort();
+  }
 }
 
 async function adoptedUnwatched(
@@ -1980,7 +2007,7 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
     const adapter = hostAdapter(s.host);
     if (adapter.promptWaits)
       void submitPrompt(
-        n,
+        `#${n}`,
         s.host,
         at.terminal,
         at.tab,

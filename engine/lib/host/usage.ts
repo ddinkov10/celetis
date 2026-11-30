@@ -11,6 +11,7 @@ export const usageAttemptSchema = z
     main: z.string().min(1),
     startedAt: count,
     sessionId: z.string().nullable(),
+    model: z.string().nullable().optional(),
   })
   .refine((attempt) => attempt.sessionId === null || isSessionId(attempt.host, attempt.sessionId));
 export type UsageAttempt = z.infer<typeof usageAttemptSchema>;
