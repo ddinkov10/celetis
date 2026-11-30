@@ -31,6 +31,11 @@ export function verdictOf(first: Next, changed: boolean): StepEndState {
   return first.kind === 'observed' && first.reason === 'landing' ? 'checking' : 'waiting';
 }
 
+export function heldBy(first: Next, reported: string | null): { path: string | null; report: boolean } {
+  const path = first.kind === 'observed' && first.reason === 'dirty' ? first.path : null;
+  return { path, report: path !== null && path !== reported };
+}
+
 const valid = (value: unknown): value is StepEndRecord => stepEndRecord.safeParse(value).success;
 
 async function layoutOf(main: string, issue: IssueKey) {

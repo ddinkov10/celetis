@@ -244,7 +244,10 @@ record never authorizes `/exit`. The foreground stays open and keeps its issue l
 
 In each other case the session stays open: a decision with the same result, the stop of the dirty
 tree, the stop of a landing that runs, the stop of a read that cannot reach the tracker, and a resolver
-read that fails. So a session whose agent waits for an answer, waits for a background task, or
+read that fails. At an idle turn, the stop of the dirty tree prints its line once in the daemon log,
+with the dirty path and the act, and records it as the event `step-end-dirty` of the issue. It
+prints the line again only for another path, or after a check that read a clean tree.
+So a session whose agent waits for an answer, waits for a background task, or
 left an uncommitted file stays open, and a session that you start by hand never ends by itself. The
 exit of the start barrier after the host exits is the only sign that the session ended: the script
 then stops the job, and it reads no terminal status after the exit. When a session does not end and

@@ -392,10 +392,7 @@ review"). The session takes this one way into such a page, also when the page ha
   window browser is the stop of `generate` in "The fallback of the pick", with the setup action of
   "Missing". In the design review, a problem of the background browser is the one line of "Missing"
   for that problem, and the review goes on.
-- **The output files.** Each of the two servers writes snapshot and console files to
-  `.playwright-mcp/` of its workspace root, and its tool results name them. Before the step ends,
-  remove each untracked file that the tool wrote there, so that `git status --porcelain` shows
-  none of them.
+- **The output files.** `<plugin>/references/procedures/browser.md`, "The output files".
 
 ## The motion pass
 

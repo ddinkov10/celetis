@@ -15,6 +15,7 @@ component research, and the design procedure cite it where they open a page.
 - **A page behind a sign-in:** the outcome of each act of the background browser.
 - **The session's own browser:** the tab list, the busy message, the attach flags, and the idle
   close.
+- **The output files:** where a call writes its files, and their removal before the step ends.
 - **Claude Code**, **Codex**, and **OpenCode:** the read, the tool names, and a failed call, and the
   browsers that no act uses.
 
@@ -129,6 +130,26 @@ Neither is the session's.
 The background browser closes after one hour with no completed call, and loses its tabs. The next
 call starts a new browser. So an act that waits more than one hour between two calls lists the tabs
 again and opens its page again.
+
+## The output files
+
+A Playwright MCP server writes its files under its workspace root: the folder where the host
+started. For a step session, that root is the main checkout, also after the session enters the lane
+worktree. A call with a `filename` resolves a relative name against that root. A call that writes a
+file with no `filename`, for example a snapshot, a console log, or a screenshot, writes it to
+`.playwright-mcp/` of that root, and its tool result names the file.
+
+- Give each `filename` an absolute path in `docs/superpowers/captures/` of the checkout that does
+  the work: the lane worktree, or the prototype checkout of
+  `<plugin>/references/procedures/ui.md`, "Where the variants live". Never give a bare relative
+  name.
+- Before the step ends, remove each untracked file that the calls wrote to `.playwright-mcp/` of
+  the workspace root. Then `git status --porcelain` of the main checkout and of the checkout that
+  does the work shows none of the files of the calls.
+
+These rules hold for each server, the background browser and the window browser, and for each actor
+that makes browser calls: a child applies them too, because its brief cites this file whole ("The
+role of a server").
 
 ## Claude Code
 

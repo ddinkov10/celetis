@@ -1807,6 +1807,7 @@ The workflow and board entries, by `name`:
 | `startup-error` | A session does not start. `issue` is set |
 | `step-end-write` | The daemon cannot write a step-end record and continues. `issue` is set |
 | `exit-request` | The daemon cannot ask a session to exit. `issue` is set |
+| `step-end-dirty` | The step end of a run reads a dirty working tree at an idle turn and prints its line once for the path. `issue` is set |
 | `exit-signal` | The daemon sends SIGTERM to a Claude host that does not exit within 10 seconds of its exit request; on Windows, it ends the host process. `issue` is set |
 | `exit-timeout` | A session does not exit within 10 seconds of its exit request and gets no signal, or within 10 seconds of the SIGTERM (on Windows, of the end of the host process). `issue` is set |
 | `issues-read` | Auto mode cannot read the open issues from the tracker of the project |

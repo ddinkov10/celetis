@@ -120,6 +120,7 @@ import {
   writeSession,
 } from './session.ts';
 import {
+  heldBy,
   removeStepEnd,
   type StepEndRecord,
   type StepEndState,
@@ -703,6 +704,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     if (!saved || abort.aborted) return false;
     const id = (await readSession(main, n, common, locks)).session_id ?? '';
     let retained: TurnKey | null = null;
+    let reported: string | null = null;
     while (!abort.aborted && (await waitTerminal(terminal, 60, abort))) {
       if (await versionFolderGone(root)) {
         await removal();
@@ -714,7 +716,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
         if (!(await publish(record.host, 'checking', observed.turn))) return false;
       } else if (turn) {
         if (!sameTurn(turn, retained) && !(await publish(record.host, 'checking', turn))) return false;
-        const { next: first } = await nextOf(n, await fresh(), abort);
+        const { next: first, line: firstLine } = await nextOf(n, await fresh(), abort);
         let changed = false;
         if (first.kind !== 'observed' && !sameResult(first, start)) {
           const { next: second } = await nextOf(n, await fresh(), abort);
@@ -729,6 +731,13 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
           if (!(await publish(record.host, 'checking', current.turn))) return false;
           if (current.idle) continue;
         } else if (!abort.aborted) {
+          const held = heldBy(first, reported);
+          reported = held.path;
+          if (held.report) {
+            const line = `daemon: #${n} the step end waits: ${firstLine}`;
+            console.error(line);
+            recordEvent({ name: 'step-end-dirty', message: line, issue: n });
+          }
           const verdict = verdictOf(first, changed);
           const requested =
             verdict === 'exiting'
