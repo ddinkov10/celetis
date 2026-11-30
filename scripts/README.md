@@ -8,8 +8,8 @@ of the engine into its version folder. `scripts/worktree-setup.ts` installs the 
 gate tools of the devDependencies too, into `engine/node_modules` of a checkout of this repository.
 It installs into the checkout that holds it; the worktree setup passes the main checkout as an
 argument that the script does not read.
-[`AGENTS.md`](../AGENTS.md#verify-gate) gives the rules of the gate, the build, the worktree setup,
-and the pin installer for a change.
+[`AGENTS.md`](../AGENTS.md#verify-gate) gives the command of the gate, the worktree setup, and the
+pin installer.
 
 ## The verify gate
 
@@ -21,16 +21,16 @@ and the pin installer for a change.
 - Native actionlint, and YAML validation.
 - Plugin validation: `claude plugin validate plugins/celetis` and `claude plugin validate .`.
 - `checkCitations`: the citations and the links of the agent text
-  ([`AGENTS.md`](../AGENTS.md#where-agent-text-lives) lists its rules).
+  ("The checks of the agent text" lists its rules).
 - `checkContract`: each `celetis` form and each exit code of the agent text against
   `engine/lib/contract/contract.ts` (ADR-0079 and ADR-0084).
 - `checkImports`: the import rules of `engine/` (ADR-0081 and ADR-0087).
 - `checkContractVersion`: the contract version of the plugin against the served versions, and
   the digest of the declarations of `engine/lib/contract/contract.ts`
-  ([`AGENTS.md`](../AGENTS.md#verify-gate) gives the rule, ADR-0090).
+  ("The contract version and the config schema" gives the rule, ADR-0090).
 - `checkConfigSchema`: the schema number of `.celetis.yaml` against `engine/lib/config/schema.json`, and the
   digest of the validation in `engine/lib/config/core.ts`
-  ([`AGENTS.md`](../AGENTS.md#verify-gate) gives the rule).
+  ("The contract version and the config schema" gives the rule).
 - `checkTools`: the MCP tools that `engine/lib/mcp/tools.ts` builds from the agent forms of
   `engine/lib/contract/contract.ts`
   ([`engine/README.md`](../engine/README.md#the-mcp-server), "The gate", lists its rules, ADR-0125).
@@ -45,13 +45,95 @@ install refuses with the command of the worktree setup, and the jobs do not star
 The jobs run in bounded workers. A passing run prints the success line of
 [`AGENTS.md`](../AGENTS.md#verify-gate). That section gives the command and the pinned tools.
 
+## The checks of the agent text
+
+`checkCitations` in `scripts/verify.ts` checks the skills, the procedure modules, the principles,
+and the step text: each `<plugin>/<path>` citation names the tracked file `plugins/celetis/<path>`,
+each relative link of a Markdown file in `plugins/celetis/` names a tracked file in that folder,
+each procedure module has two or more citers among the skills and the step text (a citing module
+does not count), each `SKILL.md` holds the entry line of `plugins/celetis/references/procedures/entry.md`
+once, and no skill, module, or principle cites `docs/hosts/`. The gate refuses a TypeScript file
+in `plugins/celetis/`: the TypeScript source stays in `engine/` and `scripts/`, and the config of the
+site stays in `website/`.
+
+The same check reads three more rules. First, when a code span `<plugin>/<path>.md` is followed by
+`, "Name"` (more names follow as `, "Name"`, `and "Name"`, or `, and "Name"`), each name must equal
+exactly one heading of that file; a name that matches no heading, or two headings, is an error. A
+white-space run in a name or a heading counts as one space; inline code in a heading keeps its
+backticks. A setext heading counts, and a heading inside a fence does not (P14, R3). A quoted phrase
+that does not follow `, ` right after the span is not read (P15). Second, a citation of
+`<plugin>/docs/<name>.md` (a maintainer document) with no quoted name after the span is an error.
+Rules one and two cover only the agent text, not a document such as `workflow.md` (P16). Third, the
+fragment of each relative link, also a link that starts with `#`, must be a GitHub heading slug of a
+tracked Markdown file in `plugins/celetis/`; a repeated heading gets `-1`, `-2`, and an HTML `id` is
+no target (R10). The labels in parentheses name cases of the probe in the plan of #264
+(https://github.com/ddinkov10/celetis/issues/264#issuecomment-6737386356).
+
+`checkContract` in `scripts/verify.ts` checks the same files against `engine/lib/contract/contract.ts`
+(ADR-0079). Each code span or fenced line that starts with `celetis` must match a declared form.
+Each exit code in prose must be a class of a command that its block names. The block is its
+paragraph, heading, or table row, or its list item with its lead: the paragraph just before the
+list, or the parent item of a nested list. A code span or a fenced line that starts with `celetis`
+names its command, and so does a code span of two or more words that matches a declared form.
+When the block names no command, a code span of another program (`otherPrograms`) in the block
+skips the exit. Every other exit fails.
+
+The same pass refuses a restated policy (ADR-0084), with a message that names the file and the line,
+and tells the author to name the act and the outcome that the agent acts on. It has two forms. The first is a sentence with
+one of the verbs `adds`, `added`, `removes`, `removed`, `keeps`, `kept`, `retains`, `retained`,
+`restores`, `restored`, `clears`, or `cleared`, followed in the same sentence by a code span that
+is a label of `labels` in `engine/lib/contract/contract.ts`. A cell, a paragraph of an item, and a code
+block each end a sentence. The second is a code span or prose with a lane branch prefix of `lanes`
+in `engine/lib/workflow/workflow.ts` (or a `|`-list of them) followed by `/<` or by `/` and a digit. Fenced
+code lines are not checked. The probe of #263 observed the limits below, and ADR-0084 lists each
+limit with its case. Other words pass: `It sets the label` with a label span gives no error (L1).
+A true sentence in a third-person form is refused: `The maintainer removes` with a label span
+gives an error (L2). A label outside a code span passes: `It then adds ready-for-human.` gives no
+error (L3). A lane or a state name in a code span counts as a label, because `labels` holds `bug`,
+`chore`, `hotfix`, `epic`, and `wontfix`: ``It removes the lane worktree, as `hotfix` does.``
+gives an error (L6). A path segment or a ref that holds a lane prefix followed by `/` and
+a digit or `/<` is refused: `docs/feat/12-x.md` and `origin/feat/12-x` give an error (B1, B6).
+
+## The contract version and the config schema
+
+The gate refuses a tree whose plugin (`plugins/celetis/contract.json`) needs a contract version that the
+engine does not serve (`engine/lib/contract/versions.json`). It also refuses a change of the declarations
+of `engine/lib/contract/contract.ts` that keeps the digest of the newest served version. The fix is a new version:
+add the printed digest to `engine/lib/contract/versions.json`. At each raise, the maintainer chooses
+whether the old version stays served (the old plugin text still runs with the new engine) or goes (it
+cannot). Raise `plugins/celetis/contract.json` too when the plugin text needs the new version. The
+digest covers no prose field (`description`, `help`, `purpose`, `meaning`, `prerequisite`, `writes`).
+[ADR-0090](../docs/adr/0090-a-contract-version-replaces-the-same-revision-rule.md) records the rule and the known gaps of the digest.
+
+The gate also refuses a change of the validation of `.celetis.yaml` (`engine/lib/config/core.ts` and the value
+lists that it reads) that keeps the digest of `engine/lib/config/schema.json`. When the accepted set of the
+file changed, raise `configSchema`, add its row to `plugins/celetis/docs/configuration.md`, "Schema versions", and
+set `schema` in `.celetis.yaml`; else write the printed digest under the same number. `scripts/build.ts` writes
+the number to `plugins/celetis/config-schema.json`.
+
+## The packages
+
+The packages of the engine are the exact pins of `engine/package.json`, locked in
+`engine/bun.lock`. Biome, TypeScript, and `@types/bun` are its devDependencies, which a user
+installation does not get. The gate keeps `@types/bun` equal to `bunFloor` of
+`engine/lib/config/core.ts`. To change a pin, edit `engine/package.json`, run
+`bun install --ignore-scripts` in `engine/`, and commit both files. Then run the worktree setup
+again ([`AGENTS.md`](../AGENTS.md#verify-gate)).
+
+The packages of `website/` stay out of the gate and the worktree setup, so no file of `website/`
+imports one. A local build runs `bun install` in `website/` first (ADR-0122).
+
 ## The build
 
-`scripts/build.ts` writes the files that come from other files. Besides the files that
-[`AGENTS.md`](../AGENTS.md#verify-gate) names, it writes the engine entry `engine/celetis`, the package entry `engine/bootstrap`, and
+`scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4: the browser
+assets (also the stylesheet `engine/board/app.css` from `engine/board/page/app.css`), the native
+hook modules, the generated blocks of `plugins/celetis/README.md` and
+`plugins/celetis/docs/issue-tracker.md` from `engine/lib/contract/contract.ts`, `docs/adr/index.md`
+from the records of `docs/adr/`, the engine entry `engine/celetis`, the package entry `engine/bootstrap`, and
 `plugins/celetis/hooks/entry.js`, which embeds `plugins/celetis/references/procedures/entry.md`. An edit of
 that file needs a run of the build. It also writes `plugins/celetis/config-schema.json`, the `configSchema` number
-of `engine/lib/config/core.ts`, which the plugin hook reads. The build installs nothing. Add the file `engine/<name>.ts` with each new declared command.
+of `engine/lib/config/core.ts`, which the plugin hook reads. `--check` compares bytes, and modes on
+macOS and Linux, without writes. The build installs nothing. Add the file `engine/<name>.ts` with each new declared command.
 
 The board page has two steps, in `pageArtifacts`. The bundle step builds `engine/board/page/main.tsx`
 into `engine/board/board.js`, with the production JSX runtime and the production condition and
@@ -191,8 +273,35 @@ publish.
 ## The Herdr lab
 
 `scripts/herdr-lab.ts` runs a runtime check that uses the Herdr app or the hc core, away from the
-maintainer's window and core. It is no job of the gate. [`AGENTS.md`](../AGENTS.md#host-checks) gives
-its use.
+maintainer's window and core. It is no job of the gate.
+
+### The use of the lab
+
+A check that uses the Herdr app or the hc core runs in a lab of `scripts/herdr-lab.ts`, never in
+the maintainer's window or core. Such a check needs no consent and no human act.
+
+- The lab runs on macOS, Linux, and Windows. On Linux, it uses the real `hc` that
+  `scripts/install-tools.ts --herdr-core` installs (put its `bin` folder on `PATH` before `up`)
+  and the fake Herdr app `scripts/fake-herdr-app.ts`. A Linux check that starts a host tab uses the
+  fixture `HOME` and the control tab of ADR-0142, "The scope of a Linux pass".
+- One lab serves one Verify run. The setup runs `up` once and records the lab id. Each scenario
+  runs its commands through `run <id> <command>…`: the entry of the checkout, a board script, and
+  each `hc` and `herdr-app` read. The phase ends with `down <id>`. Run the script with the bun
+  flags of the verify gate command.
+- A check of the daemon, a run, or the board takes its issues from a fake `gh` first on `PATH`.
+  That `gh` answers `gh api` from local files, for a local fixture repository with no remote, so
+  the check needs no GitHub repository, no real issue, and no human step.
+- The lab scenarios before the landing are the whole Herdr proof of a change, so `### Your steps`
+  lists no Herdr check, also not after the landing. When `up` fails, its scenarios have no PASS
+  and stay out of the maintainer's window.
+
+A Linux lab check proves only what
+[ADR-0142](../docs/adr/0142-a-linux-lab-runs-the-real-hc-and-a-fake-herdr-app.md) allows. A change of
+the list of that record holds at Verify for one session on a connected Mac or Windows machine. A
+report of a Linux lab check names the platform, `hc` 0.1.19, and the fake app, and a Linux-only
+failure is a finding of the engine on Linux.
+
+### The platforms
 
 The lab runs on macOS, Linux, and Windows. On Windows, the root is `%TEMP%\<id>`, and the lab core keeps its
 state in `%LOCALAPPDATA%\herdr-core\<id>`. `up` sets a protected access list on the root (the current

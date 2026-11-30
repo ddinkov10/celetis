@@ -2,76 +2,65 @@
 
 Celetis is a software factory harness: the process and the runtime around coding agents that take
 each change of a product through its lifecycle. The goal is intent to release. Today a change goes
-from intent to the trunk, and each product project does its own release. Celetis has two modules.
-The plugin `celetis` holds skills and instructions for inline use with any agent; today the hosts
-are Claude Code and Codex. The engine has the command `celetis` and a daemon, which runs the
-phases of the SDLC as autonomous workflows. The plugin names roles, and each product project names
-its own parts, so Celetis fits different types of product.
+from intent to the trunk, and each product project does its own release. The plugin `celetis`
+holds skills and instructions for inline use with any agent; today the hosts are Claude Code and
+Codex. The engine has the command `celetis` and a daemon, which runs the phases of the SDLC as
+autonomous workflows. The plugin names roles, and each product project names its own parts, so
+Celetis fits different types of product. This repository holds both modules, and it is also a
+product project of its own plugin.
 
-This repository holds both modules. The plugin is the folder `plugins/celetis/`: skills
-(`plugins/celetis/skills/`), procedure modules (`plugins/celetis/references/procedures/`), principles
-(`plugins/celetis/references/principles/`), step text (`plugins/celetis/step-prompt.md`), and documents
-(`plugins/celetis/docs/`). The engine is the folder `engine/`, with its entry `engine/celetis`. The
-repository also holds maintenance (`scripts/`), the host documents (`docs/hosts/`), the explanation documents (`docs/explanation/`), the
-documentation site (`website/`, deployed by `.github/workflows/docs.yml`), and the
-records (`docs/adr/`, `.celetis/lessons/`). It is also a product project of its own plugin.
-`plugins/celetis/README.md` holds the install, the full loop, the skills, the commands, and the
-update rule. `plugins/celetis/docs/setup.md` holds what setup writes.
-`plugins/celetis/docs/workflow.md` holds the steps of a run as a session and a person meet them.
-`engine/README.md` holds the daemon and the runs, `engine/board/README.md` holds the board, and
-`scripts/README.md` holds the checks. `plugins/celetis/docs/issue-tracker.md` holds the labels, the
-state of an issue, and the branches.
+| Path | Holds |
+| --- | --- |
+| `plugins/celetis/` | The plugin: `skills/`, the procedure modules (`references/procedures/`), the principles (`references/principles/`), the step text (`step-prompt.md`), and the documents (`docs/`) |
+| `engine/` | The engine, with its entry `engine/celetis` |
+| `scripts/` | Maintenance |
+| `docs/hosts/`, `docs/explanation/` | The host documents, the explanation documents |
+| `website/` | The documentation site, deployed by `.github/workflows/docs.yml` |
+| `docs/adr/`, `.celetis/lessons/` | The records |
+
+| Document | Holds |
+| --- | --- |
+| `plugins/celetis/README.md` | The install, the full loop, the skills, the commands, and the update rule |
+| `plugins/celetis/docs/setup.md` | What setup writes |
+| `plugins/celetis/docs/workflow.md` | The steps of a run as a session and a person meet them |
+| `plugins/celetis/docs/issue-tracker.md` | The labels, the state of an issue, and the branches |
+| `engine/README.md` | The daemon and the runs |
+| `engine/board/README.md` | The board |
+| `scripts/README.md` | The checks |
 
 ## Plugin development
 
-Celetis development uses this repository's issue, checkout, and verification evidence. A change
-can be designed, built, verified, and landed with no product adopters, including a breaking
-change. Do not discover, enumerate, inspect, prepare, modify, or wait for other product
-repositories, or require their commits, updates, readiness evidence, or approval. Each product
-maintainer owns adoption and wiring; installation and update are separate explicit operations.
-A missing host capability remains a limitation of the Celetis check; product adoption cannot
-replace that evidence. Commands still require the active project's own configuration, issue
-state, and permissions. [ADR-0031](docs/adr/0031-plugin-development-is-independent-of-adoption.md)
-records this boundary and supersedes the historical coordination requirements.
+Celetis development uses this repository's issue, checkout, and verification evidence. A change,
+also a breaking change, can be designed, built, verified, and landed with no product adopters. Do
+not discover, enumerate, inspect, prepare, modify, or wait for other product repositories, or
+require their commits, updates, readiness evidence, or approval. Each product maintainer owns
+adoption and wiring; installation and update are separate explicit operations. A missing host
+capability remains a limitation of the Celetis check; product adoption cannot replace that
+evidence. Commands still require the active project's own configuration, issue state, and
+permissions. [ADR-0031](docs/adr/0031-plugin-development-is-independent-of-adoption.md) records
+this boundary and supersedes the historical coordination requirements.
 
 ## Host checks
 
 Codex support is deferred and stays as it is on 2026-11-26 until the maintainer resumes it: a change adds no Codex work, runs no Codex check, still passes the verify gate, and a report names each Codex part that it did not check ([ADR-0146](docs/adr/0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md)).
 
-Reuse the existing Claude Code installation and its existing authentication.
-Do not create separate signed-in installations or require another login for testing.
-Use temporary test data with the existing hosts. If a check lacks access, report the specific
-limitation and continue independent checks.
+Reuse the existing Claude Code installation and its existing authentication: create no separate
+signed-in installation, and require no other login for testing. Use temporary test data with the
+existing hosts. When a check lacks access, report the specific limitation and continue the
+independent checks.
 
 A check that uses the Herdr app or the hc core runs in a lab of `scripts/herdr-lab.ts`, never in
-the maintainer's window or core. The lab runs on macOS, Linux, and Windows. On Linux, the lab uses the
-real `hc` that `scripts/install-tools.ts --herdr-core` installs (put its `bin` folder on `PATH` before `up`) and
-the fake Herdr app `scripts/fake-herdr-app.ts`. A Linux check that starts a host tab uses the fixture `HOME`
-and the control tab of ADR-0142, "The scope of a Linux pass". One lab serves one Verify run.
-The setup runs `up` once and records the lab id. Each scenario runs its commands through
-`run <id> <command>…`: the entry of the checkout, a board script, and each `hc` and `herdr-app`
-read. The phase ends with `down <id>`. Run the script with the bun flags of the verify gate
-command. Such a check needs no consent and no human act. A check of the daemon, a run, or the
-board takes its issues from a fake `gh` first on `PATH`.
-That `gh` answers `gh api` from local files, for a local fixture repository with no remote. So the
-check needs no GitHub repository, no real issue, and no human step. The lab scenarios before the
-landing are the whole Herdr proof of a change, so `### Your steps` lists no Herdr check, also not
-after the landing. When `up` fails, its scenarios have no PASS and stay out of the maintainer's
-window.
-
-A Linux lab check needs no consent and no human act. It proves only what
-[ADR-0142](docs/adr/0142-a-linux-lab-runs-the-real-hc-and-a-fake-herdr-app.md) allows. A change of the list
-of that record holds at Verify for one session on a connected Mac or Windows machine. A report of a Linux
-lab check names the platform, `hc` 0.1.19, and the fake app, and a Linux-only failure is a finding of the
-engine on Linux.
+the maintainer's window or core, and needs no consent and no human act. A check of the daemon, a
+run, or the board takes its issues from a fake `gh` first on `PATH`. Before you plan or run such
+a check, read `scripts/README.md`, "The use of the lab": it gives the steps of a lab, the fake
+`gh`, the Herdr proof of a change, and what a Linux lab check proves.
 
 ## Verify gate
 
 `scripts/verify.ts` is the verify gate and the only check of this repository. Its last line is
 `verify: PASS`. The `merge` landing runs it as its suite. The workflow `test.yml` holds the same
-check on Bun 1.4.4, and it is disabled (ADR-0135).
-
-Add no test to the repository. The gate refuses a tracked test file (ADR-0029).
+check on Bun 1.4.4, and it is disabled (ADR-0135). Add no test to the repository: the gate refuses
+a tracked test file (ADR-0029).
 
 ```sh
 BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/verify.ts
@@ -79,14 +68,14 @@ BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-instal
 
 - Install the locked packages of the engine, the devDependencies too (the gate tools and the
   packages of the board page), into `engine/node_modules` first, in a checkout with no full
-  install, and again after a change of `engine/bun.lock`:
+  install, and again after a change of `engine/bun.lock`. A new lane worktree runs it as its
+  worktree setup (`worktreeSetup` in `.celetis.yaml`). It comes before the tool install, because
+  `scripts/install-tools.ts` imports the engine:
 
   ```sh
   bun --no-env-file --no-install --config=/dev/null --no-macros scripts/worktree-setup.ts "$PWD"
   ```
 
-  A new lane worktree runs it as its worktree setup (`worktreeSetup` in `.celetis.yaml`). It
-  comes before the tool install, because `scripts/install-tools.ts` imports the engine.
 - Install `actionlint`, and with `--claude` Claude Code, into a private directory, then put its
   `bin` folder on `PATH`:
 
@@ -94,46 +83,31 @@ BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-instal
   bun --no-env-file --no-install --config=/dev/null --no-macros scripts/install-tools.ts /absolute/private-tools --claude
   ```
 
-  `scripts/install-tools.ts` owns the pins of `actionlint`, Claude Code, and herdr-core. On Windows, omit `--claude`: the installer refuses it. On Linux, `--herdr-core` also installs the pinned `hc` for the Herdr lab ("Host checks"); the installer refuses that flag on macOS and Windows. The installer checks the official native actionlint hash and the official hash of the herdr-core archive.
+  `scripts/install-tools.ts` owns the pins of `actionlint`, Claude Code, and herdr-core, and checks
+  the official native actionlint hash and the official hash of the herdr-core archive. On Windows,
+  omit `--claude`: the installer refuses it. On Linux, `--herdr-core` also installs the pinned
+  `hc` for the Herdr lab ("Host checks"); the installer refuses that flag on macOS and Windows.
   The gate finds Biome, TypeScript, and the type root in `engine/node_modules` of its checkout, and
   `actionlint` on `PATH`. Checks install nothing.
-  The `merge` landing runs the gate as its suite in the master daemon, with the environment of
-  the shell of `celetis daemon start`, so start the daemon from a shell with that `bin` folder on
-  `PATH`. With no daemon, `land` runs the suite in its own process, so run `land` from a shell with
-  that `bin` folder on `PATH`.
-- The gate reads `git ls-files -z`. Stage a new file before the gate. Give each new file type
-  a check or an explicit role in `scripts/verify.ts`.
+- The `merge` landing runs the gate as its suite in the master daemon, with the environment of the
+  shell of `celetis daemon start`, so start the daemon from a shell with that `bin` folder on
+  `PATH`. With no daemon, `land` runs the suite in its own process, so run `land` from such a
+  shell.
+- The gate reads `git ls-files -z`: stage a new file before the gate. Give each new file type a
+  check or an explicit role in `scripts/verify.ts`.
 - Author each first-party program in TypeScript. Bun 1.4.4 or later runs commands.
-  `scripts/build.ts` uses exactly Bun 1.4.4 to generate browser assets (also the stylesheet
-  `engine/board/app.css` from `engine/board/page/app.css`; edit the global rules
-  there, and write each other rule as utilities of its owner component), native hook modules,
-  the generated blocks of `plugins/celetis/README.md` and `plugins/celetis/docs/issue-tracker.md` from `engine/lib/contract/contract.ts`,
-  and `docs/adr/index.md` from the records of `docs/adr/`. `--check` compares bytes, and modes on macOS and Linux, without
+  `scripts/build.ts` uses exactly Bun 1.4.4 to write the generated files, also the browser assets
+  and the generated blocks of `plugins/celetis/README.md` and
+  `plugins/celetis/docs/issue-tracker.md` (`scripts/README.md`, "The build"). After an edit of
+  their sources, run the build. `--check` compares bytes, and modes on macOS and Linux, without
   writes.
-- The packages of the engine are the exact pins of `engine/package.json`, locked in
-  `engine/bun.lock`. Biome, TypeScript, and `@types/bun` are its devDependencies, which a user
-  installation does not get. The gate keeps `@types/bun` equal to `bunFloor` of
-  `engine/lib/config/core.ts`. To change a pin, edit `engine/package.json`, run `bun install --ignore-scripts`
-  in `engine/`, and commit both files.
-- The packages of `website/` stay out of the gate and the worktree setup, so no file of `website/`
-  imports one. A local build runs `bun install` in `website/` first (ADR-0122).
-- Strict types have three environments: runtime commands and server modules;
-  browser DOM modules; and the native hook API and its actual globals.
-
-The gate refuses a tree whose plugin (`plugins/celetis/contract.json`) needs a contract version that the
-engine does not serve (`engine/lib/contract/versions.json`). It also refuses a change of the declarations
-of `engine/lib/contract/contract.ts` that keeps the digest of the newest served version. The fix is a new version:
-add the printed digest to `engine/lib/contract/versions.json`. At each raise, the maintainer chooses
-whether the old version stays served (the old plugin text still runs with the new engine) or goes (it
-cannot). Raise `plugins/celetis/contract.json` too when the plugin text needs the new version. The
-digest covers no prose field (`description`, `help`, `purpose`, `meaning`, `prerequisite`, `writes`).
-[ADR-0090](docs/adr/0090-a-contract-version-replaces-the-same-revision-rule.md) records the rule and the known gaps of the digest.
-
-The gate also refuses a change of the validation of `.celetis.yaml` (`engine/lib/config/core.ts` and the value
-lists that it reads) that keeps the digest of `engine/lib/config/schema.json`. When the accepted set of the
-file changed, raise `configSchema`, add its row to `plugins/celetis/docs/configuration.md`, "Schema versions", and
-set `schema` in `.celetis.yaml`; else write the printed digest under the same number. `scripts/build.ts` writes
-the number to `plugins/celetis/config-schema.json`.
+- Strict types have three environments: runtime commands and server modules; browser DOM modules;
+  and the native hook API and its actual globals.
+- Before a change of a package pin of the engine or of the packages of `website/`, read
+  `scripts/README.md`, "The packages". Before a change of the declarations of
+  `engine/lib/contract/contract.ts` or of the validation of `.celetis.yaml`, read
+  `scripts/README.md`, "The contract version and the config schema": the gate refuses such a
+  change that keeps the old digest.
 
 ## General text
 
@@ -175,10 +149,10 @@ One placement rule decides the home of each piece of agent text (ADR-0047, with 
 exception in [ADR-0050](docs/adr/0050-standalone-engineering-principles-have-canonical-rules.md)):
 
 1. **General principle.** A general engineering rule has one canonical file in
-   `plugins/celetis/references/principles/`, regardless of caller count. It has `Applies when`, `Rule`,
-   and `Check` sections. A skill or a workflow step cites the file at the step where it can apply.
-   The agent applies it when its `Applies when` holds, and the caller restates no trigger. The
-   rule body stays in the file.
+   `plugins/celetis/references/principles/`, regardless of caller count, with `Applies when`,
+   `Rule`, and `Check` sections. A skill or a workflow step cites the file at the step where it
+   can apply. The agent applies it when its `Applies when` holds; the caller restates no trigger,
+   and the rule body stays in the file.
 2. **Shared procedure.** Text that two or more skills, or a skill and the step text, need is a
    module. The skills cite it at the step that uses it.
 3. **Own procedure.** Text that one skill needs stays in that skill: in its `SKILL.md`, or in a
@@ -193,9 +167,9 @@ exception in [ADR-0050](docs/adr/0050-standalone-engineering-principles-have-can
    the product.
 7. **Maintainer document.** `plugins/celetis/docs/workflow.md`,
    `plugins/celetis/docs/setup.md`, `plugins/celetis/docs/configuration.md`,
-   `plugins/celetis/docs/capability.md`, `plugins/celetis/docs/issue-tracker.md`, `docs/hosts/`, and the
-   ADRs are never read at entry. A skill or a module cites a named section of one when a step needs a
-   definition. Skills, modules, and principles never cite `docs/hosts/`. `engine/README.md`,
+   `plugins/celetis/docs/capability.md`, `plugins/celetis/docs/issue-tracker.md`, `docs/hosts/`, and
+   the ADRs are never read at entry. A skill or a module cites a named section of one when a step
+   needs a definition. Skills, modules, and principles never cite `docs/hosts/`. `engine/README.md`,
    `engine/board/README.md`, and `scripts/README.md` are maintainer documents of the engine that no
    agent text cites, because the installed plugin has no `engine/` and no `scripts/`.
 
@@ -205,70 +179,36 @@ read, with a target of under 100 lines; a longer module starts with a `## Conten
 sections. A principle stands alone and has no minimum citer count. It holds no workflow or host
 procedure, and entry does not load a principle catalog.
 
-`checkCitations` in `scripts/verify.ts` checks the skills, the procedure modules, the principles,
-and the step text: each `<plugin>/<path>` citation names the tracked file `plugins/celetis/<path>`,
-each relative link of a Markdown file in `plugins/celetis/` names a tracked file in that folder,
-each procedure module has two or more citers among the skills and the step text (a citing module
-does not count), each `SKILL.md` holds the entry line of `plugins/celetis/references/procedures/entry.md`
-once, and no skill, module, or principle cites `docs/hosts/`. The gate refuses a TypeScript file
-in `plugins/celetis/`: the TypeScript source stays in `engine/` and `scripts/`, and the config of the
-site stays in `website/`.
-
-The same check reads three more rules. First, when a code span `<plugin>/<path>.md` is followed by
-`, "Name"` (more names follow as `, "Name"`, `and "Name"`, or `, and "Name"`), each name must equal
-exactly one heading of that file; a name that matches no heading, or two headings, is an error. A
-white-space run in a name or a heading counts as one space; inline code in a heading keeps its
-backticks. A setext heading counts, and a heading inside a fence does not (P14, R3). A quoted phrase
-that does not follow `, ` right after the span is not read (P15). Second, a citation of
-`<plugin>/docs/<name>.md` (a maintainer document) with no quoted name after the span is an error.
-Rules one and two cover only the agent text, not a document such as `workflow.md` (P16). Third, the
-fragment of each relative link, also a link that starts with `#`, must be a GitHub heading slug of a
-tracked Markdown file in `plugins/celetis/`; a repeated heading gets `-1`, `-2`, and an HTML `id` is
-no target (R10). The labels in parentheses name cases of the probe in the plan of #264
-(https://github.com/ddinkov10/celetis/issues/264#issuecomment-6737386356).
-
-`checkContract` in `scripts/verify.ts` checks the same files against `engine/lib/contract/contract.ts`
-(ADR-0079). Each code span or fenced line that starts with `celetis` must match a declared form.
-Each exit code in prose must be a class of a command that its block names. The block is its
-paragraph, heading, or table row, or its list item with its lead: the paragraph just before the
-list, or the parent item of a nested list. A code span or a fenced line that starts with `celetis`
-names its command, and so does a code span of two or more words that matches a declared form.
-When the block names no command, a code span of another program (`otherPrograms`) in the block
-skips the exit. Every other exit fails.
-
-The same pass refuses a restated policy (ADR-0084), with a message that names the file and the line,
-and tells the author to name the act and the outcome that the agent acts on. It has two forms. The first is a sentence with
-one of the verbs `adds`, `added`, `removes`, `removed`, `keeps`, `kept`, `retains`, `retained`,
-`restores`, `restored`, `clears`, or `cleared`, followed in the same sentence by a code span that
-is a label of `labels` in `engine/lib/contract/contract.ts`. A cell, a paragraph of an item, and a code
-block each end a sentence. The second is a code span or prose with a lane branch prefix of `lanes`
-in `engine/lib/workflow/workflow.ts` (or a `|`-list of them) followed by `/<` or by `/` and a digit. Fenced
-code lines are not checked. The probe of #263 observed the limits below, and ADR-0084 lists each
-limit with its case. Other words pass: `It sets the label` with a label span gives no error (L1).
-A true sentence in a third-person form is refused: `The maintainer removes` with a label span
-gives an error (L2). A label outside a code span passes: `It then adds ready-for-human.` gives no
-error (L3). A lane or a state name in a code span counts as a label, because `labels` holds `bug`,
-`chore`, `hotfix`, `epic`, and `wontfix`: ``It removes the lane worktree, as `hotfix` does.``
-gives an error (L6). A path segment or a ref that holds a lane prefix followed by `/` and
-a digit or `/<` is refused: `docs/feat/12-x.md` and `origin/feat/12-x` give an error (B1, B6).
+`checkCitations` and `checkContract` of `scripts/verify.ts` check the skills, the procedure modules,
+the principles, and the step text: each citation, section name, and relative link resolves; each
+module has two or more citers among the skills and the step text; each `SKILL.md` holds the entry
+line once; no TypeScript file is in `plugins/celetis/`; each `celetis` form and exit code matches
+`engine/lib/contract/contract.ts`; and no text restates a policy (ADR-0084). Before you write or
+change such text, read `scripts/README.md`, "The checks of the agent text", for each exact rule
+and its known limits.
 
 ## Celetis workflow
 
 The lanes of this repository are the skills of the plugin itself, on the issues of
 `ddinkov10/celetis` (`plugins/celetis/README.md`, "The full loop"). The landing is `merge`
-(`landing` in `.celetis.yaml`): a build step runs the verify gate locally, then ends
-with `celetis --agent <host> land <n> '<subject>'`, which runs `suite` (`scripts/verify.ts`) on the commit that it lands and puts one squash commit on `main` without a PR.
-The landing is the last act of a change: this repository deploys only its documentation site, with
-`.github/workflows/docs.yml` on each push to `main`. The repository is public, the site is at
-`https://ddinkov10.github.io/celetis/`, and `docs.yml` is the only workflow that a push to `main` runs (ADR-0135, ADR-0138).
-A release is a separate act of the maintainer: `scripts/release.ts <X.Y.Z>` pushes the tag `v<X.Y.Z>`, and the workflow `.github/workflows/release.yml` of that tag publishes that version to npm (`scripts/README.md`, "The release"; ADR-0118).
-The manifests on `main` hold no `version`: a `version` there stops each machine that follows `main` at that copy.
-For installation changes, follow `plugins/celetis/README.md`, "Updates".
+(`landing` in `.celetis.yaml`): a build step runs the verify gate locally, then ends with
+`celetis --agent <host> land <n> '<subject>'`, which runs `suite` (`scripts/verify.ts`) on the
+commit that it lands and puts one squash commit on `main` without a PR. The landing is the last
+act of a change.
 
+- This repository deploys only its documentation site, with `.github/workflows/docs.yml` on each
+  push to `main`. The repository is public, the site is at `https://ddinkov10.github.io/celetis/`,
+  and `docs.yml` is the only workflow that a push to `main` runs (ADR-0135, ADR-0138).
+- A release is a separate act of the maintainer: `scripts/release.ts <X.Y.Z>` pushes the tag
+  `v<X.Y.Z>`, and the workflow `.github/workflows/release.yml` of that tag publishes that version
+  to npm (`scripts/README.md`, "The release"; ADR-0118). The manifests on `main` hold no
+  `version`: a `version` there stops each machine that follows `main` at that copy.
+- For installation changes, follow `plugins/celetis/README.md`, "Updates".
 - The maintainer starts the daemon and turns auto mode on; an agent starts a run only when its task
   says so, and with a number.
-- A change of `plugins/celetis/skills/`, `plugins/celetis/step-prompt.md`, `engine/`, or `scripts/` changes the behavior of each product
-  project, so its lane is `bug` or `feature`, not `chore`.
+- A change of `plugins/celetis/skills/`, `plugins/celetis/step-prompt.md`, `engine/`, or
+  `scripts/` changes the behavior of each product project, so its lane is `bug` or `feature`, not
+  `chore`.
 
 ## The board
 
@@ -291,6 +231,8 @@ For installation changes, follow `plugins/celetis/README.md`, "Updates".
   `engine/lib/daemon/types.ts`.
   `engine/board/README.md`, "The trust boundary", maps each file to its rules.
 - Check a UI change in Chromium at desktop width and at 375×812.
+- Edit the global rules of the board in `engine/board/page/app.css`, and write each other rule as
+  utilities of its owner component.
 
 A look decision of the board uses these two facts:
 

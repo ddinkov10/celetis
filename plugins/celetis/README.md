@@ -1,36 +1,36 @@
 # celetis
 
-`celetis` is a general agent harness with required automation for Claude Code and Codex TUI/CLI.
-The shared flows also allow manual or inline invocation in the Codex desktop app.
-It takes a request from free text to a change on the trunk through one GitHub issue: the intent,
-the lane, the spec, the plan, the
-build, and the landing. The issue is the state store: each result goes onto the issue, and each
-hand-off reads the issue again.
+`celetis` is a general agent harness with required automation for Claude Code and Codex TUI/CLI. The
+shared flows also allow manual or inline invocation in the Codex desktop app. It takes a request
+from free text to a change on the trunk through one GitHub issue: the intent, the lane, the spec,
+the plan, the build, and the landing. The issue is the state store: each result goes onto the issue,
+and each hand-off reads the issue again.
 
-Codex remains opt-in while required CLI workflow acceptance is incomplete. Changed-pair same-child repair and final live workflows still need proof. Open sessions have
-no immutable-resource or automatic skill-reload guarantee (ADR-0028). Desktop automation is optional and has separate evidence in
-[Acceptance status](docs/workflow.md#acceptance-status).
+Codex remains opt-in while its required CLI workflow acceptance is incomplete. Open sessions have no
+immutable-resource or automatic skill-reload guarantee (ADR-0028). Desktop automation is optional
+([Acceptance status](docs/workflow.md#acceptance-status)).
 
-The repository holds the plugin in `plugins/celetis/` and the engine beside it, and it reaches a
-machine in two forms:
+The repository holds the plugin in `plugins/celetis/` and the engine beside it. They reach a machine
+in two forms:
 
 - The plugin of each host gives its sessions the 39 skills ("The skills"), the procedure modules,
   the principles, the entry hook, and the documents. The step text of a run is `step-prompt.md`.
-- The engine is the folder `engine/`, with its entry `engine/celetis` ("The commands"). It runs
-  each command, also the daemon and the board, and the daemon gives each step session a facts
-  header and the step text. The maintenance scripts are in `scripts/`.
+- The engine is the folder `engine/`, with its entry `engine/celetis` ("The commands"). It runs each
+  command, also the daemon and the board. The daemon gives each step session a facts header and the
+  step text. The maintenance scripts are in `scripts/`.
 
-The plugin declares the contract version that it needs, and the engine declares the contract
-versions that it serves; a step session starts when the engine serves that version.
+The plugin declares the contract version that it needs, and the engine declares the versions that it
+serves. A step session starts only when the engine serves that version.
 
 There are two kinds of repository:
 
 - The **plugin repository** is this one, `ddinkov10/celetis`. It is public, and it is also the
   marketplace `celetis` with one plugin, so the id of the plugin is `celetis@celetis`.
-- A **product project** is any repository that uses the plugin. This repository also runs its
-  own lanes on its own installed plugin and engine.
+- A **product project** is any repository that uses the plugin. This repository also runs its own
+  lanes on its own installed plugin and engine.
 
-A product project holds no Celetis launcher, runtime source, skill, or document of the harness. It holds only what is its own:
+A product project holds no Celetis launcher, runtime source, skill, or document of the harness. It
+holds only what is its own:
 
 | Part | Place in the product project |
 |---|---|
@@ -41,16 +41,16 @@ A product project holds no Celetis launcher, runtime source, skill, or document 
 | The custom parts | `custom.<skill>` in `.celetis.yaml`, one string for each skill that needs one |
 | The product facts and Celetis entry pointer | `AGENTS.md` |
 | The stores | `docs/adr/`, the decision records that the product owns, and `.celetis/lessons/`, the lesson store that the engine manages ([setup document](docs/setup.md#the-stores)) |
-| The constitution | `CONSTITUTION.md`, the purpose, the ranked goals, the hard limits, and the non-goals of the product, which `/celetis:constitution` writes and amends |
+| The constitution | `CONSTITUTION.md`: the purpose, the ranked goals, the hard limits, and the non-goals of the product, which `/celetis:constitution` writes and amends |
 
 No file of the plugin names a part of a product, apart from the records of `docs/adr/`. The plugin
-names a role, for example "the verify gate of the project", and the product project names the
-thing. A lane ends when the change is on the trunk, which is the default branch of the repository
-on GitHub: the verify gate, the deployment, and each other part of a product stay in the product
-project. The plugin on `main` has no `version`; only the commit of a release tag holds the version
-of that tag. The plugin has no declared dependency. Shared permissions restrict direct
-merges. Personal host rules allow landing. Native skill entry still reads its whole active file
-through the host's permission controls and applies only that skill's custom text.
+names a role, for example "the verify gate of the project", and the product project names the thing.
+A lane ends when the change is on the trunk, the default branch of the repository on GitHub. The
+verify gate, the deployment, and each other part of a product stay in the product project. The
+plugin on `main` has no `version`; only the commit of a release tag holds the version of that tag.
+The plugin has no declared dependency. Shared permissions restrict direct merges, and personal host
+rules allow landing. Native skill entry reads its whole active file through the permission controls
+of the host, and applies only the custom text of that skill.
 
 Each skill starts with one entry line. `references/procedures/entry.md` gives the entry on each host
 (ADR-0047, ADR-0050). ADR-0042 owns the engine, its install, and its update.
@@ -63,104 +63,99 @@ The documents:
   operation values.
 - [Engine document](https://github.com/ddinkov10/celetis/blob/main/engine/README.md): the daemon,
   the runs, the queue, and the event record.
-- [Board document](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md): the
-  agent board.
+- [Board document](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md): the agent
+  board.
 - [Scripts document](https://github.com/ddinkov10/celetis/blob/main/scripts/README.md): the verify
   gate and the maintenance scripts.
 
 ## Requirements
 
-- macOS, Linux, or native Windows for the daemon. On Windows, the daemon starts with a console that has no window, so its children open none, and
-  leaves the job of its terminal, and its socket folder is private to the user. The engine installs from Git Bash and
-  runs from Git Bash, PowerShell, and `cmd`. The Verify evidence of #309 is the source of the Windows
-  checks ([Acceptance status](docs/workflow.md#acceptance-status)).
-- The selected host CLI: Claude Code 2.1.299 or later, or Codex CLI 0.162.1 or later. On Windows,
-  the host on `PATH` is its native program (`claude.exe`, `codex.exe`); an npm `.cmd` or `.bat`
-  shim is refused with exit 3 and a line that names the file. The Claude
-  entry hook reads the `skill.prompt` fields `source`, `pluginName`, and `path`, which came in
-  2.1.299. On an older release, the hook makes no entry, and the session takes "Entry without the
-  hook" of `references/procedures/entry.md`, as on Codex. Codex 0.162.1 is the lowest release
-  on which the install, the refresh, and the lookup of the plugin were checked; an older release
-  is not supported. These versions are a floor, not proof of the full workflow
+- macOS, Linux, or native Windows for the daemon. On Windows, the daemon and its children open no
+  console window, the daemon leaves the job of its terminal, and its socket folder is private to the
+  user. The engine installs from Git Bash, and runs from Git Bash, PowerShell, and `cmd`
   ([Acceptance status](docs/workflow.md#acceptance-status)).
-- `gh` (logged in), Bun 1.4.4 or later, `git` 2.31 or later, and the engine `celetis`
-  ("First install") on `PATH`. No jq or Perl runtime is needed. On macOS and Linux, the engine starts Bun through `env -S`. The
-  `env` of macOS and of GNU coreutils 8.30 or later has `-S`; the `env` of busybox does not.
+- The selected host CLI: Claude Code 2.1.299 or later, or Codex CLI 0.162.1 or later. These versions
+  are a floor, not proof of the full workflow ([Acceptance
+  status](docs/workflow.md#acceptance-status)). On Windows, the host on `PATH` is its native program
+  (`claude.exe`, `codex.exe`); an npm `.cmd` or `.bat` shim is refused with exit 3 and a line that
+  names the file. On a Claude Code release before 2.1.299, the entry hook makes no entry, and the
+  session takes "Entry without the hook" of `references/procedures/entry.md`, as on Codex. A Codex
+  release before 0.162.1 is not supported.
+- `gh` (logged in), Bun 1.4.4 or later, `git` 2.31 or later, and the engine `celetis` ("First
+  install") on `PATH`. No jq or Perl runtime is needed. On macOS and Linux, the engine starts Bun
+  through `env -S`: the `env` of macOS and of GNU coreutils 8.30 or later has `-S`; the `env` of
+  busybox does not.
 - Git credentials for GitHub that need no prompt for an https URL: a credential helper, or a
-  `url.<ssh>.insteadOf` rule and an ssh key. The plugin repository is public, and the first
-  install and `celetis update` read it through its https URL.
+  `url.<ssh>.insteadOf` rule and an ssh key. The first install and `celetis update` read the public
+  plugin repository through its https URL.
 - Access to the npm registry, or to the registry of your Bun configuration, when the Bun cache does
   not hold the locked packages of the engine. The first install and `celetis update` install them
   from it; an offline update with a cold cache stops with exit 6.
-- Superpowers, installed and enabled on the selected host: the lanes call its `superpowers:*` skills.
+- Superpowers, installed and enabled on the selected host: the lanes call its `superpowers:*`
+  skills.
 - The commands of a lane use only the REST API of GitHub (`gh api`), so they also work where a proxy
   refuses GraphQL, as in a Claude Code cloud session. The board and the auto mode of the daemon also
   use GraphQL.
 - The trunk of the main checkout is current. The trunk is the default branch of the repository on
-  GitHub. The config comes from the main checkout of the product project, and so does the custom
-  part of a step that the script starts (`docs/configuration.md`, "Fields and defaults"):
-  after each landing, `celetis --agent <host> land` moves the trunk of the main checkout. With the
-  landing `merge`, it also fast-forwards a clean main checkout on the trunk that is only behind
-  `origin/<trunk>` before it lands. A checkout on the trunk with uncommitted changes, or with
-  commits that `origin/<trunk>` does not have, is a refusal with exit 6 that names that work. A
-  checkout on another branch, or on a detached HEAD, is no refusal: with the landing `merge`,
-  `land` lands and leaves that checkout as it is, and prints the line that says that the main
-  checkout did not move. After a
-  merge by other means, or after the `land` line that says that the main checkout did not move,
+  GitHub. The config, and the custom part of a step that the script starts, come from the main
+  checkout (`docs/configuration.md`, "Fields and defaults"). After each landing, `celetis --agent
+  <host> land` moves the trunk of the main checkout. With the landing `merge`, it also first
+  fast-forwards a clean main checkout on the trunk that is only behind `origin/<trunk>`. A checkout
+  on the trunk with uncommitted changes, or with commits that `origin/<trunk>` does not have, is a
+  refusal with exit 6 that names that work. A checkout on another branch or on a detached HEAD is no
+  refusal: with the landing `merge`, `land` lands, leaves that checkout as it is, and prints a line
+  that says that the main checkout did not move. After that line, or after a merge by other means,
   run `git pull` in the main checkout.
-- For Codex children with model tiers, the profile and current runtime allowlist from
-  `docs/capability.md`. With no profile, each Codex child keeps the parent's model.
-  The actual dispatch surface must support the resolved model and effort on isolated starts
-  and same-pair follow-up. In the task loop, `dispatch` returns the action `replace` when the
-  effective pair of a child changes ([Dispatch records](docs/capability.md#dispatch-records)). CLI and
-  desktop capabilities can differ.
+- For Codex children with model tiers, the profile and the current runtime allowlist from
+  `docs/capability.md`. With no profile, each Codex child keeps the model of the parent. The
+  dispatch surface must support the resolved model and effort on isolated starts and same-pair
+  follow-up. In the task loop, `dispatch` returns the action `replace` when the effective pair of a
+  child changes ([Dispatch records](docs/capability.md#dispatch-records)). CLI and desktop
+  capabilities can differ.
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
-  the platform row (`references/procedures/ui.md`, "Captures"). A look decision on the `impeccable` path
-  (a new visual world of web or mobile, the whole web app, a whole web or mobile screen, or a smaller web change) also needs the
-  `impeccable` skill and a `PRODUCT.md` of the product. The session checks for both. It never
-  installs `impeccable`, which is no plugin dependency, and you run `/impeccable init` once for the
-  product
-  (`references/procedures/design.md`, "The check"). A look decision on the `generate` path also needs
-  the window browser, and the host reviews its `browser_run_code_unsafe` call
-  (`references/procedures/design.md`, "The page CSP"). Each browser check (a Verify scenario of a web
-  UI, the captures, the component research, the motion pass, the design review) needs the background browser. Both
-  browsers are Playwright MCP servers, and the plugin installs and configures neither
-  (`references/procedures/browser.md`, "The two browsers"). The server `playwright` is the
-  background browser, with `--isolated` and `--headless`. The server `playwright-window` is the
-  window browser, with `--isolated` and no `--headless`. Each machine adds them as
-  "Each machine: Claude Code" and "Each machine: Codex only" say.
+  the platform row (`references/procedures/ui.md`, "Captures"). A look decision on the `impeccable`
+  path (a new visual world of web or mobile, the whole web app, a whole web or mobile screen, or a
+  smaller web change) also needs the `impeccable` skill and a `PRODUCT.md` of the product. The
+  session checks for both and never installs `impeccable`, which is no plugin dependency. Run
+  `/impeccable init` once for the product (`references/procedures/design.md`, "The check"). A look
+  decision on the `generate` path also needs the window browser, and the host reviews its
+  `browser_run_code_unsafe` call (`references/procedures/design.md`, "The page CSP"). Each browser
+  check (a Verify scenario of a web UI, the captures, the component research, the motion pass, the
+  design review) needs the background browser. Both browsers are Playwright MCP servers, and the
+  plugin installs and configures neither (`references/procedures/browser.md`, "The two browsers").
+  The server `playwright` is the background browser, with `--isolated` and `--headless`. The server
+  `playwright-window` is the window browser, with `--isolated` and no `--headless`. Each machine
+  adds them as "Each machine: Claude Code" and "Each machine: Codex only" say.
 - For the security review of a change that touches a trust boundary: the optional skill
   `security-audit`, which you install with
-  `npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global`.
-  The session checks for it and never installs it; with no skill, the review does not run and
-  the lane goes on (`references/procedures/security.md`, "The check").
+  `npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global`. The session
+  checks for it and never installs it. With no skill, the review does not run, and the lane goes on
+  (`references/procedures/security.md`, "The check").
 - For the research of a UI component, optional tools that you install: a code-search tool (for
   example the grep.app MCP server), a web fetch or scrape tool, and the background browser. The
-  session uses each one that it has and records a limit for each missing one
+  session uses each one that it has, and records a limit for each missing one
   (`references/procedures/component-research.md`).
 - For a lane of a web product, the optional skill `modern-web-guidance`, which you install at user
   scope: `claude plugin marketplace add GoogleChrome/modern-web-guidance` and
   `claude plugin install modern-web-guidance@googlechrome`, or
-  `codex plugin marketplace add GoogleChrome/modern-web-guidance` and
-  `codex plugin add modern-web-guidance@googlechrome`. The build, the task review, and the research
-  of a web UI consult it (`references/procedures/web-guidance.md`). The session never installs or
-  updates it, and it is no plugin dependency. When the skill is unavailable, for any cause, the step prints
-  `web guidance: modern-web-guidance is not available; <cause>.` and goes on. Each consult runs
-  `npx` with network access, and sends anonymous telemetry to Google unless the shell sets
-  `DISABLE_TELEMETRY=1`.
-- On macOS, herdr-core 0.1.19 (`hc`) with its running server, and the open window of the Herdr app
-  0.1.18 (`herdr-app`), for each run and for the board: each session runs in a tab
-  of the Herdr app (ADR-0058, ADR-0062). The host reports its status to herdr-core with OSC 7501
-  and needs no integration: Claude Code since 2.1.295, and Codex 0.166.0. A host release that
-  reports no status gets no step end and no session card.
+  `codex plugin marketplace add GoogleChrome/modern-web-guidance` and `codex plugin add modern-web-guidance@googlechrome`. The
+  build, the task review, and the research of a web UI consult it
+  (`references/procedures/web-guidance.md`). The session never installs or updates it, and it is no
+  plugin dependency. When the skill is unavailable, for any cause, the step prints one line and goes
+  on (`references/procedures/web-guidance.md`, "Unavailable"). Each consult runs `npx` with network
+  access, and sends anonymous telemetry to Google unless the shell sets `DISABLE_TELEMETRY=1`.
+- On macOS, herdr-core 0.1.19 (`hc`) with its running server, and the open window of the Herdr app 0.1.18
+  (`herdr-app`), for each run and for the board: each session runs in a tab of the Herdr app
+  (ADR-0058, ADR-0062). The host reports its status to herdr-core with no integration: Claude Code
+  since 2.1.295, and Codex 0.166.0. A host release that reports no status gets no step end and
+  no session card.
 - For the board: a Chromium browser.
 
 [The engine document](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#requirements)
-gives the requirements of the engine, and
-[the board document](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md)
-gives the requirements of the board.
-The [configuration document](docs/configuration.md) gives the repository schema and the
-commands that install Bun.
+gives the requirements of the engine, and [the board
+document](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md) gives the
+requirements of the board. The [configuration document](docs/configuration.md) gives the repository
+schema and the commands that install Bun.
 
 ## Wire a product project
 
@@ -174,12 +169,11 @@ For a release, run this command in a normal terminal, or in Git Bash on Windows:
 bunx celetis@latest install
 ```
 
-The command runs the newest package of `celetis`, and that package installs its own version into a
-version folder. The `bunx` cache is never the installed engine. `BUN_CONFIG_REGISTRY` selects the
-registry, and the default is `https://registry.npmjs.org`. The install checks the sha512 integrity
-of the package. It also checks that `refs/tags/v<X.Y.Z>` of
-`https://github.com/ddinkov10/celetis.git` is at the revision that the package names. A failed check
-changes nothing.
+The command runs the newest package of `celetis`, which installs its own version into a version
+folder. The `bunx` cache is never the installed engine. `BUN_CONFIG_REGISTRY` selects the registry,
+and the default is `https://registry.npmjs.org`. The install checks the sha512 integrity of the
+package, and that `refs/tags/v<X.Y.Z>` of `https://github.com/ddinkov10/celetis.git` is at the
+revision that the package names. A failed check changes nothing.
 
 For a branch, run this command:
 
@@ -192,30 +186,28 @@ celetis_tmp="$(mktemp -d "$HOME/.celetis-install.XXXXXX")" &&
   rm -rf "$celetis_tmp"
 ```
 
-The clone goes into a new folder in your home folder, not into the shared temporary folder. Bun
-looks for a workspace root and for packages in each folder above `engine/`, and on Linux other
-users can write to `/tmp`.
+The clone goes into a new folder in your home folder, not into `/tmp`: Bun reads packages from each
+folder above `engine/`, and on Linux other users can write to `/tmp`.
 
 `celetis install` from a checkout installs the revision of that clean checkout, here the trunk of
-`ddinkov10/celetis`. The checkout must be on a branch, with no uncommitted changes; a linked
-worktree is also a checkout. The install refuses a detached checkout, also at a release tag, and
-exits 3. The URL of the clone is the source of the engine, and the branch of the checkout is its
-ref. `celetis update` moves the engine to the head of that branch of that source.
+`ddinkov10/celetis`. The checkout, also a linked worktree, must be on a branch, with no uncommitted
+changes. The install refuses a detached checkout, also at a release tag, and exits 3. The URL of the
+clone is the source of the engine, and the branch of the checkout is its ref. `celetis update` moves
+the engine to the head of that branch of that source.
 
 An older install can leave a version folder that is a Git clone at a release tag. `celetis update
 check` shows an `error` part for it that names `bunx celetis@latest install`. When the newest
 release has the revision of that folder, the install refuses the folder as another engine. Move the
-folder away, and run the command again. Then move away the launcher entry that the next error
-names, and run the command one more time.
+folder away, and run the command again. Then move away the launcher entry that the next error names,
+and run the command one more time.
 
 On a machine that follows a release, add the marketplace of each host at the same release tag:
 `claude plugin marketplace add https://github.com/ddinkov10/celetis.git#v<X.Y.Z>` in "Each machine:
-Claude Code", and `codex plugin marketplace add https://github.com/ddinkov10/celetis.git --ref v<X.Y.Z>`
-in "Each machine: Codex only".
+Claude Code", and the `--ref v<X.Y.Z>` form of "Each machine: Codex only".
 
-`<base>` is `CELETIS_HOME` when that variable is not empty, else the
-home folder; set it for each process that runs `celetis`. The engine refuses a `CELETIS_HOME` that
-is not an absolute path, and the install then exits 2. The install makes these entries:
+`<base>` is `CELETIS_HOME` when that variable is not empty, else the home folder; set it for each
+process that runs `celetis`. The engine refuses a `CELETIS_HOME` that is not an absolute path, and
+the install then exits 2. The install makes these entries:
 
 - `<base>/.local/share/celetis/versions/<revision>/` holds one of two kinds of engine. For a branch,
   it is a Git clone of the source of the checkout at that full revision, on its branch. For a
@@ -223,32 +215,29 @@ is not an absolute path, and the install then exits 2. The install makes these e
   its version, revision, and integrity. The install refuses a version folder that holds another
   engine.
 - `<base>/.local/share/celetis/versions/<revision>/engine/node_modules/` holds the packages that
-  `engine/bun.lock` of that revision locks. The install puts them into the new version folder with
-  `bun install --frozen-lockfile --production --ignore-scripts`, so no lifecycle script runs. The
-  packages come from the Bun cache, or from the registry of your Bun configuration when the cache
-  does not hold them. A revision with no `engine/bun.lock` refuses with exit 3, and a failed
-  package install prints the output of Bun and exits 6. Each
-  refusal leaves the engine unchanged and makes no version folder. A version folder that is
-  already there gets no new package install.
-- On macOS and Linux, `<base>/.local/bin/celetis` is a symbolic link to the file `engine/celetis`
-  of the current version folder. An install replaces the link in one atomic step, so the daemon or a board
-  that runs keeps its own version folder.
+  `engine/bun.lock` of that revision locks, installed with `bun install --frozen-lockfile --production --ignore-scripts`:
+  no lifecycle script runs. The packages come from the Bun cache, or else from the registry of your
+  Bun configuration. A revision with no `engine/bun.lock` refuses with exit 3, and a failed package
+  install prints the output of Bun and exits 6. Each refusal leaves the engine unchanged and makes
+  no version folder. A version folder that is already there gets no new package install.
+- On macOS and Linux, `<base>/.local/bin/celetis` is a symbolic link to the file `engine/celetis` of
+  the current version folder. An install replaces the link atomically; a running daemon or board
+  keeps its own version folder.
 - On Windows, `<base>/.local/bin/` holds two shims of fixed text: `celetis` for Git Bash, and
   `celetis.cmd` for PowerShell and `cmd`. Both read the current revision from
-  `<base>/.local/share/celetis/current`. An install writes only `current`, so a shim that runs
-  never reads changed text. A partial set of these three entries reads as no engine, and the
-  next install writes the absent entries.
+  `<base>/.local/share/celetis/current`. A partial set of these three entries reads as no engine,
+  and the next install writes the absent entries.
 
-An install keeps the three newest version folders, the current one, the installed version that
-runs that install, and the version folder of each daemon that answers its status read. It removes
-the other version folders. When a daemon socket gives no clear answer, it removes no version folder. It changes no file outside
-`<base>/.local/share/celetis/` and its own entries in
-`<base>/.local/bin/`. When `<base>/.local/bin/celetis`, or `celetis.cmd` on Windows, is there and
-is not an entry of the engine, the install refuses and changes nothing. Move that entry away, then run the install again.
-An install that stopped partway leaves a staging folder in `versions/`, or the renamed folder of a
-version folder that it began to remove. The name of each starts with a dot, and the next install
-removes each. When it cannot remove one, that install fails before it changes the engine: remove
-the folder that the error names, then run the install again.
+An install keeps the three newest version folders, the current one, the installed version that runs
+that install, and the version folder of each daemon that answers its status read. It removes the
+other version folders, but none when a daemon socket gives no clear answer. It changes no file
+outside `<base>/.local/share/celetis/` and its own entries in `<base>/.local/bin/`. When
+`<base>/.local/bin/celetis`, or `celetis.cmd` on Windows, is there and is not an entry of the
+engine, the install refuses and changes nothing: move that entry away, then run the install again.
+An install that stopped partway leaves a staging folder in `versions/`, or a renamed version folder
+that it began to remove. Each name starts with a dot, and the next install removes each. When it
+cannot remove one, it fails before it changes the engine: remove the folder that the error names,
+then run the install again.
 
 `celetis --version` prints `<X.Y.Z> (<full revision>)` for the engine of a release, and the full
 revision for the engine of any other commit.
@@ -260,11 +249,12 @@ too:
 
 - zsh: add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zprofile` and to `~/.zshrc`.
 - bash: add the same line to `~/.bash_profile` and to `~/.bashrc`.
+
 - Windows: in PowerShell, run
   `[Environment]::SetEnvironmentVariable('Path', "$env:USERPROFILE\.local\bin;" + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')`.
 
 Then open a new terminal, and start each host again. After the first install, use `celetis update`
-or the board's update control ("Updates").
+or the update control of the board ("Updates").
 
 ### Each machine: Claude Code
 
@@ -276,23 +266,20 @@ or the board's update control ("Updates").
    ```
 
    The install enables the plugin at the `user` scope, so each session of the machine loads it, in
-   each folder. A session in a project that is not wired also lists the 39 skills. Before its
-   first step, each lane skill (`feature`, `bug`, `chore`, `hotfix`) runs
-   `celetis --agent <host> setup status`. When the wiring is incomplete, the lane shows each gap
-   and `Run /celetis:setup in the main checkout: <path>`, and stops before any issue, label,
-   branch, or worktree change.
+   each folder. A session in a project that is not wired also lists the 39 skills. Before its first
+   step, each lane skill (`feature`, `bug`, `chore`, `hotfix`) runs `celetis --agent <host> setup
+   status`. When the wiring is incomplete, the lane shows each gap and `Run /celetis:setup in the
+   main checkout: <path>`, and stops before any issue, label, branch, or worktree change.
 
    The user install is the only supported Claude install. A project install of `celetis@celetis`
-   makes discovery refuse, with an error that says the Claude installation is ambiguous. Setup writes no project
-   enable of the plugin.
+   makes discovery refuse, with an error that says the Claude installation is ambiguous. Setup
+   writes no project enable of the plugin.
 
-   The engine finds the enabled plugin through native metadata (`celetis update check` and the
-   check of the daemon), so the two commands are necessary on each machine. It is not shown that
-   the block that setup wrote into the project file at the time of the probe ([Claude permissions](docs/setup.md#claude-permissions-claudesettingsjson)) loads the plugin with no install. In the probe, a
-   headless turn in a new repository whose project
-   file held the marketplace and the two plugins loaded no plugin and added no marketplace. A
-   headless turn shows no workspace trust dialog, so the probe does not show what an interactive
-   session does after that dialog (ADR-0012, R1).
+   The engine finds the enabled plugin through native metadata (`celetis update check` and the check
+   of the daemon), so run the two commands on each machine, also in a project where setup wrote the
+   block of [Claude permissions](docs/setup.md#claude-permissions-claudesettingsjson)
+   ([ADR-0012](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0012-the-harness-is-the-plugin-celetis.md),
+   R1).
 2. Add and install Superpowers:
 
    ```bash
@@ -312,20 +299,20 @@ or the board's update control ("Updates").
 
    A run on a machine with both entries leaves the same two entries. The commands change only the
    `user` scope.
-4. Last, turn on auto-update for superpowers. In `~/.claude/settings.json`, add
-   `"autoUpdate": true` beside `source` in the entry `superpowers-marketplace` of
-   `extraKnownMarketplaces`. Do this step last, and again after a later run of an add command: in
-   Claude Code 2.1.296 that command writes the entry again with `source` only. Setup writes no
-   entry `celetis` in a project file. Keep automatic update off for the entry `celetis` of the user
-   settings: `celetis update` refuses a machine where it is on. See [Updates](#updates) before
-   changing an installed Celetis package. The Superpowers setting stays independent.
+4. Last, turn on auto-update for superpowers. In `~/.claude/settings.json`, add `"autoUpdate": true`
+   beside `source` in the entry `superpowers-marketplace` of `extraKnownMarketplaces`. Do this step
+   last, and again after a later run of an add command: in Claude Code 2.1.296, that command writes
+   the entry again with
+   `source` only. Setup writes no entry `celetis` in a project file. Keep automatic update off for
+   the entry `celetis` of the user settings: `celetis update` refuses a machine where it is on. See
+   [Updates](#updates) before changing an installed Celetis package. The Superpowers setting stays
+   independent.
 
 ### A Claude Code cloud session
 
-A cloud session does not read the user settings of your machine, and an Anthropic-hosted environment
-does not add a marketplace that a repository declares. So put this script in the setup script of the
-cloud environment. It runs as root before Claude Code starts, so the session has the skills at its
-start:
+A cloud session does not read the user settings of your machine, and does not add a marketplace that
+a repository declares. So put this script in the setup script of the cloud environment. It runs as
+root before Claude Code starts, so the session has the skills at its start:
 
 ```bash
 #!/bin/bash
@@ -351,25 +338,25 @@ start with an older engine in that time.
 A cloud session runs the commands of a lane. The board and the auto mode of the daemon are not part
 of a cloud session.
 
-The GitHub proxy of a cloud session refuses branch deletions. So `land` prints a `land: warning:`
+The GitHub proxy of a cloud session refuses branch deletions, so `land` prints a `land: warning:`
 line that names each branch that stays on GitHub. Delete that branch from a local session.
 
 ### Each machine: Codex only
 
-Use a signed-in Codex CLI. The repository is public, so its HTTPS source needs no Git credentials.
-Claude is not required. Add the Git source, then install the plugin:
+Use a signed-in Codex CLI. The public HTTPS source needs no Git credentials, and Claude is not
+required. Add the Git source, then install the plugin:
 
 ```bash
 codex plugin marketplace add https://github.com/ddinkov10/celetis.git --ref main
 codex plugin add celetis@celetis --json
 ```
 
-The engine finds the enabled installation through `skills/list`; it does not calculate a cache
-path. A local-path marketplace is unsuitable for `celetis update`: it reads the contract file of the
-plugin from a Git source, and `plugin marketplace upgrade celetis` requires a Git source. The check
-of a new step reads no Git source, so a step can start with a local source ("Updates"). `--ref main` selects the landed source, the branch of the engine. On a machine whose engine runs a release, add the marketplace at that release tag instead:
-`codex plugin marketplace add https://github.com/ddinkov10/celetis.git --ref v<X.Y.Z>`. For an unlanded check, use supported checkout loading with the existing host and authentication. These commands and result fields were checked
-on Codex 0.162.1. See the [Codex CLI reference](https://learn.chatgpt.com/docs/cli/reference).
+`--ref main` selects the landed source, the branch of the engine. On a machine whose engine runs a
+release, add the marketplace at that release tag instead:
+`codex plugin marketplace add https://github.com/ddinkov10/celetis.git --ref v<X.Y.Z>`. `celetis update` needs a Git source: it
+does not work with a local-path marketplace. A new step can still start with a local source
+("Updates"). For an unlanded check, load the checkout with the existing host and authentication. See
+the [Codex CLI reference](https://learn.chatgpt.com/docs/cli/reference).
 
 Install Superpowers from its Git marketplace:
 
@@ -378,9 +365,9 @@ codex plugin marketplace add obra/superpowers-marketplace
 codex plugin add superpowers@superpowers-marketplace --json
 ```
 
-This installed Superpowers 7.0.0 on Codex 0.162.1. The Superpowers README also gives a catalog
-route: search for Superpowers in Codex's `/plugins` screen or the desktop Plugins page. Start a
-new chat and check that both plugins' skills are available. A missing required skill stops its lane.
+Or search for Superpowers in the `/plugins` screen of Codex or the desktop Plugins page. Start a new
+chat, and check that the skills of both plugins are available. A missing required skill stops its
+lane.
 
 Codex saves user plugin choices in its configuration. A trusted product project can explicitly
 enable celetis in `.codex/config.toml`:
@@ -394,8 +381,8 @@ enabled = true
 ```
 
 The [plugin configuration documentation](https://developers.openai.com/plugins/build/plugins)
-describes project trust and enablement. Install each host's plugins separately. A Claude install
-does not provide the Codex installation.
+describes project trust and enablement. Install the plugins of each host separately: a Claude
+install does not provide the Codex installation.
 
 Add the two browsers. The two `remove` commands delete an entry that the machine already has, also
 the old `playwright` entry with no `--headless`, and exit 0 when it is absent. A run on a machine
@@ -410,21 +397,20 @@ codex mcp add playwright-window -- npx -y @playwright/mcp@latest --isolated
 
 ### Each machine: OpenCode
 
-OpenCode needs no Celetis plugin install. The engine version folder holds the plugin, and the
-daemon gives each step session its skills. Install the engine ("First install"), and start a fresh
-session.
+OpenCode needs no Celetis plugin install: the engine version folder holds the plugin, and the daemon
+gives each step session its skills. Install the engine ("First install"), and start a fresh session.
 
 Superpowers needs OpenCode 2.0.4 or later. `/celetis:setup` with OpenCode in the hosts writes the
-pinned Superpowers item into the `plugins` array of the project `opencode.json`
-([OpenCode permissions](docs/setup.md#opencode-permissions-opencodejson)). Add no Superpowers entry to
-the global OpenCode configuration file `~/.config/opencode/opencode.json`. The project item is the only
-Superpowers install.
+pinned Superpowers item into the `plugins` array of the project `opencode.json` ([OpenCode
+permissions](docs/setup.md#opencode-permissions-opencodejson)). The project item is the only
+Superpowers install: add no Superpowers entry to the global OpenCode configuration file
+`~/.config/opencode/opencode.json`.
 
-Celetis writes no global OpenCode configuration file of the maintainer. Setup writes only its owned
-items of the project `opencode.json`. A step session keeps the global configuration of the maintainer,
-so it gets its MCP servers. A step loads a Superpowers skill with the `skill` tool by its bare ID, for
-example `writing-plans`. A missing required skill stops its lane. Install each host's plugins separately:
-a Claude Code or Codex install does not give Superpowers to OpenCode.
+Celetis writes no global OpenCode configuration file of the maintainer; setup writes only its owned
+items of the project `opencode.json`. A step session keeps the global configuration of the
+maintainer, so it gets its MCP servers. A step loads a Superpowers skill with the `skill` tool by
+its bare ID, for example `writing-plans`. A missing required skill stops its lane. A Claude Code or
+Codex install does not give Superpowers to OpenCode.
 
 ### Personal landing permission
 
@@ -432,47 +418,42 @@ A build step ends with `celetis --agent <host> land <n> '<subject>'`. On each ma
 give each host one personal allow rule for `land`. One rule serves each issue and each subject:
 
 - Claude Code: add `mcp__plugin_celetis_celetis__land`, the MCP tool of `land`, to
-  `permissions.allow` of the untracked `.claude/settings.local.json` of the product. Keep the
-  other fields of the file. The rule has no folder scope: the tool takes the folder of its act in
-  the parameter `checkout`, and a rule cannot limit a parameter, so the rule allows `land` in
-  each folder that a call names. A deny rule of a tool hides the tool from the session, and the
-  agent then runs the form in the shell, as the entry text says. So a deny of an act names its
-  tool and its shell forms, for example `mcp__plugin_celetis_celetis__land`,
-  `Bash(celetis --agent claude land *)`, and on Windows the form of the PowerShell tool,
-  `PowerShell(celetis --agent claude land *)`.
+  `permissions.allow` of the untracked `.claude/settings.local.json` of the product. Keep the other
+  fields of the file. The rule has no folder scope: it allows `land` in each folder that a call
+  names in the parameter `checkout`. A deny rule of a tool hides the tool from the session, and the
+  agent then runs the form in the shell, as the entry text says. So a deny of an act names its tool
+  and its shell forms, for example `mcp__plugin_celetis_celetis__land`,
+  `Bash(celetis --agent claude land *)`, and on Windows the form of the PowerShell tool, `PowerShell(celetis --agent claude land *)`.
 - Codex: put `prefix_rule(pattern=["celetis", "--agent", "codex", "land"], decision="allow")` in
   `~/.codex/rules/celetis-land.rules`. Keep the other rules.
 
-No rule changes after an update: an update changes the version folder behind the engine, not
-its name. The rules pin no Bun: the entry of the engine finds `bun` on `PATH`, as `land` finds
-`git` and `gh`. The shared rules of the product keep the direct-merge restriction.
+An update changes no rule. The rules pin no Bun: the entry of the engine finds `bun` on `PATH`, as
+`land` finds `git` and `gh`. The shared rules of the product keep the direct-merge restriction.
 
-The rule of `issue` is optional. The path for `issue` is the review of the host: in the check
-of #358, a `claude -p` run with `--permission-mode auto` (Claude Code 2.1.330, Windows 11) ran
-the tool `mcp__plugin_celetis_celetis__issue_comment` with no rule and no prompt, and a Codex
-sandbox block of `issue` goes through the approval procedure of `references/procedures/entry.md`, "The contract", "Codex". The risk of the
-rule: an allow rule skips the review of the host for each `issue` call, and each act with a file
-posts the text of a path that the session names, so a session can post any file that it can read
-(for example a token file) on the issue. Text from an issue can steer a session. Add the rule only when the host cannot run
-`issue` through its review, for example Codex with the approval policy `never`. On Claude
-Code, it is one rule for each `issue_*` tool that writes, for example `mcp__plugin_celetis_celetis__issue_comment`: each
-`issue_*` tool other than the reads `issue_view`, `issue_list`, `issue_state`, and
-`issue_epic-state`. On Codex, it is
-`prefix_rule(pattern=["celetis", "--agent", "codex", "issue"], decision="allow")`. Each goes in
-the file of the rule of `land`.
+The rule of `issue` is optional: by default, the review of the host decides each `issue` call. A
+Codex sandbox block of `issue` goes through the approval procedure of
+`references/procedures/entry.md`, "The contract", "Codex". The risk of the rule: an allow rule skips
+the review of the host for each `issue` call. Each act with a file posts the text of a path that the
+session names, so a session can post any file that it can read (for example a token file) on the
+issue, and text from an issue can steer a session. Add the rule only when the host cannot run
+`issue` through its review, for example Codex with the approval policy `never`. On Claude Code, it
+is one rule for each `issue_*` tool that writes, for example
+`mcp__plugin_celetis_celetis__issue_comment`: each `issue_*` tool other than the reads `issue_view`,
+`issue_list`, `issue_state`, and `issue_epic-state`. On Codex, it is
+`prefix_rule(pattern=["celetis", "--agent", "codex", "issue"], decision="allow")`. Each goes in the
+file of the rule of `land`.
 
 A Claude rule of an MCP tool names one tool, or each tool of the server with
-`mcp__plugin_celetis_celetis__*`, which allows the write tools too. Codex compares argument
-lists. It splits a shell script into commands only when each word is plain or quoted
-([Codex rules](https://learn.chatgpt.com/docs/agent-configuration/rules)). A leading assignment, a
-quoted first word, or a substitution outside single quotes keeps the whole script in one shell
-argument, and the rule does not match it. A single quote in the subject, or in the file of an act,
-becomes `'\''` and stops the split, so that call needs approval. The Codex rule matches the bare
-name `celetis`: a call through a path, such as `~/.local/bin/celetis`, matches no rule and needs
-approval. Codex runs a command that an `allow` rule matches outside the sandbox. The
-`workspace-write` sandbox has no network access by default: there `gh` cannot reach GitHub, and
-`issue` exits 6 before any write, unless its rule matches or an approval lets it run outside the
-sandbox.
+`mcp__plugin_celetis_celetis__*`, which allows the write tools too. Codex compares argument lists,
+and splits a shell script into commands only when each word is plain or quoted ([Codex
+rules](https://learn.chatgpt.com/docs/agent-configuration/rules)). So the rule does not match a
+script with a leading assignment, a quoted first word, or a substitution outside single quotes. A
+single quote in the subject, or in the file of an act, becomes `'\''` and stops the split, so that
+call needs approval. The Codex rule matches the bare name `celetis`: a call through a path, such as
+`~/.local/bin/celetis`, matches no rule and needs approval. Codex runs a command that an `allow`
+rule matches outside the sandbox. The `workspace-write` sandbox has no network access by default:
+there `gh` cannot reach GitHub, and `issue` exits 6 before any write, unless its rule matches or an
+approval lets it run outside the sandbox.
 
 Before you rely on a rule, check that it permits `land` of its host, and that it refuses another
 sub-command, the other host, and direct merge. This command shows the decision of a Codex rule. It
@@ -484,22 +465,22 @@ codex execpolicy check --rules ~/.codex/rules/celetis-land.rules celetis --agent
 
 ### Wire the project
 
-The parts above stay by hand on each machine. Then run `/celetis:setup` in the main checkout of
-the product project. The [setup document](docs/setup.md) gives what setup writes, owns,
-preserves, and reports, and the review of old wiring. The
-[configuration document](docs/configuration.md) gives the fields of `.celetis.yaml`.
+The parts above stay by hand on each machine. Then run `/celetis:setup` in the main checkout of the
+product project. The [setup document](docs/setup.md) gives what setup writes, owns, preserves, and
+reports, and the review of old wiring. The [configuration document](docs/configuration.md) gives the
+fields of `.celetis.yaml`.
 
 ## The full loop
 
 One request goes from free text to a change on the trunk. The example is a feature, the lane that
 has each step.
 
-**In a session by hand.** Start the selected host in the main checkout of the product project.
-In a terminal, start Codex with `codex --no-daemon` so its hooks use the current pane's environment.
-The table uses Claude's `/celetis:<skill> <input>` form. In Codex CLI or a desktop chat, use the
-advertised skill name: `Use the celetis:<skill> skill for <input>. Complete its Celetis entry before any response, including commentary.`, or select that skill in the
-host's skill selector. Native desktop selector acceptance is optional under
-[Acceptance status](docs/workflow.md#acceptance-status).
+**In a session by hand.** Start the selected host in the main checkout of the product project. In a
+terminal, start Codex with `codex --no-daemon`, so its hooks use the environment of the current
+pane. The table uses the Claude form `/celetis:<skill> <input>`. In Codex CLI or a desktop chat, use
+the advertised skill name:
+`Use the celetis:<skill> skill for <input>. Complete its Celetis entry before any response, including commentary.`, or select that skill in the skill selector of the host.
+The desktop selector is optional ([Acceptance status](docs/workflow.md#acceptance-status)).
 
 | You type | The session | It leaves on the issue |
 |---|---|---|
@@ -509,97 +490,94 @@ host's skill selector. Native desktop selector acceptance is optional under
 | `/celetis:plan #<n>`, in a new session | writes the plan: your steps (the human acts of the lane), the build flow, tasks with a capability score, and a Verify phase; then it picks the model and the effort level of `implement` | an `Effort: implement <model> <level>` comment; a `## Plan` comment; `ready-for-agent` unless `ready-for-human` holds the issue, in which case the human hold stays and the agent label is removed |
 | `/celetis:implement #<n>`, in a new session | builds the tasks in the flow that the `Execution:` line of the plan names (`inline`: the session builds each task and runs the verify gate of the project, then one review of the branch; `subagent`: an implementer, the verify gate of the project, and a review for each task), runs the Verify phase, and lands the change with `celetis --agent <host> land` | the change on the trunk, and a closed issue |
 
-- Change work includes affected current documentation in its existing tasks and reviews before
-  completion. [Current behavior documentation](references/procedures/behavior-documentation.md) also
-  covers repairs and drift maintenance, while preserving historical change records on GitHub.
-- The plan and runtime checks use [Runtime verification](references/procedures/runtime-verification.md)
-  to identify the tested source and confirm the actual running target before a runtime PASS.
-  Its [Usage-limit exception](references/procedures/runtime-verification.md#usage-limit-exception) can
-  permit landing with one host verified; the other host's quota-blocked coverage stays incomplete.
-- Projects can reuse [verification recipes](references/procedures/verification-recipes.md) through an
-  optional `AGENTS.md` pointer. A small feature map links documented flows and their existing
-  tools; it does not promise complete coverage. Prefer an existing document, or
-  `docs/verification.md` when the project chooses and permits a new one. Without a pointer or
-  relevant recipe, planning and verification continue normally, with no new setup or landing
-  requirement. Plans still define change-specific acceptance and current evidence. Optional
-  retention belongs before final review; knowledge first found afterward stays in the runtime
-  report. Reuse adds no scenario run, and past success supplies no current PASS.
+- Change work updates the affected current documentation in its existing tasks and reviews. [Current
+  behavior documentation](references/procedures/behavior-documentation.md) also covers repairs and
+  drift maintenance, and keeps the historical change records on GitHub.
+- The plan and runtime checks use [Runtime
+  verification](references/procedures/runtime-verification.md) to identify the tested source and
+  confirm the running target before a runtime PASS. Its [Usage-limit
+  exception](references/procedures/runtime-verification.md#usage-limit-exception) can permit landing
+  with one host verified; the quota-blocked coverage of the other host stays incomplete.
+- Projects can reuse [verification recipes](references/procedures/verification-recipes.md) through
+  an optional `AGENTS.md` pointer to a small feature map of documented flows and their tools.
+  Prefer an existing document, or `docs/verification.md` when the project chooses and permits a
+  new one.
+  Without a pointer or a relevant recipe, planning and verification go on as usual, with no new
+  setup or landing requirement. Reuse adds no scenario run, and past success supplies no current
+  PASS.
 - Explicit `/celetis:create-verification` creates recipes for up to three core flows, or your
-  requested scope, and requires at least one real flow with current PASS evidence. It reuses the
-  existing home and preserves other coverage. It edits documentation in the active checkout,
-  requires no issue, and creates no lane or delivery steps. It retains a local report and links
-  it in the reply; an explicit issue-bound request uses issue reporting. Normal changes keep
-  their relevant-only reuse and optional retention.
-- Explicit `/celetis:maintain-verification` reviews and exercises every existing map entry. It
-  corrects source-confirmed documentation drift and reports defects or capability gaps without
-  changing product behavior. A failed, blocked, or unverified mapped flow keeps maintenance
-  incomplete. With no map, it recommends creation. It uses the same documentation-only delivery
-  and retained-report rules as creation.
+  requested scope, with current PASS evidence for at least one real flow. Explicit
+  `/celetis:maintain-verification` exercises every map entry, and corrects source-confirmed
+  documentation drift; a failed, blocked, or unverified flow keeps it incomplete, and with no map,
+  it recommends creation. Both report defects or capability gaps, change no product behavior, edit
+  only documentation in the active checkout, need no issue, create no lane, and link their retained
+  report in the reply ([Explicit
+  operations](references/procedures/verification-recipes.md#explicit-operations)).
 - On a yes, `intake` hands on to `triage`, and `triage` hands on to the lane, so the first three
   rows can be one session. `plan` and `implement` each start in a fresh context, and each one reads
   the issue again.
-- A chat that already decided the work runs `/celetis:capture <#n or the request>` in that chat.
-  The record goes on the issue as a `## Captured` comment, and the current step reads it as your
-  answers and still runs each of its checks. A captured plan is converted by `/celetis:plan #<n>`
-  in a fresh context; on a `bug` issue, `bug` hands on to `plan` in the same session.
+- A chat that already decided the work runs `/celetis:capture <#n or the request>` in that chat. The
+  record goes on the issue as a `## Captured` comment, and the current step reads it as your answers
+  and still runs each of its checks. `/celetis:plan #<n>` converts a captured plan in a fresh
+  context; on a `bug` issue, `bug` hands on to `plan` in the same session.
 - When you know the type, start the lane directly, with an issue key or with free text:
   `/celetis:bug the export stops on a report with no rows`.
 - A lane and each step after it work in the lane worktree of the issue,
   `.claude/worktrees/<n>-<slug>`, on the branch of the issue. `intake` and `triage` enter no
-  worktree. Claude binds the returned path with its worktree tools. Codex binds every command,
-  read, edit, and child brief to that exact path and reads its `AGENTS.md` files. A shell `cd`
-  alone does not bind later file tools. An app-created detached checkout does not replace the
-  lane checkout. Both hosts return to the main checkout for landing.
+  worktree. Claude binds the returned path with its worktree tools. Codex binds every command, read,
+  edit, and child brief to that exact path, and reads its `AGENTS.md` files; a shell `cd` alone does
+  not bind later file tools, and an app-created detached checkout does not replace the lane
+  checkout. Both hosts return to the main checkout for landing.
 - The landing puts the change on the trunk by the `landing` field of `.celetis.yaml`. With `pr`,
   `celetis --agent <host> land <n> '<subject>'` waits for the checks, squash-merges the PR, and
-  removes the worktree and the branch. With `merge`, it runs the `suite` file in the lane and puts
+  removes the worktree and the branch. With `merge`, it runs the `suite` file in the lane, and puts
   the tip on the trunk as one squash commit, with no PR. When GitHub refuses the deletion of the
-  remote branch with HTTP 403, `land` prints a warning that names the branch and finishes. When a daemon runs, it runs one landing at
-  a time, and a second `land` waits for its turn; with no daemon, `land` runs the landing itself. `docs/issue-tracker.md`, "Branches, PRs, merge", and
+  remote branch with HTTP 403, `land` prints a warning that names the branch, and finishes. When a
+  daemon runs, it runs one landing at a time, and a second `land` waits for its turn; with no
+  daemon, `land` runs the landing itself. `docs/issue-tracker.md`, "Branches, PRs, merge", and
   `references/procedures/landing.md` give the steps.
 - The other lanes are shorter. `/celetis:bug` finds the root cause, posts it as a `## Root cause`
   comment, and hands on to `plan`. `/celetis:chore` makes a change with no change of behavior: it
   verifies, commits, and lands in one session. `/celetis:hotfix` fixes broken production in one
   session, and it ends with the ship acts of the project. When its landing stops, it prints your
-  checklist: remove `ready-for-human` first, because `land` refuses while the label is on, then
-  run `land` in your own shell, then do the ship acts. A request that spans some independent
-  features becomes an epic, and each child issue runs its own flow.
+  checklist: remove `ready-for-human` first, because `land` refuses while the label is on, then run
+  `land` in your own shell, then do the ship acts. A request that spans some independent features
+  becomes an epic, and each child issue runs its own flow.
 
-**Through the daemon.** The daemon of the repository runs the steps. Start it once with
-`celetis daemon start`. Then `celetis --agent <host> run <n>` sends one request to it and
-returns at once; the daemon starts the next step of the issue in a new interactive session, in a
-new tab of the Herdr app. An accepted start prints its accepted line, and a refusal prints the
-line of the daemon; read the progress with `celetis daemon status`. For each step, the run of the
-daemon:
+**Through the daemon.** The daemon of the repository runs the steps. Start it once with `celetis
+daemon start`. Then `celetis --agent <host> run <n>` sends one request to it and returns at once;
+the daemon starts the next step of the issue in a new interactive session, in a new tab of the Herdr
+app. An accepted start prints its accepted line, and a refusal prints the line of the daemon. Read
+the progress with `celetis daemon status`. For each step, the run of the daemon:
 
-1. asks the resolver for the next step: `celetis --agent <host> next-step <n>` prints a `run` line with
-   the command of the step, for example `run /celetis:plan #<n>`, or a `stop` line with the reason;
+1. asks the resolver for the next step: `celetis --agent <host> next-step <n>` prints a `run` line
+   with the command of the step, for example `run /celetis:plan #<n>`, or a `stop` line with the
+   reason;
 2. checks that the version folder of its engine still has its entry `engine/celetis`, and that the
-   engine serves the contract version that the plugin of the session's host needs ("Updates");
-3. starts the selected interactive CLI in the main checkout with the host's skill prompt, a
+   engine serves the contract version that the plugin of the host of the session needs ("Updates");
+3. starts the selected interactive CLI in the main checkout with the skill prompt of the host, a
    facts header (the issue, the step, the host, the main checkout, the plugin folder, and the
-   landing mechanism), the step text, and the model and the effort level of the step
-   ([The start of a step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step), "The model and the effort level").
-   [The daemon](https://github.com/ddinkov10/celetis/blob/main/docs/hosts/claude-code.md#the-daemon)
-   of the Claude Code document and
-   [The daemon and `developer_instructions`](https://github.com/ddinkov10/celetis/blob/main/docs/hosts/codex.md#the-daemon-and-developer_instructions)
+   landing mechanism), the step text, and the model and the effort level of the step ([The start of
+   a step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step),
+   "The model and the effort level"). [The
+   daemon](https://github.com/ddinkov10/celetis/blob/main/docs/hosts/claude-code.md#the-daemon) of
+   the Claude Code document and [The daemon and
+   `developer_instructions`](https://github.com/ddinkov10/celetis/blob/main/docs/hosts/codex.md#the-daemon-and-developer_instructions)
    of the Codex document give the arguments of each host;
-4. opens each session in a new tab of the Herdr app, and ends it when the issue shows that the
-   step is done;
+4. opens each session in a new tab of the Herdr app, and ends it when the issue shows that the step
+   is done;
 5. with the default choice, selects the first eligible host of the effective order of the step at
    each session start: the preferred agent of the step in `agents`, when the local order includes
-   it, then the other hosts of the local order
-   ([Agent selection and model setup](docs/configuration.md#agent-selection-and-model-setup)). After a
-   confirmed usage refusal, it ends only its own session: it ends each process of the attempt
-   that still runs (SIGTERM, then SIGKILL; on Windows, through the job of the attempt) and
-   waits until none runs. It then starts the same step on the next eligible host with the dirty
-   lane kept. When it cannot prove that end, as for Codex, no other agent starts. When all
-   hosts are limited, it waits for the earliest supplied reset, or for
-   `celetis run retry <n> <wait id>`
-   ([Usage-limit recovery](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#usage-limit-recovery)).
+   it, then the other hosts of the local order ([Agent selection and model
+   setup](docs/configuration.md#agent-selection-and-model-setup)). After a confirmed usage refusal,
+   it ends only its own attempt, and starts the same step on the next eligible host with the dirty
+   lane kept. When it cannot prove that end, as for Codex, no other agent starts. When all hosts are
+   limited, it waits for the earliest supplied reset, or for `celetis run retry <n> <wait id>`
+   ([Usage-limit
+   recovery](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#usage-limit-recovery)).
 
-The daemon works at an issue: write one with `/celetis:intake`, or open one on GitHub. Then, for
-the feature `#12`:
+The daemon works at an issue: write one with `/celetis:intake`, or open one on GitHub. Then, for the
+feature `#12`:
 
 ```bash
 celetis --agent <host> run 12    # triage
@@ -608,21 +586,20 @@ celetis --agent <host> run 12    # plan
 celetis --agent <host> run 12    # implement: it builds, verifies, and lands
 ```
 
-With each gate `manual`, one start runs one step. Each command returns at the answer of the daemon, so
-read `celetis daemon status` before the next start. With a gate `auto`, a start goes on through
-that step by itself, and `celetis --agent <host> daemon auto on` turns on auto mode of the
-daemon: it runs each `auto` step of each open issue whose lane `autoLanes` of `.celetis.yaml`
-names, where the name `triage` stands for an issue with no lane, or of each open issue when the
-file has no `autoLanes` (`docs/workflow.md`, "Gates"). A Run press on the agent board sends the
-same request to the daemon. The daemon opens each session tab of a run in the background, also for
-a start from a terminal.
+With each gate `manual`, one start runs one step. Each command returns at the answer of the daemon,
+so read `celetis daemon status` before the next start. With a gate `auto`, a start goes on through
+that step by itself. `celetis --agent <host> daemon auto on` turns on auto mode of the daemon: it
+runs each `auto` step of each open issue whose lane `autoLanes` of `.celetis.yaml` names, where the
+name `triage` stands for an issue with no lane, or of each open issue when the file has no
+`autoLanes` (`docs/workflow.md`, "Gates"). A Run press on the agent board sends the same request to
+the daemon. The daemon opens each session tab of a run in the background, also for a start from a
+terminal.
 
-A run lives in the daemon, with its tabs, its lines, and its exit code: read them in
-`celetis daemon status` (the `line` of its row) and in
-`<git common dir>/celetis/daemon/daemon.log`. It uses the environment of the daemon from its
-start. `--agent` and `CELETIS_AGENT` travel in the request; a variable that you export only in the
-shell of the command does not reach the run. [Start the script](docs/workflow.md#start-the-script)
-says what stops a run.
+A run lives in the daemon, with its tabs, its lines, and its exit code: read them in `celetis daemon
+status` (the `line` of its row) and in `<git common dir>/celetis/daemon/daemon.log`. It uses the
+environment of the daemon from its start. `--agent` and `CELETIS_AGENT` travel in the request; a
+variable that you export only in the shell of the command does not reach the run. [Start the
+script](docs/workflow.md#start-the-script) says what stops a run.
 
 The queue stays available as issues finish. Read its current identity before an action:
 
@@ -631,22 +608,23 @@ celetis --agent <host> queue status
 celetis --agent <host> queue action '{"kind":"add","number":"12","step":"plan","expected":{"id":null,"revision":0,"current":null}}'
 ```
 
-The example adds to missing storage; for an existing record use the ID, revision, and current
-issue from status. [The continuous queue](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-continuous-queue)
-gives the actions, the record, and its conversion.
+The example adds to missing storage; for an existing record, use the ID, the revision, and the
+current issue from status. [The continuous
+queue](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-continuous-queue) gives
+the actions, the record, and its conversion.
 
 A step session follows the step text: it asks only for a decision that the issue does not hold, and
 at a stop it puts the reason on the issue and adds `ready-for-human`. The `specify` session has no
 step text: it waits for your approval of the design, as a session by hand does.
 
 [The engine document](https://github.com/ddinkov10/celetis/blob/main/engine/README.md) holds the
-daemon and the runs in full. `docs/issue-tracker.md` holds the labels, what
-lives on the issue, the branches, and the order of the resolver.
+daemon and the runs in full. `docs/issue-tracker.md` holds the labels, what lives on the issue, the
+branches, and the order of the resolver.
 
 ## The skills
 
-The table uses `/celetis:<skill>` as the shared skill notation and the Claude invocation.
-On Codex, explicitly name or select the advertised `celetis:<skill>` as described above.
+The table uses `/celetis:<skill>` as the shared skill notation and the Claude invocation. On Codex,
+explicitly name or select the advertised `celetis:<skill>`, as "The full loop" says.
 
 | Group | Skill | What it does |
 |---|---|---|
@@ -656,19 +634,19 @@ On Codex, explicitly name or select the advertised `celetis:<skill>` as describe
 | | [`/celetis:bug`](skills/bug/SKILL.md) | The lane for existing behavior that is wrong: the root cause with `superpowers:systematic-debugging`, the `## Root cause` report, and then `plan` |
 | | [`/celetis:hotfix`](skills/hotfix/SKILL.md) | The lane for broken production: the root cause, a plan of one task, or two with its security review, `implement`, and the ship checklist |
 | | [`/celetis:chore`](skills/chore/SKILL.md) | The lane for a change with no change of behavior: the change, the verify gate, the commit, and the landing |
-| **Steps** | [`/celetis:specify`](skills/specify/SKILL.md) | The design step. It adds the project context, prior-art research, a logic demo with your verdict for each logic decision (a change of a state model or a workflow where the order of events or a hard case matters), and bounded probes for critical design unknowns to `superpowers:brainstorming`, and the spec that you approve becomes the body of the issue |
-| | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds the choice of the build flow, a capability score for each task, a motion-pass task for a web or mobile UI change that adds or changes motion, a design-review task for a web or mobile UI change, a security-review task for a change that touches a trust boundary, and a Verify phase to `superpowers:writing-plans`, and it posts the plan on the issue |
+| **Steps** | [`/celetis:specify`](skills/specify/SKILL.md) | The design step. It adds the project context, prior-art research, a logic demo with your verdict for each logic decision (a change of a state model or a workflow where the order of events or a hard case matters), and bounded probes for critical design unknowns to `superpowers:brainstorming`. The spec that you approve becomes the body of the issue |
+| | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds to `superpowers:writing-plans` the choice of the build flow, a capability score for each task, a Verify phase, and these tasks: a motion pass for a web or mobile UI change that adds or changes motion, a design review for a web or mobile UI change, and a security review for a change that touches a trust boundary. It posts the plan on the issue |
 | | [`/celetis:implement`](skills/implement/SKILL.md) | The build step. It runs the plan with `superpowers:executing-plans` or `superpowers:subagent-driven-development`, as the `Execution:` line of the plan says, and adds the verify gate at the end of each task, the Verify phase, and the landing |
 | **Review and memory** | [`/celetis:critic-loop`](skills/critic-loop/SKILL.md) | Scores the current diff from 0 to 10 across five perspectives, and fixes and scores again until the diff passes |
-| | [`/celetis:polishing-code-comments`](skills/polishing-code-comments/SKILL.md) | A pass that removes and tightens the comments of a diff or a file |
-| | [`/celetis:lesson`](skills/lesson/SKILL.md) | Captures bounded evidence from corrections or failed repairs as pending proposals in the main checkout, including explicit save requests. An agent reviewer curates them at each landing |
+| | [`/celetis:polishing-code-comments`](skills/polishing-code-comments/SKILL.md) | Removes and tightens the comments of a diff or a file |
+| | [`/celetis:lesson`](skills/lesson/SKILL.md) | Captures bounded evidence from corrections, failed repairs, or explicit save requests as pending proposals in the main checkout. An agent reviewer curates them at each landing |
 | | [`/celetis:lesson-review`](skills/lesson-review/SKILL.md) | Your optional review of pending drafts, or your audit, edit, supersession, or retirement of selected active lessons, with your approval of the exact change |
 | | [`/celetis:record-architecture-decisions`](skills/record-architecture-decisions/SKILL.md) | Reads and writes the records of `docs/adr/` |
 | | [`/celetis:constitution`](skills/constitution/SKILL.md) | Writes and amends `CONSTITUTION.md` with your approval of the text. Only you can start it |
 | | [`/celetis:doc-drift-sync`](skills/doc-drift-sync/SKILL.md) | Corrects mechanical drift from source and behavioral drift from approved intent; reports implementation defects and uncertain evidence |
 | | [`/celetis:document`](skills/document/SKILL.md) | Writes the documents that the readers of the product need, by type (tutorial, how-to guide, reference, explanation), from the sources of the project, after your approval of the set. Only you can start it |
 | | [`/celetis:docs-site`](skills/docs-site/SKILL.md) | Publishes the documents of the product as a public website with Docusaurus and GitHub Pages, after your approval of the plan of the site. Only you can start it |
-| | [`/celetis:ideate`](skills/ideate/SKILL.md) | Finds a short list of grounded product-direction ideas for the product or one part of it, with a fresh critique of each idea, and files each idea that you pick as an intent on a new issue. Only you can start it |
+| | [`/celetis:ideate`](skills/ideate/SKILL.md) | Finds a short list of grounded product-direction ideas for the product or one part of it, with a fresh critique of each, and files each idea that you pick as an intent on a new issue. Only you can start it |
 | **Principles** | [`/celetis:attack-the-premise`](skills/attack-the-premise/SKILL.md) | Checks a shared premise after two fixes fail |
 | | [`/celetis:encode-lessons-in-structure`](skills/encode-lessons-in-structure/SKILL.md) | Uses structural prevention when a mistake or corrective instruction repeats |
 | | [`/celetis:make-operations-idempotent`](skills/make-operations-idempotent/SKILL.md) | Checks duplicate runs and recovery for operations that change persistent state |
@@ -678,12 +656,12 @@ On Codex, explicitly name or select the advertised `celetis:<skill>` as describe
 | | [`/celetis:model-the-domain`](skills/model-the-domain/SKILL.md) | Clarifies state combinations, branches, and repeated shape rules |
 | | [`/celetis:type-system-discipline`](skills/type-system-discipline/SKILL.md) | Uses types and compiler checks to prevent identified errors |
 | | [`/celetis:test-behavior-not-implementation`](skills/test-behavior-not-implementation/SKILL.md) | Checks required behavior through observable results |
-| **Helpers** | [`/celetis:prototype`](skills/prototype/SKILL.md) | Builds throwaway code that answers a design question: a logic demo in one HTML file, or the live prototype of a look decision, with the live variants behind one picker, and after the pick a capture of the picked variant and of today on the issue. The options of a new visual world of web or mobile, of a whole web or mobile screen, and of a smaller web change come from `impeccable` |
+| **Helpers** | [`/celetis:prototype`](skills/prototype/SKILL.md) | Builds throwaway code that answers a design question: a logic demo in one HTML file, or the live prototype of a look decision with the live variants behind one picker. After the pick, it puts a capture of the picked variant and of today on the issue. `impeccable` gives the options of a new visual world of web or mobile, of a whole web or mobile screen, and of a smaller web change |
 | | [`/celetis:feedback`](skills/feedback/SKILL.md) | Files safe conversation evidence as an Intent in `github.com/ddinkov10/celetis` with `needs-triage`. Only you can start it; it files directly and supports corrections in the same session |
 | | [`/celetis:capture`](skills/capture/SKILL.md) | Records a design, a root cause, or a plan that a chat decided as a `## Captured` comment, and hands on to the current step. Only you can start it |
 | | [`/celetis:accept-epic #<n>`](skills/accept-epic/SKILL.md) | Checks current parent acceptance and completes an epic when its evidence and children permit it. Only you can start it; it creates no lane or run |
 | | [`/celetis:assist #<n>`](skills/assist/SKILL.md) | Completes permitted work for the current block, records verified completion, and clears the hold. It asks for missing human contributions and leaves continuation to the normal run |
-| | [`/celetis:coordinate`](skills/coordinate/SKILL.md) | The coordinator session that `celetis coordinator` or the Coordinator control of the board opens: it reports each run, answers a routine question of a run inside the delegation line, and brings each product decision, consent, and host approval to you, in the text of its message. On your request, it starts an assist session for a held issue, brings you its question to allow the removal of the hold, and ends it. Only that command and that control start it |
+| | [`/celetis:coordinate`](skills/coordinate/SKILL.md) | The coordinator session that `celetis coordinator` or the Coordinator control of the board opens. It reports each run, answers a routine question of a run inside the delegation line, and brings each product decision, consent, and host approval to you in the text of its message. On your request, it starts an assist session for a held issue, brings you its question to allow the removal of the hold, and ends it. Only that command and that control start it |
 | | [`/celetis:writing-for-agents`](skills/writing-for-agents/SKILL.md) | The reference for a document that an agent reads: a skill, or an `AGENTS.md` |
 | | [`/celetis:create-verification`](skills/create-verification/SKILL.md) | Creates project-owned recipes and proves at least one core flow. Only you can start it |
 | | [`/celetis:maintain-verification`](skills/maintain-verification/SKILL.md) | Reviews and exercises the whole existing verification map. Only you can start it |
@@ -691,37 +669,33 @@ On Codex, explicitly name or select the advertised `celetis:<skill>` as describe
 | | [`/celetis:setup`](skills/setup/SKILL.md) | Proposes and tests the worktree setup of a product project, writes the wiring in its main checkout, and commits and pushes the wiring after your yes. Only you can start it |
 
 A skill holds only its own steps and judgment. A shared procedure is a module in
-`references/procedures/`, for example the entry (`entry.md`), the
-lane worktree (`worktree.md`), the child dispatch (`dispatch.md`), the landing (`landing.md`), and
-the lookup of the external facts (`docs-lookup.md`). A module is a plain Markdown file, not a skill: a
-step of a skill names it, and the session reads it whole when the step comes. The Claude Code and
-Codex lines of an operation are in its module.
+`references/procedures/`, for example the entry (`entry.md`), the lane worktree (`worktree.md`), the
+child dispatch (`dispatch.md`), the landing (`landing.md`), and the lookup of the external facts
+(`docs-lookup.md`). A module is a plain Markdown file, not a skill: a step of a skill names it, and
+the session reads it whole when the step comes. The Claude Code and Codex lines of an operation are
+in its module.
 
-A general engineering principle has one canonical file in `references/principles/`, regardless of
-caller count. Each file has `Applies when`, `Rule`, and `Check` sections. Skills and workflow
-steps cite the file when the task meets its trigger, rather than copy the rule. A principle
-stands alone, holds no workflow or host procedure, and has no minimum citer count. Entry loads
-no principle catalog. `docs/capability.md` and the other
-maintainer documents keep their existing role. The rubric of the capability score is the
-procedure module `references/procedures/capability-score.md`. The `AGENTS.md` of this repository, "Where
-agent text lives", gives the placement rule (ADR-0047 and ADR-0050).
+A general engineering principle has one canonical file in `references/principles/`. The `AGENTS.md`
+of this repository, "Where agent text lives", gives the placement rule and the form of a principle
+(ADR-0047 and ADR-0050). The rubric of the capability score is the procedure module
+`references/procedures/capability-score.md`.
 
-Each principle is also a native skill. An ordinary engineering task can select it or invoke it
-by name without an issue, a lane, or project configuration. The normal entry contract applies.
-Each invocation reads its one canonical rule file.
+Each principle is also a native skill. An ordinary engineering task can select it or invoke it by
+name with no issue, lane, or project configuration. The normal entry contract applies, and each
+invocation reads its one canonical rule file.
 
-`accept-epic`, `capture`, `constitution`, `coordinate`, `docs-site`, `document`, `feedback`, `guide`, `ideate`, `setup`, `create-verification`, and `maintain-verification` are explicit-only on both
-hosts. Claude reads `disable-model-invocation: true`;
-Codex reads `policy.allow_implicit_invocation: false` in each skill's
-`agents/openai.yaml`. Guide reads its custom part and gives advice; it starts no
-workflow command. Setup runs `celetis --agent <host> setup` in the main checkout, and it enters no
-lane worktree.
+`accept-epic`, `capture`, `constitution`, `coordinate`, `docs-site`, `document`, `feedback`,
+`guide`, `ideate`, `setup`, `create-verification`, and `maintain-verification` are explicit-only on
+both hosts: Claude reads `disable-model-invocation: true`, and Codex reads
+`policy.allow_implicit_invocation: false` in `agents/openai.yaml` of each skill. Guide reads its
+custom part and gives advice; it starts no workflow command. Setup runs `celetis --agent <host>
+setup` in the main checkout, and it enters no lane worktree.
 
-Feedback uses the fixed Celetis tracker, while intake uses the product tracker. An explicit
-feedback request files without another go-ahead and returns the verified URL; it starts no lane.
-Later corrections in the same session update that report, preserving external body edits and
-closed issues through correction comments. Failed or uncertain writes retain a sanitized draft
-for reconciliation instead of blindly creating another issue.
+Feedback uses the fixed Celetis tracker, and intake uses the product tracker. An explicit feedback
+request files with no other go-ahead, returns the verified URL, and starts no lane. Later
+corrections in the same session update that report, and keep external body edits and closed issues
+through correction comments. A failed or uncertain write keeps a sanitized draft for reconciliation,
+and does not blindly create another issue.
 
 ## The commands
 
@@ -809,7 +783,8 @@ setup"):
 | `celetis mcp` | Serves the agent forms as MCP tools over stdio, until its stdin closes. It needs an explicit `--agent <host>`: each tool call runs its form for that host, in the folder that the call names. The host starts it from the plugin manifest, and no skill runs it. Exit status: 0 done, 1 internal, 2 usage, 3 prerequisite, 6 blocked, 128+n signal |
 <!-- The end of the command table that scripts/build.ts writes. -->
 
-Each command gives the exit code of its class. The `Exit status:` list of a row names the classes that the command declares; the table of the classes follows:
+Each command gives the exit code of its class. The `Exit status:` list of a row names the classes
+that the command declares; the table of the classes follows:
 
 <!-- scripts/build.ts writes the exit-class table from engine/lib/contract/contract.ts. Edit that file, then run scripts/build.ts. -->
 | Code | Class | Meaning |
@@ -827,50 +802,43 @@ Each command gives the exit code of its class. The `Exit status:` list of a row 
 | 128+n | signal | The signal n ended the command. |
 <!-- The end of the exit-class table that scripts/build.ts writes. -->
 
-Claude Code also gets MCP tools for the agent forms of the commands above. Forms with one name share
-one tool. `intake`, `assist`, and `visual` get none, because each starts a host session in a terminal.
-`dispatch` gets none, because it binds its records to the current session and an MCP server keeps the
-session ID of its start. The key `mcpServers` of
-`.claude-plugin/plugin.json` starts the server with `celetis --agent claude mcp`. The manifest of Codex
-declares no server. A tool runs its form as a child process and returns the exit code, the exit class,
-the stdout, and the stderr. Claude Code names a tool `mcp__plugin_celetis_celetis__<tool>`, for example
-`mcp__plugin_celetis_celetis__capscore`. A permission rule names one tool, so write one rule for each
-tool that you allow. A rule `mcp__plugin_celetis_celetis__*` allows each tool, the write tools too.
-A rule has no folder scope. Each tool takes the folder of its act in the parameter `checkout`, and a
-rule that allows a tool cannot limit a parameter. So a rule that allows
-`mcp__plugin_celetis_celetis__issue_comment` or `mcp__plugin_celetis_celetis__land` allows that act in
-each folder that a call names.
-`engine/README.md`, "The MCP server", gives the tool set, the call, and the limits.
+Claude Code also gets MCP tools for the agent forms of the commands above (`engine/README.md`, "The
+MCP server"). The server starts with `celetis --agent claude mcp`. Claude Code names a tool `mcp__plugin_celetis_celetis__<tool>`, for example
+`mcp__plugin_celetis_celetis__capscore`. A permission rule names one tool, so write one rule for
+each tool that you allow; `mcp__plugin_celetis_celetis__*` allows each tool, the write tools too. A
+rule has no folder scope: a rule that allows `mcp__plugin_celetis_celetis__issue_comment` or
+`mcp__plugin_celetis_celetis__land` allows that act in each folder that a call names in the
+parameter `checkout`.
 
 These programs are not commands of the engine. Each gives its own exit codes:
 
 | Program | What it does |
 |---|---|
-| `bun --no-env-file --no-install --config=/dev/null --no-macros engine/usage-hook.ts <capture-directory> <attempt-id>` | Internal Claude usage callback. Reads one native event from stdin and records a bound observation in the private attempt folder. Session arguments select it; it changes no installed setting. Unsupported or mismatched events give no decisive observation. Exits: 0 handled, 1 invalid input or unavailable capture |
+| `bun --no-env-file --no-install --config=/dev/null --no-macros engine/usage-hook.ts <capture-directory> <attempt-id>` | The Claude usage callback that the session arguments select. It reads one native event from stdin, records an observation in the private attempt folder, and changes no installed setting. An unsupported or mismatched event gives no decisive observation. Exits: 0 handled, 1 invalid input or unavailable capture |
 | `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/build.ts [--check]` | Builds the delivery with exactly Bun 1.4.4, or compares generated bytes, and modes on macOS and Linux, without writes |
-| `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/verify.ts` | Runs this plugin repository's fast gate in its checkout |
+| `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/verify.ts` | Runs the fast gate of this plugin repository in its checkout |
 | `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/install-tools.ts DESTINATION [--claude] [--herdr-core]` | Installs the pinned `actionlint`, and with `--claude` Claude Code, into a private destination. The flags come in any order, each once. On Linux only, `--herdr-core` also installs the pinned `hc` (herdr-core 0.1.19). The gate tools come from `engine/bun.lock` through `scripts/worktree-setup.ts` |
-| `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/worktree-setup.ts <checkout>` | Installs the locked packages of the engine into `engine/node_modules` of the checkout that holds the script, with `bun install --frozen-lockfile --ignore-scripts`, the devDependencies too (the gate tools and the packages of the board page). The argument does not select the target. Exits: 0 done, 3 no `engine/bun.lock`, 6 the install failed (it prints the output of Bun) |
-| `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.ts up \| run <id> <command>... \| down <id>` | Runs on macOS, Linux, and Windows. `up` makes a lab, a private hc core and a second Herdr app window on temporary data under `/tmp/<id>` (on Windows, `%TEMP%\<id>`, with the core state in `%LOCALAPPDATA%\herdr-core\<id>`), and prints the id, then one JSON line. On Linux, the lab runs the real `hc` from `PATH` and, in place of a second app window, the fake `scripts/fake-herdr-app.ts` as the `herdr-app` of the lab (ADR-0142). On macOS, it opens that window behind the app in front, and passes it only the lab keys, `PATH`, and the telemetry opt-out of the shell. On Windows, the core and the window start in a named lab job. `run` runs one command in the lab environment, on Windows in the lab job. `down` stops only the processes of that lab (on Windows, the lab job and the recorded window), checks that the real core and window hold no lab text, and deletes the lab. Exit status of `up` and `down`: 0 done, 1 failed (`down` keeps the root and names the cause), 2 refused. `run` gives the status of its command, 128+n after signal n, 127 when the command cannot start, and 2 for a refused or missing lab |
+| `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/worktree-setup.ts <checkout>` | Installs the locked packages of the engine, the devDependencies too (the gate tools and the packages of the board page), into `engine/node_modules` of the checkout that holds the script, with `bun install --frozen-lockfile --ignore-scripts`. The argument does not select the target. Exits: 0 done, 3 no `engine/bun.lock`, 6 the install failed (it prints the output of Bun) |
+| `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.ts up \| run <id> <command>... \| down <id>` | Runs on macOS, Linux, and Windows. `up` makes a lab, a private hc core and a second Herdr app window on temporary data under `/tmp/<id>` (on Windows, `%TEMP%\<id>`, with the core state in `%LOCALAPPDATA%\herdr-core\<id>`), and prints the id, then one JSON line. On Linux, the lab runs the real `hc` from `PATH` and the fake `scripts/fake-herdr-app.ts` as the `herdr-app` of the lab, in place of a second app window (ADR-0142). On macOS, it opens that window behind the app in front, and passes it only the lab keys, `PATH`, and the telemetry opt-out of the shell. On Windows, the core and the window start in a named lab job. `run` runs one command in the lab environment, on Windows in the lab job. `down` stops only the processes of that lab (on Windows, the lab job and the recorded window), checks that the real core and window hold no lab text, and deletes the lab. Exit status of `up` and `down`: 0 done, 1 failed (`down` keeps the root and names the cause), 2 refused. `run` gives the status of its command, 128+n after signal n, 127 when the command cannot start, and 2 for a refused or missing lab |
 
 - Each sub-command gives the output and the exit code of its script.
 - Run a command in a checkout of the product project: the engine holds the scripts, so only the
   current folder names the project. `capscore` and `root` run in each folder.
-- The engine needs `bun` on `PATH`: its entry starts Bun with the isolation flags. Host
-  operations need the selected host CLI. After the engine starts it, the named command creates
-  one operation. Default control selection uses the first host in the local ordered preference,
-  or Claude outside a Git checkout. An explicit `--agent` or `CELETIS_AGENT` needs no preference
-  or YAML read for selection. Project commands require full valid configuration before protected work, as
-  described in `docs/configuration.md`. A missing tool or invalid installation
-  stops with a setup action. Codex commands require no Claude binary. The current metadata must
-  explicitly mark the installation enabled; missing fields are not an old-format fallback.
-- An unknown command is each name that `engine/lib/contract/contract.ts` does not declare, also the name
-  of a file of `engine/` or `scripts/` that no declared command names (for example `launcher`,
-  `usage-hook`, `build`, `verify`, `install-tools`). The development scripts run only with `bun`
-  (`AGENTS.md`, "Verify gate"). An unknown command prints a line that names it and a line that points to `celetis help`. A usage line and an unknown command end with
-  `celetis: when a skill or a document gave this command, run celetis update`: a skill of another
-  revision can give a command or an argument that the engine does not have. A bare `celetis`
-  prints the help text on stdout and exits 2, with no update hint.
+- The engine needs `bun` on `PATH`: its entry starts Bun with the isolation flags. Host operations
+  need the selected host CLI. After the engine starts it, the named command creates one operation.
+  Default control selection uses the first host in the local ordered preference, or Claude outside a
+  Git checkout. An explicit `--agent` or `CELETIS_AGENT` needs no preference or YAML read for
+  selection. Project commands require full valid configuration before protected work, as
+  `docs/configuration.md` describes. A missing tool or an invalid installation stops with a setup
+  action. Codex commands require no Claude binary. The host metadata must explicitly mark the
+  installation enabled; a missing field does not count as enabled.
+- An unknown command is each name that the engine does not declare, also the name of a file of
+  `engine/` or `scripts/` that no declared command names (for example `launcher`, `usage-hook`,
+  `build`, `verify`, `install-tools`). The development scripts run only with `bun` (`AGENTS.md`,
+  "Verify gate"). An unknown command prints a line that names it and a line that points to `celetis
+  help`. A usage line and an unknown command end with
+  `celetis: when a skill or a document gave this command, run celetis update`. A bare `celetis` prints the help text on stdout and exits 2, with no
+  update hint.
 
 ## Updates
 
@@ -881,24 +849,27 @@ celetis update
 ```
 
 It reads three parts: the engine, the Celetis plugin of Claude Code, and the Celetis plugin of
-Codex. Each part follows one ref of its own source: a branch, or a release tag `v<X.Y.Z>`. An
-absent ref and `HEAD` mean the default branch of the source. The ref of the engine is the branch
-of its Git clone, or the release tag `v<X.Y.Z>` of its npm package ("First install"). The source
-and the ref of a plugin are the native marketplace source of its host. For Codex, it is the
-marketplace `celetis`. For Claude Code, the order is:
+Codex. Each part follows one ref of its own source: a branch, or a release tag `v<X.Y.Z>`. An absent
+ref and `HEAD` mean the default branch of the source. The ref of the engine is the branch of its Git
+clone, or the release tag `v<X.Y.Z>` of its npm package ("First install"). The source and the ref of
+a plugin are the native marketplace source of its host: for Codex, the marketplace `celetis`. For
+Claude Code, the order is:
 
-1. With a user entry `extraKnownMarketplaces.celetis` in `settings.json` of the Claude
-   configuration folder, the part takes its source and its ref from that entry.
+1. With a user entry `extraKnownMarketplaces.celetis` in `settings.json` of the Claude configuration
+   folder, the part takes its source and its ref from that entry.
 2. A project or local settings layer of the current folder that declares `celetis` with another
-   source or ref is then a stop (stop 2 of the list below), and a managed settings layer is not
-   read for the source and the ref.
+   source or ref is then a stop (stop 2 of the list below). A managed settings layer is not read for
+   the source and the ref.
 3. With no user entry, the part takes them from the last settings layer that declares the
    marketplace `celetis`, a managed layer last, or else from the record `celetis` of
    `plugins/known_marketplaces.json`.
 
-A short ref of a marketplace source names only the branch `refs/heads/<ref>` or the tag
-`refs/tags/<ref>`, and a release form `v<X.Y.Z>` names only the tag. The target of a part comes
-from its ref:
+A short ref, of a marketplace source or of `--to <ref>`, names only the branch `refs/heads/<ref>` or
+the tag `refs/tags/<ref>`, never a longer ref that ends with `<ref>`. A release form `v<X.Y.Z>`
+names only the tag. `ddinkov10/celetis` of Claude Code and
+`https://github.com/ddinkov10/celetis.git` of Codex and of the engine are one source. Refs compare
+by their full name, so the `HEAD` of Claude Code and the `main` of Codex and of the engine are one
+ref, `refs/heads/main`. The target of a part comes from its ref:
 
 | Ref of the part | Target of `celetis update` | Target of `celetis update --to <ref>` |
 | --- | --- | --- |
@@ -908,64 +879,55 @@ from its ref:
 For the engine, a release is a version of the npm package `celetis`. `BUN_CONFIG_REGISTRY` selects
 the registry, and the default is `https://registry.npmjs.org`. The target of an engine on a release
 is `dist-tags.latest` of the package, not the newest tag, also when that version is older than the
-installed version. `celetis update --to v<X.Y.Z>` selects that version of the package. A branch
-selects Git, at the source of the engine, so `--to` moves the engine between the two kinds in both
-directions. These are errors of the engine part: a registry that is down, an error answer, a
-malformed document, a version that the registry lacks, a package whose tag `refs/tags/v<X.Y.Z>` of
+installed version. `celetis update --to v<X.Y.Z>` selects that version of the package, and a branch
+selects Git, so `--to` moves the engine between the two kinds in both directions. These are errors
+of the engine part: a registry that is down, an error answer, a malformed document, a version that
+the registry lacks, a package whose tag `refs/tags/v<X.Y.Z>` of
 `https://github.com/ddinkov10/celetis.git` is absent or on another commit than the revision in the
 package, and a registry integrity of the installed version that differs from its record.
 
-No Git config file applies to the read of that tag, neither the system file nor your own. So a
-value such as `http.proxy` or `http.sslCAInfo` in a Git config file does not apply to it. For a
-proxy or a CA, set the environment variables, such as `HTTPS_PROXY` and `GIT_SSL_CAINFO`.
+No Git config file, of the system or your own, applies to the read of that tag, so `http.proxy` or
+`http.sslCAInfo` there does not apply. For a proxy or a CA, set environment variables, such as
+`HTTPS_PROXY` and `GIT_SSL_CAINFO`.
 
 "Newest" is the numeric order of the three numbers of the tag, and each plugin part reads the tags
 of its own source. A plugin part that follows a release on a source with no release tag is an error
 part. A host with no CLI on `PATH`, or with no Celetis, is skipped. At a stop of the list below, it
-prints one line for each part: the installed and the target revision, `marketplace clone <clone> -> <target>`
-when only the marketplace clone of the Claude part differs, or `up to date`, then the source
-and the full ref of the part, with ` -> <target ref>` when the target ref is another ref; or a
-skipped part with its reason, or the first line of an error.
+prints one line for each part: the installed and the target revision,
+`marketplace clone <clone> -> <target>` when only the marketplace clone of the Claude part differs, or `up to date`, then the
+source and the full ref of the part, with ` -> <target ref>` when the target ref is another ref; or
+a skipped part with its reason, or the first line of an error.
 
-`celetis update --to <ref>` names one ref for all three parts: a release tag `v<X.Y.Z>` or a
-branch. After the move, each part follows `<ref>`, so a later `celetis update` follows that branch
+`celetis update --to <ref>` names one ref, a release tag `v<X.Y.Z>` or a branch, for all three
+parts. After the move, each part follows `<ref>`, and a later `celetis update` follows that branch
 or the release line. A move to an older release is allowed. It exits 2 with the usage line, and
-reads no part, when `<ref>` starts with `-`, holds a control character, has the start of a
-release tag but not its exact form (such as `v01.0.0` or `v1.0.0-rc1`), or is not a valid branch
-name for `git check-ref-format --branch`. On the source of a part, `<ref>` names only the branch
-`refs/heads/<ref>` or the tag `refs/tags/<ref>`, never a longer ref that ends with `<ref>`. A
-release form `v<X.Y.Z>` names only the tag, so a branch with that name does not count. A ref
-that the source of a part lacks, and a tag of the source that is no release tag, is an error of
-that part, and its line names the ref. The engine cannot move between two refs at one commit,
-because its version folder has the name of its revision and holds one ref. So a `<ref>` at the
-commit of the installed engine, when the engine follows another ref, is an error of the engine
-part: `update: the engine follows <full ref> at <revision>, and <full target ref> is the same commit; the engine cannot move between two refs at one commit`.
-A version folder at the target revision that holds another engine, such as a retained folder of
-the other kind, is also an error of the engine part, so no part moves:
-`update: <folder> holds another engine than <full target ref>; move it away, then run celetis update again`.
-The stops, the question, and the update after it follow the rules below.
+reads no part, when `<ref>` starts with `-`, holds a control character, has the start of a release
+tag but not its exact form (such as `v01.0.0` or `v1.0.0-rc1`), or is not a valid branch name for
+`git check-ref-format --branch`. A ref that the source of a part lacks, and a tag of the source that
+is no release tag, is an error of that part, and its line names the ref. These are also errors of
+the engine part, so no part moves:
 
-Before it asks anything, it checks the contract pair of the targets. It reads
-`plugins/celetis/contract.json` at the target of each plugin and
-`engine/lib/contract/versions.json` at the target of the engine. It reads them from the Git
-source of the part, with one shallow fetch of each source and revision into a temporary folder.
-For an engine target on npm, it reads the file from the downloaded package, after it checks the
-integrity and the tag. It runs no code of a target. A part that is at its target uses the file of
-its installed folder. Then it stops with no change at the first of these:
+- A `<ref>` at the commit of the installed engine, when the engine follows another ref:
+  `update: the engine follows <full ref> at <revision>, and <full target ref> is the same commit; the engine cannot move between two refs at one commit`.
+- A version folder at the target revision that holds another engine:
+  `update: <folder> holds another engine than <full target ref>; move it away, then run celetis update again`.
 
-1. A part has an error. A failed fetch or read of a contract file is an error of its part, and
-   its line names the path, the source, the target, and the reason.
-2. A project or local settings layer of the current folder (`.claude/settings.json` of the
-   checkout, or a `.claude/settings.local.json` that the policy check reads) declares the
-   marketplace `celetis` with another source or ref than the user entry after the update: when
-   the Claude part moves its ref, the user entry at the target ref. Two forms of one GitHub
-   address are one source, and each ref compares by its full name, so an absent ref equals the
-   ref of the default branch. The line is
+Before it asks anything, it checks the contract pair of the targets: `plugins/celetis/contract.json`
+at the target of each plugin, and `engine/lib/contract/versions.json` at the target of the engine.
+It reads them from the Git source of each part, or from the downloaded package after it checks the
+integrity and the tag. A part at its target uses the file of its installed folder. It runs no code
+of a target. Then it stops with no change at the first of these:
+
+1. A part has an error. A failed fetch or read of a contract file is an error of its part, and its
+   line names the path, the source, the target, and the reason.
+2. A project or local settings layer of the current folder (`.claude/settings.json` of the checkout,
+   or a `.claude/settings.local.json` that the policy check reads) declares the marketplace
+   `celetis` with another source or ref than the user entry after the update (the user entry at the
+   target ref, when the Claude part moves its ref). The line is
    `update: <layer> declares the marketplace celetis with another source or ref than <user settings>; remove that entry (setup removes an entry that it owns), then run celetis update again`.
-   Such a layer would override the pin of the machine. So on a machine that follows `main`, a
-   layer with the source of the user entry and no ref is no stop for `celetis update`, and a stop
-   for `celetis update --to v<X.Y.Z>`; on a pinned machine, it is a stop until that entry is
-   removed. The step start checks of the daemon do not read this rule.
+   On a machine that follows `main`, a layer with the source of the user entry and no ref is no stop
+   for `celetis update`, and a stop for `celetis update --to v<X.Y.Z>`. On a pinned machine, it is a
+   stop until that entry is removed. The step start checks of the daemon do not read this rule.
 3. The Claude part moves its ref, and the user settings hold no entry
    `extraKnownMarketplaces.celetis`:
    `update: the user settings of Claude Code hold no marketplace celetis; add it as plugins/celetis/README.md, "Each machine: Claude Code", says: claude plugin marketplace add <source>#<ref>`.
@@ -973,34 +935,28 @@ its installed folder. Then it stops with no change at the first of these:
 4. The engine is not installed: run "First install".
 5. No host has Celetis: install the plugin as "Wire a product project" says.
 6. The pair of the targets does not match. When the engine target has no valid file of served
-   versions, it prints one line that says so. Else it prints one line for each plugin target
-   whose version the engine target does not serve: the line says that the plugin at its target
-   needs contract `<n>`, and names the versions that the engine at its target serves. A plugin
-   target that declares no valid version gets one line that says so. Each line says that nothing
-   changed, and tells you to set one compatible source and ref for the parts, as this section
-   says below.
+   versions, it prints one line that says so. Else it prints one line for each plugin target whose
+   version the engine target does not serve: the plugin at its target needs contract `<n>`, and the
+   engine at its target serves the named versions. A plugin target that declares no valid version
+   gets one line that says so. Each line says that nothing changed, and tells you to set one
+   compatible source and ref for the parts.
 
 It exits 6 at the first stop, and 3 at each other stop.
 
-An engine installed before the feature folders of the engine (#340) reads
-`engine/lib/contract-versions.json` at the target of the engine, and the target has the file at
-`engine/lib/contract/versions.json`. So, by the code of its updater, `celetis update` of such an
-engine stops at stop 4 of its own list, the stop of the pair, with
-`update: the engine at <target> declares no served contract versions; nothing changed; …`, and
-changes nothing. Run "First install" once to cross the change (ADR-0114).
+An engine installed before the feature folders of the engine (#340) stops `celetis update` at the
+stop of the pair with
+`update: the engine at <target> declares no served contract versions; nothing changed; …`, and changes nothing. Run "First install" once to cross the change (ADR-0114).
 
 **The cutover to the lockfile (#348).** An engine installed before #348 runs its old updater, in
-`celetis update` and in the update control of the board. That updater moves the engine to a
-version folder with no `engine/node_modules`, and each later command fails with
-`Cannot find package 'yaml'`. So run "First install" once on each machine in place of the update.
-Do not run the "First install" command of an engine before #348 again, for example from the shell
-history. It runs the entry of the clone before a package install, so the entry can load `yaml` or
-`zod` from a `node_modules` folder above the clone, for example in `/tmp`.
-When an old update ran first, "First install" does not repair that version folder, because a
-version folder that is already there gets no new package install. The repair is
+`celetis update` and in the update control of the board. That updater makes a version folder with no
+`engine/node_modules`, and each later command fails with `Cannot find package 'yaml'`. So run "First
+install" once on each machine in place of the update. Do not run the "First install" command of an
+engine before #348 again, for example from the shell history: the entry can load `yaml` or `zod`
+from a `node_modules` folder above the clone, for example in `/tmp`. When an old update ran first,
+"First install" does not repair that version folder. The repair is
+
 `bun install --cwd=<base>/.local/share/celetis/versions/<revision>/engine --frozen-lockfile --production --ignore-scripts`.
-On macOS and Linux, the target of `<base>/.local/bin/celetis` is the file `engine/celetis` of that
-version folder, so this command repairs it:
+On macOS and Linux, this command repairs the version folder of `<base>/.local/bin/celetis`:
 
 ```sh
 bun install --cwd="$(dirname "$(readlink "${CELETIS_HOME:-$HOME}/.local/bin/celetis")")" --frozen-lockfile --production --ignore-scripts
@@ -1010,199 +966,186 @@ On Windows, `<revision>` is the line of `<base>/.local/share/celetis/current`.
 
 The parts can be at different revisions when their contract versions match. After a stop of the
 pair, set one compatible source and ref for the parts; with one source, `celetis update --to <ref>`
-sets one ref.
-One source and one ref for all parts is the usual setup. For example, two forms of one GitHub
-address are one source: `ddinkov10/celetis` of Claude Code, and
-`https://github.com/ddinkov10/celetis.git` of Codex and of the engine. Each ref resolves to its
-full name, so the `HEAD` of Claude Code and the `main` of Codex and of the engine are one ref,
-`refs/heads/main`.
+sets one ref. One source and one ref for all parts is the usual setup.
 
-When each part and the marketplace clone of the Claude part are at their target, the command
-prints `✓ Celetis is up to date (<label>).` and asks nothing. `<label>` is the short target of the engine when the engine follows a branch and stays on
-it. Else it is the target ref of the engine and then its short target, for example
-`v0.0.2 1a2b3c4d5e6f`.
+When each part and the marketplace clone of the Claude part are at their target, the command prints
+`✓ Celetis is up to date (<label>).` and asks nothing. `<label>` is the short target of the engine
+when the engine follows a branch and stays on it. Else it is the target ref of the engine and then
+its short target, for example `v0.0.2 1a2b3c4d5e6f`.
 
 Else it asks `Update Celetis to <label>? Sessions keep running. [Y/n]` one time in an interactive
 terminal, with no part lines before it. The question of `celetis update --to <ref>` always names
 `<ref>` before the short target, also when the engine stays on that branch. When the target of the
 engine is a package, `<label>` is `v<X.Y.Z> <full revision> <sha512 integrity>`, so you confirm that
-exact package. Press Enter or enter `y` or
-`yes` to permit that exact attempt. EOF or any
-other answer leaves each part unchanged and prints `Nothing changed.` With no interactive terminal, it stops with a line that tells you to run `celetis update` in an interactive terminal, and
-exits 3. No cache path, commit hash, or flag confirms an update.
+exact package. Press Enter, or enter `y` or `yes`, to permit that exact attempt. EOF or any other
+answer leaves each part unchanged and prints `Nothing changed.` With no interactive terminal, it
+stops with a line that tells you to run `celetis update` in an interactive terminal, and exits 3. No
+cache path, commit hash, or flag confirms an update.
 
 After confirmation, it updates each part that is not at its own target, not on its target ref, or
-(for Claude Code) has its marketplace clone at another commit, in this order: Claude Code, Codex, and then the engine. A plugin whose target ref is another ref
-moves that ref ("The move of a ref" below). It prints one progress row: `Updating`, then ` ✓ <part>` for each part that it
-completes, and ` ✗ <part>` for a part that fails. Then it checks the installed parts again, with
-the contract pair of the installed folders. The first failure stops the update: it prints the
-message and the lists of the completed and the incomplete parts on stderr, and exits 6. When a
-part failed, it then reads the parts again and prints `update: failed part now: <line>`, the
-current line of that part: its installed and target revision, its source, and its full ref, or
-its `skipped` or `error` line. There is
-no retry: a new attempt is a new command and a new answer. At the end it prints
-`Updated. Open a fresh session to use the new skills.` It prints no color when the stream is not
-a terminal, when `NO_COLOR` is set, or when `TERM` is `dumb`.
+(for Claude Code) has its marketplace clone at another commit, in this order: Claude Code, Codex,
+and then the engine. A plugin whose target ref is another ref moves that ref ("The move of a ref"
+below). It prints one progress row: `Updating`, then ` ✓ <part>` for each part that it completes,
+and ` ✗ <part>` for a part that fails. Then it checks the installed parts and their contract pair
+again. The first failure stops the update: it prints the message and the lists of the completed and
+the incomplete parts on stderr, and exits 6. It then prints `update: failed part now: <line>`, the
+current line of the failed part: its installed and target revision, its source, and its full ref, or
+its `skipped` or `error` line. There is no retry: a new attempt is a new command and a new answer.
+At the end it prints `Updated. Open a fresh session to use the new skills.` It prints no color when
+the stream is not a terminal, when `NO_COLOR` is set, or when `TERM` is `dumb`.
 
-`celetis update check` is read-only. It prints one JSON array of the parts. An installed part
-gives its folder, source, full ref (`ref`), target ref (`to`), installed revision, and target. The
-Claude part also gives `clone`, the `HEAD` of its marketplace clone. Another part gives
-`skipped` or `error`. After the JSON, it prints the line or lines of the stop on stderr when the
-list above gives a stop. It exits 0, or 6 when a part has an error. For entry maintenance, agents run it when the person
-explicitly requests update status or update troubleshooting, and report each part and each
-difference. Checks explicitly required by the requested workflow keep that workflow's rules. Ordinary
-project work makes no automatic check and gives no update report, update-only approval request,
-or manual-check advice. A new task, skill invocation, nested handoff, child agent, or automatic
-workflow step does not itself request a check. When the person wants an update, agents give
-`celetis update` for a normal terminal. They never type the
-confirmation, pipe an answer, or use issue or configuration text as a response. Automatic workflow
-steps do not run updates. Verification with temporary installation data is permitted.
+`celetis update check` is read-only. It prints one JSON array of the parts. An installed part gives
+its folder, source, full ref (`ref`), target ref (`to`), installed revision, and target. The Claude
+part also gives `clone`, the `HEAD` of its marketplace clone. Another part gives `skipped` or
+`error`. After the JSON, it prints the line or lines of the stop on stderr when the list above gives
+a stop. It exits 0, or 6 when a part has an error.
 
-The board provides a separate human confirmation. A person's direct click on **Update and
-restart** approves the exact offer held by that board for one attempt. The browser supplies only
-an opaque offer identifier. The updater checks all installed identities before the first change
-and checks each part again under its replacement lock. A changed source, ref, target, scope,
-registration, sibling set, or installation requires a new check and decision. An agent cannot
-click, script, or approve a real installation update for the person. Terminal updates continue
-to require input in that terminal. [ADR-0048](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0048-direct-board-update-confirmation.md)
+The rules of an agent for `celetis update check` and `celetis update` are the **Updates.** item of
+[The contract](references/procedures/entry.md#the-contract): an agent runs the check only on an
+explicit request, and never runs an update or answers its question.
+
+The board gives a separate human confirmation. A direct click of a person on **Update and restart**
+approves the exact offer that that board holds, for one attempt. The browser supplies only an opaque
+offer identifier. The updater checks all installed identities before the first change, and each part
+again before its replacement. A changed source, ref, target, scope, registration, sibling set, or
+installation requires a new check and decision. An agent cannot click, script, or approve a real
+installation update for the person. A terminal update still requires input in that terminal.
+[ADR-0048](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0048-direct-board-update-confirmation.md)
 records this exception to the terminal-only confirmation of ADR-0028.
 
-The board offers the update in its update dialog. A successful update approved in the board
-restarts the daemon that serves that board on the installed engine; an update approved in a
-terminal does not restart the daemon. [Start](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md#start)
-of the board document gives the dialog, the reconnect, the restart, and **Restart needed**. This
-user-selected policy supersedes the consumer-exit rule of ADR-0027; see ADR-0028 and
+A successful update approved in the update dialog of the board restarts the daemon that serves that
+board on the installed engine; an update approved in a terminal does not restart the daemon.
+[Start](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md#start) of the board
+document gives the dialog, the reconnect, the restart, and **Restart needed**. This policy
+supersedes the consumer-exit rule of ADR-0027; see ADR-0028 and
 [ADR-0077](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md).
 
-Codex and Claude sessions and the daemon can stay open. The updater never stops their
-processes or requires the Codex daemon to stop. It uses each host's native cache replacement.
-A fresh session loads the updated skills and tools; old cache files are not guaranteed to remain
-available to running work. Restart a session or the daemon if it still needs a resource that the
-host replaced. The tool calls of an open Claude Code session run the installed engine when it serves
-the contract version of the tools of the session, so the session needs no reconnect. When the
-installed engine does not serve that version and an update removed the start folder of the session,
-a call gives exit 3 and a line that tells you to start a fresh session.
+Codex and Claude sessions and the daemon can stay open. The updater never stops their processes, or
+requires the Codex daemon to stop. A fresh session loads the updated skills and tools; running work
+can lose old cache files. Restart a session or the daemon if it still needs a resource that the host
+replaced. The tool calls of an open Claude Code session run the installed engine when it serves the
+contract version of the tools of the session, so the session needs no reconnect. When it does not,
+and an update removed the start folder of the session, a call gives exit 3 and a line that tells you
+to start a fresh session.
 
-An install or an update keeps the three newest version folders, the current one, the folder of
-the engine that runs that install, and the folder of each daemon that answers its status read.
-A daemon whose version folder is gone prints a line that says the engine version was removed after an update, and exits 3. Before each new step
-session, the daemon reads the contract version in `contract.json` of the plugin folder of the
-session's host and compares it with the versions that it serves. When it does not serve that
-version, it starts no session and prints a line that says that the plugin needs contract `<n>` and
-names the versions that the engine serves. When the file is missing or holds no valid version,
+An install or an update keeps the version folders that "First install" names. A daemon whose version
+folder is gone prints a line that says that the engine version was removed after an update, and
+exits 3.
+
+Before each new step session, the daemon compares the contract version in `contract.json` of the
+plugin folder of the host of the session with the versions that it serves. When it does not serve
+that version, it starts no session, and prints a line that says that the plugin needs contract `<n>`
+and names the versions that the engine serves. When the file is missing or holds no valid version,
 the line says that the plugin declares no valid contract version in that file. Run `celetis update`,
-restart the daemon, then send the request again.
-`intake` and `assist` make the same check before they start. `--resume` has no such check. So a
-host that updates its plugin by itself to a contract version that the engine does not serve stops
-each new step until `celetis update` and a restart of the daemon. The check reads no Git source: only the host
-lookup that finds the plugin folder, and the folder. The lookup keeps its refusals, such as a plugin that is
-not installed, is disabled, or is ambiguous. So an installation whose marketplace source is not Git, such as a local
-Codex marketplace, can start a new step. After `celetis update`, restart the daemon with **Restart** in the board,
-or with `celetis daemon stop`, then `celetis daemon start`; a `run` or `queue` form of another
-revision refuses with exit 3 until then. The refusal line names the side that is old, and the act: restart the daemon, start a
-fresh session, or run the installed `celetis`. The daemon serves the board, so that restart also gives the board the new
-engine.
+restart the daemon, then send the request again. `intake` and `assist` make the same check before
+they start; `--resume` has no such check. So a host that updates its plugin by itself to a contract
+version that the engine does not serve stops each new step until `celetis update` and a restart of
+the daemon. The check reads no Git source, so an installation whose marketplace source is not Git,
+such as a local Codex marketplace, can start a new step. The host lookup of the plugin folder keeps
+its refusals, such as a plugin that is not installed, is disabled, or is ambiguous.
 
-The engine runs the updater of its own version folder. When the engine is broken or missing,
-run "First install" again. The install refuses a link or `current` file whose version folder is
-gone, and a version folder that holds another engine, such as a damaged folder of the same
-revision. Move the entry that the refusal names away, then run the install again. An update
-rewrites no product file, and there is no automatic fallback to another updater.
+After `celetis update`, restart the daemon with **Restart** in the board, or with `celetis daemon
+stop`, then `celetis daemon start`. Until then, a `run` or `queue` form of another revision refuses
+with exit 3. The refusal line names the side that is old, and the act: restart the daemon, start a
+fresh session, or run the installed `celetis`. The restart also gives the board the new engine.
 
-The update of a host plugin serializes on the updater lock of that host's profile. Read-only
-discovery holds a short shared lock and releases it before a foreground starts. A busy lock
-refuses the attempt; running sessions do not reserve this mutex. The existing 120-second monotonic
-deadline and descendant cleanup apply. Revalidation under that lock must match the offered home,
-root, source, configured and resolved refs, target ref, installed revision, target, scope,
-registration, Claude user entry, Claude marketplace clone, and sibling set. A changed identity or target refuses this attempt.
-Failures preserve native diagnostics and observed partial state. The update of the engine holds
-`<base>/.local/share/celetis/install.lock`, so a second install or update refuses while it runs. For
-a Git target, it clones the target into a staging folder, installs the locked packages into it,
-checks the source, the ref, and the revision of the clone, and then switches the engine as "First
-install" says. For a package target, it reads the package document again and refuses a changed
-integrity. It then downloads and checks the package, unpacks it into a staging folder, installs the
-locked packages, checks the identity, and switches the engine in the same way.
-A terminal update stops the clone and the install after 120 seconds each. An update that the board
-runs sets no time limit on them.
+The engine runs the updater of its own version folder. When the engine is broken or missing, run
+"First install" again. The install refuses a link or `current` file whose version folder is gone,
+and a version folder that holds another engine, such as a damaged folder of the same revision. Move
+the entry that the refusal names away, then run the install again. An update rewrites no product
+file, and there is no automatic fallback to another updater.
 
-Claude keeps its native installation scope. A plugin reload loads the copy at the `HEAD` of the
-marketplace clone, so the update first fetches the exact target into that clone and checks it out
-detached. A failed fetch or checkout stops the update before the plugin moves. When only the clone
-differs, the update moves the clone and runs no native update. A local change in the clone is an
-error of the Claude part, because a reload would load it. The line names the two commands that
-discard the change: `git -C "<clone>" reset --hard` and `git -C "<clone>" clean -fd`. When the
-clone cannot be read, or the fetch or the checkout fails, run
-`claude plugin marketplace update celetis`, then `celetis update`. The pin shows no credential or
-host-key prompt, so a source that needs a new login or an unknown SSH host key fails. For the native update, it writes a private catalog that names `plugins/celetis`
-of the approved source with a `git-subdir` entry and the exact target SHA, then temporarily
-registers that catalog and its matching inline source for one native update. It restores the
-complete saved marketplace entry locally before it removes the catalog and releases the lock,
-including after a native failure, timeout or interruption. Project settings stay unchanged, and
-the user settings change only by the move of a ref (below).
-If restoration fails, the error includes the observed native state. The updater keeps the catalog
-and reports its path if the registration still points to it or cannot be read. Repair the native
-registration before removing that retained catalog or making a new attempt. Codex uses command-only
-overrides for the selected source and exact target. Its whole-marketplace operation refuses other
-configured or listed plugins in the Celetis marketplace, including disabled or pending siblings.
-Other marketplaces are unchanged. Both paths validate fresh enabled discovery and the full installed
-revision. The Codex installed revision is the `HEAD` of the marketplace clone, checked with its
-install record, and the bytes of the plugin cache must equal `plugins/celetis` at that revision.
-Product configuration, authentication and unrelated plugin policies remain unchanged. Setup writes
-no Celetis marketplace entry. Keep automatic update of the marketplace `celetis` off: the policy
-check refuses a machine where the effective `autoUpdate` of that marketplace is not `false`, when a
-settings layer or the native marketplace record sets it. A successful update starts no workflow.
+The update of a host plugin holds the updater lock of the profile of that host. A busy lock refuses
+the attempt; running sessions do not hold this lock. The update has a deadline of 120 seconds, and
+cleans up its child processes. Under the lock, it checks the offered identity and target again; a
+change refuses this attempt. A failure
+keeps the native diagnostics and reports the observed partial state.
+
+The update of the engine holds `<base>/.local/share/celetis/install.lock`, so a second install or
+update refuses while it runs. It installs the target into a staging folder with its locked packages,
+checks its source, ref, and revision, or for a package its integrity and identity, and then switches
+the engine as "First install" says. A package target with a changed integrity since the offer is
+refused. A terminal update stops the clone and the install after 120 seconds each. An update that
+the board runs sets no time limit on them.
+
+Claude keeps its native installation scope. The update first fetches the exact target into the
+marketplace clone, and checks it out detached. A failed fetch or checkout stops the update before
+the plugin moves. When only the clone differs, the update moves the clone and runs no native update.
+A local change in the clone is an error of the Claude part. The line names the two commands that
+discard the change: `git -C "<clone>" reset --hard` and `git -C "<clone>" clean -fd`. When the clone
+cannot be read, or the fetch or the checkout fails, run `claude plugin marketplace update celetis`,
+then `celetis update`. The pin shows no credential or host-key prompt, so a source that needs a new
+login or an unknown SSH host key fails.
+
+For the native update of Claude, the updater registers a private catalog of the approved source at
+the exact target SHA for one native update. It restores the saved marketplace entry before it
+removes the catalog and releases the lock, also after a native failure, a timeout, or an
+interruption. Project settings stay unchanged, and the user settings change only by the move of a
+ref (below). When the restoration fails, the error includes the observed native state. When the
+registration still points to the catalog or cannot be read, the updater keeps the catalog and
+reports its path. Repair the native registration before you remove that catalog or make a new
+attempt.
+
+The Codex update changes only the selected source and target, and refuses when the Celetis
+marketplace has other configured or listed plugins, also disabled or pending ones. Other
+marketplaces stay unchanged. For both hosts, the updater then checks that the installation is
+enabled and at the full target revision. For Codex, that is the `HEAD` of the marketplace clone with
+its install record, and the plugin cache must equal `plugins/celetis` at that revision. Product
+configuration, authentication, and unrelated plugin policies stay unchanged. Setup writes no Celetis
+marketplace entry. Keep automatic update of the marketplace `celetis` off: the policy check refuses
+a machine where the effective `autoUpdate` of that marketplace is not `false`, when a settings layer
+or the native marketplace record sets it. A successful update starts no workflow.
 
 **The move of a ref.** A plugin whose target ref is another ref (a release line that has a newer
 tag) moves its ref under the updater lock of its host:
 
 - Claude Code moves the ref before its update. It sets only the member `ref` of
   `extraKnownMarketplaces.celetis.source` in `settings.json` of the Claude configuration folder, for
-  a `github` or a `git` source, and its own write keeps each other byte of the file. It refuses with no write
-  when that entry is missing or changed since the offer, when the file holds ambiguous JSON, or when
-  the file changed since its first read; it reads the file again right before it replaces it. Then it runs
-  `claude plugin marketplace add --scope user --json -- <source>#<ref>`, where `<source>` is the
-  `repo` of a `github` source or the `url` of a `git` source. Claude Code 2.1.328 writes the user
-  settings again in that add, with the same values in its own layout: a two-space indent, LF line
+  a `github` or a `git` source. It refuses with no write when that entry is missing or changed since
+  the offer, when the file holds ambiguous JSON, or when the file changed since its first read. Then
+  it runs `claude plugin marketplace add --scope user --json -- <source>#<ref>`, where `<source>` is
+  the `repo` of a `github` source or the `url` of a `git` source. That add (Claude Code 2.1.328)
+  writes the user settings again with the same values in its own layout: a two-space indent, LF line
   ends, and its own order of members. When the add fails, the report says that the user entry pins
-  the new ref and that the add failed, and prints `repair: claude plugin marketplace add <source>#<ref>`.
-  Run that command, then run `celetis update` again: the Claude part then updates with no move.
-- Codex moves the ref after its update, so that the marketplace clone and the plugin cache are
-  already at the target. It runs `codex plugin marketplace remove celetis`, then
-  `codex plugin marketplace add <source> --ref <ref>`, where `<source>` is the configured URL. The
-  sibling check comes first: a marketplace with other configured plugins refuses with no change.
-  When the add fails, Codex has no marketplace `celetis`, and the report prints
+  the new ref and that the add failed, and prints
+  `repair: claude plugin marketplace add <source>#<ref>`. Run that command, then run `celetis update` again: the Claude part then updates
+  with no move.
+- Codex moves the ref after its update. It runs `codex plugin marketplace remove celetis`, then
+  `codex plugin marketplace add <source> --ref <ref>`, where `<source>` is the configured URL. A
+  marketplace with other configured plugins refuses with no change. When the add fails, Codex has no
+  marketplace `celetis`, and the report prints
   `update: codex has no marketplace celetis; repair: codex plugin marketplace add <source> --ref <ref>, then run celetis update --to <ref> again`.
   After that add, the Codex part is at its target, and the next update skips it.
 - The engine installs the target as "First install" says, and its version folder holds the ref.
 
-The first failure stops the update. The report names the completed and the incomplete parts, and
-the current line of the failed part: its revision, its source, and its ref, or its `skipped` or
-`error` line. After a failed Codex add, that line is `codex  skipped: Celetis is not installed in codex`.
-After a failed Claude add, it is the error line of "The catalog ref" below. Run the repair command
-that the report prints, when it prints one. A part at its target is skipped, so the same command
-again then completes a move that stopped.
+The first failure stops the update with the report above. After a failed Codex add, the line of the
+failed part is
+`codex  skipped: Celetis is not installed in codex`. After a failed Claude add, it is the error line
+of "The
+catalog ref" below. Run the repair command that the report prints, when it prints one. A part at its
+target is skipped, so the same command again then completes a move that stopped.
 
 **The catalog ref.** Claude Code keeps the source of the marketplace in two places: the user entry
 in `settings.json`, and the record of `plugins/known_marketplaces.json`, which names the catalog
 that it fetched. When the `ref` of the two differs (an absent ref is `HEAD`), the Claude part is an
 error part:
+
 `update: the Claude marketplace catalog in <known_marketplaces.json> follows <a>, and the user entry in <settings.json> pins <b>; run claude plugin marketplace add <source>#<b> in a folder with no project entry of celetis, then run celetis update again`.
 Run that command as printed. When the user entry has no ref, the command has no `#<b>`.
 
-**The cutover to releases (#64).** `celetis update --to <ref>` is a form of an engine that holds
-this change. An older engine prints the usage line of `celetis update`, exits 2, and changes
-nothing. On each machine:
+**The cutover to releases (#64).** An engine before this change prints the usage line of `celetis
+update` for `celetis update --to <ref>`, exits 2, and changes nothing. On each machine:
 
 1. Bring the engine to this change. For an engine installed before #348, run "First install" (the
    cutover to the lockfile above). For a later engine, run `celetis update` in a terminal, and
    answer `y`.
-2. In each product whose `.claude/settings.json` holds the entry `extraKnownMarketplaces.celetis`
-   of an older setup, run `/celetis:setup` in the main checkout. Setup removes an entry that its
-   record owns; the [setup document](docs/setup.md) gives the review of an entry that it does not
-   own. Until then, `setup status` reports the entry as a gap, and each lane start stops there. Do
-   step 1 first on each machine that works on that product: an engine before this change reports
-   the new record `.claude/celetis/wiring.json` as invalid and the entry as missing, and each lane
-   start stops there too.
+2. In each product whose `.claude/settings.json` holds the entry `extraKnownMarketplaces.celetis` of
+   an older setup, run `/celetis:setup` in the main checkout. Setup removes an entry that its record
+   owns; the [setup document](docs/setup.md) gives the review of an entry that it does not own.
+   Until then, `setup status` reports the entry as a gap, and each lane start stops there. Do step 1
+   first on each machine that works on that product: an engine before this change reports the new
+   record `.claude/celetis/wiring.json` as invalid and the entry as missing, and each lane start
+   stops there too.
 3. To run a release, run `celetis update --to v<X.Y.Z>` in a terminal, and answer `y`. Run it in a
    folder whose project and local settings declare no marketplace `celetis`: a product that still
    holds the old entry stops the move at stop 2.
@@ -1211,8 +1154,7 @@ nothing. On each machine:
 
 A machine that stays on `main` needs only steps 1 and 2.
 
-**The cutover from the release before #126.** That release ran each command through the long
-entry form of the installed plugin. On each machine:
+**The cutover from the release before #126.** On each machine:
 
 1. Run "First install".
 2. Run `celetis update` in a terminal, and answer `y`. It moves the engine and each host plugin to
@@ -1222,9 +1164,8 @@ entry form of the installed plugin. On each machine:
 
 Until the engine is installed, the skills of the new release stop with the install message.
 
-**The cutover to `engine/celetis` (#283).** The release of #283 moves the entry into the folder
-`engine/`. An engine installed before #283 cannot install a later revision: its `celetis update`
-updates the plugins, then refuses the engine part. On each machine:
+**The cutover to `engine/celetis` (#283).** An engine installed before #283 cannot install a later
+revision: its `celetis update` updates the plugins, then refuses the engine part. On each machine:
 
 1. Stop the daemon with `celetis daemon stop`, and let each session end.
 2. Move `<base>/.local/bin/celetis` away. On Windows, also move `<base>/.local/bin/celetis.cmd` and
@@ -1233,13 +1174,12 @@ updates the plugins, then refuses the engine part. On each machine:
 4. Run `celetis update` in a terminal, and answer `y`.
 5. Start the daemon with `celetis daemon start`.
 
-**Contract 5 (#304).** The engine of #304 serves only contract 5, and its plugins ask for 5. Each plugin
-of an older contract (3, and the 4 of #290) exits 3. Before
-`celetis update`, stop the daemon with `celetis daemon stop`, and let each session end. The new
-daemon takes over no run record that holds `quiet`, and each run record of an older daemon holds
-it, except the record of a resume: the new daemon prints the path and the cause, and the session
-stays in its tab. A restart does not carry auto mode: the new daemon prints
-`daemon: this engine refuses the carried auto mode …; auto mode stays off`. After the update, start
-each run again, and turn auto mode on again. Until the plugins update, each step start, `assist`,
-`intake`, and the open of a new `celetis coordinator` session exit 3 with the line that names both
-versions.
+**Contract 5 (#304).** A plugin of a contract before 5 exits 3 with this engine. Before `celetis
+update` from an engine before #304, stop the daemon
+with `celetis daemon stop`, and let each session end. The new daemon takes over no run record that
+holds `quiet`. Each run record of an older daemon holds it, except the record of a resume: the new
+daemon prints the path and the cause, and the session stays in its tab. A restart does not carry
+auto mode: the new daemon prints
+`daemon: this engine refuses the carried auto mode …; auto mode stays off`. After the update, start each run again, and turn auto mode on again. Until the plugins
+update, each step start, `assist`, `intake`, and the open of a new `celetis coordinator` session
+exit 3 with the line that names both versions.
