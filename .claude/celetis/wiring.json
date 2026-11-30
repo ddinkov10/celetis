@@ -9,7 +9,13 @@
         "path": ["landing"]
       },
       {
+        "path": ["schema"]
+      },
+      {
         "path": ["suite"]
+      },
+      {
+        "path": ["tracker"]
       }
     ],
     ".claude/settings.json": [
@@ -41,6 +47,6 @@
     ]
   },
   "files": [".claude/celetis/wiring.json"],
-  "release": "0.0.1",
+  "release": "1e13b84a089a95035bf409cf11d7cb04c9e98f1e",
   "schema": 1
 }
