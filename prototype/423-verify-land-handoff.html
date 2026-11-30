@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verify and Land in a fresh session: a compare demo (#423)</title>
+<title>Verify as a step of its own: a compare demo (#423)</title>
 <style>
   :root { --ink: #1d2126; --muted: #5b636d; --line: #d9dde2; --bg: #fafaf8; --card: #ffffff; --accent: #2457c5; --accent-soft: #e8eefb; --new: #1e7a3c; --new-soft: #e4f3e8; --old: #b3261e; --old-soft: #fbe9e7; }
   * { box-sizing: border-box; }
@@ -77,13 +77,13 @@
 <body>
 <main>
 <header>
-  <h1>Verify and Land in a fresh session</h1>
-  <p class="lead">Does the implement step behave well when its build session ends after the final review and a fresh session, started by the daemon with no history of the build, runs Verify and Land?</p>
+  <h1>Verify as a step of its own</h1>
+  <p class="lead">Does the lane behave well when implement ends after the final review and the build mark, and a new step verify runs Verify and Land in a session of its own, behind a manual gate?</p>
   <div class="intro">
     <p><strong>This is a compare demo.</strong> Each step that you press goes through two flows at the same time, and the page shows where they differ.</p>
     <ul>
       <li><strong>Today</strong> models the trunk: one implement session builds the tasks, runs the final review, Verify, the build mark, and Land, with the whole build history in its context.</li>
-      <li><strong>Proposed</strong>: the build session posts the build mark (<code>## Built</code>) right after the final review and the re-run of the verify gate. The daemon ends that session at its next idle check and continues the same step at once, with no gate press, in a fresh session that runs Verify and Land from the issue and the branch.</li>
+      <li><strong>Proposed</strong>: the lanes get a new last step, verify (feature: specify, plan, implement, verify; bug: bug, plan, implement, verify). implement builds the tasks, runs the final review and the re-run of the verify gate, posts the build mark (<code>## Built</code>), and its session ends. The resolver sends a built change to verify, not to implement. verify runs Verify and Land in its own session, which holds no history of the build. The gate of verify is manual by default: the run ends after implement, and the maintainer presses Run to start verify. With <code>gates.&lt;lane&gt;.verify: auto</code>, the run starts verify at once (scenario 10).</li>
     </ul>
     <p><strong>The rules of the domain.</strong> Each flow checks each rule after each step:</p>
     <ul id="rule-list"></ul>
@@ -148,7 +148,7 @@ const Today = (() => {
   const checkFields = ['buildPasses', 'verifiedWithHistory', 'landedWithHistory', 'startBuild', 'progressLost', 'landedUnverified', 'landedNoReport'];
 
   function initial() {
-    return { phase: B, build: 'planned', session: { number: 1, holdsBuildHistory: true }, sessionsStarted: 1, run: 'runs', report: 'none', verified: false, trunkMoved: false,
+    return { phase: B, build: 'planned', step: 'implement', verifyGate: 'manual', session: { number: 1, holdsBuildHistory: true }, sessionsStarted: 1, run: 'runs', report: 'none', verified: false, trunkMoved: false,
       buildPasses: 1, verifiedWithHistory: false, landedWithHistory: false, startBuild: 'planned', progressLost: false, landedUnverified: false, landedNoReport: false };
   }
 
@@ -208,7 +208,7 @@ const Today = (() => {
       case 'human-act-reported':
         return { ...s, phase: N }; // workflow.ts:231: the hold is clear; nothing starts by itself
       case 'land-ok':
-        return { ...s, phase: D, run: 'ended: finished', session: null, // landing.md:79
+        return { ...s, phase: D, step: 'none', run: 'ended: finished', session: null, // landing.md:79; workflow.ts:360: a finished issue shows no step
           landedWithHistory: s.landedWithHistory || s.session.holdsBuildHistory,
           landedUnverified: s.landedUnverified || !s.verified,
           landedNoReport: s.landedNoReport || s.report === 'none' };
@@ -239,6 +239,7 @@ const Today = (() => {
     const active = (s.phase === V || s.phase === L) && s.session;
     const idle = s.phase === W || s.phase === N;
     return {
+      step: s.step, // workflow.ts:383: a planned and a built change both go to implement
       whoVerifies: active ? (s.session.holdsBuildHistory ? 'the build session' : 'a fresh session')
         : s.phase === D ? (s.verifiedWithHistory ? 'the build session' : 'a fresh session')
         : idle ? 'no session now' : 'none yet',
@@ -270,12 +271,12 @@ const Today = (() => {
 
 <script id="module-proposed">
 const Proposed = (() => {
-  const B = 'Building the tasks', FR = 'Final review', H = 'Handoff: waiting for the daemon', V = 'Verifying', L = 'Landing', W = 'Waiting for the maintainer', N = 'No session', D = 'Landed';
+  const B = 'Building the tasks', FR = 'Final review', H = 'Handoff: implement ends', G = 'Waiting for Run of verify', V = 'Verifying', L = 'Landing', W = 'Waiting for the maintainer', N = 'No session', D = 'Landed';
   const events = ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-pass', 'verify-fail', 'needs-human-act', 'human-act-reported', 'land-ok', 'land-refused', 'trunk-moves', 'session-dies', 'run-again', 'mark-again'];
   const checkFields = ['buildPasses', 'verifiedWithHistory', 'landedWithHistory', 'startBuild', 'progressLost', 'landedUnverified', 'landedNoReport'];
 
   function initial() {
-    return { phase: B, build: 'planned', session: { number: 1, holdsBuildHistory: true }, sessionsStarted: 1, run: 'runs', report: 'none', verified: false, trunkMoved: false,
+    return { phase: B, build: 'planned', step: 'implement', verifyGate: 'manual', session: { number: 1, holdsBuildHistory: true }, sessionsStarted: 1, run: 'runs', report: 'none', verified: false, trunkMoved: false,
       buildPasses: 1, verifiedWithHistory: false, landedWithHistory: false, startBuild: 'planned', progressLost: false, landedUnverified: false, landedNoReport: false };
   }
 
@@ -314,17 +315,19 @@ const Proposed = (() => {
     return 'this flow does not know the event';
   }
 
-  const fresh = (s) => ({ ...s, session: { number: s.sessionsStarted + 1, holdsBuildHistory: false }, sessionsStarted: s.sessionsStarted + 1,
+  const startVerify = (s) => ({ ...s, session: { number: s.sessionsStarted + 1, holdsBuildHistory: false }, sessionsStarted: s.sessionsStarted + 1,
     run: 'runs', startBuild: s.build, trunkMoved: false, phase: V });
+  const endImplement = (s) => s.verifyGate === 'auto' ? startVerify(s)
+    : { ...s, session: null, run: 'ended: the gate of verify is manual', phase: G };
 
   function step(s, e) {
     switch (e) {
       case 'tasks-review-clean':
         return { ...s, phase: FR };
       case 'final-review-done':
-        return { ...s, build: 'built', phase: H };
+        return { ...s, build: 'built', step: 'verify', phase: H };
       case 'idle-check':
-        return s.phase === H ? fresh(s) : s;
+        return s.phase === H ? endImplement(s) : s;
       case 'verify-pass':
         return { ...s, verified: true, report: 'published', phase: L, verifiedWithHistory: s.verifiedWithHistory || s.session.holdsBuildHistory };
       case 'verify-fail':
@@ -334,7 +337,7 @@ const Proposed = (() => {
       case 'human-act-reported':
         return { ...s, phase: N };
       case 'land-ok':
-        return { ...s, phase: D, run: 'ended: finished', session: null,
+        return { ...s, phase: D, step: 'none', run: 'ended: finished', session: null,
           landedWithHistory: s.landedWithHistory || s.session.holdsBuildHistory,
           landedUnverified: s.landedUnverified || !s.verified,
           landedNoReport: s.landedNoReport || s.report === 'none' };
@@ -344,12 +347,12 @@ const Proposed = (() => {
         if (s.phase === D) return s;
         return { ...s, trunkMoved: true, verified: s.phase === L ? false : s.verified };
       case 'session-dies':
-        if (s.build !== s.startBuild) return fresh(s);
+        if (s.phase === H || s.build !== s.startBuild) return endImplement(s);
         return { ...s, session: null, phase: N, run: 'ended: no progress' };
       case 'run-again':
         if (s.build === 'planned')
           return { ...s, session: { number: s.sessionsStarted + 1, holdsBuildHistory: true }, sessionsStarted: s.sessionsStarted + 1, run: 'runs', startBuild: 'planned', phase: B, buildPasses: s.buildPasses + 1 };
-        return fresh(s);
+        return startVerify(s);
     }
     return s;
   }
@@ -360,6 +363,7 @@ const Proposed = (() => {
     const active = (s.phase === V || s.phase === L) && s.session;
     const idle = s.phase === W || s.phase === N;
     return {
+      step: s.step,
       whoVerifies: active ? (s.session.holdsBuildHistory ? 'the build session' : 'a fresh session')
         : s.phase === D ? (s.verifiedWithHistory ? 'the build session' : 'a fresh session')
         : idle ? 'no session now' : 'none yet',
@@ -406,6 +410,7 @@ const EVENTS = [
   { id: 'mark-again', label: 'A session posts the build mark a second time', short: 'mark again' },
 ];
 const FACTS = [
+  { id: 'step', label: 'The step on the issue' },
   { id: 'whoVerifies', label: 'Who runs Verify' },
   { id: 'historyInContext', label: 'The context of Verify and Land holds the build history' },
   { id: 'build', label: 'Build state on the issue' },
@@ -423,6 +428,8 @@ const RULES = [
 ];
 const FIELDS = [
   { id: 'phase', label: 'Stage' },
+  { id: 'step', label: 'The step on the issue' },
+  { id: 'verifyGate', label: 'The gate of verify' },
   { id: 'build', label: 'Build state on the issue' },
   { id: 'session', label: 'Session' },
   { id: 'sessionsStarted', label: 'Sessions started' },
@@ -444,39 +451,47 @@ const FLOWS = [
 ];
 const SCENARIOS = [
   { key: 'happy-path', name: 'Happy path', kind: 'happy path',
-    about: 'The build ends, Verify passes, and land puts the change on the trunk. Watch who runs Verify: today the build session, with the whole build in its context; in the proposed flow a fresh session that the daemon starts after the build mark.',
-    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-pass', 'land-ok'] },
+    about: 'The build ends, Verify passes, and land puts the change on the trunk. Watch who runs Verify: today the build session, with the whole build in its context; in the proposed flow the session of the step verify, which the maintainer starts with Run after the run of implement ends at the manual gate.',
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'run-again', 'verify-pass', 'land-ok'] },
   { key: 'verify-fails-once', name: 'Verify fails once', kind: 'edge case',
-    about: 'A Verify scenario fails once, and a fix task repairs it. Watch that the fix happens in the session that runs Verify, and that the fresh session does not go back to the build.',
-    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-fail', 'verify-pass', 'land-ok'] },
+    about: 'A Verify scenario fails once, and a fix task repairs it. Watch that the fix happens in the session that runs Verify, and that the verify step does not go back to the build.',
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'run-again', 'verify-fail', 'verify-pass', 'land-ok'] },
   { key: 'verify-needs-maintainer', name: 'Verify needs the maintainer', kind: 'edge case',
     about: 'Verify needs an act of the maintainer. The session posts ## Before landing and stops; the maintainer reports the act and presses Run. Watch the number of sessions and which session verifies.',
-    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'needs-human-act', 'human-act-reported', 'run-again', 'verify-pass', 'land-ok'] },
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'run-again', 'needs-human-act', 'human-act-reported', 'run-again', 'verify-pass', 'land-ok'] },
   { key: 'session-stops-after-review', name: 'The session stops after the final review', kind: 'lifecycle',
-    about: 'The session stops (a usage limit or a crash) right after the final review. Today the build mark is not on the issue yet, so the next Run sees a planned build. In the proposed flow the mark is on the issue, so the daemon goes on in a fresh session.',
+    about: 'The session stops (a usage limit or a crash) right after the final review. Today the build mark is not on the issue yet, so the next Run sees a planned build. In the proposed flow the mark is on the issue, so the run ends at the gate of verify, and Run starts verify.',
     script: ['tasks-review-clean', 'final-review-done', 'session-dies', 'run-again', 'verify-pass', 'land-ok'] },
-  { key: 'fresh-session-stops', name: 'The fresh session stops in Verify', kind: 'lifecycle',
+  { key: 'verify-session-stops', name: 'The verify session stops', kind: 'lifecycle',
     about: 'The session that runs Verify stops. Watch the run: it ends with no progress, and the next Run must not build the plan again.',
-    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'session-dies', 'run-again', 'verify-pass', 'land-ok'] },
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'run-again', 'session-dies', 'run-again', 'verify-pass', 'land-ok'] },
   { key: 'trunk-moves', name: 'The trunk moves before land', kind: 'staleness',
     about: 'Verify passes, then the trunk gets a new commit before land. land refuses, a fix task merges the trunk, and Verify runs again on the new tip.',
-    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-pass', 'trunk-moves', 'land-ok', 'land-refused', 'verify-pass', 'land-ok'] },
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'run-again', 'verify-pass', 'trunk-moves', 'land-ok', 'land-refused', 'verify-pass', 'land-ok'] },
   { key: 'mark-twice', name: 'The build mark comes twice', kind: 'repeat',
-    about: 'A session tries to post the build mark a second time, and the daemon checks the idle session twice. Watch that the second mark is refused and that the second idle check changes nothing.',
-    script: ['tasks-review-clean', 'final-review-done', 'mark-again', 'idle-check', 'idle-check', 'verify-pass', 'land-ok'] },
+    about: 'A session tries to post the build mark a second time, and the daemon checks twice. Watch that the second mark is refused, and that the second idle check finds no session in the proposed flow.',
+    script: ['tasks-review-clean', 'final-review-done', 'mark-again', 'idle-check', 'idle-check', 'run-again', 'verify-pass', 'land-ok'] },
   { key: 'run-during-handoff', name: 'Run pressed during the handoff', kind: 'concurrency',
-    about: 'The maintainer presses Run while the build session waits for the daemon. Two actors act on the same issue: the daemon and the maintainer. Watch that only one session goes on.',
-    script: ['tasks-review-clean', 'final-review-done', 'run-again', 'idle-check', 'verify-pass', 'land-ok'] },
+    about: 'The maintainer presses Run while the implement session ends, before the daemon reads the issue. Two actors act on the same issue: the daemon and the maintainer. Watch that only one session goes on.',
+    script: ['tasks-review-clean', 'final-review-done', 'run-again', 'idle-check', 'run-again', 'verify-pass', 'land-ok'] },
   { key: 'land-before-verify', name: 'Land before Verify', kind: 'illegal attempt',
     about: 'land is attempted before any Verify scenario passes. Both flows must refuse it.',
-    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'land-ok'] },
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'run-again', 'land-ok'] },
+  { key: 'verify-gate-auto', name: 'The gate of verify is auto', kind: 'edge case',
+    about: 'The maintainer set gates.<lane>.verify: auto, so both flows start with the gate of verify on auto. Today ignores the gate. In the proposed flow the run starts verify at once, with no press of Run.',
+    init: { today: { verifyGate: 'auto' }, proposed: { verifyGate: 'auto' } },
+    script: ['tasks-review-clean', 'final-review-done', 'idle-check', 'verify-pass', 'land-ok'] },
 ];
 
 const eventOf = (id) => EVENTS.find((e) => e.id === id);
 const knownEvent = (id) => FLOWS.some(({ mod }) => mod.events.includes(id));
 
-function replay(mod, log) {
-  let state = mod.initial();
+function startOf(flow, key) {
+  const sc = SCENARIOS.find((x) => x.key === key);
+  return { ...flow.mod.initial(), ...(sc && sc.init ? sc.init[flow.key] : {}) };
+}
+function replay(mod, log, start) {
+  let state = start;
   const steps = [{ state, outcome: 'initial' }];
   for (const id of log) {
     if (!mod.events.includes(id)) { steps.push({ state, outcome: 'not-in-flow' }); continue; }
@@ -488,7 +503,7 @@ function replay(mod, log) {
   }
   return steps;
 }
-const replayAll = (log) => ({ today: replay(Today, log), proposed: replay(Proposed, log) });
+const replayAll = (log, key) => ({ today: replay(Today, log, startOf(FLOWS[0], key)), proposed: replay(Proposed, log, startOf(FLOWS[1], key)) });
 
 function differingFacts(runs, i) {
   const a = Today.facts(runs.today[i].state), b = Proposed.facts(runs.proposed[i].state);
@@ -510,8 +525,8 @@ function marksOf(runs, i) {
   if (broken(Proposed, p.state).length) marks.push('Rule broken in the proposed flow');
   return marks;
 }
-function scenarioMarks(script) {
-  const runs = replayAll(script);
+function scenarioMarks(sc) {
+  const runs = replayAll(sc.script, sc.key);
   const steps = runs.today.map((_, i) => marksOf(runs, i));
   const all = new Set(steps.flat());
   const scenario = [all.has('Differs from today') ? 'Differs from today' : 'Same as today'];
@@ -595,7 +610,7 @@ function boot() {
     b.addEventListener('click', () => { ui.flow = b.dataset.flow; render(); });
 
   function renderResult() {
-    const results = SCENARIOS.map((sc) => scenarioMarks(sc.script).scenario);
+    const results = SCENARIOS.map((sc) => scenarioMarks(sc).scenario);
     const differ = results.filter((m) => m.includes('Differs from today')).length;
     const bt = results.filter((m) => m.includes('Rule broken today')).length;
     const bp = results.filter((m) => m.includes('Rule broken in the proposed flow')).length;
@@ -606,12 +621,16 @@ function boot() {
   }
 
   function renderDiagram(runs) {
-    const logs = SCENARIOS.map((sc) => sc.script).concat([ui.log]);
+    const logs = SCENARIOS.map((sc) => ({ log: sc.script, key: sc.key })).concat([{ log: ui.log, key: ui.scenario }]);
     const order = [], edges = { today: new Map(), proposed: new Map() }, nodes = { today: new Set(), proposed: new Set() };
     const seen = (st) => { if (!order.includes(st)) order.push(st); };
-    for (const log of logs) for (const f of FLOWS) {
-      const steps = replay(f.mod, log);
-      seen(f.mod.stage(steps[0].state)); nodes[f.key].add(f.mod.stage(steps[0].state));
+    const dist = new Map();
+    const queue = [];
+    for (const { log, key } of logs) for (const f of FLOWS) {
+      const steps = replay(f.mod, log, startOf(f, key));
+      const s0 = f.mod.stage(steps[0].state);
+      seen(s0); nodes[f.key].add(s0);
+      if (!dist.has(s0)) { dist.set(s0, 0); queue.push(s0); }
       for (let i = 1; i < steps.length; i++) {
         const st = steps[i];
         if (st.outcome !== 'done') continue;
@@ -619,9 +638,6 @@ function boot() {
         edges[f.key].set(st.from + '|' + log[i - 1] + '|' + st.to, { from: st.from, to: st.to, event: log[i - 1] });
       }
     }
-    const dist = new Map();
-    const queue = [];
-    for (const f of FLOWS) { const s0 = f.mod.stage(f.mod.initial()); if (!dist.has(s0)) { dist.set(s0, 0); queue.push(s0); } }
     const all = [...edges.today.values(), ...edges.proposed.values()];
     while (queue.length) { const cur = queue.shift(); for (const e of all) if (e.from === cur && !dist.has(e.to)) { dist.set(e.to, dist.get(cur) + 1); queue.push(e.to); } }
     const W = 172, H = 54, CX = 236, RY = 170, TOP = 120, LEFT = 24;
@@ -702,7 +718,8 @@ function boot() {
       g.append(s('rect', { x: p.x, y: p.y, width: W, height: H, rx: 10, fill: status === 'new' ? '#e4f3e8' : status === 'old' ? '#fbe9e7' : '#ffffff',
         stroke: isSel ? colors.sel : colors[status], 'stroke-width': isSel ? 3.5 : 1.5, 'stroke-dasharray': status === 'old' ? '6 4' : 'none' }));
       const words = st.split(': ');
-      const lines = words.length > 1 ? [words[0] + ':', words[1]] : [st];
+      const cut = st.indexOf(' ', Math.floor(st.length / 2) - 3);
+      const lines = words.length > 1 ? [words[0] + ':', words[1]] : st.length > 20 && cut > 0 ? [st.slice(0, cut), st.slice(cut + 1)] : [st];
       if (status !== 'plain') lines.push(status === 'new' ? 'New' : 'Removed');
       lines.forEach((line, i) => g.append(s('text', { x: p.x + W / 2, y: p.y + H / 2 + 5 + (i - (lines.length - 1) / 2) * 15, 'text-anchor': 'middle', 'font-size': 13,
         'font-weight': i === lines.length - 1 && status !== 'plain' ? 400 : 600, fill: i === lines.length - 1 && status !== 'plain' ? colors[status] : '#1d2126' }, line)));
@@ -792,7 +809,7 @@ function boot() {
     const sc = SCENARIOS.find((x) => x.key === ui.scenario);
     if (!sc) { panel.removeAttribute('aria-labelledby'); panel.append(h('p', { class: 'muted' }, 'Free play. Open a tab to run a scenario from its initial state.')); return; }
     panel.setAttribute('aria-labelledby', 'tab-' + sc.key);
-    const { scenario } = scenarioMarks(sc.script);
+    const { scenario } = scenarioMarks(sc);
     panel.append(h('h3', {}, sc.name + ' (' + sc.kind + ')'), h('p', {}, sc.about), markList(scenario));
     const onScript = ui.log.length <= sc.script.length && ui.log.every((id, i) => id === sc.script[i]);
     if (!onScript) panel.append(h('p', { class: 'notice' }, 'The log is off the script of this scenario. ', h('button', { type: 'button', class: 'btn', onclick: () => openScenario(sc.key) }, 'Restart the scenario')));
@@ -808,7 +825,7 @@ function boot() {
   }
 
   function render() {
-    const runs = replayAll(ui.log);
+    const runs = replayAll(ui.log, ui.scenario);
     history.replaceState(null, '', fragmentOf(ui.scenario, ui.log, ui.step));
     $('link').value = location.href;
     $('copied').textContent = '';
