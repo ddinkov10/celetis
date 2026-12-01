@@ -8,6 +8,7 @@ Celetis host adaptation: the frontmatter mechanics below are Claude's. For Codex
 human-invoked skill with `policy.allow_implicit_invocation: false` in `agents/openai.yaml` and
 keep its human-only instruction. Use the [entry contract](../../references/procedures/entry.md) for actual
 invocation and custom text; this does not change the invocation choice or the vendored procedure.
+On Claude Code, a model-invoked skill with `user-invocable: false` keeps its description and leaves the `/` menu, so only the agent invokes it; use it for a skill that applies a rule and that a person never starts.
 
 Two choices, trading the two loads:
 

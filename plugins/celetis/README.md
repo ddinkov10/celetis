@@ -564,15 +564,15 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:document`](skills/document/SKILL.md) | Writes the documents that the readers of the product need, by type (tutorial, how-to guide, reference, explanation), from the sources of the project, after your approval of the set. Only you can start it |
 | | [`/celetis:docs-site`](skills/docs-site/SKILL.md) | Publishes the documents of the product as a public website with Docusaurus and GitHub Pages, after your approval of the plan of the site. Only you can start it |
 | | [`/celetis:ideate`](skills/ideate/SKILL.md) | Finds a short list of grounded product-direction ideas with a fresh critique of each, and files each idea that you pick as an intent on a new issue. Only you can start it |
-| **Principles** | [`/celetis:attack-the-premise`](skills/attack-the-premise/SKILL.md) | Checks a shared premise after two fixes fail |
-| | [`/celetis:encode-lessons-in-structure`](skills/encode-lessons-in-structure/SKILL.md) | Uses structural prevention when a mistake or corrective instruction repeats |
-| | [`/celetis:make-operations-idempotent`](skills/make-operations-idempotent/SKILL.md) | Checks duplicate runs and recovery for operations that change persistent state |
-| | [`/celetis:separate-before-serializing-shared-state`](skills/separate-before-serializing-shared-state/SKILL.md) | Separates write targets or checks required synchronization for concurrent writers |
-| | [`/celetis:explain-the-number`](skills/explain-the-number/SKILL.md) | Checks the evidence for measured performance or quality results |
-| | [`/celetis:boundary-discipline`](skills/boundary-discipline/SKILL.md) | Checks trust boundaries when external input or validation changes |
-| | [`/celetis:model-the-domain`](skills/model-the-domain/SKILL.md) | Clarifies state combinations, branches, and repeated shape rules |
-| | [`/celetis:type-system-discipline`](skills/type-system-discipline/SKILL.md) | Uses types and compiler checks to prevent identified errors |
-| | [`/celetis:test-behavior-not-implementation`](skills/test-behavior-not-implementation/SKILL.md) | Checks required behavior through observable results |
+| **Principles** | [`attack-the-premise`](skills/attack-the-premise/SKILL.md) | Checks a shared premise after two fixes fail |
+| | [`encode-lessons-in-structure`](skills/encode-lessons-in-structure/SKILL.md) | Uses structural prevention when a mistake or corrective instruction repeats |
+| | [`make-operations-idempotent`](skills/make-operations-idempotent/SKILL.md) | Checks duplicate runs and recovery for operations that change persistent state |
+| | [`separate-before-serializing-shared-state`](skills/separate-before-serializing-shared-state/SKILL.md) | Separates write targets or checks required synchronization for concurrent writers |
+| | [`explain-the-number`](skills/explain-the-number/SKILL.md) | Checks the evidence for measured performance or quality results |
+| | [`boundary-discipline`](skills/boundary-discipline/SKILL.md) | Checks trust boundaries when external input or validation changes |
+| | [`model-the-domain`](skills/model-the-domain/SKILL.md) | Clarifies state combinations, branches, and repeated shape rules |
+| | [`type-system-discipline`](skills/type-system-discipline/SKILL.md) | Uses types and compiler checks to prevent identified errors |
+| | [`test-behavior-not-implementation`](skills/test-behavior-not-implementation/SKILL.md) | Checks required behavior through observable results |
 | **Helpers** | [`/celetis:prototype`](skills/prototype/SKILL.md) | Builds throwaway code that answers a design question: a logic demo on the shell of the plugin, with an XState machine for each flow, or the live prototype of a look decision with the live variants behind one picker. After the pick, it puts a capture of the picked variant and of today on the issue |
 | | [`/celetis:feedback`](skills/feedback/SKILL.md) | Files safe conversation evidence as an Intent in `github.com/ddinkov10/celetis` with `needs-triage`. Only you can start it |
 | | [`/celetis:capture`](skills/capture/SKILL.md) | Records a design, a root cause, or a plan that a chat decided as a `## Captured` comment, and hands on to the current step. Only you can start it |
@@ -590,8 +590,9 @@ A skill holds only its own steps and judgment. A shared procedure is a module in
 landing (`landing.md`), and the lookup of the external facts (`docs-lookup.md`). A module is a plain
 Markdown file, not a skill: a step of a skill names it, and the session reads it whole when the step
 comes. A general engineering principle has one canonical file in `references/principles/`, and a
-principle can also be a native skill. An ordinary engineering task can select such a skill or invoke
-it by name with no issue, lane, or project configuration. The `AGENTS.md` of this repository,
+principle can also be a native skill. The agent selects such a skill when its trigger applies, with
+no issue, lane, or project configuration. On Claude Code the nine principle skills are agent-only:
+`user-invocable: false` keeps each out of the `/` menu, so a person cannot type one. The `AGENTS.md` of this repository,
 "Where agent text lives", gives the placement rule (ADR-0047 and ADR-0050).
 
 `accept-epic`, `capture`, `constitution`, `coordinate`, `docs-site`, `document`, `feedback`,
