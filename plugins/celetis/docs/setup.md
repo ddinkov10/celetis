@@ -45,6 +45,9 @@ file. For `--agent opencode`, status reads `opencode.json` and a root `opencode.
 the direct-merge policy and the Superpowers plugin item that it lacks. A pass proves only the file
 contents and, with GitHub, the label names. It does not prove that a host loads the policy or
 installs the plugin, that the worktree setup works, or that the wiring is on the remote trunk.
+The start of a session on a host runs the record check and the host part of this status for that host
+in the main checkout, and refuses on a `missing`, `invalid`, or `blocked` finding. It starts no Git
+process, so it skips the tracking check.
 
 ## `setup check`
 
@@ -141,7 +144,8 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
 - The schema-1 record at `.claude/celetis/wiring.json` records the resulting owned files and
   entries, the resolved tracker and hosts, and the optional `release` of the engine that wrote it:
   a version `X.Y.Z`, or the full revision of an engine that has no version. It is no config:
-  only `setup` reads it. Setup validates its complete shape and finite wiring scope before using
+  `setup` reads its claims, and a start of a session reads its hosts to decide which host may start
+  ([Agent selection and model setup](configuration.md#agent-selection-and-model-setup)). Setup validates its complete shape and finite wiring scope before using
   any claim. It drops retired
   claims rather than keeping their union. An unchanged committed repeat on the same engine release
   changes no bytes or modification times. Setup compares the value of the record, not its bytes, so this also holds

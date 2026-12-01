@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { readAgentOrder } from '../agent/order.ts';
-import { beginUsageAttempt, readUsage, recordUsage, type UsageTicket } from '../agent/usage.ts';
+import { beginUsageAttempt, readUsage, recordUsage, type UsageState, type UsageTicket } from '../agent/usage.ts';
 import { attemptModel, readFailedAttempt, recordAttemptEnd, recordAttemptStart } from '../attempt/attempt.ts';
 import { HostError } from '../command/errors.ts';
 import { type CheckoutIdentity, createOperation, type HostSelection, type Operation } from '../command/operation.ts';
@@ -47,6 +47,8 @@ import { emptyQueue } from '../queue/actions.ts';
 import { explicitHost, readQueue, requireQueueChoice, updateQueue } from '../queue/queue.ts';
 import { clearAside, readSetAside, setAside } from '../queue/set-aside.ts';
 import type { QueueRecord } from '../queue/types.ts';
+import { readWiredHosts } from '../setup/record.ts';
+import { requireWired } from '../setup/status.ts';
 import { markDefect, passOn, recordEvent } from '../state/events.ts';
 import { addRecord, type Identity, issueLock, type LockClaim, type LockOwner, lockHolder } from '../state/locks.ts';
 import { identityFields } from '../state/schemas.ts';
@@ -66,7 +68,7 @@ import {
 import type { TerminalStatus } from '../terminal/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { startPair } from '../workflow/effort.ts';
-import { type Run, type SessionWork, sameResult, tabLabel } from '../workflow/workflow.ts';
+import { type Run, type SessionWork, type Step, sameResult, tabLabel } from '../workflow/workflow.ts';
 import {
   type AttemptEnd,
   endOwnedAttempt,
@@ -136,6 +138,28 @@ const idle: Record<TerminalStatus, boolean> = { idle: true, done: true, error: t
 export const die = (message: string, code: ExitCode): never => {
   throw new HostError(`daemon: ${message}`, code);
 };
+
+export function renewedHost(
+  order: readonly Host[],
+  wired: readonly Host[],
+  step: Step,
+  usage: UsageState,
+  seen: NonNullable<RunRecord['wait']>['seen'],
+): boolean {
+  const eligible = order.filter((each) => canRun(each, { kind: 'step', step }) && wired.includes(each));
+  return (
+    !eligible.length ||
+    eligible.some((each) => {
+      const now = usage[each];
+      const before = seen[each];
+      return (
+        now !== null &&
+        now.block === null &&
+        (before === null || now.ordinal !== before.ordinal || now.sequence !== before.sequence)
+      );
+    })
+  );
+}
 
 let preflights: Promise<unknown> = Promise.resolve();
 function preflight<T>(work: () => Promise<T>): Promise<T> {
@@ -463,8 +487,9 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     initial = undefined;
     return current;
   };
-  const requireStart = async (host: Host, cwd: string, need: Need) => {
+  const requireStart = async (n: IssueKey, host: Host, cwd: string, need: Need) => {
     requireCan(host, need, 'daemon');
+    await requireWired(main, host, `daemon: #${n}`);
     await hostAdapter(host).checkHome();
     const { requireUpdatePolicy } = await import('../plugin/policy.ts');
     await (await import('../update/lock.ts')).withPluginRead(host, async () => {
@@ -1098,16 +1123,13 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
         if (!current || current.waitId !== waitId)
           throw new HostError(`daemon: #${n}: the quota wait record changed; start the run again`, exits.prerequisite);
         const usage = await readUsage(common);
-        const renewed = (await readAgentOrder(common)).order.some((each) => {
-          const now = usage[each];
-          const before = seen[each];
-          return (
-            canRun(each, { kind: 'step', step: authority.step }) &&
-            now !== null &&
-            now.block === null &&
-            (before === null || now.ordinal !== before.ordinal || now.sequence !== before.sequence)
-          );
-        });
+        const renewed = renewedHost(
+          (await readAgentOrder(common)).order,
+          await readWiredHosts(main),
+          authority.step,
+          usage,
+          seen,
+        );
         const woke = quotaWake(current, Date.now()) ?? (renewed ? 'available' : null);
         if (woke) {
           await saveRecovery(authority, choice, (record) => ({ ...record, state: 'recovering', attempted: [] }));
@@ -1574,6 +1596,7 @@ async function selecting(_at: StateOf<'selecting'>, io: Io): Promise<EventOf<Own
   return {
     kind: 'selected',
     order: (await readAgentOrder(common)).order,
+    wired: await readWiredHosts(io.place.main),
     usage: await readUsage(common),
     now: Date.now(),
   };
@@ -1611,7 +1634,7 @@ async function prepareResume(
   const { landing } = io.operation.mainConfig as Config;
   await preflight(async () => {
     stopped();
-    await requireStart(host, io.operation.checkout.cwd, { kind: 'step', step: saved.step });
+    await requireStart(n, host, io.operation.checkout.cwd, { kind: 'step', step: saved.step });
   });
   stopped();
   const adapter = hostAdapter(host);
@@ -1676,7 +1699,7 @@ async function prepareAssist(
   const host = await interactiveHost(io.operation, 'assist', 'celetis');
   await preflight(async () => {
     stopped();
-    await requireStart(host, io.operation.checkout.cwd, { kind: 'interactive', command: 'assist' });
+    await requireStart(n, host, io.operation.checkout.cwd, { kind: 'interactive', command: 'assist' });
   });
   stopped();
   const plugin = await requireContract(host, main);
@@ -1738,7 +1761,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   const sessionId = adapter.startId();
   const prepared = await preflight(async () => {
     stopped();
-    await requireStart(stepHost, current.checkout.cwd, { kind: 'step', step });
+    await requireStart(issue, stepHost, current.checkout.cwd, { kind: 'step', step });
     const pluginRoot = await requireContract(stepHost, main);
     if (await versionFolderGone(root)) return null;
     const pair = startPair(decided, config.sessions?.[step], override);

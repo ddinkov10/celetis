@@ -399,8 +399,8 @@ port search and the exact `PORT`. Use the actual URL that `celetis daemon start`
 
 Each data refresh creates a fresh
 main operation, so a change of `gates` shows at the next refresh ("Operation values and
-freshness"). Each read of `/api/board` reads the local order, the usage records, and the
-usage-limit waits again. At each press of Open agent or Make visual, the fixed adapter reads the
+freshness"). Each read of `/api/board` reads the local order, the usage records, the
+usage-limit waits, and the hosts of the setup record again. At each press of Open agent or Make visual, the fixed adapter reads the
 installed engine and builds a fixed argv with its command and no `--agent`. A Run or a queue
 action with no agent choice gives the selection `{}` to the daemon, an explicit Run choice gives
 `{"explicit":"<agent>"}`, and Resume has no agent and uses the saved host. No board config file is
@@ -501,10 +501,12 @@ agent that the local order excludes has no effect, so a step preference selects 
 agent (not installed or not signed in), the start stops at its preflight and tries no other
 agent; exclude that agent from the local order to continue with the others.
 
+A session starts only on a host that the project is wired for: the setup record of the main checkout (`.claude/celetis/wiring.json`) lists the host in `answers.hosts`, and the host part of `setup status` for that host finds no `missing`, `invalid`, or `blocked` item there. A `different` item does not refuse a start. A default start skips a host that the project is not wired for, as it skips a host that cannot run the step. A preferred agent that the project is not wired for stops the start, also when it has a usage block, and no other agent starts in its place. An explicit host, a queue choice, and a saved Resume keep their host, and the start exits 3 when the project is not wired for it. When no host of the order is eligible, the start exits 3 with the cause of the first host of the order and does not wait. The refusal names each finding and the act, `/celetis:setup` with that host. `setup`, `land`, `dispatch`, and `capscore` take no wiring check.
+
 A step session on Claude Code starts on the model of the `--model` of its start (the first session only), else of its `sessions` pin, else on the model that the step before decides, or else on the default `opus`, a Codex step session keeps the model of its Codex config, and an OpenCode step session keeps the model of its OpenCode configuration and gets the level as a variant of that model (`engine/README.md`, "The start of a step").
 
-New Intake, Assist, and Make visual sessions use the first included host without an active
-confirmed usage block. An explicit host remains pinned despite exclusion or a block.
+New Intake, Assist, and Make visual sessions use the first included host that the project is wired for,
+without an active confirmed usage block. An explicit host remains pinned despite exclusion or a block.
 `CELETIS_SESSION_AGENT` identifies the current native session; it does not select the next
 host. A real incoming `CELETIS_AGENT` remains an explicit choice. The selected host still
 runs its preflight; a missing executable or another setup error does not try a second host.

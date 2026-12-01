@@ -3,7 +3,6 @@ import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
 import type { Config } from '../config/core.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
-import { hostAvailability } from '../host/host.ts';
 import type { Next } from '../resolver/lines.ts';
 import { lineOf } from '../resolver/lines.ts';
 import { nextIssue } from '../resolver/resolver.ts';
@@ -13,6 +12,7 @@ import type { IssueKey } from '../tracker/key.ts';
 import {
   explicitHost,
   parseQueueAction,
+  pinnedRefusal,
   queueOwner,
   queueView,
   readQueue,
@@ -82,7 +82,8 @@ export async function admitQueue(operation: Operation, input: QueueAction): Prom
       refuse(
         `queue: the displayed decision changed: ${lineOf(number, next)}${next.kind === 'observed' && next.reason === 'unreadable' ? `\n${stderr}`.trimEnd() : ''}`,
       );
-    if (next.kind === 'run' && pinned && !hostAvailability(pinned).available) refuse(`queue: ${pinned} is not on PATH`);
+    const refusal = next.kind === 'run' && pinned ? await pinnedRefusal(main, pinned) : null;
+    if (refusal) refuse(refusal);
   }
   const currentNext =
     snapshot?.numbers[0] && snapshot.numbers[0] !== number

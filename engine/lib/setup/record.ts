@@ -1,12 +1,15 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { parseAllDocuments } from 'yaml';
 import { z } from 'zod';
 import { validateAgentOrder } from '../agent/order.ts';
 import { HostError } from '../command/errors.ts';
+import type { Host } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { releaseParts } from '../release/release.ts';
 import { laneIgnore } from '../state/state.ts';
-import { type OpencodePolicy, opencodePolicy } from './wiring.ts';
+import { type OpencodePolicy, opencodePolicy, wiring } from './wiring.ts';
 
 type Scope = {
   file?: true;
@@ -201,4 +204,13 @@ export function parseSetupRecord(source: string, path: string): WiringRecord {
   const order = Object.keys((value as { entries: object }).entries);
   const entries = Object.entries(found.data.entries).sort(([one], [two]) => order.indexOf(one) - order.indexOf(two));
   return { ...found.data, entries: Object.fromEntries(entries) };
+}
+
+export async function readWiredHosts(main: string): Promise<readonly Host[]> {
+  try {
+    const source = new TextDecoder('utf-8', { fatal: true }).decode(await readFile(join(main, wiring)));
+    return parseSetupRecord(source, wiring).answers?.hosts ?? [];
+  } catch {
+    return [];
+  }
 }

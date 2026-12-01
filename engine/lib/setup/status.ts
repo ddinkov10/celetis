@@ -1,6 +1,7 @@
 import { lstat, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
 import { engineReader, readConfig } from '../config/config.ts';
 import { type Config, ConfigError, describeConfigError, type Host } from '../config/core.ts';
@@ -52,6 +53,8 @@ const marketEntry = ['extraKnownMarketplaces', 'celetis'];
 type Finding = Readonly<{ kind: 'missing' | 'invalid' | 'different' | 'blocked'; subject: string; cause: string }>;
 type Origin = Readonly<{ host: string; repository: string }>;
 
+const findingLine = ({ kind, subject, cause }: Finding) => `setup: ${kind}: ${subject}: ${cause}`;
+
 function originRepository(url: string): (Origin & { ssh: boolean }) | null {
   const scp = /^(?:[^@/:]+@)?([^/:]+):(?!\/)([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url);
   let origin: Origin & { ssh: boolean };
@@ -80,6 +83,7 @@ class Status {
   constructor(
     readonly root: string,
     readonly host: Host,
+    readonly tracking: boolean,
   ) {}
 
   add(kind: Finding['kind'], subject: string, cause: string): void {
@@ -87,7 +91,8 @@ class Status {
   }
 
   async read(path: string): Promise<Buffer | null | undefined> {
-    const problem = (await destinationProblem(this.root, path)) ?? (await trackingProblem(this.root, path));
+    const problem =
+      (await destinationProblem(this.root, path)) ?? (this.tracking ? await trackingProblem(this.root, path) : null);
     if (problem) {
       this.add(problem.kind, path, problem.message);
       return undefined;
@@ -389,22 +394,23 @@ class Status {
     for (const line of required) if (!hasLine(text, line)) this.add('missing', path, `no line ${line}; setup adds it`);
   }
 
-  async record(config: Config | null): Promise<void> {
+  async record(): Promise<void> {
     const source = await this.read(wiring);
     if (source === undefined) return;
     if (source === null) {
       this.add('missing', wiring, 'no record of setup; setup writes it');
       return;
     }
-    let value: WiringRecord;
     try {
-      value = parseSetupRecord(new TextDecoder('utf-8', { fatal: true }).decode(source), wiring);
+      this.saved = parseSetupRecord(new TextDecoder('utf-8', { fatal: true }).decode(source), wiring);
     } catch {
       this.add('invalid', wiring, 'is no valid schema-1 setup record; repair or remove it by hand');
-      return;
     }
-    this.saved = value;
-    const answers = value.answers;
+  }
+
+  recordedTracker(config: Config | null): void {
+    if (this.saved === null) return;
+    const answers = this.saved.answers;
     if (answers?.tracker === undefined)
       this.add('missing', wiring, 'answers.tracker is missing; run setup with the tracker of the project');
     else if (config && config.tracker !== answers.tracker)
@@ -413,9 +419,23 @@ class Status {
         wiring,
         `answers.tracker is ${answers.tracker}, but ${configFile} has tracker ${config.tracker}; run setup with the tracker of the project`,
       );
+  }
+
+  recordedHosts(): void {
+    if (this.saved === null) return;
+    const answers = this.saved.answers;
     if (!answers?.hosts) this.add('missing', wiring, 'answers.hosts is missing; run setup with the selected hosts');
     else if (!answers.hosts.includes(this.host))
       this.add('missing', wiring, `answers.hosts lacks ${this.host}; run setup with ${this.host}`);
+  }
+
+  hostPart(): Promise<void> {
+    const parts: Record<Host, () => Promise<void>> = {
+      claude: () => this.claude(),
+      codex: () => this.codex(),
+      opencode: () => this.opencode(),
+    };
+    return parts[this.host]();
   }
 
   async tracker({ host, repository: name }: Origin, choice: Choice): Promise<void> {
@@ -464,29 +484,43 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   }
   out(`setup: checkout ${checkout.active}`);
   out(`setup: host ${host}`);
-  const status = new Status(checkout.active, host);
+  const status = new Status(checkout.active, host, true);
   const config = await status.config();
   const configFindings = status.findings.splice(0);
   const origin = await status.origin(config?.tracker === 'local');
   status.findings.push(...configFindings);
   if (config?.landing === 'merge') await status.configured('suite', config.suite);
   if (config?.worktreeSetup) await status.configured('worktreeSetup', config.worktreeSetup);
-  await status.record(config);
+  await status.record();
+  status.recordedTracker(config);
+  status.recordedHosts();
   await status.instructions();
-  const parts: Record<Host, () => Promise<void>> = {
-    claude: () => status.claude(),
-    codex: () => status.codex(),
-    opencode: () => status.opencode(),
-  };
-  await parts[host]();
+  await status.hostPart();
   await status.requiredLines('.gitignore', ignores);
   await status.requiredLines('.gitattributes', [attribute]);
   if (origin !== null) await status.tracker(origin, config ?? freshChoice);
-  for (const { kind, subject, cause } of status.findings) out(`setup: ${kind}: ${subject}: ${cause}`);
+  for (const finding of status.findings) out(findingLine(finding));
   if (!status.findings.length) {
     out('setup: the required wiring is complete');
     return exits.done;
   }
   out(setupStatusClosing(checkout.main));
   return status.findings.some((finding) => finding.kind === 'blocked') ? exits.blocked : exits.prerequisite;
+}
+
+export async function requireWired(main: string, host: Host, prefix: string): Promise<void> {
+  const status = new Status(main, host, false);
+  await status.record();
+  status.recordedHosts();
+  await status.hostPart();
+  const findings = status.findings.filter(({ kind }) => kind !== 'different');
+  if (!findings.length) return;
+  throw new HostError(
+    [
+      `${prefix}: the project is not wired for ${host}`,
+      ...findings.map(findingLine),
+      `Run /celetis:setup with ${host} in the main checkout: ${main}`,
+    ].join('\n'),
+    exits.prerequisite,
+  );
 }

@@ -1,4 +1,5 @@
 import { HostError } from '../command/errors.ts';
+import type { AgentChoice } from '../config/core.ts';
 import { type CommandName, exits } from '../contract/contract.ts';
 import { startFiles, writeAtomic } from '../state/state.ts';
 import type { Step } from '../workflow/workflow.ts';
@@ -48,7 +49,29 @@ export function requireCan(host: Host, need: Need, prefix: 'celetis' | 'daemon')
   );
 }
 
-export function capableOrder(order: readonly Host[], need: Need, preferred?: Host): readonly Host[] {
-  const capable = order.filter((host) => host === preferred || canRun(host, need));
+export function capableOrder(
+  order: readonly Host[],
+  need: Need,
+  wired: readonly Host[],
+  preferred?: Host,
+): readonly Host[] {
+  const capable = order.filter((host) => host === preferred || (canRun(host, need) && wired.includes(host)));
   return capable.length ? capable : order;
+}
+
+export function startChoice(
+  choice: AgentChoice,
+  order: readonly Host[],
+  need: Need,
+  wired: readonly Host[],
+  preferred?: Host,
+): AgentChoice {
+  if (choice.kind === 'explicit') return choice;
+  const refused =
+    preferred !== undefined && order.includes(preferred) && !wired.includes(preferred)
+      ? preferred
+      : order.some((host) => canRun(host, need) && wired.includes(host))
+        ? undefined
+        : order[0];
+  return refused === undefined ? choice : { kind: 'explicit', host: refused };
 }

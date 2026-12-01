@@ -7,8 +7,8 @@ import { createOperation, locateCheckouts } from '../command/operation.ts';
 import type { AgentDecision, AgentOrder, Config, Host, UsageBlock } from '../config/core.ts';
 import { type Client, type Connection, chunks, client, connection, drain, graphqlQuery } from '../github/github.ts';
 import { trusted } from '../github/tracker.ts';
-import { hostAvailability } from '../host/host.ts';
-import { capableOrder } from '../host/hosts.ts';
+import { projectAvailability } from '../host/host.ts';
+import { capableOrder, startChoice } from '../host/hosts.ts';
 import { hosts } from '../host/names.ts';
 import { commonDir } from '../process/git.ts';
 import { run } from '../process/process.ts';
@@ -18,6 +18,7 @@ import { nextBoard } from '../resolver/resolver.ts';
 import { listRecoveries, recoveryOwner } from '../run/quota-recovery.ts';
 import { readStepEnd, type StepEndRecord } from '../run/step-end.ts';
 import { services } from '../services/services.ts';
+import { readWiredHosts } from '../setup/record.ts';
 import { commit, isCommit } from '../state/fields.ts';
 import { laneFolder } from '../state/state.ts';
 import type { Exec } from '../terminal/terminal.ts';
@@ -137,9 +138,10 @@ async function readDocument(
     issues.sort(compareIssues);
   }
   signal.throwIfAborted();
+  const wired = await readWiredHosts(main);
   const agents = Object.fromEntries(
     hosts.map((agent) => {
-      const availability = hostAvailability(agent);
+      const availability = projectAvailability(agent, wired);
       return [agent, { available: availability.available, cause: availability.available ? null : availability.cause }];
     }),
   ) as Document['agents'];
@@ -674,6 +676,9 @@ export async function readAgentState(
   const common = await realpath(await commonDir(main));
   const order = await readAgentOrder(common);
   const records = await readUsage(common);
+  const wired = await readWiredHosts(main);
+  const included = order.order.filter((host) => wired.includes(host));
+  const first = order.order[0];
   const quota = new Map<IssueKey, QuotaState>();
   for (const record of await listRecoveries(main)) {
     if (!(await recoveryOwner(record))) quota.set(record.issue, { kind: 'orphaned' });
@@ -686,14 +691,20 @@ export async function readAgentState(
   return {
     order,
     usage: Object.fromEntries(hosts.map((host) => [host, activeBlock(records, host, now)])) as AgentState['usage'],
-    next: selectAgent({ kind: 'default' }, order.order, records, now, new Set(), false),
+    next:
+      included.length || first === undefined
+        ? selectAgent({ kind: 'default' }, included, records, now, new Set(), false)
+        : { kind: 'start', host: first },
     starts: Object.fromEntries(
       steps.flatMap((step) => {
         const entry = flow[step];
         if (!entry) return [];
         const preferred = entry.agent ?? undefined;
-        const capable = capableOrder(effectiveOrder(order.order, preferred), { kind: 'step', step }, preferred);
-        return [[step, selectAgent({ kind: 'default' }, capable, records, now, new Set(), false)]];
+        const effective = effectiveOrder(order.order, preferred);
+        const need = { kind: 'step', step } as const;
+        const choice = startChoice({ kind: 'default' }, effective, need, wired, preferred);
+        const capable = capableOrder(effective, need, wired, preferred);
+        return [[step, selectAgent(choice, capable, records, now, new Set(), false)]];
       }),
     ),
     quota,

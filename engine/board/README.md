@@ -201,12 +201,18 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
   no-progress record and the attempt record.
 - **The tracker.** `gh` gives a GitHub project, and git refs give a local project. An issue whose
   line of the resolver is the epic line or the `wontfix` line has no row.
-- **The agent state.** Each `GET /api/board` reads the local agent order, the usage records, and the
-  usage-limit recovery records again. `next` is the decision of a new default start, and a press
+- **The agent state.** Each `GET /api/board` reads the local agent order, the usage records, the
+  usage-limit recovery records, and the setup record again. `next` is the decision of a new default start, and a press
   uses only `next`; `starts` is the same decision for each step. The order with no record is
-  `claude`, `codex`, so OpenCode starts excluded from default work. `agents` says only that the
-  executable of an agent is on the `PATH` of the board: it checks no sign-in, trust, or plugin
-  discovery.
+  `claude`, `codex`, so OpenCode starts excluded from default work. `agents` says that the
+  executable of an agent is on the `PATH` of the board and that the setup record of the main checkout
+  lists the agent in `answers.hosts`: it checks no sign-in, trust, plugin discovery, or host file, and
+  starts no Git process. An agent that the project is not wired for has `available: false` and the
+  cause `the project is not wired for <host>; run /celetis:setup with <host>`. `next` skips such
+  an agent when the project is wired for another agent of the order, and else names the first agent of the
+  order, so a press refuses with its cause and does not wait. `starts` skips it when another agent can run
+  the step and is wired, and else names the first agent of the effective order. It never skips a preferred
+  agent of `agents.<step>` that the local order includes, so the start of that step refuses.
 - **Read at each response, not in the refresh:** `noRun` (a text while the main checkout is dirty,
   else `null`) and `daemon`.
 - **The trend files.** While the board runs, also with no page open, it writes one line every 5
@@ -441,9 +447,10 @@ sees a live session with no record during the takeover
   is on, and `auto off` when auto mode is off or stopping. It shows the `effort` of its row, the
   model and the level, each with its source (`decided` by the step before the started step in the
   lane, or by `triage` for the first step; `pinned` by the config; or `default`).
-- Open agent sends no agent choice. It is disabled with its cause when the first eligible agent of
-  the local order is not available, or every included agent is limited. With a `noRun` text, the
-  page shows that text above the columns and permits no Run, Resume, or Assist.
+- Open agent sends no agent choice. It is disabled with its cause when the agent that `next` names is
+  not available (not on `PATH`, or the project is not wired for it), or every included agent that the project is
+  wired for is limited. With a `noRun` text, the page shows that text above the columns and permits no Run,
+  Resume, or Assist.
 - The lane track of a card is the list of `flow.lanes` for its `type`. A card whose step is not in
   that list, for example at `triage`, has no track.
 
@@ -552,7 +559,7 @@ program. A program that exits 0 closes the tab. A program that fails, or that ca
 its output and a line that asks for Enter until Enter; then the tab closes.
 
 **The agent order.** The section `Agents` of Control shows and edits the local agent order. New
-default work uses the first included agent with no confirmed usage block.
+default work uses the first included agent that the project is wired for, with no confirmed usage block.
 
 - An independent Run with no choice sends no agent, and the daemon run selects from the effective
   order of each step: the preferred agent of the step in `agents` when the local order includes it,
@@ -569,7 +576,7 @@ default work uses the first included agent with no confirmed usage block.
   at a `manual` gate takes no level: the queue starts its step at the start pair.
 
 **New intake is independent of issue reads.** Each press reads the local order and the usage
-records, and checks the executable of the first eligible host and the current engine before it opens
+records, and checks the executable and the wiring of the first eligible host and the current engine before it opens
 a focused `Intake` tab with no `--agent`. It does not wait for or start an issue read, and it uses no
 queue or issue locks. One pending reservation in the daemon refuses concurrent intake requests. A
 lost response has no exactly-once guarantee. Success means that the terminal started, not that the
@@ -677,9 +684,10 @@ points to [First install](../../plugins/celetis/README.md#first-install). **The 
 Resume:** the daemon refuses a missing or invalid record, or a record with no verified session ID.
 **The agent:** an explicit Run choice must be a registry agent. With no choice, the server reads the
 local order and the usage records again at the press; it never uses a host that the page showed. An
-agent that is not on `PATH` gives a line that names it, and no other host is tried. When every
-included agent is limited, Assist and Make visual refuse with the blocks; a default Run is accepted,
-and its run waits.
+agent that is not on `PATH`, or that the project is not wired for, gives a line that names it, and no other host is tried. When every
+included agent that the project is wired for is limited, Assist and Make visual refuse with the blocks; a
+default Run is accepted, and its run waits. When the project is wired for no included agent, a press with no
+agent choice refuses with the cause of the first one and does not wait.
 
 The agent order is replaced through the fixed adapter with the version that the page read. A stale
 version returns the latest order and writes nothing. The order is in the Git common directory, so

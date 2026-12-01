@@ -7,6 +7,7 @@ import { isAuthority, parseAnswer, parseCoordinatorAnswer, parseScreenAnswer } f
 import { requireBun } from './lib/host/host.ts';
 import { requireCan } from './lib/host/hosts.ts';
 import { isHost } from './lib/host/names.ts';
+import { requireWired } from './lib/setup/status.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { uuid } from './lib/state/fields.ts';
 import { parseHandle } from './lib/tracker/key.ts';
@@ -108,7 +109,10 @@ export async function main(argv: string[]): Promise<ExitCode> {
     }
     const selection = requestSelection(explicit);
     const chosen = selection.explicit ?? selection.environment;
-    if (isHost(chosen)) requireCan(chosen, { kind: 'interactive', command: 'coordinator' }, 'celetis');
+    if (isHost(chosen)) {
+      requireCan(chosen, { kind: 'interactive', command: 'coordinator' }, 'celetis');
+      await requireWired(main, chosen, 'celetis');
+    }
     const { identity, answer } = await askCoordinator(
       common,
       { kind: 'coordinator-open', selection },

@@ -3,11 +3,12 @@ import { HostError } from '../command/errors.ts';
 import { type HostSelection, locateCheckouts, type Operation } from '../command/operation.ts';
 import type { AgentChoice, Host } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
-import { hostAvailability, selectHost } from '../host/host.ts';
+import { hostAvailability, selectHost, unwiredCause } from '../host/host.ts';
 import { isHost } from '../host/names.ts';
 import { lineOf, type Next } from '../resolver/lines.ts';
 import { nextIssue } from '../resolver/resolver.ts';
 import { readRecovery, recoveryOwner } from '../run/quota-recovery.ts';
+import { readWiredHosts } from '../setup/record.ts';
 import { issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
 import { commitMigration, type LocalRecord, readLocalRecord } from '../state/migration.ts';
 import { requestStatePreparation } from '../state/preparation.ts';
@@ -419,6 +420,11 @@ export async function queueOwner(main: string, record: QueueRecord | null): Prom
   );
 }
 
+export async function pinnedRefusal(main: string, pinned: Host): Promise<string | null> {
+  if (!hostAvailability(pinned).available) return `queue: ${pinned} is not on PATH`;
+  return (await readWiredHosts(main)).includes(pinned) ? null : `queue: ${unwiredCause(pinned)}`;
+}
+
 export async function readQueueView(operation: Operation, signal?: AbortSignal): Promise<QueueView> {
   let record: QueueRecord | null = null;
   try {
@@ -443,8 +449,9 @@ export async function readQueueView(operation: Operation, signal?: AbortSignal):
       (await recoveryOwner(recovery));
     const view = queueView(record, owner, next, kept ? (record?.reason ?? null) : null);
     const pinned = explicitHost(record?.choice);
-    if (pinned && !hostAvailability(pinned).available) {
-      view.error = `queue: ${pinned} is not on PATH`;
+    const refusal = pinned ? await pinnedRefusal(main, pinned) : null;
+    if (refusal) {
+      view.error = refusal;
       view.actions.add = false;
       view.actions.continue = false;
       if (next?.kind === 'run') view.actions.retry = false;

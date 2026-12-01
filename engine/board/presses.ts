@@ -5,10 +5,11 @@ import type { AgentChoice, AgentOrder, Host } from '../lib/config/core.ts';
 import type { CoordinatorAct } from '../lib/coordinator/types.ts';
 import type { DaemonStatus } from '../lib/daemon/types.ts';
 import { actionLabels, type Action as FailureAction } from '../lib/failure/failure.ts';
-import { hostAvailability } from '../lib/host/host.ts';
+import { projectAvailability } from '../lib/host/host.ts';
 import { isHost } from '../lib/host/names.ts';
 import { requireQueueChoice } from '../lib/queue/queue.ts';
 import type { QueueAction, QueueView } from '../lib/queue/types.ts';
+import { readWiredHosts } from '../lib/setup/record.ts';
 import {
   type Exec,
   focusTerminal,
@@ -227,8 +228,9 @@ export const createPresses = ({
   };
 
   const choose = async (choice: unknown, unknown: string, work: 'run' | 'session'): Promise<AgentChoice> => {
+    const wired = await readWiredHosts(main);
     const available = (host: Host) => {
-      const availability = hostAvailability(host);
+      const availability = projectAvailability(host, wired);
       if (!availability.available) throw new Refusal(409, availability.cause);
     };
     if (choice !== undefined && choice !== null) {

@@ -35,7 +35,7 @@ variable of the shell of the command (for example `PATH`, `CLAUDE_CONFIG_DIR`, o
 reaches the run.
 
 Intake, Assist, and Make visual share the independent-session launcher. A default launch selects the
-first host of the current order that can run an interactive session and has no confirmed active
+first host of the current order that can run an interactive session, is wired for the project, and has no confirmed active
 block in the per-host usage records (`engine/lib/agent/usage.ts`); when each default host is
 blocked, it starts no agent. An explicit choice keeps its exact host. Exhaustion never moves a
 conversation to another host. `CELETIS_SESSION_AGENT` carries attribution only, and an inherited
@@ -46,6 +46,22 @@ explicit `CELETIS_AGENT` keeps its user meaning.
 [OpenCode](../docs/hosts/opencode.md), "The capability"). A start or a command that the selected
 host cannot run exits 3 with a line that names the hosts that can. The default order and the quota
 recovery skip such a host, except the preferred host of `agents.<step>`.
+
+**The wiring of a host.** A session starts only on a host that the project is wired for
+([ADR-0175](../docs/adr/0175-a-session-starts-only-on-a-host-that-the-project-is-wired-for.md)).
+`readWiredHosts` (`engine/lib/setup/record.ts`) reads `answers.hosts` of the setup record of the main
+checkout with no Git process; a record that is missing or does not parse wires no host.
+`capableOrder` and `startChoice` (`engine/lib/host/hosts.ts`) apply it with the capability to the
+selection of a step, `interactiveHost`, and the predicted start of each step of the board. The quota
+wait (`renewedHost`), the board agent state, the predicted next start of the board, the press choice
+of the board, and the pinned host of the queue apply it to the record only, and the quota wait also
+requires the capability. `requireWired` (`engine/lib/setup/status.ts`) runs after `requireCan` in `requireStart`
+and `interactiveHost`, and in the clients of `visual` and `coordinator` for an explicit host. It adds the
+host part of `setup status` for the host, in the main checkout and with no tracking check, and exits 3
+with the findings and the act on a `missing`, `invalid`, or `blocked` finding.
+`setup`, `land`, `dispatch`, and `capscore` take no wiring check. Where no host is eligible, the start refuses
+with the cause of the first host of the order, and the quota wait wakes so that the next selection
+refuses.
 
 **The answer.** Each form that starts work (`run <n>`, `run resume`, `run assist`, `run retry`, and
 a `queue action` with a wake) sends one request to the master daemon of the Git common folder, so a
@@ -308,7 +324,7 @@ states, and each state except `finished` waits for one thing:
 | `binding` | The recovery record of the issue |
 | `resolving` | The next step from the resolver |
 | `selecting` | The agent order and the usage records |
-| `quota-wait` | A reset, a renewed agent that can run the step, or Retry |
+| `quota-wait` | A reset, a renewed agent that can run the step and is wired, no eligible agent, or Retry |
 | `preparing` | The preflight of the host and the session arguments |
 | `opening` | The session tab and its start barrier |
 | `live` | The end of the session, with the step-end watch and the usage watch; after a Stop, the proof of the end |
@@ -778,8 +794,9 @@ When the flag clears first, the run handles the block as a usage-limit recovery.
 At each start, the daemon reads the local order, the main config, and the per-host usage records
 again. The effective order of the step is the local order. When the `agents` field names a preferred
 agent for the step and the local order includes it, that agent comes first. The default choice takes
-the first host of that order with no active block. An explicit choice keeps its host and ignores the
-preference. The preflight and the contract check of the selected host run after the selection. A
+the first host of that order that the project is wired for and that has no active block. An explicit
+choice keeps its host and ignores the preference. A preferred agent that the project is not wired for
+stops the start, also when it has a block, and no next agent is tried. The preflight and the contract check of the selected host run after the selection. A
 missing executable or another setup error of a preferred agent stops the start, and no next agent is
 tried; the remedy is a local exclusion of that agent.
 

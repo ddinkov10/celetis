@@ -67,10 +67,12 @@ These human commands select their host as
 [Agent selection and model setup](configuration.md#agent-selection-and-model-setup) says. Put
 `--agent claude` or `--agent codex` before `run` or `queue` to override that choice.
 An explicit host stays fixed. A default step selects its host again at each session start, from
-the effective order of the step
+the effective order of the step, and skips a host that the project is not wired for
 ([The agent of each start](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-agent-of-each-start)),
 so a usage-limit recovery can continue the step on another host
 ([Usage-limit recovery](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#usage-limit-recovery)).
+A start on an explicit host that the project is not wired for exits 3 with the findings and the act
+`/celetis:setup` ([Agent selection and model setup](configuration.md#agent-selection-and-model-setup)).
 `run retry` needs no prefix: it only wakes the live waiter of a quota wait.
 
 Start the master daemon once for each repository with `celetis daemon start`, from a shell with

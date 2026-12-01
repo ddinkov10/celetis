@@ -483,7 +483,8 @@ skill prompt of the host, a facts header, the step text, and the model and the e
 step ([The start of a
 step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step)). It ends
 the session when the issue shows that the step is done. With the default choice, it selects the
-first eligible host of the effective order of the step at each session start ([Agent selection and
+first eligible host of the effective order of the step at each session start: a host that can run the
+step and that the project is wired for ([Agent selection and
 model setup](docs/configuration.md#agent-selection-and-model-setup)); after a confirmed usage
 refusal, it starts the same step on the next eligible host, and when all hosts are limited, it waits
 for the earliest supplied reset, or for `celetis run retry <n> <wait id>` ([Usage-limit

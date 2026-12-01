@@ -6,6 +6,20 @@ import { hostChoices, isHost } from './names.ts';
 
 export type HostAvailability = { available: true; executable: string } | { available: false; cause: string };
 
+export const unwiredCause = (host: Host): string =>
+  `the project is not wired for ${host}; run /celetis:setup with ${host}`;
+
+export function projectAvailability(
+  host: Host,
+  wired: readonly Host[],
+  env: NodeJS.ProcessEnv = childEnv(),
+): HostAvailability {
+  const availability = hostAvailability(host, env);
+  return availability.available && !wired.includes(host)
+    ? { available: false, cause: unwiredCause(host) }
+    : availability;
+}
+
 export function requireBun(): void {
   if (Bun.semver.order(Bun.version, bunFloor) < 0) {
     throw new HostError(`celetis: need Bun >=${bunFloor} on PATH, found ${Bun.version}`, exits.prerequisite);

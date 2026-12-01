@@ -7,7 +7,7 @@ import type { AgentChoice, Config, Host } from '../config/core.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { unprovedStopAct } from '../daemon/types.ts';
 import { causeLabels, type EndCause, type EndFacts, endCause, fixOf } from '../failure/failure.ts';
-import { capableOrder } from '../host/hosts.ts';
+import { capableOrder, startChoice } from '../host/hosts.ts';
 import type { SessionInput } from '../host/types.ts';
 import type { UsageAttempt } from '../host/usage.ts';
 import type { QueueRecord } from '../queue/types.ts';
@@ -211,7 +211,7 @@ export type Event =
       line: string;
       recovery: QuotaRecovery | null;
     }>
-  | Readonly<{ kind: 'selected'; order: readonly Host[]; usage: UsageState; now: number }>
+  | Readonly<{ kind: 'selected'; order: readonly Host[]; wired: readonly Host[]; usage: UsageState; now: number }>
   | Readonly<{ kind: 'woke'; woke: 'retry' | 'timer' | 'available' }>
   | Readonly<{ kind: 'prepared'; start: Start }>
   | Readonly<{
@@ -1017,9 +1017,11 @@ export const on: Table = {
       const { issue, resolution } = state;
       const { choice } = resolution.operation;
       const preferred = resolution.config.agents?.[resolution.next.step];
+      const order = effectiveOrder(event.order, preferred);
+      const need = { kind: 'step', step: resolution.next.step } as const;
       const decision = selectAgent(
-        choice,
-        capableOrder(effectiveOrder(event.order, preferred), { kind: 'step', step: resolution.next.step }, preferred),
+        startChoice(choice, order, need, event.wired, preferred),
+        capableOrder(order, need, event.wired, preferred),
         event.usage,
         event.now,
         new Set(issue.loop.attempted),

@@ -9,11 +9,13 @@ import type { Operation } from '../command/operation.ts';
 import { type CommandName, exits } from '../contract/contract.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { childEnv } from '../process/process.ts';
+import { readWiredHosts } from '../setup/record.ts';
+import { requireWired } from '../setup/status.ts';
 import { repositoryLayout } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { withPluginRead } from '../update/lock.ts';
 import { hostAvailability } from './host.ts';
-import { capableOrder, hostAdapter, type Need, requireCan } from './hosts.ts';
+import { capableOrder, hostAdapter, type Need, requireCan, startChoice } from './hosts.ts';
 import type { Host } from './names.ts';
 import { skillPrompt } from './opencode/adapter.ts';
 import type { UsageAttempt } from './usage.ts';
@@ -35,12 +37,14 @@ export async function interactiveHost(
   command: CommandName,
   prefix: 'celetis' | 'coordinator',
 ): Promise<Host> {
-  const { common } = operation.checkout;
-  if (common === null) throw new HostError('celetis: need a Git checkout', exits.usage);
+  const { common, main } = operation.checkout;
+  if (common === null || main === null) throw new HostError('celetis: need a Git checkout', exits.usage);
   const need: Need = { kind: 'interactive', command };
+  const { order } = await readAgentOrder(common);
+  const wired = await readWiredHosts(main);
   const decision = selectAgent(
-    operation.choice,
-    capableOrder((await readAgentOrder(common)).order, need),
+    startChoice(operation.choice, order, need, wired),
+    capableOrder(order, need, wired),
     await readUsage(common),
     Date.now(),
     new Set(),
@@ -54,6 +58,7 @@ export async function interactiveHost(
     throw new HostError(`${prefix}: all default agents are blocked.\n${blocked.join('\n')}`, exits.prerequisite);
   }
   requireCan(decision.host, need, 'celetis');
+  await requireWired(main, decision.host, prefix);
   return decision.host;
 }
 

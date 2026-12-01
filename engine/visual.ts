@@ -7,6 +7,7 @@ import { type Need, requireCan } from './lib/host/hosts.ts';
 import { interactiveHost, runInteractive } from './lib/host/interactive.ts';
 import type { Host } from './lib/host/names.ts';
 import { childEnv, run } from './lib/process/process.ts';
+import { requireWired } from './lib/setup/status.ts';
 import { installRecorder, markDefect, passOn } from './lib/state/events.ts';
 import { isCommit } from './lib/state/fields.ts';
 import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
@@ -71,8 +72,11 @@ export async function main(argv: string[]): Promise<ExitCode> {
       { explicit, environment: process.env.CELETIS_AGENT },
       'main',
     );
-    if (operation.choice.kind === 'explicit') requireCan(operation.choice.host, need, 'celetis');
     const main = operation.checkout.main as string;
+    if (operation.choice.kind === 'explicit') {
+      requireCan(operation.choice.host, need, 'celetis');
+      await requireWired(main, operation.choice.host, 'celetis');
+    }
     process.chdir(main);
     const remote = await run('git', ['ls-remote', '--symref', 'origin', 'HEAD'], { cwd: main });
     const trunk = /^ref: refs\/heads\/(\S+)\tHEAD$/.exec(firstLine(remote.stdout))?.[1];
