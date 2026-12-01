@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Logic demo</title>
+<!-- scripts/build.ts: styles -->
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div>
+    <h1 id="title"></h1>
+    <p class="sub" id="subtitle"></p>
+  </div>
+  <div class="tools" id="tools">
+    <button class="ghost" type="button" id="copyLink">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M6.5 9.5l3-3M7 4.5l1-1a2.8 2.8 0 014 4l-1 1M9 11.5l-1 1a2.8 2.8 0 01-4-4l1-1"/></svg>Copy link</button>
+    <button class="ghost" type="button" id="openSpec">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/></svg>Spec</button>
+  </div>
+</header>
+<div id="notice" class="notice" role="status" hidden></div>
+<div class="tabs" role="tablist" aria-label="Scenario" id="tabs"></div>
+<div class="sr-only" aria-live="polite" id="live"></div>
+<div class="bench" role="tabpanel" id="bench" aria-labelledby="tab-free">
+  <p class="story" id="story"></p>
+  <section class="stage" aria-label="The flow">
+    <div class="viewbar" id="viewbar" hidden>
+      <fieldset class="switch" id="switch">
+        <legend class="sr-only">The flow on the diagram</legend>
+        <label><input type="radio" name="view" value="today">Today</label>
+        <label><input type="radio" name="view" value="proposed" checked>Proposed</label>
+      </fieldset>
+    </div>
+    <div id="drawNotice" class="notice" hidden></div>
+    <div class="canvas" id="canvas"></div>
+    <p class="legend" id="legend">
+      <span><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6H19" stroke="var(--faint)" stroke-width="1.8" fill="none"/><path d="M18 2.5L23 6l-5 3.5z" fill="var(--faint)"/></svg>Your trail</span>
+      <span><svg viewBox="0 0 24 12" aria-hidden="true"><rect x="1" y="1" width="22" height="10" rx="5" fill="var(--card)" stroke="var(--ink)" stroke-width="1.2"/></svg>Can happen now</span>
+      <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="var(--orange)"/></svg>Waiting for you</span>
+      <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="var(--blue)"/></svg>Working</span>
+      <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="var(--green)"/></svg>Done or holds</span>
+      <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="var(--red)" stroke-width="1.5"/></svg>Went wrong</span>
+    </p>
+    <div class="nowstrip" id="nowstrip"></div>
+    <div class="timeline" id="timeline" role="toolbar" aria-label="Timeline">
+    <div class="transport">
+      <button class="icon-btn" type="button" id="back" aria-label="Step back" data-key="back">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 3.5L5.5 8 10 12.5"/></svg></button>
+      <button class="icon-btn" type="button" id="play" aria-label="Play" data-key="play"></button>
+      <button class="icon-btn" type="button" id="fwd" aria-label="Step forward" data-key="fwd">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3.5L10.5 8 6 12.5"/></svg></button>
+      <div class="track" id="track" role="group" aria-label="Steps"></div>
+      <span class="count" id="count"></span>
+      <span class="keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> first and last · <kbd>Space</kbd> play</span>
+    </div>
+    <div class="rows" id="rows" hidden></div>
+    </div>
+  </section>
+  <aside class="side" id="side"></aside>
+</div>
+
+<details class="spec" id="spec">
+  <summary>
+    <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 3.5L10.5 8 6 12.5"/></svg>For developers: Mermaid, names, test paths, and coverage</summary>
+  <div id="specBody"></div>
+</details>
+</div>
+<div class="hint-pop" id="hint" role="tooltip" popover="manual"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- slot: modules -->
+<script data-part="module">
+function DemoModule() {
+  const { setup, assign } = XState;
+  const machine = setup({
+    guards: {
+      attemptsLeft: ({ context }) => context.attempts < 2,
+      noAttemptsLeft: ({ context }) => context.attempts >= 2,
+      notLocked: ({ context }) => !context.locked,
+      isLocked: ({ context }) => context.locked,
+    },
+  }).createMachine({
+    id: 'login',
+    initial: 'signedOut',
+    context: { tokensStored: false, mfaRequired: false, mfaPassed: false, attempts: 0, locked: false },
+    states: {
+      signedOut: {
+        meta: { stage: 'Signed out', kind: 'idle' },
+        entry: assign({ tokensStored: false, mfaRequired: false, mfaPassed: false, attempts: 0, locked: false }),
+        on: { LOGIN_TAPPED: 'authorizing' },
+      },
+      authorizing: {
+        initial: 'browserOpen',
+        on: {
+          NETWORK_LOST: 'failed.network',
+          SIGN_IN_CANCELLED: 'signedOut',
+          APP_RESTARTED: 'signedOut',
+        },
+        states: {
+          browserOpen: {
+            meta: { stage: 'Browser sign-in', kind: 'you' },
+            on: {
+              REDIRECT_RECEIVED: 'exchangingCode',
+              REDIRECT_STATE_MISMATCH: '#login.failed.security',
+            },
+          },
+          exchangingCode: {
+            meta: { stage: 'Exchanging the code', kind: 'run' },
+            on: {
+              TOKENS_RECEIVED: { target: '#login.signedIn', actions: assign({ tokensStored: true }) },
+              MFA_REQUESTED: { target: 'mfa', actions: assign({ mfaRequired: true }) },
+              TOKEN_EXCHANGE_FAILED: '#login.failed.network',
+            },
+          },
+          mfa: {
+            initial: 'codeEntry',
+            on: { CHALLENGE_EXPIRED: '#login.failed.expired' },
+            states: {
+              codeEntry: {
+                meta: { stage: 'Waiting for the code', kind: 'you' },
+                on: { CODE_SUBMITTED: 'verifyingCode' },
+              },
+              verifyingCode: {
+                meta: { stage: 'Checking the code', kind: 'run' },
+                on: {
+                  CODE_ACCEPTED: { target: '#login.signedIn', actions: assign({ tokensStored: true, mfaPassed: true }) },
+                  CODE_REJECTED: [
+                    { guard: 'attemptsLeft', target: 'codeEntry', actions: assign({ attempts: ({ context }) => context.attempts + 1 }) },
+                    { guard: 'noAttemptsLeft', target: '#login.failed.locked', actions: assign({ attempts: ({ context }) => context.attempts + 1 }) },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+      signedIn: {
+        meta: { stage: 'Signed in', kind: 'ok', meaning: 'The app holds tokens and shows the home screen.' },
+        on: { SIGN_OUT_TAPPED: 'signedOut' },
+      },
+      failed: {
+        initial: 'network',
+        entry: assign({ tokensStored: false }),
+        on: {
+          TRY_AGAIN_TAPPED: { guard: 'notLocked', target: 'signedOut' },
+          LOCKOUT_ENDED: { guard: 'isLocked', target: 'signedOut' },
+        },
+        states: {
+          network: { meta: { stage: 'No connection', kind: 'fail', meaning: 'The sign-in stopped. The app stored nothing. The user can try again.' } },
+          security: { meta: { stage: 'Security check failed', kind: 'fail', meaning: 'The redirect did not match the request, so the app refused it and stored nothing.' } },
+          expired: { meta: { stage: 'Code request expired', kind: 'fail', meaning: 'The second-factor request timed out. The user must start again.' } },
+          locked: { meta: { stage: 'Locked for 15 minutes', kind: 'fail', meaning: 'Three wrong codes. The user can sign in again after the lockout.' }, entry: assign({ locked: true }) },
+        },
+      },
+    },
+  });
+
+  const events = [
+    ['LOGIN_TAPPED', 'Sign in tapped'],
+    ['REDIRECT_RECEIVED', 'Redirect received'],
+    ['REDIRECT_STATE_MISMATCH', 'Redirect did not match'],
+    ['TOKENS_RECEIVED', 'Tokens received'],
+    ['MFA_REQUESTED', 'Second factor requested'],
+    ['TOKEN_EXCHANGE_FAILED', 'Code exchange failed'],
+    ['CODE_SUBMITTED', 'Code submitted'],
+    ['CODE_ACCEPTED', 'Code accepted'],
+    ['CODE_REJECTED', 'Code rejected'],
+    ['CHALLENGE_EXPIRED', 'Code request expired'],
+    ['NETWORK_LOST', 'Connection lost'],
+    ['SIGN_IN_CANCELLED', 'Sign-in cancelled'],
+    ['APP_RESTARTED', 'App restarted'],
+    ['TRY_AGAIN_TAPPED', 'Try again tapped'],
+    ['LOCKOUT_ENDED', 'Lockout ended'],
+    ['SIGN_OUT_TAPPED', 'Sign out tapped'],
+  ];
+  const guardText = {
+    attemptsLeft: 'if fewer than 3 wrong codes',
+    noAttemptsLeft: 'on the 3rd wrong code',
+    notLocked: 'only if not locked',
+    isLocked: 'only when locked',
+  };
+  const guardReasons = {
+    attemptsLeft: 'no attempts are left',
+    noAttemptsLeft: 'attempts are left',
+    notLocked: 'the account is locked',
+    isLocked: 'the account is not locked',
+  };
+
+  const rules = [
+    {
+      id: 'mfa-first',
+      text: 'The app stores tokens only after the second factor, when one is required.',
+      check: (s) => (s.context.tokensStored && s.context.mfaRequired && !s.context.mfaPassed ? 'tokens are stored before the second factor passed' : null),
+    },
+    {
+      id: 'signed-out-clean',
+      text: 'A signed-out or failed app holds no tokens.',
+      check: (s) => ((s.matches('signedOut') || s.matches('failed')) && s.context.tokensStored ? 'the app holds tokens while signed out' : null),
+    },
+    {
+      id: 'three-tries',
+      text: 'A user gets at most 3 code attempts.',
+      check: (s) => (s.context.attempts > 3 ? `${s.context.attempts} attempts were allowed` : null),
+    },
+  ];
+  const fields = [
+    { id: 'tokens-stored', label: 'Tokens stored', value: (s) => s.context.tokensStored, check: true },
+    { id: 'mfa-required', label: 'Second factor required', value: (s) => s.context.mfaRequired },
+    { id: 'mfa-passed', label: 'Second factor passed', value: (s) => s.context.mfaPassed },
+    { id: 'wrong-codes', label: 'Wrong codes', value: (s) => s.context.attempts },
+    { id: 'locked', label: 'Locked', value: (s) => s.context.locked },
+  ];
+  return { machine, events, guardText, guardReasons, rules, fields };
+}
+</script>
+<!-- end of slot: modules -->
+
+<!-- slot: config -->
+<script data-part="config">
+const FLOWS = [{ key: 'login', name: 'Sign-in', module: DemoModule }];
+const DEMO = {
+  title: 'How the app signs a user in',
+  subtitle: 'Sign-in with the browser and an optional second factor, and where it stops when something goes wrong. Pick a scenario, or click a step on the diagram.',
+  freeStory: 'Start signed out and click any step the app allows now.',
+  groups: { authorizing: ['Signing in', 'Signing in'], mfa: ['Second factor', '2nd factor'], failed: ['Failed · nothing stored', 'Failed'] },
+  scenarios: [
+    { key: 'sign-in', tab: 'Sign in', kind: 'happy',
+      story: 'The user signs in with the browser and comes straight back signed in.',
+      actions: [
+        'login-tapped', 'redirect-received', 'tokens-received',
+      ] },
+    { key: 'second-factor', tab: 'Second factor', kind: 'happy',
+      story: 'The server asks for a code. The user types it, and only then does the app store tokens.',
+      actions: [
+        'login-tapped', 'redirect-received', 'mfa-requested', 'code-submitted', 'code-accepted',
+      ] },
+    { key: 'wrong-codes', tab: 'Wrong codes', kind: 'edge',
+      story: 'The user types three wrong codes. The app locks sign-in until the lockout ends.',
+      actions: [
+        'login-tapped', 'redirect-received', 'mfa-requested', 'code-submitted', 'code-rejected',
+        'code-submitted', 'code-rejected', 'code-submitted', 'code-rejected', 'try-again-tapped',
+        'lockout-ended',
+      ] },
+    { key: 'forged-redirect', tab: 'Forged redirect', kind: 'illegal',
+      story: 'Someone tries to skip the browser, then a redirect arrives that does not match the request. The app refuses all of it.',
+      actions: [
+        'login-tapped', 'tokens-received', 'code-accepted', 'redirect-state-mismatch', 'try-again-tapped',
+      ] },
+    { key: 'app-restarted', tab: 'App restarted', kind: 'lifecycle',
+      story: 'The phone kills the app while the browser is open. The late redirect is refused, and the user signs in again.',
+      actions: [
+        'login-tapped', 'app-restarted', 'redirect-received', 'login-tapped', 'redirect-received',
+        'tokens-received',
+      ] },
+    { key: 'code-expired', tab: 'Code expired', kind: 'staleness',
+      story: 'The code request expires while the user looks for the code. A late code is refused.',
+      actions: [
+        'login-tapped', 'redirect-received', 'mfa-requested', 'challenge-expired', 'code-submitted',
+        'try-again-tapped',
+      ] },
+    { key: 'double-links', tab: 'Double taps', kind: 'repeat',
+      story: 'The user taps Sign in twice, and the redirect link opens twice. Only the first of each counts.',
+      actions: [
+        'login-tapped', 'login-tapped', 'redirect-received', 'redirect-received', 'tokens-received',
+      ] },
+  ],
+  about: 'A fictional mobile app. The machine is the spec for the web, Kotlin, and Swift clients; the Spec section generates the shared state and event names for each.',
+  names: ['kotlin', 'swift'],
+};
+</script>
+<!-- end of slot: config -->
+
+<!-- scripts/build.ts: core -->
+
+<!-- scripts/build.ts: long lines -->
+
+<!-- scripts/build.ts: page -->
+</body>
+</html>

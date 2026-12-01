@@ -456,6 +456,94 @@ export async function pageArtifacts(root: string): Promise<{ js: Buffer; css: Bu
   };
 }
 
+const demoShellOutput = 'plugins/celetis/skills/prototype/logic-demo.html';
+const demoNotices = 'plugins/celetis/skills/prototype/THIRD-PARTY-NOTICES.md';
+const longLines = '<!-- Long lines start here: the fonts, the licenses, and the libraries. -->';
+
+export function demoRefusals(root: string, inputs: readonly string[]): string[] {
+  return inputs.flatMap((input) => {
+    const path = relative(root, resolve(root, input)).split(sep).join('/');
+    return path.startsWith('engine/demo/')
+      ? []
+      : [`build: ${demoShellOutput} bundles ${input}, a file outside engine/demo/`];
+  });
+}
+
+async function demoBundle(root: string, entry: string): Promise<string> {
+  const result = await Bun.build({
+    entrypoints: [join(root, entry)],
+    root,
+    target: 'browser',
+    format: 'iife',
+    minify: false,
+    sourcemap: 'none',
+    metafile: true,
+  });
+  const artifact = result.outputs[0];
+  if (!result.success || result.outputs.length !== 1 || !artifact)
+    throw new HostError(result.logs.map(String).join('\n'), exits.internal);
+  const refusals = demoRefusals(root, Object.keys(result.metafile?.inputs ?? {}));
+  if (refusals.length > 0) throw new HostError(refusals.join('\n'), exits.internal);
+  return artifact.text();
+}
+
+const scriptBlock = (part: string, text: string, from: string) => {
+  if (/<\/script|<!--/i.test(text))
+    throw new HostError(`build: ${from} holds </script or <!--, which ends or changes a script block`, exits.internal);
+  return `<script data-part="${part}">${text}</script>`;
+};
+
+export async function demoShell(root: string): Promise<{ html: Buffer; notices: Buffer }> {
+  const template = 'engine/demo/shell.html';
+  const library = 'engine/node_modules/xstate';
+  const read = (path: string) => readFile(join(root, path), 'utf8');
+  const [xstate] = await packageNotices(root, [`${library}/package.json`]);
+  if (!xstate) throw new HostError(`build: ${library} gives no notice`, exits.internal);
+  const geist = { name: 'Geist', version: '', license: 'OFL-1.1', texts: [await read('engine/board/fonts/OFL.txt')] };
+  const font = async (family: string, file: string) =>
+    `@font-face{font-family:${family};src:url(data:font/woff2;base64,${(await readFile(join(root, 'engine/board/fonts', file))).toString('base64')}) format("woff2");font-weight:100 900;font-display:swap}`;
+  const licenses = [xstate, geist].flatMap((notice) =>
+    notice.texts.map((text) => {
+      if (text.includes('-->'))
+        throw new HostError(
+          `build: the license text of ${notice.name} holds -->, which ends its HTML comment`,
+          exits.internal,
+        );
+      return `<!-- ${[notice.name, notice.version].filter(Boolean).join(' ')} license:\n${text.trimEnd()}\n-->`;
+    }),
+  );
+  const libraries = await Promise.all(
+    ['xstate.umd.min.js', 'xstate-graph.umd.min.js'].map(async (name) => {
+      const from = `${library}/dist/${name}`;
+      const text = (await read(from)).replace(/^\/\/# sourceMappingURL=.*$/gm, '');
+      return `<!-- xstate ${xstate.version}: ${name} -->\n${scriptBlock('library', `(function (exports, module, define) {${text}}).call(globalThis);`, from)}`;
+    }),
+  );
+  const parts: Record<string, string> = {
+    styles: `<style>\n${await read('engine/demo/shell.css')}</style>`,
+    core: scriptBlock('core', await demoBundle(root, 'engine/demo/core.ts'), 'engine/demo/core.ts'),
+    'long lines': [
+      longLines,
+      `<style>${await font('Geist', 'geist.woff2')}${await font('"Geist Mono"', 'geist-mono.woff2')}</style>`,
+      ...licenses,
+      ...libraries,
+    ].join('\n'),
+    page: scriptBlock('page', await demoBundle(root, 'engine/demo/page.ts'), 'engine/demo/page.ts'),
+  };
+  const lines = (await read(template)).split('\n');
+  for (const [part, text] of Object.entries(parts)) {
+    const mark = `<!-- scripts/build.ts: ${part} -->`;
+    const at = lines.indexOf(mark);
+    if (at < 0 || at !== lines.lastIndexOf(mark))
+      throw new HostError(`build: ${template} needs one line ${mark}`, exits.internal);
+    lines[at] = text;
+  }
+  return {
+    html: Buffer.from(lines.join('\n')),
+    notices: noticesFile([demoShellOutput], [xstate, geist]),
+  };
+}
+
 function spliceBlocks(text: string, file: string, blocks: { begin: string; end: string; body: string[] }[]): string {
   const lines = text.split('\n');
   for (const { begin, end, body } of blocks) {
@@ -529,6 +617,11 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
     { output: 'engine/board/app.css', mode: 0o644, bytes: page.css },
     { output: boardNotices, mode: 0o644, bytes: page.notices },
   ];
+  const demo = await demoShell(root);
+  built.push(
+    { output: demoShellOutput, mode: 0o644, bytes: demo.html },
+    { output: demoNotices, mode: 0o644, bytes: demo.notices },
+  );
   const locked = await lockedPackages(root);
   for (const target of [...browserTargets, ...nativeTargets]) {
     const browser = target.entry.startsWith('engine/board/');

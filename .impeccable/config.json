@@ -135,6 +135,13 @@
         "files": ["http://127.0.0.1:*/#*"],
         "createdAt": "2026-11-29T13:15:40.202Z",
         "reason": "The details sheet covers the right stage columns of Pipeline and the Idle column of Agents by design: spec of #398, Risks and open points, and the maintainer's pick B (modal sheet with a dim layer)."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": ["http://127.0.0.1:*/*.html#*"],
+        "createdAt": "2026-12-01T02:23:40.587Z",
+        "reason": "DESIGN.md pins Geist and Geist Mono for the Celetis tokens; the logic demo shell (#428) carries the fonts of engine/board/fonts/ by the spec of the shell."
       }
     ]
   }

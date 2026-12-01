@@ -4,6 +4,7 @@
     { "path": "./tsconfig.runtime.json" },
     { "path": "./engine/hooks/tsconfig.json" },
     { "path": "./engine/board/page/tsconfig.json" },
+    { "path": "./engine/demo/tsconfig.json" },
     { "path": "./scripts/tsconfig.json" }
   ]
 }

@@ -17,9 +17,9 @@ pin installer.
 
 - The role of each tracked path.
 - Biome on the authored TypeScript, JSON, and CSS, also of `website/`.
-- Strict types, also of the TypeScript of `website/`, with no site packages. They have three
-  environments: runtime commands and server modules; browser DOM modules; and the native hook API
-  and its actual globals.
+- Strict types, also of the TypeScript of `website/`, with no site packages. They have four
+  environments: runtime commands and server modules; browser DOM modules; the sources of the logic
+  demo shell in `engine/demo/`; and the native hook API and its actual globals.
 - Native actionlint, and YAML validation.
 - Plugin validation: `claude plugin validate plugins/celetis` and `claude plugin validate .`.
 - `checkCitations`: the citations and the links of the agent text
@@ -37,6 +37,16 @@ pin installer.
 - `checkTools`: the MCP tools that `engine/lib/mcp/tools.ts` builds from the agent forms of
   `engine/lib/contract/contract.ts`
   ([`engine/README.md`](../engine/README.md#the-mcp-server), "The gate", lists its rules, ADR-0125).
+- `checkDemoShell`: the logic demo shell `plugins/celetis/skills/prototype/logic-demo.html`. It
+  refuses a slot marker that is not there exactly once, a `<script>` block with no `data-part` of
+  `module`, `config`, `core`, `library`, or `page`, a network load outside the library blocks, read
+  through the HTML tokenizer of `HTMLRewriter` (a URL
+  attribute, a `url(`, or a CSS string that is not a `data:` or `#` address; an `&#` or `\` escape;
+  `@import`; a script string with a URL scheme or `//`; `fetch(`, `import(`, `Worker(`,
+  `XMLHttpRequest`, `WebSocket`, `EventSource`, or `sendBeacon`), a missing exact text of
+  `engine/node_modules/xstate/LICENSE` or `engine/board/fonts/OFL.txt`, the words `document`,
+  `window`, or `location` in the core block, and a line of more than 240 characters before the
+  long-lines line, or no such line.
 - The tracked-test check (ADR-0029).
 - The generated files of the build.
 
@@ -129,6 +139,9 @@ again ([`AGENTS.md`](../AGENTS.md#verify-gate)).
 The packages of `website/` stay out of the gate and the worktree setup, so no file of `website/`
 imports one. A local build runs `bun install` in `website/` first (ADR-0122).
 
+`xstate` is a devDependency of the engine that only the build of the logic demo shell reads. Its pin
+stays on version 5.
+
 ## The build
 
 `scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4: the browser
@@ -158,6 +171,17 @@ pattern of the sources of the compile must stay in `engine/board/`, with no `..`
 `@import` that the output still holds is refused. Tailwind drops a repeated `@tailwind utilities` rule, so the guard accepts that
 repeat, and it has no effect. ADR-0123, "The limits of the checks", lists the probe of each case.
 The global rules of the board are in `engine/board/page/app.css`, and each other rule is utilities of its owner component.
+
+The build also writes the logic demo shell `plugins/celetis/skills/prototype/logic-demo.html` and its
+`THIRD-PARTY-NOTICES.md`, in `demoShell`. It fills the template `engine/demo/shell.html` at its
+`<!-- scripts/build.ts: <part> -->` lines: the styles of `engine/demo/shell.css`; the core block, an
+`iife` bundle of `engine/demo/core.ts`; the long lines (the fonts of `engine/board/fonts/` as
+`data:` URLs, the license texts of `xstate` and of the fonts, and the UMD files of `xstate` and
+`xstate/graph` of the lockfile, each wrapped so that it runs in a browser and in Bun); and the page
+block, an `iife` bundle of `engine/demo/page.ts`. `demoRefusals` refuses each bundle input that is
+not a file of `engine/demo/`. The build refuses a license text that holds `-->`, and a block text
+that holds `</script` or `<!--`. A product project runs no build: a session copies the finished
+file.
 
 ```sh
 BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/build.ts
