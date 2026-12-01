@@ -37,6 +37,13 @@ pin installer.
 - `checkTools`: the MCP tools that `engine/lib/mcp/tools.ts` builds from the agent forms of
   `engine/lib/contract/contract.ts`
   ([`engine/README.md`](../engine/README.md#the-mcp-server), "The gate", lists its rules, ADR-0125).
+- `checkAgents`: each plugin agent `plugins/celetis/agents/<name>.md`. It refuses a file with no
+  frontmatter between two `---` lines, frontmatter that is not a YAML map, a key other than
+  `name`, `description`, and `autoCompactWindow`, a `name` that is not the base name of the file,
+  an empty or missing `description`, a missing `autoCompactWindow` or one that is not an integer of
+  100000 or more, and an empty body. `claude plugin validate` does not check these fields: in a probe of
+  Claude Code 2.1.333 (#426), it exits 0 for `name: [worker`, for no `description`, and for
+  `autoCompactWindow: 5000`.
 - `checkDemoShell`: the logic demo shell `plugins/celetis/skills/prototype/logic-demo.html`. It
   refuses a slot marker that is not there exactly once, a `<script>` block with no `data-part` of
   `module`, `config`, `core`, `library`, or `page`, a network load outside the library blocks, read

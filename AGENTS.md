@@ -126,7 +126,9 @@ exception in [ADR-0050](docs/adr/0050-standalone-engineering-principles-have-can
 2. **Shared procedure.** Text that two or more callers need is a module that they cite.
 3. **Own procedure.** Text that one skill needs stays in its `SKILL.md`, or in its folder.
 4. **Host-specific text** lives only in modules, under a `Claude Code` and a `Codex` part. Skills
-   and principles never name a host tool. The exception is the entry block of the hook.
+   and principles never name a host tool. The exceptions are the entry block of the hook and the
+   body of the Claude Code plugin agent `plugins/celetis/agents/worker.md`, which holds no Celetis
+   rule.
 5. **Engine-enforced policy** is not restated. A skill names the command and the outcomes to act on.
 6. **Product text** goes to `custom.<skill>` for one skill, or to the `AGENTS.md` of the product for
    a fact that two or more skills need.

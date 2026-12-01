@@ -82,7 +82,9 @@ The plugin is the folder `plugins/celetis/`. It holds the agent text, in four la
 The plugin also holds the entry hook (`plugins/celetis/hooks/hooks.json` and the built
 `plugins/celetis/hooks/entry.js`), the manifests of the two hosts
 (`plugins/celetis/.claude-plugin/plugin.json` and `plugins/celetis/.codex-plugin/plugin.json`),
-`plugins/celetis/contract.json`, and the documents that people read (`plugins/celetis/docs/`). The
+`plugins/celetis/contract.json`, the Claude Code plugin agent `plugins/celetis/agents/worker.md`
+(the type of each child that a step starts by the child dispatch on Claude Code), and the documents
+that people read (`plugins/celetis/docs/`). The
 root file `.claude-plugin/marketplace.json` names the folder `./plugins/celetis` as the source of the
 plugin.
 

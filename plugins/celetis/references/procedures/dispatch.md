@@ -125,11 +125,12 @@ The base loop is implementer → task review; insert a deterministic gate betwee
 
 ## Claude Code
 
-Use `Agent` to spawn or replace a child. Apply the model and the effort of the pair through its
-actual controls with a non-fork `subagent_type`. Use `SendMessage` to resume the recorded child;
-it has no model or effort control. In the task loop, use the returned replacement for a changed
-pair. Outside that loop, keep the setup stop of "One child". Put the CAP line first in the prompt
-or the message. Keep the parent settings.
+Use `Agent` with `subagent_type: "celetis:worker"` to spawn or replace a child, in the task loop and
+in "One child". Apply the model and the effort of the pair through its actual controls. Use
+`SendMessage` to resume the recorded child; it has no model or effort control. In the task loop,
+use the returned replacement for a changed pair. Outside that loop, keep the setup stop of "One
+child". This type replaces the agent type that an upstream prompt template names. Put the CAP line
+first in the prompt or the message. Keep the parent settings.
 
 `dispatch` has no tool, because only the shell gives the current session ID after `/clear`.
 In the task loop, after the call, run
@@ -146,7 +147,7 @@ the native result. A spawn report has this shape:
 {
   "call": {
     "tool": "Agent",
-    "arguments": {"prompt": "<issued CAP line, with its [dispatch <id>] suffix>\nCAP reason: <task evidence>\nReply OK.", "model": "haiku", "effort": "medium", "subagent_type": "general-purpose"},
+    "arguments": {"prompt": "<issued CAP line, with its [dispatch <id>] suffix>\nCAP reason: <task evidence>\nReply OK.", "model": "haiku", "effort": "medium", "subagent_type": "celetis:worker"},
     "result": {"agentId": "worker-id", "resolvedModel": "claude-haiku-5-5"}
   },
   "outcome": {"result": "started", "child": "worker-id", "model": "claude-haiku-5-5", "effort": null}

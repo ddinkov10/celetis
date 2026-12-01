@@ -138,8 +138,9 @@ One set of skills, one step text, and the shared procedures serve both hosts
 make this work.
 
 1. **Host text lives in one place.** Host-specific text lives only in modules, under a `Claude Code`
-   and a `Codex` part. Skills and principles never name a host tool. The entry block of the hook is
-   the exception ([`AGENTS.md`](../../AGENTS.md), "Where agent text lives").
+   and a `Codex` part. Skills and principles never name a host tool. The exceptions are the entry
+   block of the hook and the body of the Claude Code plugin agent `plugins/celetis/agents/worker.md`,
+   which holds no Celetis rule ([`AGENTS.md`](../../AGENTS.md), "Where agent text lives").
 2. **The entry differs in delivery, not in content.** Claude Code gets the contract from the hook.
    Codex reads the same `entry.md`. Both sessions follow the same contract text.
 3. **The commands are the same program.** Each command has the form `celetis --agent <host>
