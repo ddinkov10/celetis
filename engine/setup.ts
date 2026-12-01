@@ -1022,8 +1022,11 @@ class Setup {
       if (found !== undefined) {
         if (found !== name) this.warn(`the label ${found} differs in case from ${name}; setup leaves it`);
       } else {
-        await fromGitHub(tracker.createLabel({ name, description, color }), `cannot make the label ${name}`);
-        this.output(`setup: made the label ${name}\n`);
+        const made = await fromGitHub(
+          tracker.createLabel({ name, description, color }),
+          `cannot make the label ${name}`,
+        );
+        if (made) this.output(`setup: made the label ${name}\n`);
       }
     }
   }

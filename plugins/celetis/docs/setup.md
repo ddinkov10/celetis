@@ -362,6 +362,7 @@ report it as missing in a project that setup wired before the hold.
 
 GitHub gives a new repository three of them (`bug`, `enhancement`, and `wontfix`), and their
 descriptions are the ones of GitHub. A label that is there keeps its color and its description.
+When another process makes a label between the list and the create of setup, GitHub refuses the create as a label that exists, and setup takes the label as it is and goes on.
 Setup ignores the case of a name: when the repository has `Bug`, setup makes no `bug`, and it
 prints a warning.
 

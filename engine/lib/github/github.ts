@@ -14,6 +14,7 @@ export class GitHubError extends Error {
     readonly text: string,
     readonly stderr: string | null,
     message: string,
+    readonly stdout = '',
   ) {
     super(message);
     this.notFound = stderr !== null && /\bHTTP 404\b/.test(stderr);
@@ -184,7 +185,7 @@ export function client(cwd: string, signal?: AbortSignal, env?: NodeJS.ProcessEn
       signal?.throwIfAborted();
       if (result.code !== 0) {
         const failure = `${result.stdout}${result.stderr}`.trimEnd();
-        throw new GitHubError(endpoint, failure, result.stderr, failure);
+        throw new GitHubError(endpoint, failure, result.stderr, failure, result.stdout);
       }
       stderr += result.stderr;
       return result.stdout;

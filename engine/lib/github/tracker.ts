@@ -39,6 +39,20 @@ const key = z
   .pipe(issueKey);
 const state = z.enum(['open', 'closed']);
 const labelName = z.object({ name: z.string() }).transform((label) => label.name);
+
+const labelRefusal = z.object({
+  status: z.literal('422'),
+  errors: z.array(z.object({ resource: z.string(), code: z.string() })),
+});
+
+function labelExists(stdout: string): boolean {
+  try {
+    const refusal = labelRefusal.safeParse(JSON.parse(stdout));
+    return refusal.success && refusal.data.errors.some((e) => e.resource === 'Label' && e.code === 'already_exists');
+  } catch {
+    return false;
+  }
+}
 const author = z
   .object({ login: z.string() })
   .nullable()
@@ -418,7 +432,13 @@ export function githubTracker(client: Client): Tracker {
     parent: (n: IssueKey) => get(`issues/${n}/parent`, parseParent),
     labels: () => getAll('labels?per_page=100', (raw) => parse(labelName, raw)),
     async createLabel(fields: NewLabel) {
-      await send('POST', 'labels', { fields });
+      try {
+        await send('POST', 'labels', { fields, silent: false });
+        return true;
+      } catch (error) {
+        if (error instanceof GitHubError && labelExists(error.stdout)) return false;
+        throw error;
+      }
     },
     async createIssue(fields: NewIssue) {
       const raw = await send('POST', 'issues', { fields, silent: false });

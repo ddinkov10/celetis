@@ -401,7 +401,7 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
       return { key: keyOf(parent), url: urlOf(keyOf(parent)) };
     }),
     labels: async () => [...labels],
-    createLabel: async () => {},
+    createLabel: async () => false,
     createIssue: guard(async ({ title, body, labels: names }) => {
       const at = time(Math.floor(Date.now() / 1000));
       const { id } = await store.create(

@@ -58,7 +58,7 @@ export type Tracker = Readonly<{
   epic(n: IssueKey): Promise<EpicSnapshot>;
   parent(n: IssueKey): Promise<Parent>;
   labels(): Promise<readonly string[]>;
-  createLabel(fields: NewLabel): Promise<void>;
+  createLabel(fields: NewLabel): Promise<boolean>;
   createIssue(fields: NewIssue): Promise<Issue>;
   comment(n: IssueKey, text: string): Promise<void>;
   commentIssue(n: IssueKey, file: string, attachments: readonly string[]): Promise<string>;
