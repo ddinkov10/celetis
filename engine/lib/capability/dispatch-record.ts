@@ -149,7 +149,8 @@ const dispatchSchema = <I extends z.ZodType, T extends z.ZodType>(issue: I, repo
     if (dispatch.action !== 'resume' && dispatch.child !== null) fail('child');
     if (dispatch.pair.reviewer !== (dispatch.role === 'reviewer')) fail('pair', 'reviewer');
     if (dispatchIdOf(dispatch.line) !== dispatch.id || dispatch.line.includes('\n')) fail('line');
-    if (dispatch.voided && dispatch.execution?.result !== 'failed') fail('voided');
+    if (dispatch.voided && dispatch.execution?.result !== 'failed' && dispatch.execution?.result !== 'mismatch')
+      fail('voided');
   });
 const taskSchema = <I extends z.ZodType>(issue: I) =>
   plain({
@@ -337,7 +338,7 @@ function recordValue(value: unknown, host: Host, session: string, schema: Schema
       need(dispatch.attempt === attempt, `${dispatchPath}.attempt`);
       need(dispatch.round === round, `${dispatchPath}.round`);
       const prior = previous.get(dispatch.role);
-      const repair = prior?.voided && prior.execution?.result === 'failed';
+      const repair = prior?.voided;
       need(
         dispatch.level ===
           (repair ? prior.level : dispatch.role === 'reviewer' ? attempt : Math.max(attempt, escalated ? 3 : 1)),
@@ -345,7 +346,11 @@ function recordValue(value: unknown, host: Host, session: string, schema: Schema
       );
       if (repair) {
         need(prior === latest && prior.attempt === attempt && prior.round === round, `${dispatchPath}.retry`);
-        need(dispatch.action === prior.action && dispatch.child === prior.child, `${dispatchPath}.action`);
+        if (prior.execution?.result === 'mismatch') {
+          need(!mismatchRepair(typed, prior), `${dispatchPath}.retry`);
+          const child = childOf({ ...typed, dispatches: ordered.slice(0, ordinal - 1) }, task, dispatch.role);
+          need(dispatch.action === (child ? 'replace' : 'spawn'), `${dispatchPath}.action`);
+        } else need(dispatch.action === prior.action && dispatch.child === prior.child, `${dispatchPath}.action`);
       }
       need(
         score && dispatch.line === lineOf(score, dispatch.pair, dispatch.level, dispatch.id),
@@ -458,7 +463,21 @@ function refused(record: DispatchRecord, key: Key, reason: string, status: Refus
   const task = taskOf(record, key);
   return { status, issue: key.issue, task: key.task, reason, trail: task ? trailOf(record, task) : null };
 }
-function guard(record: DispatchRecord, key: Key): Result | null {
+function mismatchRepair(record: DispatchRecord, dispatch: Dispatch): boolean {
+  const earlier = dispatchesOf(record, dispatch, dispatch.role);
+  for (const prior of earlier.slice(0, earlier.indexOf(dispatch)).reverse()) {
+    if (!prior.voided) return false;
+    if (prior.execution?.result === 'mismatch') return true;
+  }
+  return false;
+}
+function repairable(record: DispatchRecord, dispatch: Dispatch): boolean {
+  return dispatch.execution?.result === 'mismatch' && !dispatch.voided && !mismatchRepair(record, dispatch);
+}
+function repairReason(dispatch: Dispatch): string {
+  return `dispatch ${dispatch.id}: ${dispatch.execution?.reason}; run dispatch next ${dispatch.issue} ${dispatch.task} ${dispatch.role} to repair it with a fresh child`;
+}
+function guard(record: DispatchRecord, key: Key, role?: Role): Result | null {
   keyValue(key);
   const task = taskOf(record, key);
   if (task && task.entries.filter((entry) => entry.kind === 'review').length > 5)
@@ -466,7 +485,10 @@ function guard(record: DispatchRecord, key: Key): Result | null {
   if (task && task.attempt >= 4) return refused(record, task, 'attempt 4: escalate with the failure trail', 'stop');
   const pending = record.dispatches.find(
     (dispatch) =>
-      dispatch.execution === null || ['incomplete', 'mismatch', 'unsupported'].includes(dispatch.execution.result),
+      !dispatch.voided &&
+      (dispatch.execution === null ||
+        ['incomplete', 'unsupported'].includes(dispatch.execution.result) ||
+        (dispatch.execution.result === 'mismatch' && !repairable(record, dispatch))),
   );
   if (pending)
     return refused(
@@ -478,6 +500,9 @@ function guard(record: DispatchRecord, key: Key): Result | null {
         (pending.execution?.reason ?? `missing execution report; run dispatch report ${pending.id} <report-file>`),
       'setup',
     );
+  const mismatched = record.dispatches.find((dispatch) => repairable(record, dispatch));
+  if (mismatched && !(mismatched.issue === key.issue && mismatched.task === key.task && mismatched.role === role))
+    return refused(record, key, repairReason(mismatched));
   if (task?.closed) return refused(record, key, 'the task is closed');
   return null;
 }
@@ -538,7 +563,8 @@ function validateHistory(record: DispatchRecord, task: Task, historical: boolean
           child &&
             ((!historical &&
               (!samePair(child.pair, dispatch.pair) ||
-                (previous?.action === 'replace' && previous.voided && previous.execution?.result === 'failed'))) ||
+                (previous?.action === 'replace' && previous.voided && previous.execution?.result === 'failed') ||
+                (previous?.voided && previous.execution?.result === 'mismatch'))) ||
               dispatch.round >= 4 ||
               task.entries
                 .slice(0, prefix.entries.length)
@@ -567,9 +593,10 @@ function issueDispatch(
     previous.attempt === task.attempt &&
     previous.round === task.round &&
     !previous.voided &&
-    previous.execution?.result === 'failed'
+    (previous.execution?.result === 'failed' || repairable(record, previous))
       ? previous
       : undefined;
+  const fresh = retry?.execution?.result === 'mismatch';
   const child = childOf(record, task, role);
   const level = retry?.level ?? (role === 'reviewer' ? task.attempt : Math.max(task.attempt, task.escalated ? 3 : 1));
   let pair: Pair | null;
@@ -581,7 +608,9 @@ function issueDispatch(
   }
   if (!pair) return refused(record, task, `attempt ${task.attempt}: escalate with the failure trail`, 'stop');
   const selectedAction =
-    retry?.action ?? action ?? (child ? (samePair(child.pair, pair) ? 'resume' : 'replace') : 'spawn');
+    (fresh ? (child ? 'replace' : 'spawn') : retry?.action) ??
+    action ??
+    (child ? (samePair(child.pair, pair) ? 'resume' : 'replace') : 'spawn');
   if (selectedAction === 'resume') {
     if (!child) return refused(record, task, `no recorded ${role} child to resume`, 'setup');
     if (!samePair(child.pair, pair))
@@ -622,7 +651,7 @@ export function requestNext(
   context: Context,
 ): { record: DispatchRecord; result: Result } {
   record = structuredClone(record);
-  const blocked = guard(record, input);
+  const blocked = guard(record, input, input.role);
   if (blocked) return { record, result: blocked };
   need(input.role === 'implementer' || input.role === 'reviewer', 'role');
   check(score, input.score, 'score');
@@ -934,6 +963,8 @@ export function reportExecution(
     result:
       result === 'started' || result === 'failed'
         ? { status: 'reported', dispatch: dispatch.id, result }
-        : refused(record, dispatch, `dispatch ${dispatch.id}: ${dispatch.execution.reason}`, 'setup'),
+        : repairable(record, dispatch)
+          ? refused(record, dispatch, repairReason(dispatch))
+          : refused(record, dispatch, `dispatch ${dispatch.id}: ${dispatch.execution.reason}`, 'setup'),
   };
 }

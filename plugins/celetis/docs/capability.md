@@ -180,8 +180,13 @@ the host argument and validated environment; the agent supplies no copy. A non-n
 - `{"result":"unsupported","error":"<actual missing operation>"}` with `call: null`.
 
 `report` acknowledges a matching start or known failure with `status: "reported"`, `dispatch`,
-and `result`; it issues no child. Mismatches, incomplete results, and unsupported operations save
-their evidence first and return setup exit 6. An issued call with no report stops later task acts
+and `result`; it issues no child. Incomplete results, unsupported operations, and mismatches of a
+repair save their evidence first and return setup exit 6. A first mismatch saves its evidence and
+returns exit 3 with `dispatch <id>: <reason>; run dispatch next <n> <task> <role> to repair it with a fresh child`.
+Each other `next`, `gate`, `review`, and `close` of the session refuses with that line and no change. That `next` voids the
+mismatched dispatch and issues one fresh `spawn` or `replace` at its attempt, round, and level,
+with the pair of the score that `next` gives. A mismatch of that repair, or of a failure retry of
+it, is a setup stop. An issued call with no report stops later task acts
 and names `dispatch report <id> <report-file>`. Unknown/replayed IDs refuse with exit 3 without
 changing evidence. A dispatch from another host/session is unknown in the active record and
 returns exit 3 without changes. A missing or invalid host session returns setup exit 6; an invalid `.celetis.yaml` returns exit 2 with the setup status.
