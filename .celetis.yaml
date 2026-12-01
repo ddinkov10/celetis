@@ -1,4 +1,4 @@
-schema: 2
+schema: 3
 tracker: github
 landing: merge
 suite: scripts/verify.ts

@@ -1,6 +1,6 @@
 {
   "answers": {
-    "hosts": ["claude"],
+    "hosts": ["claude", "opencode"],
     "tracker": "github"
   },
   "entries": {
@@ -44,9 +44,23 @@
         "end": "<!-- CELETIS:END -->",
         "start": "<!-- CELETIS:START -->"
       }
+    ],
+    "opencode.json": [
+      {
+        "item": "superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7",
+        "path": ["plugins"]
+      },
+      {
+        "item": {
+          "action": "tool.use",
+          "effect": "deny",
+          "resource": "shell:gh pr merge *"
+        },
+        "path": ["policies"]
+      }
     ]
   },
   "files": [".claude/celetis/wiring.json"],
-  "release": "1.1.0",
+  "release": "27bc24050d11cc8f751c17f1bf48813a37c789c8",
   "schema": 1
 }

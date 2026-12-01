@@ -1,0 +1,10 @@
+{
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "shell:gh pr merge *",
+      "effect": "deny"
+    }
+  ],
+  "plugins": ["superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7"]
+}
