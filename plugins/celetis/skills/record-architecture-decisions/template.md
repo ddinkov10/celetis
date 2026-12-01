@@ -2,15 +2,11 @@
 
 ## Date
 
-YYYY-MM-DD
+YYYY-MM-DD (the date of the last change of the decision)
 
 ## Related
 
 - (issue, code, or other ADR links)
-
-## Supersedes
-
-(omit this section when no decision is replaced)
 
 ## Context
 
@@ -31,7 +27,8 @@ What we do and why it is the practical choice.
 
 ## Alternatives considered
 
-Rejected alternatives and why they were rejected.
+Rejected alternatives and why they were rejected. Also each approach that an earlier version of the
+decision used, and why it was dropped.
 
 ## Consequences
 

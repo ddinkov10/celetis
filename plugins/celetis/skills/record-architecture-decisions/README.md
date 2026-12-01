@@ -19,3 +19,4 @@ Create an ADR when a decision:
 ## Rules
 
 - Merged = accepted. An unmerged ADR is a proposal in its branch.
+- A changed decision edits its own record. Git keeps the earlier text.
