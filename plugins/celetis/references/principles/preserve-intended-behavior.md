@@ -16,8 +16,12 @@ implementation violates it, and keep that defect visible even when documentation
 correction. Missing, inaccessible, ambiguous, or conflicting intent evidence remains uncertainty,
 not permission to redefine the requirement from source behavior.
 
-Preserve historical specifications, published plans, and decision records. A later approved
-change belongs in current documentation, with its historical evidence intact.
+Preserve historical specifications and published plans. A later approved change belongs in
+current documentation, with its historical evidence intact.
+
+A decision record holds the current decision, and git keeps its history. Only the skill
+`record-architecture-decisions` changes a record: its `Write` when the decision changes, and its
+input `migrate`. Code that differs from a record is no reason to edit the record to match the code.
 
 ## Check
 

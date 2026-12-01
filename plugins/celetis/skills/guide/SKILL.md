@@ -41,6 +41,7 @@ Execute no recommended action and invoke no other skill.
 | keep a built change on its branch until you land or discard it | set `holdLanding: true` in `.celetis.yaml`, or hold one `feature` or `bug` issue with `celetis --agent <host> issue <n> hold`; then press Land or Discard on its card in the board (`<plugin>/docs/workflow.md`, "A held change") |
 | score the current diff before asking for review | `/celetis:critic-loop` |
 | record a decision or a lesson | `/celetis:record-architecture-decisions`, `/celetis:lesson` |
+| migrate the decision records to current records | `/celetis:record-architecture-decisions migrate` |
 | write or amend the constitution of the product | `/celetis:constitution [the change]` |
 | check a shared premise after two fixes fail | `/celetis:attack-the-premise` |
 | prevent a repeated mistake through structure | `/celetis:encode-lessons-in-structure` |
