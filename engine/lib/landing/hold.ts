@@ -84,7 +84,7 @@ export async function holdGate(context: HoldContext): Promise<HoldGate> {
   const decision = decide(data);
   const gated =
     decision.kind === 'run'
-      ? decision.step === 'implement' && decision.state === 'built'
+      ? decision.step === 'verify' && decision.state === 'built'
       : decision.reason === 'held' || decision.reason === 'released';
   const found = laneOf(data.labels);
   if (!gated || found.kind !== 'lane' || !holdApplies(data, found.lane, setting)) return { kind: 'free' };

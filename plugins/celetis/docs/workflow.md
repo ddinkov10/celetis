@@ -21,7 +21,8 @@ These records hold the reasons:
 - ADR-0005: the terminal program, not a mod, gives the session state and ends a step.
 - ADR-0058: herdr-core and the Herdr app are that program. ADR-0062: each session runs in a tab of
   its own that the script steers.
-- ADR-0007: `specify` is a step of the script. ADR-0008: the build step lands the change.
+- ADR-0007: `specify` is a step of the script. ADR-0008: the build step lands the change. ADR-0173: Verify and Land are the step
+  `verify`.
 - ADR-0011: a step session hands a stop to the issue.
 - ADR-0033: the one definition of the workflow, and the skip rule. ADR-0038: a `bug` session hands
   on to `plan` in that rule.
@@ -116,8 +117,9 @@ to start the daemon again means: start the daemon when it does not run, then sen
 again.
 
 The script asks for no confirmation. A start with the key of an issue whose next step is
-`implement`, `chore`, or `hotfix` builds the change and lands it with `celetis --agent <host> land` when
-its checks are green, with no more act of yours. With an `auto` gate on a step, the daemon run
+`implement`, `verify`, `chore`, or `hotfix` runs that step with no more act of yours. `implement` builds
+the change. `verify`, `chore`, and `hotfix` land it with `celetis --agent <host> land` when its checks
+are green, and a `chore` and a `hotfix` build it first. With an `auto` gate on a step, the daemon run
 continues through that step by itself.
 
 ## How a step runs
@@ -203,8 +205,8 @@ session. `<terminal>` below is the hc terminal of the tab:
 
 Two decisions have the same result when both are a Run of the same step, or both are a stop with
 the same reason, variant, and data. The state and the lane are not part of the result. So when
-`implement` records `## Built`, the issue goes from planned to built, the result stays a Run of
-`implement`, and the session stays open. The two variants of `ready-for-human` (`landing refused`
+`implement` records `## Built`, the issue goes from planned to built, the result changes from a Run
+of `implement` to a Run of `verify`, and the session ends at its next idle moment. The two variants of `ready-for-human` (`landing refused`
 and `ready for your step`) print the same line, but they are two results. When the variant changes
 between the two reads of one check, the job sends no exit input at that check, and it checks again
 at the next idle moment.
@@ -277,7 +279,7 @@ After a stop with `ready-for-human`, complete its current requests and evidence,
 normal step again. Assistance can perform permitted work and clear a verified hold through
 `issue <n> assisted <file>` by [Assisted completion](../references/procedures/assisted-completion.md).
 A `## Stopped` or `## Before landing` comment names the act. For a refused landing of
-`/celetis:implement` or `/celetis:chore`, fix a cause outside the change (for example, run the
+`/celetis:verify` or `/celetis:chore`, fix a cause outside the change (for example, run the
 failed job again, or land a chore that removes the advisory of a dependency). For a Verify
 scenario, the act is a run of the scenario with the source and running-target proof defined in
 [Runtime verification](../references/procedures/runtime-verification.md), "Reports and deferred checks".
@@ -311,7 +313,7 @@ sourced human answers with that same heading; the heading denotes completed step
 authorship. The act `before-landing` with `--during-the-build` gives its `## Before landing`
 comment the marker of "During the build", so the engine needs both the report and the removal.
 Post the report, then remove `ready-for-human`. A check of "After the landing" is no stop. The
-last message of `/celetis:implement` quotes it after the landing.
+last message of `/celetis:verify` quotes it after the landing.
 
 ### The lines of a specify session
 
@@ -459,8 +461,8 @@ Each step of each lane has a gate, and so has the triage of an issue with no lan
 share its gates: `plan` of `feature` and `plan` of `bug` have a gate each. An `auto` step starts by
 itself. A `manual` step starts with an explicit
 single-issue start, an Add to an empty queue, or Continue for its displayed queue step. The step is
-the command of the `run` line with no prefix: `triage`, `bug`, `chore`, `hotfix`, `plan`, or
-`implement`. One command has another step name: `run /celetis:feature #<n>`, the line of an
+the command of the `run` line with no prefix: `triage`, `bug`, `chore`, `hotfix`, `plan`,
+`implement`, or `verify`. One command has another step name: `run /celetis:feature #<n>`, the line of an
 `enhancement` with no spec, is the step `specify`.
 
 `gates` in the main checkout's `.celetis.yaml` holds the project gates. Its keys are `triage` and
@@ -468,7 +470,8 @@ the lane names `feature`, `bug`, `chore`, and `hotfix`, not the label names. `tr
 of the triage of an issue with no lane. A lane holds `manual` or `auto` for each of its steps, or a
 mapping from each of those steps to `manual` or `auto`. Each omitted key and step is
 `manual`, and the config refuses a step that the lane does not have (`docs/configuration.md`,
-"Fields and defaults"). `gates.bug` names the lane `bug`; `agents.bug` and `sessions.bug` name the
+"Fields and defaults"). `verify` has a gate of its own: `feature: {implement: auto}` keeps
+`verify` at `manual`, and a lane value such as `bug: auto` sets it too. `gates.bug` names the lane `bug`; `agents.bug` and `sessions.bug` name the
 step `bug`. The default gates start one step for each issue key or Run press. With `specify` of
 `feature` as `auto`, the daemon starts a design session and waits for your first answer.
 
@@ -508,7 +511,7 @@ gates:
 autoLanes: [triage, bug]
 ```
 
-With this file, auto mode takes a bug issue at its `bug`, `plan`, or `implement` step, and its run
+With this file, auto mode takes a bug issue at its `bug`, `plan`, `implement`, or `verify` step, and its run
 continues through each step to the landing. Auto mode starts no step of a feature. A start of a
 feature with its number runs `specify` and stops before `plan` at its `manual` gate. A start of
 `plan` by hand continues into `implement`.
@@ -728,7 +731,7 @@ gap. An observed version is no minimum version.
 - The REST API of GitHub lists a commit status only after the status reports. So the list does not
   show a status that branch protection requires until that status reports. Until then,
   `celetis --agent <host> land` can read `pass` and ask for the merge. GitHub then refuses the merge, and
-  the build step stops with `## Landing refused`. Until then, the board also shows `pass` for the PR.
+  the step that lands the change stops with `## Landing refused`. Until then, the board also shows `pass` for the PR.
 - The board reads the check runs and the commit statuses of a PR, and no workflow run. So for a PR
   whose workflow run failed to start, or ended not green with no check run, the board shows `pass`,
   or no value when the PR has no check, while `celetis --agent <host> land` refuses the PR with

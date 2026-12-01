@@ -346,7 +346,7 @@ Codex install does not give Superpowers to OpenCode.
 
 ### Personal landing permission
 
-A build step ends with `celetis --agent <host> land <n> '<subject>'`. On each machine that lands,
+The last step of a lane (`verify`, `chore`, or `hotfix`) ends with `celetis --agent <host> land <n> '<subject>'`. On each machine that lands,
 give each host one personal allow rule for `land`. One rule serves each issue and each subject:
 
 - Claude Code: add `mcp__plugin_celetis_celetis__land`, the MCP tool of `land`, to
@@ -422,7 +422,8 @@ or select that skill in the skill selector of the host. The desktop selector is 
 | `/celetis:triage #<n>` | picks the lane and the model and the effort level of its first step, and asks whether to go on | an `Effort: specify <model> <level>` comment with its reason, and the lane label, here `enhancement` |
 | `/celetis:feature #<n>` | makes the lane worktree and runs `specify`: the design, in a conversation with you, then the model and the effort level of `plan` | an `Effort: plan <model> <level>` comment, and the spec that you approved, as the body of the issue |
 | `/celetis:plan #<n>`, in a new session | writes the plan: your steps (the human acts of the lane), the build flow, tasks with a capability score, and a Verify phase; then it picks the model and the effort level of `implement` | an `Effort: implement <model> <level>` comment; a `## Plan` comment; `ready-for-agent` unless `ready-for-human` holds the issue, in which case the human hold stays and the agent label is removed |
-| `/celetis:implement #<n>`, in a new session | builds the tasks in the flow that the `Execution:` line of the plan names (`inline`: the session builds each task and runs the verify gate of the project, then one review of the branch; `subagent`: an implementer, the verify gate of the project, and a review for each task), runs the Verify phase, and lands the change with `celetis --agent <host> land` | the change on the trunk, and a closed issue |
+| `/celetis:implement #<n>`, in a new session | builds the tasks in the flow that the `Execution:` line of the plan names (`inline`: the session builds each task and runs the verify gate of the project, then one review of the branch; `subagent`: an implementer, the verify gate of the project, and a review for each task), then the final review of the branch, and marks the change built; it picks the model and the effort level of `verify` | an `Effort: verify <model> <level>` comment; a `## Built` comment |
+| `/celetis:verify #<n>`, in a new session | runs the Verify phase of the plan on the runtime of the project, and lands the change with `celetis --agent <host> land` | the runtime report; the change on the trunk, and a closed issue |
 
 - Change work updates the affected current documentation in its existing tasks and reviews. [Current
   behavior documentation](references/procedures/behavior-documentation.md) also covers repairs and
@@ -437,8 +438,8 @@ or select that skill in the skill selector of the host. The desktop selector is 
   the recipes on your explicit request ([Explicit
   operations](references/procedures/verification-recipes.md#explicit-operations)).
 - On a yes, `intake` hands on to `triage`, and `triage` hands on to the lane, so the first three
-  rows can be one session. `plan` and `implement` each start in a fresh context, and each one reads
-  the issue again.
+  rows can be one session. `plan`, `implement`, and `verify` each start in a fresh context, and each one
+  reads the issue again.
 - A chat that already decided the work runs `/celetis:capture <#n or the request>` in that chat. The
   record goes on the issue as a `## Captured` comment, and the current step reads it as your answers
   and still runs each of its checks. `/celetis:plan #<n>` converts a captured plan in a fresh
@@ -496,7 +497,8 @@ feature `#12`:
 celetis --agent <host> run 12    # triage
 celetis --agent <host> run 12    # specify: the session asks, and it waits for your approval of the design
 celetis --agent <host> run 12    # plan
-celetis --agent <host> run 12    # implement: it builds, verifies, and lands
+celetis --agent <host> run 12    # implement: it builds the change and marks it built
+celetis --agent <host> run 12    # verify: it runs the Verify phase and lands the change
 ```
 
 With each gate `manual`, one start runs one step. Each command returns at the answer of the daemon,
@@ -545,11 +547,12 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:triage`](skills/triage/SKILL.md) | Picks the lane of an issue whose type is not known, and sets the lane label |
 | | [`/celetis:feature`](skills/feature/SKILL.md) | The lane for new behavior: the scope check that can make an epic, the worktree, and then `specify` |
 | | [`/celetis:bug`](skills/bug/SKILL.md) | The lane for existing behavior that is wrong: the root cause with `superpowers:systematic-debugging`, the `## Root cause` report, and then `plan` |
-| | [`/celetis:hotfix`](skills/hotfix/SKILL.md) | The lane for broken production: the root cause, a plan of one task, or two with its security review, `implement`, and the ship checklist |
+| | [`/celetis:hotfix`](skills/hotfix/SKILL.md) | The lane for broken production: the root cause, a plan of one task, or two with its security review, `implement` and `verify` in one session, and the ship checklist |
 | | [`/celetis:chore`](skills/chore/SKILL.md) | The lane for a change with no change of behavior: the change, the verify gate, the commit, and the landing |
 | **Steps** | [`/celetis:specify`](skills/specify/SKILL.md) | The design step. It adds the project context, prior-art research, a logic demo with your verdict for each logic decision, and bounded probes for critical design unknowns to `superpowers:brainstorming`. The spec that you approve becomes the body of the issue |
 | | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds to `superpowers:writing-plans` the choice of the build flow, a capability score for each task, a Verify phase, a check on the real product for each accepted scenario and each other transition of the machine of a logic demo, and the motion pass, the design review, and the security review where a change needs them. It posts the plan on the issue |
-| | [`/celetis:implement`](skills/implement/SKILL.md) | The build step. It runs the plan with `superpowers:executing-plans` or `superpowers:subagent-driven-development`, as the `Execution:` line of the plan says, and adds the verify gate at the end of each task, the Verify phase, and the landing |
+| | [`/celetis:implement`](skills/implement/SKILL.md) | The build step. It runs the plan with `superpowers:executing-plans` or `superpowers:subagent-driven-development`, as the `Execution:` line of the plan says, and adds the verify gate at the end of each task. It ends with the final review and the build mark |
+| | [`/celetis:verify`](skills/verify/SKILL.md) | The last step of the lanes `feature` and `bug`. It runs the Verify phase of the plan on the runtime of the project, in a fresh context with no history of the build, and lands the change. A hotfix runs it after `implement` in the same session |
 | **Review and memory** | [`/celetis:critic-loop`](skills/critic-loop/SKILL.md) | Scores the current diff from 0 to 10 across five perspectives, and fixes and scores again until the diff passes |
 | | [`/celetis:polishing-code-comments`](skills/polishing-code-comments/SKILL.md) | Removes and tightens the comments of a diff or a file |
 | | [`/celetis:lesson`](skills/lesson/SKILL.md) | Captures evidence from corrections, failed repairs, or explicit save requests as pending lesson proposals. An agent reviewer curates them at each landing |

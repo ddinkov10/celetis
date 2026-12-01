@@ -7,7 +7,7 @@ the task loop of a build takes each dispatch from the engine.
 
 - **One child:** the score, the pair, the CAP line, the identity, and the brief of each child.
 - **The task loop:** the acts of `dispatch`, a ready dispatch, the execution report, the retry,
-  and the exits.
+  the exits, and the gate of each task.
 - **Claude Code**, **Codex**, and **OpenCode:** the spawn, the resume, the identity, and the report
   shapes of each host. Both parts above use them.
 
@@ -115,6 +115,13 @@ fix after the final review. The acts and their arguments are:
   `superpowers:subagent-driven-development`, and the breaker of its fix loop. Keep no attempt or
   round count of your own: the engine owns escalation and stops
   (`<plugin>/docs/capability.md`, "Dispatch records").
+
+### Gate each task before its review
+
+The base loop is implementer → task review; insert a deterministic gate between them:
+1. Implementer returns `DONE` → run the verify gate of the project and save its report.
+2. Report the result with `celetis --agent <host> dispatch gate <n> <task> pass|fail <gate> <report>`.
+3. Send the returned `ready` dispatch once. A pass returns the task reviewer; a fail returns the implementer for repair. Include `GATE FAIL: <name>` and the report path in the repair prompt. The engine owns escalation and stops. After review findings or `BLOCKED`, use the corresponding `review` act; after a clean review, use `close`.
 
 ## Claude Code
 

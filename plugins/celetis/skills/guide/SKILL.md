@@ -28,7 +28,8 @@ Execute no recommended action and invoke no other skill.
 | publish the documents of the product as a public website | `/celetis:docs-site` |
 | find what to improve in the product, and file the ideas that you pick | `/celetis:ideate [a part of the product]` |
 | turn an approved spec (the issue body) into a plan | `/celetis:plan <#>` in a fresh context |
-| build a posted plan and land the change | `/celetis:implement <#>` in a fresh context |
+| build a posted plan | `/celetis:implement <#>` in a fresh context |
+| verify a built change on the runtime of the product and land it | `/celetis:verify <#>` in a fresh context |
 | create initial recipes for core user flows | `/celetis:create-verification` |
 | refresh every flow in an existing verification map | `/celetis:maintain-verification` |
 | wire a product project to the plugin | `/celetis:setup` in the main checkout of the project |
@@ -36,7 +37,7 @@ Execute no recommended action and invoke no other skill.
 | run the next step of an issue in a fresh session, in your own terminal | start the daemon once with `celetis daemon start`; then `celetis --agent <host> run <n>` asks it for the next step of the issue and returns at once. Each gate is `manual` by default, so the run does one step and ends. Read its progress with `celetis daemon status`. Auto mode is `celetis daemon auto on`; it runs only the steps that `gates` in `.celetis.yaml` makes `auto` for their lane (`gates.<lane>: auto`, or `auto` for the step in the mapping of the lane), so with the defaults it starts nothing (`<plugin>/docs/workflow.md`, "Start the script") |
 | see an issue's next step without running it | `celetis --agent <host> next-step <#>`; `celetis --agent <host> next-step --open` lists each open issue |
 | open the session of a step again to diagnose it | the selected host's session-recovery command of the entry contract, using the recorded session identity |
-| land a change whose landing stopped (`## Landing refused`) | the build step again, `/celetis:implement <#>` or `/celetis:chore <#>`: it lands the change and does not build it again |
+| land a change whose landing stopped (`## Landing refused`) | the landing step again, `/celetis:verify <#>` or `/celetis:chore <#>`: it lands the change and does not build it again |
 | keep a built change on its branch until you land or discard it | set `holdLanding: true` in `.celetis.yaml`, or hold one `feature` or `bug` issue with `celetis --agent <host> issue <n> hold`; then press Land or Discard on its card in the board (`<plugin>/docs/workflow.md`, "A held change") |
 | score the current diff before asking for review | `/celetis:critic-loop` |
 | record a decision or a lesson | `/celetis:record-architecture-decisions`, `/celetis:lesson` |
@@ -51,6 +52,6 @@ Execute no recommended action and invoke no other skill.
 | choose types that prevent an identified error | `/celetis:type-system-discipline` |
 | design or review a check of required behavior | `/celetis:test-behavior-not-implementation` |
 | prove work is done before claiming it | the verify gate of the project (`AGENTS.md` names it) after each change, and the full suite once, on the tree that lands |
-| merge a PR by hand | you: `gh pr merge --squash` in your own shell, or on GitHub; an agent lands a change only with `celetis --agent <host> land`, which its build step runs |
+| merge a PR by hand | you: `gh pr merge --squash` in your own shell, or on GitHub; an agent lands a change only with `celetis --agent <host> land`, which the skill `verify` or `chore` runs |
 
 No row fits → `/celetis:intake`; the intent and `/celetis:triage` sort it into a lane.

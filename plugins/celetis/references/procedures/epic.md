@@ -7,8 +7,8 @@ a whole-app skeleton.
 ## The scope check
 
 Does the idea span several independent features: an epic, too big for one
-specify → plan → implement pass? One feature: continue the step. Several: agree the children and
-the parent's acceptance with the maintainer, then make the issue an epic.
+specify → plan → implement → verify pass? One feature: continue the step. Several: agree the
+children and the parent's acceptance with the maintainer, then make the issue an epic.
 
 Read `<plugin>/docs/issue-tracker.md`, "Epic acceptance declaration". Agree either an independent
 rationale or combined scenarios with their criterion, contributing children, preparation, target,

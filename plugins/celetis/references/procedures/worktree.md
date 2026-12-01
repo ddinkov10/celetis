@@ -1,8 +1,8 @@
 # The lane worktree
 
 The entry into the worktree of an issue, which each step that works on the issue's branch runs
-first (`bug`, `chore`, `feature`, `hotfix`, `specify`, `plan`, `implement`), a conflict with the
-trunk at the entry, the return to the main checkout, and the removal in the cases with no landing
+first (`bug`, `chore`, `feature`, `hotfix`, `specify`, `plan`, `implement`, `verify`), a
+conflict with the trunk at the entry, the return to the main checkout, and the removal in the cases with no landing
 by the script.
 
 ## The entry

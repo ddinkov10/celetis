@@ -5,8 +5,8 @@ import { type IssueKey, keySource, parseKey } from '../tracker/key.ts';
 import { holdApplies, holdOf } from './hold.ts';
 
 export const lanes = {
-  feature: { label: 'enhancement', prefix: 'feat', steps: ['specify', 'plan', 'implement'] },
-  bug: { label: 'bug', prefix: 'bugfix', steps: ['bug', 'plan', 'implement'] },
+  feature: { label: 'enhancement', prefix: 'feat', steps: ['specify', 'plan', 'implement', 'verify'] },
+  bug: { label: 'bug', prefix: 'bugfix', steps: ['bug', 'plan', 'implement', 'verify'] },
   chore: { label: 'chore', prefix: 'chore', steps: ['chore'] },
   hotfix: { label: 'hotfix', prefix: 'hotfix', steps: ['hotfix'] },
 } as const;
@@ -32,7 +32,13 @@ export const stages: readonly { name: 'Triage' | (typeof laneStageNames)[number]
   { name: 'Triage', steps: ['triage'] },
   ...laneStageNames.map((name, position) => ({
     name,
-    steps: [...new Set(laneNames.flatMap((lane) => stepsOf(lane).slice(position, position + 1)))],
+    steps: [
+      ...new Set(
+        laneNames.flatMap((lane) =>
+          stepsOf(lane).slice(position, position === laneStageNames.length - 1 ? undefined : position + 1),
+        ),
+      ),
+    ],
   })),
 ];
 
@@ -380,12 +386,12 @@ export function decide(issue: IssueData): Decision {
   if (lane === 'chore') return run('chore', lane, 'chore');
   if (lane === 'hotfix') return run('hotfix', lane, 'hotfix');
   if (build === 'none') return run('plan', lane, 'defined');
-  return run('implement', lane, build);
+  return build === 'built' ? run('verify', lane, build) : run('implement', lane, build);
 }
 
 export function landable(decision: Decision): boolean {
   if (decision.kind === 'stop') return decision.reason === 'land-by-hand' || decision.reason === 'released';
-  return decision.step === 'implement' ? decision.state === 'built' : ['chore', 'hotfix'].includes(decision.step);
+  return decision.step === 'verify' ? decision.state === 'built' : ['chore', 'hotfix'].includes(decision.step);
 }
 
 export function sameResult(a: Decision, b: Decision): boolean {

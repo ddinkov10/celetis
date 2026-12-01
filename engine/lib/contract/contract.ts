@@ -389,7 +389,7 @@ export const issueActs = {
     read: false,
     argument: 'file',
     purpose: 'Records a human step that must happen before the landing, from a file, and hands the issue to the human.',
-    prerequisite: 'the resolver line is the step that lands the lane (`implement`, `chore`, `hotfix`)',
+    prerequisite: 'the resolver line is the step that lands the lane (`verify`, `chore`, `hotfix`)',
     writes:
       'a `## Before landing` comment with the marker of its kind ("Completing a human precondition"), then it adds `ready-for-human`, and removes `ready-for-agent` when it is on',
   },

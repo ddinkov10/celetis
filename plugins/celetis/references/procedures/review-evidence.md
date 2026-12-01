@@ -53,3 +53,23 @@ deferred-minor, and out-of-scope findings; these dispositions do not settle mate
 re-review scope. Retain any explicit maintainer disposition and its source with the unverified
 evidence label. A risk-only stop dispatches no fixer and consumes no automatic fix round.
 This procedure adds no review, fix allowance, or dispatch state.
+
+## In a build
+
+`implement` and `verify` apply this section to each review of a build. Before preparing a review,
+apply "Reviewer". Give each reviewer and fixer the exact resolved paths of this module and
+`<plugin>/references/principles/demonstrate-behavioral-defects.md`, with instructions to read both.
+Carry the evidence and dispositions in the existing review record and repair brief.
+
+Apply "Receiving session" before an inline fix pass, before `dispatch review ... findings`,
+and before accepting a clean review or `close`. Apply "Repairs and disposition" to fixes and
+their existing scoped re-reviews. These requirements cover:
+
+- The combined task spec-compliance and quality review, its fixes, and scoped re-review.
+- The inline final review and its one fix pass, with a focused post-fix check and no second reviewer.
+- The subagent final review, its one fix wave, and scoped re-review.
+- Gate repairs and the task review that follows them.
+- `verify-<k>` and `land-<k>` repairs, including saved or reconstructed briefs on re-entry.
+
+Apply this module's material-risk disposition before accepting upstream parking, deferred-minor,
+or out-of-scope rulings. Keep the existing review counts, fix limits, and dispatch controls.

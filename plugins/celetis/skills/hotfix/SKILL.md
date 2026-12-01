@@ -71,8 +71,9 @@ little time for the lane → the change does not ship tonight.
    `celetis --agent <host> issue <n> route bug`
    (the plan of a `bug` reads its `## Root cause` comment, which stays on the issue), then run the
    full `celetis:plan`; or the change does not ship tonight.
-6. **Run `celetis:implement #<n>` on the micro-plan** — its Land step lands the fix, as each lane
-   does. A micro-plan is a local file, so the re-entry rule of `implement` does not apply to it.
+6. **Run `celetis:implement #<n>` on the micro-plan** — it hands on to `celetis:verify #<n>` in the
+   same session, and the Land step of `verify` lands the fix, as each lane does. A micro-plan is a
+   local file, so the re-entry rules of `implement` and `verify` do not apply to it.
    Window too small to verify → the change does not ship tonight: stop, report blocked.
 7. **Terminal.** The entry result of `hotfix` decides the ship acts:
    - When the entry of `hotfix` gave custom text (`custom.hotfix`), that text names the ship acts of the project.

@@ -17,7 +17,9 @@ function laneGates(gates: Root): Record<string, GateValue> {
   const gate = (step: string) => (gates[step] === 'me' ? 'manual' : String(gates[step]));
   const result: Record<string, GateValue> = {};
   if (Object.hasOwn(gates, 'triage')) result.triage = gate('triage');
-  for (const [lane, { steps }] of Object.entries(lanes)) {
+  for (const [lane, { steps: laneSteps }] of Object.entries(lanes)) {
+    // The step form predates the step verify, so its lanes end at implement.
+    const steps = laneSteps.filter((step) => step !== 'verify');
     const present = steps.filter((step) => Object.hasOwn(gates, step));
     const values = new Set(present.map(gate));
     if (present.length === steps.length && values.size === 1) result[lane] = gate(present[0] as string);

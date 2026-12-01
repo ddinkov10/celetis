@@ -11,7 +11,7 @@ Type-axis entry command for **new behavior**. Type declared at entry; if undecla
 capability the project does not have yet (fixing existing behavior is `/celetis:bug`).
 
 Hands off to the feature chain:
-**`specify` → (clean context) → `plan` → `implement`.**
+**`specify` → (clean context) → `plan` → `implement` → (clean context) → `verify`.**
 
 ## The Iron Law
 

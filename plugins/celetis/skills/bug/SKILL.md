@@ -11,7 +11,7 @@ Type-axis entry command for fixing existing behavior that ≠ spec, prod not on 
 at entry; if undeclared, the signal is **behavior ≠ spec** (new capability is `/celetis:feature`).
 
 Hands off to the fix chain:
-**explore → `superpowers:systematic-debugging` → `plan` (debugging report = spec) → (fresh context) → `implement`.**
+**explore → `superpowers:systematic-debugging` → `plan` (debugging report = spec) → (fresh context) → `implement` → (fresh context) → `verify`.**
 
 ## The Iron Law
 

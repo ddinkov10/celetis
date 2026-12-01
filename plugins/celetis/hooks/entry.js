@@ -12383,7 +12383,7 @@ var issueActs = {
     read: false,
     argument: "file",
     purpose: "Records a human step that must happen before the landing, from a file, and hands the issue to the human.",
-    prerequisite: "the resolver line is the step that lands the lane (`implement`, `chore`, `hotfix`)",
+    prerequisite: "the resolver line is the step that lands the lane (`verify`, `chore`, `hotfix`)",
     writes: 'a `## Before landing` comment with the marker of its kind ("Completing a human precondition"), then it adds `ready-for-human`, and removes `ready-for-agent` when it is on'
   },
   "landing-refused": {
@@ -12794,8 +12794,8 @@ var releasedForm = new RegExp(`^${headings.released}\\nhead: ${id}\\npatch: ${id
 
 // engine/lib/workflow/workflow.ts
 var lanes = {
-  feature: { label: "enhancement", prefix: "feat", steps: ["specify", "plan", "implement"] },
-  bug: { label: "bug", prefix: "bugfix", steps: ["bug", "plan", "implement"] },
+  feature: { label: "enhancement", prefix: "feat", steps: ["specify", "plan", "implement", "verify"] },
+  bug: { label: "bug", prefix: "bugfix", steps: ["bug", "plan", "implement", "verify"] },
   chore: { label: "chore", prefix: "chore", steps: ["chore"] },
   hotfix: { label: "hotfix", prefix: "hotfix", steps: ["hotfix"] }
 };
@@ -12810,7 +12810,9 @@ var stages = [
   { name: "Triage", steps: ["triage"] },
   ...laneStageNames.map((name, position) => ({
     name,
-    steps: [...new Set(laneNames.flatMap((lane) => stepsOf(lane).slice(position, position + 1)))]
+    steps: [
+      ...new Set(laneNames.flatMap((lane) => stepsOf(lane).slice(position, position === laneStageNames.length - 1 ? undefined : position + 1)))
+    ]
   }))
 ];
 
@@ -12820,7 +12822,7 @@ var reviewerLevels = levels.filter((level) => level !== "max");
 var models = ["haiku", "sonnet", "opus", "fable"];
 
 // engine/lib/config/core.ts
-var configSchema = 2;
+var configSchema = 3;
 
 class ConfigError extends Error {
   ioCode;

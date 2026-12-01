@@ -3,8 +3,8 @@
 How a step decides the model and the effort level of the next step of its lane, and records the
 decision on the issue. The daemon and the board start the next step session at the pair of the
 decision, else at `opus` and `medium`. A pin of the config or a change of one start can replace a
-value (`<plugin>/docs/configuration.md`, "Fields and defaults"). `triage`, `specify`, `bug`, and
-`plan` cite it before the act that moves the line.
+value (`<plugin>/docs/configuration.md`, "Fields and defaults"). `triage`, `specify`, `bug`, `plan`,
+and `implement` cite it before the act that moves the line.
 
 ## The deciding step
 
@@ -14,17 +14,20 @@ value (`<plugin>/docs/configuration.md`, "Fields and defaults"). `triage`, `spec
 | `specify` | `plan` |
 | `bug` | `plan` |
 | `plan` | `implement` |
+| `implement` | `verify` (lanes `feature` and `bug`) |
 
-Nothing decides `triage`. `chore`, `hotfix`, and `implement` are the last steps of their lanes and
-decide nothing. In the lane `bug`, the `bug` session normally writes the plan in the same turn, so
+Nothing decides `triage`. `chore`, `hotfix`, and `verify` are the last steps of their lanes and
+decide nothing. A hotfix runs `implement` and `verify` in its own session, so its `implement`
+decides nothing. In the lane `bug`, the `bug` session normally writes the plan in the same turn, so
 its `plan` decision applies only to a `plan` step that starts in a new session, and `triage` chooses
 the pair of `bug` for both the root cause and the plan.
 
 ## The model and the level
 
 Judge the work of the next step from what this step knows now: `triage` from the request,
-`specify` from the approved spec, `bug` from the root-cause report, and `plan` from its tasks and
-its `Execution:` line. Pick the model row that fits, then the level row that fits:
+`specify` from the approved spec, `bug` from the root-cause report, `plan` from its tasks and
+its `Execution:` line, and `implement` from the Verify phase of the plan and the built change.
+Pick the model row that fits, then the level row that fits:
 
 | Model | Fits |
 | --- | --- |
@@ -78,6 +81,6 @@ The newest decision for a step replaces each earlier one.
 
 Run the command in the same turn as the act that moves the line of the citing skill, before that
 act: `triage` before `issue <n> route`, `specify` before `issue <n> spec`, `bug` before
-`issue <n> root-cause`, and `plan` before `issue <n> plan`. In a step session, the completion
-watcher can end the session at its first idle moment after that act, so a decision after it can be
+`issue <n> root-cause`, `plan` before `issue <n> plan`, and `implement` before `issue <n> built`.
+In a step session, the completion watcher can end the session at its first idle moment after that act, so a decision after it can be
 lost (`<plugin>/references/procedures/stop.md`, "The act that moves the line").

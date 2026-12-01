@@ -9,7 +9,7 @@
     "process"
   ],
   "date": "2026-11-20",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of #333 on Claude Code, Verify phase, 2026-11-20",
   "incidents": [
     {
@@ -46,8 +46,26 @@
         "state": "proposed",
         "detail": "A guard in scripts/herdr-lab.ts run that refuses a working folder outside the lab root, or sets the fixture repository as the working folder of each command, needs a separately authorized change."
       }
+    },
+    {
+      "id": "eecacb55-40cd-48ec-86b0-09a109c2f6bb",
+      "requestDigest": "74e2f1ecc346e5cd2b31504e94e800b893f180ff11cbd40063ad5fb866460f15",
+      "date": "2026-12-01",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #423; claude child opus/high\n\nMerge (reviewer rules): the proposal states the rule of the active lesson run-each-fixture-daemon-command-from-the-fixture-repository (set the working folder of each fixture engine command to the fixture) with a wider scope, so it is a merge, not a second active rule. Its two incidents are observed tool output (the V1 issues ff5cf08, 7398ed3, 8a95421, and b7cd467 in the feature fixture; the V3 shim log with the lane worktree as cwd), and no live or historical lesson holds them. engine/issue.ts locates its checkouts from process.cwd(), so the widened scope matches the code. The rule widens no permission, weakens no check or gate, adds no network or credential act, and agrees with AGENTS.md \"Host checks\" and scripts/README.md \"The use of the lab\". The survivor gets a new name, because the inference is that the daemon name and the fixed list read as a limit; it keeps every incident and the earlier review, and the old lesson is superseded with it as the replacement.",
+      "related": [
+        "run-each-fixture-issue-command-from-the-fixture-checkout",
+        "run-each-fixture-daemon-command-from-the-fixture-repository",
+        "run-each-fixture-engine-command-from-the-fixture-checkout"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A guard in scripts/herdr-lab.ts run, or a fixture shim of the engine, that refuses a working folder outside the lab root or the scratch folder, needs a separately authorized change."
+      }
     }
-  ]
+  ],
+  "replacement": "run-each-fixture-engine-command-from-the-fixture-checkout",
+  "reason": "Merged into run-each-fixture-engine-command-from-the-fixture-checkout: the two #423 incidents show that the fixed command list of this rule left out `issue`, which selects its tracker by the repository of its working folder. The replacement keeps this incident and its review, and covers each engine command of a fixture check."
 }
 ---
 # Run each fixture daemon command from the fixture repository

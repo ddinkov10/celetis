@@ -1,7 +1,7 @@
 # The browser
 
 The two browsers of a session, the read that gives a Playwright MCP server its role, the browser of
-each act, and the rules of the session's own browser. `plan` and `implement` cite it at a browser
+each act, and the rules of the session's own browser. `plan` and `verify` cite it at a browser
 scenario of the Verify phase, the step text cites it for a sign-in, and the UI procedure, the
 component research, and the design procedure cite it where they open a page.
 

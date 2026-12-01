@@ -2,8 +2,8 @@
 
 How a step scores a task for the model and the effort of the child that runs it: the rubric of the
 six digits, the scorecard, who scores and when, and the worked examples. `plan`, `hotfix`,
-`specify`, `critic-loop`, `implement`, and `dispatch.md` cite it. The bands, the floors, the bias,
-the escalation, and the schemas stay in [capability.md](../../docs/capability.md).
+`specify`, `critic-loop`, `implement`, `verify`, and `dispatch.md` cite it. The bands, the floors,
+the bias, the escalation, and the schemas stay in [capability.md](../../docs/capability.md).
 
 ## Contents
 
@@ -74,8 +74,8 @@ or explain those unchanged inputs from available task evidence. Mark missing his
 instead of inventing it. Re-score only changed scope; a new rubric or host does not reinterpret
 old tasks. An absent `+bN` in a published line means bias 0.
 
-For plan headers and children outside the task loop of `implement`, generate the line with
-`capscore` (do not hand-compute the tier). The task loop takes its line from `dispatch`
+For plan headers and children outside the task loop of `implement` and `verify`, generate the
+line with `capscore` (do not hand-compute the tier). The task loop takes its line from `dispatch`
 (`<plugin>/references/procedures/dispatch.md`, "The task loop").
 
 ```bash
@@ -89,8 +89,8 @@ will read it:
 
 - **Lane skills** (`bug|hotfix|chore|feature`) — score before any subagent dispatch; the CAP
   line goes in the dispatch prompt.
-- **`implement`** task loop — reuse the task's digits and bias with `dispatch next`; send each
-  returned dispatch's `line` first, unchanged. `dispatch` owns gate repairs, review fixes, and task
+- **`implement`** task loop and the fixes of **`verify`** — reuse the task's digits and bias
+  with `dispatch next`, and score each new fix task; send each returned dispatch's `line` first, unchanged. `dispatch` owns gate repairs, review fixes, and task
   closure on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch.md`, "The task loop").
   On the inline flow, the session builds each task, so the plan's CAP lines are recommendations
   (**Plan headers**); its final reviewer uses `capscore --json`.

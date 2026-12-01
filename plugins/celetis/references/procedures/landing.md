@@ -8,7 +8,7 @@ caused (step 4).
 ## Contents
 
 - **Re-entry after a refusal:** a built change with a `## Landing refused` comment.
-- **Step 1: the build mark:** `issue <n> built`.
+- **Step 1: the build check:** a built change, or a hotfix.
 - **Step 2: the human precondition:** an act that only a human can do before the landing.
 - **Step 3: the landing:** the curation of the lesson queue, the run of `land`, and each exit
   status.
@@ -31,13 +31,14 @@ For deferred runtime checks or evidence affected by the repair or trunk changes,
 `<plugin>/references/procedures/runtime-verification.md` and apply "Evidence lifetime", "Reports
 and deferred checks", and "Usage-limit exception" before going to step 2.
 
-## Step 1: the build mark
+## Step 1: the build check
 
-Run `celetis --agent <host> issue <n> state`. With `build: planned`, run
-`celetis --agent <host> issue <n> built`: it posts `## Built` as explicit completion after the
-latest `## Plan` comment. A `## Before landing`
-comment after that plan also records a built change. With another `build:` (`none` in a hotfix,
-or `built` when the change has its mark), go on to step 2.
+Run `celetis --agent <host> issue <n> state`. Go on to step 2 with `build: built`, or with
+`build: none` in a hotfix, whose micro-plan has no `## Plan` comment. A `## Built` or a
+`## Before landing` comment after the latest `## Plan` comment records a built change. This step
+posts no build mark. With each other `build:` line, the change is not built: show the user the
+output, and stop. In a step session, hand the stop to the issue by
+`<plugin>/references/procedures/stop.md`, "A stop in a step session".
 
 ## Step 2: the human precondition
 
@@ -136,11 +137,9 @@ The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workf
     of the daemon. The line names the act that ends it. Show the user the line, and stop. In a step session, hand it to the issue with a `## Stopped`
     comment by `<plugin>/references/procedures/stop.md`, "A stop in a step session".
   - `#<n> is not ready to land`: the issue is not ready to land, and the line quotes the line of
-    the resolver. Run `celetis --agent <host> issue <n> state`. When its `line:` is
-    `run /celetis:implement #<n>` with `build: planned`, step 1 did not complete: go to step 1.
-    Each other `line:` is a stop: show the user the output, and stop. In a step session, hand it
-    to the issue with a `## Stopped` comment by `<plugin>/references/procedures/stop.md`, "A stop in a
-    step session": the `## Landing refused` comment of step 5 needs a landing step on that line.
+    the resolver. Run `celetis --agent <host> issue <n> state`. Each `line:` is a stop: show the
+    user the output, and stop. In a step session, hand it to the issue with a `## Stopped` comment
+    by `<plugin>/references/procedures/stop.md`, "A stop in a step session": the `## Landing refused` comment of step 5 needs a landing step on that line.
 - **Exit 4** (`repair`) is a refusal that the change caused: step 4.
 - **Exit 5** (`checks`) is a red check or a failed suite. Decide whether the diff caused it: step 4
   when it did, else step 5.

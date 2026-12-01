@@ -153,7 +153,7 @@ A generic HTTP 429, timeout, connection failure, missing login, missing tool, un
 permission denial, invalid target proof, or context-length error does not qualify by itself.
 Mixed quota and non-quota causes retain ordinary failure, renewal, and stop handling.
 
-When all conditions hold, publish the normal runtime report before build completion, with:
+When all conditions hold, publish the normal runtime report before `land`, with:
 
 - The passing host's version and surface, source identity, target confirmation, scenario results,
   and oracle evidence.
@@ -193,7 +193,7 @@ tracker access is required. An explicit issue-bound request uses the issue branc
 
 For lane work and explicit issue-bound requests, publish the report on the issue, or link an
 existing durable report,
-before recording build completion with `## Built` or `## Before landing`.
+before `land` and before a `## Before landing` comment.
 Use `celetis --agent <host> issue <n> comment <report>`. Its first line is ordinary text, for example
 `Runtime verification for #<n>`, and does not start with `## `. This report changes no resolver
 state, clears no refusal, and never replaces a completion report. Use the existing

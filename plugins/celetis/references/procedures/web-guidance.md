@@ -15,8 +15,8 @@
 - OpenCode
 
 The consult of the skill `modern-web-guidance` when a step writes or decides the UI of a web
-product. `implement` applies it to the build and the review of a task. `specify` and `bug` apply it
-to their research.
+product. `implement` applies it to the build and the review of a task, and `verify` to a Verify
+or landing fix. `specify` and `bug` apply it to their research.
 
 ## When
 

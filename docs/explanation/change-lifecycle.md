@@ -20,8 +20,9 @@ labels, branch prefixes, and steps, are the `lanes` table of `engine/lib/workflo
 The table holds only the own steps of each lane.
 
 The order is intake, then `triage`, then the lane with its own steps. Intake and `triage` come
-before the lanes, and neither is a step of a lane. The `feature` lane runs `specify`, `plan`, and
-`implement`. The `bug` lane finds the root cause first, and then hands on to `plan`. The `chore`
+before the lanes, and neither is a step of a lane. The `feature` lane runs `specify`, `plan`,
+`implement`, and `verify`. The `bug` lane finds the root cause first, hands on to `plan`, and then runs
+`implement` and `verify`. The `chore`
 and `hotfix` lanes have one step. Each of them verifies, commits, and lands in one session
 ([The full loop](../../plugins/celetis/README.md#the-full-loop),
 `plugins/celetis/skills/hotfix/SKILL.md`).
@@ -40,7 +41,8 @@ flowchart TD
     lane -->|specify or bug| plan["/celetis:plan"]
     lane -->|chore or hotfix| land
     plan --> implement["/celetis:implement"]
-    implement --> land["celetis land"]
+    implement --> verify["/celetis:verify"]
+    verify --> land["celetis land"]
     land --> trunk["trunk"]
 
     issue[("GitHub issue")]
@@ -49,6 +51,7 @@ flowchart TD
     lane -.-> issue
     plan -.-> issue
     implement -.-> issue
+    verify -.-> issue
     land -.-> issue
 
     resolver["celetis next-step"]
@@ -71,7 +74,7 @@ for a person, and `auto` lets the daemon continue by itself
 
 ## The issue is the state store
 
-`plan` and `implement` each start in a fresh context, and each one reads the issue again
+`plan`, `implement`, and `verify` each start in a fresh context, and each one reads the issue again
 ([The full loop](../../plugins/celetis/README.md#the-full-loop)). So such a step cannot depend on
 what an earlier session said in a chat. The issue carries the state: it lives in the issue and the
 repository, never in chat history
@@ -184,10 +187,13 @@ the plan, so the skip rule measures from the position of `plan` for a `bug` sess
 check re-run, and merge, `land` reads the issue again and refuses unless the issue is ready to land.
 With the landing `merge`, `land` runs the `suite` file of the project at the exact tip that it
 lands
-([ADR-0036](../adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md)). The build step
-itself calls `land`, so one session builds and lands the change and keeps the context of the build.
-The older design had a second session for the merge. That session had none of the context, and
-nothing fixed a refused merge ([ADR-0008](../adr/0008-the-build-step-lands-the-change.md)).
+([ADR-0036](../adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md)). The last step of
+a lane calls `land` itself: `verify` for `feature` and `bug`, and the one step of `chore` and `hotfix`.
+`verify` runs in a session of its own that starts with no history of the build, and it fixes a refused
+landing by the rule "A fix after the final review"
+([ADR-0173](../adr/0173-verify-and-land-are-a-step-of-their-own.md)). The older design had a second
+session for the merge. That session had none of the context, and nothing fixed a refused merge
+([ADR-0008](../adr/0008-the-build-step-lands-the-change.md)).
 [Branches, PRs, merge](../../plugins/celetis/docs/issue-tracker.md#branches-prs-merge) and
 [A landing](../../plugins/celetis/docs/workflow.md#a-landing) give the exit classes and the
 prerequisites.

@@ -45,8 +45,8 @@ gate of the triage of an issue with no lane. The value of a lane is one of these
 
 - `manual` or `auto`: the gate of each step of the lane.
 - A mapping from a step of the lane to `manual` or `auto`. The steps are `specify`,
-  `plan`, and `implement` for `feature`; `bug`, `plan`, and `implement` for `bug`; `chore` for
-  `chore`; and `hotfix` for `hotfix`.
+  `plan`, `implement`, and `verify` for `feature`; `bug`, `plan`, `implement`, and `verify` for
+  `bug`; `chore` for `chore`; and `hotfix` for `hotfix`.
 
 An omitted `gates`, an omitted key, an empty mapping, and an omitted step give `manual`. The config
 is invalid with any other key, step key, or value, for example the step-keyed form
@@ -55,11 +55,11 @@ is invalid with any other key, step key, or value, for example the step-keyed fo
 of a file with no `schema` ("Schema versions"); each other reader refuses them. A step-keyed file of
 older versions with a `tracker`, keys only from `triage`, `bug`, `chore`, and `hotfix`, and the
 values `manual` or `auto` keeps its `gates`, and its `gates.bug: auto` now sets each step of the
-lane `bug`, also `plan` and `implement`. `chore` and `hotfix` keep their meaning, because each of
+lane `bug`, also `plan`, `implement`, and `verify`. `chore` and `hotfix` keep their meaning, because each of
 those lanes has one step. `gates.bug` names the lane `bug`, while `agents.bug` and `sessions.bug`
 name the step `bug`.
-The `agents` keys are the seven step names `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`,
-and `implement`, and the allowed values are `claude`, `codex`, and `opencode`. A step with no entry, an omitted `agents` field, and an empty `agents` mapping give no
+The `agents` keys are the eight step names `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`,
+`implement`, and `verify`, and the allowed values are `claude`, `codex`, and `opencode`. A step with no entry, an omitted `agents` field, and an empty `agents` mapping give no
 preference.
 An empty `board` mapping starts the automatic port search at 4403. An effective `PORT` takes
 precedence and requests one exact port ("Start the board").
@@ -73,10 +73,12 @@ Exactly `""` as the setup reference runs no setup. An empty instruction string g
 An empty `custom`, `codexProfiles`, or `opencodeProfiles` mapping is valid.
 
 A `custom.<skill>` string reaches only the invocation of its own skill, for example a check on a
-real device after the build: `chore` does not apply `custom.implement`, and `lesson-review` does
-not apply `custom.lesson`. The text is an addition: it cannot remove a rule of the general skill
+real device after the build: `chore` does not apply `custom.verify`, and `lesson-review` does
+not apply `custom.lesson`. A Verify or landing rule of a `feature` or `bug` change goes to
+`custom.verify`, because `implement` ends at the build mark and does not run Verify or the
+landing. The text is an addition: it cannot remove a rule of the general skill
 (ADR-0006). `custom.hotfix` holds the ship acts of the project. A product fact that two or more
-skills need, for example a landing rule that both `implement` and `chore` follow, or the lesson
+skills need, for example a landing rule that both `verify` and `chore` follow, or the lesson
 tags of the project, goes into the `AGENTS.md` of the project, with the domain knowledge
 (`docs/setup.md`, "`AGENTS.md`"). Each invocation reads the whole config once and applies only its
 own string ("Skill entry").
@@ -257,11 +259,11 @@ and full validation.
 Source reads require safe file access, strict UTF-8, one mapping document, string keys, unique keys,
 supported tags, finite scalars, and no aliases or merge keys. Full validation reads the root
 `schema` first. A missing `schema` gives
-`schema: required field; run /celetis:setup to convert the file to schema 2`.
+`schema: required field; run /celetis:setup to convert the file to schema 3`.
 The value must be a plain decimal integer: a quoted, float, `-0`, leading-zero, hexadecimal, or
 empty value gives `schema: need an integer`, and a value below 1 or above 2^53−1 gives
 `schema: integer is out of range`. The reader then compares the number N of the file with the
-number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 2):
+number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 3):
 
 - N equal to M: the other checks run, and an error gives the line `<field>: <message>`.
 - N above M: no other check runs. The line is
@@ -384,6 +386,7 @@ no row names, for example an unknown field: its validation refuses the result.
 | none | The files before #379 | Remove a root `host`. Convert `gates` in the step form to the lane form: the step form is a mapping of scalar values with keys only from `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`, and `implement`, and with a key `specify`, `plan`, or `implement` or no root `tracker`. `me` becomes `manual`, and each lane takes the values of its steps. Add `tracker: github` when `tracker` is absent. Then set `schema` by the rows below |
 | 1 | The first number: the accepted set of #379 | Set `schema: 1` |
 | 2 | Adds `opencodeProfiles`, and `:` in a model ID (#316) | Set `schema: 2`; no other field changes |
+| 3 | Adds the step `verify` to the lanes `feature` and `bug` (#423) | Set `schema: 3`; no other field changes |
 
 ## Start the board
 

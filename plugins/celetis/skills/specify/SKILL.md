@@ -11,7 +11,7 @@ Superset of `superpowers:brainstorming` for feature design. It delegates to brai
 
 ## The build rule
 
-`specify` is the first step of the chain `specify` → `plan` → `implement`. Its product is the written spec, and `implement` is the only step that builds. Every request gets the written spec, whatever its size: the size sets only the length of the spec. The exceptions are the three ends with no spec, each under its rule below: a spike comment, an epic, and `wontfix`. The one approval of the session is the user's approval of that written text, because `plan` reads that same text.
+`specify` is the first step of the chain `specify` → `plan` → `implement` → `verify`. Its product is the written spec, and `implement` is the only step that builds. Every request gets the written spec, whatever its size: the size sets only the length of the spec. The exceptions are the three ends with no spec, each under its rule below: a spike comment, an epic, and `wontfix`. The one approval of the session is the user's approval of that written text, because `plan` reads that same text.
 
 Where the upstream skill tells the session to build, or to do the request, the session writes the spec. The session builds nothing that stays: no product code, no scaffolding, no dependency install, and no implementation skill. The only builds are throwaway, each under its addition below: a spike, the prototype of a look decision, and the logic demo of a logic decision.
 
