@@ -63,9 +63,10 @@ A record holds the current decision in whole. A changed decision edits its own r
 record keeps its number and its file. The dropped approach goes to the alternatives of the record,
 and git keeps the earlier text. A record whose decision no longer applies, or no longer needs a
 record, goes. The skill updates the citations of a deleted record
-(`plugins/celetis/skills/record-architecture-decisions/SKILL.md`, "Citations"). A record does not
-restate a rule that a check enforces. A store with records of the old form migrates with the input
-`migrate`
+(`plugins/celetis/skills/record-architecture-decisions/SKILL.md`, "Citations"). It does not edit
+the citations in `CONSTITUTION.md` and the lesson store. It lists them for the maintainer. A record
+does not restate a rule that a check enforces. A store with records of the old form migrates with
+the input `migrate`
 ([the migration](../../plugins/celetis/skills/record-architecture-decisions/migrate.md)).
 
 An ADR is accepted when it is merged. Until then, it is a proposal in its branch
@@ -223,9 +224,9 @@ current: a changed decision edits it. A lesson is a small rule from a past mista
 
 The records also check each other. The ADR read flags a decision that conflicts with the
 constitution. The constitution of this repository cites ADRs as the reasons of its own goals. The
-skill `record-architecture-decisions` writes the `## Constitution` section into a new ADR. The
-reviewer rules reject a lesson that widens a permission, weakens a check, or contradicts the project
-instructions, a skill, or a principle.
+skill `record-architecture-decisions` writes the `## Constitution` section into a new ADR, and again
+at each edit in place. The reviewer rules reject a lesson that widens a permission, weakens a check,
+or contradicts the project instructions, a skill, or a principle.
 
 One more fact lives beside the three records. A trap, which is a fact that no other file states,
 lives in an `AGENTS.md` file. [ADR-0006](../adr/0006-domain-routing-and-the-domain-skills-go.md)

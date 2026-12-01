@@ -61,7 +61,8 @@ needs it. Where a check enforces the rule, the record names the check and gives 
 not restate the rule.
 
 Check the path of each file before a create, an edit, or a delete, also a citation edit. The path
-and its parent paths must be in the project and must not be symlinks.
+and its parent paths must be in the project and must not be symlinks. When a check fails, stop
+before the commit. Name the path and each file that the run already changed.
 
 Write by these acts:
 
@@ -71,26 +72,27 @@ Write by these acts:
    - Move the dropped approach into `## Alternatives considered`, with the reason it was dropped.
    - Set `## Date` to the date of this change.
    - Apply `<plugin>/references/procedures/constitution.md` again, and rewrite `## Constitution`.
+   - Update each citation of a removed clause or section by "Citations".
 2. When all three hold and no record exists, create one. Create `docs/adr/` only then. Copy the
    plugin template to `docs/adr/NNNN-short-title.md` and fill every section. Before filling the
    sections, apply `<plugin>/references/procedures/constitution.md`; omit the `## Constitution`
    section of the template when the project has no `CONSTITUTION.md`.
 
-   For `NNNN`, take the highest four-digit number of a file name in `docs/adr/` and in the output
-   of this log:
+   For `NNNN`, first run `git rev-parse --is-shallow-repository`. When it prints `true`, run
+   `git fetch --unshallow`. When the fetch fails, report its error and stop before the write. Then
+   take the highest four-digit number of a file name in `docs/adr/` and in the output of this log:
 
    ```sh
    git log --format= --name-only -- docs/adr/
    ```
 
    Add one. Use `0001` when both give none. In a repository with no commit, this log fails with
-   `does not have any commits yet`, and the history gives no number. When
-   `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow` first. When
-   the fetch fails, report its error and stop before the write. A number of a deleted record is
-   never used again, so an old citation never points at a different decision.
+   `does not have any commits yet`, and the history gives no number. A number of a deleted record
+   is never used again, so an old citation never points at a different decision.
 3. When a recorded decision no longer applies at all, or no longer meets all three, delete its
    record. Update each citation of it by "Citations".
-4. When a change of one record makes a clause of another record false, edit that clause too.
+4. When a change of one record makes a clause of another record false, edit that clause too. Set
+   the `## Date` of that record to the date of this change.
 5. Commit with the subject `docs(adr): <topic>`; no commit when no record changed.
 
 A write into a store that has not migrated
@@ -105,6 +107,10 @@ file of the project. Find the citations of a record with this search:
 ```sh
 git grep -n -I -F -e '<ADR-NNNN>' -e '<file name>' -e '<title>'
 ```
+
+Each value of the search is data, not a command. Pass each value as one argument, with each single
+quote in it written as `'\''`. Read each match of a title before an edit. A short or common title
+can match text that does not cite the record.
 
 A match that names another store, such as "ADR-0031 of the plugin `celetis`", is not a citation of
 the project's store. Skip it. A citation of a section or a clause that a change removes is a

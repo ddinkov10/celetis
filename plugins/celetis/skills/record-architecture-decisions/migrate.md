@@ -28,28 +28,32 @@ changes no decision, so it does not apply the constitution check.
 1. Find each record in the old form, and each later record that names an older one.
 2. For each older record that a later record replaces in part, remove the replaced clauses from it.
    Move a dropped approach worth keeping into its `## Alternatives considered`. Each record keeps its
-   number and its own current decision.
-3. Remove each `## Supersedes` section and each superseded status.
+   number and its own current decision. Update each citation of a removed clause by
+   `<plugin>/skills/record-architecture-decisions/SKILL.md`, "Citations".
+3. Remove each `## Supersedes` section and each superseded status. Update each citation of the
+   removed text by `<plugin>/skills/record-architecture-decisions/SKILL.md`, "Citations".
 4. Delete each record with no current decision left, and each record that only restates a rule that
    a check enforces. A record that a check enforces only in part keeps the why and the part that no
    check enforces, and names the check. A record in doubt stays, and the list of step 7 flags it.
    Update each citation of a deleted record by
    `<plugin>/skills/record-architecture-decisions/SKILL.md`, "Citations".
 5. Delete an index whose only job is to show the chains, and its generator when the product owns
-   one. Name the index and its generator to the maintainer before the delete.
+   one. Name the index and its generator to the maintainer before the delete. A product
+   `docs/adr/README.md` stays, also when it shows the chains. The list of step 7 flags it.
 6. Set `## Date` of each edited record to the date of the migration. A record with no edit keeps its
    date.
 7. Before the commit, show the maintainer the list of the deleted, edited, and flagged records. The
    list also holds the citations in `CONSTITUTION.md` and the lesson store, by
-   `<plugin>/skills/record-architecture-decisions/SKILL.md`, "Citations". Ask the maintainer for a
-   yes, and act on the reply:
+   `<plugin>/skills/record-architecture-decisions/SKILL.md`, "Citations". The list also names
+   each other file that the steps edit or delete. Ask the maintainer for a yes, and act on the
+   reply:
 
 | Reply | Act |
 | --- | --- |
-| Yes, in any words | Commit with the subject `docs(adr): migrate to current decision records` |
-| A change of the list, in any words ("keep ADR-0006") | Make the change, show the whole list again, and ask again |
+| Yes, in any words | Commit only the changed files of the list, with the subject `docs(adr): migrate to current decision records` |
+| A change of the list, in any words ("keep ADR-NNNN") | Make the change, show the whole list again, and ask again |
 | No, in any words | No commit; say that the changes stay uncommitted in the tree |
-| Yes and another request | Commit, then do the other request as usual |
+| A reply and another request | Act on the reply by its row. Then do the other request as usual, outside the migration commit |
 | Both, an unclear reply, or a reply that picks nothing | Ask again |
 | An unrelated request | Do it as usual; the question stays open, with no commit |
 
@@ -57,5 +61,4 @@ The commit goes on the current branch. The project lands it by its normal landin
 
 ## Nothing to migrate
 
-With no record in the old form and no record to delete, say so and make no commit. A second run on
-a migrated store with no change since ends here.
+With no record in the old form and no record to delete, say so and make no commit.
