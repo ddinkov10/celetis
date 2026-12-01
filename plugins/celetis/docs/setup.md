@@ -449,7 +449,8 @@ paths that their first record needs:
 
 - `record-architecture-decisions` reads generic guidance and the template from the plugin, plus
   product policy named by `AGENTS.md`. It creates `docs/adr/` with the first numbered record.
-  Existing product ADR guidance and templates remain product content.
+  Existing product ADR guidance and templates remain product content. The input `migrate` of the
+  skill migrates a store of chained records to current records, in an interactive session.
 - A review that activates a lesson creates `.celetis/lessons/` when needed, in the checkout where
   the review runs. It writes no catalog. Superseded records remain as history.
 - Capture creates only a pending proposal and queue row in the main checkout's

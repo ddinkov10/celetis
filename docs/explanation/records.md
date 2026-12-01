@@ -59,15 +59,18 @@ reopen the question.
 
 ### How an ADR changes
 
-A landed ADR is never rewritten. A decision that replaces an older one gets a new record, which
-names the clauses that it replaces in a `## Supersedes` section. `scripts/build.ts` reads those
-sections and writes [the ADR index](../adr/index.md). The index shows, for each record, which later
-records replace parts of it. A record with no later record in its row is current in whole.
+A record holds the current decision in whole. A changed decision edits its own record in place. The
+record keeps its number and its file. The dropped approach goes to the alternatives of the record,
+and git keeps the earlier text. A record whose decision no longer applies, or no longer needs a
+record, goes. The skill updates the citations of a deleted record
+(`plugins/celetis/skills/record-architecture-decisions/SKILL.md`, "Citations"). It does not edit
+the citations in `CONSTITUTION.md` and the lesson store. It lists them for the maintainer. A record
+does not restate a rule that a check enforces. A store with records of the old form migrates with
+the input `migrate`
+([the migration](../../plugins/celetis/skills/record-architecture-decisions/migrate.md)).
 
 An ADR is accepted when it is merged. Until then, it is a proposal in its branch
 ([the guide of the skill](../../plugins/celetis/skills/record-architecture-decisions/README.md)).
-[The project instructions](../../AGENTS.md#decision-records) hold the rules for the index and for
-the section `## Supersedes`.
 
 ### How an ADR steers later work
 
@@ -80,6 +83,9 @@ The skill `record-architecture-decisions` says how the agent reads an ADR
 `Decision` and the `Reconsider when` part. A decision whose premise has become false must not be
 inherited: the agent re-evaluates it and flags it. When `CONSTITUTION.md` exists, the same read flags
 an ADR whose decision conflicts with it.
+
+A change that makes a recorded decision false, or narrows it, updates the record in the same change
+(`plugins/celetis/references/procedures/project-context.md`, "The decision records").
 
 ## The lessons
 
@@ -213,14 +219,14 @@ malformed and passes unnoticed.
 
 ## How the records work together
 
-The constitution ranks the goals. An ADR records one decision that serves those goals, and it is
-current until a later record replaces it. A lesson is a small rule from a past mistake.
+The constitution ranks the goals. An ADR records one decision that serves those goals, and it stays
+current: a changed decision edits it. A lesson is a small rule from a past mistake.
 
 The records also check each other. The ADR read flags a decision that conflicts with the
 constitution. The constitution of this repository cites ADRs as the reasons of its own goals. The
-skill `record-architecture-decisions` writes the `## Constitution` section into a new ADR. The
-reviewer rules reject a lesson that widens a permission, weakens a check, or contradicts the project
-instructions, a skill, or a principle.
+skill `record-architecture-decisions` writes the `## Constitution` section into a new ADR, and again
+at each edit in place. The reviewer rules reject a lesson that widens a permission, weakens a check,
+or contradicts the project instructions, a skill, or a principle.
 
 One more fact lives beside the three records. A trap, which is a fact that no other file states,
 lives in an `AGENTS.md` file. [ADR-0006](../adr/0006-domain-routing-and-the-domain-skills-go.md)

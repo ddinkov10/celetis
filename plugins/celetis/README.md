@@ -558,7 +558,7 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:polishing-code-comments`](skills/polishing-code-comments/SKILL.md) | Removes and tightens the comments of a diff or a file |
 | | [`/celetis:lesson`](skills/lesson/SKILL.md) | Captures evidence from corrections, failed repairs, or explicit save requests as pending lesson proposals. An agent reviewer curates them at each landing |
 | | [`/celetis:lesson-review`](skills/lesson-review/SKILL.md) | Your optional review of pending drafts, or your audit, edit, supersession, or retirement of selected active lessons |
-| | [`/celetis:record-architecture-decisions`](skills/record-architecture-decisions/SKILL.md) | Reads and writes the records of `docs/adr/` |
+| | [`/celetis:record-architecture-decisions`](skills/record-architecture-decisions/SKILL.md) | Reads, writes, and migrates the records of `docs/adr/` |
 | | [`/celetis:constitution`](skills/constitution/SKILL.md) | Writes and amends `CONSTITUTION.md` with your approval of the text. Only you can start it |
 | | [`/celetis:doc-drift-sync`](skills/doc-drift-sync/SKILL.md) | Corrects drift of the documents from source and from approved intent; reports implementation defects and uncertain evidence |
 | | [`/celetis:document`](skills/document/SKILL.md) | Writes the documents that the readers of the product need, by type (tutorial, how-to guide, reference, explanation), from the sources of the project, after your approval of the set. Only you can start it |
