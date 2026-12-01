@@ -13,6 +13,10 @@ Before building a task or a fix, read each principle below. Apply each one whose
 - `<plugin>/references/principles/separate-before-serializing-shared-state.md`
 - `<plugin>/references/principles/type-system-discipline.md`
 - `<plugin>/references/principles/test-behavior-not-implementation.md`
+- `<plugin>/references/principles/subtract-before-you-add.md`
+- `<plugin>/references/principles/minimize-reader-load.md`
+- `<plugin>/references/principles/migrate-callers-then-delete-legacy-apis.md`
+- `<plugin>/references/principles/reuse-before-you-build.md`
 
 Carry the exact applicable paths in every implementer and task reviewer brief, including gate repairs and review fixes. Resolve `<plugin>` to the absolute path bound by the entry. Instruct each recipient to read those files before building or reviewing. The inline session applies the same paths to its own work. An empty applicable set needs no rule read; carry references instead of rule bodies.
 

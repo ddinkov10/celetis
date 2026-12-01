@@ -63,6 +63,10 @@ required document work in the task that owns the behavior.
 - `<plugin>/references/principles/separate-before-serializing-shared-state.md`
 - `<plugin>/references/principles/type-system-discipline.md`
 - `<plugin>/references/principles/test-behavior-not-implementation.md`
+- `<plugin>/references/principles/subtract-before-you-add.md`
+- `<plugin>/references/principles/minimize-reader-load.md`
+- `<plugin>/references/principles/migrate-callers-then-delete-legacy-apis.md`
+- `<plugin>/references/principles/reuse-before-you-build.md`
 
 Put the exact path of each principle that applies to a task in that task's text, alongside its external facts. Resolve `<plugin>` to the absolute path bound by the entry. An empty applicable set needs no path. The task carries the paths, not copies of the rules.
 

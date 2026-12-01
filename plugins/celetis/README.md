@@ -588,10 +588,10 @@ A skill holds only its own steps and judgment. A shared procedure is a module in
 `references/procedures/`, for example the entry (`entry.md`), the lane worktree (`worktree.md`), the
 landing (`landing.md`), and the lookup of the external facts (`docs-lookup.md`). A module is a plain
 Markdown file, not a skill: a step of a skill names it, and the session reads it whole when the step
-comes. A general engineering principle has one canonical file in `references/principles/`, and each
-principle is also a native skill. An ordinary engineering task can select it or invoke it by name
-with no issue, lane, or project configuration. The `AGENTS.md` of this repository, "Where agent
-text lives", gives the placement rule (ADR-0047 and ADR-0050).
+comes. A general engineering principle has one canonical file in `references/principles/`, and a
+principle can also be a native skill. An ordinary engineering task can select such a skill or invoke
+it by name with no issue, lane, or project configuration. The `AGENTS.md` of this repository,
+"Where agent text lives", gives the placement rule (ADR-0047 and ADR-0050).
 
 `accept-epic`, `capture`, `constitution`, `coordinate`, `docs-site`, `document`, `feedback`,
 `guide`, `ideate`, `setup`, `create-verification`, and `maintain-verification` are explicit-only on

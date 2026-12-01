@@ -80,6 +80,19 @@ one-character diff runs the same lane.
    escalation rules still apply when state meaning or behavior needs a maintainer decision.
    A repair at the causal origin that leaves no suspect state needs no masking section; its
    causal chain and states table remain mandatory.
+
+   **Same fault elsewhere — every report.** Include `## Same fault elsewhere`. Fix the pattern,
+   not the instance. Search for each other place with the same fault: the same wrong decision, or a
+   copy of the faulty code. List each place with `file:line`. When the search finds none, state the
+   search and that it found none. The fix covers each listed place, or the report states why a
+   place stays out.
+
+   **Early signal — the cause took a deep dig.** When the deciding fact took more than a first
+   look, include `## Early signal`. Propose a cheap, always-on signal that shows the
+   fact at first look. Examples are a log line, an assertion, a check of the verify gate, or a
+   clearer error. The part says that it is a proposal. `plan` reads it with the report and decides
+   whether a task builds it. `plan` records its decision: a task that builds the signal, or the
+   reason that no task builds it. A cause that a first look found gets no such part.
 6. **Resolve alone, or escalate.** Read the causal chain, states table, and applicable masking
    check before fixing.
 
@@ -142,6 +155,8 @@ one-character diff runs the same lane.
    - its `## Causal chain` section;
    - its states table;
    - its `## Masking check` section when applicable;
+   - its `## Same fault elsewhere` section;
+   - its `## Early signal` section when step 5 wrote one;
    - its `## External facts` section;
    - its `## Prior art` section when step 6 did the research;
    - its `## Constitution` section when step 6 applied the constitution check;

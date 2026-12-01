@@ -32,7 +32,7 @@ zero accepted Important**, subject to the evidence and material-risk disposition
 | Correctness | does what it is meant to; edge cases; error handling |
 | Security | secrets, auth/crypto/permission semantics, plaintext leaks |
 | Tests | real behavior (not mocks), edge cases covered, pristine output |
-| Structure | YAGNI, DRY, one clear responsibility, no over-engineering |
+| Structure | YAGNI, DRY, one clear responsibility, no over-engineering, `subtract-before-you-add`, `minimize-reader-load`, `migrate-callers-then-delete-legacy-apis`, `reuse-before-you-build` |
 | Contracts | the invariants of the touched subsystem, as its `AGENTS.md` states them |
 
 For the Contracts lens, read the root `AGENTS.md` and the `AGENTS.md` of each subsystem the diff
@@ -63,6 +63,11 @@ review with `celetis --agent <host> capscore J V B N S X --reviewer --json`, per
   `<plugin>/references/principles/explain-the-number.md`. Apply each one whose `Applies when` holds
   for the review and each finding, with its `Check`. The rubric score alone does not make
   `explain-the-number.md` apply.
+- Read `<plugin>/references/principles/subtract-before-you-add.md`,
+  `<plugin>/references/principles/minimize-reader-load.md`,
+  `<plugin>/references/principles/migrate-callers-then-delete-legacy-apis.md`, and
+  `<plugin>/references/principles/reuse-before-you-build.md`. Apply each one whose `Applies when`
+  holds for the review and each finding, with its `Check`.
 - The critic returns the per-perspective scores, total, findings with severity, category and
   evidence, and a verdict under the threshold and evidence contract.
 - The critic never spawns subagents and never fixes anything.
