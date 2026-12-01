@@ -417,14 +417,14 @@ function workerOf(dispatch: Dispatch | undefined): string | null {
 }
 function spawnCall(dispatch: Dispatch, tool: string): NativeCall | null {
   const call = dispatch.execution?.report.call;
-  return started(dispatch) && call?.tool === tool ? call : null;
+  return call?.tool === tool ? call : null;
 }
 function followupAddress(record: DispatchRecord, dispatch: Dispatch, to: JsonValue | undefined): boolean {
   if (to === dispatch.child) return true;
   const surface = surfaces[record.host];
   if (!surface.names || !isText(to)) return false;
   const holders = record.dispatches.filter((prior) => spawnCall(prior, surface.spawn)?.arguments.name === to);
-  const bound = holders.some((prior) => {
+  const bound = holders.filter(started).some((prior) => {
     const result = spawnCall(prior, surface.spawn)?.result as JsonValue | undefined;
     if (isText(result)) {
       const lines = result.split('\n');
