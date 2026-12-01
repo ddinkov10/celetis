@@ -26,6 +26,9 @@ old form (`<plugin>/references/procedures/project-context.md`, "The decision rec
 record of the old format, not a malformed record. An access
 failure or a malformed record is an error: report its path and cause, then stop before writing.
 
+The input `migrate` follows `<plugin>/skills/record-architecture-decisions/migrate.md`. Each other
+input is a read or a write.
+
 ## Read
 
 When classifying an issue — at triage or inside a lane — search the ADR store for
