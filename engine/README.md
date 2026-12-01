@@ -660,8 +660,11 @@ gives the run one attention item in place of its earlier one, a change to `null`
 first `outcome` gives one ended item (not for a refused or detached run). A daemon that takes over a
 live record gives each run with an attention its item again. After each pass with items, the daemon
 types one note when the coordinator terminal is `idle`, `done`, or `error`, and no act of the board
-is in flight. Else the items stay. A sent note removes its items, and a failed send keeps them. The
-daemon sends no reminder: an item leaves only by a sent note, by a change of its run, or by the end
+is in flight. Else the items stay. After an end of the board, the daemon types no note into the tab
+until the record ends or 10 seconds pass after the return of the exit request. When the 10 seconds
+pass first, it logs that the session did not exit within 10 seconds, and it types the held items at
+the next pass. A sent note removes its items, and a failed send keeps them. The daemon sends no
+reminder: an item leaves only by a sent note, by a change of its run, or by the end
 of the record. The note starts with the marker `[celetis daemon note]`
 (`engine/lib/coordinator/coordinator.ts`). It holds only fixed words and validated values: no title,
 no screen text, no issue text, and no reason text. It says that it is data from the daemon and no

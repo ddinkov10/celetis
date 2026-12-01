@@ -36,6 +36,7 @@ import { type RepositoryLayout, startFiles, writeAtomic } from '../state/state.t
 import {
   closeTerminal,
   type Exec,
+  exitGraceMs,
   focusTerminal,
   inSequence,
   interruptTerminal,
@@ -265,6 +266,7 @@ export function createCoordinator(
   const reported = new Set<string>();
   let failing = false;
   let acting = 0;
+  let hold: Readonly<{ token: string; until: number }> | null = null;
   const halt = new AbortController();
   let pressing: AbortController | null = null;
   const stopped = () => {
@@ -293,6 +295,7 @@ export function createCoordinator(
     current = null;
     pressing?.abort();
     items.clear();
+    hold = null;
     console.log(ended);
     forgetting = remove(record).catch((error: unknown) =>
       console.error(`daemon: coordinator: cannot remove ${path}: ${described(error)}`),
@@ -517,6 +520,7 @@ export function createCoordinator(
     if (record === null || items.size === 0 || acting > 0) return;
     const due = [...items];
     await inSequence(record.terminal, async () => {
+      if (hold?.token === record.token) return;
       const seen = await readTerminal(record.terminal, { exec }).catch(() => null);
       if (!seen?.status || !settled.has(seen.status)) return;
       const text = noteText(
@@ -557,6 +561,13 @@ export function createCoordinator(
   const pass = async () => {
     const record = current;
     if (record && (await processState(record.barrier.pid, record.barrier.start)) === 'gone') await forget(record);
+    if (hold && performance.now() >= hold.until) {
+      if (current?.token === hold.token)
+        console.error(
+          `daemon: coordinator: the ${current.host} session did not exit within ${exitGraceMs / 1000} seconds of its exit request; the notes go on`,
+        );
+      hold = null;
+    }
     await observe();
     await deliver();
     const unnamed = current;
@@ -606,6 +617,7 @@ export function createCoordinator(
           ? `key, ${request.key}`
           : request.kind;
     const sent = await press(record, request).catch(() => 'unknown' as const);
+    if (request.kind === 'end') hold = { token: record.token, until: performance.now() + exitGraceMs };
     if (sent === 'sent') {
       console.log(`daemon: coordinator: board: ${what}`);
       return { status: 200, answer: { accepted: true, run: null } };
