@@ -17,7 +17,7 @@ drift" to this pass. Fix supported drift and report unresolved discrepancies.
 - **Docs stay big-picture.** No line numbers, no `search for x()` anchors. Keep the method/symbol name, drop the locator.
 
 ## Scope
-- **Edit only:** current `docs/**/*.md` (not `docs/superpowers/**` or historical decision records), every `AGENTS.md`, `README.md`, plus the project's own doc landmarks (set by the project; e.g. a per-subsystem `docs/`).
+- **Edit only:** current `docs/**/*.md` (not `docs/superpowers/**` or decision records, which the skill `record-architecture-decisions` owns), every `AGENTS.md`, `README.md`, plus the project's own doc landmarks (set by the project; e.g. a per-subsystem `docs/`).
 - **Evidence:** use the shared assessment for behavioral claims and source for mechanical facts. For third-party library APIs check their docs — don't judge from memory.
 - **Blocked files:** anything the project marks blocked (secrets, generated config, credentials). Never read or reference them.
 
@@ -50,7 +50,8 @@ implementation defects. Confidence about source behavior alone does not settle a
 
 **Flag** unresolved discrepancies from the shared assessment in the closing summary, leaving
 disputed prose unchanged. Also flag an ambiguous rename, a count you would have to guess at, or
-a gap outside this pass's diff. Continue independent safe corrections within the scan boundary.
+a gap outside this pass's diff. Flag a decision record that the code contradicts, and leave the
+record unchanged. Continue independent safe corrections within the scan boundary.
 
 ## Writing prose into a doc
 Applies the moment an edit adds or reshapes a sentence, bullet, or section — not to a bare token swap. Read the target before you write a word.

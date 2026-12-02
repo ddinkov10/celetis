@@ -43,7 +43,7 @@ Apply the assessment within the drift skill's scan boundary. Source-backed mecha
 need no historical approval lookup when the behavioral claim stays unchanged. For a behavioral
 correction, retain both approval and source evidence. Report implementation defects; this pass
 edits no product code. Leave disputed prose unchanged while making independent safe corrections.
-Exclude historical records and scratch specs or plans from edits.
+Exclude historical records, decision records, and scratch specs or plans from edits.
 
 Use the existing drift report and local docs-only commit. For each behavioral commit entry,
 name the supporting approved intent and the source evidence; a mechanical entry needs only
