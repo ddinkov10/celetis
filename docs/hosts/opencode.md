@@ -47,8 +47,11 @@ of the TUI) and does not start or use the background service of the maintainer.
   and gets the level as a variant of that model (ADR-0161). `stepArguments` starts a short private
   server, `opencode serve --hostname 127.0.0.1 --port 0` (`withOpenCodeServer` of
   `engine/lib/host/opencode/server.ts`), in the main checkout, with the environment after
-  `stepEnv`, so the server reads the configuration sources of the tab with no step document. It
-  reads the model (`readOpenCodeModel` of `engine/lib/host/opencode/model.ts`): the model of the
+  `stepEnv`, so the server reads the configuration sources of the tab with no step document. The
+  server answers before its plugins activate, and a catalog read before then gives a wrong default
+  model. So the adapter polls `plugin.list` until it lists a plugin, for at most 30 s. A read that
+  started after the 30 s and lists no plugin is a failed server start. Then `stepArguments` reads
+  the model (`readOpenCodeModel` of `engine/lib/host/opencode/model.ts`): the model of the
   default agent, else the root `model` of the last configuration source that has one, else
   `model.default`. It raises the level of the pair by the tier of its model (`hostLevel` of
   `engine/lib/workflow/effort.ts`, as for Codex), takes the highest variant of the model at or

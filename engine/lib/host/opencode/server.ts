@@ -10,7 +10,7 @@ export type OpenCodeCall = (
 
 const startMs = 10_000;
 const callMs = 10_000;
-const pluginMs = 5_000;
+const pluginMs = 30_000;
 const termMs = 1_000;
 const drainMs = 250;
 const lineLimit = 65_536;
@@ -117,9 +117,10 @@ export async function withOpenCodeServer<T>(
     };
     const deadline = Date.now() + pluginMs;
     for (;;) {
+      const asked = Date.now();
       const plugins = await call('plugin.list').catch(() => undefined);
       if (Array.isArray(plugins) && plugins.length > 0) break;
-      if (Date.now() >= deadline) throw new Error('opencode serve loaded no plugin in time');
+      if (asked >= deadline) throw new Error('opencode serve loaded no plugin in time');
       await Bun.sleep(25);
     }
     return await use(call);
