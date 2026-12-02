@@ -139,6 +139,18 @@ the stop to the issue:
   turn, after each other act that the skill names for the stop. It posts the file with `## Stopped`
   as its first line. No `ready-for-human` follows it.
 
+  No run starts while the hold is on, so the start of a step session is never an act of the hold.
+  When the way on includes a fresh session of the same step, the file names in its place the act
+  "Allow a fresh `<step>` session: clear this hold, and the next run starts it.":
+  - After a mismatch of a repair dispatch (an exit 6 of `dispatch <act>` after a repair), the
+    allow is the only act.
+  - After a limit of the engine (an exit 8 of `dispatch <act>`: attempt 4, or an adverse review
+    after round 5), the allow is the act, and the file says that a fresh session starts the
+    dispatch record again at attempt 1. A new plan stays a separate act when the step names it.
+  - After a setup stop that needs a fix outside the session (an `unsupported` operation, an
+    `incomplete` identity, an unavailable pair, an invalid `.celetis.yaml`), the file names that
+    fix first, and the allow after it.
+
 A later run reads the `build:` and `open:` lines of `celetis --agent <host> issue <n> state`.
 Only a `## Built` or `## Before landing` comment after the latest plan records a built change, so
 `build:` gives the build state after a hold and after the hold is cleared.

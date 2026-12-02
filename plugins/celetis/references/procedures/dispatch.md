@@ -65,7 +65,7 @@ fix after the final review. The acts and their arguments are:
 
 | Act and arguments | When to use it |
 | --- | --- |
-| `next <n> <task> implementer\|reviewer J V B N S X --bias N` | For the first dispatch of a role, an answer to a child's question, a retry after an accepted report that no worker started, or recovery after a saved gate issued no repair. |
+| `next <n> <task> implementer\|reviewer J V B N S X --bias N` | For the first dispatch of a role, an answer to a child's question, a retry after an accepted report that no worker started, recovery after a saved gate issued no repair, or the repair of a mismatched dispatch. |
 | `report <dispatch-id> <report-file>` | After each issued native call, before the next engine act. Use the execution report of the selected host. |
 | `gate <n> <task> pass\|fail <gate> <report>` | After each implementer `DONE`, with the gate name and the report path. |
 | `review <n> <task> findings` | After a task review reports spec ❌, a Critical finding, or an Important finding. |
@@ -102,14 +102,21 @@ fix after the final review. The acts and their arguments are:
   returned action once. Keep no second dispatch for it.
 - Report `failed` with `noWorkerStarted: true` only when the tool failure establishes that no
   worker started; report an uncertain error or a missing identity as `incomplete`. To retry after
-  an accepted `failed` report, run `next` again. A mismatch stays a setup stop. Keep all earlier
-  evidence: a mismatch or an incomplete identity cannot authorize a substitute child. For a missing
-  follow-up operation, report `call: null` with outcome `unsupported` and the exact limitation,
-  then stop. Use the host's command approval procedure for a sandbox block.
+  an accepted `failed` report, run `next` again. On exit 3 of `dispatch report` that names a
+  mismatch and the repair act, keep the evidence. When the mismatched call can have started a
+  worker, wait for its real end, or stop it with the stop control of the host part, and send it no
+  more work. Then run the `next` that the line names, with the current digits and bias of the task.
+  Send the returned `spawn` or `replace` once, with the brief of a replacement and the mismatch
+  reason, so that the repair call does not repeat the wrong argument. An incomplete identity cannot
+  authorize a substitute child. For a missing follow-up operation, report `call: null` with outcome
+  `unsupported` and the exact limitation, then stop. Use the host's command approval procedure for a
+  sandbox block.
 - Exit 2 of `dispatch <act>`: the arguments or an input file are wrong, and the line names the
   cause. Correct the arguments or the file, and run the act again. When the line is a diagnostic
   of `.celetis.yaml`, report the field to the person and stop. Exit 3: correct the act that the
-  reason names. Exit 8 or 6: stop with the reason and trail. In a step session, use
+  reason names; an exit 3 with the repair line takes the repair above. Exit 8 or 6: stop with the
+  reason and trail. Exit 6 after a repair, and exit 6 for `incomplete`, `unsupported`, or a missing
+  report, stay setup stops. In a step session, use
   `<plugin>/references/procedures/stop.md`, "A stop in a step session".
 - These acts replace the round count, model choice, and "most capable model" procedure of
   `superpowers:subagent-driven-development`, and the breaker of its fix loop. Keep no attempt or
@@ -131,6 +138,9 @@ in "One child". Apply the model and the effort of the pair through its actual co
 use the returned replacement for a changed pair. Outside that loop, keep the setup stop of "One
 child". This type replaces the agent type that an upstream prompt template names. Put the CAP line
 first in the prompt or the message. Keep the parent settings.
+
+Before a repair of a mismatch, wait for the completion notification of the worker of the mismatched
+call, or stop it with `TaskStop` and its task ID or name.
 
 `dispatch` has no tool, because only the shell gives the current session ID after `/clear`.
 In the task loop, after the call, run
@@ -251,7 +261,8 @@ A subagent always runs in the background. The call returns a text that names the
 session gets a `<background-result kind="subagent">` message each time the child goes idle. That
 text is the outcome `started`. Report the call at once. Then wait for the message
 that holds the return of the child, such as `DONE` or `BLOCKED`, before the next act
-that uses that return: `gate`, `review`, or `close`.
+that uses that return: `gate`, `review`, or `close`. Before a repair of a mismatch, wait for the
+`<background-result kind="subagent">` message of the worker of the mismatched call.
 
 `dispatch` has no tool on OpenCode: run it in the shell. The shell sets `OPENCODE_SESSION_ID` to
 the ID of the current session, and `dispatch` reads it.
