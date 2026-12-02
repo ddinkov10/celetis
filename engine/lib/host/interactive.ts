@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { constants } from 'node:os';
 import { join } from 'node:path';
 import { readAgentOrder } from '../agent/order.ts';
@@ -15,7 +16,7 @@ import { repositoryLayout } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { withPluginRead } from '../update/lock.ts';
 import { hostAvailability } from './host.ts';
-import { capableOrder, hostAdapter, type Need, requireCan, startChoice } from './hosts.ts';
+import { browserOutputEnv, capableOrder, hostAdapter, type Need, requireCan, startChoice } from './hosts.ts';
 import type { Host } from './names.ts';
 import { skillPrompt } from './opencode/adapter.ts';
 import type { UsageAttempt } from './usage.ts';
@@ -62,6 +63,13 @@ export async function interactiveHost(
   return decision.host;
 }
 
+function overlay(env: NodeJS.ProcessEnv, values: Readonly<Record<string, string>>): void {
+  for (const key of Object.keys(values))
+    if (process.platform === 'win32')
+      for (const each of Object.keys(env)) if (each.toUpperCase() === key.toUpperCase()) delete env[each];
+  Object.assign(env, values);
+}
+
 export async function runInteractive(
   operation: Operation,
   host: Host,
@@ -81,13 +89,7 @@ export async function runInteractive(
   });
   const { title, prompt, plugin } = await textForHost(host);
   const env = childEnv({ ...process.env, CELETIS_SESSION_AGENT: host, ...home });
-  if (plugin !== null) {
-    const values = await adapter.sessionEnv({ plugin: async () => plugin, step: null, env });
-    for (const key of Object.keys(values))
-      if (process.platform === 'win32')
-        for (const each of Object.keys(env)) if (each.toUpperCase() === key.toUpperCase()) delete env[each];
-    Object.assign(env, values);
-  }
+  if (plugin !== null) overlay(env, await adapter.sessionEnv({ plugin: async () => plugin, step: null, env }));
   const attempt: UsageAttempt = {
     id: randomUUID(),
     host,
@@ -111,6 +113,8 @@ export async function runInteractive(
   const extra = await adapter.prepareUsage(attempt, layout, { resumed: false });
   const session =
     attempt.sessionId === null || extra.includes(attempt.sessionId) ? [] : adapter.sessionArguments(attempt.sessionId);
+  const output = await mkdtemp(layout.startPrefix);
+  overlay(env, browserOutputEnv(output));
   const child = spawn(executable, [...pin, ...extra, ...session, ...args], {
     cwd: main,
     env,
@@ -169,5 +173,6 @@ export async function runInteractive(
     for (const [signal, handler] of handlers) process.off(signal, handler);
     await monitor;
     await observe();
+    await rm(output, { recursive: true, force: true });
   }
 }

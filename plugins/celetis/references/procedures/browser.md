@@ -133,19 +133,23 @@ again and opens its page again.
 
 ## The output files
 
-A Playwright MCP server writes its files under its workspace root: the folder where the host
+A Playwright MCP server resolves its files against its workspace root: the folder where the host
 started. For a step session, that root is the main checkout, also after the session enters the lane
-worktree. A call with a `filename` resolves a relative name against that root. A call that writes a
-file with no `filename`, for example a snapshot, a console log, or a screenshot, writes it to
-`.playwright-mcp/` of that root, and its tool result names the file.
+worktree. A call with a `filename` resolves a relative name against that root. A call with no
+`filename` writes an automatically named file, for example a snapshot, a console log, or a
+screenshot. Its tool result names the file. In a session that the engine started, the environment
+names an output folder of the session outside every working tree. The server writes the file there.
+In a session that a person started directly with the host, the server writes the file to
+`.playwright-mcp/` of the workspace root.
 
 - Give each `filename` an absolute path in `docs/superpowers/captures/` of the checkout that does
   the work: the lane worktree, or the prototype checkout of
   `<plugin>/references/procedures/ui.md`, "Where the variants live". Never give a bare relative
   name.
-- Before the step ends, remove each untracked file that the calls wrote to `.playwright-mcp/` of
-  the workspace root. Then `git status --porcelain` of the main checkout and of the checkout that
-  does the work shows none of the files of the calls.
+- Remove each untracked file that a call wrote to `.playwright-mcp/` of the workspace root before
+  the step ends. Leave each file in the output folder of the session. Then
+  `git status --porcelain` of the main checkout and of the checkout that does the work shows none
+  of the files of the calls.
 
 These rules hold for each server, the background browser and the window browser, and for each actor
 that makes browser calls: a child applies them too, because its brief cites this file whole ("The

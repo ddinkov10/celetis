@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import type { AgentChoice } from '../config/core.ts';
 import { type CommandName, exits } from '../contract/contract.ts';
@@ -19,6 +20,10 @@ export function hostAdapter(host: Host): HostAdapter {
   return adapters[host];
 }
 
+export function browserOutputEnv(folder: string): Readonly<Record<'PLAYWRIGHT_MCP_OUTPUT_DIR', string>> {
+  return { PLAYWRIGHT_MCP_OUTPUT_DIR: join(folder, 'playwright-mcp') };
+}
+
 export async function writeSessionEnv(host: Host, folder: string, { plugin, stepText }: SessionInput): Promise<void> {
   const adapter = adapters[host];
   const env = await adapter.sessionEnv({
@@ -26,7 +31,9 @@ export async function writeSessionEnv(host: Host, folder: string, { plugin, step
     step: stepText === null ? null : { folder, text: stepText },
     env: adapter.stepEnv(process.env),
   });
-  await writeAtomic(startFiles(folder).env, `${JSON.stringify(env)}\n`, { mode: 0o600 });
+  await writeAtomic(startFiles(folder).env, `${JSON.stringify({ ...env, ...browserOutputEnv(folder) })}\n`, {
+    mode: 0o600,
+  });
 }
 
 export function canRun(host: Host, need: Need): boolean {

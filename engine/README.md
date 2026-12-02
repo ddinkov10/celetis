@@ -160,7 +160,11 @@ session that exists before it attaches only on some starts
 
 Before the tab opens, the daemon writes the session environment of the host as a JSON object to the
 file `env` of the start folder ([The session tab](#the-session-tab)); for OpenCode it names the
-skills of the plugin root and the step text file `step.md`. A Resume writes both files again, and
+skills of the plugin root and the step text file `step.md`. For each host it also sets
+`PLAYWRIGHT_MCP_OUTPUT_DIR` to the folder `playwright-mcp` of the start folder. A Playwright MCP
+server of the session writes its automatically named files there, outside every working tree. A
+session that `celetis` starts in the terminal gets a start folder of its own for this variable. The
+command removes that folder when the host exits. A Resume writes both files again, and
 only an OpenCode Resume checks the contract version of the plugin first. A failure there ends the
 run, opens no tab, and writes no session record.
 
