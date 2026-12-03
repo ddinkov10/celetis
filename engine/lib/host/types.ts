@@ -13,6 +13,7 @@ export type StepStart = Readonly<{
   start: StartPair;
   stepText: () => Promise<string>;
   sessionId: string | null;
+  pluginDir: string | null;
 }>;
 export type StepArguments = { args: string[]; applied: Level; model: string | null };
 export type InteractiveStart = Readonly<{
@@ -23,6 +24,7 @@ export type InteractiveStart = Readonly<{
   sessionId: string | null;
   env: NodeJS.ProcessEnv;
   daemon: boolean;
+  pluginDir: string | null;
 }>;
 export type InteractiveArguments = { args: string[]; model: string | null };
 export type Capability = Readonly<{
@@ -49,7 +51,7 @@ export type HostAdapter = Readonly<{
   sessionEnv: (session: SessionStart) => Promise<Readonly<Record<string, string>>>;
   stepPrompt: (step: Step, issue: IssueKey) => string;
   stepArguments: (start: StepStart) => Promise<StepArguments>;
-  resumeArguments: (session: Readonly<{ session_id: string; effort: Level }>) => string[];
+  resumeArguments: (session: Readonly<{ session_id: string; effort: Level }>, pluginDir: string | null) => string[];
   sessionArguments: (sessionId: string) => string[];
   interactiveArguments: (start: InteractiveStart) => Promise<InteractiveArguments>;
   startId: () => string | null;

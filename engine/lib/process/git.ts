@@ -56,7 +56,7 @@ export async function mainCheckout(cwd: string): Promise<string> {
 
 const transportVariables = new Set(['GIT_SSL_CAINFO', 'GIT_SSL_CAPATH']);
 
-const withoutGitVariables = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
+export const withoutGitVariables = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
   Object.fromEntries(
     Object.entries(env).filter(([key]) => !/^git_/i.test(key) || transportVariables.has(key.toUpperCase())),
   );

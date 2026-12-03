@@ -1,6 +1,7 @@
 import { HostError } from '../command/errors.ts';
 import { createOperation, type HostSelection, locateCheckouts, type Operation } from '../command/operation.ts';
 import type { Config, Host } from '../config/core.ts';
+import { sourcePlugin } from '../contract/check.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import type { Lifecycle, LifecycleNote } from '../daemon/lifecycle.ts';
 import { codexStopLine, stopKeptLine } from '../daemon/types.ts';
@@ -303,7 +304,7 @@ export function autoLoop(
         const current = initial ?? (await fresh());
         initial = undefined;
         const config = current.mainConfig as Config;
-        if (current.choice.kind === 'explicit')
+        if (current.choice.kind === 'explicit' && (await sourcePlugin(current.host, main, root)) === null)
           await (await import('../plugin/policy.ts')).requireUpdatePolicy(current.host, main);
         const { nextOpen } = await import('../resolver/resolver.ts');
         const { lineOf } = await import('../resolver/lines.ts');

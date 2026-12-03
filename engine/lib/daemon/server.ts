@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { realpath, rm } from 'node:fs/promises';
 import { constants } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -43,12 +43,15 @@ import {
 import { archiveSession, type QuotaRecovery, recoveryOwner, retryQuota } from '../run/quota-recovery.ts';
 import { type ReadRecord, type RunRecord, readRunRecords, removeRunRecord, writeRunRecord } from '../run/record.ts';
 import { type Disposal, disposeRunRecord, refusalSession } from '../run/refused.ts';
+import { nextStage } from '../source/stage.ts';
+import { moveTrunkCopy } from '../source/trunk.ts';
 import { installRecorder, recordEvent } from '../state/events.ts';
 import { createLockOwner, type Identity, issueLock, type LockOwner, landLock } from '../state/locks.ts';
-import { daemonSockets, ensureFolder, privateState, writeAtomic } from '../state/state.ts';
+import { daemonSockets, ensureFolder, privateState, type RepositoryLayout, writeAtomic } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { steps } from '../workflow/workflow.ts';
 import { shortRevision, socketFolderRefusal } from './client.ts';
+import { beginHandover, cancelHandover, cancelLine, claimHandover, endHandover, nameSuccessor } from './handover.ts';
 import { createLandings, type Sink } from './landing.ts';
 import { createLifecycle, type LifecycleData } from './lifecycle.ts';
 import { daemonArgv, startDetached } from './start.ts';
@@ -84,8 +87,8 @@ type Loop = {
   selection: Selection;
 };
 type AutoRequest = Extract<DaemonRequest, { kind: 'auto' }>;
-type Successor = Readonly<{ engine: Engine; auto: Readonly<{ selection: Selection }> | null }>;
-type Spawn = Successor & Readonly<{ port: number; start: string; main: string; log: string }>;
+type Successor = Readonly<{ engine: Engine; auto: Readonly<{ selection: Selection }> | null; common: string | null }>;
+type Spawn = Successor & Readonly<{ port: number; start: string; main: string; layout: RepositoryLayout }>;
 type Carried = AutoRequest | Readonly<{ refused: string }>;
 type Handover = Readonly<{ after: Identity | null; auto: Carried | null }>;
 
@@ -273,7 +276,12 @@ async function inVersionFolder(revision: string): Promise<boolean> {
   }
 }
 
-async function startSuccessor({ engine, auto, port, start, main, log }: Spawn): Promise<ExitCode> {
+async function startSuccessor({ engine, auto, common, port, start, main, layout }: Spawn): Promise<ExitCode> {
+  if (existsSync(layout.successorClaim)) {
+    await endHandover(layout);
+    console.error(cancelLine);
+    return exits.done;
+  }
   const env = childEnv({ ...process.env, PORT: String(port) });
   delete env.HC_SCOPE;
   const [file, ...args] = daemonArgv(engine.root, [
@@ -283,10 +291,22 @@ async function startSuccessor({ engine, auto, port, start, main, log }: Spawn): 
     start,
     ...(auto ? ['--auto', JSON.stringify(auto)] : []),
   ]);
+  if (common)
+    try {
+      await moveTrunkCopy(common, engine.revision);
+    } catch (error) {
+      await endHandover(layout);
+      console.error(
+        `daemon: cannot move the trunk copy to ${shortRevision(engine.revision)}: ${described(error)}; run celetis daemon start`,
+      );
+      return exits.blocked;
+    }
   try {
-    await startDetached(file, args, { cwd: main, env, log });
+    const child = await startDetached(file, args, { cwd: main, env, log: layout.daemonLog });
+    await nameSuccessor(layout, child.pid);
     return exits.done;
   } catch (error) {
+    await endHandover(layout);
     console.error(`daemon: cannot start the successor: ${described(error)}; run celetis daemon start`);
     return exits.blocked;
   }
@@ -350,6 +370,11 @@ async function serve(
     common,
     socket: paths.socket,
   };
+  if (handover.after && existsSync(layout.daemonSuccessor) && !(await claimHandover(layout))) {
+    await cancelHandover(layout, common);
+    console.error(cancelLine);
+    return { code: exits.done, successor: null };
+  }
   const owner = createLockOwner(main, start);
   const holder = await owner.take('daemon');
   if (holder !== null) {
@@ -373,12 +398,26 @@ async function serve(
     })),
   );
   const loops = new Set<Loop>();
+  let staged: Engine | null = null;
   const landings = createLandings({
     main,
+    common,
+    kept: () => staged?.revision ?? identity.revision,
     start,
     pid: process.pid,
     lifecycle,
     enter: (issue, sink, work) => frames.run({ tag: landLock(issue), last: null, sink }, work),
+    installed: (engine) => {
+      staged = engine;
+    },
+    idle: () => {
+      const stage = nextStage({
+        waiting: landings.rows().length,
+        staged: staged?.revision ?? null,
+        own: identity.revision,
+      });
+      if (staged && stage === 'restarting.handover') restart(staged, common);
+    },
   });
   const opened = Promise.withResolvers<BoardHandle>();
   let board: BoardHandle | undefined;
@@ -399,17 +438,17 @@ async function serve(
     if (line) frames.exit(() => console.error(line));
     if (stopping) {
       claim.successor = null;
-      frames.exit(() => console.error('daemon: the stop cancels the restart; no successor starts'));
+      frames.exit(() => console.error(cancelLine));
       return;
     }
     stopping = true;
     wake();
   };
-  const restart = (engine: Engine) => {
+  const restart = (engine: Engine, common: string | null) => {
     if (stopping) return;
     frames.exit(() => console.log(`daemon: restarts on the engine at ${shortRevision(engine.revision)}`));
     const kept = [...loops].find(({ control }) => control.active && !control.leaving);
-    claim.successor = { engine, auto: kept ? { selection: kept.selection } : null };
+    claim.successor = { engine, auto: kept ? { selection: kept.selection } : null, common };
     stop(exits.done);
   };
   const autoNow = (): DaemonStatus['auto'] =>
@@ -754,6 +793,10 @@ async function serve(
       case 'status':
         return reply(200, await status());
       case 'stop':
+        if (stopping) {
+          stop(exits.done);
+          return refusal(200, cancelLine, exits.done);
+        }
         stop(exits.done);
         return reply(200, { accepted: true, run: null });
       case 'auto':
@@ -917,7 +960,7 @@ async function serve(
       successor: handover.after !== null,
       versioned: await inVersionFolder(identity.revision),
       restarting: () => stopping,
-      restart,
+      restart: (engine) => restart(engine, null),
     });
     opened.resolve(board);
     for (const read of await readRunRecords(layout.runs.path)) {
@@ -960,6 +1003,7 @@ async function serve(
     const server = Bun.serve({ unix: paths.socket, fetch: respond, error: crashed });
     await writeAtomic(paths.identity, `${JSON.stringify(identity)}\n`);
     console.log(`daemon: PID ${process.pid} serves ${paths.socket}`);
+    if (handover.after) await endHandover(layout);
     const poll = setInterval(() => {
       void versionFolderGone(root).then((missing) => {
         if (missing) removed();
@@ -980,6 +1024,10 @@ async function serve(
       if (said.status === 503 && !said.answer.accepted) console.error(said.answer.line);
     }
     await asked;
+    if (claim.successor)
+      await beginHandover(layout, start, claim.successor.common).catch((error) =>
+        console.error(`daemon: cannot record the restart: ${described(error)}`),
+      );
     await coordinator.close();
     clearInterval(poll);
     for (const { handle } of entries.values()) handle.detach();
@@ -1008,8 +1056,9 @@ async function serve(
     if (!closed) await server.stop(true);
     await rm(paths.identity, { force: true });
     const { successor } = claim;
+    if (!successor) await endHandover(layout);
     closing = { code, restart: successor !== null };
-    return { code, successor: successor && { ...successor, port: board.port, start, main, log: paths.log } };
+    return { code, successor: successor && { ...successor, port: board.port, start, main, layout } };
   } catch (error) {
     closing = { code: codeOf(error), restart: false };
     throw error;

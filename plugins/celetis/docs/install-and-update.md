@@ -140,6 +140,53 @@ then run the install again.
 `celetis --version` prints `<X.Y.Z> (<full revision>)` for the engine of a release, and the full
 revision for the engine of any other commit.
 
+## The engine of a Celetis source
+
+A Celetis source is a clone of the Celetis repository that its maintainer marks once with
+`git config --global --add celetis.source <absolute path of the main checkout>`. The mark lives
+outside the repository, so no folder can mark itself. Before it runs a command, also help and
+`--version`, the entry `celetis` checks the top of the Git checkout of the current folder. That top
+is a Celetis source checkout only when `engine/celetis` is a file,
+`plugins/celetis/.claude-plugin/plugin.json` has the `name` `celetis`, and the real path of the
+main checkout of that top equals the real path of one value of `celetis.source` in the global Git
+config. A value that is not an absolute path marks nothing. The check reads the mark with no Git
+variable of the environment, so `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_COUNT`, a local or system config,
+and a parent folder cannot mark a folder. `HOME`, `USERPROFILE`, and `XDG_CONFIG_HOME` still
+select the global config file of Git. A `celetis.source` value in the local config of a repository
+marks nothing. A read that fails, or no
+equal value, makes the folder a product folder.
+
+| Where the command runs | The engine that runs it |
+| --- | --- |
+| A linked worktree of a Celetis source that Git registered | The engine of that worktree, its files as they are |
+| The main checkout of a Celetis source | The trunk copy of the repository |
+| A product checkout, or no checkout | The installed engine |
+
+These rules complete the table:
+
+- `land`, `queue`, `run`, `coordinator`, `assist`, `intake`, and `daemon` use the trunk copy, also in a
+  linked worktree, so a client and the daemon keep one revision. To check a changed form of such a
+  command in a linked worktree before the landing, run its script there by its path:
+  `bun --no-env-file --no-install --config=/dev/null --no-macros engine/<name>.ts --agent <host> <arguments>`.
+  The script skips the entry, so the code of the worktree runs.
+- `install`, `update`, an internal form of `daemon` (an argument that starts with `--`), and the hosts
+  `codex` and `opencode` (`--agent`, else `CELETIS_AGENT`) never pass: the engine that you started
+  runs them.
+- A linked worktree is registered only when its Git folder is in `<git common folder>/worktrees` and
+  `git worktree list` of the main checkout names its top. A folder with a `.git` file or an admin folder
+  of its own that names a Celetis source uses the trunk copy.
+- The entry runs the selected engine with the same arguments and the same environment, and exits with
+  its exit code. When the selected engine is the entry itself, the entry runs the command, so a passed
+  command never passes again. On Windows, the pass adds one Bun process.
+
+The trunk copy is `<git common folder>/celetis/versions/<full revision>/`, a Git clone of the main
+checkout at that revision with its locked packages, and `<git common folder>/celetis/current` holds
+its revision. When `current` is absent, the first command that needs the trunk copy installs it at
+`HEAD` of the main checkout, and prints `celetis: installs the trunk copy at <12>` to stderr. A main
+checkout on no branch refuses as the install does. A failed install prints its line and exits 3 or 6,
+and no other engine runs the command. A linked worktree with no `engine/node_modules` gives the error
+of its own engine: run the worktree setup of that worktree.
+
 ## The update
 
 ### The parts, the source, and the ref
@@ -318,7 +365,12 @@ can lose old cache files. Restart a session or the daemon if it still needs a re
 replaced. The tool calls of an open Claude Code session run the installed engine when it serves the
 contract version of the tools of the session, so the session needs no reconnect. When it does not,
 and an update removed the start folder of the session, a call gives exit 3 and a line that tells you
-to start a fresh session.
+to start a fresh session. A session server that does not run from the install, such as the server of
+a Celetis source, runs a call in a Celetis source checkout with its own engine, or gives that line
+when a prune removed its engine. It never runs a call in another checkout with its own engine: it
+runs the installed engine when that engine serves the contract version of the session, and else the
+call gives exit 3. With no installed engine, the line is
+`celetis: no engine is installed, and this session runs a Celetis source engine only in a Celetis source checkout; install the engine, then call again`.
 
 An install or an update keeps the version folders that [First install](../README.md#first-install)
 names. A daemon whose version folder is gone prints a line that says that the engine version was
@@ -335,6 +387,13 @@ version that the engine does not serve stops each new step until `celetis update
 the daemon. The check reads no Git source, so an installation whose marketplace source is not Git,
 such as a local Codex marketplace, can start a new step. The host lookup of the plugin folder keeps
 its refusals, such as a plugin that is not installed, is disabled, or is ambiguous.
+
+In a [Celetis source](#the-engine-of-a-celetis-source), a Claude Code session of a step, a resume, the
+coordinator, `assist`, or `intake` starts with `--plugin-dir <root>/plugins/celetis`, where `<root>` is
+the folder of the engine that runs the command. It loads the skills and the step text of that engine in
+place of the installed plugin, and the new-step contract check and the update policy do not apply to it:
+the engine and its plugin are one copy. `visual`, a Codex session, and an OpenCode session keep the
+rule above. The line `claude --resume` that the daemon prints for a stopped run names no `--plugin-dir`.
 
 After `celetis update`, restart the daemon with **Restart** in the board, or with `celetis daemon
 stop`, then `celetis daemon start`. Until then, a `run` or `queue` form of another revision refuses

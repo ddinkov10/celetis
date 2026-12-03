@@ -118,6 +118,10 @@ These programs are not commands of the engine. Each gives its own exit codes:
 | `bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.ts up \| run <id> <command>... \| down <id>` | Runs on macOS, Linux, and Windows. `up` makes a lab, a private hc core and a second Herdr app window on temporary data under `/tmp/<id>` (on Windows, `%TEMP%\<id>`, with the core state in `%LOCALAPPDATA%\herdr-core\<id>`), and prints the id, then one JSON line. On Linux, the lab runs the real `hc` from `PATH` and the fake `scripts/fake-herdr-app.ts` as the `herdr-app` of the lab, in place of a second app window (ADR-0142). On macOS, it opens that window behind the app in front, and passes it only the lab keys, `PATH`, and the telemetry opt-out of the shell. On Windows, the core and the window start in a named lab job. `run` runs one command in the lab environment, on Windows in the lab job. `down` stops only the processes of that lab (on Windows, the lab job and the recorded window), checks that the real core and window hold no lab text, and deletes the lab. Exit status of `up` and `down`: 0 done, 1 failed (`down` keeps the root and names the cause), 2 refused. `run` gives the status of its command, 128+n after signal n, 127 when the command cannot start, and 2 for a refused or missing lab |
 
 - Each sub-command gives the output and the exit code of its script.
+- In a Celetis source, the entry first selects the engine of the folder, also for `help` and
+  `--version` ([The engine of a Celetis source](install-and-update.md#the-engine-of-a-celetis-source)).
+  A failed install of the trunk copy exits 3 or 6, so `help` and `--version` can also exit 3 or 6 there. A
+  passed command gives the output and the exit code of the selected engine.
 - Run a command in a checkout of the product project: the engine holds the scripts, so only the
   current folder names the project. `capscore` and `root` run in each folder.
 - The engine needs `bun` on `PATH`: its entry starts Bun with the isolation flags. Host operations

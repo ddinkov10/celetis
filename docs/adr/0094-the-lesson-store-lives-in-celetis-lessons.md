@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
@@ -166,7 +166,7 @@ E before it offered the approaches.
   line that starts with `verify: contract version: the plugin needs contract 1 and the engine serves 2` (the gate
   on a copy of the tree).
   At a step start, `requireContract` of `engine/lib/contract-check.ts` refuses a plugin whose version the engine
-  does not serve; the build read this code and did not run it.
+  does not serve; the build read this code and did not run it. A Celetis source session runs no such check (ADR-0177).
 - **This repository** keeps its store at `docs/lessons/` until its maintainer moves it. Between the update and the
   landing of that move, the engine finds no lesson here, and a lane in that window plans and builds with no lesson
   rule. A record of this repository that links a lesson by the relative path `../lessons/` keeps its text, and that

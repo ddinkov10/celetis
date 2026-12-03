@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
@@ -49,7 +49,7 @@ clone can also be on a branch other than the trunk, and the merge landing refuse
 
 ## Decision
 
-`land` reads `findDaemon` once and picks the process:
+`land` reads `findDaemon` once and picks the process (a 503 answer adds the wait of the last bullet):
 
 | `findDaemon` | Act |
 |---|---|
@@ -74,6 +74,15 @@ clone can also be on a branch other than the trunk, and the merge landing refuse
   check stays. The refusal `switch the main checkout off <branch> first` stays, because the landing deletes the lane
   branch.
 - **The other commands.** `requireDaemon` is unchanged: `coordinator` and `queue` keep `no daemon runs …`.
+- **A daemon that stops.** After a 503 answer, `land` prints
+  `land: the daemon stops; waits up to 120 seconds for a daemon that takes the request` and reads `findDaemon` each second
+  (ADR-0177). A daemon of its own revision gets the request again. For a daemon of another revision, `land` runs the entry of
+  that revision (in a Celetis source checkout, the folder under the trunk copy store, else the installed engine at that
+  revision) and returns its exit code. With no such entry, it exits 3 with the refusal line of ADR-0148. A repost that cannot
+  connect counts as no daemon yet. After 120 seconds, `land` prints `land: blocked:` with the first 503 line and exits 6.
+  With no daemon, or a post that cannot connect, while the record of a due successor names a live process (ADR-0177,
+  Decision 6), `land` does not run the landing in its own process: it waits in the same way, and after 120 seconds prints
+  `land: blocked: the daemon restarts and takes no request yet; run the land again after its start` and exits 6.
 
 ## Constitution
 

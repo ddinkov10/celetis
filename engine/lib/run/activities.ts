@@ -11,7 +11,7 @@ import { attemptModel, readFailedAttempt, recordAttemptEnd, recordAttemptStart }
 import { HostError } from '../command/errors.ts';
 import { type CheckoutIdentity, createOperation, type HostSelection, type Operation } from '../command/operation.ts';
 import type { AgentChoice, Config, Host } from '../config/core.ts';
-import { requireContract } from '../contract/check.ts';
+import { requireContract, sessionPlugin, sourcePlugin } from '../contract/check.ts';
 import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
 import type { Lifecycle } from '../daemon/lifecycle.ts';
 import { daemonArgv } from '../daemon/start.ts';
@@ -491,11 +491,13 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     requireCan(host, need, 'daemon');
     await requireWired(main, host, `daemon: #${n}`);
     await hostAdapter(host).checkHome();
-    const { requireUpdatePolicy } = await import('../plugin/policy.ts');
-    await (await import('../update/lock.ts')).withPluginRead(host, async () => {
-      await requireUpdatePolicy(host, cwd);
-      if (cwd !== main) await requireUpdatePolicy(host, main);
-    });
+    if ((await sourcePlugin(host, main, root)) === null) {
+      const { requireUpdatePolicy } = await import('../plugin/policy.ts');
+      await (await import('../update/lock.ts')).withPluginRead(host, async () => {
+        await requireUpdatePolicy(host, cwd);
+        if (cwd !== main) await requireUpdatePolicy(host, main);
+      });
+    }
     const availability = hostAvailability(host);
     if (!availability.available) throw new HostError(availability.cause, exits.prerequisite);
   };
@@ -1428,7 +1430,7 @@ function blocked(
 
 function resumeOf(s: Steered): string {
   const sessionId = s.ticket.attempt.sessionId ?? '';
-  const args = hostAdapter(s.record.host).resumeArguments({ ...s.record, session_id: sessionId });
+  const args = hostAdapter(s.record.host).resumeArguments({ ...s.record, session_id: sessionId }, null);
   return `${s.host} ${args.join(' ')}`;
 }
 
@@ -1448,7 +1450,7 @@ async function haltingUnwatched(io: Io, barrier: Identity, n: IssueKey, stop: St
   const { host, record, owned, tab } = session;
   const resume = record
     ? `${host} ${hostAdapter(host)
-        .resumeArguments({ ...record, session_id: record.session_id ?? '' })
+        .resumeArguments({ ...record, session_id: record.session_id ?? '' }, null)
         .join(' ')}`
     : `celetis --agent ${host} assist ${n}`;
   const ownership: AttemptEnd = owned
@@ -1639,14 +1641,18 @@ async function prepareResume(
   stopped();
   const adapter = hostAdapter(host);
   const attempt: UsageAttempt = { id: randomUUID(), host, main, startedAt: Date.now(), sessionId: saved.session_id };
+  const local = await sourcePlugin(host, main, io.place.root);
   const args = [
-    ...adapter.resumeArguments(saved),
+    ...adapter.resumeArguments(saved, local),
     ...(await adapter.prepareUsage(attempt, io.place.state, { resumed: true })),
   ];
   if (at.ready) await hooks.ready?.();
   admit({ ok: true });
   let contract: Promise<string> | undefined;
-  const plugin = () => (contract ??= requireContract(host, main));
+  const plugin = () => {
+    contract ??= local === null ? requireContract(host, main) : Promise.resolve(local);
+    return contract;
+  };
   const session = {
     plugin,
     stepText: async () => stepText({ issue: n, step: saved.step, host, main, pluginRoot: await plugin(), landing }),
@@ -1702,7 +1708,7 @@ async function prepareAssist(
     await requireStart(n, host, io.operation.checkout.cwd, { kind: 'interactive', command: 'assist' });
   });
   stopped();
-  const plugin = await requireContract(host, main);
+  const { root: plugin, local } = await sessionPlugin(host, main, io.place.root);
   const skill = join(plugin, 'skills/assist/SKILL.md');
   if (!(await stat(skill).catch(() => null))?.isFile())
     die(`cannot read the assistance skill: ${skill}`, exits.prerequisite);
@@ -1718,6 +1724,7 @@ async function prepareAssist(
     sessionId,
     env: process.env,
     daemon: true,
+    pluginDir: local ? plugin : null,
   });
   const args = [...(sessionId === null ? [] : adapter.sessionArguments(sessionId)), ...interactive];
   return {
@@ -1762,7 +1769,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   const prepared = await preflight(async () => {
     stopped();
     await requireStart(issue, stepHost, current.checkout.cwd, { kind: 'step', step });
-    const pluginRoot = await requireContract(stepHost, main);
+    const { root: pluginRoot, local } = await sessionPlugin(stepHost, main, root);
     if (await versionFolderGone(root)) return null;
     const pair = startPair(decided, config.sessions?.[step], override);
     const text = () =>
@@ -1774,6 +1781,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
       start: pair,
       sessionId,
       stepText: text,
+      pluginDir: local ? pluginRoot : null,
     });
     return { args, applied, model, pair, session: { plugin: async () => pluginRoot, stepText: text } };
   });

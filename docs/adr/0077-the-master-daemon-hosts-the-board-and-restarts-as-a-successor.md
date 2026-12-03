@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
@@ -68,16 +68,26 @@ program (ADR-0083), in the main checkout, with its own environment, `HC_SCOPE` r
 to the actual board port, and stdout and stderr appended to the daemon log; then it exits 0. The
 successor tries that port first and then searches from `board.port`. The successor waits until
 `{pid, start}` of the old daemon reads a definite `gone`, at most 60 seconds, and then starts as a
-normal daemon and takes over the runs. A daemon of a checkout never restarts: its update view
-becomes `updated`.
+normal daemon and takes over the runs. A daemon of a checkout never restarts for an update: its update
+view becomes `updated`.
+
+**A landing in a Celetis source repository restarts the daemon as a successor too** (ADR-0177). When the landing line is
+empty and the revision of the staged trunk copy differs from the revision of the daemon, the daemon moves `current` of the
+trunk copy right before the spawn, and the successor starts on the trunk copy, not on the installed program. A landing that
+waits in the line runs first, so a restart never ends a landing. When the move of `current` fails, the daemon prints
+`daemon: cannot move the trunk copy to <12>: ...; run celetis daemon start` and exits 6. The stop rule, the cancel rule, the
+carry of auto mode, and the successor argument list below hold for this restart. An update of the install for the user does
+not restart that daemon.
 
 **A stop after the claim cancels the successor** (the decision of the maintainer of 2026-11-07). A
 `POST /stop`, a signal, or a fatal stop that reaches the old daemon after the claim and before its
 exit clears the recorded successor: the old daemon prints
 `daemon: the stop cancels the restart; no successor starts` and exits with the code of that stop,
-and no daemon runs. The stop request gets the accepted answer, so `celetis daemon stop` ends as a
-normal stop. A stop that comes after the old daemon closed its socket or exited does not reach it,
-and the successor still starts.
+and no daemon runs. The stop request gets that line with exit 0, so `celetis daemon stop` prints it
+and ends as a normal stop. A stop that comes after the old daemon closed its socket or exited finds
+the record of the due successor (ADR-0177, Decision 6) and claims the handover. When the claim of the
+stop comes first, the successor does not serve, and the stop prints the same line. When the successor
+claimed first, the stop waits for its start and stops it as a running daemon.
 
 **Auto mode carries over a restart.** When auto mode is `on` at the claim, the successor gets
 `--auto {"selection":…}` of the loop (ADR-0101) and makes that `POST /auto` with `on: true` after
@@ -129,8 +139,8 @@ lock while the old process can live.
   that run turns auto mode off, as without a restart.
 - A board request in flight longer than the 5-second drain of the stop loses its connection, as
   at a `daemon stop`.
-- A stop in the short gap after the spawn, before the successor writes its identity file, finds no
-  daemon (`daemon: no daemon runs for this repository`), and the successor still starts.
+- A stop in the short gap after the spawn, before the successor writes its identity file, cancels
+  the successor through the record of the due successor (ADR-0177, Decision 6).
 - A terminal `celetis update` does not restart the daemon. The board shows **Restart needed**, and
   **Restart** restarts the daemon in the same way; `celetis daemon stop`, then
   `celetis daemon start`, stays the terminal restart.

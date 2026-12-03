@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { contractVersions } from '../contract/contract.ts';
+import { runsFromInstall } from '../daemon/client.ts';
 import { readEngine } from '../install/installation.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
+import { inSourceCheckout } from '../source/source.ts';
 
 export type Served = Readonly<{ contract: number; digest: string }>;
 export type StartEngine = Readonly<{ root: string; served: Served }>;
@@ -28,16 +30,25 @@ async function serves(root: string, { contract, digest }: Served): Promise<boole
   }
 }
 
-export async function pickEngine(start: StartEngine): Promise<Pick> {
+const removed: Pick = {
+  kind: 'refused',
+  line: 'celetis: an update removed the engine version of this session; start a fresh session',
+};
+
+export async function pickEngine(start: StartEngine, checkout: string): Promise<Pick> {
+  const installed = await runsFromInstall(start.root);
+  if (!installed && (await inSourceCheckout(checkout)))
+    return (await versionFolderGone(start.root)) ? removed : { kind: 'run', root: start.root };
   let failure: string | null = null;
   try {
     const engine = await readEngine();
     if (!engine) {
-      if (!(await versionFolderGone(start.root))) return { kind: 'run', root: start.root };
-      return {
-        kind: 'refused',
-        line: 'celetis: an update removed the engine version of this session; start a fresh session',
-      };
+      if (!installed)
+        return {
+          kind: 'refused',
+          line: 'celetis: no engine is installed, and this session runs a Celetis source engine only in a Celetis source checkout; install the engine, then call again',
+        };
+      return (await versionFolderGone(start.root)) ? removed : { kind: 'run', root: start.root };
     }
     if (engine.root === start.root || (await serves(engine.root, start.served)))
       return { kind: 'run', root: engine.root };
@@ -47,7 +58,7 @@ export async function pickEngine(start: StartEngine): Promise<Pick> {
         ? error.message
         : `celetis: the installed engine cannot be read: ${error instanceof Error ? error.message : String(error)}`;
   }
-  if (!(await versionFolderGone(start.root))) return { kind: 'run', root: start.root };
+  if (installed && !(await versionFolderGone(start.root))) return { kind: 'run', root: start.root };
   return {
     kind: 'refused',
     line:

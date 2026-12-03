@@ -22,7 +22,7 @@ export async function liveRevisions(): Promise<ReadonlySet<string> | null> {
           return parseStatus(await response.json()).daemon.revision;
         } catch (error) {
           const code = (error as { code?: unknown }).code;
-          return code === 'ENOENT' || code === 'ECONNREFUSED' ? '' : null;
+          return code === 'ENOENT' || code === 'ECONNREFUSED' || code === 'FailedToOpenSocket' ? '' : null;
         }
       }),
   );

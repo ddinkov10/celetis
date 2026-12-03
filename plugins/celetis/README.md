@@ -732,3 +732,14 @@ the install again. An update rewrites no product file, and there is no automatic
 updater. A Claude Code marketplace clone with a local change is an error of the Claude part;
 [the locks and the host updates](docs/install-and-update.md#the-locks-and-the-host-updates) name the
 commands that discard the change.
+
+In a clone of the Celetis repository that its maintainer marks with
+`git config --global --add celetis.source <absolute path of the main checkout>`, a command does not
+run the installed engine. It runs the
+engine of the linked worktree where it runs, or the trunk copy of the repository in the main checkout
+and for the commands that talk to the daemon. `install` and `update` still run the engine that you
+start. A Claude Code session that a step, a resume, the coordinator, `assist`, or `intake` starts in
+such a clone loads `plugins/celetis` of the engine that runs, with `--plugin-dir`, in place of the
+installed plugin. For a session of your own, start `claude --plugin-dir plugins/celetis` there.
+[The engine of a Celetis source](docs/install-and-update.md#the-engine-of-a-celetis-source) gives the
+rules.

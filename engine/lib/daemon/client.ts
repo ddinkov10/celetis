@@ -169,7 +169,7 @@ async function installedEngineRevision(): Promise<string | null> {
   }
 }
 
-async function runsFromInstall(root: string): Promise<boolean> {
+export async function runsFromInstall(root: string): Promise<boolean> {
   try {
     return (await realpath(dirname(root))) === (await realpath(enginePaths().versions));
   } catch {

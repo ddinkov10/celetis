@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
@@ -56,7 +56,9 @@ the program as two artifacts. A plugin from a source that is not Git could not s
    shape and the same versions: it kept the contract version, and an engine from before the move cannot update
    across it (ADR-0114). A plugin with no valid `contract.json`, or a program tree with no valid served set, is a
    mismatch. No default version exists.
-2. **The check of the runner.** `requireContract` of `engine/lib/contract-check.ts` replaces
+2. **The check of the runner.** Each Claude Code session that the engine starts in a Celetis source (ADR-0177) runs no
+   `requireContract` and no `requireUpdatePolicy`, because its plugin and its engine are one tree that the gate compares and
+   it does not load the installed plugin. In each other session, `requireContract` of `engine/lib/contract-check.ts` replaces
    `requireSameRevision` at the step start, `assist`, and `intake`. It finds the plugin folder with `installedRoot`
    of `engine/lib/plugin-metadata.ts`, reads `contract.json`, and accepts the plugin when the program serves its
    version. On a mismatch it starts no session, writes no session record, and exits 3 with one line that names the
@@ -101,9 +103,9 @@ the program as two artifacts. A plugin from a source that is not Git could not s
    Their refusals leave the step start: a source that is not Git, a registered source of Claude Code or an
    effective source of Codex that differs, and a package with local changes. The Codex host lookup still requires
    the source type `git` or `local`, and it still refuses a record whose source differs from the native marketplace
-   list. The update-policy check of each start stays as before: `requireUpdatePolicy` reads the Claude policy
-   files and refuses a policy conflict before a step, a resume, `assist`, or `intake` starts the host. The host
-   lookup of `installedRoot` keeps its read of the native plugin list. For Codex, that lookup and the session pin
+   list. The update-policy check of each start stays as before, except in a Celetis source session (item 2):
+   `requireUpdatePolicy` reads the Claude policy files and refuses a policy conflict before a step, a resume, `assist`, or
+   `intake` starts the host. The host lookup of `installedRoot` keeps its read of the native plugin list. For Codex, that lookup and the session pin
    also keep their reads of the marketplace list and the catalogs.
 
 ## Alternatives considered

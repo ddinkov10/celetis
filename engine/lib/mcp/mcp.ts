@@ -66,7 +66,7 @@ async function call(start: StartEngine, host: string, tool: Tool, checkout: stri
   const built = argumentsOf(tool, input, commands);
   if (built.kind === 'refused')
     return refusal(exits.usage, usage(tool.command, built.line.slice(0, built.line.lastIndexOf('\n'))));
-  const pick = await pickEngine(start);
+  const pick = await pickEngine(start, checkout);
   switch (pick.kind) {
     case 'refused':
       return refusal(exits.prerequisite, pick.line);

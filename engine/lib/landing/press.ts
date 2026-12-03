@@ -33,7 +33,7 @@ function refusalOf(error: unknown): Refusal {
   throw error;
 }
 
-async function unattended(main: string): Promise<NodeJS.ProcessEnv> {
+export async function unattended(main: string): Promise<NodeJS.ProcessEnv> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     GIT_TERMINAL_PROMPT: '0',

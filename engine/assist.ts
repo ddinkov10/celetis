@@ -1,8 +1,8 @@
 import { stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
-import { requireContract } from './lib/contract/check.ts';
+import { sessionPlugin } from './lib/contract/check.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { requireBun } from './lib/host/host.ts';
 import { assistPrompt, interactiveHost, runInteractive } from './lib/host/interactive.ts';
@@ -26,9 +26,10 @@ export async function main(argv: string[]): Promise<ExitCode> {
     const host = await interactiveHost(operation, 'assist', 'celetis');
     const main = operation.checkout.main as string;
     process.chdir(main);
+    const root = dirname(import.meta.dir);
     return passOn(
-      await runInteractive(operation, host, async (host) => {
-        const plugin = await requireContract(host, main);
+      await runInteractive(operation, host, root, async (host) => {
+        const { root: plugin } = await sessionPlugin(host, main, root);
         const skill = join(plugin, 'skills/assist/SKILL.md');
         if (!(await stat(skill).catch(() => null))?.isFile())
           throw new HostError(`celetis-assist: cannot read the assistance skill: ${skill}`, exits.prerequisite);

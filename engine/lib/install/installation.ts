@@ -14,7 +14,7 @@ import { git } from '../process/git.ts';
 import { run } from '../process/process.ts';
 import { hasGitEntry, manifestVersion, readStamp, type releaseSource } from '../release/release.ts';
 import { revision as fullRevision } from '../state/fields.ts';
-import { installLock, withLock, writeAtomic } from '../state/state.ts';
+import { installLock, type Lock, withLock, writeAtomic } from '../state/state.ts';
 import { resolveRef } from '../update/target.ts';
 import { installDependencies } from './dependencies.ts';
 
@@ -88,7 +88,11 @@ const foreign = (path: string) =>
     exits.prerequisite,
   );
 
-async function engineAt(paths: EnginePaths, revision: string, command: string): Promise<Engine | null> {
+export async function engineAt(
+  paths: Pick<EnginePaths, 'versions'>,
+  revision: string,
+  command: string,
+): Promise<Engine | null> {
   const root = join(paths.versions, revision);
   const entry = join(root, 'engine', 'celetis');
   if (
@@ -151,7 +155,7 @@ export async function engineSource(root: string): Promise<EngineSource> {
   return { kind: 'git', source, ref, revision };
 }
 
-async function engineBranch(root: string): Promise<GitEngine['ref']> {
+export async function engineBranch(root: string): Promise<GitEngine['ref']> {
   const branch = await run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd: root });
   if (branch.code === 0) return { kind: 'branch', name: branch.stdout.trimEnd() };
   if (branch.code !== 1)
@@ -230,40 +234,29 @@ async function unpackEngine(wanted: PackageEngine, staging: string, cwd: string)
 
 const replace = (path: string, text: string) => writeAtomic(path, text, { mode: 0o644 });
 
-export async function installEngine(
-  from: string,
-  wanted: EngineSource,
-  paths = enginePaths(),
-  expected?: Readonly<{ engine: Engine; source: EngineSource }>,
-): Promise<Engine> {
+const checkRevision = (wanted: EngineSource) => {
   if (!fullRevision.test(wanted.revision))
     throw new HostError(`celetis: invalid engine revision ${wanted.revision}`, exits.internal);
-  await readEngine(paths);
+};
+
+type VersionPaths = Readonly<{ versions: string; lock: Lock }>;
+
+export type VersionHooks = Readonly<{
+  validate?: () => Promise<void>;
+  activate?: (root: string) => Promise<void>;
+}>;
+
+export async function installVersion(
+  from: string,
+  wanted: EngineSource,
+  paths: VersionPaths,
+  keep: ReadonlySet<string>,
+  hooks: VersionHooks = {},
+): Promise<string> {
+  checkRevision(wanted);
   await mkdir(paths.versions, { recursive: true });
-  return withLock(installLock(paths.data), async () => {
-    const validateExpected = async () => {
-      if (!expected) return;
-      const installed = await readEngine(paths);
-      if (!isDeepStrictEqual(installed, expected.engine))
-        throw new HostError(
-          'update: installed engine changed; check again and obtain a new direct user response',
-          exits.prerequisite,
-        );
-      const source = await engineSource(expected.engine.root);
-      const full = engineRefName(wanted);
-      const unchanged =
-        wanted.kind === 'git'
-          ? await resolveRef(wanted.source, full, expected.engine.root).then(
-              (remote) => source.source === wanted.source && remote.full === full && remote.target === wanted.revision,
-            )
-          : (await versionTarget(wanted.version)).integrity === wanted.integrity;
-      if (!isDeepStrictEqual(source, expected.source) || source.revision !== expected.engine.revision || !unchanged)
-        throw new HostError(
-          'update: engine source, ref, or target changed; check again and obtain a new decision',
-          exits.prerequisite,
-        );
-    };
-    await validateExpected();
+  return withLock(paths.lock, async () => {
+    await hooks.validate?.();
     if (wanted.kind === 'package') await checkReleaseTag(wanted, paths.versions);
     for (const name of await readdir(paths.versions))
       if (name.startsWith('.')) await rm(join(paths.versions, name), { recursive: true, force: true });
@@ -315,7 +308,60 @@ export async function installEngine(
         `celetis: revision ${wanted.revision} has no engine/celetis file; the engine did not change`,
         exits.prerequisite,
       );
-    await validateExpected();
+    await hooks.validate?.();
+    await hooks.activate?.(root);
+    const now = new Date();
+    await utimes(root, now, now);
+    const folders: { name: string; time: number }[] = [];
+    for (const name of await readdir(paths.versions))
+      if (fullRevision.test(name)) folders.push({ name, time: (await lstat(join(paths.versions, name))).mtimeMs });
+    folders.sort((one, two) => two.time - one.time);
+    const versions = await realpath(paths.versions);
+    const running = resolve(import.meta.dir, '../../..');
+    const daemons = folders.length > 3 ? await liveRevisions() : null;
+    if (daemons)
+      for (const { name } of folders.slice(3))
+        if (name !== wanted.revision && !keep.has(name) && join(versions, name) !== running && !daemons.has(name)) {
+          // A running engine reads only the entry of its version folder, so that folder must be complete or absent.
+          const renamed = join(paths.versions, `.${name}.${randomUUID()}`);
+          await rename(join(paths.versions, name), renamed);
+          await rm(renamed, { recursive: true, force: true });
+        }
+    return root;
+  });
+}
+
+export async function installEngine(
+  from: string,
+  wanted: EngineSource,
+  paths = enginePaths(),
+  expected?: Readonly<{ engine: Engine; source: EngineSource }>,
+): Promise<Engine> {
+  checkRevision(wanted);
+  await readEngine(paths);
+  const validate = async () => {
+    if (!expected) return;
+    const installed = await readEngine(paths);
+    if (!isDeepStrictEqual(installed, expected.engine))
+      throw new HostError(
+        'update: installed engine changed; check again and obtain a new direct user response',
+        exits.prerequisite,
+      );
+    const source = await engineSource(expected.engine.root);
+    const full = engineRefName(wanted);
+    const unchanged =
+      wanted.kind === 'git'
+        ? await resolveRef(wanted.source, full, expected.engine.root).then(
+            (remote) => source.source === wanted.source && remote.full === full && remote.target === wanted.revision,
+          )
+        : (await versionTarget(wanted.version)).integrity === wanted.integrity;
+    if (!isDeepStrictEqual(source, expected.source) || source.revision !== expected.engine.revision || !unchanged)
+      throw new HostError(
+        'update: engine source, ref, or target changed; check again and obtain a new decision',
+        exits.prerequisite,
+      );
+  };
+  const activate = async (root: string) => {
     await mkdir(paths.bin, { recursive: true });
     if (process.platform === 'win32') {
       await replace(paths.current, `${wanted.revision}\n`);
@@ -330,25 +376,12 @@ export async function installEngine(
         await rm(temporary, { force: true });
       }
     }
-    const now = new Date();
-    await utimes(root, now, now);
-    const folders: { name: string; time: number }[] = [];
-    for (const name of await readdir(paths.versions))
-      if (fullRevision.test(name)) folders.push({ name, time: (await lstat(join(paths.versions, name))).mtimeMs });
-    folders.sort((one, two) => two.time - one.time);
-    const versions = await realpath(paths.versions);
-    const running = resolve(import.meta.dir, '../../..');
-    const daemons = folders.length > 3 ? await liveRevisions() : null;
-    if (daemons)
-      for (const { name } of folders.slice(3))
-        if (name !== wanted.revision && join(versions, name) !== running && !daemons.has(name)) {
-          // A running engine reads only the entry of its version folder, so that folder must be complete or absent.
-          const renamed = join(paths.versions, `.${name}.${randomUUID()}`);
-          await rename(join(paths.versions, name), renamed);
-          await rm(renamed, { recursive: true, force: true });
-        }
-    const engine = await readEngine(paths);
-    if (!engine) throw new HostError(`celetis: the install did not make ${paths.link}`, exits.blocked);
-    return engine;
+  };
+  await installVersion(from, wanted, { versions: paths.versions, lock: installLock(paths.data) }, new Set(), {
+    validate,
+    activate,
   });
+  const engine = await readEngine(paths);
+  if (!engine) throw new HostError(`celetis: the install did not make ${paths.link}`, exits.blocked);
+  return engine;
 }

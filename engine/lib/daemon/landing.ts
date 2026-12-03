@@ -1,7 +1,9 @@
 import { constants } from 'node:os';
 import { HostError } from '../command/errors.ts';
 import { exits, signalExit } from '../contract/contract.ts';
+import type { Engine } from '../install/installation.ts';
 import { described, type LandingEnd, lockedLanding } from '../landing/landing.ts';
+import { installLanded } from '../source/stage.ts';
 import { recordEvent } from '../state/events.ts';
 import { createLockOwner } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -13,10 +15,14 @@ export type Sink = (stream: 'out' | 'err', text: string, own: boolean) => void;
 type LandRequest = Extract<DaemonRequest, { kind: 'land' }>;
 type Context = Readonly<{
   main: string;
+  common: string;
+  kept(): string;
   start: string;
   pid: number;
   lifecycle: Lifecycle;
   enter<T>(issue: IssueKey, sink: Sink, work: () => T): T;
+  installed(engine: Engine): void;
+  idle(): void;
 }>;
 export type Landings = Readonly<{
   answer(request: LandRequest, signal: AbortSignal): Response;
@@ -43,6 +49,8 @@ const abortWith = (place: Place, reason: HostError) => {
 
 export function createLandings(context: Context): Landings {
   const running = new Set<Running>();
+  // The change is on the trunk when the install starts, so a client that leaves does not own it; only the stop does.
+  const halt = new AbortController();
   const line: Place[] = [];
   const leave = (place: Place) => {
     line.splice(line.indexOf(place), 1);
@@ -112,7 +120,7 @@ export function createLandings(context: Context): Landings {
           if (reason) {
             if (reason.code === exits.blocked)
               context.enter(request.number, sink, () => console.error(`land: blocked: ${reason.message}`));
-            end = { status: reason.code, defect: null };
+            end = { status: reason.code, defect: null, landed: null };
           } else {
             place.state = 'runs';
             place.changedMs = Date.now();
@@ -122,12 +130,27 @@ export function createLandings(context: Context): Landings {
             );
           }
         } catch (error) {
-          end = { status: exits.internal, defect: { error } };
+          end = { status: exits.internal, defect: { error }, landed: null };
+        }
+        const { landed } = end;
+        if (landed) {
+          const engine = await context.enter(request.number, sink, () =>
+            installLanded({
+              main: context.main,
+              common: context.common,
+              landed,
+              kept: context.kept(),
+              daemon: true,
+              signal: halt.signal,
+            }),
+          );
+          if (engine) context.installed(engine);
         }
         context.lifecycle.record(site, () => [{ type: 'landing.ended', data: { code: end.status } }]);
         leave(place);
         clearInterval(beat);
         push(`${JSON.stringify({ code: end.status })}\n`);
+        if (line.length === 0) context.idle();
         if (end.status !== exits.done)
           recordEvent(
             end.defect
@@ -161,6 +184,7 @@ export function createLandings(context: Context): Landings {
     },
     rows: () => line.map(({ issue, state, changedMs }) => ({ issue, state, changedMs })),
     async stop() {
+      halt.abort();
       for (const { place } of running) abortWith(place, place.state === 'waits' ? stopped(place.issue) : aborted());
       await Promise.all([...running].map(({ done }) => done));
     },

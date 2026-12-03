@@ -51,7 +51,9 @@ tabs. A later daemon adopts the runs and the live sessions again, through the lo
 ([ADR-0072](../adr/0072-one-master-daemon-runs-every-issue-run.md), "Decision";
 [The master daemon](../../engine/README.md#the-master-daemon), "The takeover"). Between the stop and the takeover, no
 daemon steers the sessions, so a session that ends its step in that gap waits until the new daemon
-takes over its run.
+takes over its run. In that gap, a `land` waits for the new daemon and a `daemon stop` cancels it,
+because the old daemon records the due successor
+([The master daemon](../../engine/README.md#the-master-daemon), "The restart").
 
 The names follow one rule: each name tells what the part does. The daemon owns every run of a
 repository. A run is the work of one issue. The word "runner" is not used, because in GitHub and
@@ -191,10 +193,13 @@ Auto mode also has these rules:
 ## How the daemon restarts
 
 The daemon hosts the board and its update check. An approved update of the board restarts the daemon
-as a successor process. A daemon of a checkout never restarts (`engine/README.md`;
-[ADR-0077](../adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md)).
+as a successor process. A daemon of a checkout does not restart for an update; a daemon of a
+Celetis source restarts at a landing (`engine/README.md`;
+[ADR-0077](../adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md),
+[ADR-0177](../adr/0177-the-celetis-source-runs-its-own-engine-and-skills.md)).
 The old daemon stops as `celetis daemon stop` does, detaches its runs, and
-starts one successor of the installed engine. The successor waits until the old daemon is gone, then
+starts one successor. For a Celetis source, the successor runs the trunk copy at the landed revision. For a
+product project, it runs the installed engine. The successor waits until the old daemon is gone, then
 starts as a normal daemon and takes over the runs. This reuses the stop and the takeover, so a
 restart needs no new state, and one daemon runs at a time
 ([ADR-0077](../adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md),

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
@@ -77,7 +77,7 @@ The plugin folder is `plugins/celetis/`. These parts make up the decision:
    marketplace with the `git-subdir` entry `{source: 'git-subdir', url, path: 'plugins/celetis', ref?, sha}`. Any
    other entry form is refused.
 6. **The runner.** `assist` and `intake` call `requireContract` before they start the host, as a step does
-   (ADR-0090). The step text is read from `plugin root` in the step header. The skill file is read from the plugin
+   (ADR-0090), except in a Celetis source session (ADR-0177). The step text is read from `plugin root` in the step header. The skill file is read from the plugin
    root.
 7. **The gate.** `checkCitations` in `scripts/verify.ts` resolves each `<plugin>/<path>` citation of agent text to
    `plugins/celetis/<path>`, and each relative link of a tracked document in the folder must stay in the folder.
@@ -119,7 +119,7 @@ citation or a link that leaves the folder, and a TypeScript file in it.
   in the program reads that copy after this change. F21 (#251) removes it.
 - **The cited documents ship whole**, with their maintainer parts, until #264 and #265.
 - **`assist` and `intake` refuse on a contract mismatch.** They stop on the contract mismatch line of
-  `requireContract`, as a step does (ADR-0090).
+  `requireContract`, as a step does (ADR-0090). A Celetis source session runs no such check (ADR-0177).
 
 **Risks of the spec, and what the build showed.**
 

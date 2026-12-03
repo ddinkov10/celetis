@@ -5,7 +5,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { type CheckoutIdentity, createOperation } from '../command/operation.ts';
-import { requireContract } from '../contract/check.ts';
+import { sessionPlugin, sourcePlugin } from '../contract/check.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { daemonArgv } from '../daemon/start.ts';
 import {
@@ -333,10 +333,11 @@ export function createCoordinator(
     const host = await interactiveHost(operation, 'coordinator', 'coordinator');
     const adapter = hostAdapter(host);
     await adapter.checkHome();
-    await withPluginRead(host, () => requireUpdatePolicy(host, main));
+    if ((await sourcePlugin(host, main, root)) === null)
+      await withPluginRead(host, () => requireUpdatePolicy(host, main));
     const availability = hostAvailability(host);
     if (!availability.available) throw new HostError(availability.cause, exits.prerequisite);
-    const plugin = await requireContract(host, main);
+    const { root: plugin, local } = await sessionPlugin(host, main, root);
     const skill = join(plugin, 'skills/coordinate/SKILL.md');
     if (!(await stat(skill).catch(() => null))?.isFile())
       throw new HostError(`coordinator: cannot read the coordinator skill: ${skill}`, exits.prerequisite);
@@ -365,6 +366,7 @@ export function createCoordinator(
         sessionId: session,
         env: process.env,
         daemon: true,
+        pluginDir: local ? plugin : null,
       });
       const args = [...(session === null ? [] : adapter.sessionArguments(session)), ...interactive];
       const prompt = args.at(-1) ?? '';

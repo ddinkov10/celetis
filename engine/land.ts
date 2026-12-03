@@ -1,17 +1,34 @@
 import { constants } from 'node:os';
+import { resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { format } from 'node:util';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { classOf, type ExitClass, type ExitCode, exits, signalExit, usage } from './lib/contract/contract.ts';
 import { type Found, findDaemon, requestSelection, revisionRefusal, unanswered } from './lib/daemon/client.ts';
-import { daemonSocket, landingSubject, parseAnswer, parseLandingRecord } from './lib/daemon/types.ts';
+import { dueSuccessor } from './lib/daemon/handover.ts';
+import { daemonSocket, landingSubject, parseAnswer, parseLandingRecord, type Selection } from './lib/daemon/types.ts';
 import { requireCan } from './lib/host/hosts.ts';
 import { isHost } from './lib/host/names.ts';
 import { described, type Landing, lockedLanding } from './lib/landing/landing.ts';
-import { run } from './lib/process/process.ts';
-import { installRecorder, markDefect, recordEvent, recordedElsewhere, writeUnrecorded } from './lib/state/events.ts';
+import { run, runBun } from './lib/process/process.ts';
+import { engineRevision } from './lib/release/release.ts';
+import { daemonEntry } from './lib/source/source.ts';
+import { installLanded } from './lib/source/stage.ts';
+import {
+  installRecorder,
+  markDefect,
+  passOn,
+  recordEvent,
+  recordedElsewhere,
+  writeUnrecorded,
+} from './lib/state/events.ts';
 import { createLockOwner } from './lib/state/locks.ts';
-import { parseHandle } from './lib/tracker/key.ts';
+import { repositoryLayout } from './lib/state/state.ts';
+import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
+
+const successorWait = 120_000;
+const restartLine = 'the daemon restarts and takes no request yet; run the land again after its start';
 
 export async function main(argv: string[]): Promise<ExitCode> {
   try {
@@ -67,25 +84,71 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     console.error(`land: ${classOf(error.code)}: ${error.message.replace(/^land: /, '')}`);
     return error.code;
   }
-  if (found.kind === 'none') return await landDirectly({ number: key, subject, selection, from }, main);
+  const layout = repositoryLayout(common);
+  const due = found.kind === 'none' && (await dueSuccessor(layout)) !== null;
+  if (found.kind === 'none' && !due) return await landDirectly({ number: key, subject, selection, from }, main, common);
   const abort = new AbortController();
   for (const signal of ['SIGHUP', 'SIGINT', 'SIGTERM'] as const)
     process.on(signal, () => {
       abort.abort();
-      process.exit(signalExit(constants.signals[signal]));
+      if (!delegated) process.exit(signalExit(constants.signals[signal]));
     });
+  let delegated = false;
+  const request = { number: key, subject, selection, from };
+  const own = await engineRevision(resolve(import.meta.dir, '..'));
+  let sent = due ? { busy: restartLine } : await postLand(common, request, abort.signal);
+  if (typeof sent === 'number') return sent;
+  if ('unreachable' in sent) {
+    if (!(await dueSuccessor(layout))) {
+      console.error(unanswered('land: blocked', sent.unreachable));
+      return exits.blocked;
+    }
+    sent = { busy: restartLine };
+  }
+  const since = Date.now();
+  console.error(
+    `land: the daemon stops; waits up to ${successorWait / 1000} seconds for a daemon that takes the request`,
+  );
+  while (Date.now() - since < successorWait) {
+    await sleep(1000);
+    const next = await findDaemon(common);
+    if (next.kind !== 'runs') continue;
+    if (next.identity.revision === own) {
+      const again = await postLand(common, request, abort.signal);
+      if (typeof again === 'number') return again;
+      continue;
+    }
+    const entry = await daemonEntry(main, common, next.identity.revision);
+    if (entry !== null) {
+      delegated = true;
+      return passOn(
+        await runBun(entry, [...(explicit === undefined ? [] : ['--agent', explicit]), 'land', ...argv], process.cwd()),
+      );
+    }
+    const refusal = await revisionRefusal(next.identity, 'land');
+    console.error(`land: ${classOf(exits.prerequisite)}: ${(refusal ?? '').replace(/^land: /, '')}`);
+    return exits.prerequisite;
+  }
+  console.error(`land: blocked: ${sent.busy}`);
+  return exits.blocked;
+}
+
+async function postLand(
+  common: string,
+  request: { number: IssueKey; subject: string; selection: Selection; from: string },
+  signal: AbortSignal,
+): Promise<ExitCode | { busy: string } | { unreachable: string }> {
   let response: Response;
   try {
     response = await fetch('http://daemon/land', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ number: key, subject, selection, from }),
-      signal: abort.signal,
+      body: JSON.stringify(request),
+      signal,
       unix: daemonSocket(common),
     });
   } catch (error) {
-    console.error(unanswered('land: blocked', error instanceof Error ? error.message : String(error)));
-    return exits.blocked;
+    return { unreachable: error instanceof Error ? error.message : String(error) };
   }
   if (response.status !== 200) {
     const answer = await response
@@ -96,8 +159,9 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       console.error(`land: blocked: daemon: the daemon sent an invalid answer (status ${response.status})`);
       return exits.blocked;
     }
-    console.error(response.status === 503 ? `land: blocked: ${answer.line}` : answer.line);
-    return response.status === 503 ? exits.blocked : answer.code;
+    if (response.status === 503) return { busy: answer.line };
+    console.error(answer.line);
+    return answer.code;
   }
   // Bun's console.log and console.error do not wait behind a queued write, so each write goes through the stream.
   const written = { out: Promise.resolve(), err: Promise.resolve() };
@@ -111,7 +175,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const lost = async (cause: string) => {
     written.err = new Promise((done) =>
       process.stderr.write(
-        `land: blocked: the daemon ended the landing of #${key} with no status: ${cause}; read celetis daemon status, then run celetis --agent <host> land ${key} again\n`,
+        `land: blocked: the daemon ended the landing of #${request.number} with no status: ${cause}; read celetis daemon status, then run celetis --agent <host> land ${request.number} again\n`,
         () => done(),
       ),
     );
@@ -145,7 +209,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   return await lost('the answer ended before its status');
 }
 
-async function landDirectly(landing: Landing, main: string): Promise<ExitCode> {
+async function landDirectly(landing: Landing, main: string, common: string): Promise<ExitCode> {
   let last = '';
   for (const stream of [process.stdout, process.stderr]) {
     const write = stream.write;
@@ -170,6 +234,15 @@ async function landDirectly(landing: Landing, main: string): Promise<ExitCode> {
       abort.abort(new HostError('', code));
     });
   const end = await lockedLanding(landing, main, createLockOwner(main, undefined, 'session'), abort.signal);
+  if (end.landed)
+    await installLanded({
+      main,
+      common,
+      landed: end.landed,
+      kept: await engineRevision(resolve(import.meta.dir, '..')).catch(() => 'unknown'),
+      daemon: false,
+      signal: abort.signal,
+    });
   if (end.defect)
     recordEvent({
       name: 'land-defect',

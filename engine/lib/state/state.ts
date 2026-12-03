@@ -28,7 +28,8 @@ export type LockName =
   | 'lifecycle'
   | 'lesson'
   | 'lessonCapture'
-  | 'install';
+  | 'install'
+  | 'trunk';
 export type Lock = Readonly<{ name: LockName; path: string; folders: readonly Folder[] }>;
 export type LockCheck = (stage: 'opened' | 'locked', file: BigIntStats) => void;
 
@@ -84,6 +85,12 @@ const policies: Readonly<Record<LockName, Readonly<{ wait: number; line: (path: 
   install: {
     wait: 0,
     line: (path) => `celetis: ${path}: the install lock is busy; try again after the other install or update ends`,
+  },
+
+  // A concurrent first command waits for the install of the trunk copy: a clone and a dependency install, 120 s each.
+  trunk: {
+    wait: 300_000,
+    line: (path) => `celetis: ${path}: the trunk copy lock is busy after 300 seconds; try again`,
   },
 };
 
@@ -157,6 +164,8 @@ export function repositoryLayout(common: string) {
     daemon,
     daemonIdentity: join(daemon.path, 'daemon.json'),
     daemonLog: join(daemon.path, 'daemon.log'),
+    daemonSuccessor: join(daemon.path, 'successor.json'),
+    successorClaim: join(daemon.path, 'successor.claim'),
     lifecycleLog: Object.freeze({
       folder: daemon,
       current: join(daemon.path, 'events.jsonl'),
@@ -238,6 +247,10 @@ export function eventLayout() {
 
 export function installLock(data: string): Lock {
   return lockAt('install', join(data, 'install.lock'), []);
+}
+
+export function trunkLock(data: string): Lock {
+  return lockAt('trunk', join(data, 'trunk.lock'), []);
 }
 
 export const laneFolderName = '.claude/worktrees';

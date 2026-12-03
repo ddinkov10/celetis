@@ -16,6 +16,8 @@ const transcriptRow = z.looseObject({
   timestamp: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/),
 });
 
+const pluginFlag = (pluginDir: string | null) => (pluginDir === null ? [] : ['--plugin-dir', pluginDir]);
+
 export const claude: HostAdapter = {
   app: 'claude-code',
   capability: { steps: 'all', interactive: true, dispatch: true, landing: true, setup: true },
@@ -31,8 +33,9 @@ export const claude: HostAdapter = {
   pin: async () => [],
   sessionEnv: async () => ({}),
   stepPrompt: invocation,
-  stepArguments: async ({ issue, step, start, stepText }) => ({
+  stepArguments: async ({ issue, step, start, stepText, pluginDir }) => ({
     args: [
+      ...pluginFlag(pluginDir),
       '--permission-mode',
       'auto',
       '--model',
@@ -47,9 +50,18 @@ export const claude: HostAdapter = {
     applied: start.level,
     model: null,
   }),
-  resumeArguments: (session) => ['--resume', session.session_id, '--effort', session.effort],
+  resumeArguments: (session, pluginDir) => [
+    ...pluginFlag(pluginDir),
+    '--resume',
+    session.session_id,
+    '--effort',
+    session.effort,
+  ],
   sessionArguments: (sessionId) => ['--session-id', sessionId],
-  interactiveArguments: async ({ title, prompt }) => ({ args: ['-n', title, prompt], model: null }),
+  interactiveArguments: async ({ title, prompt, pluginDir }) => ({
+    args: [...pluginFlag(pluginDir), '-n', title, prompt],
+    model: null,
+  }),
   startId: () => randomUUID(),
   claim: async (_checkout, _prompt, announced) => ({ kind: 'one', id: announced }),
   verifySession: async (checkout, sessionId, startedAt) => {

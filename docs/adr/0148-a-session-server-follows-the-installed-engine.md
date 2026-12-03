@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
@@ -72,11 +72,19 @@ caller is old.
 
 The server keeps its start tool list, and each call picks its engine at the call. This is approach A of the spec. The
 maintainer picked it on 2026-11-26. The maintainer also decided that a session follows the installed engine, the version
-folder that `celetis` on `PATH` names, and not the engine of the running daemon.
+folder that `celetis` on `PATH` names, and not the engine of the running daemon. One exception holds: a server that
+does not run from the install runs its own root for a call whose checkout is a Celetis source checkout, and never for another
+call (ADR-0177).
 
 1. **The pick of the engine.** `pickEngine` of `engine/lib/mcp/engine.ts` runs after the checks of the checkout and of the
    arguments, and before `runForm`. The start entry is the entry of `engine/lib/contract/versions.json` of the start engine
    with the highest `contract`.
+   0. A server that does not run from the install, and whose call has a Celetis source checkout (`inSourceCheckout`), picks
+      its own root while its folder exists. Else the call gives the first line of code 3 (Decision 2). For another call, such
+      a server never picks its own root and tests no start folder: steps 1 to 5 hold only for a server of the install. With no
+      installed engine, the call gives the fourth line of code 3. An installed engine that is the start root or serves the
+      start entry (step 3) runs. Else the call gives the line of the read failure or the line that the installed engine does
+      not serve the contract (Decision 2).
    1. It reads the installed engine with `readEngine`. When no engine is installed, it picks the start engine while its
       folder exists (`versionFolderGone` is false). Else the call gives code 3 (Decision 2).
    2. When the installed root is the start root, it picks the installed engine.
@@ -85,13 +93,18 @@ folder that `celetis` on `PATH` names, and not the engine of the running daemon.
    5. Else, the call gives code 3 and starts no process.
 
    A throw of `readEngine`, for example a relative `CELETIS_HOME`, goes to step 4. The line of the throw stays for step 5.
-2. **The three lines of code 3.** Each has the class `prerequisite`.
-   - `celetis: an update removed the engine version of this session; start a fresh session`: no engine is installed, and the
-     start folder is gone.
-   - The line of the read failure, when `readEngine` threw and the start folder is gone: the message of a `HostError`, for
+2. **The four lines of code 3.** Each has the class `prerequisite`.
+   - `celetis: an update removed the engine version of this session; start a fresh session`: no engine is installed and the
+     start folder is gone (a server of the install), or the own root of a server for a Celetis source checkout is gone.
+   - The line of the read failure, when `readEngine` threw and the start folder is gone (a server that does not run from the
+     install gives it with no folder test): the message of a `HostError`, for
      example `celetis: CELETIS_HOME must be an absolute path: <path>`, or `celetis: the installed engine cannot be read: <message>`.
    - `celetis: the installed engine does not serve contract <n> of the tools of this session; start a fresh session`: the
-     installed engine does not serve the start entry, and the start folder is gone.
+     installed engine does not serve the start entry, and the start folder is gone (a server that does not run from the
+     install gives it with no folder test).
+   - `celetis: no engine is installed, and this session runs a Celetis source engine only in a Celetis source checkout; install the engine, then call again`:
+     a server that does not run from the install gets a call whose checkout is no Celetis source checkout, and no engine is
+     installed.
 3. **The contract guard.** A call runs an installed engine that is not the start engine only when its `versions.json` has an
    entry with the same `contract` and the same `digest` as the start entry. A file that is missing, is not JSON, or has
    another shape does not serve. Then the call keeps the start engine. The number alone is not enough, because the digest
@@ -118,13 +131,16 @@ folder that `celetis` on `PATH` names, and not the engine of the running daemon.
    | Neither is the installed engine | Each other case: no installed engine, neither revision is it, or the caller is a checkout | `the daemon runs the engine at <d> and this engine is at <c>; run this command and the daemon from one engine` |
 
    `<d>` is the revision of the daemon, and `<c>` is the revision of the caller. The line of the last row says only what holds
-   in each case, because the daemon can be the installed engine while the caller is a checkout. A checkout caller, for example
-   `"$PWD/engine/celetis"` of a check, is not a stale session, so it gets this line. `land` and `daemon status` print the line
+   in each case, because the daemon can be the installed engine while the caller is a checkout. In a Celetis source checkout, a daemon
+   command that the entry receives runs the trunk copy, so that caller has the revision of the daemon (ADR-0177). A checkout
+   caller there, a script that a person runs by its path (for example `"$PWD/engine/celetis"` of a check), is not a stale
+   session, so it gets this line. `land` and `daemon status` print the line
    and exit 3, `requireDaemon` throws it, and `daemon start` uses only its null test. `daemon stop` does not use it.
 7. **The module split.** `liveRevisions` moves from `engine/lib/daemon/client.ts` to `engine/lib/daemon/live.ts`, so that `client.ts`
    can import `engine/lib/install/installation.ts` with no import cycle.
 8. **No contract version, and no change of the install.** `engine/lib/contract/contract.ts` and `versions.json` do not change.
-   The update, the install, the prune, and the successor start do not change. The prune still does not keep the folder of a
+   The update, the install, and the prune do not change. The successor start of a daemon of a product checkout does not
+   change; in a Celetis source it moves `current` (ADR-0177). The prune still does not keep the folder of a
    session server.
 
 ## Constitution
@@ -151,17 +167,19 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 ## Consequences
 
-- After an update, the calls of an open session run the installed engine when it serves the start entry. The next `land` of a
-  taken-over session agrees with the daemon, with no reconnect and no fresh session.
+- After an update, the calls of an open session of a product checkout run the installed engine when it serves the start entry.
+  The next `land` of a taken-over session agrees with the daemon, with no reconnect and no fresh session. In a Celetis source
+  checkout, the engine of the folder runs, and an update changes no engine there.
 - A session whose start folder an update deleted keeps working while the installed engine serves the start entry. When it
   does not, the call gives code 3 and the fresh-session line.
 - A tool that only the new engine has shows only in a fresh session. The skill text of the session is also of the start
   revision, so it does not name that tool.
-- After a terminal `celetis update`, the sessions run the new engine and the daemon runs the old one until its restart.
-  Then `land` refuses with the line of the outcome "the daemon is old". This follows from the choice of the installed engine.
+- After a terminal `celetis update`, the sessions of a product checkout run the new engine and the daemon runs the old one
+  until its restart. Then `land` refuses with the line of the outcome "the daemon is old". This follows from the choice of the
+  installed engine. The daemon of a Celetis source runs the trunk copy, and an update does not restart it.
 - A daemon of a checkout has a Git revision. A session whose calls run the installed engine then sees the line "the daemon is
-  old", a session that keeps its start engine sees the neutral line, and `celetis daemon start` from `PATH` starts the installed
-  engine.
+  old", a session that keeps its start engine sees the neutral line, and in a product checkout `celetis daemon start` from
+  `PATH` starts the installed engine. In a Celetis source checkout, the entry passes that command to the trunk copy (ADR-0177).
 - A later change of the shape of `versions.json` makes the calls keep the start engine. It needs a new record (Decision 4).
 - It was not known, when this record was written, that the server needs no file of its start folder after its start. All
   imports of `engine/mcp.ts` are static, but a lazy load would fail after a delete.

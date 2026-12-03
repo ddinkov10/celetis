@@ -110,7 +110,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
     await mkdir(visualFolder(main), { recursive: true });
     await rm(partialPage(main, sha), { force: true });
     const host = await interactiveHost(operation, 'visual', 'celetis');
-    return passOn(await runInteractive(operation, host, async (host) => visualText(host, issue, sha, main)));
+    return passOn(await runInteractive(operation, host, null, async (host) => visualText(host, issue, sha, main)));
   } catch (error) {
     markDefect(error);
     console.error(error instanceof HostError ? error.message : `celetis-visual: ${(error as Error).message}`);

@@ -358,7 +358,9 @@ lost client does ([A landing](../plugins/celetis/docs/workflow.md#a-landing)), a
 run ends and each landing released its lock and wrote its last record. A board request in flight
 gets at most 5 seconds; a longer one loses its connection, and its work ends with the daemon. Then
 the daemon closes the board and the socket, removes the identity file, writes `daemon.ended`, and
-releases `daemon`. A restart stops in the same way, then starts its successor.
+releases `daemon`. A restart stops in the same way, then starts its successor. A `land` client that
+gets 503 meanwhile, or that finds no daemon while a successor is due, waits up to 120 seconds for a
+daemon that takes its request ([A landing](../plugins/celetis/docs/workflow.md#a-landing)).
 
 A detached run stops its step-end watch and its usage watch and removes its step-end record. It
 closes a tab whose start barrier it did not release, and the tab of a normal end that waits for the
@@ -426,7 +428,8 @@ daemon with exit 6: a step-end record that can neither be removed nor emptied, b
 of the daemon that the record names revokes it. The sessions stay open in their tabs.
 
 **A removed engine version.** The daemon and its runs read the entry of its version folder,
-`engine/celetis`, each 5 seconds (for a daemon of a checkout, that folder is the checkout). When the
+`engine/celetis`, each 5 seconds (for a daemon of a checkout, that folder is the checkout; for a daemon of a Celetis
+source, it is the folder of the trunk copy at its revision). When the
 entry is absent or is not a regular file, as after an update that removed the folder, the daemon
 stops as above and exits 3 ([Updates](../plugins/celetis/README.md#updates)). A read that fails with
 another error stops nothing. The sessions stay in their tabs, and their run records stay for the
@@ -435,20 +438,28 @@ next start.
 **The restart.** An approved update of the board, or **Restart** of the board after a terminal
 update ([Open work during updates](board/README.md#start)), restarts a daemon that runs from the
 version folder of its revision (`<base>/.local/share/celetis/versions/<revision>`; a failed read
-counts as a checkout). A daemon of a checkout never restarts: its update completes, and the update
-view says `updated`. The old daemon stops, and a new process of the installed engine takes over
+counts as a checkout). A daemon of a checkout does not restart for an update: its update completes, and the
+update view says `updated`. A daemon of a Celetis source restarts at a landing
+([ADR-0177](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0177-the-celetis-source-runs-its-own-engine-and-skills.md)).
+The old daemon stops, and a new process takes over: the installed engine after an update, the trunk copy at the
+landed revision after a landing
 ([ADR-0077](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md)):
 
-1. The claim. The daemon validates the installed engine before it stops. A failed validation keeps
-   the daemon running and the update view says `update-failed`. A claim after a stop began changes
+1. The claim. At an update, the daemon validates the installed engine before it stops. A failed
+   validation keeps the daemon running and the update view says `update-failed`. At a landing, the
+   claim is the staged trunk copy, which its install validated. A claim after a stop began changes
    nothing, so one restart runs at a time.
 2. The stop, as "The stop" says. A stop that reaches the daemon after the claim and before its exit
-   cancels the successor: a `POST /stop` (it gets the accepted answer, not 503), a signal, or a
+   cancels the successor: a `POST /stop` (it gets the line
+   `daemon: the stop cancels the restart; no successor starts` with exit 0, not 503), a signal, or a
    fatal stop. No daemon runs after it.
 3. The spawn. After the release of `daemon`, the daemon starts one detached successor, the internal
-   form `daemon --daemon --after <pid> <start>` through the entry `engine/celetis` of the installed
-   engine, with `--auto <JSON>` when auto mode is `on`, `HC_SCOPE` removed, and `PORT` set to the
-   actual board port. A failed spawn exits 6; the runs stay detached for the next start.
+   form `daemon --daemon --after <pid> <start>` through the entry `engine/celetis` of the engine of the
+   restart (the installed engine after an update, the trunk copy after a landing), with
+   `--auto <JSON>` when auto mode is `on`, `HC_SCOPE` removed, and `PORT` set to the
+   actual board port. Before the spawn of a restart to a trunk copy, the daemon moves `current` of
+   the trunk copy store to the revision of the successor; a failed move prints its line and exits 6
+   with no spawn. A failed spawn exits 6; the runs stay detached for the next start.
 4. The wait. The successor waits for a definite `gone` of the old daemon (an `unknown` read waits
    too). After 60 seconds it stops with exit 3 and no lock.
 5. The port. The board of the successor tries the port of `PORT` first, so the page reconnects at
@@ -459,15 +470,40 @@ view says `updated`. The old daemon stops, and a new process of the installed en
    after each taken-over run of auto mode ends, so auto mode takes one issue at a time across a
    restart.
 
+In a Celetis source repository, a landing can also restart the daemon. After a landing ends with its
+change on the trunk, the landing fetches the trunk and installs the trunk copy at the fetched
+revision ([The engine of a Celetis source](../plugins/celetis/docs/install-and-update.md#the-engine-of-a-celetis-source)), while it still holds its
+place in the line. It prints `land: installs the trunk copy at <12>`, then
+`land: the trunk copy at <12> is installed`, or
+`land: warning: the trunk copy at <12> did not install: <cause>; the daemon keeps <12>`. The status
+of the landing does not change. A `land` client that leaves does not stop this install; a stop of
+the daemon does. When the line is empty and an installed trunk copy differs from the
+revision of the daemon, the daemon restarts on that copy, also after a failed landing or install. An
+update of the user install does not restart this daemon. With no daemon, `land` installs the trunk
+copy and moves `current` to it, and a failure ends its warning with `the trunk copy stays at <12>`.
+
 The successor argument list is a contract between two engine versions. The successor refuses a list
 of another shape with exit 2, before its wait. A `--auto` value that the new engine refuses does not
 stop the successor: it serves with auto mode off and prints the refused value.
 
 Between the stop and the takeover, no daemon steers the sessions: a session that ends its step in
-that gap waits until the successor takes over its run. A known limit: after the old daemon spawned
-the successor and exited, or after it closed its socket, a stop does not reach it. Until the
-successor writes its identity file, `celetis daemon stop` finds no daemon, and the successor still
-starts; stop it after its start.
+that gap waits until the successor takes over its run. Before it closes its socket, the old daemon
+writes `daemon/successor.json` (`engine/lib/daemon/handover.ts`): the PID and the start time of the
+due process (first the old daemon, after the spawn the successor) and the revision of `current`
+before the restart. The successor removes it after its identity file, and a failed restart removes
+it too. The record is due only while its process lives, so a record that a crash leaves is not due.
+A client that finds no daemon while a successor is due does not act as if no daemon ran:
+
+- `land` prints the wait line and waits up to 120 seconds for a daemon that takes its request. It
+  never runs a direct landing while a successor is due. After the limit, it prints
+  `land: blocked: the daemon restarts and takes no request yet; run the land again after its start`
+  and exits 6.
+- `celetis daemon stop` creates `daemon/successor.claim`. The old daemon checks the claim before it
+  moves `current`, and the successor checks it before it takes `daemon`; the first one to create the
+  file decides. With the claim of the stop, the restart ends with no daemon, `current` goes back to
+  its revision before the restart, and the stop prints
+  `daemon: the stop cancels the restart; no successor starts`. When the successor claimed first, the
+  stop waits for its start and stops it.
 
 ## The engine and the plugin
 
@@ -503,7 +539,10 @@ and is a floor of the idle window (30 minutes for a stdio server), and a call of
 conversation that runs for more than two minutes moves to a background task. No real session has
 shown these effects yet. On Windows, Claude Code 2.1.330 started the server through the `.cmd` shim
 on `PATH`, with the environment and the start folder of the session ([issue
-#357](https://github.com/ddinkov10/celetis/issues/357), "Design probes"). The start on macOS and
+#357](https://github.com/ddinkov10/celetis/issues/357), "Design probes"). In a Celetis source, the
+folder check of the entry (`engine/lib/source/source.ts`) passes the server at its start to the
+engine of that folder, so the tool list comes from that engine, and so does each call in a Celetis
+source checkout. The start on macOS and
 Linux (a POSIX `sh` shim) is unchecked. The maintainer checks it by hand after the landing.
 
 **The tool set.** `engine/lib/mcp/tools.ts` builds it from `commands` of the contract: each agent
@@ -522,8 +561,15 @@ queue, a lesson store, a dispatch record, or an installation (the event-record e
 exit and a transient lock file do not count). `setup check` is not a read: it runs `git fetch`.
 
 **A call.** The SDK checks the input against the strict schema of the tool, and the server checks
-`checkout` and selects the form ("The selection and the guard"). The server picks the engine of the
-call ([ADR-0148](../docs/adr/0148-a-session-server-follows-the-installed-engine.md)): the installed
+`checkout` and selects the form ("The selection and the guard"). A server that does not run from
+a version folder of the install runs a call whose `checkout` is in a Celetis source checkout with
+its own engine. When a prune removed that engine, the call refuses with a line that tells you to
+start a fresh session. It never runs another call with its own engine: it runs the installed engine
+when that engine serves the contract and the digest of the start entry, and else the call refuses.
+With no installed engine, the line is
+`celetis: no engine is installed, and this session runs a Celetis source engine only in a Celetis source checkout; install the engine, then call again`.
+A server of the install picks the engine of each call
+([ADR-0148](../docs/adr/0148-a-session-server-follows-the-installed-engine.md)): the installed
 engine when it serves the contract and the digest of the start entry, else the start engine while
 its version folder exists, else the call refuses with a line that tells you to start a fresh
 session. It runs `<root>/engine/celetis --agent <host> <arguments>` with Bun
@@ -544,9 +590,13 @@ leading literal words of a form outside the tool. Forms of the same tool are exe
 
 - **The revision.** The tool list and its schemas come from the start revision of the server. An
   update reaches the calls of an open session with no reconnect. A new tool shows only in a fresh
-  session. A server that starts from a checkout also runs the installed engine when it serves the
-  start entry. So to check a changed form of the checkout, run `"$PWD/engine/celetis"` by its path,
-  not through the server.
+  session. A server that does not start from the install runs each call in a Celetis source
+  checkout with its own files, as they are at the call, and never a call in another checkout. So to check a changed form in a lane, run
+  `"$PWD/engine/celetis"` by its path, not through the server. This does not check a changed form of
+  `land`, `queue`, `run`, `coordinator`, `assist`, `intake`, or `daemon`, or any form in the main
+  checkout: the entry runs these with the trunk copy. Run the script of such a command in the lane
+  by its path instead:
+  `bun --no-env-file --no-install --config=/dev/null --no-macros engine/<name>.ts --agent <host> <arguments>`.
 - **No timeout and no kill.** The server sets no timer on a child and sends it no signal, also for
   `land` and `worktree`. A cancel of the client does not end the child.
 - **Concurrent calls.** Each call starts its own child. The locks of the CLI order them.

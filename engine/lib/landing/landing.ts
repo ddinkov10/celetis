@@ -24,7 +24,12 @@ import { prMechanism } from './pr.ts';
 
 export type Landing = Readonly<{ number: IssueKey; subject: string; selection: HostSelection; from: string }>;
 export const described = (error: unknown) => (error instanceof Error ? error.message : String(error));
-export type LandingEnd = Readonly<{ status: ExitCode; defect: Readonly<{ error: unknown }> | null }>;
+export type Landed = Readonly<{ trunk: string }>;
+export type LandingEnd = Readonly<{
+  status: ExitCode;
+  defect: Readonly<{ error: unknown }> | null;
+  landed: Landed | null;
+}>;
 
 export type Mechanism = Readonly<{ check(): Promise<void>; land(): Promise<void>; after(): Promise<void> }>;
 export type LandingContext = Readonly<{
@@ -183,7 +188,7 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
           tracked,
           die,
         });
-        if (gate.kind === 'held') return { status: exits.held, defect: null };
+        if (gate.kind === 'held') return { status: exits.held, defect: null, landed: null };
         const tip = await git(['rev-parse', `refs/heads/${branch}`]);
         const stale = `merge origin/${trunk} into ${branch}, run the verify gate of the project again, then land again`;
         const preflight = async () => {
@@ -309,7 +314,7 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
         for (const name of refused) console.log(`land: warning: ${refusedDeletion(name)}`);
         if (refused.length === 0) console.log(`land: ${branch} and its worktree are gone`);
         await writeRefreshHint(main, n);
-        return { status: exits.done, defect: null };
+        return { status: exits.done, defect: null, landed: { trunk } };
       })
       .catch((error: unknown) => {
         if (!started && error instanceof HostError) die('prerequisite', error.message);
@@ -320,16 +325,16 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
     if (cleanup) {
       if (!signal.aborted) emitError(error);
       console.error(`land: cleanup: ${cleanup}`);
-      return { status: exits.cleanup, defect };
+      return { status: exits.cleanup, defect, landed: { trunk } };
     }
-    if (signal.aborted) return { status: stopped(), defect };
+    if (signal.aborted) return { status: stopped(), defect, landed: null };
     if (error instanceof Classified || !(error instanceof HostError)) {
       emitError(error);
-      return { status: error instanceof HostError ? error.code : exits.internal, defect };
+      return { status: error instanceof HostError ? error.code : exits.internal, defect, landed: null };
     }
     const outcome: ExitClass = error.code === exits.usage ? 'usage' : 'blocked';
     emitError(`land: ${outcome}: ${error.message}`);
-    return { status: exits[outcome], defect };
+    return { status: exits[outcome], defect, landed: null };
   }
 }
 
@@ -347,16 +352,16 @@ export async function lockedLanding(
       console.error(
         `land: prerequisite: the lock ${name} has the owner PID ${holder}; wait until that landing ends, then run celetis --agent <host> land ${number} again`,
       );
-      return { status: exits.prerequisite, defect: null };
+      return { status: exits.prerequisite, defect: null, landed: null };
     }
     return await runLanding(landing, main, signal);
   } catch (error) {
     if (!(error instanceof HostError)) {
       console.error(described(error));
-      return { status: exits.internal, defect: { error } };
+      return { status: exits.internal, defect: { error }, landed: null };
     }
     console.error(`land: blocked: ${error.message}`);
-    return { status: exits.blocked, defect: null };
+    return { status: exits.blocked, defect: null, landed: null };
   } finally {
     const cause = (await owner.release(name)) === null ? null : await owner.release(name);
     if (cause !== null)

@@ -338,8 +338,8 @@ runs the landing
 ([The master daemon](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-master-daemon)).
 `land` is then its client: it sends one request, writes each `out` record to its stdout and each
 `err` record to its stderr at once, waits with no time limit, and exits with the last `code`. It
-runs no Git or GitHub act of the landing, no suite, and no lock, and it never sends the request
-again by itself. Each act of the landing, the suite, and each `git` and `gh` call is a part or a
+runs no Git or GitHub act of the landing, no suite, and no lock, and it sends the request again only
+after a 503 (below). Each act of the landing, the suite, and each `git` and `gh` call is a part or a
 child of the daemon process, and they get the environment of the daemon, as
 [The master daemon](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-master-daemon) says,
 not of the shell of the client: for example the `PATH` to the tools of the suite comes from the
@@ -348,6 +348,22 @@ landing. `PORT` of that shell is the exception: only the board reads it, so no l
 the host `codex`, the landing checks the Codex home (`CODEX_HOME`, else `~/.codex`) as a `codex` run
 does. A daemon of another engine revision gives exit 3 with a line that names the restart of the
 daemon, and a daemon that does not answer gives exit 6.
+
+A daemon that stops answers the request with 503. `land` then prints `land: the daemon stops; waits up to
+120 seconds for a daemon that takes the request`, and reads the daemon each second for 120 seconds from the
+503. While no daemon runs, or the read fails, it waits. A daemon of its own engine revision gets the request
+again. A daemon of another revision runs the `celetis` entry of that revision (the trunk copy of that
+revision, else the installed engine when it has that revision) with the same arguments, and `land` exits
+with its exit; with no such entry, `land` gives the exit 3 line of the revision check. After 120 seconds, `land`
+prints `land: blocked:` with the line of the first 503 and exits 6.
+
+A restart of the daemon closes the socket before its successor serves. When `land` finds no daemon
+or cannot connect in that gap, and the record of a due successor names a live process, `land` prints
+the same wait line and waits in the same way; it never runs a direct landing then. After 120 seconds,
+it prints `land: blocked: the daemon restarts and takes no request yet; run the land again after its
+start` and exits 6. A `celetis daemon stop` in that gap cancels the successor: no daemon serves
+after it, `current` of the trunk copy store keeps its revision before the restart, and the stop
+prints `daemon: the stop cancels the restart; no successor starts`.
 
 With no daemon, `land` runs the landing in its own process (the direct landing). It takes the lock
 ref `land-<n>`, runs the same landing code, and releases the lock, with no line of landings. The
@@ -359,6 +375,14 @@ line: the second landing reads the trunk after the first moved it and ends at it
 exit 4 or exit 6, as the landing of the daemon does at its start. A nonzero end of a direct
 landing records one `land-exit` event, or one `land-defect` event for a defect, and exit 0 records
 none.
+
+In a Celetis source repository, a landing that puts its change on the trunk then installs the
+trunk copy at the fetched trunk ([The engine of a Celetis source](install-and-update.md#the-engine-of-a-celetis-source)). It prints
+`land: installs the trunk copy at <12>`, then `land: the trunk copy at <12> is installed`. A failed
+install prints `land: warning: the trunk copy at <12> did not install: <cause>; the daemon keeps <12>`,
+and the exit of `land` does not change. A daemon landing installs while it keeps its place in the
+line. When the line is empty, the daemon restarts on the new copy. A direct landing moves `current`
+to the new copy at once, and its warning ends with `the trunk copy stays at <12>`.
 
 When a daemon runs, it keeps one line of landings and runs the landing at its head only. A request that comes
 while another landing runs, or waits, goes to the end of the line, names the landing that runs

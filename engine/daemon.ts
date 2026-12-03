@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { lstat, readFile, stat } from 'node:fs/promises';
+import { lstat, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { HostError } from './lib/command/errors.ts';
@@ -16,6 +16,7 @@ import {
   shortRevision,
   socketFolderRefusal,
 } from './lib/daemon/client.ts';
+import { cancelLine, claimHandover, dueSuccessor } from './lib/daemon/handover.ts';
 import { startDetached } from './lib/daemon/start.ts';
 import { type DaemonIdentity, type DaemonStatus, daemonPaths, type RunRow } from './lib/daemon/types.ts';
 import { hostAvailability, requireBun } from './lib/host/host.ts';
@@ -194,15 +195,12 @@ async function auto(common: string, on: boolean, explicit: string | undefined): 
 
 async function stop(common: string): Promise<ExitCode> {
   const found = await findDaemon(common);
-  if (found.kind === 'none') {
-    console.log(noDaemon);
-    return exits.done;
-  }
+  if (found.kind === 'none') return await cancelRestart(common);
   if (found.kind === 'unknown') throw answerless(found);
   const { pid, start } = found.identity;
   try {
     const answer = await sendRequest(common, { kind: 'stop' });
-    if (!answer.accepted) console.error(answer.line);
+    if (!answer.accepted) (answer.code === exits.done ? console.log : console.error)(answer.line);
   } catch (error) {
     if (!(error instanceof HostError)) throw error;
     console.error(error.message);
@@ -216,6 +214,27 @@ async function stop(common: string): Promise<ExitCode> {
     await Bun.sleep(250);
   }
   console.log(`daemon: stopped PID ${pid}`);
+  return (await dueSuccessor(repositoryLayout(common))) ? await cancelRestart(common) : exits.done;
+}
+
+async function cancelRestart(common: string): Promise<ExitCode> {
+  const layout = repositoryLayout(common);
+  if (!(await dueSuccessor(layout))) {
+    console.log(noDaemon);
+    return exits.done;
+  }
+  const claimed = await claimHandover(layout);
+  const deadline = Date.now() + 120_000;
+  while (await dueSuccessor(layout)) {
+    if (Date.now() >= deadline) {
+      console.error('daemon: the restart did not end within 120 seconds; run celetis daemon stop again');
+      return exits.blocked;
+    }
+    await Bun.sleep(250);
+  }
+  if (claimed) await rm(layout.successorClaim, { force: true });
+  if ((await findDaemon(common)).kind !== 'none') return await stop(common);
+  console.log(claimed ? cancelLine : noDaemon);
   return exits.done;
 }
 

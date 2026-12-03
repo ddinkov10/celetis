@@ -7,6 +7,7 @@ import { readAgentOrder } from '../agent/order.ts';
 import { beginUsageAttempt, readUsage, recordUsage, selectAgent } from '../agent/usage.ts';
 import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
+import { sourcePlugin } from '../contract/check.ts';
 import { type CommandName, exits } from '../contract/contract.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { childEnv } from '../process/process.ts';
@@ -73,6 +74,7 @@ function overlay(env: NodeJS.ProcessEnv, values: Readonly<Record<string, string>
 export async function runInteractive(
   operation: Operation,
   host: Host,
+  root: string | null,
   textForHost: (host: Host) => Promise<{ title: string; prompt: string; plugin: string | null }>,
 ): Promise<number> {
   const { main, common, cwd } = operation.checkout;
@@ -82,9 +84,12 @@ export async function runInteractive(
   if (!availability.available) throw new HostError(availability.cause, exits.prerequisite);
   const { executable } = availability;
   const home = await adapter.homeEnv();
+  const local = root === null ? null : await sourcePlugin(host, main, root);
   const pin = await withPluginRead(host, async () => {
-    await requireUpdatePolicy(host, cwd);
-    if (cwd !== main) await requireUpdatePolicy(host, main);
+    if (local === null) {
+      await requireUpdatePolicy(host, cwd);
+      if (cwd !== main) await requireUpdatePolicy(host, main);
+    }
     return adapter.pin(main);
   });
   const { title, prompt, plugin } = await textForHost(host);
@@ -105,6 +110,7 @@ export async function runInteractive(
     sessionId: attempt.sessionId,
     env,
     daemon: false,
+    pluginDir: local,
   });
   attempt.model = model;
   const ticket = await beginUsageAttempt(common, attempt);

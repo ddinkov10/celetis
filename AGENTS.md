@@ -210,11 +210,13 @@ observed versions from open runtime checks (ADR-0014).
 Facts that no one file states. A line is here only when the code and the other documents
 do not state its fact, and a line goes when its fact stops being true (ADR-0006).
 
-- **A normal session here reads the installed plugin and runs the installed engine.** Editing
-  the checkout replaces neither. A `--plugin-dir plugins/celetis` session reads the checkout's skills with the
-  installed engine, so a check of a changed command runs the checkout's entry by its path:
-  `"$PWD/engine/celetis" --agent claude <command>`. Record checks of the checkout and checks of the
-  installed engine separately.
+- **The trust mark decides which engine runs here.** With the real path of the main checkout in
+  `git config --global --get-all celetis.source`, `celetis` runs the engine of the lane or the trunk
+  copy, else the installed engine. Check a changed daemon command by its script path
+  ([The engine of a Celetis source](plugins/celetis/docs/install-and-update.md#the-engine-of-a-celetis-source)
+  gives both rules). A normal session still reads the installed plugin; a
+  `--plugin-dir plugins/celetis` session reads the skills of the checkout. Record checks of the
+  checkout and checks of the installed engine separately.
 - **A script file keeps its name.** `engine/<name>.ts` keeps the same sub-command basename.
   Skills, product instructions, board commands, and personal landing rules refer to that command.
   On macOS and Linux, one basename also identifies a lock owner: `engine/lib/state/locks.ts` accepts a

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
@@ -116,7 +116,8 @@ updater serialization, the revalidation, open sessions, and no automatic retry o
 
 **The runner check.** Before each new step session, the runner checks that the program serves the
 contract version of the plugin of the session's host (`requireContract`, ADR-0090). On a mismatch
-it starts no session and tells the person to run `celetis update`. `--resume` has no check.
+it starts no session and tells the person to run `celetis update`. `--resume` has no check, and a Celetis source session
+runs no check (ADR-0177).
 `codexSessionPin` still pins a Codex session to the enabled Codex root.
 
 **The board start.** At each Run or Resume press, the adapter reads the installed program and gives

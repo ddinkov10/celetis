@@ -3,11 +3,21 @@ import { join } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import type { Host } from '../config/core.ts';
 import { installedRoot } from '../plugin/metadata.ts';
+import { isSourceCheckout } from '../source/source.ts';
 import { withPluginRead } from '../update/lock.ts';
 import { contractVersions, exits, pluginContract, pluginContractFile } from './contract.ts';
 
 const absent = new Set(['ENOENT', 'ENOTDIR', 'EISDIR']);
 const retry = 'run celetis update, then start the daemon again';
+
+export async function sourcePlugin(host: Host, main: string, root: string): Promise<string | null> {
+  return host === 'claude' && (await isSourceCheckout(main)) ? join(root, 'plugins', 'celetis') : null;
+}
+
+export async function sessionPlugin(host: Host, main: string, root: string): Promise<{ root: string; local: boolean }> {
+  const local = await sourcePlugin(host, main, root);
+  return local === null ? { root: await requireContract(host, main), local: false } : { root: local, local: true };
+}
 
 export function requireContract(host: Host, cwd: string): Promise<string> {
   return withPluginRead(host, async () => {

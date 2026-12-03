@@ -7,6 +7,7 @@ import { commands, type ExitCode, exits, helpText, launcherForms, updateHint } f
 import { requireBun } from './lib/host/host.ts';
 import { bunArgs, childEnv } from './lib/process/process.ts';
 import { engineRevision, manifestVersion } from './lib/release/release.ts';
+import { selectEngine } from './lib/source/source.ts';
 import { installRecorder, passOn } from './lib/state/events.ts';
 import type { TrackerKind } from './lib/tracker/grammar.ts';
 import { execConsumer } from './lib/update/lock.ts';
@@ -28,12 +29,26 @@ export async function main(argv: string[]): Promise<ExitCode> {
   try {
     requireBun();
     const { args, explicit } = commandInput(argv);
+    const root = dirname(import.meta.dir);
+    const selected = await selectEngine({
+      argv: args,
+      host: explicit ?? process.env.CELETIS_AGENT,
+      cwd: process.cwd(),
+      own: root,
+    });
+    if (selected.kind === 'pass')
+      return passOn(
+        await execConsumer(
+          process.execPath,
+          [process.execPath, ...bunArgs(join(selected.root, 'engine', 'celetis'), argv)],
+          childEnv(),
+        ),
+      );
     if (helpWords.includes(args[0] ?? '')) {
       console.log(helpText);
       return exits.done;
     }
     if (args.length === 1 && args[0] === '--version') {
-      const root = dirname(import.meta.dir);
       const version = await manifestVersion(root);
       const revision = await engineRevision(root);
       console.log(version === null ? revision : `${version} (${revision})`);
