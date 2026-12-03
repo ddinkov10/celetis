@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "keep-launch-variables-when-a-launch-moves-terminals",
-  "description": "A launch into an hc terminal lost the ADR-0024 variables, a lab start through open gave the app every shell value, the login shell of a Herdr lab tab ran the real host in three lab checks, once after a seed tab, the tool shell of a real Codex host with the real HOME ran the installed engine, and a lab core started with the real HOME ran the real host in a session tab, and on Windows a lab tab took PATH, HOME, and USERPROFILE from the user profile, not from the up env, and a value of a lab check set only in the daemon command never reached a session",
+  "description": "A launch into an hc terminal lost the ADR-0024 variables, a lab start through open gave the app every shell value, the login shell of a Herdr lab tab ran the real host in three lab checks, once after a seed tab, the tool shell of a real Codex host with the real HOME ran the installed engine, and a lab core started with the real HOME ran the real host in a session tab, and on Windows a lab tab took PATH, HOME, and USERPROFILE from the user profile, not from the up env, and a value of a lab check set only in the daemon command never reached a session, and on Windows a daemon session tab of #435 ran the real claude with the real HOME",
   "tags": [
     "platform-quirk",
     "regression",
@@ -13,10 +13,33 @@
     "recurring",
     "config"
   ],
-  "date": "2026-11-21",
+  "date": "2026-12-03",
   "status": "active",
-  "source": "Verify phase of #419 (lane bugfix/419, commit 9f4bdd4), 2026-12-02\n\nThe implement session of #363 on Claude Code, Task 1 implementer (lab run cases of run-probe.ts), 2026-11-21\n\nimplement #340, Verify V4 (lab of scripts/herdr-lab.ts), session 1ea3f530\n\nThe implement session of #288 on Claude Code, Verify V4 (a real Codex coordinator from the page), 2026-11-13\n\nVerify phase of ddinkov10/celetis#269 (implement step), V3 renewal attempt 2, verifier child report\n\nVerify phase of ddinkov10/celetis#276 (first V5 attempt), reported by the verification child\n\nTask 1 of ddinkov10/celetis#141 (implement session, child t1-impl); recorded by the coordinator\n\nFinal review of ddinkov10/celetis#271 (implement step, Claude Code)\n\nTask 3 review of ddinkov10/celetis#232",
+  "source": "The verify session of #435 on Claude Code, Verify run 1 of the lab scenarios V2-V18 (child report of 2026-12-03)\n\nVerify phase of #419 (lane bugfix/419, commit 9f4bdd4), 2026-12-02\n\nThe implement session of #363 on Claude Code, Task 1 implementer (lab run cases of run-probe.ts), 2026-11-21\n\nimplement #340, Verify V4 (lab of scripts/herdr-lab.ts), session 1ea3f530\n\nThe implement session of #288 on Claude Code, Verify V4 (a real Codex coordinator from the page), 2026-11-13\n\nVerify phase of ddinkov10/celetis#269 (implement step), V3 renewal attempt 2, verifier child report\n\nVerify phase of ddinkov10/celetis#276 (first V5 attempt), reported by the verification child\n\nTask 1 of ddinkov10/celetis#141 (implement session, child t1-impl); recorded by the coordinator\n\nFinal review of ddinkov10/celetis#271 (implement step, Claude Code)\n\nTask 3 review of ddinkov10/celetis#232",
   "incidents": [
+    {
+      "id": "6a1313a1-6d1b-40e2-b6e0-77ec3db26f50",
+      "date": "2026-12-03",
+      "action": "A Verify child started a lab of scripts/herdr-lab.ts on Windows with the fixture bin first on the PATH of up and ran \"run 2\" through the fixture daemon; the daemon opened a session tab with no control-tab check of command -v before the first launch.",
+      "expected": "Each lab tab resolves claude and gh to the fixture bin, with the fixture HOME and USERPROFILE, and a control tab shows this before the first launch.",
+      "observed": "The session tab ran the real claude (PID 26136) with the real HOME; the child killed it, and it saved no turn. V4 step 6, V13, the V17 assist and coordinator starts, and the V18 run in a product checkout stayed BLOCKED.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Early in the session, run 2 started the real claude (PID 26136) with the real home from a tab that the daemon opened. I killed it, and it saved no turn.",
+        "reference": ".superpowers/sdd/435/verify-lab/report.md (lane worktree of #435, git-ignored)"
+      },
+      "inference": "Uncertain. The active lesson keep-launch-variables-when-a-launch-moves-terminals states that on Windows a lab tab takes PATH, HOME, and USERPROFILE from the user profile and must get them as env pairs of the tab launch, and that a control tab must read command -v first. The child brief told it to read lessons that name a lab, but its transcript does not show whether it read or applied this one. Alternative: the daemon session launch gives no env pairs for the tab, so no fixture setting of up can reach it on Windows.",
+      "diagnosis": [
+        "unknown"
+      ],
+      "revision": "eb2bab7f30ffc1fbef597fa120b2341e7f9b8f9e",
+      "brief": ".superpowers/sdd/435/verify-lab-brief.md: \"Lesson rules that bind lab checks: .celetis/lessons/ of the checkout ... read each record whose description names a lab ... and apply each rule that constrains your checks.\"",
+      "lesson": {
+        "name": "keep-launch-variables-when-a-launch-moves-terminals",
+        "revision": "eb2bab7f30ffc1fbef597fa120b2341e7f9b8f9e",
+        "digest": "f65c1c87135e905a597e72b0986927eb33a216d6ee4d081f66760e11f097af41"
+      }
+    },
     {
       "id": "4f5f7479-2588-477a-8d4c-e1c34d2bbf97",
       "date": "2026-12-02",
@@ -230,7 +253,7 @@
       "revision": "ae60ba8b15b8d60498eeeb7b13ea4b073265b4ab"
     }
   ],
-  "recurrences": 9,
+  "recurrences": 10,
   "reviews": [
     {
       "id": "16ab5145-be94-4fce-b6b5-049bc72834c7",
@@ -365,6 +388,21 @@
         "state": "proposed",
         "detail": "scripts/herdr-lab.ts up takes named variables for the lab core and prints them in its up line, so that a check sees each inherited value before the first session. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "8417c22b-cf2f-45dc-91a0-725fdad80efb",
+      "requestDigest": "ca10c2fe3d07d53723677db7eda056c1a8eec00c446f38f0148392331e3a03b5",
+      "date": "2026-12-03",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #441; claude child opus/high\n\nMerge (reviewer rules): the proposal states the rule of the active lesson keep-launch-variables-when-a-launch-moves-terminals, which its incident names as the examined lesson: on Windows give PATH, HOME, and USERPROFILE to each tab launch as env pairs, and stop before the first launch unless a control tab shows each host under the fixture. Its incident is observed tool output (the daemon session tab of #435 ran the real claude, PID 26136, with the real HOME), and no live or historical lesson holds it. The survivor keeps every incident and review, adds the incident with its unresolved alternative cause, and adds the one new act of the proposal: a brief of a lab check carries the text of the rule, not a pointer by description. The rule widens no permission, weakens no check or gate, adds no network or credential act, and agrees with AGENTS.md \"Host checks\" and scripts/README.md \"The use of the lab\".",
+      "related": [
+        "give-each-windows-lab-tab-the-fixture-home-and-path",
+        "keep-launch-variables-when-a-launch-moves-terminals"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "On Windows, scripts/herdr-lab.ts refuses a first run that starts the daemon until a control tab has printed command -v claude under the fixture; this needs a separately authorized change (owner: the maintainer of scripts/herdr-lab.ts)."
+      }
     }
   ]
 }
@@ -392,6 +430,8 @@ In Verify V4 of #340 on 2026-11-19, the check built a new lab fixture and ran `h
 In the Task 1 lab cases of #363 on Windows on 2026-11-21, the probe put the fixture `PATH`, `HOME`, and `USERPROFILE` into the environment of `herdr-lab.ts up`, as this rule said. A control tab then showed `Path` equal to the registry PATH of the user (with `C:\Users\ddink\.local\bin`, which holds the real `claude.exe`), and `HOME` and `USERPROFILE` equal to the real profile, while `CELETIS_HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and `HC_SESSION` of the up environment did pass. The probe counted the failed control check and went on to start runs. The run stopped at `claude plugin list --json`; no real session started, and `hc ls` of the lab showed only seed terminals. The Task 1 brief carried this lesson. The incident reports the fix that worked: the probe gave `PATH`, `HOME`, `USERPROFILE`, `CELETIS_HOME`, `CLAUDE_CONFIG_DIR`, and `CODEX_HOME` as env pairs of `openTab` (applied by `tabWrapper`), and threw before any run when a control value was outside the fixture.
 In the Verify phase of #419 on Windows on 2026-12-02, the plan set `PLAYWRIGHT_MCP_OUTPUT_DIR=<fixture main>/pw-inherited` only in the environment of the lab command that ran `daemon start`, as the inherited-value case of V1. In lab celetis-lab-989703, the trunk control session wrote its snapshot to `.playwright-mcp\page-2026-12-02T17-13-20-692Z.yml`, not to `pw-inherited`: the value never reached the session, so V1 did not test the case. In lab celetis-lab-1c9d46, started with the value in the environment of `herdr-lab.ts up`, a control tab printed `TABENV=pw-inherited`, and the trunk session wrote `?? pw-inherited/page-2026-12-02T17-18-08-806Z.yml`. The incident names this lesson as the examined lesson.
 
+In the Verify phase of #435 on Windows on 2026-12-03 (Windows 11, Git Bash, hc 0.1.22, herdr-app 0.1.19), a child started a lab with the fixture `bin` first on the `PATH` of `up` and ran `run 2` through the fixture daemon, with no control tab that read `command -v` before the first launch. The daemon session tab ran the real `claude` (PID 26136) with the real `HOME`. The child killed it before a turn was saved. Four scenarios stayed BLOCKED. The brief told the child to read each lesson whose description names a lab; it did not carry the rule text. The incident names this lesson as the examined lesson.
+
 ## Root cause
 
 Inference: each change took the environment of the started process to be the environment of the caller, or the argv alone. A launcher has its own environment semantics. `hc run` gives an explicit command the environment of the hc server, so a variable set only in the caller does not arrive. The Herdr app wraps raw argv with its own inherited shell and core environment. macOS `open` passes its own environment to the app that it starts, in addition to the `--env` values (inferred from #271; uncertain for other macOS versions). Alternatives: in #232 the plan author assumed that the login shell sets the variables; in #271 the spec probe could not see the leak, because the keys that it looked for were absent from the environment of `open` too.
@@ -408,6 +448,8 @@ In #340, observed: `labEnv` of `scripts/herdr-lab.ts` builds the environment of 
 
 In #363, inferred and not confirmed: hc on Windows builds the environment of a tab from the user profile block (as `CreateEnvironmentBlock` does) and overlays only the other variables of the core, so the profile variables of the up environment do not reach a tab. Alternative: the tab shell reads the profile again. This narrows the #340 statement that each tab takes the environment of the lab core: on Windows it does not hold for `PATH`, `HOME`, and `USERPROFILE`. A second cause is in the probe: the control check was a counted check, not a stop, although this rule said to launch only when each control answer is under the fixture `bin`.
 In #419, inferred: a step session runs in a tab that `hc run` starts with the environment of the hc core, and the daemon writes only its env file into the tab, so a value in the daemon process alone stays outside the session. The plan applied the lab-core rule to the fixture paths, not to a value that the check itself sets for a session to inherit. Uncertain: whether the plan session read this lesson, and whether a step session reads a daemon-only variable through another path.
+
+In #435, inferred and not confirmed: this rule covers the case, and the check did not apply it; the transcript does not show whether the child read it. Alternative: the daemon session launch gives the tab no env pairs, so no fixture value of `up` can reach it on Windows.
 
 ## Fix
 
@@ -429,6 +471,8 @@ The #363 recurrence shows that on Windows the environment of `up` does not carry
 
 The #419 recurrence shows that the lab-core rule also covers a variable that the check sets so that a session inherits it, for example a value that the change must replace. Proposed prevention, not enforced: set that value in the environment of `herdr-lab.ts up` and in the daemon command, and read it in a control tab before the first session. A structural follow-up, proposed in #419, needs separate authorization: `scripts/herdr-lab.ts up` takes named variables for the lab core and prints them in its `up` line. No enforcement is proven.
 
+The #435 recurrence shows that a brief pointer by description does not make a child apply this rule. Proposed prevention, not enforced: a brief of a lab check carries the text of this rule, not a pointer by description. A structural follow-up, proposed in #435, needs separate authorization (owner: the maintainer of `scripts/herdr-lab.ts`): on Windows, `herdr-lab.ts` refuses a first run that starts the daemon until a control tab has printed `command -v claude` under the fixture. No enforcement is proven.
+
 The rule stays text, because each launcher has its own environment semantics.
 
 ## Detection signature
@@ -437,7 +481,7 @@ Bun cache files (`Library/Caches/bun/@t@/*.pile`) under the HOME of a server-lik
 
 ## Rule
 
-Applies when a change or a temporary check starts plugin code, an agent, or an app through another process launcher (an hc terminal, a Herdr tab or app, `open`, launchd, a login shell, a scheduler). Action: set the environment of the started process explicitly, and do not assume what the launcher passes on. Carry every variable that the old launch or the caller set and that the process needs, in the argv or in the launcher's own configuration, and keep the ADR-0024 Bun variables: some launchers (hc, the Herdr app) do not pass on a variable set only in the caller. When code limits that environment, also give the launcher itself only the allowed values: some launchers (`open`) pass their own environment on to the started process. A login shell inside a launcher (for example the first tab of a new Herdr space) can change that environment again from the profile of the user, for example the order of `PATH`: make each launch path resolve each command to the intended binary, and for a Herdr lab create the space of the target repository with a seed tab before the first launch of the check, also before a run or a session that a probe starts through the daemon or `celetis run`, so that no session tab goes through `space.new`. A seed tab does not stop a later tab from running a login shell: before the first launch, start a control tab in the same way as a session tab, read `command -v` of each host, and launch only when each answer is under the fixture `bin`: a control answer outside the fixture stops the check before the first launch, not only a count of a failed check. When the profile of the user reorders `PATH`, give the lab a fixture `ZDOTDIR` or another fixture profile. For a lab of `scripts/herdr-lab.ts`, with a new or a retained fixture, put the fixture `HOME`, each state and config variable, each variable that the check expects a session to inherit (also a value that the check sets only to show that the change replaces it), `ZDOTDIR`, and the fixture `PATH` into the environment of `herdr-lab.ts up`, not only into the daemon command, because each tab takes the environment of the lab core; on Windows a tab takes `PATH`, `HOME`, and `USERPROFILE` from the user profile, not from the environment of `up`, so also give them, and each state and config variable, as env pairs of the tab launch (the `env` of `openTab`). A process of `herdr-lab.ts run` shows only the environment of its caller, so it is no control tab. A real host runs its tool commands in a shell of its own, which reads the profile of the user from the `HOME` that the host gets: keep the existing sign-in of the host through its own state variable where one exists (for Codex, `CODEX_HOME`), give the host the fixture `HOME`, and make the first tool call of the real session print `command -v` of each fixture command. Check: read the environment in the started process, not in the caller. Run the new launch under an `env -i` server-like environment and confirm the variables in the child and no Bun cache file. When the environment is limited, export a sentinel value in the calling shell, start the process, and confirm in `ps eww` of the started process that the sentinel is absent. For a temporary check, read the actual terminal argv and the expected provider or proxy records before accepting its evidence. For a check with synthetic hosts, keep the control-tab answers from before the first launch as evidence, confirm for each session tab that its process runs a host binary under the fixture `bin`, and fail the check at once when a lab process, found only by the lab token in its environment, runs a host binary outside the fixture. For a check with a real host, a scenario counts only after the real session's own output shows each fixture command under the fixture `bin`. On Windows, the control tab of a lab prints `PATH`, `HOME`, and `USERPROFILE` under the fixture before the first launch. The control tab of a lab also prints each variable that the check expects a session to inherit, and a control session on the base shows its effect.
+Applies when a change or a temporary check starts plugin code, an agent, or an app through another process launcher (an hc terminal, a Herdr tab or app, `open`, launchd, a login shell, a scheduler). Action: set the environment of the started process explicitly, and do not assume what the launcher passes on. Carry every variable that the old launch or the caller set and that the process needs, in the argv or in the launcher's own configuration, and keep the ADR-0024 Bun variables: some launchers (hc, the Herdr app) do not pass on a variable set only in the caller. When code limits that environment, also give the launcher itself only the allowed values: some launchers (`open`) pass their own environment on to the started process. A login shell inside a launcher (for example the first tab of a new Herdr space) can change that environment again from the profile of the user, for example the order of `PATH`: make each launch path resolve each command to the intended binary, and for a Herdr lab create the space of the target repository with a seed tab before the first launch of the check, also before a run or a session that a probe starts through the daemon or `celetis run`, so that no session tab goes through `space.new`. A seed tab does not stop a later tab from running a login shell: before the first launch, start a control tab in the same way as a session tab, read `command -v` of each host, and launch only when each answer is under the fixture `bin`: a control answer outside the fixture stops the check before the first launch, not only a count of a failed check. When the profile of the user reorders `PATH`, give the lab a fixture `ZDOTDIR` or another fixture profile. For a lab of `scripts/herdr-lab.ts`, with a new or a retained fixture, put the fixture `HOME`, each state and config variable, each variable that the check expects a session to inherit (also a value that the check sets only to show that the change replaces it), `ZDOTDIR`, and the fixture `PATH` into the environment of `herdr-lab.ts up`, not only into the daemon command, because each tab takes the environment of the lab core; on Windows a tab takes `PATH`, `HOME`, and `USERPROFILE` from the user profile, not from the environment of `up`, so also give them, and each state and config variable, as env pairs of the tab launch (the `env` of `openTab`). A process of `herdr-lab.ts run` shows only the environment of its caller, so it is no control tab. A real host runs its tool commands in a shell of its own, which reads the profile of the user from the `HOME` that the host gets: keep the existing sign-in of the host through its own state variable where one exists (for Codex, `CODEX_HOME`), give the host the fixture `HOME`, and make the first tool call of the real session print `command -v` of each fixture command. A brief that tells a child to start a session, a run, or a daemon in a lab carries the text of this rule, not a pointer by description. Check: read the environment in the started process, not in the caller. Run the new launch under an `env -i` server-like environment and confirm the variables in the child and no Bun cache file. When the environment is limited, export a sentinel value in the calling shell, start the process, and confirm in `ps eww` of the started process that the sentinel is absent. For a temporary check, read the actual terminal argv and the expected provider or proxy records before accepting its evidence. For a check with synthetic hosts, keep the control-tab answers from before the first launch as evidence, confirm for each session tab that its process runs a host binary under the fixture `bin`, and fail the check at once when a lab process, found only by the lab token in its environment, runs a host binary outside the fixture. For a check with a real host, a scenario counts only after the real session's own output shows each fixture command under the fixture `bin`. On Windows, the control tab of a lab prints `PATH`, `HOME`, and `USERPROFILE` under the fixture before the first launch. The control tab of a lab also prints each variable that the check expects a session to inherit, and a control session on the base shows its effect.
 
 ## Related lessons
 

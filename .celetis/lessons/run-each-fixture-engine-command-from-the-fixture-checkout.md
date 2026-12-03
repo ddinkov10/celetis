@@ -2,17 +2,34 @@
 {
   "schema": 1,
   "name": "run-each-fixture-engine-command-from-the-fixture-checkout",
-  "description": "Verify children ran engine commands of the lane entry outside their fixture: a daemon stop in #333 stopped the real master daemon, and issue create in #423 wrote fixture issues into another fixture",
+  "description": "Verify children ran engine commands outside their fixture: a daemon stop in #333 stopped the real master daemon, issue create in #423 wrote fixture issues into another fixture, and land in #435 ran in the lane because a cd applied only to a background list",
   "tags": [
     "test",
     "e2e",
     "process",
     "recurring"
   ],
-  "date": "2026-12-01",
+  "date": "2026-12-03",
   "status": "active",
-  "source": "The verify session of #423 on Claude Code, Verify phase, 2026-12-01\n\nThe implement session of #333 on Claude Code, Verify phase, 2026-11-20",
+  "source": "The verify session of #435 on Claude Code, Verify run 1 of the lab scenarios V2-V18 (child report of 2026-12-03)\n\nThe verify session of #423 on Claude Code, Verify phase, 2026-12-01\n\nThe implement session of #333 on Claude Code, Verify phase, 2026-11-20",
   "incidents": [
+    {
+      "id": "19bb3eed-5027-48f0-8869-421a56ee8694",
+      "date": "2026-12-03",
+      "action": "A Verify child ran the shell line \"cd <s>/src && ( stop ) & sleep 0.25; land 13\" to send a land into a stop window of the fixture daemon.",
+      "expected": "Both the stop and the land run in the fixture checkout <s>/src, and no command reaches the real daemon of the maintainer.",
+      "observed": "The cd applied only to the background list \"cd <s>/src && ( stop )\". land 13 ran in the lane checkout of #435, read the status of the real daemon (engine 62d3eba4a7f1) through its common Git folder, and refused before any POST, exit 3.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "land: prerequisite: the daemon runs the engine at 62d3eba4a7f1 and this engine is at eb2bab7f30ff ... (exit 3)",
+        "reference": ".superpowers/sdd/435/verify-lab/023-INCIDENT-land13-wrong-cwd.txt (lane worktree of #435, git-ignored)"
+      },
+      "inference": "Shell semantics: \"&\" ends a list, so \"a && b & c\" runs \"a && b\" in the background and \"c\" in the current folder. The version refusal of land stopped the call by chance; a matching engine revision would have sent the landing request to the real daemon. No lesson covered this.",
+      "diagnosis": [
+        "unknown"
+      ],
+      "revision": "eb2bab7f30ffc1fbef597fa120b2341e7f9b8f9e"
+    },
     {
       "id": "9c41d7a2-6b0e-4f3a-8e25-1d7f0a9b4c63",
       "date": "2026-12-01",
@@ -76,7 +93,7 @@
       "brief": ".superpowers/sdd/333/verify-brief.md, Rules: \"never touch the real installation, the real daemon, or the main checkout's state\""
     }
   ],
-  "recurrences": 2,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "309665d7-e291-49bf-b617-67416bab5bcd",
@@ -107,6 +124,21 @@
         "state": "proposed",
         "detail": "A guard in scripts/herdr-lab.ts run, or a fixture shim of the engine, that refuses a working folder outside the lab root or the scratch folder, needs a separately authorized change."
       }
+    },
+    {
+      "id": "065a7aef-e718-45ab-94c4-f76a3d6b3cbc",
+      "requestDigest": "005b9aad8f4bd98ed08b4c29f2f5c6df4d71c5df855d293baba7d987ba1dd0e1",
+      "date": "2026-12-03",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #441; claude child opus/high\n\nMerge (reviewer rules): the proposal states the rule of the active lesson run-each-fixture-engine-command-from-the-fixture-checkout (set the working folder of each fixture engine command, land included, to the fixture checkout, and show it in the evidence). Its incident is observed tool output (land 13 ran in the lane worktree of #435 and refused with \"land: prerequisite: the daemon runs the engine at 62d3eba4a7f1 and this engine is at eb2bab7f30ff\", exit 3), and no live or historical lesson holds it. The survivor keeps every incident and review, and adds the shell form of the proposal (set the folder inside the group or spawn of each command, never by a cd of an earlier list item, and print pwd before it), so two active rules do not state one act. The rule widens no permission, weakens no check or gate, adds no network or credential act, and agrees with AGENTS.md \"Host checks\" and scripts/README.md \"The use of the lab\".",
+      "related": [
+        "set-the-folder-of-each-command-inside-its-own-group",
+        "run-each-fixture-engine-command-from-the-fixture-checkout"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A probe helper of a lab check, or scripts/herdr-lab.ts run, that refuses a celetis command whose working folder is not under the fixture root needs a separately authorized change; it would refuse the #435 incident."
+      }
     }
   ]
 }
@@ -119,21 +151,27 @@ In the Verify phase of #333, a child ran `<lane>/engine/celetis daemon stop` thr
 
 In the Verify phase of #423, two children ran `issue create` of the lane entry from a folder outside the fixture that they meant. The V1 child wrote four fixture issues into another fixture and removed them by hand. The V3 child ran `issue create` and `issue route` in the lane worktree of the real repository; both exited 2, so nothing was written.
 
+In the Verify phase of #435 on 2026-12-03, a child ran `cd <s>/src && ( stop ) & sleep 0.25; land 13` to send a land into a stop window of the fixture daemon. The `cd` applied only to the background list, so `land 13` ran in the lane worktree of #435. It read the status of the real daemon through the common Git folder and refused before any request (exit 3, a version skew).
+
 ## Root cause
 
 Inferred: an engine command selects its daemon, its lock, its state, or its tracker by the repository of its working folder, and a lane worktree shares the Git common folder of the main checkout. In #333 the brief forbade a touch of the real daemon but gave no working-folder rule. In #423 the carried rule listed `daemon`, `run`, `land`, `queue`, `coordinator`, and `--prepare-state`, and the git lesson named git commands, so no carried rule named `issue`. Uncertain: whether a complete list would have changed the act of the children. Not checked: whether `herdr-lab.ts run` sets a working folder of its own.
+
+In #435, observed: `&` ends the list `cd <s>/src && ( stop )`, so the next command keeps the old folder. Inferred: only the version refusal stopped a landing request to the real daemon; with equal engine revisions the request would have reached it. Uncertain: whether the child read this lesson; its rule named the working folder, but no shell form that sets it.
 
 ## Fix
 
 Proposed prevention (text): the rule covers each engine command of a fixture check, not a fixed list of commands. Proposed structural follow-up, which needs separate authorization: `herdr-lab.ts run` or a fixture shim of the engine refuses a working folder outside the lab root or the scratch folder; it would refuse each of the three incidents. Enforcement is not proven, so the rule stays text.
 
+Proposed after #435 (text): set the folder of each such command inside its own group or spawn (`{ cd <dir> && cmd; }`, `( cd <dir> && cmd ) &`, or the cwd of the spawn), and print `pwd` into the evidence right before it. The structural follow-up above would also refuse the #435 incident.
+
 ## Detection signature
 
-A shim or command log with a working folder outside the scratch folder; fixture issues in another fixture; a `daemon: stopped PID` line with a PID that is not the fixture daemon.
+A shim or command log with a working folder outside the scratch folder; fixture issues in another fixture; a `daemon: stopped PID` line with a PID that is not the fixture daemon; a `land: prerequisite: the daemon runs the engine at` refusal in a fixture check.
 
 ## Rule
 
-Applies when a check runs an engine command in a fixture, for example `issue`, `daemon`, `run`, `land`, `queue`, `coordinator`, `worktree`, or `--prepare-state`, also a cleanup step. Action: set the working folder of each such command to the fixture checkout that it means, never a lane worktree or the main checkout, and check `git rev-parse --show-toplevel` from that folder before the first command; before a daemon stop or a write, print the daemon status from that folder and compare its PID with the fixture daemon. Check: the evidence of each engine call shows its working folder in the intended fixture, the real `daemon status` in the main checkout shows the same PID before and after the check, and each project checkout and its tracker are unchanged after the check.
+Applies when a check runs an engine command in a fixture, for example `issue`, `daemon`, `run`, `land`, `queue`, `coordinator`, `worktree`, or `--prepare-state`, also a cleanup step. Action: set the working folder of each such command to the fixture checkout that it means, never a lane worktree or the main checkout. Set it inside the group or the spawn of that command, never by a `cd` of an earlier item of a background or a sequenced shell list, and print `pwd` into the evidence right before the command. Read `git rev-parse --show-toplevel` from that folder before the first command; before a daemon stop or a write, print the daemon status from that folder and compare its PID with the fixture daemon. Check: the evidence of each engine call shows its working folder in the intended fixture by a `pwd` line, the real `daemon status` in the main checkout shows the same PID before and after the check, and each project checkout and its tracker are unchanged after the check.
 
 ## Related lessons
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
@@ -73,11 +73,11 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   do not show has no role. The names `playwright` and `playwright-window` of the README are a
   recommendation only.
 - **One table of acts**, with its outcome when the browser is missing, in "The acts" of
-  `browser.md`. Six rows use the background browser: a Verify scenario, the captures and the
+  `browser.md`. Five rows use the background browser: a Verify scenario, the captures and the
   check of step 5 of `ui.md`, rung 3 of the component research, the two assessments of the design
-  review, the check on the running page of the motion pass (ADR-0163), and the CSP-bypass call of
-  "The check". The seventh row, the pick and its sign-in, uses the window browser, and it is the
-  only window row. Each row keeps the outcome that its caller had.
+  review, and the CSP-bypass call of "The check". The sixth row, the pick and its sign-in, uses the
+  window browser, and it is the only window row. The motion pass has no row: `motion-capture` of
+  `impeccable` runs its own browser (ADR-0163). Each row keeps the outcome that its caller had.
 - **No fallback.** No row falls back to the other browser, also when its own browser is missing.
   The `detect` scenario runs its own headless browser and is not in the table. A host with only the
   old `playwright` entry gets the missing outcome of each background row.

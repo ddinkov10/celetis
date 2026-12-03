@@ -55,9 +55,9 @@ details: the requirements, what the engine install makes, and the rules of `cele
   `/impeccable init` once for the product (`references/procedures/design.md`, "The check"). A look
   decision on the `generate` path also needs the window browser, and the host reviews its
   `browser_run_code_unsafe` call (`references/procedures/design.md`, "The page CSP"). Each browser
-  check (a Verify scenario of a web UI, the captures, the component research, the motion pass, the
-  design review) needs the background browser. Both browsers are Playwright MCP servers, and the
-  plugin installs and configures neither (`references/procedures/browser.md`, "The two browsers").
+  check (a Verify scenario of a web UI, the captures, the component research, the design review)
+  needs the background browser. Both browsers are Playwright MCP servers, and the plugin installs
+  and configures neither (`references/procedures/browser.md`, "The two browsers").
   The server `playwright` is the background browser, with `--isolated` and `--headless`. The server
   `playwright-window` is the window browser, with `--isolated` and no `--headless`. Each machine
   adds them as [Each machine: Claude Code](../README.md#each-machine-claude-code) and

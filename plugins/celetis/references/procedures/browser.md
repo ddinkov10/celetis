@@ -32,8 +32,6 @@ Each browser is a browser of the session's own ("The session's own browser").
   `<plugin>/references/procedures/component-research.md`, "The ladder". The CSP-bypass call of
   `<plugin>/references/procedures/design.md`, "The page CSP", and the design review need the named
   form, because they use `browser_run_code_unsafe` and the other tools of the Playwright MCP server.
-  The motion pass of that file needs the named form too, because it uses `browser_evaluate`,
-  `browser_resize`, and `browser_emulate_media` of that server.
 - **The window browser** is a Playwright MCP server with `--isolated` and no `--headless`. It shows
   a window. It does only the `generate` pick of `<plugin>/references/procedures/design.md`, "The
   pick", and the sign-in for that pick ("A page behind a sign-in").
@@ -75,7 +73,6 @@ same outcome.
 | The check of step 5 of `<plugin>/references/procedures/ui.md`, "The procedure", and a capture of its "Captures": the captures of step 8, the capture repro, the after-fix capture, and the build beside the pick | Background | The tools check of "Captures" fails and stops the step with the setup action |
 | Rung 3 of `<plugin>/references/procedures/component-research.md`, "The ladder" | Background | The next source of the rung, then a limit sentence |
 | Assessment A and Assessment B of `<plugin>/references/procedures/design.md`, "The design review" | Background | The one line of `<plugin>/references/procedures/design.md`, "Missing", and the review goes on with the parts that need no Playwright browser |
-| The check on the running page of `<plugin>/references/procedures/design.md`, "The motion pass" | Background | The one line of `<plugin>/references/procedures/design.md`, "Missing", for the motion pass, and the pass checks the "Verify" list of `animate` on the code |
 | The CSP-bypass call of `<plugin>/references/procedures/design.md`, "The check", on the `generate` path | Background | The stop of `<plugin>/references/procedures/design.md`, "Missing" |
 | The `generate` pick, and its sign-in | Window | At the check: the stop of `<plugin>/references/procedures/design.md`, "Missing". At the pick: the stop of `generate` in `<plugin>/references/procedures/design.md`, "The fallback of the pick" |
 
@@ -106,7 +103,6 @@ credential. On a page that asks for a sign-in, it closes the tab and takes the o
   the tab.
 - Assessment B closes its tab and returns the URL, as `<plugin>/references/procedures/design.md`,
   "The design review", says.
-- The motion pass closes its tab and prints its one line with the cause.
 - Rung 3 gives the next source and a limit sentence.
 
 The only sign-in of the maintainer is the one of the pick, in the window browser, as

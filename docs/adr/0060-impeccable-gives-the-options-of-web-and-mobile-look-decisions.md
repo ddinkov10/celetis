@@ -2,12 +2,14 @@
 
 ## Date
 
-2026-12-02
+2026-12-03
 
 ## Related
 
 - [Issue #204](https://github.com/ddinkov10/celetis/issues/204): let `impeccable` take care of the
   UI/UX design work of the harness.
+- [Issue #441](https://github.com/ddinkov10/celetis/issues/441): the text moves to `impeccable`
+  4.13.1, and a cited reference file counts in the check.
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. Its
   hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host-specific text lives in
@@ -70,9 +72,9 @@ The checks ran on 2026-11-02 with `impeccable` skill 4.8.0 (engine 0.1.18) and C
 - **The session checks for `impeccable` and never installs it.** The skill list of the session
   decides. The lane never installs or updates it, and never runs its `init`,
   `extract`, or `doctor`, and it runs `document` only in the design document task of a world
-  change (ADR-0164). It is no dependency in `plugin.json`. A command that the installed
-  version lacks counts as missing for its lane point. The text names `impeccable` 4.8.0 as the
-  version that it was written against.
+  change (ADR-0164). It is no dependency in `plugin.json`. A command, or a reference file
+  that the text cites, that the installed version lacks counts as missing for its lane point. The
+  text names `impeccable` 4.13.1 as the version that it was written against.
 - **No session picks a look for the maintainer.** THE ROLL is no pick, and an answer that a host
   gives by its own timeout is no answer. A session that cannot ask opens no page, takes no card,
   and stops. This differs from gstack, whose unattended run takes the recommended option.
@@ -99,6 +101,18 @@ The checks ran on 2026-11-02 with `impeccable` skill 4.8.0 (engine 0.1.18) and C
   finding that needs a new look goes in the task report.
 - **A `bug` that touches UI/UX asks the maintainer** whether the fix needs a new look. The
   session never answers for the maintainer.
+
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Serves: 1 Intent to release: a look decision on the `impeccable` path reaches its pick with
+  `impeccable` 4.13.1 installed, and a missing command or file names its update.
+- Serves: 2 Autonomous steps: the pick waits as a live question in the terminal of the step
+  session, and a missing step of the review prints one line and adds no hold.
+- Serves: 4 Product neutrality: the text names roles, and each product owns its `PRODUCT.md` and
+  its installation of `impeccable`.
+- Hard limits and non-goals: none touched.
 
 ## Alternatives considered
 
@@ -129,15 +143,19 @@ The checks ran on 2026-11-02 with `impeccable` skill 4.8.0 (engine 0.1.18) and C
 - The Codex gap. In a collaboration mode with no `request_user_input`, a `codex exec` run asks in
   plain text, and its turn end ends the run. No pick happens, but no stop reaches the issue. The
   runner starts only interactive sessions, so the gap shows only in a direct `codex exec` run.
-- After an answer with no lock, `--wait` blocks for its fixed 60 s window before it exits 3. The
-  module accepts this bounded wait only after the maintainer answered, and it never runs `--wait`
-  before the answer.
+- After an answer with no lock, `--wait` blocks for its fixed 60 s window before it exits 3. When
+  the hand has no answer 30 minutes after its start, `--wait` exits 5 with a `PENDING:` line
+  (engine 0.1.35). The module asks again on both exits. It does not end the turn on exit 5,
+  although the `PENDING:` line says so, because the terminal question is the wait of the session.
+  The module accepts this bounded wait only after the maintainer answered, and it never runs
+  `--wait` before the answer.
 - The `generate` pick uses `live-poll --reply <id> done` with no `--then-poll`, and it reads the
   accept with `live-poll --timeout=5000` after the answer. This order is not a documented flow of
   `impeccable`. The probe held in 2 of 2 runs. A run on a newer version can fail it.
-- Version drift. The commands, the exit codes, and the page protocol come from `impeccable` 4.8.0.
-  A newer version can rename them. A renamed command counts as missing, so a look decision stops
-  with the update message, and the review and `detect` print the one line.
+- Version drift. The commands, the exit codes, the page protocol, and the cited reference files come
+  from `impeccable` 4.13.1. A newer version can rename or move them. A renamed command or a moved
+  reference file counts as missing, so a look decision stops with the update message, and the
+  review and `detect` print the one line.
 - A degraded `critique` is possible when it runs inside a subagent that cannot start its own
   subagents. The task report keeps the degraded mark.
 - This repository has no design document until the maintainer runs `impeccable document` for the

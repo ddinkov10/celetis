@@ -387,7 +387,8 @@ part, the hand-over names it as a new request for `/celetis:intake`.
 - with a shell part, the part that the issue left out;
 - on the direction round, the mode, the `source:` of the roll, the seed reference, each dealt
   card with its name, its `kind`, its verdict, and one line, each re-roll with its register, the
-  full text of the locked card (its thesis, palette, materials, viewport, risk, and each raised
+  seeded world that the round replaced (the `world:` value of `DESIGN.md`) when the round added
+  `--replace-world`, the full text of the locked card (its thesis, palette, materials, viewport, risk, and each raised
   line), the direction contract of `<plugin>/references/procedures/design.md`, "The pick", and
   the answer about the products to sit alongside when the maintainer took the category standard;
 - on the hand-built form, the hand-built record of step 9.
