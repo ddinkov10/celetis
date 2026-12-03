@@ -2,13 +2,15 @@
 
 ## Date
 
-2026-11-11
+2026-12-02
 
 ## Related
 
 - [Issue #290](https://github.com/ddinkov10/celetis/issues/290): the spec (the body of the issue) and the
   [plan comment](https://github.com/ddinkov10/celetis/issues/290#issuecomment-6793991413). In this record,
   "Approaches" and "Decisions of the maintainer" name parts of the spec.
+- [ADR-0057](0057-the-step-before-decides-the-effort-of-the-next-step.md): the step before decides the effort of
+  the next step. This record adds the model to that decision.
 - [ADR-0040](0040-the-planner-chooses-the-build-flow.md): the planner chooses the build flow. Its "Reconsider when"
   trigger "The runner starts step sessions with a model flag" holds after this record. Its decision stays: the flow
   is still the choice of `plan`, and an inline task runs on the model and the effort of the session.
@@ -18,19 +20,6 @@
 - [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md): the adapter of each host holds the
   difference: Claude Code takes the model, and Codex keeps its model.
 - `plugins/celetis/references/procedures/effort.md`, `engine/lib/effort.ts`, and the act `effort` of `engine/issue.ts`.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [The step before decides the effort of the next step](0057-the-step-before-decides-the-effort-of-the-next-step.md),
-  in part:
-  - In "Decision": "The session model does not change". The step before decides the model of the next step session
-    too.
-  - In "Decision": the default `high`. The default level is `medium`, with the default model `opus`.
-  - In "Decision": the fixed anchor table of levels. The tables of `effort.md` give a model and a level.
-  - In "Decision": the act `effort <step> <level> <file>` and the first line `Effort: <step> <level>`. The act takes
-    the model, and the first line is `Effort: <step> <model> <level>`. A comment of the old form is no decision.
 
 ## Context
 
@@ -53,11 +42,12 @@ a pin in the config (issue #290, "Decisions of the maintainer").
   that the step before decides the model too, and the vendor article is the basis of the new tables.
 - Claude Code takes `--model` for one session, and `--model` outranks the model settings. Codex keeps its
   configured model: a Codex step start adds no model flag.
-- The search of the record store for the literals that this record replaces (`` `high` `` as the default of a step
+- The search of the record store for the literals of the old rule (`` `high` `` as the default of a step
   session, `Effort: <step> <level>`, `effort <step> <level>`, "The session model", "no model flag", `opus/xhigh`,
   `fable/max`, and `haiku/low`; `grep -n -F` over `docs/adr/*.md`) found these matches. Only ADR-0057 holds a
   decision clause:
-  - ADR-0057, "Constraints and evidence" and "Decision": replaced in part (see Supersedes).
+  - ADR-0057, "Constraints and evidence" and "Decision": its default, its level table, its act, and its first
+    line follow this Decision.
   - ADR-0040, "Constraints and evidence": "The runner starts each step session with no model flag" is a fact of the
     time of that record. Its "Reconsider when" names the change.
   - ADR-0019, "Decision" and "Consequences": `high` is the minimum effort of a Codex child at attempt 3, and "the
@@ -82,8 +72,9 @@ a pin in the config (issue #290, "Decisions of the maintainer").
    `sonnet`, one for `opus`, and two for `fable`, with `max` as the ceiling. A pinned or an overridden level applies
    as it is. The tier rule is a call of the agent, which the approval of the spec decided, with no measurement.
 5. **The child bands of Claude Code take the start pairs of the vendor guidance.** The bands of Codex stay.
-6. **The act and the contract.** The act is `issue <n> effort <step> <model> <level> <file>`, and the engine serves
-   only the new contract version.
+6. **The act and the contract.** The act is `issue <n> effort <step> <model> <level> <file>`, and the first line
+   of the decision comment is `Effort: <step> <model> <level>`. A comment of the older form `Effort: <step> <level>`
+   is no decision. The engine serves only the new contract version.
 
 ## Alternatives considered
 

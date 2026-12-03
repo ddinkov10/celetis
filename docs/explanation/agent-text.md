@@ -134,7 +134,7 @@ considered").
 ### One copy for both hosts
 
 One set of skills, one step text, and the shared procedures serve both hosts
-([ADR-0047](../adr/0047-skills-load-shared-procedures-on-demand.md), "Supersedes"). Three decisions
+([ADR-0047](../adr/0047-skills-load-shared-procedures-on-demand.md), "Decision"). Three decisions
 make this work.
 
 1. **Host text lives in one place.** Host-specific text lives only in modules, under a `Claude Code`

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
@@ -13,17 +13,7 @@
 - [ADR-0098](0098-setup-edits-json-in-place-in-the-common-layout.md): setup edits JSON in place in the common layout. Its decisions 3 and 4 hold for `opencode.json` as they hold for `.claude/settings.json`, and the stop line names the file that stops.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. This change adds no Codex work, and the Codex wiring keeps its bytes.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the value text of `--hosts` is in the contract digest, so this change serves a new contract version, see "Decision", item 1.
-- Named unchanged: [ADR-0061](0061-setup-owns-a-marked-instruction-block.md) (the Celetis block of `AGENTS.md` is the instruction part of each host, so OpenCode gets no import), [ADR-0054](0054-product-owned-setup-files.md) (the selected order initializes only an absent local preference), and [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md) (the record form of setup stays a Zod schema; it accepts the new items).
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [ADR-0104](0104-a-host-states-what-it-can-run.md), in part: in "Decision", item 2, the OpenCode value `setup: false` of `HostAdapter.capability`, which is now `setup: true`. In "Consequences", the word `setup` in the sentence that lists the commands which refuse OpenCode: `setup` runs. The other capability values and refusals stay, and so does the rule that a host with `setup: false` makes `setup` refuse.
-- [ADR-0156](0156-opencode-binds-each-child-by-a-profile-and-the-nearest-variant.md), in part: in "Decision", item 1, the value `setup: false` in the capability that it states for the OpenCode adapter. It is `setup: true`. The other values stay.
-- [ADR-0071](0071-setup-reconciles-recorded-owned-wiring.md), in part: in "Decision", the sentence "The finite surface permits dedicated whole files, exact object keys, exact array items, complete physical lines, and the established marker pair". An array item can also be an object (the policy of `opencode.json`), and a recorded item can be claimed by its package prefix (the Superpowers item of `opencode.json`), so a refresh replaces it with the current form. The other sentences stay.
-- [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md), in part: in "Decision", the sentence "Setup owns only required configuration and host integration: selected host settings and imports, the dedicated Codex restriction, required ignore and LF attribute lines, and its record." The selected host settings also include the OpenCode items of `opencode.json`.
-- [ADR-0017](0017-setup-writes-the-wiring-of-a-product-project.md), in part: in "Decision", "Setup writes the host files", the sentence "For each chosen host, it writes the owned entries of `.claude/settings.json` or the whole `.codex/rules/celetis.rules`". For OpenCode it writes the owned items of `opencode.json`.
+- Also related: [ADR-0061](0061-setup-owns-a-marked-instruction-block.md) (the Celetis block of `AGENTS.md` is the instruction part of each host, so OpenCode gets no import), [ADR-0054](0054-product-owned-setup-files.md) (the selected order initializes only an absent local preference), and [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md) (the record form of setup stays a Zod schema; it accepts the new items).
 
 ## Context
 
@@ -42,7 +32,7 @@ Each other host has a required wiring: the direct-merge restriction and the Supe
 
 ## Decision
 
-1. **OpenCode runs `setup`, and `--hosts` is an ordered set.** The OpenCode adapter states `{ steps: ['triage'], interactive: true, dispatch: true, landing: false, setup: true }`, so `check`, `try`, `write`, `push`, `lane`, and `status` run for `--agent opencode`. `setup try` and `setup write` take `--hosts` as one to three distinct hosts of `claude`, `codex`, and `opencode`, validated by `validateAgentOrder`; a space, another case, a repeat, an empty item, or four items is a usage error. The four fixed strings go. The contract value text is `<host>[,<host>...]`, so the digest changes: contract 18 is served and contract 17 stays served, because the new grammar accepts each old value.
+1. **OpenCode runs `setup`, and `--hosts` is an ordered set.** The OpenCode adapter states `setup: true`, so `check`, `try`, `write`, `push`, `lane`, and `status` run for `--agent opencode`. Its capability is `{ steps: 'all', interactive: true, dispatch: true, landing: true, setup: true }` (ADR-0162). `setup try` and `setup write` take `--hosts` as one to three distinct hosts of `claude`, `codex`, and `opencode`, validated by `validateAgentOrder`; a space, another case, a repeat, an empty item, or four items is a usage error. The four fixed strings go. The contract value text is `<host>[,<host>...]`, so the digest changes: contract 18 is served and contract 17 stays served, because the new grammar accepts each old value.
 2. **Setup owns two items of the project `opencode.json`.** With `opencode` in the hosts, setup owns the policy `{ "action": "tool.use", "resource": "shell:gh pr merge *", "effect": "deny" }` in `policies`, and the Superpowers pin in `plugins`. A policy is a hard deny that no rule, no saved approval, and no `--auto` run can open. The one landing path stays `celetis --agent <host> land`. Setup writes no `$schema`, `permissions`, `skills`, `instructions`, or other `plugins` item. A new file holds only the two arrays.
 3. **The record claims the items.** `entries["opencode.json"]` lists the policy by its value and the Superpowers item by its identity, not by its bytes. The record form accepts only the exact policy object and a string that starts with `superpowers@` for this file. An entry with another object, an `allow` effect, a backslash, or a control character is refused at the parse with exit 2, as other unsafe entries are. A record with no `opencode.json` entry parses as before.
 4. **A Superpowers item is a `plugins` item whose package starts with `superpowers@`.** The package is the string, or the `package` field of the object form. The engine constant `superpowersPin` holds the pin text.
@@ -74,7 +64,7 @@ Each other host has a required wiring: the direct-merge restriction and the Supe
 - A project with a comment in `opencode.json`, or with `opencode.jsonc`, must change its files by hand before setup can wire it.
 - A new pin is an engine release. Each project gets it at its next setup run, and the owner reviews the diff of that run.
 - The Claude and Codex wiring, the record of a project with no `opencode` host, and the files that `setup write` makes for `--hosts` values with no `opencode` stay as they were, except the `release` of the record. No Codex host ran for this change (ADR-0146).
-- OpenCode runs `setup` but still runs no landing; its personal `land` allow belongs with `land` (#315).
+- OpenCode runs `setup` and the landing (ADR-0162).
 
 ## Reconsider when
 

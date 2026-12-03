@@ -2,21 +2,13 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
 - [Issue #372](https://github.com/ddinkov10/celetis/issues/372): the spec (the issue body, `Spec: 2026-11-29`). "Approach A", "Approach B", and "Approach C" name its approaches.
 - [The plan of #372](https://github.com/ddinkov10/celetis/issues/372#issuecomment-7253604298): the tasks and the constants of the retry.
 - [The Premise proof of #372](https://github.com/ddinkov10/celetis/issues/372#issuecomment-7253779434): the hc status and the send after a `StopFailure` on the installed Claude Code 2.1.332.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [A coordinator session steers the runs for the maintainer](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md), in part:
-  - in "Constraints and evidence", the sentence "The daemon still types only the exit request, the notes, and the sends of the coordinator session, and it types them in one sequence for each terminal (Decision, point 4)." The daemon also types the automatic `Continue.` of a provider fault into the live step session, in the same sequence for each terminal.
-  - in "Consequences", the item "The daemon types text into run sessions." with its trust boundary. The automatic retry is a second text of the daemon in a run session. It has no token and no header: the text is fixed, and its guards are the status read directly before the paste, the sequence of the terminal, and no `--force`.
 
 ## Context
 
@@ -26,13 +18,6 @@ A daemon-run step session could end or stop with no named cause. A person had to
 
 - The Premise proof: after a 529 `StopFailure`, the hc status is `error` on three reads 2 seconds apart. `hc send <terminal> --json -- Continue.` is accepted in the state `error` with no `--force`, answers `{"started":true,"status":"error","turn":1}`, and the next turn ends with a `Stop`. After a 401 `StopFailure`, the status is `blocked` with the kind `auth`, and a plain `hc send` is refused.
 - The `StopFailure` hook of Claude Code gives the `error` type (the spec, "External facts"). No cause comes from the screen text.
-- The search of the record store (`grep -n -i` over `docs/adr/*.md`) used these wordings: "types only", "only the exit", "types text", "types into", "type into", "no text into", "never types", "types nothing into", "sends text", "daemon sends", "hc send", "Continue.", "automatic retr", "retries by itself", "StopFailure", "server_error", "529", "overloaded", and "provider fault". The matches in decision clauses are in "Supersedes". These other matches stay true after the change, or are no decision clause:
-  - ADR-0097, "Decision", point 4: "After the exit request began, no text goes into the session". The retry types nothing after the exit request began.
-  - ADR-0106, "Supersedes", the sentence "The engine still types no text into a host dialog, and no key into a run session." The retry types only at `idle`, `done`, or `error`, never at `blocked`, and it presses no key.
-  - ADR-0080, "Decision", "no key to a dialog", and the same clause in ADR-0113: true for the same reason.
-  - ADR-0128, "Related", the sentence "The daemon still types only the exit request, the notes, and the sends." It is context, not a decision clause, so it stays out.
-  - ADR-0028 and ADR-0042 say "no automatic retry" about the plugin updater. They are about another operation.
-
 ## Decision
 
 1. **One cause table.** `engine/lib/failure/failure.ts` maps each recorded `StopFailure` type and the session-end facts to one of five causes: Provider fault, Setup fault, Setup fault (no start), Broken session, and Unknown. `rate_limit` stays outside the table and keeps the usage-limit recovery.

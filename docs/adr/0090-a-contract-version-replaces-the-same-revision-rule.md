@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-09
+2026-12-02
 
 ## Related
 
@@ -14,31 +14,9 @@
 - [Issue #251](https://github.com/ddinkov10/celetis/issues/251): release versions and the install path.
 - [Issue #64](https://github.com/ddinkov10/celetis/issues/64): the registry.
 - [Issue #281](https://github.com/ddinkov10/celetis/issues/281): the three module lists of the program.
-- [ADR-0012](0012-the-harness-is-the-plugin-celetis.md): its manifest facts stay. The manifests still have no
-  `version`.
+- [ADR-0012](0012-the-harness-is-the-plugin-celetis.md): its manifest facts. The manifests on `main` have no
+  `version` (ADR-0118).
 - [ADR-0079](0079-one-contract-module-declares-the-commands-and-the-exit-classes.md): the contract module.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0042](0042-one-celetis-program-for-both-hosts.md):
-  - In "Two deliveries of one repository", "in two forms at one revision". The two forms can be at different
-    revisions when their contract versions match.
-  - In "The update", the stop on parts that do not name one source, one ref, and one target revision, and the
-    stderr line for a host plugin at another revision than the program.
-  - "The runner check", the comparison of the installed revision of the plugin with the revision of the program.
-- [ADR-0085](0085-the-plugin-lives-in-plugins-celetis.md):
-  - Decision 4, "`codexSessionPin` uses this witness." The Codex session pin reads no Git witness. `celetis update`
-    keeps the witness through `codexRevision`.
-  - Decision 6, "`assist` and `intake` call `requireSameRevision` before they start the host, as a step does."
-    `assist` and `intake` call `requireContract` before they start the host, as a step does.
-  - "Consequences", "`assist` and `intake` refuse more often. A plugin at another revision stops them with the line
-    of `requireSameRevision`, as it stops a step." `assist` and `intake` stop on the contract mismatch line of
-    `requireContract`, as a step does.
-- [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md), decision 3: "its undo in
-  `requireSameRevision`". After #262, `bindUpdateHome` runs only in the `--inspect` child of the updater, and
-  nothing undoes it.
 
 ## Context
 
@@ -55,9 +33,9 @@ the program as two artifacts. A plugin from a source that is not Git could not s
 
 ## Constraints and evidence
 
-- No manifest field carries the version (ADR-0012). Claude Code pins a plugin to a string `version` until the string
-  changes, and it computes its own version for the cache folder. Codex names its cache folder by the version
-  (External facts of the spec).
+- No manifest field on `main` carries the version (ADR-0012, ADR-0118). Claude Code pins a plugin to a string
+  `version` until the string changes, and it computes its own version for the cache folder. Codex names its cache
+  folder by the version (External facts of the spec).
 - `plugins/celetis/` holds no TypeScript. `celetis update` runs no code of a target revision, so it needs data that
   `git cat-file blob` reads.
 - CI checks out with depth 1, so the gate cannot compare a tree with its history.
@@ -70,12 +48,14 @@ the program as two artifacts. A plugin from a source that is not Git could not s
 ## Decision
 
 1. **Two files, fixed paths and shapes.** `plugins/celetis/contract.json` holds `{ "contract": 1 }`, the one integer
-   that the plugin needs. `engine/lib/contract-versions.json` holds
-   `{ "serves": [{ "contract": 1, "digest": "<64 lowercase hex>" }] }`, the versions that the program serves and
-   the digest of each. A running updater at one revision reads both at another revision, so neither path nor shape
-   changes, and neither file has a field for its own format version. A change of a path or a shape is a contract
-   change. A plugin with no valid `contract.json`, or a program tree with no valid served set, is a mismatch.
-   No default version exists.
+   that the plugin needs. `engine/lib/contract/versions.json` (ADR-0114) holds
+   `{ "serves": [{ "contract": 1, "digest": "<64 lowercase hex>" }] }`, the versions that the program serves and the
+   digest of each. A running updater at one revision reads both at another revision, so the paths and the shapes
+   stay fixed, and neither file has a field for its own format version. A change of a path or a shape is a contract
+   change. The one exception is the move of the served set into `engine/lib/contract/versions.json`, with the same
+   shape and the same versions: it kept the contract version, and an engine from before the move cannot update
+   across it (ADR-0114). A plugin with no valid `contract.json`, or a program tree with no valid served set, is a
+   mismatch. No default version exists.
 2. **The check of the runner.** `requireContract` of `engine/lib/contract-check.ts` replaces
    `requireSameRevision` at the step start, `assist`, and `intake`. It finds the plugin folder with `installedRoot`
    of `engine/lib/plugin-metadata.ts`, reads `contract.json`, and accepts the plugin when the program serves its
@@ -84,15 +64,15 @@ the program as two artifacts. A plugin from a source that is not Git could not s
    check reads no Git source. It adds only the host lookup that finds the folder to the folder read, and that lookup
    keeps its refusals, such as a plugin that is not installed, is disabled, or is ambiguous. `run resume` has no
    check.
-3. **The update.** Each part goes to the target of its own source and ref. Before the question and before the
-   offer of the board, the update reads `contract.json` at the target of each plugin and the served set at the
-   target of the program, each by one shallow fetch of the source and revision into a temporary folder and
-   `git cat-file blob`. A part at its target uses the file of its installed folder. A plugin target whose version
-   the program target does not serve, or a missing or invalid file, stops the update with no change (exit 3); a
-   failed fetch makes the part an `error` part (exit 6). `update check` prints the stop lines on stderr after the
-   JSON. The apply order (Claude Code, Codex, program) and the incomplete result stay. The final validation reads
-   the served set from the installed program folder on disk, not from the module that the running updater
-   imported. There is no rollback.
+3. **The update.** Each part goes to the target of its own source and ref. The target of a part that follows a
+   release is the newest release of its source (ADR-0118). Before the question and before the offer of the board,
+   the update reads `contract.json` at the target of each plugin and the served set at the target of the program,
+   each by one shallow fetch of the source and revision into a temporary folder and `git cat-file blob`. A part at
+   its target uses the file of its installed folder. A plugin target whose version the program target does not
+   serve, or a missing or invalid file, stops the update with no change (exit 3); a failed fetch makes the part an
+   `error` part (exit 6). `update check` prints the stop lines on stderr after the JSON. The apply order (Claude
+   Code, Codex, program) and the incomplete result stay. The final validation reads the served set from the
+   installed program folder on disk, not from the module that the running updater imported. There is no rollback.
 4. **The offer.** The offer keeps one `target`, the target of the program. Each part keeps its own target in
    `parts`. The validators of `engine/board/update-worker.ts` require that each plugin target is a full revision and
    that the offer target equals the target of the program part. The board looks the same.
@@ -101,11 +81,11 @@ the program as two artifacts. A plugin from a source that is not Git could not s
    plugin text reads: the exit classes, the labels, the issue headings, the markers, the state keys, the dispatch
    statuses, the printed line forms, the step header (`stepHeader` moved from `engine/lib/session.ts` into the
    contract module for this), the commands with their forms and flags, the launcher forms, the acts, and the usage
-   text. The prose fields (`description`, `help`, `meaning`, `prerequisite`, `writes`) are not in it. The digest of
-   the newest served version must equal the computed one, else the gate prints the raise line with the new digest.
-   The gate compares only within the tree. To pass with an unchanged version, a person must overwrite a recorded
-   digest, and that edit shows in the diff. At each raise the maintainer chooses whether the old version stays
-   served, so the plugin text of that version still runs, or goes.
+   text. The prose fields (`description`, `help`, `meaning`, `prerequisite`, `purpose`, `writes`) are not in it
+   (ADR-0130). The digest of the newest served version must equal the computed one, else the gate prints the raise
+   line with the new digest. The gate compares only within the tree. To pass with an unchanged version, a person
+   must overwrite a recorded digest, and that edit shows in the diff. At each raise the maintainer chooses whether
+   the old version stays served, so the plugin text of that version still runs, or goes.
 6. **The program and the plugin can sit at different revisions** while their contract versions match. One source and
    one ref for all parts stays the usual setup. `plugins/celetis/README.md`, "Updates", says how to set one
    compatible source and ref after a stop.

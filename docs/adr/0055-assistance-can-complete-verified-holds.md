@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-31
+2026-12-02
 
 ## Related
 
@@ -11,22 +11,6 @@
 - [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md).
 - [ADR-0045](0045-readiness-is-separate-from-build-completion.md).
 - `engine/issue.ts`, `skills/assist/SKILL.md`, and `docs/procedures/assisted-completion.md`.
-
-## Supersedes
-
-Only these exclusive authority and authorship clauses change. Accepted ADRs retain their text.
-
-- ADR-0021, "The plan names the human acts of a lane, and a check by hand runs after the landing":
-  "The report" reserves the report to the maintainer and says "A session never writes it".
-  Its authorship guard in "Consequences" makes the same restriction. Assistance may now write
-  verified completion and source human contributions under the existing heading.
-- ADR-0036, "The engine enforces the lifecycle and the landing": the issue-act and authorship
-  clauses reserve `## Human steps done` and hold removal to the maintainer, including the
-  rejected actor-check alternative's assertion that the report ban remains the guard.
-- ADR-0045, "Readiness is separate from build completion": "Only the human clears the human hold."
-
-Timeline position, general and strict completion evidence, discrete writes, partial-write human
-repair, build state, and manual hotfix landing remain unchanged.
 
 ## Context
 
@@ -56,7 +40,8 @@ store, or build mark.
 
 Assistance resolves the full current scope, completes permitted independent work, and asks only
 for missing human contributions. It records answers with their sources and acts on those answers
-without another workflow confirmation. Partial work uses ordinary comments and retains every
+without another workflow confirmation. For an assist session that the coordinator session starts,
+the removal of the hold waits for an allow of the maintainer (ADR-0128). Partial work uses ordinary comments and retains every
 affected hold. Before completion it re-reads state and requires evidence for every request the
 report and label removals affect. Strict preconditions retain both report and removal events;
 assistance restores an absent label when necessary to produce the required removal.

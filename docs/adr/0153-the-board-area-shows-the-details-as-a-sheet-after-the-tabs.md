@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
@@ -14,27 +14,6 @@
   to Board. Its decisions 1, 3, and 7 change here.
 - [ADR-0132](0132-the-coordinator-panel-renders-in-react.md): the coordinator panel. Its Chat button is removed, and its item
   becomes the Coordinator item.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [The Operations screen renders in React](0131-the-operations-screen-renders-in-react.md), in part:
-  - in "Decision", item 1, the folder `engine/board/page/operations/` and its head file `operations.tsx`. The folder is
-    `engine/board/page/board/`, and its head file is `board.tsx`. The other file names of item 1 stay.
-  - in "Decision", item 3, the whole item. The details keep one place in `#center`, but after the tabs in the DOM, as a sheet
-    (decision 3 below). The wide Pipeline is removed, so no panel takes a right column, and the Tab order of the wide Pipeline
-    no longer exists.
-  - in "Decision", item 7, the words "The component `Panel` of `operations.tsx`". The component is `Panel` of
-    `engine/board/page/board/panel.tsx`, and `board.tsx` renders it in `#center`.
-  - in "Consequences", the sentence "Tab order changes in the wide Pipeline (decision 3)."
-- [The coordinator panel renders in React](0132-the-coordinator-panel-renders-in-react.md), in part:
-  - in "Decision", item 1, the words "and the Chat button (`button.tsx`)". The Chat button is removed. `button.tsx` exports
-    only `ChatMark`, which the Coordinator item renders.
-  - in "Decision", item 6, the whole item. The Coordinator item of the sidebar and of the rail carries the state mark and the
-    new-text dot, and its name ends with `, new text` while the dot shows. The Coordinator item of the bottom bar carries the
-    state mark.
-  - in "Decision", item 8, the sentence "One post-commit rule of the panel puts the focus on the field, else Start, else the log, when a render hides the focused node." The rule puts the focus on the first visible entry of the dialog group (`#coordinator-log [role="group"] [data-key]`), else on the field, else on Start, else on the log. It runs when a render hides the focused node and when `focusAsks` changes. The rest of item 8 stays.
 
 ## Context
 
@@ -87,7 +66,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - Tab reaches the tabs before the sheet, because the sheet comes after the tabs in the DOM.
 - A stored area `operations` shows Home. A stored tab `pipeline` keeps its tab.
 - The paths of ADR-0131 items 4 and 5 read `engine/board/page/board/` where they named `operations/`. Their decisions stay.
-- The Coordinator panel renders in the Coordinator area (`engine/board/page/app/shell.tsx`), not in `#center`. It stays mounted: `engine/board/page/coordinator/panel.tsx` renders `hidden={!isOpen}`. The focus order changes as the Supersedes section of this record states for ADR-0132, item 8.
+- The Coordinator panel renders in the Coordinator area (`engine/board/page/app/shell.tsx`), not in `#center`. It stays mounted: `engine/board/page/coordinator/panel.tsx` renders `hidden={!isOpen}`. The focus order changes, by the focus rule of ADR-0132, item 8.
 
 ## Reconsider when
 

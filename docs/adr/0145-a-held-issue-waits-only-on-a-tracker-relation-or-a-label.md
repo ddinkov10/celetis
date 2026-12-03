@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-26
+2026-12-02
 
 ## Related
 
@@ -19,33 +19,6 @@
   login (decision 5). The `blockers` read keeps each blocker, because the relation is not text, but it reads the
   title only of a blocker of this repository by a trusted author.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the build of this change added no tracked test.
-- Match kept out of `## Supersedes`: [A capture record feeds the normal steps](0074-a-capture-record-feeds-the-normal-steps.md)
-  states in "Constraints and evidence" that a later `## ` comment ends a landing refusal. That is evidence of the
-  resolver at its date. This change adds one exception, the `## Stopped` comment of `defer`, and the record states no
-  decision on it. [A set-aside record keeps auto mode away from an issue](0109-a-set-aside-record-keeps-auto-mode-away-from-an-issue.md)
-  and [The board shows what each agent asks](0004-the-board-shows-what-each-agent-asks-and-unblocks-a-stuck-card.md)
-  state Needs you as a place of cards at their date. The four columns of
-  [A local web board starts each step in herdr](0003-a-local-web-board-starts-each-step-in-herdr.md) were already
-  not the columns of the page before this change, and the new place `waiting` is a section of Needs you on the page.
-
-## Supersedes
-
-- [A step session hands a stop to the issue](0011-a-step-session-hands-a-stop-to-the-issue.md), in part: in "Decision",
-  the item "The resolver names no `## Stopped` heading", and in "Consequences" the card text `ready for your step`
-  of the item on a stop with `ready-for-human`. A card of `ready-for-human` with no landing refusal now reads the text
-  of its hold: the reason of the newest `## Stopped` or `## Before landing` comment of the engine login, a blocker line, or
-  `no reason recorded`. The resolver reads the heading `## Stopped` for that reason, and for the marker of a deferral.
-  The older text of 0011 read no stop comment for the card text. This record reads only the comments of the engine
-  login for it (decision 5).
-- [The plan names the human acts of a lane](0021-the-plan-names-the-human-acts-of-a-lane.md), in part: in
-  "Consequences", the sentence that a `## Human steps done` comment ends a current landing refusal "and the card then
-  reads `ready for your step`". The card then reads the text of its hold.
-- [The coordinator session starts assist runs for held issues](0128-the-coordinator-session-starts-assist-runs-for-held-issues.md),
-  in part: in "Decision", point 1, the refusal "the issue has no `needs-info` or `ready-for-human` hold (exit 3)". An issue with `deferred` is a
-  hold for an assist run.
-- [A held change lands only by its released content](0143-a-held-change-lands-only-by-its-released-content.md), in
-  part: in "Supersedes", the sentence "The definition holds eleven labels, with `hold-landing`." The definition holds
-  twelve labels, with `deferred`.
 
 ## Context
 
@@ -83,11 +56,14 @@ assumptions of the session, which the approval of the spec covers.
 4. **The board has a column `waiting` outside the Needs you count.** `columns.needs` then holds only Act now, so the
    badges, the title, the tab icon, Notify, the tile, and the trend count follow with no filter at each count. The page
    shows Waiting as one closed row at the foot of Needs you.
-5. **The reason of a hold comes only from comments of the engine login.** The maintainer answered "Engine login only"
-   to a terminal question in the `implement` session of #369, 2026-11-26T18:14:32.682Z, after the security review of the change found that
-   each person with comment access can write a `## Stopped` comment, and that text then showed as the card text and
-   as the act that the maintainer should do. `holdReason` keeps only comments with `own` set, as `holdOf` does for
-   the landing hold. The card then reads `no reason recorded`, or an older reason, in these modes:
+5. **The reason of a hold comes only from comments of the engine login.** A card of `ready-for-human` with no landing
+   refusal reads the text of its hold: the reason of the newest `## Stopped` or `## Before landing` comment of the
+   engine login, a blocker line, or `no reason recorded`. The resolver reads the heading `## Stopped` for that reason,
+   and for the marker of a deferral. The maintainer answered "Engine login only" to a terminal question in the
+   `implement` session of #369, 2026-11-26T18:14:32.682Z, after the security review of the change found that each person
+   with comment access can write a `## Stopped` comment, and that text then showed as the card text and as the act that
+   the maintainer should do. `holdReason` keeps only comments with `own` set, as `holdOf` does for the landing hold. The
+   card then reads `no reason recorded`, or an older reason, in these modes:
    - on GitHub, a `## Stopped` or `## Before landing` comment by a login other than the login of `gh`, for example
      one written by hand under another account;
    - a newer comment of another login does not replace an older comment of the engine login, so the older reason stays;

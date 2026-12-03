@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-25
+2026-12-02
 
 ## Related
 
@@ -11,7 +11,7 @@
 - [ADR-0002](0002-loop-script-and-mod-run-the-agent-flow.md),
   [ADR-0005](0005-herdr-gives-the-session-state-and-ends-each-step.md), and
   [ADR-0008](0008-the-build-step-lands-the-change.md): the step-end rule, "no progress", and the
-  reason why a landing ends no session, which this record changes ("Supersedes").
+  reason why a landing ends no session, before this change.
 - [ADR-0011](0011-a-step-session-hands-a-stop-to-the-issue.md): a step session hands a stop to the
   issue. A stop of the issue still ends the session.
 - [ADR-0020](0020-the-board-is-a-part-of-the-plugin.md): the trust boundary of the board, which
@@ -20,36 +20,11 @@
   [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): scratch checks, and no
   product adoption.
 - [ADR-0032](0032-shared-configuration-operation-snapshots.md): operation snapshots and the
-  in-process resolver. One clause changes ("Supersedes").
+  in-process resolver.
 - #102 (a fixed board adapter) and #103 (lifecycle and landing guards) start from this record.
 - `engine/lib/workflow.ts`, `engine/next-step.ts`, `engine/celetis-flow.ts`,
   `engine/lib/config.ts`, `engine/lib/session.ts`, `engine/worktree.ts`, `engine/land.ts`, and
   `engine/setup.ts`.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- The line test of the step-end rule. ADR-0002, "A loop script in a Terminal tab runs the agent
-  flow, and a mod ends each step session", Decision: "when the resolver gives another line than the
-  line that the session started with, and that line is a `run` line or starts with `stop #<n> `".
-  ADR-0005, "herdr gives the state of each session and ends each step, and the mod goes", Decision,
-  "The script ends each step through herdr", keeps that test. The job now compares typed decisions
-  by result ("Decision", "The same result"). herdr, the tab label, the background job, and `/exit`
-  stay.
-- The test of "no progress" in the Decision of ADR-0002: "A step that ends with no new line". No
-  progress is now a Run of the same step after the session. The record and its effect on the
-  automatic runner stay. The record also holds each refused skip.
-- The reason in ADR-0008, "The build step lands the change, by the mechanism that the repository
-  names", Decision, "A lock holds the step end while the script runs": "The line does not start
-  with `stop #<n> `, so the step-end rule of `scripts/agent-flow.sh` (ADR-0005) stays as it is and
-  types no `/exit`." The reason is now that a live landing is an observation stop (`Observed`,
-  reason `landing`), which never permits an exit check. The result stays the same: the job types
-  no `/exit` while the landing runs. The lock stays.
-- ADR-0032, "Shared configuration parsing and operation snapshots", Decision: "Internal resolution
-  uses `resolveNext` in-process." Internal resolution now uses the typed in-process results
-  `nextIssue`, `nextOpen`, and `nextBoard`. `resolveNext` is private to the command boundary of
-  `next-step`. The operation, freshness, and shared-refresh rules of ADR-0032 stay.
 
 ## Context
 
@@ -74,7 +49,7 @@ in the runner.
 
 ## Constraints and evidence
 
-- The GitHub issue is the state store (`docs/issue-tracker.md`). The resolver reads a snapshot of
+- The issue of the tracker of the project is the state store. The resolver reads a snapshot of
   the issue. The tracker gives no events that a state machine can use.
 - #100 landed as `c9337c0` (ADR-0032). Its in-process `resolveNext(argv, operation, signal)` still
   returned `{ code, stdout, stderr }` text. The resolver and the runner of `c9337c0` are the
@@ -104,14 +79,13 @@ in the runner.
 functions. It imports no process, file-system, `gh`, configuration, or host code. It has no
 setting, registry, or loader, so a product project cannot change it. It holds:
 
-- the ten labels;
+- the labels;
 - the four lanes `feature`, `bug`, `chore`, and `hotfix`, each with its label, its branch prefix,
   and its ordered steps. This `lanes` table is the only source of the lane order;
-- the seven steps, which are the union of the lane steps, and the command of each step
-  (`specify` runs `/celetis:feature`);
-- the stages, from the position of a step in its lane (0 Triage, 1 Define, 2 Plan, 3 Implement),
-  and the landing steps, which are the last step of each lane;
-- the default gate `me`;
+- the steps (ADR-0129 holds the list), and the command of each step (`specify` runs
+  `/celetis:feature`);
+- the stages, and the landing steps, which are the last step of each lane;
+- the default gate `manual` (ADR-0127);
 - `laneOf(labels)`: one lane, `epic`, none, or several, with the labels that conflict;
 - `decide(issue)`: a typed decision from the issue data only, by the ordered state table of the
   spec. Row 6, two or more lane labels, is a new stop after `epic` and before the unrouted row;
@@ -122,25 +96,22 @@ The config reader (the gate keys), the session record (the steps and the host co
 the resolver, and the runner import it. They keep no list of their own.
 
 **A typed boundary.** A decision is a Run, with the step, the lane, and the state, or a Stop, with
-the reason, its variant, and its data. `engine/next-step.ts` keeps the GitHub collection, the
-boundary validation of each field that the resolver reads, the local observations, and the text
-format. A dirty checkout, a live landing, and a failed read are a separate `Observed` type. The
-module exports typed results for the three forms: `nextIssue`, `nextOpen`, and `nextBoard`. The
-text format (`lineOf`, `jsonRow`) makes each line and row from a decision, and it covers each case
-of the union. So a new reason with no text fails the type check. The control flow of the runner
-and of `--board` reads only the types. `--board` is typed against the board `Document`.
-`stepOf()`, the `startsWith` checks, the `flow` constant, and the parse of `--json` text go.
+the reason, its variant, and its data. A dirty checkout, a live landing, and a failed read are a separate `Observed` type. A live
+landing is an `Observed` stop with the reason `landing`, so it never permits an exit check, and
+the runner types no `/exit` while the landing runs. Typed results serve the three forms:
+`nextIssue`, `nextOpen`, and `nextBoard`. The text format (`lineOf`, `jsonRow`) makes each line
+and row from a decision, and it covers each case of the union. So a new reason with no text fails
+the type check. The control flow of the runner reads only the types. `stepOf()`, the `startsWith` checks, the `flow` constant, and the parse of `--json` text go.
 
 **The same result.** The runner compares two decisions in three places: "no progress", the step
 end, and the second read of the step end. Two Runs have the same result when they have the same
 step. Two Stops have the same result when they have the same reason, variant, and data. The state
-and the lane are not part of the result. So when an issue goes from planned to built during
-`implement`, the session stays open.
+and the lane are not part of the result. No progress is a Run of the same step after the session.
 
 **The skip rule.** After the session of step S ends, the runner reads the next decision. When it is
 a Run of a step T other than S, in lane L, T is allowed when its position in L is at most one more
-than the position of S. When S is not in L (a lane change), T must be at position 0 or 1 of L. A
-Run of `triage` is always allowed. The check runs only between two steps of one chain of
+than the position of S. ADR-0038 names one exception: a `bug` session hands on to `plan`. When S
+is not in L (a lane change), T must be the first step of L. A Run of `triage` is always allowed. The check runs only between two steps of one chain of
 `runIssue`, after the "no progress" check and before the gate check. A refusal prints one line,
 appends `<n>\t<run line of T>` to the `no-progress` record, and ends the issue. The automatic
 runner then does not take that row, and the board shows the card as `stuck`.
@@ -161,13 +132,12 @@ and `urgent: false`.
   code. Also, collection, resolution, and format would not stay apart.
 - **C. An explicit state-machine table.** A from→to list is the transition data. It was rejected,
   because it writes the lane order a second time, next to the `lanes` table, and nothing checks
-  that the two agree. GitHub is the state store and the resolver reads a snapshot, so no events
-  drive a machine. This approach also comes near a workflow language, which the issue forbids.
+  that the two agree. The issue of the tracker is the state store and the resolver reads a
+  snapshot, so no events drive a machine. This approach also comes near a workflow language, which the issue forbids.
 - **Keep the text interface.** The runner continues to parse resolver lines and JSON text. It was
   rejected: a change of the words of a line can change the control flow, and nothing finds a new
   reason with no text.
-- **Compare the whole decision.** It was rejected, because the state is not part of the result. A
-  change from planned to built during `implement` would end the session at its next idle moment.
+- **Compare the whole decision.** It was rejected, because the state is not part of the result.
 - **A skip check from the session record or the history of the issue.** It was rejected by
   decision 1 of the maintainer. The rule applies only inside one chain, and it must not refuse an
   explicit start.
@@ -181,8 +151,8 @@ and `urgent: false`.
   their hints, the branch prefixes, the gate keys, the steps of the session record, and the skip
   rule follow from it. A new lane needs more: its rows in `decide` (else its issue falls through
   to a Run of `plan`), and its label in `labels`, with a description and a color in `setup`. A new
-  step also needs its row in `decide`, and a step at a fifth position needs a stage name in
-  `stageNames`. The type check finds a new reason with no text, and a board status that the
+  step also needs its row in `decide`, and a step from the third position of a lane joins the
+  stage Implement (ADR-0129). The type check finds a new reason with no text, and a board status that the
   contract does not know.
 - Two lane labels give one result: the resolver stops, `worktree` refuses with its message, and
   the board shows `type: null`.
@@ -205,7 +175,7 @@ and `urgent: false`.
 - A transition needs a named exception that the lane order cannot express. Two examples: a lane
   change to the `plan` step of the new lane when the define evidence of that lane is already on
   the issue, or `plan` after `triage` for an issue whose spec a person wrote by hand.
-- The tracker gives events that a state machine can use, or Celetis gets a second state store.
+- The tracker gives events that a state machine can use.
 - A product project must define its own lanes, steps, or labels.
 - The board contract gets a state of its own for a refused skip (#102), or a lifecycle guard needs
   the history of the issue (#103).

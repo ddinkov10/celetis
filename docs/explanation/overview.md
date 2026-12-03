@@ -17,7 +17,7 @@ repository is a product project of its own plugin.
 The main idea is that one GitHub issue carries one change. The issue holds the intent, the lane, the
 spec, the plan, the build, and the landing. Each result of a step goes onto the issue, and each
 hand-off reads the issue again ([the plugin README](../../plugins/celetis/README.md)). ADR-0036 keeps
-GitHub as the state store and excludes a workflow database and a local state store
+the issue of the tracker as the state store and excludes a workflow database
 ([ADR-0036](../../docs/adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md)).
 
 A lane is one type of change: `bug`, `feature`, `chore`, or `hotfix`. Each lane has steps in a fixed
@@ -158,7 +158,7 @@ after the landing. The failure shows only in GitHub Actions
 
 ### The records
 
-The records are `docs/adr/` (the decision records, with the generated index `docs/adr/index.md`) and
+The records are `docs/adr/` (the decision records) and
 `.celetis/lessons/` (the lesson store that the engine manages). `CONSTITUTION.md` is a file with a
 fixed path in a product project
 ([ADR-0105](../../docs/adr/0105-a-product-project-has-one-constitution-at-a-fixed-path.md)). The
@@ -299,7 +299,7 @@ app or the hc core runs in a lab of `scripts/herdr-lab.ts`, away from the window
 ([`AGENTS.md`](../../AGENTS.md), "Host checks").
 
 **Generated files.** `scripts/build.ts` writes the engine entry, the browser bundles, the native
-hook module, the generated blocks of two plugin documents, and `docs/adr/index.md`. A product project
+hook module, and the generated blocks of two plugin documents. A product project
 runs no build ([the scripts document](../../scripts/README.md#the-build)).
 
 **Layout of the engine.** `engine/lib/` holds only feature folders, each named by a noun of the

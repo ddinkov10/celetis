@@ -2,20 +2,19 @@
 
 ## Date
 
-2026-10-26
+2026-12-02
 
 ## Related
 
 - [Issue #124](https://github.com/ddinkov10/celetis/issues/124): the spec (approaches A, B, and C,
   and the open risks) and the plan with its External facts and its Verify phase.
 - [ADR-0024](0024-the-config-read-runs-on-bun.md): the floor and its check with
-  `Bun.semver.order`. One item of its Decision changes ("Supersedes"). Its Constraints and evidence
+  `Bun.semver.order`. Its Constraints and evidence
   observed Bun 1.4.2 in a Claude Code cloud session and Bun 1.2.10 in the Codex cloud image.
 - [ADR-0025](0025-the-toolchain-runs-on-typescript-and-bun.md): the toolchain runs on Bun, and an
-  exact Bun version generates the delivery. Its two version sentences change ("Supersedes").
-- [ADR-0026](0026-the-board-resolves-executables-with-libc.md): the realpath APIs of Bun 1.4.2
-  report EACCES on macOS for a file with no read permission. ADR-0035 superseded that record as a
-  whole and removed the libc wrapper. The board adapter still calls `realpath` on its entrypoint
+  exact Bun version generates the delivery.
+- The realpath APIs of Bun 1.4.2 report EACCES on macOS for a file with no read permission.
+  ADR-0035 removed the libc wrapper of the board. The board adapter still calls `realpath` on its entrypoint
   only after its read check. The notes of Bun 1.4.4 do not say that the EACCES result changed, so
   that order stays.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps no tests, so no check
@@ -28,34 +27,6 @@
   `engine/lib/host.ts`, `scripts/build.ts`, `scripts/install-tools.ts`,
   `.github/workflows/test.yml`, and the blocks `bootstrap-claude` and `bootstrap-codex` of
   `README.md`, "Terminal discovery".
-
-## Supersedes
-
-These clauses change. The accepted records keep their historical text and evidence.
-
-- ADR-0024, "The config read runs on Bun", Decision, "The floor": "The floor is Bun 1.4.2, the
-  version of a Claude Code cloud session", and the version of "CI pins `bun-version: 1.4.2`". The
-  floor is now Bun 1.4.4, the one Bun version of the project (Decision). The Bun of a Claude Code
-  cloud session does not set the floor now. The floor still has no upper bound, and the check is
-  still `Bun.semver.order(Bun.version, floor) < 0`. The rest of ADR-0024 stands.
-- ADR-0025, "The toolchain runs on TypeScript and Bun", Decision: the version of "Bun 1.4.2 or
-  later runs command and repository test processes" (ADR-0029 removed the test processes), and
-  "Use exactly Bun 1.4.2 to generate" the delivery. Now Bun 1.4.4 or later runs commands, and
-  exactly Bun 1.4.4 generates the delivery. Both versions are `bunFloor`. The rest of ADR-0025
-  stands.
-
-Other records repeat these versions as current versions. Each such version is now 1.4.4:
-
-- ADR-0022, "The verify gate is a fast check, and the full suite runs before the landing",
-  Decision, "The pins in one file": the `@types/bun` pin 1.4.2.
-- ADR-0024, "The config read runs on Bun": the floor and the CI pin in its Supersedes, and the
-  floor in its Consequences.
-- ADR-0029, "The repository keeps no tests, and the verify gate is its only check": the CI version
-  in its Supersedes and its Decision ("CI."). Also the version of the local gate in its
-  Consequences.
-
-The Context and the Constraints and evidence of older records, and each check that ran on Bun
-1.4.2, are history. This record changes none of that text.
 
 ## Context
 
@@ -124,20 +95,23 @@ has four roles:
 - **The floor.** Each Celetis command needs Bun 1.4.4 or later. `requireBun` of
   `engine/lib/host.ts` stops an older Bun with `celetis: need Bun >=1.4.4 on PATH, found <version>`
   and exit 2. The config reader refuses it with `need Bun >=1.4.4 on PATH, found <version>` and
-  exit 2. The floor has no upper bound.
+  exit 2. The floor has no upper bound. The Bun of a Claude Code cloud session does not set the
+  floor.
 - **The build pin.** `scripts/build.ts` needs exactly Bun 1.4.4: it refuses when
   `Bun.version !== bunFloor`. On another version it stops with
   `build: need Bun 1.4.4, found <version>`. The gate runs `scripts/build.ts --check`, so the gate
   needs exactly Bun 1.4.4.
-- **The `@types/bun` pin.** `scripts/install-tools.ts` installs `@types/bun@1.4.4`, and its
-  missing-package message names that package.
+- **The `@types/bun` pin.** `engine/package.json` pins `@types/bun` 1.4.4 in its `devDependencies`,
+  and the gate refuses an `@types/bun` that is not `bunFloor` (ADR-0119).
 - **CI.** `.github/workflows/test.yml` sets up Bun 1.4.4.
 
 **One source in the code.** `bunFloor`, the constant `floor` of `engine/lib/config.ts`, is the only
-source of the version in the code. `engine/lib/host.ts`, `scripts/build.ts`, and
-`scripts/install-tools.ts` import it. Two places keep a literal, because they cannot import code.
-The CI workflow is YAML, and `setup-bun` installs Bun from its `bun-version`. The two bootstrap
-blocks of `README.md` run before they find the plugin.
+source of the version in the code. `engine/lib/host.ts` and `scripts/build.ts` import
+it. Other places keep a literal, because they cannot import code. The CI workflows `test.yml` and
+`docs.yml` are YAML, and `setup-bun` installs Bun from their `bun-version`; the gate keeps no
+workflow literal equal to `bunFloor` (ADR-0122). The two bootstrap blocks of `README.md` run
+before they find the plugin. `engine/package.json` holds the `@types/bun` pin, and the gate keeps
+it equal to `bunFloor` (ADR-0119).
 
 **No compatibility path.** The floor goes up from 1.4.2 to 1.4.4. An older Bun stops with the
 floor line. No fallback, no second floor, and no migration keep Bun 1.4.2 or 1.4.3 in use.

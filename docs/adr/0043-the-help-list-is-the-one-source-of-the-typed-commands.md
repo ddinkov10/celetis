@@ -2,25 +2,15 @@
 
 ## Date
 
-2026-10-28
+2026-12-02
 
 ## Related
 
 - [Issue #158](https://github.com/ddinkov10/celetis/issues/158): the spec (approaches A to C), the
   calls of the session, the plan, and its Verify phase.
 - [ADR-0042](0042-one-celetis-program-for-both-hosts.md): one `celetis` program for both hosts.
-  One clause changes ("Supersedes").
 - `engine/lib/help.ts`, `engine/launcher.ts`, and `scripts/build.ts`.
 - `README.md`, "The commands".
-
-## Supersedes
-
-Only this clause changes. The accepted records keep their historical text and evidence.
-
-- ADR-0042, "One celetis program for both hosts", Decision, "The entry": "A usage line and an
-  unknown command end with `celetis: when a skill or a document gave this command, run celetis
-  update`." A usage line and an unknown command still end with the update hint. A bare `celetis`
-  is no longer a usage line: it prints the help text on stdout, with no hint, and exits 2.
 
 ## Context
 
@@ -44,9 +34,9 @@ only list of the commands was the hand-written table in `README.md`, "The comman
 
 ## Decision
 
-**One help list.** `helpCommands` in `engine/lib/help.ts` holds the form and the summary of each
-command that a person types. `helpText` is made from it and is the one text of the help. Nothing
-reads `README.md` at run time.
+**One help list.** The help text is a view of the forms that a person types in
+`engine/lib/contract/contract.ts`, in the same order and with the same bytes (ADR-0079). `helpText`
+is the one text of the help. Nothing reads `README.md` at run time.
 
 **The launcher answers help.** `help`, `--help`, and `-h` print `helpText` on stdout and exit 0.
 They ignore the words after them. A bare `celetis` prints the same text and exits 2, as `git` exits
@@ -54,11 +44,12 @@ nonzero, so a script still sees an error. The help text lists `celetis update`, 
 document gives a bare `celetis`, so it has no update hint. An unknown command adds
 `celetis: celetis help lists the commands` before the update hint.
 
-**The build writes the README block and checks each name.** `scripts/build.ts` replaces the lines
-between two fixed marker lines of `README.md` with a fenced `text` block of `helpText`. With
-`--check`, a difference fails as for each other output. A missing or a second marker line fails
-both modes. Both modes also fail when the name of a help entry, the word after `celetis`, is not a
-launcher word (`help`, `--version`) and has no file `engine/<name>.ts`.
+**The build writes the help block and checks each name.** `scripts/build.ts` replaces the lines
+between two fixed marker lines of `plugins/celetis/docs/commands.md` (ADR-0168) with a fenced
+`text` block of `helpText`. With `--check`, a difference fails as for each other output. A missing
+or a second marker line fails both modes. Both modes also fail when the name of a help entry, the
+word after `celetis`, is not a launcher word (`help`, `--version`) and has no file
+`engine/<name>.ts`.
 
 ## Alternatives considered
 
@@ -76,11 +67,13 @@ launcher word (`help`, `--version`) and has no file `engine/<name>.ts`.
 
 - The help and the README list cannot differ with no failed check, and a renamed or removed
   command fails the build and the verify gate.
-- The README is partly generated. A hand edit inside the block fails `scripts/build.ts --check`.
-  The marker lines say that `scripts/build.ts` writes the block.
+- `plugins/celetis/docs/commands.md` is partly generated (ADR-0168). A hand edit inside the block
+  fails `scripts/build.ts --check`. The marker lines say that `scripts/build.ts` writes the block.
 - The name check sees only the name. It does not find a wrong argument form, for example
   `--resume` renamed in `celetis-flow`.
-- The rest of the commands table of `README.md` stays hand-written (`AGENTS.md`, "Traps").
+- `scripts/build.ts` writes the command table and the exit-class table of
+  `plugins/celetis/docs/commands.md` and the act table of `plugins/celetis/docs/issue-tracker.md`
+  from the contract module. Only the table of the scripts stays hand-written (ADR-0079, ADR-0168).
 
 ## Reconsider when
 

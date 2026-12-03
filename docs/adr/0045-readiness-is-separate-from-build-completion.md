@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-28
+2026-12-02
 
 ## Related
 
@@ -17,17 +17,6 @@
   installation update is a precondition of this change.
 - `engine/lib/workflow.ts`, `engine/issue.ts`, `engine/lib/lines.ts`, and `docs/issue-tracker.md`.
 
-## Supersedes
-
-Supersedes: The engine enforces the lifecycle and the landing, completion-by-readiness-removal
-clauses only (ADR-0036).
-
-The build rule and `plan-order` stop of ADR-0036 are replaced. The corresponding completion
-clauses of ADR-0008, "The issue holds the marks of a landing", and ADR-0011, "The removal marks
-the change as built" and "an issue with a `## Plan` comment and no `ready-for-agent` label reads
-as built", are also replaced. The accepted records retain their historical text. The latest
-plan boundary, timeline position rule, human evidence rules, and hotfix hand-landing rule stay.
-
 ## Context
 
 `ready-for-agent` encoded both readiness and build progress. A blocked unfinished build retained
@@ -37,8 +26,8 @@ The maintainer requires one readiness label at a successful stop without losing 
 
 ## Constraints and evidence
 
-- GitHub remains the durable state store. The tracker already reads comments and label events
-  in timeline order. Equal timestamps must not change their meaning.
+- The tracker of the project is the durable state store (ADR-0126). The tracker already reads
+  comments and label events in timeline order. Equal timestamps must not change their meaning.
 - The root-cause reproduction records both readiness labels after `stopped`. A simulated agent
   label removal and human clearance then produce `built` and permit landing without completion.
 - A plan-label write can fail after its comment succeeds. Missing readiness must not imply a
@@ -54,19 +43,22 @@ Record completion with a `## Built` comment after the latest `## Plan`. The argu
 act posts this comment before removing `ready-for-agent` when present. A `## Before landing`
 comment after the current plan also records completion, while retaining its human precondition.
 These are the only completion records. A plan with neither remains `planned`, regardless of
-readiness labels. With no plan, the build is `none`. A newer plan starts a new build.
+readiness labels. With no plan, the build is `none`. A newer plan starts a new build. The
+`plan-order` stop goes.
 
 Treat the readiness labels as current readiness only. Successful `stopped`, `ready-for-human`,
 and `before-landing` acts add or retain the human label and remove the agent label. They preserve
 unrelated labels. A plan posted under a human hold keeps that hold and removes the agent label;
-otherwise it adds the agent label. Only the human clears the human hold. Clearance resumes the
+otherwise it adds the agent label. The human, or the act `assisted` with explicit
+assistance-agent attribution (ADR-0055), clears the human hold. Clearance resumes the
 actual build state without requiring the human to restore an agent label.
 
 Keep the existing write executor and its partial-write refusal. A failed removal can leave both
 labels temporarily, but the command reports failure. A successful completion comment remains
 completion evidence even when a later label removal fails. Keep human report and removal
 evidence separate from build evidence. Add no compatibility reader, migration, or fallback to
-the old completion rule.
+the old completion rule. The latest plan boundary, the timeline position rule, the human evidence
+rules, and the hotfix hand-landing rule of ADR-0036 stay.
 
 ## Alternatives considered
 
@@ -94,6 +86,6 @@ concurrent write. Installation and adoption remain separate maintainer operation
 
 ## Reconsider when
 
-- GitHub stops being the workflow state store, or no longer supplies the ordered timeline.
+- The tracker of the project no longer supplies an ordered history.
 - Build completion needs evidence bound to a specific commit rather than the current plan.
 - Readiness writes require an atomic guarantee that the GitHub label API cannot provide.

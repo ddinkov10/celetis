@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-06
+2026-12-02
 
 ## Related
 
@@ -15,11 +15,6 @@
 - `engine/celetis-flow.ts` (`main`), `engine/lib/daemon-client.ts` (`requireDaemon`, `askDaemon`),
   and `engine/daemon.ts` (`auto on|off`).
 - `docs/celetis-flow.md` ("Start the script", "The answer"; "The continuous queue").
-
-## Supersedes
-
-One master daemon runs every issue run: its decision "The old runner stays beside the daemon"
-until #248 and #249 move the callers.
 
 ## Context
 
@@ -48,29 +43,29 @@ issue run.
 
 ## Decision
 
-- **Each runner form sends one request and returns at once** (decision 1 of #248). `<n>`,
-  `--resume`, `--retry`, a `--queue action` with a wake, and `--queue run` send one request to the
-  daemon of the Git common folder of the current folder, wait at most 120 seconds, print the
-  answer, and exit. An accept prints the run ID and the daemon PID and points at
-  `celetis daemon status`; the command does not follow the run. The CLI parses, sends, and prints;
-  the daemon decides.
+- **Each runner form sends one request and returns at once** (decision 1 of #248). The forms have
+  the names of ADR-0075: `celetis run <n>`, `run resume`, `run retry`, and a `queue action` with
+  a wake. Each sends one request to the daemon of the Git common folder of the current folder,
+  waits at most 120 seconds, prints the answer, and exits. An accept prints the run ID and the
+  daemon PID and points at `celetis daemon status`; the command does not follow the run. The CLI
+  parses, sends, and prints; the daemon decides.
 - **With no daemon, a form refuses** (decision 2): it prints `celetis daemon start`, exits 3, and
   starts nothing. No command starts the daemon by itself.
 - **The answer keeps the lines of today** (decision 5). A refusal or an end at the first decision
   prints the line of that cause and exits with its code, as the old runner did. A line with code 0
   goes to stdout, any other line to stderr.
-- **The old runner path goes** (call 1). `main()` of `engine/celetis-flow.ts` keeps the parser,
-  `--prepare-state`, `--session-start`, and `--daemon`. `celetis-flow` with no number prints the
-  usage line; the automatic runner is `celetis daemon auto on|off`.
+- **The old runner path goes** (call 1). `engine/run.ts` and `engine/queue.ts` hold the client
+  commands, and `engine/daemon.ts` holds the daemon, `--session-start`, and `--prepare-state`
+  (ADR-0075). The automatic runner is `celetis daemon auto on|off`.
 - **`--retry` is a request** (call 2). The daemon applies the rules of the Retry in its own process
   and writes the recovery record; the command prints the answer.
 - **A queue action checks the daemon before its admission, only when it wakes** (calls 3 and 6).
   The CLI reads the queue first. An Add to an empty queue, a Continue, or a Retry needs a daemon,
   and with no daemon it refuses before it writes the queue record. A move, a remove, and an Add to
-  a nonempty queue stay local. `--queue status` and `--queue admit` stay local file operations.
+  a nonempty queue stay local. `queue status` stays a local file operation, and a daemon request
+  admits a queue action of the board (ADR-0076).
 - **A daemon of another revision gets no request** (call 7). The command compares the revision of
-  the daemon with its own, refuses with both revisions on a difference, and names
-  `celetis daemon stop`, then `celetis daemon start`.
+  the daemon with its own, refuses with both revisions on a difference (ADR-0148).
 
 ## Alternatives considered
 
@@ -82,18 +77,13 @@ issue run.
 - **A follow mode, as `docker attach` does.** The command would stay until the run ends, so
   Ctrl+C of the command would need a rule for the run. The maintainer picked the return at once
   (decision 1); the progress is in `celetis daemon status` and the log.
-- **New command names, for example `celetis run <n>`.** The issue names the `celetis-flow` forms,
-  the board types them, and the lock checks identify a runner by `celetis-flow.ts`.
 
 ## Consequences
 
 - Only the daemon runs issue runs. The CLI owns no lock and no session.
-- Until #249, a board press types the form in a hidden hc terminal, which now exits 0 at the
-  accept, before the session appears. The card can show a short `failed` warning with the accepted
-  line until the board sees the session.
 - A run uses the environment of the daemon. Only the host selection (`--agent`, `CELETIS_AGENT`),
-  `--effort`, and `--quiet` travel in the request; another variable of the shell of the command,
-  for example `PATH`, `CLAUDE_CONFIG_DIR`, or `CODEX_HOME`, does not reach the run.
+  `--effort`, and `--model` (ADR-0099) travel in the request; another variable of the shell of the
+  command, for example `PATH`, `CLAUDE_CONFIG_DIR`, or `CODEX_HOME`, does not reach the run.
 - A request with no answer, or with an answer that cannot be read, has an unknown outcome. The
   command exits 6 and does not send it again, because a second run request can start a second step.
 - When the daemon stops between a queue admission and its wake, the queue keeps an unowned pending
@@ -101,7 +91,6 @@ issue run.
 - No command stops one run (decision 6 of #248). `celetis daemon stop` stops the daemon and
   detaches every run; Ctrl+C of a command stops no run.
 - After `celetis update`, each runner form refuses until the maintainer restarts the daemon.
-- No Windows: each runner form refuses there with exit 2.
 
 ## Reconsider when
 

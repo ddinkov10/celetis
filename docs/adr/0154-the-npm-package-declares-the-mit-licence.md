@@ -2,24 +2,13 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
 - [Issue #399](https://github.com/ddinkov10/celetis/issues/399): the spec (the issue body) of this change.
-- [ADR-0009](0009-the-board-is-a-package-of-its-own.md): names `"license": "UNLICENSED"` for the former `agent-board`
-  repository only. That is history, and it stays as it is.
 - [ADR-0118](0118-versioned-releases-and-a-pin-for-each-machine.md): its `git archive` text is evidence about a plugin folder, not a
   clause about the package content, and it stays as it is.
-
-## Supersedes
-
-Only these clauses change. The record keeps its historical text and evidence.
-
-- [The engine of a release installs from npm](0138-the-engine-of-a-release-installs-from-npm.md), in part:
-  - in "Decision", item 2, the words `"license": "UNLICENSED"`. The value is `"license": "MIT"`.
-  - in "Decision", item 2, the sentence "It holds `engine/` and `plugins/celetis/`, because OpenCode reads its plugin text from
-    the engine root." The package also holds the root file `LICENSE`. The reason that it holds `engine/` and `plugins/celetis/` stays.
 
 ## Context
 

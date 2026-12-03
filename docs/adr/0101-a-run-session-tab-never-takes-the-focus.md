@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-11
+2026-12-02
 
 ## Related
 
@@ -15,45 +15,16 @@
   is the origin of the spec.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md), Decision 2: a plugin that asks for a
   contract version that the engine does not serve exits 3 with a line that names both versions. That rule stays.
-  This record only chooses the next version, and replaces no clause of it.
+  This record only chooses the next version.
 - [ADR-0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md): a second `celetis coordinator`
-  call brings the live coordinator tab to the front. It is a tab that a person opens, so it stays, and this record
-  replaces no clause of it.
+  call brings the live coordinator tab to the front. It is a tab that a person opens, so it stays.
 - [ADR-0004](0004-the-board-shows-what-each-agent-asks-and-unblocks-a-stuck-card.md): the stuck card has Resume and
-  Open shell. The Resume tab of ADR-0058 replaced a clause of that record, and this record changes how the Resume
-  tab opens; it names no clause of ADR-0004.
+  Open shell. This record changes how the Resume tab opens.
 - [ADR-0083](0083-a-library-starts-a-celetis-process-through-the-program-entry.md): the session tab runs the entry
   form through the login shell of `$SHELL`. That stays for each run session tab; it is context only.
 - `openTab`, `startTab`, and `focusTerminal` of `engine/lib/terminal.ts`; `startSession` of
   `engine/lib/run-engine.ts`; the run-input parser of `engine/lib/run-record.ts`;
-  `engine/README.md`, "The session tab"; `engine/board/README.md`, "The commands of the board"; and the note
-  "Contract 5 (#304)" in `plugins/celetis/README.md`, "Updates".
-
-## Supersedes
-
-- From [ADR-0058](0058-herdr-core-hosts-the-agent-terminals.md), "herdr-core hosts the agent terminals":
-  - The answer "the first press that makes the space of the repository shows it once" (Context). A new space now
-    opens without a focus move.
-  - The `space.new` case of the Decision "Quiet tabs come from `hc run --bg` with `herdr.space` and a rename
-    (approach 3)": the sentence "When the space of the repository is missing, the press makes it with
-    `herdr-app do space.new`". The rest of that Decision stays: the `hc run --bg` start, the label, the wait for
-    the tab, the tab rename, `pane.focus` for a focused press, and the login-shell form of the argv.
-  - The Resume part of "Resume and Open shell now open a focused tab", which is the entry of its Supersedes section
-    about the stuck-card remedy of the board. Resume opens in the background. The Open shell part stays.
-  - The Consequence "The shell of the first press".
-- From [ADR-0062](0062-each-session-runs-in-a-tab-that-the-runner-steers.md), "Each session runs in a tab that the
-  runner steers":
-  - The Decision "`--quiet`": the option goes, and nothing replaces it.
-  - The answer "background as today" (Context): a typed start and a Resume no longer show their tab in front.
-  - The Consequence "The empty space": the next session makes the space again with a label, not with
-    `herdr-app do space.new`, and the new space has no focus move. The deferred close, which the Consequence names,
-    stays (Decision, point 5).
-- From [ADR-0073](0073-the-runner-commands-are-clients-of-the-master-daemon.md), "The runner commands are clients
-  of the master daemon": in the Consequence "A run uses the environment of the daemon", the value `--quiet` that
-  travels in the request. The host selection, `--effort`, and `--model` still travel.
-- From [ADR-0077](0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md), "The master daemon hosts
-  the board and restarts as a successor": in "Auto mode carries over a restart", the field `"quiet":…` of
-  `--auto {"selection":…,"quiet":…}`. The successor gets `--auto {"selection":…}`.
+  `engine/README.md`, "The session tab"; and `engine/board/README.md`, "The commands of the board".
 
 ## Context
 
@@ -70,8 +41,9 @@ The decisions of the maintainer in the specify session of #304:
 - `--quiet` goes, and nothing replaces it (approach 1, "yes").
 - Version 3 of the contract goes: the engine serves only the new version, and the plugin asks for it (rule "b").
 
-These answers replace two older answers: ADR-0058 ("the first press that makes the space of the repository shows
-it once") and ADR-0062 ("background as today", with a typed start and a Resume in front).
+These answers replace two older answers, which ADR-0058 and ADR-0062 no longer hold: the first press that makes the
+space of the repository shows it once, and a start in the background as before, with a typed start and a Resume in
+front.
 
 ## Constraints and evidence
 
@@ -103,7 +75,9 @@ and the two design probes of the spec.
 
 1. **The focus rule.** A run session tab, which the daemon opens for a session of a run, never takes the focus. A
    tab that a person opens (a press or a command of the person, for the person to work in at once) takes it. The
-   kind of tab decides, in one home: the caller of `openTab`.
+   kind of tab decides, in one home: the caller of `openTab`. The one exception is the press of the header control
+   `Coordinator` on the board: it opens the tab `Coordinator` with no focus move, because the person works in the
+   panel of the board, not in the tab (ADR-0106).
 
    | Start | Focus |
    | --- | --- |
@@ -114,6 +88,7 @@ and the two design probes of the spec.
    | Each of the starts above when the repository has no Herdr space | none |
    | Go on the board | the session tab (no change) |
    | New intake, Assist, Make visual, and Open shell on the board | the new tab (no change) |
+   | The header control `Coordinator` on the board (ADR-0106) | none |
    | `celetis coordinator`: the new tab, and the bring to front of a live tab | the tab (no change) |
 
    Each run session tab still shows in the space of the repository, with its name `#<n> <step>` and its link
@@ -132,8 +107,9 @@ and the two design probes of the spec.
 
 3. **`startSession` has no focus choice.** The one call of `openTab` in `startSession` of
    `engine/lib/run-engine.ts` passes `focus: false`, for a step and for a resume. The four presses of
-   `engine/board/presses.ts` that open a tab, and the open of `engine/lib/coordinator.ts`, pass `focus: true`. Go
-   and the bring to front of a live coordinator tab call `focusTerminal`, as before.
+   `engine/board/presses.ts` that open a tab pass `focus: true`. Of the opens of the coordinator, only
+   `celetis coordinator` passes `focus: true` and brings a live tab to the front with `focusTerminal`; the open of the board passes
+   `focus: false` and calls no `focusTerminal` (ADR-0106). Go calls `focusTerminal`, as before.
 
 4. **`quiet` is gone from every layer that carried it.** The forms of `run` and `queue action` have no `--quiet`,
    so a command with it is another form and exits 2 with the usage line, also `run resume <n> --quiet` and
@@ -143,7 +119,9 @@ and the two design probes of the spec.
    `quiet`. The loop of auto mode keeps only its selection, and the successor gets `--auto {"selection":…}`. No
    option replaces `--quiet`: no `--focus`, and no field in any request or record. The matches of the word `quiet`
    that remain in `engine/` and `scripts/` are another role (for example `git … --quiet` and the `quiet` argument of
-   `tracked` in `engine/lib/landing.ts`).
+   `tracked` in `engine/lib/landing/landing.ts`), except the argument `quiet` of `open` of
+   `engine/lib/coordinator/coordinator.ts`: it has the focus role, and the dispatcher passes it in the daemon process
+   for the open of the board (ADR-0106).
 
 5. **The late close stays, with a new reason.** The daemon still closes the tab of a normal end only after the next
    session tab of the same start is open, or when the run ends, and auto mode that waits keeps the tab of its last
@@ -157,9 +135,9 @@ and the two design probes of the spec.
    Version 3 and the version 4 of #290 go. The run record keeps the schema of #290, `schema: 3`, because the key
    check of the input already refuses a record with `quiet`, so a new schema number adds nothing.
 
-7. **The documented Herdr app is 0.1.15.** The probes saw the label-made space only on 0.1.15, and the one open
-   path needs it. The documents and the install line of `requireTerminals` in `engine/lib/terminal.ts` say 0.1.15,
-   not 0.1.11. herdr-core stays 0.1.19. The mentions of the Herdr app 0.1.11 in ADR-0058 and ADR-0062 (their
+7. **The documented Herdr app is 0.1.18 (ADR-0142).** The probes saw the label-made space only on 0.1.15, and the one
+   open path needs it. The documents and the install line of `requireTerminals` in `engine/lib/terminal/terminal.ts`
+   (ADR-0114) say 0.1.18. herdr-core stays 0.1.19. The mentions of the Herdr app 0.1.11 in ADR-0058 and ADR-0062 (their
    Constraints and evidence, and the Consequences "A preview API" and "The empty space") are dated facts of those
    records, not decisions. They stay unchanged.
 
@@ -183,29 +161,27 @@ and the two design probes of the spec.
 
 - **The update.** The engine and the plugins update together. A run record of the old daemon with a `number`,
   `auto`, or `queue` input holds `quiet`, so it is not valid: the new daemon prints the path and the cause, the
-  file stays, and the session stays in its tab. A `resume` input never held `quiet`, so a resume record is still
+  file moves to `daemon/refused/` (ADR-0151), and the session stays in its tab. A `resume` input never held `quiet`, so a resume record is still
   taken over. The old daemon gives the successor `--auto` with `quiet`, so the new daemon prints
   `daemon: this engine refuses the carried auto mode …; auto mode stays off`. After the update, the maintainer
   starts each such run again and turns auto mode on again. Until the plugins update, a host whose plugin asks for
   version 3 or the version 4 of #290 exits 3 for each step start, `assist`, `intake`, and the open of a new
-  `celetis coordinator` session. The steps of the update are in the note "Contract 5 (#304)" of
-  `plugins/celetis/README.md`, "Updates". They were not run for this record.
+  `celetis coordinator` session. The steps of the update were not run for this record.
 - **A second space is possible.** When the new space does not show within the poll limit, or the person renames the
   space of the repository by hand, the next open finds no space with the folder name and makes another one. The
   space of the first open keeps the name that the app gave it.
 - **The first tab of a new space** runs through the same shell script and the same `--rm` rule as each other tab.
   A run session tab keeps its shell after the step, as before. A tab that the board or the coordinator opens with no
   kept shell and an argv (the New intake, Assist, and Make visual presses, and the coordinator) now closes after an
-  exit 0, also as the first tab of a new space. The ADR-0058 Consequence about the
-  shell of the first press goes.
+  exit 0, also as the first tab of a new space.
 - **A slow Herdr app.** When a new space does not show within the 10-second poll, a board press with no space (New
   intake, Assist, Make visual, Open shell) takes about the time of `hc run`, 10 seconds of poll, and the tab poll of
   up to 5 seconds. The New intake press has a 10-second timeout on the board page (`post('/api/intake', …)` in
-  `engine/board/page/board.ts`), so it can pass that timeout. The page then says that the launch outcome is unknown
+  `engine/board/page/intake/intake.ts`, ADR-0136), so it can pass that timeout. The page then says that the launch outcome is unknown
   while the tab opens. The other three presses set no such timeout. No rule of the spec covers the press outcome in
   this case, and the board page is a non-goal, so this record accepts the risk.
-- **The documented Herdr app goes from 0.1.11 to 0.1.15.** Both are preview versions (0.x), so a later release can
-  break a call. The one module `engine/lib/terminal.ts` is the place to change.
+- **The documented Herdr app is 0.1.18 (ADR-0142).** It is a preview version (0.x), so a later release can
+  break a call. The one module `engine/lib/terminal/terminal.ts` is the place to change.
 - **A tab that shows a dialog does not take the focus.** The person sees it as `blocked` in the app and as a card in
   Needs you on the board, and presses Go.
 - **The limits of the Verify phase** ([runtime report](https://github.com/ddinkov10/celetis/issues/304#issuecomment-6799363652)).

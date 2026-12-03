@@ -1,10 +1,10 @@
 # A step session hands a stop to the issue: a comment, then `ready-for-human`
 
-Source: ddinkov10/fwrh_calculator ADR-0017. Each issue number of this record is an issue of that repository.
+Source: ddinkov10/fwrh_calculator ADR-0017. Each issue number of this record is an issue of that repository. Each path of this record is a path of that repository at the date of this record, except the path of a record of this store. Each part of a product that this record names (such as the staging stack, the promotion, or the verify script) is a part of that repository.
 
 ## Date
 
-2026-10-12
+2026-12-02
 
 ## Related
 
@@ -12,12 +12,11 @@ Source: ddinkov10/fwrh_calculator ADR-0017. Each issue number of this record is 
   turn, the two decisions, and the red repro
 - #402: rule 2 of the step text. Its "Not now" puts the fix of #394 into the step text
 - #415 and ADR-0008 (`docs/adr/0008-the-build-step-lands-the-change.md`): the stop after a refused
-  landing stands. A step session now adds a label after the `## Landing refused` comment
+  landing. A step session adds a label after the `## Landing refused` comment
 - #418, on the trunk as `040f54c`: the resolver gives the card of a refused landing a reason of its
   own
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`) and ADR-0005
-  (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the step-end rule stands,
-  unchanged
+  (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the step-end rule
 - ADR-0007 (`docs/adr/0007-specify-is-a-step-of-the-runner.md`): a `specify` session has no step
   text
 - `.claude/agent-flow/step-prompt.md`, `.claude/agent-flow/step-prompt.test.sh`
@@ -169,18 +168,15 @@ options.
   comment with `## Stopped` as its first line: the step, the exact message or the failure trail,
   and the act of the maintainer that lets the step go on. The label moves the line to
   `stop #<n> is ready-for-human. …`, so the step-end rule ends the session, and the script goes on.
-- **A Verify scenario that the session cannot run has no PASS, and the change does not land without
-  it.** A guard that refuses the command of a scenario is a limit: the session tries one safer form
+- **A Verify scenario that the session cannot run has no PASS.** A guard that refuses the command of a scenario is a limit: the session tries one safer form
   of the command and takes no other route. It runs each other scenario. Then the scenario is a
   human precondition of the landing: the session posts a new `## Before landing` comment for this
-  build, and then it runs one command,
-  `gh issue edit <n> --remove-label ready-for-agent --add-label ready-for-human`, as the last act
-  of its turn. The comment holds the scenario, its commands, the expected result, and the refusal.
-  The removal marks the change as built, as Land step 1 of `implement` does.
+  build, and then it removes `ready-for-agent` and adds `ready-for-human`, as the last act of its
+  turn. The comment holds the scenario, its commands, the expected result, and the refusal.
 
 The other parts of the decision:
 
-- **The two rules live in the step text only**, as rules 4 and 5 of
+- **The two rules live in the step text**, as rules 4 and 5 of
   `.claude/agent-flow/step-prompt.md`. This change touches no skill, and it does not touch the
   resolver, the runner, `scripts/land.sh`, or the label set. So the rules reach each step session
   and no other session. `AGENTS.md` names that home and states no act of the two rules, because it
@@ -189,25 +185,14 @@ The other parts of the decision:
   and a session that asks for a decision waits in its pane. The session adds `ready-for-human` only
   when the skill adds no label for the stop: a stop with a label of its skill (`needs-info` or
   `wontfix` of `/triage`, `ready-for-human` of `/hotfix` and of Land step 2) stays as the skill
-  says. When GitHub does not answer, the session shows the message in its pane and stops.
-- **Rule 5 posts the comment before it changes a label, and it changes the two labels in one
-  command.** An issue with a `## Plan` comment and no `ready-for-agent` label reads as built: the
-  next run of `/implement` lands it and runs no scenario. In the order of Land of `implement` (the
-  removal, then the comment, then the label), a session that ends after the removal leaves a built
-  issue with no stop, and the next run lands a change whose scenario did not run. With the comment
-  first, a session that ends before the command leaves `ready-for-agent`, so the next run builds
-  and verifies the change again.
-- **The resolver names no `## Stopped` heading.** The label moves the line, and the card of the
-  issue reads `ready for your step`.
+  says. When the tracker does not answer, the session shows the message in its pane and stops.
+- **Rule 5 posts the comment before it changes a label.** With the comment first, a session of
+  `implement` that ends before the label change leaves `ready-for-agent`, so the next run builds and
+  verifies the change again.
 - **The step text does not tell what the maintainer does after a stop.** A sentence such as "the
   maintainer starts the step again" directs no act of the session, and it is not true for each
   lane: after a stop of a hotfix whose landing stopped, the maintainer lands in their own shell
   (ADR-0008). `docs/agents/agent-flow.md` holds the acts of the maintainer.
-- **The step text has a test, `.claude/agent-flow/step-prompt.test.sh`.** It is hand-run, as each
-  other test of the harness is. It reads fixed strings in the answer of each headless turn, such
-  as a label command, a heading, and the end line. It sets
-  `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1`, and it starts each turn with the step text with
-  `--permission-mode auto`, as the runner starts a step session.
 
 ## Alternatives considered
 
@@ -224,8 +209,8 @@ For a Verify scenario that the session cannot run, the maintainer rejected three
 
 - **A record and a landing.** The session records the scenario as not run and lands. An unverified
   change then reaches the trunk.
-- **A question in the pane.** The session asks the maintainer to run the scenario and waits. It
-  holds its script.
+- **A question in the pane**, for a scenario that needs an act outside the session. The session
+  asks the maintainer to run the scenario and waits. It holds its script.
 - **An issue of its own.** The maintainer rejected it on 2026-10-12, as one of the four options. The
   report of #394 records the rejection and no reason, and this ADR adds none.
 
@@ -238,18 +223,16 @@ One more option, for the home of the two rules:
 ## Consequences
 
 - A stopped step session frees its script, and the reason of each stop is on the issue.
-- A refused landing of `/implement` or `/chore` in a step session gives a `blocked` card with the
+- A refused landing of `/verify` or `/chore` in a step session gives a `blocked` card with the
   reason `landing refused` (#418), not a `stuck` card with `no progress`. Each other stop at which
-  the session adds `ready-for-human` gives a `blocked` card with `ready for your step`. The row for
+  the session adds `ready-for-human` gives a `blocked` card. The row for
   `no progress` with a `## Landing refused` comment goes from `docs/agents/agent-flow.md`.
 - A new landing after a refusal needs two acts of the maintainer: the removal of the label, and a
   Run press. Before, it needed the exit from the session and a Run press. A label that the
   maintainer does not remove holds the issue.
-- After a `## Before landing` stop for a Verify scenario, the next run of `/implement` lands the
-  built change and runs no scenario: the PASS of that scenario is an act of the maintainer. After a
-  FAIL, the maintainer keeps the label, puts the result on the issue, runs `/plan #<n>` in a
-  session of their own, and removes the label when the new plan is on the issue: a Run press on a
-  built issue with no label lands the change.
+- After a FAIL of a scenario of a `## Before landing` stop, the maintainer keeps the label, puts the
+  result on the issue, runs `/plan #<n>` in a session of their own, and removes the label when the
+  new plan is on the issue: a Run press on a built issue with no label lands the change.
 - A session that a person starts by hand and a `specify` session stay open at a stop, and they add
   no label.
 - A session that asks for a decision still waits in its pane and holds its script. A rule that
@@ -258,21 +241,14 @@ One more option, for the home of the two rules:
   keeps the dirty-tree line: the resolver reads the working trees before the labels
   (`.claude/scripts/next-step.sh:102-104`). So the label does not end that session, and it stays
   open until `/exit`, as before.
-- The rules reach a session only after they are on the trunk and the main checkout has them
-  (`git pull`): the runner takes the step text from the checkout that holds the script.
-- A run of the test costs model turns and needs a `claude` that is logged in. Each turn reads the
-  instruction files of the checkout, so a change of the section "Agent flow" of `AGENTS.md` can
-  change an answer.
+- The rules reach a session only after the plugin of the machine has them: the runner takes the step text from the version folder of the program, at
+  the revision of the plugin of the host of the session.
 - The two rules depend on how a model reads a skill: a stop or a question, a stop or a step that is
-  done, and a label of the skill or none. The test has a case for the go-ahead question of
-  `/triage`, and none for that of `/intake`, which is no step of the runner. It has no case for the
-  `wontfix` stop of `/triage`, for a hotfix that landed, for a command of a task that a guard
-  refuses, for a rule 5 stop of a change that also needs another act of the maintainer, or for a
-  GitHub that does not answer.
+  done, and a label of the skill or none.
 - Three premises are not verified:
   - A headless turn with no tools gives what a session says that it does. It is not a live session
     of the runner. When a live session adds no label at a stop, it stays open as before, which is
-    no regression: the fallback is a `/bug` with the transcript, and a new case of the test.
+    no regression: the fallback is a `/bug` with the transcript.
   - The answer of a model differs between runs. A case that passes in two runs can fail in a third.
   - No live session showed that the runner ends a session after the label `ready-for-human`. The
     fixture tests show the two halves: the resolver gives the `stop` line for the label

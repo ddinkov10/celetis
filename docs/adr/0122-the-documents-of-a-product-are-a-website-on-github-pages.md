@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-21
+2026-12-02
 
 ## Related
 
@@ -17,15 +17,14 @@
   `document` through `plugins/celetis/references/procedures/document-homes.md`, and the rule of the homes is the same.
 - [ADR-0095](0095-the-shared-agent-text-lives-in-references.md): the homes are a module because two skills read them.
   The text of the site files is in `plugins/celetis/skills/docs-site/site.md` because only one skill reads it.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): "The verify gate is the only check of this repository." and its
-  paragraph "CI" stay true. `.github/workflows/test.yml` still has one job, `test`. The new workflow
-  `.github/workflows/docs.yml` deploys the site after a landing and gates no landing (Decision 8).
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): "The verify gate is the only check of this repository." stays true.
+  The workflow `test` is disabled (ADR-0135). The new workflow `.github/workflows/docs.yml` deploys the site after a
+  landing and gates no landing (Decision 8).
 - [ADR-0115](0115-the-engine-pins-its-packages-in-a-lockfile.md), decision 1: "The repository root, `scripts/`, and
   `plugins/` have no package file" stays true. The site folder `website/` is none of these. Decision 3 stays: the gate
   checks and installs nothing, and it checks the install of `engine/` only.
-- [ADR-0024](0024-the-config-read-runs-on-bun.md), Constraints and evidence: "A plugin has no install step". ADR-0115
-  already replaced it in part. The folder `plugins/celetis/` still holds no package file and no install step. The skill
-  runs `bun install` in `website/` of the product project.
+- The skill runs `bun install` in `website/` of the product project. The folder `plugins/celetis/` holds no package file
+  (ADR-0115) and no install step.
 - [ADR-0025](0025-the-toolchain-runs-on-typescript-and-bun.md), [ADR-0042](0042-one-celetis-program-for-both-hosts.md),
   and ADR-0115: "run no build" is the rule of the delivery of the plugin and the engine. A product project that asks
   for a site runs the build of its own site. No record clause says otherwise.
@@ -34,22 +33,6 @@
   for `website/node_modules`.
 - `website/`, `.github/workflows/docs.yml`, `plugins/celetis/skills/docs-site/SKILL.md`,
   `plugins/celetis/skills/docs-site/site.md`, and `fileRoles` of `scripts/verify.ts`.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [The engine pins its packages in a lockfile and checks the daemon protocol with Zod schemas](0115-the-engine-pins-its-packages-in-a-lockfile.md),
-  in part: in "Decision", decision 7, the sentence "The packages are for the engine only." The site folder `website/`
-  has its own manifest `website/package.json` and its own lockfile `website/bun.lock`. The sentence "Later children of
-  the epic add schemas on this layer" stays.
-- [The gate tools come from the lockfile of the engine](0119-the-gate-tools-come-from-the-lockfile-of-the-engine.md),
-  in part: in "Consequences", "One lockfile holds each package pin of the repository". Now two lockfiles hold the
-  package pins: `engine/bun.lock` and `website/bun.lock`. The rest of that bullet stays.
-- [One Bun version for the project](0037-one-bun-version.md), in part: in "One source in the code", "Two places keep a
-  literal" (ADR-0119 added `engine/package.json` as a third place). `.github/workflows/docs.yml` holds the literal
-  `bun-version` too, because it is YAML and cannot import code. The gate keeps no workflow literal equal to `bunFloor`
-  (Constraints and evidence below). The role "CI" of ADR-0037 names `test.yml` and stays true.
 
 ## Context
 
@@ -151,9 +134,10 @@ stay as `document` writes them: no front matter, no `title:` header, no renamed 
    The job `build` has `contents: read`, installs with `bun install --frozen-lockfile` and builds with
    `bun run --bun build` in `website/`, on Bun 1.4.4, and uploads `website/build`. The job `deploy` has
    `pages: write` and `id-token: write`, the environment `github-pages`, and `actions/deploy-pages@v5`. One concurrency
-   group, `pages`, never cancels a running deploy. The workflow cannot turn on Pages: the maintainer sets
-   **Pages → Source** to **GitHub Actions** once, and makes the repository public or moves it to a plan with Pages.
-   The URL is `https://ddinkov10.github.io/celetis/`. The site is public.
+   group, `pages`, never cancels a running deploy. The workflow cannot turn on GitHub Actions or Pages: before the first
+   deploy, the maintainer turns on GitHub Actions, sets **Pages → Source** to **GitHub Actions** once, and makes the
+   repository public or moves it to a plan with Pages (ADR-0135). The URL is `https://ddinkov10.github.io/celetis/`.
+   The site is public.
 6. **The skill `docs-site`.** The plugin has the skill `docs-site`, which only a person starts
    (`disable-model-invocation: true`, and `policy.allow_implicit_invocation: false` in `agents/openai.yaml`). It reads
    the homes of the project, shows one plan, and writes nothing before the maintainer's yes. Then it writes
@@ -211,8 +195,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - The gate of a product project can refuse the new files, for example a check of each tracked TypeScript file or of each
   package. The skill cannot know that gate, and its report names the new files.
 - A private repository on a plan with no Pages fails the deploy job. The build job and the local build still work.
-- The build on a Linux runner and the deploy are not probed. The first run of `docs.yml` after the repository is public
-  is the first proof.
+- The first run of `docs.yml` proved the build on a Linux runner and the deploy (ADR-0135).
 
 ## Reconsider when
 

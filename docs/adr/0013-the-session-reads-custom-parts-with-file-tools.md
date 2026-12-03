@@ -2,21 +2,14 @@
 
 ## Date
 
-2026-10-14
+2026-12-02
 
 ## Related
 
 - ddinkov10/celetis#18: the custom-part loader fails without Bash, with shell permission rules,
   and outside a Git checkout.
-- ADR-0012, "Custom parts" and "Alternatives considered".
+- ADR-0012, "A custom part".
 - `skills/*/SKILL.md`, `tests/text.test.sh`, `tests/manual/custom-part.test.sh`.
-
-## Supersedes
-
-From ADR-0012, "The harness is the Claude plugin `celetis`, and each product project wires it in":
-the injected shell line of "Custom parts", its missing-file output, and the rule that a raw read
-of another skill does not carry the custom-part loading procedure. The custom file paths and
-their role as additions stand.
 
 ## Context
 
@@ -33,13 +26,10 @@ cannot be read.
   commands: https://code.claude.com/docs/en/skills (latest documentation).
 - A deny rule overrides an injected command's `allowed-tools`. An ask result can stop skill
   loading outside auto mode. Shell error handling cannot resolve either permission check.
-- ADR-0012 already names an instruction to read the custom file as an alternative.
 
 ## Decision
 
-Each skill starts with a required instruction to read its custom part using `Read` before any
-step or answer. The session uses file tools to locate the root of its current checkout, including
-after a change into a worktree. The entire custom file adds to the common skill.
+The custom part of a skill is read with file access, not with a shell command.
 
 With no checkout or no custom file, work continues. When access needs approval, the session
 requests it normally. Denied access or another read error stops work with a report of the block;
@@ -55,10 +45,7 @@ the session must not mistake denied access for an absent file.
 ## Consequences
 
 The skill can load without Bash or Git commands. Shell permission rules no longer control its
-custom-part read. The read now depends on the agent following the required first instruction,
-so the live test checks actual file reads and the selected checkout. The text gate checks that
-every skill carries the read rule and no shell injection. Live tests use tokens and stay outside
-the repository gate.
+custom-part read.
 
 ## Reconsider when
 

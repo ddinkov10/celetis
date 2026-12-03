@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-04
+2026-12-02
 
 ## Related
 
@@ -31,8 +31,8 @@ opened identity, and content before atomic replacement. Invalid records remain i
 Usage observations and attempt sequence state have separate targets and locks, so an order
 edit cannot discard a concurrent observation.
 
-This replaces only the YAML default-source clauses of ADR-0015 and ADR-0032. Remove YAML
-`host` and setup `--default`, with no migration or legacy reader. YAML still owns workflow
+Remove YAML `host` and setup `--default`. No reader takes a default from `host`. Setup removes the
+root `host` of a file with no `schema` and names its value (ADR-0170). YAML still owns workflow
 policy and custom text. Each native skill entry still reads and validates the whole active
 file. Keep the operation-local configuration and exact Resume contracts.
 
@@ -41,7 +41,8 @@ Carry default choice separately from the host of the current control operation. 
 Control operations use the first preferred host without quota checks and remain usable
 through explicit selection when the preference is invalid.
 
-New default work uses the first included host without a confirmed active usage block.
+New default work uses the first included host that can run the step or the session (ADR-0104),
+that the project is wired for (ADR-0175), and that has no confirmed active usage block.
 Only a bound, authoritative usage refusal permits progression; ordinary setup, network,
 permission, model, authentication, and transport errors keep their existing handling.
 
@@ -52,8 +53,9 @@ retain the binding to issue, branch, checkout, and attempt. Keep dirty-main guar
 Git-operation guards, human holds, and later workflow gates. A fresh host session rebuilds
 context from the issue and checkout; native conversation IDs do not transfer.
 
-Try each eligible host once per failure cycle. Exhaustion pauses the owned runner. A known
-future reset schedules one wake; otherwise Retry permits one bounded attempt. Re-read order,
+Try each eligible host once per failure cycle; a host that cannot run the step or the session, or
+that the project is not wired for, is not eligible (ADR-0104, ADR-0175). Exhaustion pauses the
+owned runner. A known future reset schedules one wake; otherwise Retry permits one bounded attempt. Re-read order,
 observations, ownership, and issue state before a wake. A stopped runner cannot wake. A
 recovered preferred host affects the next step and does not interrupt working sessions.
 
@@ -69,8 +71,8 @@ updates and adds unnecessary serialization.
 
 ## Consequences
 
-Local preference changes create no tracked diff. Existing YAML `host` is a validation error
-for its owner to remove in a separate adoption operation. A digest detects stale edits but
+Local preference changes create no tracked diff. A reader refuses a YAML `host`; in a file
+with no `schema`, setup removes it (ADR-0170). A digest detects stale edits but
 grants no authority. Preference and observations survive restarts but authorize no new work.
 Native interactive refusal transport remains required evidence for automatic recovery;
 print-only observations and terminal text cannot replace it.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-21
+2026-12-02
 
 ## Related
 
@@ -11,25 +11,12 @@
   [denial ends the cover](https://github.com/ddinkov10/celetis/issues/361#issuecomment-7069044817),
   [order is the allow](https://github.com/ddinkov10/celetis/issues/361#issuecomment-7069331310), and
   [any such end ends the cover](https://github.com/ddinkov10/celetis/issues/361#issuecomment-7069565970).
-- [ADR-0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md): the coordinator session. Its decision point 2, "the coordinator starts a step only under an instruction of the maintainer", stays true, and it now covers an assist run. The daemon still types only the exit request, the notes, and the sends.
+- [ADR-0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md): the coordinator session. Its decision point 2, "the coordinator starts a step only under an instruction of the maintainer", stays true, and it now covers an assist run. The daemon types only the exit request, the notes, the sends, and the `Continue.` of a provider fault (ADR-0155).
 - [ADR-0055](0055-assistance-can-complete-verified-holds.md): the assist session and `issue <n> assisted`. Its hold clearing stays. The allow rule of this record applies only to an assist session that the coordinator session starts.
 - [ADR-0101](0101-a-run-session-tab-never-takes-the-focus.md): a run tab opens in the background. The assist tab does too, and this record changes no rule of that record.
 - [ADR-0109](0109-a-set-aside-record-keeps-auto-mode-away-from-an-issue.md): a board Stop adds the issue number to the set-aside record. A board Stop of an assist run does the same. This is the shared halt rule.
 - [ADR-0075](0075-the-names-of-the-workflow-the-daemon-and-a-run.md): the name map of the commands. This record adds `run assist <n>` and `coordinator end <n>` and changes no name in it.
 - [ADR-0126](0126-a-local-tracker-in-the-git-bug-format.md) and [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the contract version rule. This record raises the contract to 12 by that rule. The engine keeps serving contract 11 and 12, and ADR-0126 keeps its text as the record of contract 11.
-
-## Supersedes
-
-Only these sentences change. The accepted records keep their historical text.
-
-- [ADR-0055](0055-assistance-can-complete-verified-holds.md), "Decision", the sentence "It records answers with their sources and acts on those answers without another workflow confirmation.": for an assist session that the coordinator session starts, the removal of the hold waits for an allow of the maintainer (the rule of "The allow" below). The other sentences of that clause stay.
-- [ADR-0109](0109-a-set-aside-record-keeps-auto-mode-away-from-an-issue.md), "Decision", "Removal at admission", and in "A fail-closed read" the sentence "An explicit start also fails then, because its removal at admission cannot read the file":
-  - An assist run is not an input that removes a number. The list "a number run, a resume run, and each issue that a queue run admits" does not hold an assist run. A start of an assist run reads no set-aside record and removes no number.
-  - The other sentences of "Removal at admission" stay. A refused start keeps the record.
-- [ADR-0096](0096-the-lanes-of-auto-mode-are-tracked-policy.md), "Decision", point 5, the sentence "A run has one of four input kinds.": a run has one of five input kinds. The kind `assist` has no lane test, as the kinds `number`, `queue`, and `resume` have none. The other sentences of point 5 stay true.
-- [ADR-0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md), "Decision":
-  - Point 1, the last bullet, the sentence "A run does not act on a relayed order of the maintainer for an act that needs the consent or the authorization of the maintainer.", and point 6, the first bullet, the sentence "A relayed order for such an act makes the session ask first, also while another question of the session is open, and an order is no consent (point 1, the last decision).": in an assist session that the daemon starts for the coordinator session, while the allow question of the hold removal is open, an order of the maintainer for that removal is the allow. With no open question, the order makes the session ask first. An order of `authority: coordinator` never allows it. The other rules of point 1 and point 6 stay.
-  - Point 4, the sentence "After the exit request began, no text goes into the session, and the step end reads the turn again before it sends the exit request": the sentence holds only for the exit request of the step end. An assist run has no `exiting` state, so after an accepted `coordinator end <n>` a `coordinator send <n>` is still typed while the host of the session is live (Known limits). The exit request of `coordinator end <n>` uses the same sequence of the terminal as the send. The other sentences of point 4 stay.
 
 ## Context
 
@@ -47,7 +34,7 @@ An issue that a step parks with a hold (`needs-info` or `ready-for-human`) waits
 ## Decision
 
 1. **The start.** `celetis --agent <host> run assist <n>` asks the daemon, with `POST /assist`, to open an assist session for an issue. The daemon refuses with no change, and types nothing, when:
-   - the issue has no `needs-info` or `ready-for-human` hold (exit 3);
+   - the issue has no `needs-info`, `ready-for-human`, or `deferred` hold (exit 3; ADR-0145);
    - the issue is closed (exit 3);
    - the issue lock is taken by a live run or another assist run (exit 3);
    - the issue cannot be read (exit 6);

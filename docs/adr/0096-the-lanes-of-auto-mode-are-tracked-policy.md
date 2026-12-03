@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-10
+2026-12-02
 
 ## Related
 
@@ -11,11 +11,13 @@
   <k>" names a rule of "Required behavior" of the spec, "Approaches", "Prior art", and "Session calls" name parts of
   the spec, and "V<k>" names a scenario of the Verify phase of that plan. The runtime report of the build, a comment
   of the same issue, holds the result of each scenario.
+- [ADR-0002](0002-loop-script-and-mod-run-the-agent-flow.md): with no number, the runner runs the `auto` steps,
+  one issue at a time. Point 2 of the Decision limits auto mode to the lanes of the list.
 - [ADR-0069](0069-step-agent-preference-is-tracked-policy.md): `agents` is tracked policy of the same file, read
-  from the main checkout "as `gates` is". This record follows it and replaces no clause of it.
+  from the main checkout "as `gates` is". This record follows it.
 - [ADR-0015](0015-one-repository-yaml-config.md): its Decision lists the root fields of the schema at its date, and
   ADR-0069 added `agents` after it. This record adds `autoLanes` under its rule "Reject invalid supplied config
-  rather than substitute defaults" and replaces no clause of it.
+  rather than substitute defaults".
 - [ADR-0032](0032-shared-configuration-operation-snapshots.md): each new workflow step reads the main configuration
   fresh. The live read of the list uses that read and adds none.
 - [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md): "The first step of `celetis-flow <n>`, and the
@@ -23,22 +25,12 @@
   before the skip check.
 - [ADR-0072](0072-one-master-daemon-runs-every-issue-run.md) and
   [ADR-0077](0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md): the master daemon, and the
-  carry of auto mode over a restart. The successor reads the list from the file, so the carry holds no list, and no
-  clause of the two records changes.
+  carry of auto mode over a restart. The successor reads the list from the file, so the carry holds no list.
 - [ADR-0007](0007-specify-is-a-step-of-the-runner.md), Consequences: "With `specify` as `auto` on a machine, the
-  automatic runner opens a design session for the lowest feature with no spec". It is a consequence of its date and
-  no decision clause, so it stays out of `## Supersedes`. With a list that does not name `feature`, auto mode opens
-  no such session.
+  automatic runner opens a design session for the lowest feature with no spec". It is a consequence of its date.
+  With a list that does not name `feature`, auto mode opens no such session.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the change adds no declaration to
   `engine/lib/contract.ts`, so the contract version stays.
-
-## Supersedes
-
-Only this clause changes. The accepted record keeps its historical text.
-
-- [ADR-0002](0002-loop-script-and-mod-run-the-agent-flow.md), Decision: "with no number it runs each `auto` step of
-  each open issue, one issue at a time." With `autoLanes`, auto mode runs an `auto` step only for an open issue
-  whose lane the list names. With no `autoLanes`, the clause holds as before.
 
 ## Context
 
@@ -68,9 +60,10 @@ reason (spec, "Intent").
 1. **The field.** `.celetis.yaml` accepts the root field `autoLanes`: a sequence with one or more of the names
    `triage`, `feature`, `bug`, `chore`, and `hotfix`. The four last names are the keys of `lanes` in
    `engine/lib/workflow.ts`; a label name, for example `enhancement`, is no lane name. `triage` stands for a Run
-   with no lane. A repeated name has the meaning of one. `checkSchema` of `engine/lib/config-core.ts` is the one
-   point that validates the field. A value that is no sequence, an empty sequence, and an element that is none of
-   the five names are an invalid configuration, and the refusal names the field and the accepted names.
+   with no lane. A repeated name has the meaning of one. `checkSchema` and `configErrors` of
+   `engine/lib/config/core.ts` validate the field with the same `configShape` and `crossFieldError`, so the
+   accepted set has one definition (ADR-0170). A value that is no sequence, an empty sequence, and an element that
+   is none of the five names are an invalid configuration, and the refusal names the field and the accepted names.
 2. **The pick.** With a list, auto mode takes an open issue only when its decision is a Run whose lane is in the
    list (`autoTakes` of `engine/lib/workflow.ts`). Each other condition of the pick stays: the gate `auto`, no row
    in the record, a free issue lock, and the lowest number first.
@@ -81,8 +74,9 @@ reason (spec, "Intent").
    and the gate. The quota recovery of a started step skips that branch, so it has no lane test.
 4. **No list.** With no `autoLanes`, auto mode takes each lane and each issue with no lane, as before. An empty
    list is refused: auto off already says "take nothing".
-5. **Only auto mode.** A run has one of four input kinds. Only the kind `auto` has the lane test. A start with a
-   number and a Run press (the kind `number`), a queue run (`queue`), and `run resume` (`resume`) have none.
+5. **Only auto mode.** A run has one of five input kinds. Only the kind `auto` has the lane test. A start with a
+   number and a Run press (the kind `number`), a queue run (`queue`), `run resume` (`resume`), and an assist run
+   (`assist`) have none (ADR-0128).
 6. **A live read.** The engine reads the list from the main checkout at each pick and before each step of a run of
    auto mode. The decision adds no state, lock, record, request field, command, or contract declaration.
 

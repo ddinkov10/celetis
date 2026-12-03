@@ -183,7 +183,7 @@ Auto mode also has these rules:
   next issue.
 - Auto mode is off at each start of the daemon, also after a crash. Only a restart that carries it
   turns it on again ([ADR-0077](../adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md),
-  "Supersedes").
+  "Decision").
 - Auto off stops new picks. The issue run that the loop took continues to its end. The status says
   `stopping` until then.
 - An issue run that ends with a nonzero code ends the loop, and auto mode goes off.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-08
+2026-12-02
 
 ## Related
 
@@ -20,16 +20,6 @@
   `engine/land.ts` (the client), `engine/lib/daemon-server.ts` (`respond`, `status`),
   `engine/daemon.ts` (`status`), `engine/lib/daemon-types.ts` (`LandingRow`).
 - `docs/workflow.md` ("The master daemon", "A landing"); `docs/procedures/landing.md`.
-
-## Supersedes
-
-Only these parts change. The accepted records keep their historical text and evidence.
-
-- ADR-0072, "One master daemon runs every issue run", in part: the part of #250 that hosts the
-  landing. The landing runs in the daemon process, with the lock ref `land-<n>`.
-- The separate `land-<n>.lock` file of `docs/workflow.md`: a file with the PID of a `land` process,
-  accepted by the resolver only when the command line of that PID held `land.ts`. Nothing reads or
-  writes it now.
 
 ## Context
 
@@ -54,21 +44,25 @@ and one landing at a time for each repository.
 
 ## Decision
 
-The daemon runs each landing in the daemon process, as a module (`runLanding`), and `land` is a
-client of `POST /land`.
+When a daemon of the revision of `land` runs, the daemon runs each landing in the daemon process,
+as a module (`runLanding`), and `land` is a client of `POST /land`. With no daemon, `land` runs
+the landing in its own process (ADR-0124).
 
 - **A streamed answer.** The daemon answers at once with 200 and NDJSON: `out` and `err` records in
   write order, an empty heartbeat line each 5 seconds, and one last `code` record. The client
   prints the records and exits with the code. This is the pattern of the Bazel server and of the
   Docker `/build` stream.
-- **One at a time.** The daemon keeps one line of landings in the order of their requests. A
-  request behind another writes `land: #<n> waits for the landing of #<m> in the daemon PID <pid>`
-  and then only the heartbeat. A waiting landing takes no lock and does no Git or GitHub act, so the
-  second landing reads the trunk after the first moved it and fails at its start, not after its
-  suite. `celetis daemon status` shows each landing of the line.
+- **One at a time.** When a daemon runs, it keeps one line of landings in the order of their
+  requests. A request behind another writes
+  `land: #<n> waits for the landing of #<m> in the daemon PID <pid>` and then only the heartbeat. A
+  waiting landing takes no lock and does no Git or GitHub act, so the second landing reads the trunk
+  after the first moved it and fails at its start, not after its suite. `celetis daemon status`
+  shows each landing of the line.
 - **The lock ref `land-<n>`.** At its turn, a landing takes the lock ref with an owner whose record
   names the daemon PID, and it releases the ref in a `finally` at its end, also after an abort,
-  while the daemon lives. The resolver reads the landing from this ref.
+  while the daemon lives. A direct landing names the `land` process as the session and releases the
+  ref while that process lives (ADR-0124). The resolver reads the landing from this ref, and nothing
+  reads or writes a separate `land-<n>.lock` file.
 - **The abort.** A client that goes away aborts its landing, as in Bazel and Gradle. A stop of the
   daemon aborts the running landing and waits for its end before it closes the socket, as Buck2
   `kill` does; the client gets 143. The abort sends SIGTERM to the suite and SIGKILL 10 seconds
@@ -93,9 +87,11 @@ client of `POST /land`.
 
 ## Consequences
 
-- A landing runs under the daemon PID, one at a time, and the owner of its lock is the daemon.
-- The landing needs a running daemon of the same revision. With none, `land` exits 6.
-- The landing gets the environment of the daemon, not of the shell of the client.
+- A landing of the daemon runs under the daemon PID, one at a time, and the owner of its lock is
+  the daemon.
+- With no daemon, `land` lands in its own process (ADR-0124). A daemon of another revision gives
+  exit 3, and a daemon that does not answer gives exit 6.
+- A landing of the daemon gets the environment of the daemon, not of the shell of the client.
 - A client that stops reading its stream for about 10 seconds while output is unread makes the
   socket server time out its request, which aborts the landing as a lost client does. A new `land`
   completes it.

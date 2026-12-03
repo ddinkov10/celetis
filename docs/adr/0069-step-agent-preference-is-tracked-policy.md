@@ -2,13 +2,13 @@
 
 ## Date
 
-2026-11-05
+2026-12-02
 
 ## Related
 
 - [Issue #246](https://github.com/ddinkov10/celetis/issues/246), approved specification and plan.
 - [ADR-0067](0067-local-agent-priority-and-usage-recovery.md): the local order and usage
-  recovery. This record relates to it and replaces no part of it.
+  recovery. This record relates to it.
 
 ## Context
 
@@ -42,9 +42,13 @@ first, then the other agents of the local order. With no preference, or when the
 excludes the preferred agent, the effective order is the local order. The local exclusion wins,
 because it records a fact of the machine that the tracked preference cannot know.
 
-Pass the effective order to the unchanged selection, recovery, and wait. Explicit choices and
-Resume keep their agent and ignore the preference. Intake, Assist, Make visual, control
-operations, and the board admission check keep the local order. A preferred agent that this
+Pass the effective order to the selection, the recovery, and the wait, filtered by `capableOrder`
+to the agents that can run the step (ADR-0104) and that the project is wired for (ADR-0175). The
+filter keeps the preferred agent. Explicit choices and Resume keep their agent and ignore the
+preference. Intake, Assist, Make visual, and the coordinator session get the local order with the
+same filter for an interactive session. The control operations keep the local order. The board
+admission check (`next` of `readAgentState`) gets the local order filtered by the record predicate
+only, not by the capability (ADR-0175). A preferred agent that this
 machine cannot start stops at its preflight and tries no other agent, as ADR-0067 requires for
 setup errors; the remedy is a local exclusion.
 
@@ -67,9 +71,10 @@ A repository can name the agent of each step once, for every machine and every r
 uses the default choice. A machine that cannot run the preferred agent excludes it locally; the
 other agents then take the step. A tracked preference can name an agent that a machine cannot
 start, and that start stops at preflight until the person excludes it. The board admits a default
-Run on the local order, so its admission can accept a start that the runner preflight then stops.
+Run on the local order filtered by the record predicate (ADR-0175), so its admission can accept a
+start that the runner preflight then stops.
 Usage-limit recovery continues a step on another agent only in the Claude direction on macOS and
-Linux, while Codex and each host on Windows have no proved stop path.
+Linux, while Codex has no proved stop path (ADR-0107).
 
 ## Reconsider when
 

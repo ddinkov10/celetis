@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-11
+2026-12-02
 
 ## Related
 
@@ -14,14 +14,13 @@
 - [ADR-0071](0071-setup-reconciles-recorded-owned-wiring.md), Decision: "Unchanged committed repeats skip equal
   writes" and "Show every changed or deleted path, complete diff, new file and JSON formatting change before one
   final commit-and-push question". Both stay. This record adds that the setup record is compared by value, so a
-  repeat with a record that the product formatted is also unchanged, and replaces no clause.
+  repeat with a record that the product formatted is also unchanged.
 - [ADR-0017](0017-setup-writes-the-wiring-of-a-product-project.md), Constraints and evidence: "A rewrite of
-  `.claude/settings.json` with `jq` can change lines of the product". It is evidence of its date, not a decision
-  clause, so it stays out of `## Supersedes`. Its Decision, "in the form of the README", names the owned values,
-  which stay.
+  `.claude/settings.json` with `jq` can change lines of the product". It is evidence of its date. Its Decision, "in
+  the form of the README", names the owned values, which stay.
 - [ADR-0061](0061-setup-owns-a-marked-instruction-block.md), Consequences: the byte rule of the instruction file.
-  This record applies the same rule to `.claude/settings.json` and changes no clause of it.
-- [ADR-0029](0029-the-verify-gate-is-the-only-check.md): the probes run in a scratch folder, outside the checkout.
+  This record applies the same rule to `.claude/settings.json`.
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the probes run in a scratch folder, outside the checkout.
 - `layoutJSON`, `jsonStyle`, and `editJSON` in `engine/lib/json-layout.ts`; `Setup.plan` and `Setup.planSettings`
   in `engine/setup.ts`; `plugins/celetis/docs/setup.md`, "Claude permissions: `.claude/settings.json`".
 
@@ -62,10 +61,9 @@ changed the layout, the CRLF line breaks, and the final newline of the whole pro
    unit of the first indented line of the file (a tab, or one to seven spaces; a longer indent gives two spaces),
    else of the other JSON file of setup, else two spaces, and the line break of the file, CRLF only when its first
    line break is CRLF. A new file has LF and ends with one LF.
-2. **The record.** Setup plans no write of `.claude/celetis/wiring.json` when it exists, no record is at
-   `.claude/celetis-flow/wiring.json`, and its value is deep-equal to the new value. Else it writes the whole record
-   in the common layout, with the indent unit of the current record, else of the planned `.claude/settings.json`,
-   and the line break of the current record.
+2. **The record.** Setup plans no write of `.claude/celetis/wiring.json` when it exists and its value is deep-equal
+   to the new value (ADR-0102). Else it writes the whole record in the common layout, with the indent unit of the
+   current record, else of the planned `.claude/settings.json`, and the line break of the current record.
 3. **`.claude/settings.json`.** `planSettings` keeps its reads, checks, warnings, ownership rules, and planned
    value. With no owned change, it writes nothing. With no file, it writes the value in the common layout. Else
    `editJSON` edits the text in place: an unchanged value keeps its text; an owned key of the settings form whose

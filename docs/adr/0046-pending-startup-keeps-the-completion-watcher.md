@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-28
+2026-12-02
 
 ## Related
 
@@ -10,12 +10,6 @@
   warning policy, and the implementation plan.
 - `endWhenDone` and `runIssue` in [engine/celetis-flow.ts](../../engine/lib/run-engine.ts).
 - `observeSession` and `verifySavedSession` in [engine/lib/session.ts](../../engine/lib/session.ts).
-
-## Supersedes
-
-[The runner announces the Claude session ID to herdr](0039-the-runner-announces-the-claude-session-id-to-herdr.md),
-only its Consequences clause that retains a terminal 60-second startup deadline. The Claude ID
-announcement and saved-turn verification remain in force.
 
 ## Context
 
@@ -45,7 +39,8 @@ person to check setup prompts in the pane. Continue the existing one-second veri
 The warning writes no terminal error marker and requests no restart. A later verified saved
 turn enters the existing completion checks. Invalid identity data still ends the watcher.
 Cancellation and foreground exit retain their existing cleanup paths. Foreground exit without
-a verified saved turn still reports the final startup error.
+a verified saved turn still reports the final startup error. The runner keeps the saved-turn
+verification. It announces the Claude session ID to no terminal program (ADR-0058).
 
 ## Alternatives considered
 

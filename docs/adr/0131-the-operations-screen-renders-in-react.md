@@ -2,12 +2,12 @@
 
 ## Date
 
-2026-11-22
+2026-12-02
 
 ## Related
 
 - [Issue #346](https://github.com/ddinkov10/celetis/issues/346): the spec and the plan of this change. Its "Decisions of
-  the plan session" hold the two decisions of this record. "Decision 1" and "Decision 2" below name them.
+  the plan session" hold decision 5 below as its decision 2.
 - [The plan session comment of #346](https://github.com/ddinkov10/celetis/issues/346#issuecomment-7063436400): the source
   of decisions 1 and 2 of the plan session.
 - [The maintainer's ruling of 2026-11-21 on #346](https://github.com/ddinkov10/celetis/issues/346#issuecomment-7067167962):
@@ -16,18 +16,6 @@
   the kept focus cases of the old page (decision 5 below).
 - [ADR-0123](0123-the-board-page-runs-on-react-with-a-locked-build.md): the page runs on React, and each node has one
   owner. This record keeps that rule and renders the Operations screen in React.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [The board page runs on React with a locked build](0123-the-board-page-runs-on-react-with-a-locked-build.md), in part:
-  in "Decision", item 8, the sentence "`engine/board/page/board.ts` creates `#panel` at start." The details panel is now
-  rendered by React in `#center`. The rest of item 8 stays: the one React root, the host components of the screens that
-  are not ported yet, the one owner of each node, and the shell store.
-- [The engine library groups its files into feature folders](0114-the-engine-library-groups-its-files-into-feature-folders.md),
-  in part: in "Decision", item 2, "`stop-dialog.ts` and `update-dialog.ts` of the page stay". The file `stop-dialog.ts` is
-  removed, and its Stop dialog is `engine/board/page/operations/stop.tsx`. `update-dialog.ts` stays.
 
 ## Context
 
@@ -70,28 +58,26 @@ HEAD, as cited.
 
 ## Decision
 
-1. **The screen folder.** The Operations screen is the folder `engine/board/page/operations/`. Its files are:
+1. **The screen folder.** The Operations screen is the folder `engine/board/page/board/` (ADR-0153). Its files are:
    - `state.ts`: the store `screen` and the hook `useScreen`.
    - `cards.ts`: the pure read model. It reads no DOM.
    - `actions.ts`: the one action model of the cards, the details, the card menus, and the palette.
    - `keys.ts`: `handleKey`, the key handler of the screen.
-   - `operations.tsx`, `views.tsx`, `card.tsx`, `panel.tsx`, `history.tsx`, `stop.tsx`, and `parts.tsx`: the React views.
+   - `board.tsx`, `views.tsx`, `card.tsx`, `panel.tsx`, `history.tsx`, `stop.tsx`, and `parts.tsx`: the React views.
 
    The React views read the store and render. The store and the actions write the state.
-2. **Old code only finds and focuses.** The old modules find a React node by its `data-key` inside the board view, read it,
-   and call `.focus()` on it. They write no content, attribute, or class on it, and they call no `.click()` on it. The
-   `keydown` listener of `engine/board/page/board.ts` stays the only listener of the page on `document`. It calls
-   `handleKey` at the point of the old Escape rule of the details, after the same guards as before.
-3. **One place for the details panel (decision 1 of the plan session).** The details panel has one place in the DOM, in
-   `#center`, at each width. In the wide Pipeline (720 px and wider, tab Pipeline), the grid places the panel in the right
-   column. So Tab reaches the panel before the pipeline cards in that one state. Before this change, Tab reached the
-   pipeline cards first. The maintainer accepted this order in the plan session of 2026-11-21.
+2. **Old code only finds and focuses.** The old modules find a React node by its `data-key` inside the board view, read
+   it, and call `.focus()` on it. They write no content, attribute, or class on it, and they call no `.click()` on it.
+   The one first-party `keydown` listener on `document` is in `engine/board/page/app/keys.ts`, and it calls `handleKey`
+   (ADR-0136).
+3. **One place for the details panel.** The details panel has one place in the DOM: a sheet after the tabs in `#center`
+   (ADR-0153).
 4. **The card move animation.** The screen keeps the shown read in React state (`views.tsx`). A read with a changed layout key
    of the same view is applied inside `startTransition`, when the page is visible and the motion is not reduced. A press
    changes only the launches, so it never animates. Each card is a `ViewTransition` named by its card key. A card that moves
    to another column animates only when both ends of the move are in the viewport. An open card menu moves with its card.
    A read that removes the card of the open menu commits at once, so that the rescue of item 5 reads the focus inside the
-   menu. The one-second clock of `operations/state.ts` emits without `flushSync`, because React skips a held move that a
+   menu. The one-second clock of `board/state.ts` emits without `flushSync`, because React skips a held move that a
    `flushSync` render interrupts. All other cases equal the base. The maintainer accepted this narrowing on 2026-11-21
    (see Related). The first way of the plan, `useDeferredValue`, did not animate, and it was replaced.
 5. **The focus rescue (decision 2 of the plan session).** When the node that holds the focus unmounts because a poll moved its
@@ -101,26 +87,25 @@ HEAD, as cited.
    does this, and its function `targetOf` picks the target for each kind of held node. The maintainer chose this rule in
    the plan session of 2026-11-21. On 2026-11-22 the maintainer kept these focus cases of the old page as a part of this
    decision (see Related):
-   - `useKeptFocus` of `operations/parts.tsx`: the details panel and History focus the same control again when a render
+   - `useKeptFocus` of `board/parts.tsx`: the details panel and History focus the same control again when a render
      removes the focused one.
    - The `tail`, `pill`, `epic`, and `menu` kinds of `useRescue`: a focused tail of Needs you, a Human-session pill, an epic
      row, and an item of an open card menu.
-   - The rescue of `setShell` (`operations/state.ts`): a shell change that hides the focused node focuses the tab or the
+   - The rescue of `setShell` (`board/state.ts`): a shell change that hides the focused node focuses the tab or the
      work area.
    - Another tab closes the epic group of the focused card: the focus goes to the epic row.
    - The palette entry "Collapse all epic groups" hides the focused card: the focus goes to the epic row.
 
-   No other case saves or restores the focus by hand. A pick of a card menu runs its act after Base UI refocuses the
-   clicked item, and a closing menu gives up the focus while another menu is open, so that the act or the new menu keeps
-   it. A read leaves the scroll of the board, of each Pipeline column, and of History: `useKeptScroll` of
-   `operations/parts.tsx` sets `scrollTop` back after a commit with new content, because Chrome scroll anchoring would
-   move it, and the old redraw did not. A scroller between its `scroll` and `scrollend` events keeps its own position, so
-   a smooth scroll that a read interrupts reaches its target. Scroll anchoring stays on for a layout shift that no read
-   causes, as the collapse of the "more below" tail of Needs you.
+   A pick of a card menu runs its act after Base UI refocuses the clicked item, and a closing menu gives up the focus
+   while another menu is open, so that the act or the new menu keeps it. A read leaves the scroll of the board, of each
+   Pipeline column, and of History: `useKeptScroll` of `board/parts.tsx` sets `scrollTop` back after a commit with new
+   content, because Chrome scroll anchoring would move it, and the old redraw did not. A scroller between its `scroll`
+   and `scrollend` events keeps its own position, so a smooth scroll that a read interrupts reaches its target. Scroll
+   anchoring stays on for a layout shift that no read causes, as the collapse of the "more below" tail of Needs you.
 6. **The menus, tabs, and dialog.** The card menus, the tabs, and the Stop dialog are the shadcn components on Base UI, in
    `engine/board/page/ui/`. The Base UI runs under `CSPProvider disableStyleElements`, so no `<style>` element is written.
-7. **The panel sits in `#center`.** The component `Panel` of `operations.tsx` renders inside `#center`. `board.ts` creates no
-   `#panel` node. The other screens that are not ported yet keep the host rule of ADR-0123 item 8.
+7. **The panel sits in `#center`.** `board.tsx` renders the component `Panel` of `engine/board/page/board/panel.tsx`
+   inside `#center` (ADR-0153). The page creates no `#panel` node.
 
 ## Constitution
 
@@ -144,17 +129,14 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 ## Consequences
 
 - The Operations screen has one owner for each node. The old module finds and focuses a node, and it writes nothing on it.
-- Tab order changes in the wide Pipeline (decision 3). The plan session accepted it.
 - The card move animation covers only the moves with both ends in view (decision 4). A move to a column that is out of view
   does not animate.
-- The two Supersedes items change the panel placement of ADR-0123 and the file list of ADR-0114. Each other clause of both
-  records stays true.
 - A change to a React view can move the focus of a poll. Such a change must keep decision 5, and it must keep the rule of
   one owner for each node.
 
 ## Reconsider when
 
-- A later change needs the panel in more than one place in the DOM, or Tab order in the wide Pipeline must match the base.
+- A later change needs the panel in more than one place in the DOM.
 - Base UI or React changes how a `ViewTransition` is named, or how it is placed in the viewport, so that a move out of view
   animates or the decided narrowing no longer holds.
 - The focus of a poll loses a node in a case that decision 5 does not name, and the maintainer decides a new rule.

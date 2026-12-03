@@ -2,29 +2,17 @@
 
 ## Date
 
-2026-10-21
+2026-12-02
 
 ## Related
 
 - ddinkov10/celetis#61: the spec of this change, with the decisions of the maintainer.
 - ddinkov10/celetis#55, finding F4: both hosts can start a child with no profile.
-- ADR-0014: the explicit host operations, with the profile clause that this record changes.
+- ADR-0014: the explicit host operations, with the profile clause of a Codex child.
   ADR-0015: one repository YAML config, with no bundled Codex profile. ADR-0016: the Codex CLI is
   the required surface.
 - `scripts/capscore.sh`, `docs/capability.md` ("Codex model profiles"), and `docs/hosts/codex.md`
   ("Dispatch").
-
-## Supersedes
-
-From ADR-0014, "One workflow uses explicit host operations", one clause of its Decision: "map them
-through a profile validated against the active surface's actual models and efforts. Ship no Codex
-model defaults". The clause changes for a project with no Codex profile only: each child of such a
-project keeps the parent's model. A project with a profile keeps the clause. No Claude alias is
-substituted. This record changes no other part of ADR-0014.
-
-ADR-0015, "One repository YAML file owns Celetis setup", does not change. Its clause "no Codex
-profile is bundled" stays true. Its rejected alternative "Bundle model defaults" stays rejected:
-the default names no model ID.
 
 ## Context
 

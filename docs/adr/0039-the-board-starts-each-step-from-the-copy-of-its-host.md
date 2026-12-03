@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-27
+2026-12-02
 
 ## Related
 
@@ -12,21 +12,6 @@
   [ADR-0028](0028-terminal-confirmed-native-plugin-updates.md).
 - `engine/board/adapter.ts`, `engine/board/server.ts`, `engine/lib/host.ts`,
   `engine/lib/plugin-metadata.ts`, and `engine/lib/session.ts`.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- ADR-0035, "The board is a part of the engine": in Decision, "A fixed adapter", the entrypoint
-  of the running package checked once at the start; the 409
-  `the plugin version of this board was removed after an update; start the board again` in
-  Decision and Consequences; call 7; in "The trust boundary", "the start checks the two paths
-  once"; and the Consequence on Finding 5 for a board.
-  The adapter now finds and checks the copy of the session's host at each press. A Codex board
-  Run or Resume can therefore use the enabled Codex root without an install of the board build.
-- ADR-0030, "The installed plugin owns the entrypoint": the Decision sentence "It validates the
-  package entrypoint and selected Bun." for the board adapter. The start checks only the runtime;
-  each press checks its found entrypoint.
 
 ## Context
 
@@ -44,20 +29,21 @@ of package in the board was the defect.
 - HTTP requests select only a host and an issue. They never supply an entrypoint path. Each found
   entrypoint must pass the existing read, regular-file, control-character, and containment checks.
 - The POSIX and Windows pane lines keep their text except for the entrypoint path. The Windows
-  PowerShell form of ADR-0034 stays; this machine cannot check that path.
+  line stays; this machine cannot check that path.
 - ADR-0028 permits open boards during updates. New board code still needs a board restart.
 
 ## Decision
 
-At each Run or Resume press, the board finds the enabled copy of the session's host with
-`installedRoot`, checks its `bin/celetis.ts`, and types the line from that copy. Run uses the
+At each Run or Resume press, the board reads the installed program and types its command
+(ADR-0042). Run uses the
 selected agent. Resume uses the host of the saved record, and its line still has no `--agent`.
 The runner still reads the record and uses its exact session ID.
 
-The start checks only the selected runtime. The board keeps no found copy between presses. A
+The board keeps no found copy between presses. A
 Claude update needs no board restart for Run and Resume. A lookup, saved-record, or entrypoint
 failure returns 409 with the first line of the error before tab creation or pane execution.
-Read-only herdr status calls can precede that failure. The old removal 409 goes.
+The read-only calls `hc ls`, `hc get`, and `hc read` can precede
+that failure (ADR-0058). The old removal 409 goes.
 
 A press takes no `withPluginRead` lock. The runner of that press takes the lock and checks the
 update policy and the pin, as ADR-0035, call 11 requires. Discovery does not reserve an install
@@ -68,9 +54,6 @@ for the lifetime of the board or of its pane.
 - Change Codex only. A Claude Run would still use the copy that started the board and could keep
   an old or removed path after an update. Both hosts need the same rule.
 - Relax `codexSessionPin`. The runner's step text could then differ from the session's skills.
-- Use one shared engine install for all hosts. It would be a third install with its own updater,
-  and it would still need a revision check against two skill copies. ADR-0030 rejected a global
-  installer. The two native installs remain the owners for now.
 
 ## Consequences
 
@@ -86,5 +69,4 @@ for the lifetime of the board or of its pane.
 ## Reconsider when
 
 - Both hosts can load one shared install.
-- Celetis gets one engine install for all hosts.
 - A lookup takes much longer than one second.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-01
+2026-12-02
 
 ## Related
 
@@ -20,15 +20,6 @@
   [ADR-0053](0053-dispatch-replaces-a-child-when-its-pair-changes.md): the dispatch records, the checked identity of each
   call, and the replacement of a child for a changed pair stay. The engine accepts a report of any `subagent_type` that is
   text and not `fork` (`engine/lib/capability/dispatch-record.ts`), so the engine does not change.
-
-## Supersedes
-
-Only this clause changes. The accepted record keeps its historical text and evidence.
-
-- [Skills load shared procedures on demand, and entry is a facts block](0047-skills-load-shared-procedures-on-demand.md),
-  in part: in "Decision", "Three layers and one placement rule", the sentence "Host-specific text lives only in modules,
-  and a skill never names a host tool." The body of the Claude Code plugin agent `plugins/celetis/agents/worker.md` is
-  host-specific text outside a module. It holds no Celetis rule, and a skill still never names a host tool.
 
 ## Context
 

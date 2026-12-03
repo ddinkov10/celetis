@@ -2,19 +2,13 @@
 
 ## Date
 
-2026-10-29
+2026-12-02
 
 ## Related
 
 - [Issue #164](https://github.com/ddinkov10/celetis/issues/164)
 - [Updates](../../plugins/celetis/README.md#updates)
 - [Terminal-confirmed native plugin updates](0028-terminal-confirmed-native-plugin-updates.md)
-
-## Supersedes
-
-The terminal-only approval requirement of ADR-0028 for an update that a person starts from the
-board. Its terminal confirmation, source validation, exact target, update locks, cleanup, and
-open-session policy remain in effect.
 
 ## Context
 
@@ -36,11 +30,13 @@ A person's direct click on **Update and restart** approves one exact offer held 
 for one attempt. The browser sends only an opaque identifier. The board consumes that identifier
 before it starts replacement. The shared updater compares the complete offer before any change,
 checks each identity again under its existing lock, and validates the installed result. A changed
-identity, lock conflict, or failure requires a new check and a new human decision.
+identity, lock conflict, or failure requires a new check and a new human decision. The terminal
+confirmation, source validation, exact target, update locks, cleanup, and open-session policy of
+ADR-0028 stay.
 
-After success, only the board that received the approval restarts with the approved installed
-program. Agent sessions, runners, other boards, and the Codex daemon keep running. An update
-approved in a separate terminal retains its manual board restart.
+After success, the daemon that serves the board validates the installed target and restarts on the
+approved installed program (ADR-0077). Agent sessions, runners, and the Codex daemon keep running.
+An update approved in a separate terminal retains its manual board restart.
 
 Agents cannot click, script, or approve a real installation update for a person. Terminal updates
 still require a direct affirmative response in that terminal. Checks with temporary installation

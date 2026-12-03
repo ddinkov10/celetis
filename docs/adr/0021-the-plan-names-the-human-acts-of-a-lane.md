@@ -2,34 +2,15 @@
 
 ## Date
 
-2026-10-22
+2026-12-02
 
 ## Related
 
 - ddinkov10/celetis#88: the spec of this change, with the decisions of the maintainer.
 - ddinkov10/celetis#41 and ddinkov10/celetis#42: the two waits at a `## Before landing` stop.
 - ADR-0008: the build step lands the change. ADR-0011: a step session hands a stop to the issue.
-  This record changes a part of each (Supersedes).
 - `skills/plan/SKILL.md`, `skills/implement/SKILL.md`, rule 5 of `step-prompt.md`, and
   `docs/issue-tracker.md`.
-
-## Supersedes
-
-From ADR-0008, "The build step lands the change, by the mechanism that the repository names", the
-sentence "A build step stops before the landing only for a human precondition." A check by hand on
-the built change is no precondition of the landing now. A precondition that the plan names stops
-the build only when it has no report.
-
-From ADR-0011, "A step session hands a stop to the issue: a comment, then `ready-for-human`", two
-parts:
-
-- The part "The two rules live in the step text only". The stop for an act of "During the build"
-  with no report is in the Verify phase of `implement`.
-- The consequence "After a `## Before landing` stop for a Verify scenario, the next run of
-  `/implement` lands the built change and runs no scenario". After a stop for an act with no
-  report, the next run runs the scenarios that waited for the act.
-
-A guard refusal keeps the rules of ADR-0011. The rest of each record stands.
 
 ## Context
 
@@ -79,11 +60,11 @@ The design treats a precondition of the landing that the plan can see in the sam
 | Check by hand on the built change | a live run on an isolated, signed-in install | After the landing | nothing in the lane |
 
 **The plan opens with `### Your steps`.** It is the first section of the plan, before the header
-and the tasks. It has two lists, `**During the build.**` and `**After the landing.**`. An item of
+and the tasks. An item of
 "During the build" names the act, the step that needs it, and its report. An item of "After the
 landing" names its commands and its expected result. A list with no item is one line:
-`**During the build.** None.` or `**After the landing.** None.` The Terminal of `plan` repeats both
-lists verbatim before the line that tells the user to run `/celetis:implement #<n>`.
+`**During the build.** None.` or `**After the landing.** None.` The Terminal of `plan` repeats the
+lists `**During the build.**` and `**After the landing.**` verbatim before the line that tells the user to run `/celetis:implement #<n>`.
 
 **The sort rule.** `plan` sorts each check by its kind, not by the abilities of one session. A
 check by hand needs what only a person has: the person's own signed-in account or a second
@@ -94,9 +75,10 @@ A wrong sort to Verify costs a wait. A wrong sort to "After the landing" removes
 
 **The report.** The maintainer reports the acts of "During the build" in one comment whose first
 line is `## Human steps done`, after the latest `## Plan` comment. It names each act that is done
-and each value that an act gives. A session never writes it.
+and each value that an act gives. The maintainer, or the act `assisted` with explicit
+assistance-agent attribution (ADR-0055), writes it. No other session writes it.
 
-**The rules of `implement`:**
+**The rules of `verify`:**
 
 - Verify phase: a scenario that needs an act of "During the build" reads the value of the act from
   the report. With no report of the act, the scenario has no PASS. The session runs each other
@@ -137,13 +119,14 @@ and each value that an act gives. A session never writes it.
 - The maintainer can miss the plan. With `implement: auto` in `gates`, the runner starts the build
   directly after the plan. The section at the top of the plan and the last message of `plan` are
   the signals.
-- The author does not prove a report. Each comment has the maintainer as its author. The rule that
-  a session never writes the report is the only guard, as for the completion report before.
+- The author does not prove a report. Each comment has the maintainer as its author, or the act
+  `assisted` writes it (ADR-0055). The rule that no other session writes the report is the only
+  guard, as for the completion report before.
 - A plan can sort a check wrong. A check that an agent can run can go to "After the landing" and
   lose its gate before the landing. The review of the plan is the guard, and that review is
   automatic now.
 - A `## Human steps done` comment starts with `## `. So in the reading of the resolver it ends a
-  current landing refusal, and the card then reads `ready for your step`. The resolver does not
+  current landing refusal. The resolver does not
   change (spec, "Non-goals").
 
 ## Reconsider when

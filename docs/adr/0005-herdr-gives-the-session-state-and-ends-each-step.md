@@ -1,33 +1,21 @@
 # herdr gives the state of each session and ends each step, and the mod goes
 
-Source: ddinkov10/fwrh_calculator ADR-0011. Each issue number of this record is an issue of that repository.
+Source: ddinkov10/fwrh_calculator ADR-0011. Each issue number of this record is an issue of that repository. Each path of this record is a path of that repository at the date of this record, except the path of a record of this store. Each part of a product that this record names (such as the staging stack, the promotion, or the verify script) is a part of that repository.
 
 ## Date
 
-2026-10-10
+2026-12-02
 
 ## Related
 
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`): the script, the gate rule,
-  the lock, the record, and the step-end rule stand; only the home of the step-end rule changes
+  the lock, the record, and the step-end rule
 - ADR-0003 (`docs/adr/0003-a-local-web-board-starts-each-step-in-herdr.md`): the board, Run, Go, the
-  gates, the rules of one home each, and the rest of the trust boundary stand
+  gates, the rules of one home each, and the trust boundary
 - ADR-0004 (`docs/adr/0004-the-board-shows-what-each-agent-asks-and-unblocks-a-stuck-card.md`):
   Resume, Open shell, the reads of a hidden tab, the notifications, the pull request data, the
-  hotfix-first order, the detail panel, the search, and Pipeline stand
+  hotfix-first order, the detail panel, the search, and Pipeline
 - `scripts/agent-flow.sh`, `.claude/agent-flow/board/`, `docs/agents/agent-flow.md`
-
-## Supersedes
-
-- From ADR-0002, "A loop script in a Terminal tab runs the agent flow, and a mod ends each step
-  session": the mod as the home of the step-end rule, `--plugin-dir`, and the variables
-  `AGENT_FLOW_ISSUE` and `AGENT_FLOW_LINE`.
-- From ADR-0003, "A local web board starts each step in herdr": "The state of a session comes from
-  the reporter of the mod only", "The mod loads at user level", and the trust rule "only the
-  `sessionId` of a status file as the id of a session".
-- From ADR-0004, "The board shows what each agent asks and does, and unblocks a stuck card": the
-  fields `waitFor`, `ask`, `activity`, and `cwd` of the status file, the `no signal` rule, the check of
-  herdr each 60 seconds, and `AGENT_FLOW_ISSUE` in the command of Resume.
 
 ## Context
 
@@ -64,26 +52,15 @@ From the documents and the source of herdr 0.9.3 (`herdrdev/herdr` at `2563803`,
 
 ## Decision
 
-- **herdr gives the state of each session.** The server of the board runs `herdr api snapshot` at
-  each request. A session is a herdr agent whose folder (the folder of its foreground process, else
-  the folder of its pane) is the main checkout or a lane worktree. The label of its tab,
-  `#<n> <step>`, links it to the issue. `working` goes to Running as `works`; `blocked` goes to Needs
-  you as `waits for your answer`; `idle` and `done` go to Needs you as `turn ended`; `unknown` goes to
-  Running as `state unknown`. The time of a state is the time when the server first saw it.
+- **The terminal host gives the state of each session**, not a reporter of a mod. The time of a
+  state is the time when the server first saw it.
 - **The pane shows what the agent asks.** At each request that is not local, the server reads the
-  screen of each session with `herdr agent read <pane> --source visible`. The detail panel shows the
-  last 16 lines with no empty line, rule, or box border. A card shows the state only.
-- **The script ends each step through herdr.** In a herdr pane, the script names its tab
-  `#<n> <step>` and starts a job in the background. At each `idle` or `done` of the agent, the job
-  runs `next-step.sh <n>`. When the new line differs from the line that started the session and is a
-  `run` line or starts with `stop #<n> `, the job types `/exit` with `herdr agent prompt`. This is the
-  step-end rule of ADR-0002 in a new home. Outside herdr, no session ends by itself.
+  screen of each session. The detail panel shows the last 16 lines with no empty line, rule, or box
+  border. A card shows the state only.
+- **The script ends each step**, not a mod. This is the step-end rule of ADR-0002 in a new home.
 - **The mod goes**, with the status files, `--plugin-dir`, `AGENT_FLOW_ISSUE`, `AGENT_FLOW_LINE`,
-  and the setting `CLAUDE_CODE_PLUGIN_DIRS`. Resume runs `claude --resume '#<n> <step>'` in a tab with
-  the label `#<n> <step>`, and Run names the first tab of a new workspace with that label.
-- **The trust boundary changes in two places.** The id of a session is the terminal id of a herdr
-  agent of the repository. A pane id goes into a `herdr` command only when it has letters, digits,
-  `_`, `:`, `.`, and `-`, and does not start with `-`.
+  and the setting `CLAUDE_CODE_PLUGIN_DIRS`. Resume runs `claude --resume '#<n> <step>'`.
+- **The id of a session is the terminal id of an agent of the repository.**
 
 ## Alternatives considered
 
@@ -110,26 +87,19 @@ From the documents and the source of herdr 0.9.3 (`herdrdev/herdr` at `2563803`,
 ## Consequences
 
 - About 530 lines of mod and tests and one user setting go. The board and the step end work for each
-  agent that herdr knows, so the harness can move to another repository with no plugin.
-- The script needs herdr for the step end, and the board needs herdr for the session cards. In
-  another terminal the maintainer leaves each session with `/exit`.
+  agent that herdr knows.
 - A waiting card does not quote the ask, and the panel does not list the last tool calls. The panel
   shows the last lines of the pane.
-- The state of Claude Code depends on the screen rules of herdr. A new dialog of Claude Code can show
-  as `works` or `state unknown` until herdr updates its rules.
 - The time of a state is near, not exact: the server sees a state only at a request, and a start of
   the server starts each time again.
-- The server starts one `herdr agent read` for each session at each request while the page is in
-  view, each 5 seconds.
+- The server reads the screen of each session at each request while the page is in view, each 5
+  seconds.
 - The maintainer removes `CLAUDE_CODE_PLUGIN_DIRS` from `~/.claude/settings.json`. An agent does not
   edit that file.
 
 ## Reconsider when
 
-- `herdr api snapshot` stops giving the tab label, `agent_status`, or `foreground_cwd`, or herdr
-  changes `agent wait`, `agent prompt`, or `agent read`.
 - herdr gives the question of a dialog (the tool and the command), or the time of a change of state.
 - The maintainer leaves herdr, or runs steps outside herdr often.
 - Claude Code gives a supported way for a hook to end an interactive session, or `claude agents
   --json` lists the interactive sessions of other terminals.
-- A step must end an agent whose exit command is not `/exit`.

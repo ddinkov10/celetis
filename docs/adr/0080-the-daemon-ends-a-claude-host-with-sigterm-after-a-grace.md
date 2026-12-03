@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-08
+2026-12-02
 
 ## Related
 
@@ -10,10 +10,8 @@
   the maintainer decisions "SIGTERM after grace" and "Both paths" of the bug session of 2026-11-08.
 - [Issue #236](https://github.com/ddinkov10/celetis/issues/236): the usage-limit recovery and its
   proof that the attempt stopped.
-- [ADR-0058](0058-herdr-core-hosts-the-agent-terminals.md): the step end sends the exit input
-  with hc.
 - [ADR-0062](0062-each-session-runs-in-a-tab-that-the-runner-steers.md): each session runs in a tab
-  that the runner steers, under its start barrier.
+  that the runner steers, under its start barrier, and each `hc` call of the step end names the session terminal.
 - `engine/lib/process-identity.ts` (`terminateChild`), `engine/lib/run-engine.ts` (`endWhenDone`,
   `sessionExit`), `engine/lib/quota-recovery.ts` (`endOwnedAttempt`), `engine/lib/terminal.ts`
   (`exitGraceMs`).
@@ -51,15 +49,18 @@ the one child of the start barrier, read with its PID and process start from one
 a failed read, no child, two or more children, or a changed process start gives no signal. The
 step end writes the file `terminated` in the start folder before the signal, and the status 143
 with that file is the requested exit: the step ends as after `/exit`, and the finished tab closes.
-The usage-limit recovery sends the same signal inside its 20-second proof, and still needs the
-barrier and every recorded process gone before another agent starts.
+The usage-limit recovery sends the same signal to the host, and still needs each member of the
+attempt gone before another agent starts. After the signal, the daemon ends each member that still
+runs, in the stages of ADR-0113.
 
-The daemon sends no SIGKILL, no second request, and no key to a dialog. A host that does not end
-keeps the recovery line, and the session stays open. Codex and Windows keep the earlier behavior.
+At the step end, the daemon sends no SIGKILL, no second request, and no key to a dialog. A host
+that does not end keeps the recovery line, and the session stays open. In a recovery and after a
+Stop, the daemon sends SIGKILL to each member that it can signal and that still runs, and it sends
+no second request and no key to a dialog (ADR-0113). Codex keeps the earlier behavior (ADR-0107).
 
 This follows the stop of Docker (`docker container stop`) and of a systemd unit: a soft request, a
-grace period, then a signal. It omits their final SIGKILL, because Claude Code ends on SIGTERM and
-closes its transcript.
+grace period, then a signal. The step end omits their final SIGKILL, because Claude Code ends on
+SIGTERM and closes its transcript.
 
 ## Alternatives considered
 
@@ -69,8 +70,9 @@ closes its transcript.
   gain, because SIGTERM alone ends the host at the dialog.
 - **A rule of the step text** that a session stops its own background work: it is soft. A session
   can miss it, and the run still waits with no end.
-- **SIGKILL after the grace**: it ends the host with no transcript close and no stop of its
-  background work by the host, and the maintainer decided against a forced kill.
+- **SIGKILL after the grace** at the step end: it ends the host with no transcript close and no
+  stop of its background work by the host, and the maintainer decided against a forced kill. The
+  end of an attempt after a Stop or a usage refusal sends it (ADR-0113).
 - **SIGTERM to the start barrier**: the barrier ends and the host keeps running.
 - **`hc kill` of the terminal**: it ends the terminal as a whole, not one process with a verified
   identity, and the barrier can then write no status that tells the run how the step ended.

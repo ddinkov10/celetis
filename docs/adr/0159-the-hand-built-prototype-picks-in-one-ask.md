@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
@@ -12,18 +12,11 @@
 - [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the prototype branch stays on `origin`, so Verify can render the pick again from it.
 - `plugins/celetis/references/procedures/ui.md`, `plugins/celetis/references/procedures/design.md`, `plugins/celetis/skills/prototype/PICKER.md`, `plugins/celetis/THIRD-PARTY-NOTICES.md`
 
-## Supersedes
-
-- [The plugin owns the prototype skill](0044-the-plugin-owns-the-prototype-skill.md), in part: in "Decision", the sentence "It names the list of states and the platform row before the build, the research before the variants, the live switches, the check at each size, the captures, the hand-over with a recommendation, and the record." The brief replaces the list of states. The picker replaces the live switches. The captures come after the pick. The platform row, the research, the check at each size, the hand-over with a recommendation, and the record stay.
-- [impeccable gives the options of web and mobile look decisions](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md), in part, two clauses of "Decision". First, "`shape` gives the list of states": `shape` gives a brief in its place. Second, "The hand-built path stays for a terminal program, a native desktop app, and a smaller change on mobile": the hand-built path also runs on the web when the maintainer asks. The rule "No session picks a look for the maintainer", the browser pick as a question in the terminal, the stop on a missing `impeccable`, and the default of `impeccable` on the web stay.
-
 ## Context
 
 The maintainer said of the hand-built prototype: "i can't say that i like the hand-build prototype we have , something feels off". Asked what feels off, the maintainer chose "Weak designs" and added: "too many settings , the picker is bad and the flow to actually selec things make you slow and not fast". The maintainer also said: "i think to drop states as a whole".
 
 The hand-built path of the trunk at 4e40ff2 (`plugins/celetis/references/procedures/ui.md` of that commit, "The procedure", steps 3, 4, and 7) built 3 new variants by default and 5 at most, each with a pattern and a trade-off. Its bar had a state menu, the keys `[` and `]`, and `?variant=` and `state=`. The `impeccable` path named its variant `A`. A capture of each variant and each state came before the pick, and the pick was a typed line `<variant>-<state>-<size>: <the part>`. That text names no axis for the variants and no craft bar.
-
-The earlier Supersedes item of [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md) for ADR-0044 stays as it is. The matching sentence of ADR-0044 is replaced here, and the part that ADR-0060 replaced stays replaced.
 
 ## Constraints and evidence
 
@@ -40,7 +33,7 @@ The maintainer decided the points marked "maintainer". The other points are call
 
 1. **One key scheme.** `0` is Today (the baseline of #404). `1` to `N` are the new variants. The letters `A` to `E` go. The same key is used in the picker, `?v=`, the launch argument, the environment variable, the capture names, and the options of the pick. An unknown or out-of-range value opens on `1`.
 2. **A brief replaces the list of states** on both paths (maintainer). The brief is one sentence that names the context of each variant. No state switch and no `?state=` parameter stay. A moment that real use cannot reach is made by a fixture. A capture repro of `bug` and an after-fix capture of Verify use a short kebab-case label, and the file is `<label>-<size>.png`.
-3. **Strong hand-built variants.** 3 by default and 4 at most. Each variant has a name and a named axis (layout, density, personality, motion, or interaction model), and no two share an axis position. Two variants that differ only in color or copy count as one. Each variant meets a craft bar and fully works. A converged variant is cut and named in the hand-over. When the skill list holds `impeccable`, the session loads `craft-floor.md` after the names and axes are set. A missing skill or a failed launch is no stop, and the hand-over says that no craft floor was loaded. A terminal variant meets clig.dev instead.
+3. **Strong hand-built variants.** 3 by default and 4 at most. Each variant has a name and a named axis (layout, density, personality, motion, or interaction model), and no two share an axis position. Outside the column of a visual world, two variants that differ only in color or copy count as one. In that column, two worlds that share their palette family or their type voice count as one (ADR-0164). Each variant meets a craft bar and fully works. A converged variant is cut and named in the hand-over. When the skill list holds `impeccable`, the session loads `craft-floor.md` after the names and axes are set. A missing skill or a failed launch is no stop, and the hand-over says that no craft floor was loaded. A terminal variant meets clig.dev instead.
 4. **One picker for each platform** (maintainer: copied exactly). The web picker is Emil Kowalski's text in `PICKER.md` under the MIT notice of `THIRD-PARTY-NOTICES.md`. Celetis adds the rules of `PICKER.md`, "Celetis rules", and changes nothing of the look. The rules are the key scheme (`0` for Today, `1` to `N` with `N` at most 4), the `0` item first, the key mapping with a `0` item, the fallback to the key `1`, the production guard, the stylesheet rule so that the CSP of the product applies, and the picker as chrome. Mobile and desktop have one native spec with the look of the web picker, compiled only into the debug build. The terminal has no picker: still output prints all variants, and moving output uses `PROTOTYPE_VARIANT` and one VHS GIF of each variant. The picker renders on every path, also with one item.
 5. **The pick is one ask with two questions.** "Which variant?" with the recommended variant first, and "Build it, or riff on it?". Free text takes each other answer, such as a merge, Today, or a new direction, and the session keeps it verbatim. Free text that asks for a new direction with no key starts a new round with no carried variant. When one follow-up still names no variant, the session asks the question of the pick again. No session picks. A recommendation and a host timeout are no pick (ADR-0060). `AskUserQuestion` takes the two questions in one ask. A host part that does not say so gets them one after another.
 6. **The riff.** The picked variant moves, unchanged, to key `1` of a new round, which adds 2 or 3 diverging variants, 4 at most. Each round is committed on the prototype branch before the next one.

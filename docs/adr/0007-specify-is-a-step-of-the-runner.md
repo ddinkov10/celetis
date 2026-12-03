@@ -1,28 +1,21 @@
 # specify is a step of the runner: Run has one command, and the script ends the session
 
-Source: ddinkov10/fwrh_calculator ADR-0013. Each issue number of this record is an issue of that repository.
+Source: ddinkov10/fwrh_calculator ADR-0013. Each issue number of this record is an issue of that repository. Each path of this record is a path of that repository at the date of this record, except the path of a record of this store. Each part of a product that this record names (such as the staging stack, the promotion, or the verify script) is a part of that repository.
 
 ## Date
 
-2026-10-11
+2026-12-02
 
 ## Related
 
 - #414 (this change), #412 (the session that showed the gap)
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`): the gate rule, the lock, the
-  record, and the "no progress" rule stand
+  record, and the "no progress" rule
 - ADR-0003 (`docs/adr/0003-a-local-web-board-starts-each-step-in-herdr.md`): the board, Run, Go, the
-  tracked defaults of `me`, and the trust boundary stand
+  tracked defaults of `me`, and the trust boundary
 - ADR-0005 (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the step end
-  stands, unchanged
 - `scripts/agent-flow.sh`, `.claude/scripts/next-step.sh`, `.claude/agent-flow/gates.json`,
   `.claude/agent-flow/board/server.mjs`, `docs/agents/agent-flow.md`
-
-## Supersedes
-
-From ADR-0003, "A local web board shows the sessions and starts each step in a herdr tab": "a card
-with the step `specify` runs `claude -n '#<n> specify' '/feature #<n>'` there". The other parts of
-ADR-0003 stand.
 
 ## Context
 

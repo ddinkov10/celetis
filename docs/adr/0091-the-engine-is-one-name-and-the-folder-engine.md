@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-10
+2026-12-02
 
 ## Related
 
@@ -12,29 +12,8 @@
 - [Issue #278](https://github.com/ddinkov10/celetis/issues/278): the opening text that named "the application shell".
 - [ADR-0075](0075-the-names-of-the-workflow-the-daemon-and-a-run.md): the precedent. It renamed "runner" with no
   old name left in the commands, the files, the lines, and the current documents. It kept the lessons as written.
-- [ADR-0089](0089-each-component-keeps-its-reference-beside-it.md): `engine/README.md` and
-  `engine/board/README.md` keep their homes. None of its clauses names the root entry, so none changes. Where it
-  says "program line", the engine is meant (Decision, point 5).
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0085](0085-the-plugin-lives-in-plugins-celetis.md), Decision 1, "The layout": "The program, `engine/`,
-  `scripts/`, the ADRs, the lessons, and `AGENTS.md` stay at the root." The engine is the folder `engine/`, with
-  its entry `engine/celetis`, so the entry does not stay at the root. `scripts/`, the ADRs, the lessons, and
-  `AGENTS.md` stay at the root.
-- [ADR-0042](0042-one-celetis-program-for-both-hosts.md):
-  - "The entry": "The root file `celetis` (mode 755, no extension)". The entry is the file `engine/celetis`, with
-    mode 755. It holds `bunShebang` and the one import of `engine/launcher.ts` as before.
-  - "The layout": "a symbolic link to the file `celetis` of the current version folder", and the Windows
-    shims that read the revision in `current`. The link and the shims point to
-    `versions/<revision>/engine/celetis`.
-  - "The update": the part name `program` in "three parts (program, `claude`, `codex`)". The part name is
-    `engine`.
-- [ADR-0083](0083-a-library-starts-a-celetis-process-through-the-program-entry.md), Decision: "only through the
-  program entry `<root>/celetis` and that form". The entry is `<root>/engine/celetis`, and
-  `daemonArgv(root, form)` of `engine/lib/daemon-start.ts` gives it. The other clauses do not change.
+- [ADR-0089](0089-each-component-keeps-its-reference-beside-it.md): `engine/README.md` and `engine/board/README.md`
+  keep their homes. Where it says "program line", the engine is meant (Decision, point 5).
 
 ## Context
 
@@ -57,16 +36,18 @@ maintainer asked for a cleaner name than "the program" and for one folder for th
    daemon, its board, and its runtime. A place that needs a proper name says "the Celetis engine". Celetis has two
    modules: the plugin `celetis` and the engine. In current text, "the application shell" and "the program" are
    not names of the engine.
-2. **The folder.** The entry is `engine/celetis`, which `scripts/build.ts` writes. The native type environment
-   is `engine/hooks/tsconfig.json`. `scripts/`, `docs/`, `AGENTS.md`, `README.md`, `DESIGN.md`, `PRODUCT.md`,
-   `.impeccable/`, and the repository configuration stay at the root. The version folder stays a full clone at
-   `<base>/.local/share/celetis/versions/<revision>/`, and `celetis root` prints it.
+2. **The folder.** The entry is `engine/celetis`, with mode 755, which `scripts/build.ts` writes. It holds
+   `bunShebang` and the one import of `engine/launcher.ts`. The native type environment is
+   `engine/hooks/tsconfig.json`. `scripts/`, `docs/`, `AGENTS.md`, `README.md`, `DESIGN.md`, `PRODUCT.md`,
+   `.impeccable/`, and the repository configuration stay at the root. The version folder stays at
+   `<base>/.local/share/celetis/versions/<revision>/`, and `celetis root` prints it. It is a full clone only for a
+   Git engine (ADR-0138).
 3. **The reach.** The rename reaches the current documents, the agent text, the help text, the printed lines,
    the board text, the machine values (the update part `engine`, and the event placeholder `<engine>`), and the code
    names (`engine/lib/installation.ts`, `readEngine`, `installEngine`). This follows ADR-0075.
-4. **The install.** The install links `<base>/.local/bin/celetis` to `versions/<revision>/engine/celetis`, and it
-   refuses a revision with no `engine/celetis` before it changes the link or a shim. A link of the old layout is
-   foreign.
+4. **The install.** The install links `<base>/.local/bin/celetis` to `versions/<revision>/engine/celetis`, and the
+   Windows shims point to the same file. It refuses a revision with no `engine/celetis` before it changes the link
+   or a shim. A link of the old layout is foreign.
 5. **The records.** "The program" in an earlier record names the engine. No earlier record changes. The lessons keep
    their text, as in ADR-0075.
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-26
+2026-12-02
 
 ## Related
 
@@ -10,11 +10,9 @@
   [plan comment](https://github.com/ddinkov10/celetis/issues/379#issuecomment-7200949100). In this record, "R1", "R2", and
   "R3" name parts of "Design" of the spec, and "Task N" names a task of the plan.
 - [ADR-0015](0015-one-repository-yaml-config.md): its Decision lists the root fields of the schema at its date. `schema`
-  is now a required root field. The list stays a list of its date, and the rule "Reject invalid supplied config rather
-  than substitute defaults" stays.
+  is now a required root field.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the manner of the digest. The gate of this
-  record follows it. Each clause of that record stays, also its known gap for the JSON of `celetis config`: the contract
-  digest still covers no config field (Decision 6).
+  record follows it. The contract digest still covers no config field (Decision 6).
 - [ADR-0024](0024-the-config-read-runs-on-bun.md) and [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): the
   forms `celetis: <file>: <field>: <message>` and `Celetis entry stopped: <path> <field>: <message>`. A schema line is
   such a line with the field `schema`, so both forms stay. The sentence of ADR-0047 "a changed stat or no result stops
@@ -22,29 +20,10 @@
   when the native `Read` of `.celetis.yaml` gives `file_unchanged`, and the check of Decision 4 adds to it and runs again
   at each entry.
 - [ADR-0127](0127-the-gates-are-keyed-by-lane.md) and [ADR-0134](0134-the-update-pins-the-claude-marketplace-clone.md):
-  the two records of a reader that refused `gates.feature` as `unknown field`. Their text is history and stays.
+  the two records of a reader that refused `gates.feature` as `unknown field`.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): each product maintainer owns adoption, so this
   record names no step of a product project.
 - [ADR-0066](0066-one-shared-event-record-with-a-lock.md): the event record. This change keeps its format.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0017](0017-setup-writes-the-wiring-of-a-product-project.md), in "Setup writes the current config":
-  - "Setup owns two entries in it, `host` and `landing`": setup writes `schema`, `tracker`, `landing`, and, with the
-    landing `merge`, `suite`. The entry of `schema` in the record is `{"path": ["schema"]}`.
-  - "A new file holds `host` before `landing`.": a new file holds `schema` first, then `tracker`, `landing`, and `suite`
-    with `merge`.
-- [ADR-0018](0018-setup-proposes-and-tests-the-worktree-setup.md), in "Decision": "A new `.celetis.yaml` holds `host`,
-  `landing`, and then the block." A new file holds `schema` first, then `tracker`, `landing`, and `suite` with `merge`,
-  and then the reference.
-- [ADR-0047](0047-skills-load-shared-procedures-on-demand.md), in "Entry is a facts block": "makes its permission-checked
-  `Read` of the Git boundary and of `.celetis.yaml`". At a stop on a newer `schema`, the hook also reads the install
-  record of Claude Code and `config-schema.json` of an installed copy.
-- [ADR-0126](0126-a-local-tracker-in-the-git-bug-format.md), in "Consequences", the bullet on `setup status`: the line
-  "no file; setup writes tracker, landing, and suite with merge" now reads `no file; setup writes schema, tracker,
-  landing, and suite with merge`.
 
 ## Context
 
@@ -91,15 +70,16 @@ act of each failed part.
    `{ "schema": M }`, a plain file that the hook reads with no run of code. `.celetis.yaml` has a required root field
    `schema`: the schema number that the file was written for (N). The value must be a plain decimal integer from 1 to
    2^53 - 1. A quoted, float, `-0`, leading-zero, hexadecimal, or empty value gives `schema: need an integer`. A value out
-   of range gives `schema: integer is out of range`. There is no default, no conversion of an older file, and no read of a
-   file with no `schema`. A missing `schema` gives `schema: required field; add "schema: M" as a root field`.
+   of range gives `schema: integer is out of range`. A reader has no default and no conversion. Setup reads a file with
+   no `schema` as schema 0 and converts it (ADR-0170). A missing `schema` gives
+   `schema: required field; run /celetis:setup to convert the file to schema M` (ADR-0170).
 2. **The read order and the two outcomes.** `validateConfig` reads `schema` before each other check, so a newer file never
    gets an `unknown field` line, also when it has another field error. The reader has two outcomes.
    - N above M: the reader refuses with one line,
      `schema: the file has schema N, and <reader> reads schema M; <act>`, and runs no other check.
    - N not above M: the reader validates with the rules of M, and a field error is a real error of the file. When N is
-     below M, the line adds `; the file has schema N, and <reader> reads schema M` and names
-     `plugins/celetis/docs/configuration.md`, "Schema versions", where the row of N says how to change the file.
+     below M, the line ends
+     `; the file has schema N, and <reader> reads schema M; run /celetis:setup to convert the file` (ADR-0170).
 3. **The act of each reader.** The reader is `the engine <first 12 characters of its revision>`, or
    `the engine at <engine root>` when the revision cannot be read.
 
@@ -110,7 +90,9 @@ act of each failed part.
    | `config` with `--agent codex` | `run celetis update, then start a new Codex session` |
    | The entry hook of Claude Code | by the check of item 4 |
 
-   `setup status` reports a newer file as `invalid` with the schema line, and adds no hand repair.
+   `setup status` reports a newer file as `invalid` with the schema line. In a linked worktree, the act of each engine
+   reader ends with the repair `when this branch raised the schema, set schema: M in .celetis.yaml of this checkout`
+   (ADR-0171).
 4. **The stale-session check of the hook.** The hook names the plugin copy that it loaded: `the plugin copy <plugin.root>`.
    Only at a stop on a newer `schema`, when `plugin.root` has the form `<config>/plugins/cache/<marketplace>/<plugin>/<version>`,
    it reads `<config>/plugins/installed_plugins.json` and `config-schema.json` of an installed copy, each with its own
@@ -128,23 +110,26 @@ act of each failed part.
    later change of its form gives older sessions the act "could not be checked". This is the chosen limit: no reader of
    an older form.
 
-   The entry stops in each case. The check runs again at each such entry, because the installed copy can change between
+   The entry stops in each case. In a linked worktree, each act except `run /reload-plugins, or start a new session` ends
+   with the repair (ADR-0171). The check runs again at each such entry, because the installed copy can change between
    two entries. Codex has no such check: its cache path does not change between versions.
-5. **Setup owns `schema`.** `setup write` writes M into a new file, and refreshes `schema` in an existing valid
-   file as it does for `tracker` and `landing`. It leaves a differing value that it does not own, with a warning. It
-   keeps each field that it does not own. A file with no `schema` is invalid, and setup reads no invalid file: the act
-   is to add the line by hand. This repository's `.celetis.yaml` has `schema: 1`.
-6. **The gate.** `engine/lib/config/schema.json` holds `{ "schema": M, "digest": "<hex>" }`. The digest is the SHA-256 of
-   the source text of `engine/lib/config/core.ts` and the value lists that it reads (`hosts`, `levels`, `models`,
-   `reviewerLevels`, `autoLaneNames`, `steps`, and the steps of each lane). The gate refuses a record that is not valid, a
-   record whose number is not `configSchema`, and a digest that differs. When a digest differs, the line says how to
-   decide: when the accepted set changed, raise `configSchema`, add its row to "Schema versions", and set `schema` in
-   `.celetis.yaml`; else write the printed digest under the same number. The gate also refuses the `.celetis.yaml` of
-   this repository when it validates and its `schema` is not M. The digest has one known gap and one cost. The gate
-   cannot tell a refactor of `core.ts` from a change of the accepted set, so each edit of that file, also a comment or
-   `bunFloor`, needs a new digest, and the author decides at each digest whether the number goes up. A change in another
-   module that `core.ts` imports, outside the listed value lists, passes with no digest change. The contract digest of
-   ADR-0090 still covers no config field, so a change of the JSON of `celetis config` (it now holds `schema`) passes
+5. **Setup owns `schema`.** `setup write` writes M into a new file, and refreshes `schema` in an existing valid file as
+   it does for `tracker` and `landing`. It leaves a differing value that it does not own, with a warning. It keeps each
+   field that it does not own. Setup converts a file with no `schema` or with a number below M, and refuses only a field
+   error that is left after the conversion (ADR-0170).
+6. **The gate.** `engine/lib/config/schema.json` holds `{ "schema": M, "digest": "<hex>" }`. The digest is the SHA-256
+   of the source text of `engine/lib/config/core.ts` and the value lists that it reads (`hosts`, `levels`, `models`,
+   `reviewerLevels`, `autoLaneNames`, `steps`, and the steps of each lane). The gate refuses a record that is not valid,
+   a record whose number is not `configSchema`, and a digest that differs. When a digest differs, the line says how to
+   decide: when the accepted set changed, raise `configSchema`, add its row to "Schema versions", add its step to
+   `rules` of `engine/lib/config/convert.ts` (ADR-0170), and keep `schema` of `.celetis.yaml` as it is (ADR-0171); else
+   write the printed digest under the same number. The gate checks the step in `rules` only for the fields that the `.celetis.yaml` of this repository uses (ADR-0171). The gate refuses
+   the `.celetis.yaml` of this repository only when its `schema` is above M, or when it does not validate with the rules
+   of M after the conversion of setup (ADR-0171). The digest has one known gap and one cost. The gate cannot tell a
+   refactor of `core.ts` from a change of the accepted set, so each edit of that file, also a comment or `bunFloor`,
+   needs a new digest, and the author decides at each digest whether the number goes up. A change in another module that
+   `core.ts` imports, outside the listed value lists, passes with no digest change. The contract digest of ADR-0090
+   still covers no config field, so a change of the JSON of `celetis config` (it now holds `schema`) passes
    `checkContractVersion` with no raise of the contract version. The config digest is a separate gate: it forces a write
    of `engine/lib/config/schema.json` and never a raise of the contract version.
 7. **The one-time refusal.** An engine and a plugin copy from before this record read no `schema`. Each refuses a file
@@ -193,14 +178,14 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 ## Consequences
 
 - Each skew of the engine, the plugin, and the file gives one line that names the part and one act. The board names each
-  failed part of a check, and an unchanged failure stops repeating.
-- Each project must add `schema: 1` by hand to its `.celetis.yaml`, because the reader refuses a file with no `schema`
-  before any setup run. Each product maintainer owns that step (ADR-0031). An engine and a plugin copy that are older than
-  this record refuse the new file once (item 7).
+  failed part of a check, and an unchanged failure stops repeating. In a linked worktree, the act of a newer file is the
+  update act and the repair (ADR-0171).
+- A project with an older file runs `/celetis:setup`, which converts it (ADR-0170). Each product maintainer owns that
+  run (ADR-0031). An engine and a plugin copy that are older than this record refuse the new file once (item 7).
 - The hook reads two more files at a newer-schema stop. A denied, prompted, or failed read, a `--plugin-dir` session
   that has no install record, and a path form that was not observed (the Windows forms of `installPath` and of
-  `plugin.root`) give the update act with "could not be checked", and no wrong act. A copy that the check cannot compare
-  stays a stop of the entry.
+  `plugin.root`) give the update act with "could not be checked", and no wrong act. In a linked worktree, the repair
+  follows that act (ADR-0171). A copy that the check cannot compare stays a stop of the entry.
 - Each edit of `engine/lib/config/core.ts` needs a digest and a decision about the number (item 6).
 - A failed check, also a transient one, stops the automatic board check until a press of **Check** or a start of the
   board. An offer that appears after such a failure shows only after a press.
@@ -209,7 +194,6 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 ## Reconsider when
 
-- A schema change needs more than the two outcomes, for example an automatic conversion of an older file.
 - The native hook API gives the environment, `realpath`, or the version of an installed plugin, so that the read of the
   install record is not needed.
 - A host enforces a version range for a plugin at load, as `engines` does, so that the file and the host can agree with no

@@ -2,18 +2,13 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
 - [Issue #405](https://github.com/ddinkov10/celetis/issues/405): the intent (the issue body). In this record, "The red repro", "Intended behavior", and "Prior art" name parts of its [`## Root cause` report](https://github.com/ddinkov10/celetis/issues/405#issuecomment-7260513509).
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill, and the captures go on the issue. This record changes neither rule.
 - `engine/lib/workflow/worktree.ts` (`removeLane`), `engine/lib/landing/landing.ts`, `engine/worktree.ts`, `engine/lib/landing/press.ts`
-
-## Supersedes
-
-- [The build step lands the change](0008-the-build-step-lands-the-change.md), in part: in "Decision", the clause "It then removes the prototype branches of the issue, the lane worktree, and the lane branch, locally and on `origin`", for the prototype branches on `origin`. The script still removes the local prototype branches, the lane worktree, and the lane branch, and it still deletes the lane branch on `origin`.
-- [Land finishes when GitHub refuses a branch deletion](0137-land-finishes-when-github-refuses-a-branch-deletion.md), in part: its rule for a pushed prototype branch. No command deletes a prototype branch on `origin`, so no refusal of that deletion and no warning for it can come. The rule stays for the lane branch.
 
 ## Context
 

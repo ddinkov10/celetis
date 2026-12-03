@@ -2,22 +2,18 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
 - [Issue #407](https://github.com/ddinkov10/celetis/issues/407): the intent and the spec. The maintainer decision is in [the Intent comment](https://github.com/ddinkov10/celetis/issues/407#issuecomment-7260891251).
-- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): "The review refines and never redesigns" stays. The design review runs no command that changes the direction. This record replaces no part of ADR-0060.
+- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): "The review refines and never redesigns" stays. The design review runs no command that changes the direction.
 - [ADR-0080](0080-a-look-decision-bypasses-the-page-csp-on-its-own-browser-tab.md): "The tab rules" stay. The motion-pass check is one more site that never gets the CSP-bypass call.
-- [ADR-0100](0100-agent-browser-checks-run-in-a-background-browser.md): the motion-pass check is a background-browser row. Its row count changes in `## Supersedes`.
+- [ADR-0100](0100-agent-browser-checks-run-in-a-background-browser.md): the motion-pass check is a background-browser row.
 - [ADR-0111](0111-a-security-review-runs-security-audit-on-a-trust-boundary-change.md): the security-review task still comes after the design-review task.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md) and [ADR-0159](0159-the-hand-built-prototype-picks-in-one-ask.md): the pass reads the motion of the pick from the prototype branch on `origin`.
 - The changed files: `plugins/celetis/skills/plan/SKILL.md`, `plugins/celetis/references/procedures/design.md`, `plugins/celetis/references/procedures/browser.md`, and `plugins/celetis/README.md`.
-
-## Supersedes
-
-- [Agent browser checks run in a background browser, and only the pick opens a window](0100-agent-browser-checks-run-in-a-background-browser.md), in part: the sentence of "One table of acts" that says "Five rows use the background browser" and "The sixth row, the pick and its sign-in, uses the window browser." The table of `browser.md`, "The acts", now has six background rows, because the row "The check on the running page" of the motion pass joins them. The pick row is the seventh row, and it stays the only window row. The other clauses of that bullet stand.
 
 ## Context
 
@@ -35,7 +31,7 @@ The design review after the build never runs `animate`. The reason is that `anim
 
 ## Decision
 
-A `plan` run adds a motion-pass task to a web or mobile UI change that adds or changes motion. The task comes after the build tasks and before the design-review task. The order of the last tasks is the motion pass, the design review, the security review, and then the Verify phase.
+A `plan` run adds a motion-pass task to a web or mobile UI change that adds or changes motion. The task comes after the build tasks and before the design-review task. The order of the last tasks is the motion pass, the design review, the security review, and then the Verify phase. On the world path, the design document task comes after the design review and before the security review (ADR-0164).
 
 The condition holds when the spec names motion, when the picked variant of the `## Prototype` record has motion, or when the plan edits motion code. A change that only removes motion gets no pass. A desktop or terminal change gets no pass. A child of a whole-app epic gets its own pass for its own motion.
 

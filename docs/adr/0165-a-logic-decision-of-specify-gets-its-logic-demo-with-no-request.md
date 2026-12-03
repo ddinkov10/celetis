@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-30
+2026-12-02
 
 ## Related
 
@@ -26,9 +26,9 @@ On the trunk at 0c93fe8, `specify` built a prototype by itself only for a look d
 ## Decision
 
 1. **A written test.** `LOGIC.md`, "The logic decision", defines a logic decision: a change that adds, removes, or changes a state, an event, or a transition of a state model or a workflow, and where a hard-case kind of step 3 (lifecycle, staleness, repeat, concurrency) applies to the changed part, or its result depends on the order of two or more events. A change with one linear path, a new field with no new state, and a set of pure functions with no current state are no logic decision. The test is the call of the session.
-2. **A demo with no request.** `specify` (addition 9) runs the test on each design that touches a state model or a workflow, and builds the demo of each logic decision with no offer and no request. The demo and its verdict come after the prior-art research and before any message that names an approach, and before the pick of a look decision of the same design. The Proposed module models the flow of the request, and the session proposes one flow where the request leaves it open.
+2. **A demo with no request.** `specify` (addition 9) runs the test on each design that touches a state model or a workflow, and builds the demo of each logic decision with no offer and no request. The demo and its verdict come after the prior-art research and before any message that names an approach, and before the pick of a look decision of the same design. The Proposed machine models the flow of the request (ADR-0172), and the session proposes one flow where the request leaves it open.
 3. **The verdict of the maintainer.** `LOGIC.md`, "The verdict": after the hand-over, one ask: does the proposed flow do what the maintainer wants, and does the spec close or accept each gap of the design. A change starts a new round, committed on the prototype branch before its hand-over. A table sorts each reply (D4). The verdict is the answer of the maintainer, verbatim; silence and "looks fine" to another question are no verdict. An opt-out of the questions keeps the verdict, and the short design counts a logic decision as open until its verdict.
-4. **The record.** `LOGIC.md`, "The record": the spec holds a `## Logic demo` section after `## Prior art` and before the Approaches part, with nine labeled slots (Question, Case, Rules, Rounds, Scenarios, Findings of today, Gaps of the design, Not confirmed in the code, Verdict) and "none" in an empty slot. It holds no link. A design that touches a state model or a workflow and is no logic decision holds the section with one sentence, `None: <the reason>.` (D2), so no skip is silent.
+4. **The record.** `LOGIC.md`, "The record": the spec holds a `## Logic demo` section after `## Prior art` and before the Approaches part, with ten labeled slots (Question, Case, Rules, Machine, Rounds, Scenarios, Findings of today, Gaps of the design, Not confirmed in the code, Verdict; ADR-0172) and "none" in an empty slot. It holds no link. A design that touches a state model or a workflow and is no logic decision holds the section with one sentence, `None: <the reason>.` (D2), so no skip is silent.
 
 ## Constitution
 
@@ -49,7 +49,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 ## Consequences
 
-- Each logic decision reaches the plan with a demo, the gaps of its design answered, and the verdict of the maintainer in the spec. `plan` reads the `## Logic demo` section as a part of the spec; no new plan task and no new Verify scenario come from it.
+- Each logic decision reaches the plan with a demo, the gaps of its design answered, and the verdict of the maintainer in the spec. `plan` reads the `## Logic demo` section as a part of the spec, and each accepted scenario of the record gives a row of the acceptance coverage, with a check on the real product or a stated reason (ADR-0167).
 - Each logic decision costs a demo build and a verdict in `specify`, also a small one. No smaller form of the demo is in scope.
 - The test is a judgment of the session. A session can call a hard change linear; the `None: <the reason>.` sentence shows the call to the maintainer, who can still ask for a demo.
 - The prototype checkout of a demo that `specify` asked for stays until the verdict, so the `file://` links of each hand-over open.

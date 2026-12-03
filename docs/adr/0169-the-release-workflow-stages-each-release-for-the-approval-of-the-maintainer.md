@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-30
+2026-12-02
 
 ## Related
 
@@ -15,35 +15,9 @@
 - [ADR-0118](0118-versioned-releases-and-a-pin-for-each-machine.md): a release stays a separate act of the maintainer
   with `scripts/release.ts`.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change has no Codex part.
-- [ADR-0168](0168-the-command-manual-is-a-generated-file-of-the-plugin-docs.md) already replaces the last sentence of
-  item 8 of "Decision" of ADR-0138.
-- [ADR-0138](0138-the-engine-of-a-release-installs-from-npm.md): the clauses below change. Its other clauses stay. The
-  Constitution line "the release workflow runs the verify gate on the tag that it publishes" stays true: the job runs the
-  gate on the tag, and the approval makes public the tarball that the job packed from that tag. The Consequence "A tag push of a person with
-  write access runs `release.yml`" stays true: the stage uses the same OIDC exchange as the publish, and the trusted
-  publisher names the workflow file. The
-  Consequence on the npm name `celetis` and the Reconsider-when item on the one-job identity stay as they are.
-
-## Supersedes
-
-Only these clauses change. The record keeps its historical text and evidence.
-
-- [The engine of a release installs from npm](0138-the-engine-of-a-release-installs-from-npm.md), in part:
-  - In "Decision", item 7, the sentence "The job runs `npm publish` on that tarball through trusted publishing only
-    when the last line of the script is `package: publish`." The job runs `npm stage publish` on that tarball, and the
-    maintainer approves the staged version (Decision 1 and 4 below). In the same item, the words "also after a publish
-    by hand": no publish by hand remains. The rest of the item stays.
-  - In "Decision", item 8, the words "and the first publish by hand": `scripts/README.md`, "The release", gives the
-    stage, the run states, the approval, and the setup of the trusted publisher.
-  - In "Consequences", the bullet "The publish identity (`id-token: write`) reaches each step of the one job": the
-    identity of the job can only stage, so a hostile step of the job can stage a version and cannot make it public.
-    "Node, which runs `npm publish`" now runs `npm stage publish`. The other sentences of the bullet stay.
-  - In "Consequences", the bullet "A plugin tag can be newer than `latest` of npm until the job ends": the gap lasts
-    until the maintainer approves the stage. The pair check still stops an incompatible pair.
-  - In "Consequences", the bullet "The first publish can need a hand step, and a version that is published by hand has
-    no provenance. `scripts/README.md` gives the commands." The package exists, and the README gives no such commands.
-  - In "Reconsider when", the item "npm cannot use a trusted publisher for the first publish of a new package, and the
-    hand publish becomes routine." The package exists, and no hand publish remains.
+- [ADR-0138](0138-the-engine-of-a-release-installs-from-npm.md): the engine of a release installs from npm, and
+  `release.yml` packs and publishes it. The job still runs the gate on the tag, and the approval makes public the tarball
+  that the job packed from that tag.
 
 ## Context
 
@@ -127,7 +101,9 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - A release is public only after the 2FA approval of the maintainer. Until then, `latest`, `celetis update`, and
   `bunx celetis@latest install` stay at the older version.
 - A rerun of the job during a pending stage fails with no change.
-- The release documents give no publish by hand, and the job needs no stored token.
+- `scripts/README.md`, "The release", gives the stage, the run states, the approval, and the setup of the trusted
+  publisher. The release documents give no publish by hand, and the job needs no stored token.
+- The identity of the job can only stage, so a hostile step of the job can stage a version and cannot make it public.
 - The actions of the job target `node24`, so the run is expected to show no Node.js 20 warning. The next release
   checks it.
 

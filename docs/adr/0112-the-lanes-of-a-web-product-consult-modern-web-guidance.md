@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-18
+2026-12-02
 
 ## Related
 
@@ -45,11 +45,8 @@ works from its brief.
 - The prior art of the spec: Adobe stardust names the skill at its workflow points, records the
   guide ids, and skips the consult when the skill is absent; gstack probes an optional skill, never
   installs it, and skips its check with one line.
-- The search of the record store for the clauses that this record could replace (`grep -i` over
-  `docs/adr/0*.md` for `modern-web`, `web guidance`, and `prior art`): no decision clause names the
-  skill, and the `## Prior art` and `### Required behavior` rules of
-  [ADR-0067](0067-component-research-binds-behavior-and-guides-looks.md) stay as they are. A guide
-  line uses their forms. So this record has no `## Supersedes` section.
+- A guide line uses the forms of the `## Prior art` and `### Required behavior` rules of
+  [ADR-0067](0067-component-research-binds-behavior-and-guides-looks.md).
 
 ## Decision
 

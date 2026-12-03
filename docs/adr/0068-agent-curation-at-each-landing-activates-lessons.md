@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-04
+2026-12-02
 
 ## Related
 
@@ -14,7 +14,8 @@
 - [ADR-0008](0008-the-build-step-lands-the-change.md) and
   [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md):
   `land` is the one landing path.
-- `docs/procedures/lesson-curation.md`, `docs/procedures/landing.md` ("Step 3: the landing"), and
+- `plugins/celetis/references/procedures/lesson-curation.md`,
+  `plugins/celetis/references/procedures/landing.md` ("Step 3: the landing"), and
   `applyLessonReview` and `commitLessons` in `engine/lib/lesson-store.ts`.
 
 ## Context
@@ -44,7 +45,8 @@ no review of each lesson by a person.
 Before `land` puts a change on the trunk, the step that lands curates the lesson queue in the
 lane checkout; a run of `land` again after the change is on the trunk curates nothing.
 One fresh reviewer child, not the agent that captured the incident, decides at most the five
-oldest proposals by "The reviewer rules" of `docs/procedures/lesson-curation.md`. It runs
+oldest proposals by "The reviewer rules" of `references/procedures/lesson-curation.md` of the
+plugin (ADR-0095). It runs
 `lesson-store preview` and `lesson-store apply` itself. In a linked checkout, `apply` makes one
 local lesson commit on the lane branch, and only after that commit does it remove the proposal
 from the queue of the main checkout. The lessons reach the trunk in the squash of `land`, with
@@ -57,8 +59,7 @@ goes to the checkout where it runs.
 
 No live catalog file exists. `lesson-store read` derives the active and history lists from the
 lesson files, so two lanes with different new lessons merge with no conflict, and a leftover
-`docs/lessons/INDEX.md` fails each read. This amends the sentence of ADR-0052 "A live lesson or
-approved promotion creates its catalog on first use": a live lesson creates only its own file.
+`.celetis/lessons/INDEX.md` fails each read (ADR-0094). A live lesson creates only its own file.
 
 ## Alternatives considered
 

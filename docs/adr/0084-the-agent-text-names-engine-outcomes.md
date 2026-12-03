@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-09
+2026-12-02
 
 ## Related
 
@@ -18,16 +18,6 @@
   module. The restatement check is a pass of `checkContract`, the same pass that binds each exit.
 - `AGENTS.md`, "Where agent text lives" and "Verify gate": the placement rules and the gate that
   this record applies.
-
-## Supersedes
-
-- [Skills load shared procedures on demand](0047-skills-load-shared-procedures-on-demand.md): only
-  the count of citers of a module. A citing module no longer counts. A module still needs two
-  citers, and the skills and the step text are the citers. The rest of the rule stays.
-- [Standalone engineering principles have canonical rules](0050-standalone-engineering-principles-have-canonical-rules.md):
-  only the wording that a workflow caller points to the principle file when the trigger applies.
-  A step lists the file at each point where the principle can apply, and it restates no trigger.
-  The canonical file and the host-reference restriction stay.
 
 ## Context
 

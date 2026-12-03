@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-21
+2026-12-02
 
 ## Related
 
@@ -15,8 +15,9 @@
 - [ADR-0119](0119-the-gate-tools-come-from-the-lockfile-of-the-engine.md): its decision 2 has the two install kinds,
   and its decision 3 has the gate check of `devDependencies`. This record adds the page pins to `devDependencies`,
   so the development install of ADR-0119 installs them, and the user install does not. Both decisions stay true.
-- [ADR-0025](0025-the-toolchain-runs-on-typescript-and-bun.md): "Plugin users install no package dependency and
-  run no build" stays true. The generated bundles are committed, and the plugin users run no build.
+- [ADR-0042](0042-one-celetis-program-for-both-hosts.md): "users still run no build" stays true. The generated bundles
+  are committed, and the plugin users run no build. [ADR-0115](0115-the-engine-pins-its-packages-in-a-lockfile.md)
+  replaced the premise that plugin users install no package.
 - [ADR-0065](0065-the-board-serves-each-visual-page-in-a-sandbox.md) and
   [ADR-0080](0080-a-look-decision-bypasses-the-page-csp-on-its-own-browser-tab.md): the page Content-Security-Policy
   stays as it is. The new rules of this record keep it.
@@ -27,27 +28,10 @@
   [ADR-0103](0103-a-run-of-the-daemon-is-an-explicit-state-machine.md): their "no package dependency" premises were
   replaced for the engine by ADR-0115. Their choices stay.
 
-## Supersedes
-
-- [A local web board shows the sessions and starts each step in a herdr tab](0003-a-local-web-board-starts-each-step-in-herdr.md),
-  in part: in "Decision", the page of "a Node server with no dependency and no build step"; in "Alternatives",
-  the rejection of "a React app with a build step". The route alternative stays rejected.
-- [The board is a part of the plugin](0020-the-board-is-a-part-of-the-plugin.md), in part: the clause "The board has
-  no dependency. Its files import only `node:` modules and other files of the board." The board page now imports
-  the packages of `engine/bun.lock`, and `board.js` bundles them. The server files still import only `node:`
-  modules and other files of the board, so that part stays true. Their current file is `engine/board/perimeter.ts`,
-  which imports `node:child_process` and `node:http`. The name `board/server.mjs` in ADR-0020 is historical.
-- [The resolver and the updater are libraries, and no library imports a command](0081-the-resolver-and-the-updater-are-libraries-and-no-library-imports-a-command.md),
-  in part: in "Decision", item 4, the file scope of `checkImports`. It reads each tracked `.ts` and `.tsx` file
-  under `engine/lib/` and `engine/board/`.
-- [The engine library groups its files into feature folders](0114-the-engine-library-groups-its-files-into-feature-folders.md),
-  in part: in "Decision", item 1.5, the sentence "The rule covers `.ts` files only." The rule covers `.ts` and
-  `.tsx` files.
-
 ## Context
 
 The board page is imperative DOM code: 15 modules of 6,085 lines, and 4,781 lines of a hand-written stylesheet
-(issue #344, "Problem"). ADR-0003 and ADR-0020 kept the page with no package and no build step. The epic moves
+(issue #344, "Problem"). ADR-0020 kept the page with no package and no build step. The epic moves
 the page to React. ADR-0020 names "The board needs a dependency or a build step" as a reason to reconsider. This
 change meets that reason.
 
@@ -86,12 +70,10 @@ the screens that are not ported yet. The alternative of several roots is in "Alt
 4. **The bundle guard.** A bundle input must be a file of `engine/board/`, an issue key file of the tracker, or a
    file of a package that `engine/bun.lock` holds, nested packages too. Any other input refuses the build.
 5. **The CSS step.** The locked Tailwind CLI reads `engine/board/page/app.css` and writes
-   `engine/board/board.css`. The input imports the Tailwind theme and utilities with `source(none)`, the
-   packages `tw-animate-css` and `shadcn/tailwind.css`, and the old rules as `@import "./board.css" layer(board)`.
-   The utilities import has `source(none)`, and `@source "./"` names the page sources. The layers are
-   `theme, base, board, components, utilities`. Preflight is off: the input does not import Tailwind's base file.
-   The issue body measured that the old rules must sit in a layer below `utilities` (issue #344, "External facts"). The hand-written rules are in `engine/board/page/board.css`. `.gitattributes` marks
-   `board.css` as generated.
+   `engine/board/app.css` (ADR-0140). The input imports the Tailwind theme and utilities with `source(none)`, and the
+   packages `tw-animate-css` and `shadcn/tailwind.css`. The utilities import has `source(none)`, and `@source "./"`
+   names the page sources. The layers are `theme, base, components, utilities` (ADR-0140). Preflight is off: the input
+   does not import Tailwind's base file.
 6. **The CSS guard.** The guard refuses each path that the compile of Tailwind reads when the path is neither in
    `engine/board/` nor in a locked package. The maintainer decided this rule on issue #344
    (https://github.com/ddinkov10/celetis/issues/344#issuecomment-7060263068). `styleRefusals` of
@@ -118,17 +100,15 @@ the screens that are not ported yet. The alternative of several roots is in "Alt
    - Each update of a page package or of Tailwind runs the CSP probe of issue #344, "Done when", item 6: the
      browser reports 0 CSP violations in each state of the board.
 8. **The page model.**
-   - `engine/board/page/main.tsx` renders one React root into `<body>` with `flushSync`, then starts `engine/board/page/board.ts`.
-   - Each screen that is not ported yet is a host component. It renders the markup of `index.html` once, has no
-     props, and never renders again. The old module fills and changes that markup.
+   - `engine/board/page/main.tsx` renders one React root into `<body>` with `flushSync` (ADR-0136).
    - Each node has one owner. A node that old code writes is host markup. A node that React renders gets its
      content from React only.
    - The shell state and the browser settings are in one store (`engine/board/page/store.ts`), read with
      `useSyncExternalStore`.
-   - The board read is one TanStack Query, the key `['board']`. `engine/board/page/board.ts` reads the same query through a
-     `QueryObserver`.
-   - The open state of the More menu is a shell input of the store. `engine/board/page/board.ts` creates `#panel` at start. These
-     are the two decisions of the plan session of 2026-11-20.
+   - The board read is one TanStack Query, the key `['board']`. `startRead` of `engine/board/page/read/read.ts` reads
+     it through a `QueryObserver` (ADR-0136).
+   - The open state of the More menu is a shell input of the store. This is a decision of the plan session of
+     2026-11-20. React renders the details panel in `#center` (ADR-0131).
 9. **No copies.** The packages come from the lockfile. No copy of a package goes into the board, and the gate adds
    no checksum check of copied files.
 10. **Biome.** The rule `noDangerouslySetInnerHtml` is an error for `engine/board/**`. It refuses the React prop
@@ -185,8 +165,8 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - **Several roots on the static page (islands).** One root renders each part of the frame, and a store carries the
   shell state. Rejected: the area switch toggles sections that no root owns, the roots must merge later, and the
   board read would move in a later child, so two parts of this change would be rebuilt (issue #344, "Approaches", B).
-- **A React app with a build step, or a route of the product frontend.** ADR-0003 rejected it for a harness tool.
-  This record replaces the first half of that rejection. The route stays rejected, because it puts the harness
+- **A React app with a build step, or a route of the product frontend.** A harness tool takes the React app with the locked build, which this record decides.
+  The route stays rejected, because it puts the harness
   inside the product code.
 - **Sonner, next-themes, or vaul.** Each writes a `<style>` element or an inline script at load, with no opt-out
   (issue #344, "External facts"). The page CSP refuses that.
@@ -203,7 +183,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - The page is a React tree. Each later child replaces one host component with a React screen, and no child
   rebuilds the frame or the read.
 - A checkout needs the development install before a build or a gate run. The worktree setup runs it for each lane.
-- `engine/board/board.js` and `engine/board/board.css` are generated and committed. Each edit of a page module or a
+- `engine/board/board.js` and `engine/board/app.css` (ADR-0140) are generated and committed. Each edit of a page module or a
   page stylesheet needs a run of `scripts/build.ts`, and the build needs Bun 1.4.4.
 - Each update of a page package or of Tailwind needs the CSP probe. The probe is a browser run, not a script of the
   repository.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-31
+2026-12-02
 
 ## Related
 
@@ -22,7 +22,9 @@ parent acceptance and assumptions A1–A4 in the issue's spec.
 
 ## Constraints and evidence
 
-GitHub remains the durable state store. Epics have no lane, branch, build, landing, or runner
+The tracker of the project is the durable state store (ADR-0126). With the tracker `local`, A3
+and A4 hold: the epic lock covers one common Git directory, and an edit from another machine
+arrives by sync. Epics have no lane, branch, build, landing, or runner
 stage. Child landing and cleanup must succeed independently of parent acceptance. Existing
 timeline and hold rules remain binding; hold clearance supplies no behavioral evidence.
 

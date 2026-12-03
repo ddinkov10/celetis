@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-14
+2026-12-02
 
 ## Related
 
@@ -12,14 +12,6 @@
   admission of a run, where the removal happens.
 - `engine/lib/set-aside.ts`, `engine/lib/resolver.ts` (`boardRow`, `nextBoard`), `engine/lib/run-engine.ts`
   (`autoLoop`), `engine/lib/run-machine.ts` (`admitting`), and `engine/board/place.ts` (`PLACERS`).
-
-## Supersedes
-
-Only this clause changes. The record keeps its other text.
-
-- [The board is a package of its own, and a contract with a version is its input](0009-the-board-is-a-package-of-its-own.md),
-  in part, in "Decision": the sentence "The first state that matches wins, in this order: `done`, `starting`, `dirty`,
-  `stuck`, `blocked`, `ready`." The state `aside` now comes after `starting` and before `dirty`.
 
 ## Context
 
@@ -45,8 +37,8 @@ progress.
 
 ## Decision
 
-The file `set-aside` in `<git common dir>/celetis/`, next to `no-progress`, holds one issue number
-per line. It is keyed by the issue only, not by its state line, so it holds across a step change.
+The file `set-aside` in `<git common dir>/celetis/`, next to `no-progress`, holds one issue key per
+line (ADR-0117). It is keyed by the issue only, not by its state line, so it holds across a step change.
 
 - **One writer.** Only the master daemon process writes the file. The writes of one process run one
   at a time, and each write replaces the whole file (a temporary file and a rename). Adding a
@@ -58,12 +50,13 @@ per line. It is keyed by the issue only, not by its state line, so it holds acro
 - **Removal at admission.** A run of the issue with an input other than auto mode (a number run, a
   resume run, and each issue that a queue run admits) removes the number when the run takes the
   issue lock, before the session starts. So a refused start keeps the record, and the removal has
-  one home.
-- **A fail-closed read.** A missing file holds no issue, and a line that is not a positive integer
-  has no effect. Each other read failure is an error: the board read shows its read error, and the
-  auto loop starts no issue in that pass and tries again after 60 seconds. An explicit start also
-  fails then, because its removal at admission cannot read the file; the run ends with that error
-  before a session starts.
+  one home. An assist run is no such input: its start reads no set-aside record and removes no
+  number (ADR-0128).
+- **A fail-closed read.** A missing file holds no issue, and a line that is not an issue key has
+  no effect (ADR-0117). Each other read failure is an error: the board read shows its read error,
+  and the auto loop starts no issue in that pass and tries again after 60 seconds. An explicit
+  start other than an assist run also fails then (ADR-0128), because its removal at admission
+  cannot read the file; the run ends with that error before a session starts.
 - **A second read under the issue lock.** A run of auto mode reads the record again after it takes
   the issue lock. When the record holds the issue, or the read fails, the run ends with the outcome
   `stopped`, which is no failure, releases the lock, and starts nothing. The pick of the auto loop

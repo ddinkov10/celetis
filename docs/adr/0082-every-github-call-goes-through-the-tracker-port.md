@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-08
+2026-12-02
 
 ## Related
 
@@ -35,17 +35,21 @@ as a `TypeError` far from the call, and a board read failed for each open lane P
 
 ## Decision
 
-`engine/lib/tracker.ts` is the one place of the engine that runs `gh` for GitHub data. It has one
-method for each operation, and each method parses its response into a domain type before a caller
-sees it. A port method turns a response that its parser refuses into the one port error
-`GitHubError`. Its text is `malformed GitHub data`, or the refusal text of `parseParent` for the
-parent read. The one exception is `engine/board/history.ts`, which calls the exported
-`parseIssue` directly: there a refusal stays an `Error` with the text `malformed GitHub data`.
-A caller catches that one class and builds its own message and exit class. No caller casts a port
-result, and `GitHub.api` returns `unknown`.
+The GitHub client and its two adapters, in `engine/lib/github/`, are the one place of the engine
+that runs `gh` for GitHub data (ADR-0120). Each port has one method for each operation, and each
+method parses its response into a domain type before a caller sees it. Each port has its own error,
+`TrackerError` and `CodeHostError`, and the adapter turns each `GitHubError` into the error of its
+port (ADR-0120). The text of a refused response is `malformed GitHub data`, or the refusal text of
+`parseParent` for the parent read. The one exception is the History read of
+`engine/lib/board-read/board-read.ts`, which calls the exported `parseIssue` directly (ADR-0087):
+there a refusal stays an `Error` with the text `malformed GitHub data`. A caller catches the error
+of its port and builds its own message and exit class. No caller casts a port result, and the port
+types hold no `api`, `graphql`, or `list` (ADR-0120).
 
 One function, `bucket`, maps a check run or a commit status to one of the five buckets of
-`gh pr checks`. The board and the landing both use it. This is the one red-check rule. The landing
+`gh pr checks`, and a second function, `runBucket`, maps a workflow run (ADR-0093). The two
+functions share the one table from a conclusion to a bucket. The board and the landing both use
+`bucket`, and only the landing calls `runBucket`. This is the one red-check rule. The landing
 keeps its re-run policy (ADR-0023) on top of it.
 
 A malformed response now ends on the failure path of its call. For example, the reads of `land`
@@ -62,13 +66,14 @@ Before, it could end as a `TypeError` and exit 1. This is deliberate.
 
 ## Consequences
 
-- A new GitHub operation is a new method and a new parser in one file. A review of GitHub data
-  reads one file.
-- The board and the landing cannot disagree on the colour of a check.
+- A new GitHub operation is a new method and a new parser in `engine/lib/github/`. A review of
+  GitHub data reads that folder (ADR-0120).
+- The board and the landing agree on each check run and each commit status. The board reads no
+  workflow run, so it can show `pass`, or no value, for a PR that the landing refuses (ADR-0093).
 - A response that GitHub allows but a parser refuses (for example a field that the parser
   requires) turns a working read into a failure. The parsers require only the fields that a caller
   reads.
-- The `gh` calls of the agent text (skills and modules) stay outside the port.
+- The agent text reads and links issues through the acts of `issue` (ADR-0120).
 
 ## Reconsider when
 

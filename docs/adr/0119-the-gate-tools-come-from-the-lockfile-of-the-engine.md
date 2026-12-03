@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-20
+2026-12-02
 
 ## Related
 
@@ -17,33 +17,6 @@
 - [ADR-0037](0037-one-bun-version.md): `bunFloor` stays the one source of the Bun version in the code.
 - [ADR-0035](0035-the-board-is-a-part-of-the-engine.md): `childEnv` still removes each `node_modules/.bin` from
   `PATH`, so the gate runs the JavaScript entries of the tools on the selected Bun.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [The verify gate is a fast check, and the full suite runs before the landing](0022-the-verify-gate-is-a-fast-check-and-the-full-suite-runs-before-the-landing.md),
-  in part: in "The pins in one file", "A missing tool fails the gate with one line that names its package. A version
-  that differs from its pin prints a warning and does not fail." A missing or stale Biome, TypeScript, or Bun types
-  package refuses with the command of the worktree setup (Decision 3 below). Only `actionlint` keeps the warning, and
-  a missing `actionlint` names `scripts/install-tools.ts`.
-- [The engine pins its packages in a lockfile and checks the daemon protocol with Zod schemas](0115-the-engine-pins-its-packages-in-a-lockfile.md),
-  in part: in decision 1, "The gate tools of `scripts/install-tools.ts` stay as they are"; decision 2, "One install
-  command", which ran `install --frozen-lockfile --production --ignore-scripts` in four places; and, in decision 3,
-  the install command that a refusal names. Now two install kinds run (Decision 2 below), and a refusal of the gate
-  names the worktree setup.
-- [One Bun version for the project](0037-one-bun-version.md), in part: "The `@types/bun` pin" (`scripts/install-tools.ts` installs
-  `@types/bun@1.4.4`), and, in "One source in the code", `scripts/install-tools.ts` as an importer of `bunFloor`, and
-  "Two places keep a literal". `engine/package.json` is a third place with a literal, and the gate keeps it equal to
-  `bunFloor` (Decision 3 below).
-- [The repository keeps no tests, and the verify gate is its only check](0029-the-repository-keeps-no-tests.md), in part: in "The checks of the gate", "The
-  pins are data in `scripts/install-tools.ts`"; and, in its Supersedes item on "The pins in one file", "the
-  pins are data in `scripts/install-tools.ts` now, and `toolPins` gives them to the gate and to the installer".
-  `toolPins` is gone, and the gate takes the versions of Biome, TypeScript, and the Bun types from
-  `engine/node_modules`.
-- [Native Windows uses kernel32 and spawned children](0034-native-windows-uses-kernel32-and-spawned-children.md), in
-  part: in "The verify gate", "the gate finds them beside actionlint". The gate finds `tsc` and `biome` in
-  `engine/node_modules` of its checkout. "No platform gets `tsc` or `biome` links" stays true.
 
 ## Context
 
@@ -75,10 +48,11 @@ of `engine/package.json` (approach A of the spec).
    `typescript` `7.0.2`, as exact versions, locked in `engine/bun.lock` with their dependencies.
 2. **Two install kinds.** `installDependencies` of `engine/lib/install/dependencies.ts` takes an `InstallKind`. A user
    installation (`installEngine`, so `celetis install` and `celetis update`) runs `install --frozen-lockfile
-   --production --ignore-scripts` and gets only `zod` and `yaml`; the hand commands of "First install" keep
-   `--production` too. A development checkout runs `install --frozen-lockfile --ignore-scripts`: the worktree setup
-   (`scripts/worktree-setup.ts`, also in CI) and the release worktree of `scripts/release.ts`. Both kinds keep the
-   check that `engine/bun.lock` exists and no lifecycle script.
+   --production --ignore-scripts` and gets `zod`, `yaml`, and `@modelcontextprotocol/server`, each with its own
+   dependencies (ADR-0125); the hand commands of "First install" keep `--production` too. A development checkout runs
+   `install --frozen-lockfile --ignore-scripts`: the worktree setup (`scripts/worktree-setup.ts`, also in CI) and the
+   release worktree of `scripts/release.ts`. Both kinds keep the check that `engine/bun.lock` exists and no lifecycle
+   script.
 3. **The gate checks the full install.** `checkDependencies` of `scripts/verify.ts` accepts `devDependencies` with the
    rule of `dependencies`, compares each map with the same map of `workspaces[""]` of `engine/bun.lock`, and checks
    each lock package in `engine/node_modules`, except a package whose metadata has `os` or `cpu`. A missing or stale
@@ -115,7 +89,8 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 ## Consequences
 
-- One lockfile holds each package pin of the repository; `actionlint` and Claude Code stay pins of the installer.
+- Two lockfiles hold the package pins of the repository, `engine/bun.lock` and `website/bun.lock` (ADR-0122);
+  `actionlint` and Claude Code stay pins of the installer.
 - Each development checkout installs about 107 MB of packages, and the release worktree downloads them when the Bun
   cache is cold.
 - Each existing lane worktree and the main checkout need one run of the worktree setup.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-03
+2026-12-02
 
 ## Related
 
@@ -10,9 +10,10 @@
   (`Spec: 2026-11-03`), the decisions of the maintainer, and its plan.
 - [ADR-0008](0008-the-build-step-lands-the-change.md): the build step lands the change.
 - [ADR-0011](0011-a-step-session-hands-a-stop-to-the-issue.md): a step session hands a stop to the
-  issue. This record changes a part of it (Supersedes).
+  issue.
 - [ADR-0021](0021-the-plan-names-the-human-acts-of-a-lane.md): the plan names the human acts of a
-  lane. This record changes a part of it (Supersedes).
+  lane.
+- [ADR-0040](0040-the-planner-chooses-the-build-flow.md): the planner chooses the build flow.
 - [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md) and
   [ADR-0049](0049-the-engine-binds-dispatch-report-identity.md): the dispatch stops (exit 4 and 5)
   and their mismatch guard stay.
@@ -20,35 +21,10 @@
   holds.
 - [ADR-0062](0062-each-session-runs-in-a-tab-that-the-runner-steers.md): each session runs in a
   tab of its own, where it can wait for an answer.
-- `docs/procedures/stop.md` ("The check before a stop", "A Verify scenario that cannot run",
-  "Claude Code", "Codex"), rules 2 and 4 of `step-prompt.md`, `docs/procedures/worktree.md`
+- `plugins/celetis/references/procedures/stop.md` ("The check before a stop", "A Verify scenario
+  that cannot run", "Claude Code", "Codex"), rules 2 and 4 of `step-prompt.md`, `docs/procedures/worktree.md`
   ("A conflict with the trunk"), `docs/procedures/landing.md`, the skills `plan` and `implement`,
   `engine/worktree.ts`, and `engine/land.ts`.
-
-## Supersedes
-
-From ADR-0011, "A step session hands a stop to the issue: a comment, then `ready-for-human`", the
-rejection of "A question in the pane" in "Alternatives considered", for a Verify scenario whose
-guard refusal the maintainer can lift in the session. Such a scenario now asks a live question
-that names the exact command. A scenario that needs an act outside the session keeps the hold of
-ADR-0011.
-
-From ADR-0021, "The plan names the human acts of a lane, and a check by hand runs after the
-landing", the sentence "A guard refusal keeps the rules of ADR-0011." A guard refusal now follows
-"A Verify scenario that cannot run" of `docs/procedures/stop.md`.
-
-This record also amends ADR-0021: "During the build" lists only acts outside the session, and a
-consent moves to a new first list of `### Your steps`, "Answers before the build". A preparation
-of an agent check or a precondition of the landing stays in "During the build" only when it is an
-act outside the session. The sort rule, the report, and "After the landing" of ADR-0021 stand.
-
-From ADR-0040, "The planner chooses the build flow", the paragraph "An invalid line", for a hotfix
-micro-plan: the session writes the fixed first line `Execution: inline — one task` itself and goes
-on. The act is agent work by "The check before a stop" of `docs/procedures/stop.md`. An invalid
-line of a plan from the issue keeps the stop of ADR-0040.
-
-ADR-0011 names this case in its "Reconsider when": "A step session … asks at a stop." The rest of
-each record stands.
 
 ## Context
 
@@ -107,22 +83,26 @@ resolution. `git pull --ff-only` moves a branch only when it is behind.
    A merger skill or agent is a later enhancement.
 3. **One rule in the stop module, plus targeted fixes** (approach 1 of the spec).
 
-**The check before a stop.** `docs/procedures/stop.md` holds one check, and each place that makes a
-hold or names an act of the maintainer cites it. Before a stop, the step sorts each act that the
+**The check before a stop.** `references/procedures/stop.md` of the plugin (ADR-0095) holds one
+check, and each place that makes a hold or names an act of the maintainer cites it. Before a stop, the step sorts each act that the
 stop would ask of the maintainer:
 
 1. **Agent work.** The session can do the act within its host permissions, the approved spec, and
    the plan: it does it and goes on. Examples: a conflict with the trunk, a fix of an error of the
    session, a re-run, a wait for a resource of the session that frees itself.
 2. **A live question.** An answer in words (a yes, a no, a pick, or a value that the maintainer
-   knows) lets this session go on: the step asks in the session and waits (rule 2 of the step
-   text). It records the answer and its source on the issue.
+   knows) lets this session go on: the step asks in the text of its message and ends the turn, so
+   that the turn shows as ended and the daemon can see it (ADR-0097). A question that a procedure
+   asks through the question tool of the host keeps that tool. The step records the answer and its
+   source on the issue.
 3. **A hold.** The act needs the maintainer outside the session (another machine or device, an
    account that the session does not have, a host trust or confirmation prompt, a secret, a change
    of the host settings, an install on the maintainer's machine, an explicit deferral), or no
    answer lets this session go on. The hold comment names only these acts.
 
-An answer comes only from the maintainer in the session: silence is no yes, the step invents no
+An answer comes only from the maintainer in the session, or from the coordinator session of the
+daemon in a message that holds its header. The header names the authority, and the authority holds
+for the text after the header (ADR-0097). Silence is no yes, the step invents no
 answer and no consent, and a question never asks for a go-ahead or a review of the step's own
 result.
 
@@ -148,12 +128,16 @@ the verify gate. After the final review, the merge is a `land-<k>` fix task with
 Each other refusal of `worktree` keeps its status and its cleanup.
 
 **A main checkout behind the trunk.** With the landing `merge`, `land` fast-forwards a clean main
-checkout on the trunk whose `HEAD` is an ancestor of `origin/<trunk>`. A dirty checkout, a checkout
-off the trunk, and a checkout with commits that the trunk lacks still exit 6, and the message names
-that work.
+checkout on the trunk whose `HEAD` is an ancestor of `origin/<trunk>`. A checkout on another branch,
+or on a detached HEAD, lands (ADR-0124). A dirty checkout on the trunk, and a checkout on the trunk
+with commits that the trunk lacks, still exit 6, and the message names that work.
+
+**An invalid first line of a hotfix micro-plan.** The act is agent work: the session writes the
+fixed first line itself and goes on. The line is `Execution: inline — one task`. An invalid
+line of a plan from the issue keeps the stop of ADR-0040.
 
 **The host parts.** How the maintainer lifts a guard refusal in the session lives only in the
-`Claude Code` and `Codex` parts of `docs/procedures/stop.md`. Claude Code: the **Recently blocked**
+`Claude Code` and `Codex` parts of that module. Claude Code: the **Recently blocked**
 tab of `/permissions`, or a message that names the exact action. Codex: its own prompt with
 `on-request`; with `never`, a guard refusal is a hold.
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-01
+2026-12-02
 
 ## Related
 
@@ -18,34 +18,6 @@
   unavailable agent. The page code does not change.
 - [ADR-0069](0069-step-agent-preference-is-tracked-policy.md): a preferred host that the local order excludes stays excluded. A
   preferred host that is wired and has a usage block keeps the fallback to the next host with no wait.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [ADR-0067](0067-local-agent-priority-and-usage-recovery.md), "Decision", "New default work uses the first included host without a
-  confirmed active usage block" and "Try each eligible host once per failure cycle": the host must also be one that the project is
-  wired for; a host that it is not wired for is not eligible.
-- [ADR-0069](0069-step-agent-preference-is-tracked-policy.md), "Decision", "Pass the effective order to the unchanged selection,
-  recovery, and wait": the selection, the recovery, and the wait get the effective order filtered by the capability and by the
-  wiring of the project, and the preferred host stays in it. "Intake, Assist, Make visual, control operations, and the board
-  admission check keep the local order", for Intake, Assist, Make visual, and the coordinator: their order is also filtered by the
-  wiring. The control operations keep the local order. The board admission check (`next` of `readAgentState`) gets the local
-  order filtered by the record predicate only, not by the capability (decision 4). In "Consequences", "The board admits a default
-  Run on the local order": it admits it on that filtered order, and the rest of that sentence stays.
-- [ADR-0104](0104-a-host-states-what-it-can-run.md), "Decision", item 2: the signature `capableOrder(order, need, preferred)` is
-  `capableOrder(order, need, wired, preferred)`, and the filter keeps the preferred host, and each other host that can run the need and is wired. Item 3, "The
-  default order": the order of a step and of an interactive session is also filtered by the wiring. "When no host is left, it keeps
-  the order, so the start refuses with its cause" now also covers no wired host. "So a usage limit of the other hosts makes the step
-  wait" holds only while one host is eligible. "The quota wait counts a renewed host only when it can run the step of the wait" now
-  counts a host that is also wired. In "Supersedes", the ADR-0069 item, "The control operations and the board admission check keep
-  the local order": the control operations keep it, and the board admission check gets the local order filtered by the record
-  predicate only (decision 4).
-- [ADR-0162](0162-opencode-runs-each-step-of-a-run-and-lands-its-change.md), "Decision", item 2: the heading "The default order takes
-  OpenCode for each step" holds only when the project is wired for OpenCode, and a project with no OpenCode in `answers.hosts` also
-  keeps OpenCode out of the default work, with no change of the local agent order. The sentence "`capableOrder` drops OpenCode for a
-  step no more" stays. In "Consequences", "A `run` with `--agent opencode` starts each step" holds when the project is wired for
-  OpenCode; the sentence "The daemon starts no other host in its place" stays.
 
 ## Context
 

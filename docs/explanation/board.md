@@ -93,9 +93,9 @@ issue is the single state store: no step keeps state that the next step cannot r
 The design of the board follows this rule in three ways:
 
 - **A card is a result.** The column of a card follows from the status of a session, or from the
-  state that the resolver gives to an issue. ADR-0003 gives the rules for the
-  columns one home, the function `place`, and says that the server holds none of the rules of the
-  gate, the lock, and the record ([ADR-0003](../adr/0003-a-local-web-board-starts-each-step-in-herdr.md)).
+  state that the resolver gives to an issue. ADR-0003 says that the server holds none
+  of the rules of the gate, the lock, and the record
+  ([ADR-0003](../adr/0003-a-local-web-board-starts-each-step-in-herdr.md)).
   In the engine, `engine/board/place.ts` places the cards
   ([ADR-0087](../adr/0087-the-board-reads-engine-state-through-one-read-model.md)).
 - **There is one definition of the workflow.** The board and the daemon use the same workflow

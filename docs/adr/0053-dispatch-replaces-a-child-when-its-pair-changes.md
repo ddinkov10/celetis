@@ -2,20 +2,13 @@
 
 ## Date
 
-2026-10-30
+2026-12-02
 
 ## Related
 
 - [Issue #181](https://github.com/ddinkov10/celetis/issues/181).
 - [The blocked repair of #107](https://github.com/ddinkov10/celetis/issues/107).
 - `engine/lib/dispatch-record.ts` and [Dispatch records](../../plugins/celetis/docs/capability.md#dispatch-records).
-
-## Supersedes
-
-[ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md) and
-[ADR-0014](0014-one-workflow-uses-explicit-host-operations.md), only their requirement that a
-changed pair stop the engine task loop before a repair or scoped re-review. Rules outside that
-loop and all execution-evidence rules remain in force.
 
 ## Context
 
@@ -45,7 +38,9 @@ Give the replacement that saved context. Recover a gate failure that issued no r
 Keep the schema and accepted no-worker retry rules. A retry retains its issued action and resume
 identity; a changed binding cannot turn a failed resume into an unrecorded substitute. A valid
 failed replacement can retry even when the freshly resolved pair matches the earlier child.
-Pending, mismatched, incomplete, and unsupported executions still stop dependent work.
+Pending, incomplete, and unsupported executions, and a mismatch of a repair, still stop dependent
+work. A first mismatch leaves the one act `next` for its task and role, and its repair issues
+`replace` or `spawn` with no child to resume (ADR-0176).
 
 ## Alternatives considered
 

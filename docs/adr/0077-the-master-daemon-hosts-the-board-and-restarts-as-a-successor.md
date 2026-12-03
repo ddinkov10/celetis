@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-07
+2026-12-02
 
 ## Related
 
@@ -27,24 +27,6 @@
 - `docs/workflow.md` ("The master daemon": "The start", "The stop", "The takeover", "The
   restart"; "The board"); `engine/board/README.md` ("Start", "Open work during updates");
   `README.md` ("Updates").
-
-## Supersedes
-
-Only these parts change. The accepted records keep their historical text and evidence.
-
-- ADR-0048, "Direct board update confirmation", in part: "After success, only the board that
-  received the approval restarts with the approved installed program", and "other boards" among
-  the processes that keep running. The approval and the validation of the installed target stay;
-  the daemon that serves the board restarts.
-- ADR-0035, "The board is a part of the engine", in part: the board as a long-lived process of its
-  own, with its own start, its own policy check, and its own data code. The board runs in the
-  daemon process.
-- ADR-0064, "The board selects the first free port", in part: the board as a process of its own,
-  and the rule that an update restart supplies the actual port as an exact `PORT`, "so a
-  collision fails visibly instead of moving the origin". The successor tries that port first and
-  then searches from `board.port`.
-- ADR-0072, "One master daemon runs every issue run", for a restart only: "The automatic runner is
-  off at each start". A normal start and a start after a crash keep auto mode off.
 
 ## Context
 
@@ -81,9 +63,10 @@ whose program folder is the version folder of its revision drains the 202 answer
 installed target (`installedProgram`), and claims the restart: it prints
 `daemon: restarts on the program at <12>` and stops as `daemon stop` does. A claim after a stop
 began changes nothing. After `serve` returned and released `daemon`, the old process spawns one
-detached `engine/daemon.ts --daemon --after <pid> <start>` of the installed program, in the main
-checkout, with its own environment, `HC_SCOPE` removed, `PORT` set to the actual board port, and
-stdout and stderr appended to the daemon log; then it exits 0. The successor waits until
+detached `daemon --daemon --after <pid> <start>` through the program entry of the installed
+program (ADR-0083), in the main checkout, with its own environment, `HC_SCOPE` removed, `PORT` set
+to the actual board port, and stdout and stderr appended to the daemon log; then it exits 0. The
+successor tries that port first and then searches from `board.port`. The successor waits until
 `{pid, start}` of the old daemon reads a definite `gone`, at most 60 seconds, and then starts as a
 normal daemon and takes over the runs. A daemon of a checkout never restarts: its update view
 becomes `updated`.
@@ -97,13 +80,13 @@ normal stop. A stop that comes after the old daemon closed its socket or exited 
 and the successor still starts.
 
 **Auto mode carries over a restart.** When auto mode is `on` at the claim, the successor gets
-`--auto {"selection":…,"quiet":…}` of the loop and makes that `POST /auto` with `on: true` after
+`--auto {"selection":…}` of the loop (ADR-0101) and makes that `POST /auto` with `on: true` after
 its identity file. A refusal goes to the log once, and auto mode stays off. The new loop takes its
 first issue only after each auto run that the successor took over ends, so auto mode takes one
 issue at a time across a restart (the decision of the maintainer of 2026-11-07). When one of those
 runs ends with a nonzero code, the loop ends and auto mode is `off`, as after an issue run of the
-loop itself (the second decision of the maintainer of 2026-11-07). An auto on after a normal start
-does not wait.
+loop itself (the second decision of the maintainer of 2026-11-07). A normal start and a start
+after a crash keep auto mode off, and an auto on after a normal start does not wait.
 
 **The successor argument list is a contract between two program versions.** The old program writes
 it, and the installed program reads it. A list of another shape exits 2 before the wait, because a

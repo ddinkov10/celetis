@@ -2,17 +2,13 @@
 
 ## Date
 
-2026-11-23
+2026-12-02
 
 ## Related
 
 - Issue: https://github.com/ddinkov10/celetis/issues/40
 - The observed refusal: https://github.com/ddinkov10/celetis/issues/40#issuecomment-7110705599
 - `engine/lib/workflow/worktree.ts`, `engine/lib/landing/landing.ts`, `engine/worktree.ts`
-
-## Supersedes
-
-- [The build step lands the change](0008-the-build-step-lands-the-change.md), in part: in "Decision", the clause "A delete that fails for another cause stops the script: the branch is still on `origin`, or `origin` does not answer the read after the delete." A delete that GitHub refuses with HTTP 403, with the branch still on `origin`, no longer stops the script.
 
 ## Context
 
@@ -36,7 +32,8 @@ branch had the same failure, in `land` and in `worktree --remove`.
 ## Decision
 
 The maintainer decided on 2026-11-23 that a landed change with a leftover remote branch is complete.
-One helper deletes the remote branches for `land` and `worktree --remove`:
+One helper deletes the remote lane branch for `land` and `worktree --remove`. A pushed prototype branch
+stays on `origin` (ADR-0158).
 
 | Push | `ls-remote` | Git stderr | Result |
 | --- | --- | --- | --- |

@@ -2,33 +2,21 @@
 
 ## Date
 
-2026-11-08
+2026-12-02
 
 ## Related
 
 - [Issue #253](https://github.com/ddinkov10/celetis/issues/253): the spec ("Approaches", "The exit
   classes", "The module", "The generated text", "The gate", "Risks"), the calls of the session,
   and the plan (decisions D1 to D10).
-- [ADR-0043](0043-the-help-list-is-the-one-source-of-the-typed-commands.md): the help list. Two
-  clauses change ("Supersedes").
-- [ADR-0078](0078-the-master-daemon-runs-each-landing.md): `land` is a client of the master daemon.
+- [ADR-0043](0043-the-help-list-is-the-one-source-of-the-typed-commands.md): the help list.
+- [ADR-0078](0078-the-master-daemon-runs-each-landing.md): `land` is a client of the master daemon
+  when one runs.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate is the only check.
 - `engine/lib/contract.ts` (`exitClasses`, `exits`, `commands`, `launcherForms`, `issueActs`,
   `usage`), `scripts/build.ts` (the generated blocks), `scripts/verify.ts` (`checkContract`,
   `bindings`, `otherPrograms`).
-- `README.md`, "The commands" and "Checks"; `docs/issue-tracker.md`, "Conventions".
-
-## Supersedes
-
-Only these parts change. The accepted records keep their historical text and evidence.
-
-- ADR-0043, "The help list is the one source of the typed commands", Decision, "One help list":
-  `helpCommands` in `engine/lib/help.ts` is gone. The help text is a view of the forms that a
-  person types in `engine/lib/contract.ts`, in the same order and with the same bytes.
-- ADR-0043, Consequences: "The rest of the commands table of `README.md` stays hand-written."
-  `scripts/build.ts` writes the command table and the exit-class table of `README.md` and the act
-  table of `docs/issue-tracker.md` from the module. Only the table of the scripts stays
-  hand-written.
+- `plugins/celetis/docs/commands.md`; `plugins/celetis/docs/issue-tracker.md`, "Conventions".
 
 ## Context
 
@@ -57,12 +45,17 @@ four hand-kept copies of the same forms.
 ## Decision
 
 **One module.** `engine/lib/contract.ts` is the one source of the public interface: the exit
-classes, each command entry with its forms, flags, description, and declared classes, the
-launcher forms, the `issue` acts, the labels, the comment headings, and the printed lines that the
-text acts on. The help, the usage line of each command, the README tables, and the act table are
-views of it. A printed line that the module declares is the value that the engine prints, not a
-second copy (for example the `CAP:` prefix, the closing line of `setup status`, and the path line
-of `worktree`), and `usage` alone decides where the update hint goes.
+classes, each command entry with its forms, flags, description, and declared classes, the launcher
+forms, the `issue` acts, the labels, the comment headings, and the printed lines that the text acts
+on. The help, the usage line of each command, the command table and the exit-class table of
+`plugins/celetis/docs/commands.md` (ADR-0168), and the act table of
+`plugins/celetis/docs/issue-tracker.md` are views of it. The help text is the forms that a person
+types, in the order and with the bytes of the module. `scripts/build.ts` writes the help block and
+the two tables into the marked blocks of `commands.md`, and the rest of that file, also the table of
+the other programs, is written by hand (ADR-0168). A printed line that the module declares is the
+value that the engine prints, not a second copy (for example the `CAP:` prefix, the closing line of
+`setup status`, and the path line of `worktree`), and `usage` alone decides where the update hint
+goes.
 
 **One class table for every command.** 0 `done`, 1 `internal`, 2 `usage`, 3 `prerequisite`,
 4 `repair`, 5 `checks`, 6 `blocked`, 7 `cleanup`, 8 `stop`, and 128+n `signal`. The engine names
@@ -73,10 +66,13 @@ declares only the classes that it decides itself. The daemon clients declare the
 daemon answers.
 
 **The rulings of the build.** There is no `board` command: the daemon starts the board, so a
-board port in use is an exit of `daemon start`. `land` is a daemon client: it returns the class
-that the daemon decided for the landing, parsed at the socket, and the class of a refusal of the
-request (3 with no daemon or another revision, 6 with no answer). Only the final landing record of
-`land` is marked as recorded by the daemon in the event record, so a landing has one entry.
+board port in use is an exit of `daemon start`. `land` is a daemon client when a daemon runs: it
+returns the class that the daemon decided for the landing, parsed at the socket, and the class of
+a refusal of the request (3 for another revision, 6 with no answer). With no daemon, `land` lands
+in its own process and returns the class of the landing (ADR-0124). A landing has one entry in the
+event record: with a daemon, only the final landing record of `land` is marked as recorded by the
+daemon; a direct landing records its own `land-exit` or `land-defect` event, and `land` marks its
+final record as recorded (ADR-0124).
 `usage-hook` follows the hook protocol (0, or 1 for each failure, never 2), so it is outside the
 class table and has a row in the table of the scripts.
 
@@ -118,8 +114,8 @@ reads the files of `checkCitations` with `Bun.markdown.render`:
 
 ## Consequences
 
-- A code has one meaning in every command, and the help, the usage lines, the README tables, and
-  the act table cannot differ from the module with no failed check.
+- A code has one meaning in every command, and the help, the usage lines, the tables of
+  `commands.md`, and the act table cannot differ from the module with no failed check.
 - A wrong exit code for a named command, an exit that names no command, and a `celetis` form that
   the module cannot match fail the verify gate. An exit of a program outside `otherPrograms`
   fails until its block names a listed program or the list grows.
@@ -136,4 +132,4 @@ reads the files of `checkCitations` with `Bun.markdown.render`:
 - `Bun.markdown.render` gives source positions or another parser gives a typed syntax tree.
 - A command needs a code with a meaning that the class table does not have.
 - The plugin text adopts one fixed written form for exit references.
-- The README command table or the act table is written by hand again.
+- The command table of `commands.md` or the act table is written by hand again.

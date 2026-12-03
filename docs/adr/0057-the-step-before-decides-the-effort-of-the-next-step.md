@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-01
+2026-12-02
 
 ## Related
 
@@ -42,7 +42,7 @@ and less for an `implement` session that only coordinates children.
   picked in the session come before it. Codex CLI 0.166.0 takes `-c model_reasoning_effort=<level>`,
   and the supported levels differ by model.
 - The rubric of `docs/capability.md` is calibrated for child agents. With the default bias 2, a sum
-  of 7 or more gives max. The session model stays the user's choice.
+  of 7 or more gives max.
 - The completion watcher can end a step session at its first idle moment after an act that moves
   the line of the issue.
 - Claude Code, Codex, and the Anthropic and OpenAI APIs set effort from an ordered list of sources
@@ -53,22 +53,25 @@ and less for an `implement` session that only coordinates children.
 ## Decision
 
 `triage` decides the level of the first step of the lane, `specify` and `bug` decide the level of
-`plan`, and `plan` decides the level of `implement`. Nothing decides `triage`, and the last steps
-`chore`, `hotfix`, and `implement` decide nothing. The deciding agent picks one level from a fixed
-anchor table and writes a reason of one sentence; max needs a stated reason that xhigh is not
+`plan`, `plan` decides the level of `implement`, and `implement` decides the level of `verify`
+(ADR-0173). Nothing decides `triage`, and `chore`, `hotfix`, and `verify` decide nothing. A hotfix
+runs `implement` and `verify` in its own session, so its `implement` decides nothing (ADR-0173).
+The deciding agent picks a model and a level from the tables of `effort.md` (ADR-0099) and writes
+a reason of one sentence; max needs a stated reason that xhigh is not
 enough. For `implement`, an inline flow gets the level of its hardest task, and a subagent flow
 gets the level of the coordination, because each child gets its own effort from `dispatch`.
 
-The agent records the decision with `issue <n> effort <step> <level> <file>`, before the act that
-moves the line. The act posts one comment whose first line is `Effort: <step> <level>`, then the
-reason. It is a comment, not a line in the spec, the plan, or the root-cause report, because
+The agent records the decision with `issue <n> effort <step> <model> <level> <file>`, before the
+act that moves the line. The act posts one comment whose first line is
+`Effort: <step> <model> <level>`, then the reason (ADR-0099). A comment of the older form
+`Effort: <step> <level>` is no decision. It is a comment, not a line in the spec, the plan, or the root-cause report, because
 `triage` publishes no such text. The first line is not a `## ` heading, so the heading reads of the
 resolver ignore it.
 
 One read, `effortOf`, gives the runner and the board the newest exact marker for the step of a
-`run` line, else the default `high`. The runner starts the session at that level and prints the
+`run` line, else the default model `opus` and level `medium` (ADR-0099). The runner starts the session at that level and prints the
 level and its source. An override of the runner or the board applies to one start and writes no
-decision. The session model does not change.
+decision. The step before decides the model of the next step session too (ADR-0099).
 
 This is the practical choice: the step with the newest knowledge of the work names the level, and
 the reason shows the person why before a press.

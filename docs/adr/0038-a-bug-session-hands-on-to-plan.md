@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-27
+2026-12-02
 
 ## Related
 
@@ -11,20 +11,12 @@
 - [Issue #137](https://github.com/ddinkov10/celetis/issues/137): the runner evidence of the
   refused skip.
 - [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md): one workflow definition and the
-  skip rule. One clause changes ("Supersedes"). Its Consequences and its "Reconsider when" name a
+  skip rule. Its Consequences and its "Reconsider when" name a
   transition that needs a named exception.
 - Step 7 of `skills/bug/SKILL.md`: "Post the report, then invoke `celetis:plan #<n>`".
 - Rule 1 of `step-prompt.md`: "/celetis:bug hands on to plan".
 - `handsOn` and `skipped` in `engine/lib/workflow.ts`, and the one call of `skipped` in
   `engine/celetis-flow.ts`.
-
-## Supersedes
-
-Only this clause changes. The accepted record keeps its historical text and evidence.
-
-- ADR-0033, "One workflow definition and the skip rule", Decision, "The skip rule": "T is allowed
-  when its position in L is at most one more than the position of S". For S = `bug` in the lane
-  `bug`, the position of S is now the position of `plan`. The rest of ADR-0033 stays.
 
 ## Context
 
@@ -74,7 +66,7 @@ session that also wrote the plan. `bug` → `plan` stays allowed, for a session 
 `## Root cause` and before `## Plan`.
 
 **The skip rule only.** The exception applies to the skip rule only, and only when S is a step of
-L. When S is not a step of L (a lane change), T must still be at position 0 or 1 of L. So a `bug`
+L. When S is not a step of L (a lane change), T must still be the first step of L. So a `bug`
 session that relabels the issue to `enhancement` cannot reach `implement` of the lane `feature`.
 These do not change: the refusal line, the `no-progress` record and its format, the "no progress"
 check, the gate check, the first step of a start with no skip check, `sameResult`, and the step

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-26
+2026-12-02
 
 ## Related
 
@@ -12,49 +12,21 @@
   started from.
 - [ADR-0125](0125-each-agent-form-is-an-mcp-tool-that-runs-the-cli.md): the tools and their server. This record keeps its
   tool list, its schemas, its guard, its `read` values, its manifest `timeout`, and the rest of its child process: the
-  launcher entry, `--agent <host>`, no shell, no stdin, `checkout` as the working folder, and `childEnv`. Its alternative
-  "A server that runs the CLI that `PATH` finds" was rejected for a reason of its time: the schemas of a session would
-  describe one revision and the forms that they run another. The contract guard of Decision 3 answers that reason, and the
-  pick of Decision 1 reads no `PATH`. The second sentence of that alternative restates the sentence of Decision 4 that this
-  record replaces, and it stays as the reason of its time.
+  launcher entry, `--agent <host>`, no shell, no stdin, `checkout` as the working folder, and `childEnv`.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the contract version and its digest. The guard
-  of this record uses them. Decision 1 of that record fixes the shape of the file and names its old path
-  `engine/lib/contract-versions.json`. After the layout move of
-  [ADR-0114](0114-the-engine-library-groups-its-files-into-feature-folders.md), the file is
-  `engine/lib/contract/versions.json`. The shape stays (Decision 4 of this record).
+  of this record uses them. Decision 1 of that record fixes the shape of `engine/lib/contract/versions.json`, and Decision 4
+  of this record keeps it.
 - [ADR-0092](0092-the-check-for-a-removed-version-folder-reads-the-engine-entry.md): `versionFolderGone` and its
-  seven sites. Each decision of that record stays. The pick reads `versionFolderGone` for the start folder.
+  seven sites. The pick reads `versionFolderGone` for the start folder.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. The server
   serves both hosts, but this record adds no Codex work and no Codex check.
 - ADR-0073 ("After `celetis update`, each runner form refuses until the maintainer restarts the daemon"), ADR-0076
-  ("After `celetis update`, the maintainer restarts the daemon"), ADR-0077 (the terminal restart), ADR-0078 ("The landing needs a running
-  daemon of the same revision"), and ADR-0124 ("A daemon of another revision still gives exit 3"): each stays true. A form of the installed engine refuses with exit 3
-  until the daemon restarts. The refusal of a caller that is not the installed engine names another act (Decision 6).
-- [ADR-0042](0042-one-celetis-program-for-both-hosts.md), "The runner check", compares the revision of the plugin with its
-  own revision (`requireSameRevision`). ADR-0090 replaced that check. This change does not touch it.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [Each agent form is an MCP tool that runs the CLI](0125-each-agent-form-is-an-mcp-tool-that-runs-the-cli.md), in part:
-  - "Decision", item 4: the words "`<root>/engine/celetis` of its own engine", and the sentence "The server runs the CLI of its
-    own revision, so the schemas and the forms that they run come from one revision." The tool list and its schemas still
-    come from the start revision. Each call runs the engine that `pickEngine` picks (Decision 1). The rest of item 4 stays.
-  - "Consequences", the bullet "An update can remove the version folder of a running engine. The tools of that session
-    answer with code 3 until a fresh session starts." A call runs the installed engine when it serves the start entry. The
-    tools answer with code 3 only when the pick finds no engine to run (Decision 1, steps 1 and 5).
-  - "Supersedes", the item on the check for a removed version folder, the sentence "it reads `versionFolderGone` before each start, and it gives code 3
-    and its own line". The pick reads `versionFolderGone` in step 1 and in step 4 only. It gives code 3 with one of the
-    three lines of Decision 2.
-- [The runner commands are clients of the master daemon](0073-the-runner-commands-are-clients-of-the-master-daemon.md),
-  in part: in "Decision", the bullet "A daemon of another revision gets no request", the words "and names `celetis daemon
-  stop`, then `celetis daemon start`". Each of the three lines of Decision 6 names both revisions, so "refuses with both
-  revisions on a difference" stays. Only the line of the outcome "the daemon is old" names the restart.
-- [Land runs the landing when no daemon runs](0124-land-runs-the-landing-when-no-daemon-runs.md), in part: in "Decision", the
-  table row "Exit 3, `the daemon runs the engine at …`, as before." for `runs` with another revision. The exit 3 and the
-  refused request stay. The line is one of the three lines of Decision 6, and the line of the outcome "the caller is old"
-  starts with `this engine at`.
+  ("After `celetis update`, the maintainer restarts the daemon"), ADR-0077 (the terminal restart), ADR-0078 (the landing
+  in the daemon of the revision of `land`), and ADR-0124 (the refusal of a daemon of another revision). A form of the
+  installed engine refuses with exit 3 until the daemon restarts. The refusal of a caller that is not the installed
+  engine names another act (Decision 6).
+- [ADR-0042](0042-one-celetis-program-for-both-hosts.md), "The runner check", checks the contract version of the plugin
+  (`requireContract`, ADR-0090). This change does not touch it.
 
 ## Context
 

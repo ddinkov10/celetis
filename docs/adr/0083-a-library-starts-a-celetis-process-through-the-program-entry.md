@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-08
+2026-12-02
 
 ## Related
 
@@ -18,15 +18,6 @@
 - `engine/lib/daemon-start.ts` (`DaemonForm`, `daemonArgv`), `engine/lib/state-preparation.ts`,
   `engine/lib/daemon-server.ts` (`startSuccessor`), `engine/lib/run-engine.ts` (`startSession`),
   `engine/launcher.ts`, `engine/lib/locks.ts`.
-
-## Supersedes
-
-- [Each session runs in a tab that the runner steers](0062-each-session-runs-in-a-tab-that-the-runner-steers.md):
-  only the command of the tab, which named the command file of the start barrier. The barrier,
-  its records, and the identity check stay.
-- [The master daemon hosts the board and restarts as a successor](0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md):
-  only the command of the successor spawn, which named `engine/daemon.ts` of the installed
-  program. The restart claim, the takeover, and the environment of the successor stay.
 
 ## Context
 
@@ -61,8 +52,8 @@ proposed an in-process call for the state preparation instead.
 
 ## Decision
 
-A library module starts each Celetis process that has a form in `engine/lib/contract.ts`, the
-three `daemon` starts, only through the program entry `<root>/celetis` and that form.
+A library module starts each Celetis process that has a form in `engine/lib/contract.ts`, the three
+`daemon` starts, only through the program entry `<root>/engine/celetis` (ADR-0091) and that form.
 `daemonArgv(root, form)` of `engine/lib/daemon-start.ts` gives `process.execPath` with the Bun
 flags, the entry, `daemon`, and the form; the type `DaemonForm` admits only the declared `daemon`
 forms.
@@ -109,8 +100,7 @@ Codex client. A new form for them is not part of this decision.
   replace. A shell with no job control keeps itself as the leader, and its words hold the entry
   form, so the board shows no session for that tab. Before this decision, the words of such a
   shell held `daemon.ts` by chance.
-- On Windows the launcher stays a parent of `daemon.ts`, so each start has one more process. Only
-  the state preparation runs there, because the daemon refuses Windows.
+- On Windows the launcher stays a parent of `daemon.ts`, so each start has one more process.
 - On Windows the 30 s timeout of the `execFile` call of the preparation ends only the launcher.
   Its `daemon.ts` child keeps running and holds the locks of the conversion until it ends. The
   conversion replaces the record atomically, so no data is lost, but a hung `daemon.ts` must be

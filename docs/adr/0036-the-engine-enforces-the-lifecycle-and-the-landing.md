@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-26
+2026-12-02
 
 ## Related
 
@@ -11,46 +11,16 @@
 - [ADR-0008](0008-the-build-step-lands-the-change.md): the build step lands the change with the
   landing script. The script now also refuses an issue that is not ready to land.
 - [ADR-0011](0011-a-step-session-hands-a-stop-to-the-issue.md): a step session hands a stop to the
-  issue. Its writes change ("Supersedes").
+  issue, with its writes before this change.
 - [ADR-0022](0022-the-verify-gate-is-a-fast-check-and-the-full-suite-runs-before-the-landing.md):
-  the full suite runs once, before the landing. Its `merge` rule changes ("Supersedes").
+  the full suite runs once, before the landing, with its `merge` rule before this change.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the checks of this change are scratch
-  programs outside the checkout. One clause changes ("Supersedes").
+  programs outside the checkout.
 - [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md): one workflow definition. Its
-  "Reconsider when" names a lifecycle guard that needs the history of the issue (#103). One clause
-  changes ("Supersedes").
+  "Reconsider when" names a lifecycle guard that needs the history of the issue (#103).
 - `engine/lib/workflow.ts`, `engine/lib/tracker.ts`, `engine/lib/lines.ts`, `engine/issue.ts`,
   `engine/land.ts`, `engine/next-step.ts`, `engine/lib/config.ts`, the skills `triage`,
   `feature`, `bug`, `chore`, `hotfix`, `specify`, `plan`, and `implement`, and `step-prompt.md`.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- ADR-0033, "One workflow definition and the skip rule", Decision, "A typed boundary":
-  "`engine/next-step.ts` keeps the GitHub collection, the boundary validation of each field that
-  the resolver reads, the local observations, and the text format." The read of one issue and its
-  timeline, and the validation of each field that it reads, are in `engine/lib/tracker.ts`. The
-  text of each line (`describe`, `lineOf`) is in `engine/lib/lines.ts`. `engine/next-step.ts`
-  keeps the local observations, the board rows (`jsonRow`), and its typed results.
-- ADR-0022, "The verify gate is a fast check, and the full suite runs before the landing",
-  Decision, "The `merge` rule": "So Land step 3 of `implement` runs the full suite of the project
-  in the lane, on the head that `land` gets. It runs it again when the head moved after its last
-  pass … When `AGENTS.md` names no full suite, the verify gate is the full suite", and, in "The
-  role keeps its name", the row "The full suite" of `README.md`, "`AGENTS.md`". With the landing
-  `merge`, `land` runs the `suite` file of `.celetis.yaml`, and the session runs no full suite
-  before it. `AGENTS.md` does not name the full suite. The `pr` rule stays.
-- ADR-0011, "A step session hands a stop to the issue", Decision: the `gh` writes of rules 4 and 5,
-  `gh issue edit <n> --add-label ready-for-human` and
-  `gh issue edit <n> --remove-label ready-for-agent --add-label ready-for-human`, and the clause
-  "it changes the two labels in one command". A step session writes through the command `issue`:
-  `stopped`, `ready-for-human`, and `before-landing`. The comment still comes first.
-- ADR-0029, "The repository keeps no tests, and the verify gate is its only check", Decision,
-  "For this repository only": "The `AGENTS.md` of this repository names no full suite, so Land
-  step 3 runs the verify gate here, and no skill text changes for the landing." This repository
-  sets `suite: scripts/verify.ts` in `.celetis.yaml`, so `land` runs the verify gate at the tip
-  that it lands. The session runs no full suite before `land`, and the text of Land step 3 of
-  `implement` changes.
 
 ## Context
 
@@ -75,7 +45,8 @@ and a re-entry that builds a built change again.
 
 ## Constraints and evidence
 
-- GitHub stays the state store. The issue excludes a workflow database and a local state store.
+- The state store is the issue of the tracker of the project. The issue excludes a workflow
+  database.
 - `engine/lib/workflow.ts` stays pure (ADR-0033). The lines of `next-step <n>` and `--open` stay
   byte for byte, apart from the lines of the new stops.
 - GitHub REST API 2022-11-28: `GET /repos/{owner}/{repo}/issues/{issue_number}/timeline` returns
@@ -87,7 +58,7 @@ and a re-entry that builds a built change again.
   labels. "Add labels to an issue" adds to the existing set, and "Remove a label from an issue"
   returns 404 for a label that is not on the issue (GitHub docs, read 2026-10-26).
 - The agent and the maintainer use the same token, so the actor of a label event proves nothing.
-- The live check of `issue` (2026-10-26, recorded in `docs/celetis-flow.md`, "Acceptance status"):
+- The live check of `issue` (2026-10-26; its evidence stays on its issue):
   Claude Code 2.1.310 in auto mode ran `issue` with no refusal and no personal rule. In the
   `workspace-write` sandbox of codex-cli 0.164.0, with no network, each act exited 6 before any
   write; it ran after an approved escalation, and with a personal `prefix_rule`. The timelines of
@@ -100,31 +71,32 @@ goal of #103, and these five decisions: `land` runs the suite itself; the skills
 write command in this issue; `land` refuses while `ready-for-human` is on, also for the maintainer
 in a shell; the work comes in layers; and a cleared hotfix stop shows "land it by hand".
 
-**One set of rules over the ordered timeline.** `engine/lib/tracker.ts` reads one issue and, when
-it has a comment, its whole timeline with one paginated call. It keeps the comments and the label
+**One set of rules over the ordered timeline.** The `Tracker` of `engine/lib/tracker/tracker.ts`
+reads one issue. Its GitHub adapter reads, when the issue has a comment, its whole timeline with
+one paginated call. It keeps the comments and the label
 changes in timeline order. `factsOf` in `engine/lib/workflow.ts` computes the facts from that
 history:
 
 - the anchor of the current build: the latest `## Plan` comment, or the start of the issue for a
   lane with no `plan` step;
-- the build: `none`, `planned`, `built` (a removal of `ready-for-agent` after the anchor, and the
-  label off), and the two invalid orders `not-marked` and `added-again`;
+- the build: `none` with no plan, `planned`, or `built` (a `## Built` or a `## Before landing`
+  comment after the latest `## Plan`, ADR-0045);
 - each open human step: a `## Before landing` comment after the anchor with no completion
   evidence after it, and the evidence that is missing;
 - a current landing refusal, by the existing rule.
 
-`decide()` reads these facts. It has three new stops: `human-step`, `plan-order`, and
-`land-by-hand`. `landable(decision)` holds for a `chore` or `hotfix` step, a built change, and
+`decide()` reads these facts. It has the new stops `human-step` and `land-by-hand`. `landable(decision)` holds for a `chore` or `hotfix` step, a built change, and
 `land-by-hand`. The resolver, the runner, the board, `land`, and `issue` call the same functions.
 The absence of a label is never evidence.
 
 **The position rule.** "After" is a later position in the timeline list, never a later
 `created_at`. This is safe without a proof of the order of two entries of the same second: no rule
 compares two entries that one engine act writes. Each compared pair has a session or a human act
-between its two entries: a `## Plan` comment and a removal of `ready-for-agent` (the acts `plan`
-and `built` or `before-landing`), and a `## Before landing` or `## Landing refused` comment and a
-`## Human steps done` report or a removal of `ready-for-human` (only the maintainer writes these
-two).
+between its two entries: a `## Plan` comment and a `## Built` or `## Before landing` comment (the
+acts `plan` and `built` or `before-landing`), and a `## Before landing` or `## Landing refused`
+comment and a `## Human steps done` report or a removal of `ready-for-human` (the maintainer, or
+the act `assisted` of ADR-0055, writes these two). For the tracker `local`, the list is the replay
+order of its format (ADR-0126).
 
 **The marker.** The act `before-landing` writes a hidden marker of the kind on the second line of
 the comment: `<!-- celetis-before-landing general -->`, or
@@ -149,6 +121,9 @@ relative TypeScript file of the checkout. `land` runs that file of the lane chec
 that it lands, with the selected Bun, the isolated options, and the child environment of the
 worktree setup. It runs after the Git checks of the preflight and before the commit. Then the
 preflight runs again, so a changed tip, a moved trunk head, or a dirty lane refuses the landing.
+The session runs no full suite before `land`, and `AGENTS.md` does not name the full suite. This
+repository sets `suite: scripts/verify.ts`, so `land` runs the verify gate at the tip that it
+lands.
 Each attempt runs the suite again, with no cache. A failed suite is status 5, and a missing lane
 worktree is status 4. With `landing: pr`, `suite` is refused: the checks of the PR at the tip are
 the evidence, as before.
@@ -157,16 +132,17 @@ the evidence, as before.
 `route`, `epic`, `needs-info`, `wontfix`, `spec`, `root-cause`, `plan`, `built`,
 `before-landing`, `landing-refused`, `stopped`, and `ready-for-human`. `state` writes nothing and
 prints the facts. Each act checks its prerequisite with the same facts before any write, and
-refuses with status 3. The command writes the heading, and it refuses a file that starts with a
-`## ` line. No act writes `## Human steps done` or removes `ready-for-human`: only the maintainer
-does these two acts. One act writes in this order: the comment, then one call that adds the
+refuses with status 3. The command writes the heading, and each of these acts refuses a file that
+starts with a `## ` line. Of the acts, only `assisted` (ADR-0055) writes `## Human steps done` or
+removes `ready-for-human`. One act writes in this order: the comment, then one call that adds the
 labels, then one `DELETE` for each label to remove (a 404 counts as already off), then a `PATCH`
 of the body, the state, or the reason of the close. The `PATCH` never carries `labels`. When a
 write after the first fails, the command exits 6 and names the `gh` command that completes each
 write that is not done. That command is an act of the maintainer. `land` posts its close comment
 and closes the issue through the same write module. The skills and the step text call `issue` in
 place of each such `gh` write. The `## Intent` comment of `intake` and the `## External facts`
-comment of `chore` stay `gh` writes: the engine does not read them. The personal rule generator of
+comment of `chore` go through the act `comment`, which refuses only a first line that is a
+lifecycle heading or the effort marker (ADR-0108). The personal rule generator of
 `README.md` takes `issue` as well as `land`.
 
 **The text module.** `engine/lib/lines.ts` holds the text of each resolver line. `land` and
@@ -188,7 +164,6 @@ code.
 - **A compare of `created_at`.** One engine act can write two entries in the same second, so a
   compare of times cannot order them. The position rule needs no time.
 - **A check of the actor of a label event.** The agent and the maintainer use the same token.
-  The rule "a session never writes a human report" stays the guard.
 - **One `PATCH` of the whole label set for an act**, the "one edit" of spec section 6. It loses a
   label change that a person makes at the same time. The engine could then write
   `unlabeled ready-for-human`, which the rules read as completion evidence. `gh issue edit` itself
@@ -224,6 +199,5 @@ code.
 
 - GitHub documents an order for timeline entries of the same second: the position rule can then
   rest on that order, or on time.
-- The tracker gets a second store, or GitHub stops being the state store.
 - A host refuses the `issue` prefix in a step session, or its sandbox blocks it with no rule or
   approval that lets it run.

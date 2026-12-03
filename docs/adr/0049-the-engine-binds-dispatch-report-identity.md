@@ -2,18 +2,13 @@
 
 ## Date
 
-2026-10-29
+2026-12-02
 
 ## Related
 
 - [Issue #171](https://github.com/ddinkov10/celetis/issues/171).
 - [The observed stop on #166](https://github.com/ddinkov10/celetis/issues/166#issuecomment-6501883048).
 - `engine/dispatch.ts`, `engine/lib/dispatch-record.ts`, and [Dispatch records](../../plugins/celetis/docs/capability.md#dispatch-records).
-
-## Supersedes
-
-[ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md), only its requirement
-that an execution report repeat the current host and session. The other decisions remain in force.
 
 ## Context
 
@@ -36,27 +31,30 @@ An execution report contains exactly `call` and `outcome`. Keep host/session ide
 in the engine-owned record. The active command selects that record; its dispatch ID must exist
 there. Preserve the exact report, provenance, action checks, counters, and immutable evidence.
 
-Use record schema 2 for the changed stored report shape. Reject old records without migration
-and retain them as evidence. Use a fresh host session after the update. The CLI result envelope
-remains schema 1.
+Use record schema 2 for the changed stored report shape. A dispatch record of schema 1 becomes
+schema 2 at its access boundary: the report host and session must match the enclosing record and
+the active binding, and then only those duplicates go (ADR-0070). The CLI result envelope remains
+schema 1.
 
 ## Alternatives considered
 
 - Add stronger prompt reminders or expose the identity for copying: this retains the second
   input and the same failure mode.
-- Retry or correct an identity mismatch after submission: this changes rejected evidence and
-  weakens the meaning of setup stops.
+- Correct the evidence of an identity mismatch after submission: this changes rejected evidence.
+  A retry after a mismatch is the recorded repair, a new dispatch, and a repeated mismatch still
+  stops setup (ADR-0176).
 - Accept both report formats: this keeps an obsolete path and two sources for one identity.
 
 ## Consequences
 
 Agents cannot invent a current session field in valid report input. Cross-session and cross-host
 dispatch IDs refuse as unknown in the selected record. Missing or invalid environment identity
-still stops setup. Native mismatches still save their evidence and stop dependent work.
+still stops setup. Native mismatches still save their evidence. A mismatch of a repair, and a first
+mismatch until its repair is issued, stop dependent work (ADR-0176).
 
-Existing sessions with old records need a fresh host session. The engine still validates
-agent-reported calls; this does not add independent native enforcement or prevent a consistently
-false report. The guarantees still depend on the actual host environment reaching the command.
+The engine still validates agent-reported calls; this does not add independent native enforcement or
+prevent a consistently false report. The guarantees still depend on the actual host environment
+reaching the command.
 
 ## Reconsider when
 

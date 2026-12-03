@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-06
+2026-12-02
 
 ## Related
 
@@ -11,8 +11,8 @@
 - [ADR-0038](0038-a-bug-session-hands-on-to-plan.md): a bug session hands on to plan.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): skills load shared procedures on
   demand.
-- `skills/capture/SKILL.md`, `docs/procedures/capture.md` ("The record", "A step with a record"),
-  and the issue reads of `skills/specify/SKILL.md`, `skills/bug/SKILL.md`, and
+- `skills/capture/SKILL.md`, `references/procedures/capture.md` ("The record", "A step with a
+  record"), and the issue reads of `skills/specify/SKILL.md`, `skills/bug/SKILL.md`, and
   `skills/plan/SKILL.md`.
 - `engine/lib/workflow.ts` (`factsOf`) and `engine/lib/config-core.ts` (the `skills` tuple).
 
@@ -49,8 +49,8 @@ The skill `capture` records the decided work as one comment headed `## Captured`
   explicit yes goes under `### Open`. The person confirms the record before the post.
 - The capture posts only while `issue <n> state` decides a Run of `triage`, `specify`, `bug`, or
   `plan`, and only with `refusal: none`. So the comment changes no resolver state.
-- `specify`, `bug`, and `plan` read the newest record through `docs/procedures/capture.md`, "A
-  step with a record". A `### Decided` line is an answer of the person and is not asked again; an
+- `specify`, `bug`, and `plan` read the newest record through `references/procedures/capture.md` of
+  the plugin (ADR-0095), "A step with a record". A `### Decided` line is an answer of the person and is not asked again; an
   `### Open` line is a gap. The record removes questions, not checks: each step still runs every
   check and addition of its skill.
 - A published spec, root cause, or plan binds over the record. A contradicted line is void, and

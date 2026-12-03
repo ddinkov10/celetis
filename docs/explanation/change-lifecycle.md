@@ -95,8 +95,7 @@ own runner ([ADR-0003](../adr/0003-a-local-web-board-starts-each-step-in-herdr.m
 
 Two other stores were considered and rejected:
 
-- **A local workflow database.** The issue that asked for the lifecycle rules excluded it, and
-  excluded any local state store
+- **A local workflow database.** The issue that asked for the lifecycle rules excluded it
   ([ADR-0036](../adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md)).
 - **Progress stored locally.** This would split the durable state and break the hand-offs through
   the issue ([ADR-0045](../adr/0045-readiness-is-separate-from-build-completion.md)).

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-26
+2026-12-02
 
 ## Related
 
@@ -17,12 +17,6 @@
   hold record counts only when the engine login wrote it. That rule stays, and it applies to the comments that
   this rule keeps.
 - `plugins/celetis/docs/issue-tracker.md`, "Trusted authors", states the rule for the maintainer.
-
-## Supersedes
-
-- [The tracker and the code host are separate ports](0120-the-tracker-and-the-code-host-are-separate-ports.md), in
-  part: in "Consequences", the sentence "`view --latest` selects the newest matching comment from any author, as the
-  replaced `--jq` read did". With the GitHub tracker, it selects the newest matching comment of a trusted author.
 
 ## Context
 

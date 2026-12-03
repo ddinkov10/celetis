@@ -2,18 +2,13 @@
 
 ## Date
 
-2026-11-03
+2026-12-02
 
 ## Related
 
 - [Issue #76](https://github.com/ddinkov10/celetis/issues/76): the approved specification and plan.
 - [ADR-0035](0035-the-board-is-a-part-of-the-engine.md): the board's configuration and startup.
 - `engine/board/start.ts` and `engine/board/restart.ts`.
-
-## Supersedes
-
-Only the fixed startup-port behavior of ADR-0035, "The board is a part of the engine".
-The main-checkout configuration, loopback boundary, and fixed adapter remain in force.
 
 ## Context
 
@@ -34,8 +29,8 @@ do not establish behavior on other platforms.
 
 Automatic startup tries consecutive loopback ports from the configured start and retains the
 first successful listener. Only an address-in-use failure permits another candidate. An
-effective `PORT` remains an exact request. Update restart supplies the actual listening port
-through that same existing override, so a collision fails visibly instead of moving the origin.
+effective `PORT` remains an exact request. The master daemon hosts the board, and the successor of
+a restart tries the actual listening port first and then searches from `board.port` (ADR-0077).
 
 The operating system's bind owns the shared-port decision. The board keeps no registry or
 selected-port setting. One startup lifecycle owns readiness and cancellation across retries.
@@ -46,14 +41,16 @@ selected-port setting. One startup lifecycle owns readiness and cancellation acr
 - Searching from `PORT` too would let update restart move the browser's origin. It would need
   another exact-port mechanism to preserve reconnection.
 - Probing and releasing a port leaves a race before the actual listener binds it.
+- An update restart that supplies its actual port as an exact `PORT` keeps the origin, but a
+  collision then fails the restart (ADR-0077).
 
 ## Consequences
 
 Boards can start beside occupied ports without a configuration edit. The printed URL is the
 source of truth; a later normal start can use another port. Saved URLs and browser preferences
 can therefore refer to another origin. The search is finite and remains interruptible.
-Update restart can still lose its exact port after teardown; it retains the visible failure
-and recovery command with that actual port.
+A restart can still lose its port after teardown; the successor then takes the first free port
+from `board.port` (ADR-0077).
 
 ## Reconsider when
 

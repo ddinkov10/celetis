@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-25
+2026-12-02
 
 ## Related
 
@@ -14,17 +14,6 @@
   stays as it is. The route map of `engine/board/perimeter.ts` only renames one path.
 - [ADR-0020](0020-the-board-is-a-part-of-the-plugin.md), "Constraints and evidence": its list of served files names
   `board.css`. That text is evidence of the time, and it stays.
-
-## Supersedes
-
-- [The board page runs on React with a locked build](0123-the-board-page-runs-on-react-with-a-locked-build.md),
-  in part: in "Decision", item 5, the output `engine/board/board.css`, the import
-  `@import "./board.css" layer(board)`, the layers `theme, base, board, components, utilities`, the sentence "The
-  hand-written rules are in `engine/board/page/board.css`.", and the sentence that `.gitattributes` marks
-  `board.css` as generated. In "Consequences", the bullet that `engine/board/board.css` is generated and committed.
-  The rest of item 5 stays: the Tailwind CLI, the input `engine/board/page/app.css`, the `source(none)` imports, and
-  Preflight off. The cases of "The limits of the checks" that name `board.css` (case e) are probe evidence of the
-  time, and they stay.
 
 ## Context
 

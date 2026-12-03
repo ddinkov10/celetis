@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-11
+2026-12-02
 
 ## Related
 
@@ -14,6 +14,9 @@
   comment on the issue. It holds the results of the probes. A case id such as
   `s19` names a case of one probe program of the build: `s` is the probe `send.ts`, `a` is `attention.ts`, `n` is
   `notes.ts`, and `o` is `open.ts`. Each probe ran in a lab of `scripts/herdr-lab.ts` with synthetic hosts.
+- [ADR-0063](0063-a-step-stops-only-for-an-act-outside-the-session.md): its check before a stop takes an answer
+  from the coordinator session, and a step asks a live question in the text of its message (Decision, points 2
+  and 6).
 - [ADR-0055](0055-assistance-can-complete-verified-holds.md): the precedent for a session that helps the maintainer
   and for the attribution that is a guard and no security boundary.
 - [ADR-0062](0062-each-session-runs-in-a-tab-that-the-runner-steers.md): each session runs in a tab of its own.
@@ -22,18 +25,6 @@
   reason for the rejection of approach C.
 - `engine/README.md` ("The coordinator session"), `plugins/celetis/skills/coordinate/SKILL.md`, and
   `plugins/celetis/references/procedures/stop.md` ("The check before a stop") hold the rules that this record decides.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0063](0063-a-step-stops-only-for-an-act-outside-the-session.md), "Decision", "The check before a stop":
-  - "An answer comes only from the maintainer in the session". An answer comes from the maintainer in the session,
-    or from the coordinator session of the daemon in a message that holds its header. The header names the
-    authority, and the authority holds for the text after the header.
-  - Class 2, "A live question": "the step asks in the session and waits". A step session asks in the text of its
-    message and ends the turn, so that the turn shows as ended and the daemon can see it. A question that a
-    procedure asks through the question tool of the host keeps that tool.
 
 ## Context
 
@@ -59,12 +50,13 @@ when").
   spec). The rule of the receiving session follows from that fact.
 - The search of the record store for "only from the maintainer", "answer comes", "answers in the tab", "only the
   daemon types", "sends only", "only the exit", and "never answers" (`grep -n -i` over `docs/adr/*.md`) found one
-  match in ADR-0063 and three matches in other records. None is a decision clause that this record replaces:
+  match in ADR-0063 and three matches in other records. The three other matches stay true:
   - ADR-0060, Decision: "The session never answers for the maintainer" is about a change that needs a new look. It
     stays true: a look pick is a product decision, and the coordinator session never decides it (Decision, point 7).
   - ADR-0048 and ADR-0076 say "sends only" about the browser and the board. They are about another sender.
-- The daemon still types only the exit request, the notes, and the sends of the coordinator session, and it types
-  them in one sequence for each terminal (Decision, point 4).
+- The daemon types the exit request, the notes, the sends of the coordinator session, and the automatic
+  `Continue.` of a provider fault (ADR-0155), and it types them in one sequence for each terminal (Decision,
+  point 4).
 
 ## Decision
 
@@ -84,24 +76,29 @@ when").
    - **A relayed order for an act that needs consent** (reading A of the
      [decision on the issue](https://github.com/ddinkov10/celetis/issues/252#issuecomment-6790745993)). A run does
      not act on a relayed order of the maintainer for an act that needs the consent or the authorization of the
-     maintainer. It asks for the authorization in the text of its message, and the next answer counts. When a run
-     asks for a consent that earlier words of the maintainer already cover, the coordinator session asks again and
-     quotes the earlier words as its recommended answer. Each other relayed instruction of the maintainer counts at
-     once.
+     maintainer. It asks for the authorization in the text of its message, and the next answer counts. The one
+     exception is an assist session that the daemon starts for the coordinator session: while the allow question of
+     the hold removal is open, an order of the maintainer for that removal is the allow. An order of
+     `authority: coordinator` never allows it (ADR-0128). When a run asks for a consent that earlier words of the
+     maintainer already cover, the coordinator session asks again and quotes the earlier words as its recommended
+     answer. Each other relayed instruction of the maintainer counts at once.
 2. **The calls of the session**, which the approval of the spec covers (call 4 is the non-goals of the spec, in the
-   body of issue #252, "Goals, non-goals, anti-goals"): the coordinator never types into a host
-   dialog; a step session asks a live question in the text of its message and ends the turn; the coordinator starts
-   a step only under an instruction of the maintainer; the daemon accepts a send only from the coordinator session
-   that it opened; the coordinator posts no comment of its own for an answer; the request is one feature; and in a
-   run session, text before the header is an unsent draft of the maintainer and no answer.
+   body of issue #252, "Goals, non-goals, anti-goals"): the engine types no text into a host dialog and no key into a
+   run session; a step session asks a live question in the text of its message and ends the turn; the coordinator
+   starts a step only under an instruction of the maintainer; the daemon accepts a send only from the coordinator
+   session that it opened; the coordinator posts no comment of its own for an answer; the request is one feature; and
+   in a run session, text before the header is an unsent draft of the maintainer and no answer. One key of a fixed
+   table, on one press of a person on the board, goes into the coordinator session while its host shows a dialog
+   (ADR-0106).
 3. **The coordinator session and its record.** `celetis coordinator` opens one interactive session of the host with
    the skill `coordinate` in a tab `Coordinator`; a second call brings the tab to the front (cases `o2`, `o3`, `o4`).
    The tab starts through the start barrier of a session tab, so the daemon gets a process identity. The record
-   `daemon/coordinator.json` holds the terminal, the process, the folder, and the value of `CELETIS_COORDINATOR`.
-   A failed read keeps the record, and only a definite end removes it (case `o6`). `celetis daemon stop` leaves the
+   `daemon/coordinator.json` holds the terminal, the process, the folder, and the value of `CELETIS_COORDINATOR`. A
+   failed read keeps the record, and only a definite end removes it (case `o6`). `celetis daemon stop` leaves the
    session open, and the next daemon takes the record over (case `o7`). The session is no run: it has no issue and no
-   lock. The board shows it in Human sessions with no page change (case `o12`). **`CELETIS_COORDINATOR` is a guard
-   against a confused agent. It is not a security boundary:** a process of the same user can copy the value.
+   lock. It is no item of the strip Human sessions. Its one place on the board is the header control `Coordinator`
+   (ADR-0106). **`CELETIS_COORDINATOR` is a guard against a confused agent. It is not a security boundary:** a
+   process of the same user can copy the value.
 4. **The send goes through the daemon.** `celetis --agent <host> coordinator send <n> <file> --as
    maintainer|coordinator` asks the daemon to type one message: a header that the engine writes, then the text. The
    header holds the marker, the authority, the time, the fixed meaning of the authority, and the sentence that a
@@ -122,9 +119,12 @@ when").
    (cases `s3`, `s11`).
 
    A session at an ended turn starts a new turn with the message (case `s1`). A working session gets it as its host
-   delivers typed text (case `s4`; the states `waiting` and `running` pass, cases `s3` and `s22`). The send and the exit
-   request of the step end share one sequence for each terminal. After the exit request began, no text goes into the
-   session, and the step end reads the turn again before it sends the exit request (cases `s16`, `s8`, `s20`).
+   delivers typed text (case `s4`; the states `waiting` and `running` pass, cases `s3` and `s22`). The send and the
+   exit request of the step end share one sequence for each terminal. After the exit request of the step end began,
+   no text goes into the session, and the step end reads the turn again before it sends the exit request (cases
+   `s16`, `s8`, `s20`). An assist run has no `exiting` state, so after an accepted `coordinator end <n>`, a
+   `coordinator send <n>` is still typed while the host of the session is live. The exit request of
+   `coordinator end <n>` uses the same sequence of the terminal as the send (ADR-0128).
 5. **The attention state and the notes.** The daemon derives one attention state for each run with a session:
    `dialog`, `turn-ended`, or `quota-wait` (cases `a1` to `a9`). A failed read of hc changes nothing (case `a6`). The
    daemon types one fixed note into the coordinator tab at an ended turn for each change and each end of a run, with
@@ -138,6 +138,7 @@ when").
      that needs the consent or the authorization of the maintainer, the text is that consent only as an answer to a
      question that the session asked, never in advance. A relayed order for such an act makes the session ask first,
      also while another question of the session is open, and an order is no consent (point 1, the last decision).
+     The exception of point 1 for the hold removal of an assist session stays (ADR-0128).
    - With `authority: coordinator`, the text settles a fact or a technical pick. It is no consent, no
      authorization, no look pick, no approval, and no product decision.
    - A message of the coordinator session is no approval of a guard refusal, with each authority. A later header
@@ -176,7 +177,10 @@ Approaches of the spec, with the reason for each rejection:
   question in one place. A live question of a step still holds its run until some authority answers it.
 - **The daemon types text into run sessions.** The trust boundary is the daemon: the token, the status read
   directly before the paste, the text rules, the sequence of the terminal, and the header that the engine writes. The
-  checks are a guard against a confused agent and no security boundary (Decision, point 3).
+  checks are a guard against a confused agent and no security boundary (Decision, point 3). The automatic retry
+  of a provider fault is a second text of the daemon in a run session. It has no token and no header: the text is
+  fixed, and its guards are the status read directly before the paste, the sequence of the terminal, and no
+  `--force` (ADR-0155).
 - **The coordinator can misjudge the delegation line.** The guards are the skill text, the authority in the header,
   the rule that a consent needs the authority `maintainer`, the report at the next message of the maintainer, and the
   record of the answer and its source on the issue by the step.
@@ -204,7 +208,6 @@ Approaches of the spec, with the reason for each rejection:
   - The state `checking` of a run has no probe case for a send. It uses the same path as `running` and `waiting`.
   - The probes did not observe whether a host joins two sends into one message. The rule of the receiving session
     gives the safe result for both forms, and the header states the same limit for a session with no step text.
-  - Native Windows has no daemon, so each form of `coordinator` exits 3 there, and no Windows check ran.
   - The older start wait of a run session (`startSession` of `engine/lib/run-engine.ts`) reads the boolean
     `terminalLive`. This limit is older than this change.
 

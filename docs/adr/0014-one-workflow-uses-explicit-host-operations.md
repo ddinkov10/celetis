@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-15
+2026-12-02
 
 ## Related
 
@@ -12,26 +12,6 @@
 - ADR-0012: the installed plugin and product wiring. ADR-0013: explicit custom-file reads.
 - `scripts/celetis`, `scripts/lib/host.sh`, `scripts/lib/session.sh`,
   `scripts/plugin-update.pl`, and `docs/hosts/`.
-
-## Supersedes
-
-The Claude-only clauses of ADR-0012 are extended as follows:
-
-- Installation and lookup select the active host. Claude keeps its install records; Codex uses
-  its enabled skill metadata. Each host installs its own celetis and Superpowers packages.
-- A manual skill writes an explicit host prefix before every launcher sub-command. Human terminal
-  and board calls retain the current bare form, which selects the project default.
-- Product permissions use the host's actual rule mechanism. The landing script remains the
-  required agent path, with its existing deterministic checks.
-- The runner refreshes only the selected host. One bounded Perl supervisor owns update, lookup,
-  serialization, and cleanup. A failed update stops the step.
-
-ADR-0013's required custom-file read and denied-read stop stand. Claude keeps native `Read`.
-Codex uses a supported file-access operation exposed by its active session. A restricted probe
-that rejects an operation does not prove that the provider lacks file access.
-
-Historical records retain their original text. The issue state, lane paths, landing mechanisms,
-Superpowers procedure, and board contract stay shared.
 
 ## Context
 
@@ -65,16 +45,25 @@ Official references checked on 2026-10-15:
 [Codex CLI](https://learn.chatgpt.com/docs/cli/reference),
 [plugin packaging](https://developers.openai.com/plugins/build/plugins), and
 [command rules](https://learn.chatgpt.com/docs/agent-configuration/rules).
-`docs/celetis-flow.md`, "Acceptance status", records current proof and limits. These observations
+`plugins/celetis/docs/workflow.md`, "Acceptance status", records the current status and the open
+checks. The proof of a run stays on its issue. These observations
 do not certify a minimum version for full workflow parity.
 
 ## Decision
 
-Keep one set of 18 skills, one step text, the current manifests, all public script filenames,
-and `.claude/celetis-flow/`. One host entry owns installed references, invocation, custom text,
-checkout binding, and dispatch operations. The resolver's output stays the common state contract.
+Keep one set of 18 skills, one step text, the current manifests, and all public script filenames.
+The resolver's output stays the common state contract.
 
-Select a new step by explicit `--host`, environment, project Git setting, then Claude. Reject
+Installation and lookup select the active host. Claude keeps its install records; Codex uses its
+enabled skill metadata. Each host installs its own celetis and Superpowers packages. A manual skill
+writes an explicit host prefix before every sub-command. Human terminal and board calls retain the
+current bare form, which selects the project default. Product permissions use the host's actual
+rule mechanism. The landing script remains the required agent path, with its existing
+deterministic checks. Claude keeps native `Read` for a custom file. A restricted probe that rejects
+an operation does not prove that the provider lacks file access. The issue state, lane paths,
+landing mechanisms, Superpowers procedure, and board contract stay shared.
+
+Select a new step by explicit `--host`, environment, the project config, then Claude. Reject
 invalid selection or metadata. Record the exact host, issue, step, main checkout, and verified
 session ID in one current schema. Resume uses that record and the shared issue lock, without
 refresh or an automatic watcher. Git compare-and-set locks recognize a live runner or registered
@@ -82,12 +71,14 @@ foreground after owner loss. Owner release waits for the foreground's actual exi
 exit prompt is not process completion.
 
 Keep capability digits portable. At dispatch, map them through a profile validated against the
-active surface's actual models and efforts. Ship no Codex model defaults and substitute no Claude
-alias. Repairs retain child identity; unsupported changed-pair controls are a setup stop.
+active surface's actual models and efforts, when the project has a Codex profile. With no Codex
+profile, each child keeps the model of its parent. Ship no Codex model defaults and substitute no
+Claude alias. A repair keeps the child identity when the pair of the child does not change.
 
-Codex remains opt-in until the full acceptance matrix passes. Stable active resources, native
-desktop discovery, changed-pair same-child repair, final model suites, and live workflow/board
-checks remain release requirements. A supported resource solution or an explicit spec change
+Codex remains opt-in until the acceptance matrix of the required CLI surfaces passes. Stable
+active resources, changed-pair same-child repair on the required CLI surfaces, final model suites,
+and live workflow/board checks remain release requirements. Desktop-only child controls are
+optional evidence. A supported resource solution or an explicit spec change
 must resolve the resource gap. No alternate transport is approved by this record.
 
 ## Alternatives considered
@@ -95,7 +86,7 @@ must resolve the resource gap. No alternate transport is approved by this record
 - Duplicate the workflows for Codex: each later rule would need two edits and two drift checks.
 - Guess installation cache paths: enabled state and installation identity would remain unchecked.
 - Reuse a session name for resume: labels can repeat and do not establish saved identity.
-- Add old-format readers or migration: the current contract requires strict metadata and records.
+- Add old-format readers: the current contract requires strict metadata and records.
 - Copy a package or hold only a refresh lock: neither binds all later reads of an active session.
 - Treat installation or a text-only turn as full acceptance: neither exercises native tools,
   trust, foreground lifecycle, or landing.
@@ -103,12 +94,12 @@ must resolve the resource gap. No alternate transport is approved by this record
 ## Consequences
 
 Both hosts share product state and the guarded shell operations. Host-specific failures stop at
-their boundary with a setup action. The local gate can check package structure and protocol
-fixtures without model access. Permission rules reduce command mistakes within each host's
+their boundary with a setup action. The local gate can check package structure without model
+access. Permission rules reduce command mistakes within each host's
 scope; they do not create a complete sandbox around every possible merge route.
 
 Live acceptance remains material work. The implementation must not claim full support or ship
-while those required checks or stable resources remain unresolved.
+while the required CLI checks or stable resources remain unresolved.
 
 ## Reconsider when
 

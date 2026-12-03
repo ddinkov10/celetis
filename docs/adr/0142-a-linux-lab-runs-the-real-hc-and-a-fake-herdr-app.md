@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-25
+2026-12-02
 
 ## Related
 
@@ -24,15 +24,6 @@
 - `scripts/herdr-lab.ts` (`upLinux`, `labEnv`), `scripts/fake-herdr-app.ts`, `scripts/install-tools.ts`
   (`--herdr-core`), and `engine/lib/terminal/terminal.ts` (`readSpaces`, `startTab`).
 - The release manifest of herdr-core 0.1.19: https://releases.herdr.dev/core/0.1.19/manifest.json
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [A run session tab never takes the focus](0101-a-run-session-tab-never-takes-the-focus.md), in part:
-  - "Decision", item 7, and "Consequences", the item "The documented Herdr app goes from 0.1.11 to 0.1.15": the
-    documented Herdr app is now 0.1.18. The documents and the install line of `requireTerminals` say 0.1.18. The rest
-    of item 7 stays: herdr-core stays 0.1.19, and the sentences about the Herdr app 0.1.11 in the two older records stay.
 
 ## Context
 
@@ -220,6 +211,8 @@ report says so. A report of a Linux lab check names the platform, `hc` 0.1.19, a
 starts a host tab follows the build facts above: a fixture `HOME` with the `~/.bash_profile` that puts `<root>/bin`
 and the fixture `bin` first, a control tab that reads one `command -v` for each name before the first launch, and a
 bounded read of `foreground`.
+
+**The documented Herdr app is 0.1.18.** The documents and the install line of `requireTerminals` say 0.1.18.
 
 **The pin of `hc`.** A raise of the `hc` pin needs a Linux lab run with the new `hc` and the hash of the new manifest.
 The fake does not change for it. For a change outside the list, the Linux lab and the real lab are equal proof, and a

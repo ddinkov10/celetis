@@ -1,10 +1,10 @@
 # The build step lands the change, by the mechanism that the repository names
 
-Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is an issue of that repository.
+Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is an issue of that repository. Each path of this record is a path of that repository at the date of this record, except the path of a record of this store. Each part of a product that this record names (such as the staging stack, the promotion, or the verify script) is a part of that repository.
 
 ## Date
 
-2026-10-11
+2026-12-02
 
 ## Related
 
@@ -12,29 +12,16 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
   there), #417 (GitHub leaves an epic open after its last sub-issue closes)
 - ddinkov10/fwrh_calculator ADR-0005 (`docs/adr/0005-master-staging-production-fast-forward.md`) and ddinkov10/fwrh_calculator ADR-0006
   (`docs/adr/0006-production-runs-release-please-releases.md`): the staging and production model
-  stands, apart from the one phrase below
-- ADR-0001 (`docs/adr/0001-agents-merge-lane-prs.md`): superseded in part, below
+- ADR-0001 (`docs/adr/0001-agents-merge-lane-prs.md`): the merge rule
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`) and ADR-0005
   (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the script, the gate rule,
-  and the step-end rule stand, unchanged
+  and the step-end rule
 - ADR-0007 (`docs/adr/0007-specify-is-a-step-of-the-runner.md`): it made `specify` a step of the
   runner with its own gate, on the date of this record. With that gate and without `finish`, the
   runner has seven gates: `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`, and `implement`
 - `scripts/land.sh`, `.claude/agent-flow/landing.json`, `.claude/scripts/next-step.sh`, and the
   `implement`, `chore`, and `hotfix` skills
 - `docs/agents/issue-tracker.md`, `docs/agents/agent-flow.md`
-
-## Supersedes
-
-- From ADR-0001, "Agents merge lane PRs when CI is green; the human gate is promotion": where the
-  merge runs. `scripts/merge-pr.sh <n>` as the one merge path, `/finish` in a session of its own,
-  the resolver line that sends an issue with an open PR to `/finish`, and the staging walkthrough
-  as the check after a merge go. The rule that a refused PR stops with the reason on the issue
-  goes too: the session first fixes a cause that the change made. The merge rule, the rule that an
-  agent has one landing path, the permission rules, and the human gate at promotion stand.
-- From ddinkov10/fwrh_calculator ADR-0005, "`master` deploys to staging; `production` is a fast-forward-only branch promoted
-  by hand": the phrase that a human promotes "after the epic walkthrough passed on staging". The
-  check before promotion is `/promote-preview`.
 
 ## Context
 
@@ -117,7 +104,7 @@ The tests of this change:
 - Three of the four shell tests of the harness start their script with the bash that runs the
   test. `scripts/worktree.test.sh` starts its script with the `bash` that is first on `PATH`, and
   so does each script that starts another script. So the proof on bash 3.2 is the form
-  `PATH="/bin:$PATH" /bin/bash <test>`. The gate `scripts/verify.sh` runs no harness test.
+  `PATH="/bin:$PATH" /bin/bash <test>`.
 
 ## Decision
 
@@ -126,38 +113,38 @@ The tests of this change:
   mechanism is a property of the repository, not of a machine. There is no default: with no file,
   or with another value, the script exits 2 with a message. This repository names `pr`. No skill
   names a mechanism: each build step runs the script.
-- **`scripts/land.sh <n> '<subject>'` is the one landing path of an agent.** It takes the place of
-  `scripts/merge-pr.sh`. `.claude/settings.json` allows it, and `gh pr merge` stays denied. The
+- **The landing script, with `<n> '<subject>'`, is the one landing path of an agent.** The
+  permission rules of the project allow it, and `gh pr merge` stays denied. The
   subject is a Conventional Commit subject with no issue number, and the script adds ` (#<n>)`. The
-  trunk is the default branch that GitHub reports: the script holds no branch name.
+  script holds no branch name.
   - With `pr`, the script pushes the lane branch and opens the PR when the branch has none (title
-    `<subject> (#<n>)`, body `Closes #<n>`). It then applies the merge rule of ADR-0001, unchanged:
-    it waits up to 15 minutes for the checks and squash-merges at the commit that the checks ran
-    on, only when each check passed or was skipped and at least one check passed. The merge closes
+    `<subject> (#<n>)`, body `Closes #<n>`). The trunk is the default branch that GitHub reports. It then applies the merge rule of
+    ADR-0001: it squash-merges at the commit that the checks ran on, only when each check passed or was skipped and at least one check passed. The merge closes
     the issue through `Closes #<n>`. The script selects a PR only by a lane branch name, so it
     cannot take the release PR. It takes only a lane PR whose base is the trunk. An open lane PR
     of the issue on another base is a refusal that names the PR and its base, and a lane PR that
     is merged into another base does not count as this landing. The script runs with no prompt,
     and no permission rule stops a `gh pr create` with another base, so without the check of the
     base one wrong PR is enough to put a change on `production`.
-  - With `merge`, the script refuses unless the main checkout is clean, on the trunk, and level
-    with the trunk on `origin`, and unless the lane branch contains the trunk head. It then makes
+  - With `merge`, the script refuses unless the main checkout, when it is on the trunk, is clean and
+    level with the trunk on `origin`, and unless the lane branch contains the trunk head. It then makes
     one commit on the trunk head with the tree of the branch and the subject `<subject> (#<n>)`,
     pushes the trunk, and closes the issue with a comment that names the commit. The branch
     contains the trunk head, so that tree is the tree that `scripts/verify.sh` checked on the
     branch.
   - After the landing, with each mechanism, the script prints `land: #<n> is on <trunk>` and
-    closes the parent epic. It then removes the prototype branches of the issue, the lane
-    worktree, and the lane branch, locally and on `origin`. The local lane branch goes last: a
+    closes the parent epic. It then removes the local prototype branches of the issue, the
+    lane worktree, and the lane branch, and it deletes the lane branch on `origin`. The local lane branch goes last: a
     second run finds the issue by that branch, so it completes a landing that stopped part of the
     way.
   - No read comes before the delete of the lane branch on `origin`. GitHub deletes the branch of
     a merged PR at a moment of its own, so a delete that fails for a branch that is gone is the
-    result that the script wants. A delete that fails for another cause stops the script: the
-    branch is still on `origin`, or `origin` does not answer the read after the delete.
+    result that the script wants. A delete that fails for another cause stops the script: `origin`
+    does not answer the read after the delete, or the branch is still on `origin` and GitHub did
+    not refuse the delete with HTTP 403.
   - Each exit with a failure after the line `land: #<n> is on <trunk>` has the status 1 and
     prints one more `land:` line, which says that the change is on the trunk, that the removal of
-    the lane branch stopped, and that the reader must run `scripts/land.sh` again.
+    the lane branch stopped, and that the reader must run the landing script again.
   - A refusal prints one line that starts with `land: `, exits 1, and leaves the trunk, the lane
     branch, and the worktree as they were; with `pr`, the pushed branch and the open PR stay.
     With `merge`, two exits with the status 1 come after the push of the trunk: the main checkout
@@ -165,23 +152,21 @@ The tests of this change:
     the reader must run the script again. A usage error and a bad `landing.json` exit 2. No
     message names the path of the promote script, so a session can quote each message in a
     command.
-- **The build step lands the change that it built.** `/implement` and `/chore` end with the
-  script, and `/hotfix` lands through its `implement` run. Land takes the place of the
-  branch-finish step of the base skill of `implement`. The session leaves the worktree and runs the
+- **`/verify` and `/chore` end with the landing script.** A `/hotfix` session runs `implement` and
+  then `verify`, and `verify` lands. The session leaves the worktree and runs the
   script from the main checkout, as a background command. When the script refuses for a cause that
   the change made (a check that fails on the diff, a conflict with the trunk, a branch that does
-  not contain the trunk head), the session fixes the cause and lands again; `/implement` fixes it
+  not contain the trunk head), the session fixes the cause and lands again; `/verify` fixes it
   through its task loop. The session stops at its third refusal, and at once for a cause outside
-  the change. A build step stops before the landing only for a human precondition. No step stops
+  the change. A build stops before the landing only for a human precondition that the plan names
+  and that has no report. No step stops
   at an open PR that waits for another step.
-- **The issue holds the marks of a landing.** *Built* is a `## Plan` comment with no
-  `ready-for-agent` label: `implement` clears the label before it lands. A comment headed
+- **The issue holds the marks of a landing.** A comment headed
   `## Before landing` names a human precondition, and the issue carries `ready-for-human` until the
   maintainer did the act; in this repository the act is a new environment variable on the staging
   stack. A comment headed `## Landing refused` holds the output of the script at a stop. A new run
-  of the build step on a built issue does not build again: it reads the latest `## Landing refused`
-  comment, handles its cause, and lands. `/chore` has no plan: its built mark is the commit of the
-  chore on a clean lane branch.
+  of `verify` on a built issue does not build again: it reads the latest `## Landing refused`
+  comment, handles its cause, and lands.
 - **A closed issue that is not `wontfix` is finished.** `/finish` goes: the skill, its gate, its
   stage and its track step on the board, and each `run /finish` line of the resolver. The resolver
   has no landing state: an issue with an open lane PR resolves by its labels to its build step.
@@ -191,30 +176,29 @@ The tests of this change:
   the landing: the script prints it.
 - **A lock holds the step end while the script runs.** The script writes its PID to
   `<git common dir>/agent-flow/land-<n>.lock` and removes the file when it exits. While a live
-  `land.sh` holds the lock, `next-step.sh <n>` and `next-step.sh --open` print
-  `stop the landing of #<n> runs; wait until scripts/land.sh ends` for that issue. The line does
-  not start with `stop #<n> `, so the step-end rule of `scripts/agent-flow.sh` (ADR-0005) stays as
-  it is and types no `/exit`. `--json` does not read the lock: an issue that lands has a live
+  landing script holds the lock, `next-step.sh <n>` and `next-step.sh --open` print a `stop`
+  line for that issue, which says that the landing of #<n> runs. While the landing runs, the
+  step-end job types no `/exit`. `--json` does not read the lock: an issue that lands has a live
   session, and the card of the session wins.
 
 Seven rules of the skills are not in the spec of #415:
 
 - **Re-entry after a cause outside the change.** When the `## Landing refused` comment names a
-  cause outside the change and the trunk now holds the fix of that cause, the new run fetches the
-  trunk, merges it into the branch, and runs the gate, so that the checks run on a new head.
-  `scripts/land.sh` starts no check run.
-- **A fix on re-entry has a task loop.** It uses the task loop of the base skill of `implement`,
+  cause outside the change and the trunk now holds the fix of that cause, the new run of `verify` fetches
+  the trunk, merges it into the branch, and runs the gate, so that the checks run on a new head.
+  The landing script starts no check run.
+- **A fix on re-entry has a task loop.** `verify` uses the task loop of the base skill of `implement`,
   with the fix as its one task.
 - **The hotfix terminal has three forms**, named by what the issue shows: the fix landed; the
   landing stopped with a `## Landing refused` comment; the landing stopped with a
   `## Before landing` comment. In the second and the third form the maintainer runs
-  `scripts/land.sh` in their own shell. The micro-plan of a hotfix is a local file, so the re-entry
-  rule of `implement` does not apply to it.
+  the landing script in their own shell. The micro-plan of a hotfix is a local file, so the
+  re-entry rule of `verify` does not apply to it.
 - **A lane with one commit lands with the subject of that commit.** The Land step passes that
   subject to the script, because GitHub takes the squash subject of a PR with one commit from the
   commit (Consequences).
 - **A stop after the landing is no refusal.** A `land:` line that says
-  `run scripts/land.sh again` means that the change is on the trunk: the removal of the lane
+  to run the landing script again means that the change is on the trunk: the removal of the lane
   stopped, or, with `merge`, the main checkout did not move or the issue did not close. The
   session does what the line says and runs the script again, and the limit of three refusals does
   not count it. A second stop with the same line is a cause outside the change: the session stops
@@ -227,7 +211,7 @@ Seven rules of the skills are not in the spec of #415:
   names an implementer and a task review, and the chore lane has neither.
 
 The other acts of `/finish` have these homes. `/promote-preview` waits for staging with
-`scripts/wait-for-staging.sh` before it touches staging. The Verify phase of `/implement` runs the
+`scripts/wait-for-staging.sh` before it touches staging. The Verify phase of `verify` runs the
 `polish` command of `impeccable` for a UI change, on the local runtime. The check that a new
 environment variable is set on staging is the human precondition of Land.
 
@@ -241,7 +225,8 @@ environment variable is set on staging is the human precondition of Land.
   conflict gets no check run, so the script would wait 15 minutes. `git merge-tree` gives the
   answer before the push.
 
-ADR-0001 rejected "a merge at the end of `/implement`" for three reasons. Each has an answer:
+A merge at the end of `/implement` was first rejected for three reasons. This record quotes
+them, and each has an answer:
 
 - *The session that wrote the code would land it.* The script decides by the checks, not the
   session. `/finish` applied the same merge rule and added no review.
@@ -252,13 +237,9 @@ ADR-0001 rejected "a merge at the end of `/implement`" for three reasons. Each h
 
 ## Consequences
 
-- One session builds the change and lands it, and it fixes a refusal with the context of the
-  build. A lane has one step less: the runner loses the `finish` gate, and the board loses the
+- A lane has one step less: the runner loses the `finish` gate, and the board loses the
   Finish stage and the `finish` track step.
-- With the default gates, the Run press of `finish` was a stop of the maintainer between a built
-  change and the trunk. No gate holds a built change now: the press that starts the build step
-  also lands the change when its checks are green.
-- No issue has a staging walk. A defect that only staging shows is found at `/promote-preview`, in
+- No issue has a staging walk, and the check before a promotion is `/promote-preview`. A defect that only staging shows is found at `/promote-preview`, in
   a batch.
 - A fix for a refused landing gets the gate, a task review, and CI, but no second whole-branch
   review.
@@ -286,8 +267,8 @@ ADR-0001 rejected "a merge at the end of `/implement`" for three reasons. Each h
   issue is closed, the resolver prints `stop #<n> is finished`, and neither Run nor
   `scripts/agent-flow.sh <n>` starts a step: the lane worktree and the branch stay, and nothing
   shows them. So a person who leaves a session during a landing runs
-  `scripts/land.sh <n> '<subject>'` again from the main checkout, which completes the landing, or
-  `scripts/worktree.sh --remove <n>` after the merge of the PR. While the script runs, the board
+  the landing script again from the main checkout, which completes the landing, or the worktree
+  command with `--remove <n>` after the merge of the PR. While the script runs, the board
   shows its session in Needs you as `turn ended`, as it shows a session that waits for nothing.
 - Apart from the number of this record, the spec on #415 differs from it in three places. The spec
   names the removal of the lane before the close of the epic, and the script closes the epic first,
@@ -295,14 +276,9 @@ ADR-0001 rejected "a merge at the end of `/implement`" for three reasons. Each h
   and the script also takes only a PR whose base is the trunk. The spec does not hold the seven
   rules above, or the sentence that Land takes the place of the branch-finish step: the controller
   of the #415 build added them after the reviews of the build.
-- #415 itself lands by the flow that `master` has, with `/finish`, because the skills of a step
-  session come from the main checkout. So its own landing does not prove the new flow, and the
+- #415 itself lands by the flow that `master` has, with `/finish`. So its own landing does not prove the new flow, and the
   first merge by `scripts/land.sh` on the real GitHub is that of a later issue. If it fails for a
   defect of the script, the maintainer merges that PR by hand, and the defect is a `/bug`.
-- An issue that has an open lane PR when this lands resolves to its build step. `/implement` finds
-  a `## Plan` comment and no `ready-for-agent` label, because the old flow removed the label when
-  the PR opened, so it lands the PR and builds nothing. `/chore` finds its commit on a clean
-  branch, runs the gate, and lands.
 - Each closed issue with no walkthrough comment changes from `run /finish` to finished, with no
   walk.
 - The maintainer closes the epics #13 and #401 by hand, once: each of their sub-issues is closed,
@@ -317,7 +293,7 @@ ADR-0001 rejected "a merge at the end of `/implement`" for three reasons. Each h
   needed.
 - A session stays open after its landing ended: the premise on the end of the hold is then false,
   and the step end needs another signal.
-- A repository needs a third mechanism, or another tracker than GitHub.
+- A repository needs a third mechanism.
 - GitHub closes a parent issue with its last sub-issue. The script then closes no epic.
 - The repository changes `squash_merge_commit_title`, or a reader of the trunk needs the issue
   number in each squash subject. The script then sets the subject of the merge.

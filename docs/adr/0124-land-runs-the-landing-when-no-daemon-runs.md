@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-21
+2026-12-02
 
 ## Related
 
@@ -17,43 +17,6 @@
   Its exit classes do not change.
 - `engine/land.ts` (`landDirectly`), `engine/lib/landing/landing.ts` (`lockedLanding`, `runLanding`),
   `engine/lib/landing/merge.ts`, `engine/lib/state/locks.ts` (`createLockOwner`).
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [The master daemon runs each landing](0078-the-master-daemon-runs-each-landing.md), in part:
-  - in "Decision", the sentence "`land` is a client of `POST /land`" as the only role of `land`: `land` is the client
-    only when a daemon of its revision runs;
-  - in "Decision", "The lock ref `land-<n>`": the owner record names the daemon PID, and the release happens "while the
-    daemon lives". A direct landing names the `land` process as the session, and the release happens while that process
-    lives;
-  - in "Decision", "One at a time": it holds when a daemon runs;
-  - in "Consequences", "The landing needs a running daemon of the same revision. With none, `land` exits 6.": with no
-    daemon, `land` lands. A daemon of another revision still gives exit 3, and a daemon that does not answer exit 6. In
-    the code of the base, `land` with no daemon exited 3, not 6;
-  - in "Consequences", "A landing runs under the daemon PID, one at a time, and the owner of its lock is the daemon.",
-    and "The landing gets the environment of the daemon, not of the shell of the client.": both hold only for a daemon
-    landing.
-- [One contract module declares the commands and the exit classes](0079-one-contract-module-declares-the-commands-and-the-exit-classes.md),
-  in part: in "The rulings of the build", two clauses:
-  - "`land` is a daemon client: it returns the class that the daemon decided for the landing, parsed at the socket, and
-    the class of a refusal of the request (3 with no daemon or another revision, 6 with no answer)." With no daemon,
-    `land` lands in its own process and returns the class of the landing. Another revision still gives 3, and no answer
-    still gives 6. The declared classes of `land` do not change;
-  - "Only the final landing record of `land` is marked as recorded by the daemon in the event record, so a landing has
-    one entry." A direct landing records its own `land-exit` or `land-defect` event, and `land` marks its final record
-    as recorded. A landing still has one entry, and the daemon does not write it.
-  The sentence "The daemon clients declare the classes that the daemon answers" of the paragraph before stays true for
-  `land` with a daemon.
-- [A step stops only for an act outside the session](0063-a-step-stops-only-for-an-act-outside-the-session.md), in
-  part: in "A main checkout behind the trunk", "a checkout off the trunk ... still exit 6". A checkout on another
-  branch, or on a detached HEAD, lands. A dirty checkout on the trunk, and a checkout on the trunk with commits that
-  the trunk lacks, still exit 6.
-- [The build step lands the change](0008-the-build-step-lands-the-change.md), in part: in its landing decision, "With
-  `merge`, the script refuses unless the main checkout is clean, on the trunk, and level with the trunk on `origin`".
-  The check "on the trunk" goes: a checkout on another branch is not checked. The other checks of that sentence hold
-  for a checkout on the trunk.
 
 ## Context
 
@@ -91,7 +54,7 @@ clone can also be on a branch other than the trunk, and the merge landing refuse
 | `findDaemon` | Act |
 |---|---|
 | `runs`, same engine revision | Send `POST /land`, as before. |
-| `runs`, another revision | Exit 3, `the daemon runs the engine at …`, as before. |
+| `runs`, another revision | Exit 3 with the refusal line of the daemon client (ADR-0148). |
 | `unknown` | Exit 6, as before. |
 | `none` | Run the landing in the `land` process (the direct landing). |
 

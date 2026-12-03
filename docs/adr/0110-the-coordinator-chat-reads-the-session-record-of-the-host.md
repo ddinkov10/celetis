@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-15
+2026-12-02
 
 ## Related
 
@@ -20,18 +20,6 @@
 - `engine/board/chat.ts`, `engine/board/chat-claude.ts`, `engine/board/chat-codex.ts`, and `engine/board/coordinator.ts`
   (the read and the entry model); `createCodexClient` of `engine/lib/codex-app-server.ts`; `engine/board/README.md`,
   "Limits".
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0106](0106-the-board-carries-the-acts-of-the-coordinator-session.md), "Alternatives considered": the
-  rejection of "the session files of the host" (approach E of the spec of #288, "E reads private files of an
-  agent"). The board now reads the session record of the coordinator session, under the narrowed rule of
-  "Decision", point 3. The other rejected approaches (B, C, D) stay rejected.
-- [ADR-0106](0106-the-board-carries-the-acts-of-the-coordinator-session.md), "Context": "the board reads the text
-  of the screen", for the log of the panel. The board builds the log from the session record. It reads the text of
-  the screen only for the dialog lines of the state `dialog`.
 
 ## Context
 
@@ -60,17 +48,6 @@ the session messsages".
   - A slash command writes a `<command-name>` row and a row with `isMeta: true`. Neither is a message of a person.
   - Only the first user entry that equals the launch prompt gives the launch note. A later equal text is a message.
 - The Claude transcript format is internal to the host and has no promise of stability.
-- The search of the record store for the literals that this record replaces (`grep -n -i` over
-  `docs/adr/0*.md`): "private file", "session files", "text of the screen", "screen", "hc read", "200 lines",
-  "log of the panel", "session record", and "rollout". The decision clauses with a match are the two clauses of
-  "Supersedes". The other matches stay:
-  - ADR-0097, "Context" and point 1, say that the engine had no command that reads the screen of a session. It is
-    history and a rule of the commands, and the read of the board is no such command.
-  - ADR-0106, "Decision", point 4, tells the maintainer to read the log of the panel before a second send. The
-    chat is that log, so the clause stays true.
-  - ADR-0076 and ADR-0058 name the screen read of a run or a hidden terminal. They are about other parts.
-  - The other matches of "session record" (ADR-0033, ADR-0038, ADR-0039, ADR-0041, ADR-0075, ADR-0090, ADR-0102,
-    ADR-0104) are about the session record of the engine, not the record of an agent.
 
 ## Decision
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-02
+2026-12-02
 
 ## Related
 
@@ -12,21 +12,10 @@
   hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host-specific text lives in
   modules, and a shared procedure is a module with two or more citers.
-- `docs/procedures/design.md`, and "The two paths" of `docs/procedures/ui.md`.
+- `plugins/celetis/references/procedures/design.md`, and "The two paths" of
+  `plugins/celetis/references/procedures/ui.md`.
 - `skills/plan/SKILL.md` (the design-review task and the `detect` scenario), step 6 of
   `skills/bug/SKILL.md`, and rules 2 and 5 of `step-prompt.md`.
-
-## Supersedes
-
-- From ADR-0044, "The plugin owns the prototype skill", the Decision sentences "`UI.md` holds the
-  whole procedure of a look decision for each kind of product: web, mobile, desktop, and terminal.
-  It names the list of states and the platform row before the build, the research before the
-  variants, the live switches, the check at each size, the captures, the hand-over with a
-  recommendation, and the record." On the `impeccable` path (a whole web or mobile screen, or a
-  smaller web change), `docs/procedures/design.md` holds the check, the pick, and their stops,
-  `shape` gives the list of states, and the lock or the accept of the maintainer is the pick, so
-  the hand-over has no recommendation. `docs/procedures/ui.md` keeps the rest of that procedure,
-  and all of it on the hand-built path. The other clauses of that Decision stay.
 
 ## Context
 
@@ -73,12 +62,15 @@ The checks ran on 2026-11-02 with `impeccable` skill 4.8.0 (engine 0.1.18) and C
 
 - **`impeccable` gives the options of a web or mobile look decision.** A whole screen uses its
   structure round, and the locked card is the pick. A smaller web change uses `generate`, and the
-  accepted variant is the pick. `shape` gives the list of states, with no concept choice of its
-  own, so each look has one pick point. `docs/procedures/design.md` holds the procedure, with a
-  `Claude Code` part and a `Codex` part.
+  accepted variant is the pick, so the hand-over has no recommendation. `shape` gives a brief
+  (ADR-0159), with no concept choice of its own, so each look has one pick point.
+  `references/procedures/design.md` of the plugin holds the procedure, with a `Claude Code` part
+  and a `Codex` part (ADR-0095). `references/procedures/ui.md` of the plugin keeps the rest of the
+  procedure of a look decision.
 - **The session checks for `impeccable` and never installs it.** The skill list of the session
-  decides. The lane never installs or updates it, and never runs its `init`, `document`,
-  `extract`, or `doctor`. It is no dependency in `plugin.json`. A command that the installed
+  decides. The lane never installs or updates it, and never runs its `init`,
+  `extract`, or `doctor`, and it runs `document` only in the design document task of a world
+  change (ADR-0164). It is no dependency in `plugin.json`. A command that the installed
   version lacks counts as missing for its lane point. The text names `impeccable` 4.8.0 as the
   version that it was written against.
 - **No session picks a look for the maintainer.** THE ROLL is no pick, and an answer that a host
@@ -98,10 +90,12 @@ The checks ran on 2026-11-02 with `impeccable` skill 4.8.0 (engine 0.1.18) and C
   `detect` scenario print one line, `design: impeccable is not available; <step> does not run.`,
   and the lane goes on with no PASS and no hold.
 - **The hand-built path stays** for a terminal program, a native desktop app, and a smaller
-  change on mobile. `impeccable` has no variant source there: `generate` is web only.
+  change on mobile, where `impeccable` has no variant source: `generate` is web only. It also runs
+  on the web when the maintainer asks (ADR-0159).
 - **The review refines and never redesigns.** The design review is the last task of the plan of a
-  web or mobile UI change. It runs `critique`, `audit`, and only refine commands, and on the web
-  `detect --json`, in at most two rounds. It never runs a command that changes the direction. A
+  web or mobile UI change, before only the security-review task (ADR-0111) and, on the world path,
+  the design document task (ADR-0164). It runs `critique`, `audit`, and only
+  refine commands, and on the web `detect --json`, in at most two rounds. It never runs a command that changes the direction. A
   finding that needs a new look goes in the task report.
 - **A `bug` that touches UI/UX asks the maintainer** whether the fix needs a new look. The
   session never answers for the maintainer.

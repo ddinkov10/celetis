@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-19
+2026-12-02
 
 ## Related
 
@@ -19,38 +19,6 @@
   and `AGENTS.md`, "The engine layout".
 - The lessons `.celetis/lessons/move-code-by-byte-copy-and-compare-each-moved-body.md` and
   `.celetis/lessons/confirm-a-check-can-still-fail-after-its-input-moves.md`.
-- Each record that names an old path only as the code site of a rule that stays keeps that path as history, with no
-  clause superseded. Examples: the run modules of ADR-0103, the host adapters of ADR-0088, the program entry of
-  ADR-0083, and the Windows module of ADR-0034.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text, and the lessons keep the old paths.
-
-- [The board is a package of its own](0009-the-board-is-a-package-of-its-own.md), in part: the decision of the plan
-  "The layout of the package is flat. Each file of the board stays at the root". The chat files and the update files
-  of the board now have folders (`engine/board/chat/`, `engine/board/update/`), and the theme files of the page have
-  `engine/board/page/theme/`. Each other board file stays at its path.
-- [The board is a part of the plugin](0020-the-board-is-a-part-of-the-plugin.md), in part: in "Decision", the words
-  "in the flat layout of ADR-0009".
-- [The board is a part of the engine](0035-the-board-is-a-part-of-the-engine.md), in part: in "Supersedes", the words
-  "the flat layout" of the parts that stay, and "The flat layout stays, now in `engine/board/`."
-- [The resolver and the updater are libraries](0081-the-resolver-and-the-updater-are-libraries-and-no-library-imports-a-command.md),
-  in part: the paths of decisions 1 to 3. The resolver is `engine/lib/resolver/resolver.ts`, its node-free types are
-  `engine/lib/resolver/types.ts`, and the updater is `engine/lib/update/updater.ts`. Each is still a library, and
-  decision 4 holds.
-- [The board reads engine state through one read model](0087-the-board-reads-engine-state-through-one-read-model.md),
-  in part: the paths of decisions 1, 3, and 5. The read port is `engine/lib/board-read/board-read.ts`, its node-free
-  types are `engine/lib/board-read/types.ts`, and the field module is `engine/lib/state/fields.ts`. The check of
-  decision 5 refuses a value import of `engine/lib/{resolver/resolver,tracker/tracker,command/operation,
-  run/quota-recovery,agent/usage,run/step-end,tracker/refresh-hints,process/git,workflow/workflow}.ts`, and its
-  message is `<file>:<line>: A read-side board module reads engine state through engine/lib/board-read/board-read.ts,
-  not engine/lib/<folder>/<name>.ts (ADR-0087).` The rule of each decision holds.
-- [A contract version replaces the same-revision rule](0090-a-contract-version-replaces-the-same-revision-rule.md), in
-  part: in decision 1, the path `engine/lib/contract-versions.json`, the words "so neither path nor shape changes",
-  and "A change of a path or a shape is a contract change", for this one move. The served versions are in
-  `engine/lib/contract/versions.json`, with the same shape and the same versions. The contract version does not
-  change. An engine from before the change cannot update across it (decision 4 below).
 
 ## Context
 
@@ -94,7 +62,7 @@ more. `engine/board/` and `engine/board/page/` had three smaller groups of the s
 ## Decision
 
 1. **The layout rule.**
-   1. `engine/lib/` holds only feature folders and `vendor/`. No file sits directly in `engine/lib/`.
+   1. `engine/lib/` holds only feature folders (ADR-0115). No file sits directly in `engine/lib/`.
    2. A feature folder is named by a noun of the engine: its documents, its commands, or the old name prefix. No
       folder is named by the kind of code (`types/`, `utils/`, `helpers/`, `common/`, `shared/`).
    3. A folder nests at most one more level, for a sub-feature of two or more files, or for one member of a set of
@@ -102,15 +70,14 @@ more. `engine/board/` and `engine/board/page/` had three smaller groups of the s
    4. The head file of a folder has the name of the folder (`queue/queue.ts`). A moved file drops the prefix that its
       folder states; a file gets another new name only where this leaves a clash (`usage-types.ts` became
       `host/usage.ts`, and each host file became `host/<host>/adapter.ts`).
-   5. No folder of `engine/lib/`, `engine/board/`, or `engine/board/page/`, at any depth, holds two `.ts` files that
-      share a hyphenated first word (`x-a.ts` and `x-b.ts`), or `x.ts` and `x-a.ts`. The rule covers `.ts` files only.
+   5. No folder of `engine/lib/`, `engine/board/`, or `engine/board/page/`, at any depth, holds two `.ts` or `.tsx`
+      files that share a hyphenated first word (`x-a.ts` and `x-b.ts`), or `x.ts` and `x-a.ts` (ADR-0123).
    6. No barrel file (`index.ts`, `mod.ts`): each import names the real file.
 2. **The map.** Each file moves by the map of #340, with two placements of the plan: `attempt-end.ts` goes to `run/`,
-   and `trends.ts` goes to `board-read/`. `stop-dialog.ts` and `update-dialog.ts` of the page stay: they share a last
-   word, and a `dialog/` folder is a folder by kind. The code in each file does not change, except its wiring.
+   and `trends.ts` goes to `board-read/`. The code in each file does not change, except its wiring.
 3. **The check.** `checkLayout` of `scripts/verify.ts` refuses each tracked file directly in `engine/lib/` (rule 1),
-   and each group of tracked `.ts` files in one folder of `engine/lib/` or `engine/board/`, outside
-   `engine/lib/vendor/`, that breaks rule 5. Each line names the files, the rule, and this record. Rules 2, 3, 4, and
+   and each group of tracked `.ts` or `.tsx` files in one folder of `engine/lib/` or `engine/board/` that breaks
+   rule 5 (ADR-0115, ADR-0123). Each line names the files, the rule, and this record. Rules 2, 3, 4, and
    6 have no check; `AGENTS.md`, "The engine layout", states them for a new file.
 4. **The update across the change.** By the code of its updater, an engine from before this change stops
    `celetis update` with the served-version line, exit 3, and no change. One run of "First install" (`plugins/celetis/README.md`) crosses the change. The

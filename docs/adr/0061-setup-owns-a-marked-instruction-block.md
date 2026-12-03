@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-02
+2026-12-02
 
 ## Related
 
@@ -11,14 +11,6 @@
 - [ADR-0054](0054-product-owned-setup-files.md): product ownership of application setup source.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): independent plugin development and product adoption.
 - `managedInstructions` and `Setup.plan` in `engine/setup.ts`; `README.md`, "`AGENTS.md`".
-
-## Supersedes
-
-Supersedes: **Setup owns required configuration and host wiring** (ADR-0052), only where its
-exclusion of generated instructions prohibits the short entry pointer approved in #230, and where
-"The one replacement" excludes bounded replacement inside valid instruction markers. Its ban on
-copied generic procedures and empty stores stays intact. Historical ownership still grants no
-additional replacement or removal authority. The earlier ADR retains its text.
 
 ## Context
 
@@ -52,9 +44,8 @@ The start marker selects the replacement newline convention. Appending uses the 
 newline convention and adds only the blank-line separator. Equal content is not written again.
 
 The schema-1 record identifies the marker pair under the actual regular instruction destination.
-It makes no new whole-file claim and preserves historical claims. Approved baseline text follows
-the block transformation and remains product-owned outside the block. Old generic flow text
-outside the markers stays unchanged and retains its manual-review warning.
+It makes no new whole-file claim, and the record keeps only current claims (ADR-0071). Approved
+baseline text follows the block transformation and remains product-owned outside the block.
 
 Claude imports remain limited to existing eligible instruction files. Supported instruction links
 select their regular root or nested destination without a write through the link or a self-import.
@@ -68,7 +59,7 @@ ADR-0054's application-source ownership and independent product adoption remain 
 - **Create only when absent.** This is smaller but does not meet the approved add-and-refresh
   behavior for existing files.
 - **Copy procedures or clean up old sections.** This expands ownership beyond the requested
-  pointer and risks product instructions. Existing owner review remains the cleanup mechanism.
+  pointer and risks product instructions.
 
 ## Consequences
 

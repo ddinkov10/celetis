@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-10
+2026-12-02
 
 ## Related
 
@@ -10,9 +10,8 @@
   [plan comment](https://github.com/ddinkov10/celetis/issues/281#issuecomment-6774245635). In this record, "the
   states table" and "the commands table" name the two tables of Task 2, step 1, of that plan, and "the prune
   table" names the table of Task 1, step 1. "Approaches" and "Risks" name parts of the spec.
-- [ADR-0035](0035-the-board-is-a-part-of-the-engine.md): before Run and Resume, the board checked "that the
-  entrypoint still exists". That was an earlier check of one entry path, in another component and with another
-  line. Later records replaced parts of ADR-0035, and this record replaces none.
+- [ADR-0035](0035-the-board-is-a-part-of-the-engine.md): before Run and Resume, the board checked
+  the entrypoint of the installed program. That was an earlier check of one entry path, in another component and with another line.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): it left "the three module lists" out of
   the contract version and named #281 for them.
 - The lessons that bind the decision:
@@ -21,15 +20,6 @@
   [confirm-a-check-can-still-fail-after-its-input-moves](../lessons/confirm-a-check-can-still-fail-after-its-input-moves.md),
   [keep-each-effect-of-a-removed-helper-call](../lessons/keep-each-effect-of-a-removed-helper-call.md), and
   [return-the-safe-result-for-a-known-proof-blind-spot](../lessons/return-the-safe-result-for-a-known-proof-blind-spot.md).
-
-## Supersedes
-
-Only this clause changes. The accepted record keeps its historical text and evidence.
-
-- [ADR-0042](0042-one-celetis-program-for-both-hosts.md), "The layout": "removes the staging folder of a stopped
-  install". An install removes each entry of `versions/` whose name starts with a dot. Such an entry is the staging
-  folder of a stopped install, or the renamed folder of a version folder that a stopped install began to remove
-  (Decision, point 3). The rule of which version folders an install keeps does not change.
 
 ## Context
 
@@ -81,12 +71,14 @@ a version folder in place, so a stopped delete left a part of a version folder a
 
    The read uses `stat`, not `lstat`. `stat` follows a symbolic link, so an entry that is a link to a regular file
    stays "not gone", as with the lists. For a link to itself, `stat` gives `ELOOP`, an error that is not an absence.
-3. **The prune.** The prune loop of `installEngine` renames `versions/<revision>` to
-   `versions/.<revision>.<uuid>`, and then deletes the renamed folder. A version folder is then complete or absent
-   after each prune of this engine, also a stopped one, and the one-path read depends on that. The loop at the
-   start of each install deletes each entry of `versions/` whose name starts with a dot. A rename that fails is an
-   error of the install. No fallback deletes in place.
-4. **The call sites.** Seven sites call the one function, and each keeps its act after a "gone" result, its line,
+3. **The prune.** The prune loop of `installEngine` renames `versions/<revision>` to `versions/.<revision>.<uuid>`,
+   and then deletes the renamed folder. A version folder is then complete or absent after each prune of this engine,
+   also a stopped one, and the one-path read depends on that. The loop at the start of each install deletes each
+   entry of `versions/` whose name starts with a dot. Such an entry is the staging folder of a stopped install, or
+   the renamed folder of a version folder that a stopped install began to remove. A rename that fails is an error of
+   the install. No fallback deletes in place.
+4. **The call sites.** Eight sites call the one function. The MCP server reads it before each start, and it gives
+   code 3 and its own line (ADR-0125). Each of the other seven sites keeps its act after a "gone" result, its line,
    and its exit 3:
    - `begin` of `engine/lib/run-engine.ts`: the step-end watcher (`endWhenDone`), the step loop, and the preflight
      of a step start. Each calls `removal()`, which calls `hooks.removed()`. The step loop and the preflight then
@@ -136,7 +128,7 @@ a version folder in place, so a stopped delete left a part of a version folder a
   child start gives the error of that load or start (Risks, 2). No probe covers it.
 - Windows is not verified. A rename of a folder can fail there when a process holds a file of the folder open. By
   the code of point 3, such a failure is an error of the install after the switch of the engine, and the old
-  version folder stays whole. No daemon runs on Windows.
+  version folder stays whole.
 - The probes ran on macOS only.
 
 ## Reconsider when

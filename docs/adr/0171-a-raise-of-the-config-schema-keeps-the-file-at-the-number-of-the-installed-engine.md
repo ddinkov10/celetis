@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-01
+2026-12-02
 
 ## Related
 
@@ -12,7 +12,7 @@
 - [Issue #423](https://github.com/ddinkov10/celetis/issues/423): the lane that met the problem. Its `.celetis.yaml` has
   `schema: 3`, and the installed copy reads 2.
 - [ADR-0147](0147-the-config-file-records-its-schema-number.md): the schema number, its gate, and the stale-session check.
-  The schema line keeps its form (Decision 2), `configSchema` stays 2, and the rule of Decision 6 that an edit of
+  The schema line keeps its form (Decision 2), and the rule of Decision 6 that an edit of
   `engine/lib/config/core.ts` needs a digest under the same number stays.
 - [ADR-0170](0170-setup-converts-an-older-config-file.md): `convertConfig` and `rules` of `engine/lib/config/convert.ts`.
   The gate of this record runs that conversion.
@@ -24,34 +24,6 @@
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work and no
   OpenCode work, and no Codex check ran. The entry text of those hosts stays.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): this change adds no test.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0147](0147-the-config-file-records-its-schema-number.md), in part:
-  - In "Decision", item 6: the words "and set `schema` in `.celetis.yaml`" in the sentence on the line for a differing
-    digest. A raise now keeps `schema` of `.celetis.yaml` as it is (Decision 2).
-  - In "Decision", item 6: the sentence "The gate also refuses the `.celetis.yaml` of this repository when it validates and
-    its `schema` is not M." The gate now refuses the file only above M, or when it does not validate after the conversion
-    of setup (Decision 1).
-  - In "Decision", item 3: the table of acts, and the sentence "`setup status` reports a newer file as `invalid` with the
-    schema line, and adds no hand repair." In a linked worktree, the act of each engine reader ends with the repair of
-    Decision 4, so the line of `setup status` carries a hand edit.
-  - In "Decision", item 4: the act `run celetis update, then /reload-plugins`, and the update act followed by
-    `the installed copy could not be checked: <cause>`. In a linked worktree, each of the two ends with the repair of
-    Decision 4. The act `run /reload-plugins, or start a new session` stays as it is.
-  - In "Consequences", the first bullet ("one line that names the part and one act") and the third bullet ("give the update
-    act with "could not be checked", and no wrong act"): in a linked worktree, the act is the update act and the repair.
-- [ADR-0170](0170-setup-converts-an-older-config-file.md), in part:
-  - In "Supersedes", its item on ADR-0147, "Decision", item 6: the words "and set `schema` in `.celetis.yaml`" that it
-    repeats, and its sentence "No check enforces that step." The gate now checks the step for the fields that the
-    `.celetis.yaml` of this repository uses (Decision 1).
-  - In "Decision", item 7: the words "adds no hand repair, as for a newer file". An older file still gets no hand repair.
-    In a linked worktree, the line of a newer file carries the repair of Decision 4.
-  - In "Consequences", the last bullet: "Each raise of `configSchema` needs a step in `rules` of `convert.ts`. No check
-    enforces it". The gate checks the step for the fields that the `.celetis.yaml` of this repository uses. For each other
-    field, no check enforces it.
 
 ## Context
 
@@ -116,7 +88,7 @@ tool, so the inputs of the repository stay readable by that release. In the sess
    hand edit, or on a branch from before this change. A linked worktree is a checkout whose root has a `.git` regular
    file, not a folder. In it, the act of the newer-schema line ends with the repair:
    `<act>; when this branch raised the schema, set schema: M in .celetis.yaml of this checkout`,
-   with M the `configSchema` of the reader (now 2). `laneAct` of `engine/lib/config/core.ts` builds the text. The schema
+   with M the `configSchema` of the reader (now 3; ADR-0173). `laneAct` of `engine/lib/config/core.ts` builds the text. The schema
    line keeps its form (ADR-0147, Decision 2); only the act grows.
    - The entry hook: `checkout` of `engine/hooks/entry.ts` returns `{ root, linked }`, and `load` writes
      `linked && skew !== reloadAct ? laneAct(skew) : skew`. The repair goes after each update act of `skewAct`, also the
@@ -126,7 +98,8 @@ tool, so the inputs of the repository stay readable by that release. In the sess
      `laneAct(act)` for a linked worktree. Each act of an engine reader is an update act, so the repair follows each one,
      also the daemon form and the Codex form.
    The main checkout, and a checkout that is no linked worktree, keep the act of before.
-5. **`configSchema` stays 2.** The accepted set of `.celetis.yaml` does not change. The edit of
+5. **This change keeps `configSchema` at 2.** The accepted set of `.celetis.yaml` does not change. It is now 3
+   (ADR-0173). The edit of
    `engine/lib/config/core.ts` writes a new digest in `engine/lib/config/schema.json` under the same number (ADR-0147,
    Decision 6), and `scripts/build.ts` writes `plugins/celetis/hooks/entry.js` again.
 6. **The documents.** `scripts/README.md`, "The contract version and the config schema", states the rule of Decision 2 and

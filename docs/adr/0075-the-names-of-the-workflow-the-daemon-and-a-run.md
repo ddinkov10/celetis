@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-06
+2026-12-02
 
 ## Related
 
@@ -20,14 +20,6 @@
   (`stateFolder`), `engine/lib/state-move.ts` (`moveState`), and `engine/lib/process-identity.ts`
   (`daemonScript`).
 - `docs/workflow.md` ("The move of the old names").
-
-## Supersedes
-
-- [ADR-0072](0072-one-master-daemon-runs-every-issue-run.md): only its decision that the daemon is
-  the script `engine/celetis-flow.ts --daemon`, and its rejected alternative of a daemon script
-  with its own name.
-- [ADR-0073](0073-the-runner-commands-are-clients-of-the-master-daemon.md): only its keeping of the
-  `celetis-flow` command names, and its rejected alternative of new command names.
 
 ## Context
 
@@ -75,69 +67,40 @@ files, the state, the lines, and the current documents (decisions 1 and 2 of #14
 - **The prefix rule.** A line of the daemon process starts with `daemon: `, of `engine/run.ts`
   with `run: `, and of `engine/queue.ts` with `queue: `. A client prints a daemon answer as it
   comes. Words change only where "runner" named the daemon or a run.
-- **One move at the first access.** `stateFolder` runs `moveState` once in each process for each
-  Git common folder, so each command, the board, and the daemon move the old state with no act of
-  the maintainer. The move has at most three rounds. A round lists the old lock refs and looks at
-  the old folder, proves each owner gone by PID and process start, checks that the new folder does
-  not exist, deletes the old refs in one transaction, and renames the folder.
-- **The refusals.** A live owner, an owner that the process table does not show, an owner record
-  that cannot be read, both folders present, and an old path that is not a folder refuse with exit
-  1 and a line that starts with `state: `. The line names the old owner or both folders and the
-  next act. Nothing merges, and nothing is guessed.
+- **No move of the old names** (ADR-0102). The program reads no old state folder, old lock ref, old
+  marker, or old record file, so a repository with only the old names starts with empty state.
 - **The conversions.** Records follow ADR-0070: the exact original bytes go to an immutable
-  sibling archive, then the converted record replaces them. The recovery record converts from
-  schema 1 with `runner` to schema 2 with `daemon`, under its record lock. The run records convert
-  when the daemon starts, with their stored paths under the new folder. A path outside both folders
-  is a refusal, and the daemon takes over no run from that record. The queue and session records
-  keep their schemas. Setup moves the setup record at its next run, and the first read of the
-  marker of a worktree renames the old marker.
+  sibling archive, then the converted record replaces them. The queue and session records keep
+  their schemas. A schema-1 recovery record and a schema-1 run record meet their existing refusals
+  (ADR-0102).
 - **The step-end record has the key `daemon` only, with no conversion** (decision of 2026-11-06).
   A step-end record lives for one session: the daemon writes it when a session starts, or when it
   takes over a live session, and removes it when the session or the run ends. Only a daemon that
   ends before the removal leaves one, and its reader returns null for a gone writer. A record with
-  the key `runner` reads as no record. Because the update needs a stopped daemon and ended
-  sessions, no such record is live.
-- **The update needs a quiet machine.** Before `celetis update`, the maintainer stops the daemon,
-  lets each session end, and closes each board (README, "Updates"). The first command after the
-  update moves the state.
+  the key `runner` reads as no record.
 
 ## Alternatives considered
 
-- **Start empty under the new names.** It is the simplest code. It loses the quota waits, the
-  queue, the run records, the agent order, and the usage records of each repository, and it leaves
-  live locks under names that nothing reads. The maintainer rejected it (decision 3).
 - **One sub-command for each verb of the old form**, for example `celetis run`, `celetis resume`,
   and `celetis retry`, each with its own name. The groups `run` and `queue` carry the same forms
   as the `gh` groups, keep the help short, and keep one place for each verb.
 - **"Runner" as GitHub and GitLab use it.** In those products a runner is a worker machine that
   executes a job. Here the part is a daemon that owns every run of a repository, and a run is one
   issue's work. The word would name the wrong part.
-- **A daemon script with its own name, beside `celetis-flow.ts`** (the alternative of ADR-0072),
-  and **the old command names** (the decision of ADR-0073). The first was rejected for the stale
-  owner risk, and the second for the identity checks. The `daemonScript` value and the move of the
-  owners remove both reasons.
+- **A daemon script with its own name, beside `celetis-flow.ts`**, and **the old command names**.
+  The first was rejected for the stale
+  owner risk, and the second for the identity checks. The `daemonScript` value removes both reasons,
+  and the old owners are not read (ADR-0102).
 - **An alias or a fallback read of the old names.** It keeps two names alive for good. The old
   forms end like any unknown command.
 
 ## Consequences
 
-- One update needs a stopped daemon and ended sessions: step sessions, and the sessions of
-  `celetis assist`, `intake`, and `visual`. A process that is not in the lock refs, such as an old
-  board, can make the old folder again after the move; the next access then refuses because both
-  folders exist, and the maintainer keeps one by hand.
 - An old program that still runs cannot read a converted record or the new folder.
-- A hook settings file in `usage-captures/<id>/settings.json` that an old program wrote keeps its
-  old absolute hook path; Claude Code reads it only at the start of a session, and a new session
-  gets a new folder.
-- The move code stays in the program until #275 removes it: `state-move.ts`, the old marker in
-  `markerOf`, `oldWiring` of setup, and the schema-1 converters.
 - The board shows the old words "Runner" and "automatic runner" until #249.
 - The old names stay in ADR prose, in the lessons, and in the dated entries of "Acceptance
   status", because those are records of their time.
 
 ## Reconsider when
 
-- The removal issue (#275) lands, and the move code goes.
-- A product needs a longer window for the update than one step of the maintainer, for example a
-  machine that cannot stop its daemon or its sessions at the update.
 - A daemon of another program version has to run beside the new one.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-10
+2026-12-02
 
 ## Related
 
@@ -14,7 +14,7 @@
 - The runtime report of the build is a comment of that issue whose first line is `Runtime verification for #286`.
   It holds the output of each probe run that this record cites, and the result of the host checks.
 - [ADR-0012](0012-the-harness-is-the-plugin-celetis.md), "Constraints and evidence": it names
-  `docs/adr/README.md` of a product project. That is another file, and this record replaces no clause of it.
+  `docs/adr/README.md` of a product project. That is another file.
 - [ADR-0051](0051-explicit-host-usage-limits-can-permit-landing.md) and
   [ADR-0066](0066-one-shared-event-record-with-a-lock.md), "Related": each holds a relative link to a moved file.
   The link is a pointer and no decision clause. It does not resolve after this change ("Consequences").
@@ -28,50 +28,14 @@
   [ADR-0094](0094-the-lesson-store-lives-in-celetis-lessons.md), "Consequences": each names one module by its old
   path. ADR-0090 also holds the rule of the contract version: this change edits no declaration, so the version
   stays.
-- Each match of an old path in the "Related", "Supersedes", or "Context" section of a record of "Supersedes"
-  below is a pointer or history, and stays.
+- Each match of an old path in the "Related" or "Context" section of ADR-0047, ADR-0050, ADR-0052, ADR-0060,
+  ADR-0063, ADR-0067, ADR-0068, ADR-0074, ADR-0080, ADR-0085, or ADR-0089 is a pointer or history, and stays.
 - [ADR-0054](0054-product-owned-setup-files.md) and
   [ADR-0071](0071-setup-reconciles-recorded-owned-wiring.md) say "reference" for the file reference of
   `worktreeSetup`. That sense stays.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps no tests, so each check of the build is
   a scratch probe.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): no step looks at another product project.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0047](0047-skills-load-shared-procedures-on-demand.md), Decision: "the module,
-  `docs/procedures/<name>.md`", and the entry line "then read `<plugin>/docs/procedures/entry.md`". The module is
-  `references/procedures/<name>.md`, and the entry line names `<plugin>/references/procedures/entry.md`. Also the
-  names "The maintainer references are never read at entry" and "The host documents are maintainer references":
-  the current documents say "maintainer document". This record replaces no other clause of it.
-- [ADR-0050](0050-standalone-engineering-principles-have-canonical-rules.md), Decision: "General engineering
-  principles live in `docs/principles/<name>.md`", and "`checkCitations` checks direct `docs/principles/*.md`
-  files". The folder is `references/principles/`. The rest of the decision stays.
-- [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md), Decision, the table of the removed
-  product rules: "Existing `docs/procedures/landing.md`" and "`docs/procedures/entry.md`, `The contract`". The two
-  modules are in `references/procedures/`.
-- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md), Decision:
-  "`docs/procedures/design.md` holds the procedure". The module is `references/procedures/design.md`.
-- [ADR-0063](0063-a-step-stops-only-for-an-act-outside-the-session.md), Decision: "`docs/procedures/stop.md`
-  holds one check", and "the `Claude Code` and `Codex` parts of `docs/procedures/stop.md`". The module is
-  `references/procedures/stop.md`.
-- [ADR-0067](0067-component-research-binds-behavior-and-guides-looks.md), Decision: "**A new module.**
-  `docs/procedures/component-research.md`". The module is `references/procedures/component-research.md`.
-- [ADR-0068](0068-agent-curation-at-each-landing-activates-lessons.md), Decision: "\"The reviewer rules\" of
-  `docs/procedures/lesson-curation.md`". The module is `references/procedures/lesson-curation.md`.
-- [ADR-0074](0074-a-capture-record-feeds-the-normal-steps.md), Decision: "through `docs/procedures/capture.md`".
-  The module is `references/procedures/capture.md`.
-- [ADR-0080](0080-a-look-decision-bypasses-the-page-csp-on-its-own-browser-tab.md), Decision:
-  "`docs/procedures/design.md`, \"The page CSP\", holds the rules". The module is
-  `references/procedures/design.md`.
-- [ADR-0085](0085-the-plugin-lives-in-plugins-celetis.md), Decision 3: "`docs/adr/README.md`, and
-  `docs/adr/template.md` move whole into the folder". The two files are in the folder of the skill
-  `record-architecture-decisions`. The other documents of Decision 3 stay, and Decision 1 holds no path and stays.
-- [ADR-0089](0089-each-component-keeps-its-reference-beside-it.md), Decision 1: "**The home of each kind of
-  reference.** Each component keeps its reference beside it". The homes stay. The current documents say "document"
-  for that kind of file.
 
 ## Context
 

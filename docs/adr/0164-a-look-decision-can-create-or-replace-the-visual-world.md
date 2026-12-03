@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
@@ -10,13 +10,6 @@
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. The hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - `plugins/celetis/references/procedures/ui.md`, "The visual world"; `plugins/celetis/references/procedures/design.md`, "The pick" (the direction round) and "The design document after the build"; `plugins/celetis/skills/plan/SKILL.md` (the design document task and the scenario of the world tokens); `plugins/celetis/docs/issue-tracker.md`, "What lives on the issue", "Prototype".
-
-## Supersedes
-
-- [impeccable gives the options of web and mobile look decisions](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md), in part, one clause of "Decision": "never runs its `init`, `document`, `extract`, or `doctor`". It holds for `init`, `extract`, and `doctor`. For `document`, the lane runs it in the design document task of a world change and nowhere else. The sentence "The review refines and never redesigns. The design review is the last task of the plan of a web or mobile UI change" is also narrowed: on the world path the design document task comes after the design review. The other clauses of those bullets stay, among them "never installs it", "It is no dependency in `plugin.json`", and "It never runs a command that changes the direction".
-- [A security review runs security-audit on a trust-boundary change](0111-a-security-review-runs-security-audit-on-a-trust-boundary-change.md), in part, in "Decision", item 6: "It is the last task before the Verify phase, after the design-review task." On the world path the security-review task comes after the design-review task and the design document task. A plan with no world path has the order of ADR-0111.
-- [The hand-built prototype picks in one ask](0159-the-hand-built-prototype-picks-in-one-ask.md), in part, in "Decision", item 3: the sentence "Two variants that differ only in color or copy count as one". For the column of a visual world, two worlds that share their palette family or their type voice count as one. For every other column the sentence stays. Item 10 stays: the web takes the hand-built path when the maintainer asks, and the visual world is one more column that takes it on that ask.
-- [A motion pass builds the motion of a UI change](0163-a-motion-pass-builds-the-motion-of-a-ui-change.md), in part, in "Decision": the sentence "The order of the last tasks is the motion pass, the design review, the security review, and then the Verify phase." On the world path the design document task comes after the design review and before the security review. The sentence "It stays the last review before the security review" stays: the design document task is no review.
 
 ## Context
 

@@ -2,18 +2,12 @@
 
 ## Date
 
-2026-10-24
+2026-12-02
 
 ## Related
 
 - [Updates](../../plugins/celetis/README.md#updates)
 - [Prior update policy](0027-celetis-updates-require-one-chat-approval.md)
-
-## Supersedes
-
-The chat-only approval, identity arguments, consumer admission and stopped-client requirements
-of ADR-0027. Its native source validation, target binding, updater serialization and cleanup
-requirements remain.
 
 ## Context
 
@@ -32,13 +26,13 @@ installed skills and tools. A live process is not evidence that its cache resour
 
 ## Decision
 
-Expose `scripts/celetis plugin-update` as a terminal operation. Discover and display the selected
-host, native home, source and full revisions, then ask for confirmation with a default decline.
-Only affirmative input from an interactive terminal permits one exact attempt. Keep `check`
-read-only for agents; agents never supply terminal confirmation on a person's behalf.
+Expose the update as a terminal operation. Discover and display the native home, source and full
+revisions of each host, then ask for confirmation with a default decline. Only affirmative input
+from an interactive terminal permits one exact attempt, except an update that a person starts from
+the board (ADR-0048). Keep `check` read-only for agents; agents never supply terminal
+confirmation on a person's behalf.
 
-Bundle the operator command in the standalone launcher so it can repair an obsolete installed
-updater. Remove public `apply` arguments. Keep the confirmed identity in memory and revalidate
+Remove public `apply` arguments. Keep the confirmed identity in memory and revalidate
 it under the updater mutex before native replacement. Preserve the total deadline, original
 diagnostics, source restoration, fresh installed validation and owned-child cleanup.
 

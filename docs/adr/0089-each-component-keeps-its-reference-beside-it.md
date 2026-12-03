@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-09
+2026-12-02
 
 ## Related
 
@@ -16,30 +16,6 @@
   and [ADR-0086](0086-the-gate-checks-cited-sections-and-link-fragments.md): the records of the agent text, the
   plugin folder, and the checked citations, which this record builds on.
 
-## Supersedes
-
-Only these claims change. The accepted records keep their other text.
-
-- [ADR-0014](0014-one-workflow-uses-explicit-host-operations.md), the sentence "`docs/celetis-flow.md`, "Acceptance
-  status", records current proof and limits.": "Acceptance status" in `plugins/celetis/docs/workflow.md` records the
-  current status and the open checks. The proof of a run stays on its issue.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md), the sentence ""Acceptance status" in `docs/celetis-flow.md`
-  keeps the observed results.": the section keeps the current status and names the issue of the evidence.
-- [ADR-0034](0034-native-windows-uses-kernel32-and-spawned-children.md), the sentence ""Acceptance status" in
-  `docs/celetis-flow.md` holds the Windows observations and the open checks.": the section keeps the open checks and
-  the current status, not the observations.
-- [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md), the claim that the live check of `issue`
-  is "recorded in `docs/celetis-flow.md`, "Acceptance status"": the evidence of that check stays on its issue.
-- [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md), the two sentences that "Acceptance
-  status" "records the exact child identities, native arguments/results/completion checks, evidence paths, scorer
-  results, and source boundary" and "keeps the exact refusal and exit lines": the evidence stays on its issue.
-- [ADR-0047](0047-skills-load-shared-procedures-on-demand.md), the claim that the Verify phase of the plan of #105
-  "records the live checks of both hosts in `docs/celetis-flow.md`, "Acceptance status"": the evidence stays on its
-  issue.
-
-Each replaced claim describes the section at the time of its record. The history before #265 stays in
-`plugins/celetis/docs/workflow.md` at commit `81c126e`.
-
 ## Context
 
 At `81c126e` three files held most of the reference:
@@ -52,18 +28,20 @@ At `81c126e` three files held most of the reference:
 These files also quoted error lines that the code holds. Most commits changed them, so parallel lanes conflicted
 there, and the hand copies drifted from the code. A change of the daemon edited a plugin document.
 
-A grep of `docs/adr/` for "Acceptance status" finds ten records. ADR-0016 only links the section. ADR-0033,
-ADR-0042, and ADR-0054 say that it holds open checks or limits, which it still does. The other six are in
-"Supersedes".
+A grep of `docs/adr/` for "Acceptance status" finds ten records. ADR-0016 only links the section. ADR-0033, ADR-0042,
+and ADR-0054 say that it holds open checks or limits, which it still does. The other six, ADR-0014, ADR-0029, ADR-0034,
+ADR-0036, ADR-0041, and ADR-0047, say that it keeps the proof or the observed results of runs.
 
 The installed plugin is a copy of `plugins/celetis/` only (Claude Code 2.1.319 documents that "Files outside the plugin
 directory aren't copied", [Claude Code plugins](https://code.claude.com/docs/en/plugins/loading)), and `checkCitations` refuses an agent citation of a file outside that folder.
 
 ## Decision
 
-1. **The home of each kind of reference.** Each component keeps its reference beside it:
-   - `plugins/celetis/README.md` holds the overview, the requirements, the install, the full loop, the skills, the
-     generated commands, and the update rule.
+1. **The home of each kind of document.** Each component keeps its maintainer documents beside it (ADR-0095):
+   - `plugins/celetis/README.md` holds the overview, the requirements, the install, the full loop, the skills, a
+     summary of the commands, and a summary of the update rule (ADR-0168).
+   - `plugins/celetis/docs/commands.md` holds the generated commands, and `plugins/celetis/docs/install-and-update.md`
+     holds the details of the requirements, the engine install, and the update (ADR-0168).
    - `plugins/celetis/docs/setup.md` holds what setup writes, owns, preserves, and reports.
    - `plugins/celetis/docs/configuration.md` holds the config, the agent selection, and the custom parts.
    - `plugins/celetis/docs/workflow.md` holds the steps of a run as a session and a person meet them, and
@@ -71,11 +49,11 @@ directory aren't copied", [Claude Code plugins](https://code.claude.com/docs/en/
    - `engine/README.md` holds the daemon and the runs.
    - `engine/board/README.md` holds the board.
    - `scripts/README.md` holds the checks.
-   - The command manual stays generated from `engine/lib/contract.ts`.
-2. **The status rule.** "Acceptance status" lists the current status of each capability or host part, its observed
-   host versions, and its open checks. Each item names one issue that holds its evidence. An item whose issue holds
-   no evidence comment names the commit of the last version of `workflow.md` that held its evidence. The section
-   holds no date and no run narrative.
+   - The command manual stays generated from `engine/lib/contract/contract.ts`.
+2. **The status rule.** "Acceptance status" in `plugins/celetis/docs/workflow.md` lists the current status of each
+   capability or host part, its observed host versions, and its open checks. Each item names one issue that holds its
+   evidence. An item whose issue holds no evidence comment names the commit of the last version of `workflow.md` that
+   held its evidence. The section holds no date and no run narrative. The proof of a run stays on its issue.
 3. **The link rule.** A plugin document names a file of `engine/` or `scripts/` by its absolute GitHub URL, because
    the installed plugin has no such file. A document of `engine/` or `scripts/` links a plugin document by a
    relative path.
@@ -84,9 +62,9 @@ directory aren't copied", [Claude Code plugins](https://code.claude.com/docs/en/
    recognizable.
 5. **The continuous queue.** "The continuous queue" now lives in `engine/README.md`. The link
    `workflow.md#the-continuous-queue` of ADR-0070 and the link `README.md#explicit-source-repair` of ADR-0031 stay
-   dead, because a landed record is not rewritten. The probe mode `links` at `81c126e` also finds the dead links
-   `../../tests/manual/live-acceptance.md` and `../../tests/manual/config-entry-codex.md` in ADR-0016, which
-   ADR-0029 already accepts.
+   dead. The probe mode `links` at `81c126e` also found the dead links
+   `../../tests/manual/live-acceptance.md` and `../../tests/manual/config-entry-codex.md` in ADR-0016, and the
+   repository keeps no tests (ADR-0029).
 6. **The quoted lines.** No document quotes an error line by hand, except a line that an agent acts on and that
    `engine/lib/contract.ts` declares or the build generates.
 

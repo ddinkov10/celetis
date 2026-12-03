@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-29
+2026-12-02
 
 ## Related
 
@@ -12,17 +12,8 @@
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): placement of agent text and the
   standard skill entry.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate and the ban on tracked tests.
-- `docs/principles/`, `checkCitations` in `scripts/verify.ts`, and `AGENTS.md`, "Where agent text
+- `plugins/celetis/references/principles/`, `checkCitations` in `scripts/verify.ts`, and `AGENTS.md`, "Where agent text
   lives".
-
-## Supersedes
-
-From ADR-0047, "Skills load shared procedures on demand, and entry is a facts block", its
-Decision, "Three layers and one placement rule": only the caller-count placement of general
-engineering principles. These rules now have their own canonical files even with one or no
-current callers. The placement of procedures, the entry contract, host-specific text in
-procedure modules, and the ban on reading another skill's `SKILL.md` as a reference still hold.
-The landed record keeps its text.
 
 ## Context
 
@@ -42,16 +33,16 @@ count does not determine whether the rule needs an independent home.
 
 ## Decision
 
-General engineering principles live in `docs/principles/<name>.md`, separate from procedure
-modules. Each file stands alone and has exactly `Applies when`, `Rule`, and `Check` sections.
+General engineering principles live in `references/principles/<name>.md` of the plugin
+(ADR-0095), separate from procedure modules. Each file stands alone and has exactly `Applies when`, `Rule`, and `Check` sections.
 It names no issue state, workflow command, host tool, or product-specific path. Its home does
 not depend on its caller count.
 
 A discovery skill supplies the trigger and the normal entry, then points directly to its rule
-file. A workflow caller points to that same file when the trigger applies. The rule body has
-one home. No entry scan, router, or required principle catalog loads the rules as a group.
+file. A workflow step lists that same file at each point where the principle can apply, and it
+restates no trigger (ADR-0084). The rule body has one home. No entry scan, router, or required principle catalog loads the rules as a group.
 
-`checkCitations` checks direct `docs/principles/*.md` files with the skills, procedure modules,
+`checkCitations` checks direct `references/principles/*.md` files with the skills, procedure modules,
 and step text. Principle citations and relative links must resolve to tracked files, and
 principles obey the host-reference restriction. Only procedure modules need two citers. Skill
 entry-line checks and all other file roles remain unchanged.

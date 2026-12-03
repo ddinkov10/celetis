@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-30
+2026-12-02
 
 ## Related
 
@@ -14,18 +14,16 @@
   names no step of a product project.
 - [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md): the `lanes` table stays the one source of the lane order,
   and the skip rule stays. `verify` is one position after `implement`, so a run from `implement` to `verify` is allowed.
-- [ADR-0129](0129-triage-is-a-stage-before-the-lanes.md): `stages` still comes from the position of a step in its lane. The
-  clauses that this record replaces are below.
+- [ADR-0129](0129-triage-is-a-stage-before-the-lanes.md): `stages` still comes from the position of a step in its lane.
 - [ADR-0045](0045-readiness-is-separate-from-build-completion.md): the `## Built` comment, the act `issue <n> built`, and
   the rule that a newer plan starts a new build stay unchanged. Only the meaning of `## Built` is stated again below.
 - [ADR-0040](0040-the-planner-chooses-the-build-flow.md): the rule "A fix after the final review" and the rule that a built
-  change lands with any plan stay. The rules name no skill, and they now apply in `verify`. The clause that this
-  record replaces is below.
+  change lands with any plan stay. The rules name no skill, and they now apply in `verify`.
 - [ADR-0022](0022-the-verify-gate-is-a-fast-check-and-the-full-suite-runs-before-the-landing.md),
   [ADR-0023](0023-a-landing-re-runs-a-failed-check-once.md),
-  [ADR-0029](0029-the-repository-keeps-no-tests.md), and
-  [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md): each names "Land step 3 of `implement`" in its
-  Context, its evidence, or a clause that a later record already replaced. The full-suite rule, the re-run line, the
+  and [ADR-0029](0029-the-repository-keeps-no-tests.md): each names "Land step 3 of `implement`" in its
+  Context or its evidence.
+  [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md) holds the landing guards. The full-suite rule, the re-run line, the
   roles of the verify gate and the full suite, and the landing guards are rules of the landing procedure, and they stay.
   Only the skill that runs the landing changes, and the Decision of this record states it.
 - [ADR-0099](0099-the-step-before-decides-the-model-and-the-effort-of-the-next-step.md): Decision 1 ("`plan` decides
@@ -39,67 +37,7 @@
   `configSchema` to 3 with its row and its step in `rules`, as ADR-0147 and ADR-0170 say.
 - [ADR-0171](0171-a-raise-of-the-config-schema-keeps-the-file-at-the-number-of-the-installed-engine.md): a raise keeps
   `schema` of the `.celetis.yaml` of this repository at the number that the installed engine reads. So this change leaves
-  that file at `schema: 2`, and it supersedes nothing of ADR-0171.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [The build step lands the change](0008-the-build-step-lands-the-change.md), in part. In "Decision":
-  - In "The build step lands the change that it built": "`/implement` and `/chore` end with the script, and `/hotfix`
-    lands through its `implement` run. Land takes the place of the branch-finish step of the base skill of `implement`." Now
-    `/verify` and `/chore` end with the script. A `/hotfix` session runs `implement` and then `verify`, and `verify` lands.
-    The sentence "`/implement` fixes it through its task loop" now reads `/verify`. The refusal rules of the paragraph
-    stay.
-  - In "The issue holds the marks of a landing": "A new run of the build step on a built issue does not build again: it
-    reads the latest `## Landing refused` comment, handles its cause, and lands." That run is a run of `verify`.
-  - In "Seven rules of the skills": "Re-entry after a cause outside the change", "A fix on re-entry has a task loop" (it
-    names the task loop of the base skill of `implement`), and the sentence in "The hotfix terminal has three forms" that
-    "the re-entry rule of `implement` does not apply to it" (the micro-plan). Each rule stays and is now a rule of `verify`.
-  - In "The other acts of `/finish`": "The Verify phase of `/implement` runs the `polish` command". The Verify phase is a
-    part of `verify`.
-  - In "Consequences": "One session builds the change and lands it, and it fixes a refusal with the context of the build."
-    and "No gate holds a built change now: the press that starts the build step also lands the change when its checks are
-    green." The build session ends at `## Built`, and a Run of `verify` lands the change. With the default gate `manual`,
-    one press of the maintainer stands between a built change and the trunk.
-- [The plan names the human acts of a lane](0021-the-plan-names-the-human-acts-of-a-lane.md), in part: in "Decision", the
-  list under "The rules of `implement`" (the Verify phase rule, "Land, step 2", Re-entry, and "Land, step 3"). The rules stay,
-  and `verify` holds them.
-- [A step session hands a stop to the issue: a comment, then `ready-for-human`](0011-a-step-session-hands-a-stop-to-the-issue.md),
-  in part:
-  - In "Decision", the bullet "Rule 5 posts the comment before it changes a label": the sentence "the
-    next run of `/implement` lands it and runs no scenario", and the sentence "In the order of Land of `implement`
-    (the removal, then the comment, then the label), a session that ends after the removal leaves a built issue with no
-    stop, and the next run lands a change whose scenario did not run." Land belongs to `verify`, so the next run is a
-    run of `verify`. The last sentence, "With the comment first, a session that ends before the command leaves
-    `ready-for-agent`, so the next run builds and verifies the change again", now holds for a stop in `implement` only
-    in its first part: a stop in `verify` leaves a built change, and the next run of `verify` runs the Verify phase
-    again and builds nothing. The order of the acts and the rule that the comment comes first stay.
-  - In "Consequences", the bullet "A refused landing of `/implement` or `/chore` in a step session gives a `blocked` card":
-    a refused landing of `/verify` or `/chore` gives that card.
-- [One workflow definition and the skip rule](0033-one-workflow-definition-and-the-skip-rule.md), in part: in "Decision",
-  the sentence "So when an issue goes from planned to built during `implement`, the session stays open." The result of
-  `implement` and the result of `verify` are two Runs of two steps, so the `implement` session ends at its next idle
-  moment after `## Built`.
-- [Triage is a stage before the lanes](0129-triage-is-a-stage-before-the-lanes.md), in part: in "Decision", item 1 (the
-  lanes `feature` and `bug` have each their own steps up to `implement`, and the steps are the same seven names) and item
-  2 (one stage for each position of a lane step, with the stage Implement at the third position). The lanes `feature` and
-  `bug` have a fourth step, `verify`; `steps` has eight names; and the stage Implement holds each step from the third
-  position of a lane, so `verify` is in it. `stageOf` of `verify` is 3, like `implement`. The `flow` of the board has a row for each of the
-  eight steps (item 6). In item 5, the refusal `need one of bug, plan, implement` now reads `need one of bug, plan,
-  implement, verify`.
-- [The gates are keyed by lane](0127-the-gates-are-keyed-by-lane.md), in part: in "Decision", item 2, the steps of a lane
-  mapping: they are `specify`, `plan`, `implement`, and `verify` for `feature`, and `bug`, `plan`, `implement`, and
-  `verify` for `bug`. In "Consequences", the sentence that `gates.bug: auto` sets `plan` and `implement`, which lands the
-  change: it sets `verify` too, and `verify` lands the change.
-- [The step before decides the effort of the next step](0057-the-step-before-decides-the-effort-of-the-next-step.md), in
-  part: in "Decision", the sentence "Nothing decides `triage`, and the last steps `chore`, `hotfix`, and `implement`
-  decide nothing." `implement` is no longer the last step of `feature` and `bug`, and it decides `verify`. A hotfix runs
-  `implement` and `verify` in its own session, so its `implement` decides nothing. `verify` is the last step of its lanes
-  and decides nothing. Nothing decides `triage`, and `chore` and `hotfix` decide nothing.
-- [The planner chooses the build flow](0040-the-planner-chooses-the-build-flow.md), in part: in "Decision", "The flows",
-  the sentence "Land takes the place of the last step of each upstream skill." The build mark and the step `verify` take
-  the place of that step, and Land is a part of `verify`.
+  that file at `schema: 2`, and it changes nothing of ADR-0171.
 
 ## Context
 
@@ -141,7 +79,8 @@ the token efficiency and to keep the quality bar the same (spec, "Problem").
 4. **The step `verify`.** The skill `verify` enters the lane worktree, reads the plan from the issue (or the micro-plan of a
    hotfix), runs the Verify phase, publishes the runtime report, and lands by the landing procedure. A Verify FAIL, a refusal
    that the change caused, and a conflict with the trunk use the rule "A fix after the final review". The human holds, the
-   landing refusal, the landing hold, and re-entry keep their rules. `verify` decides no effort.
+   landing refusal, the landing hold, and re-entry keep their rules. A stop in `verify` leaves a built change, so the next
+   run of `verify` runs the Verify phase again and builds nothing. `verify` decides no effort.
 5. **The meaning of `## Built`.** It means built and reviewed, no longer built, reviewed, and verified. The runtime report is
    required on the issue before `land` and before `## Before landing`, no longer before `## Built`. The landing procedure
    no longer posts the build mark; its step 1 checks that the build is built, or that the change is a hotfix.
@@ -153,7 +92,7 @@ the token efficiency and to keep the quality bar the same (spec, "Problem").
 8. **The board.** `verify` joins the existing stage Implement, so the board keeps its three lane columns. A fourth column is
    a look decision and is not part of this change.
 9. **The contract and the schema.** The contract version is 19 and serves only 19, and `configSchema` is 3 with its row in
-   "Schema versions". The `.celetis.yaml` of this repository keeps `schema: 2` (ADR-0171). The plugin text of the earlier contracts has no skill `verify`, and the engine sends each built change
+   "Schema versions". This change leaves the `.celetis.yaml` of this repository at `schema: 2` (ADR-0171); the file now has `schema: 3`. The plugin text of the earlier contracts has no skill `verify`, and the engine sends each built change
    to `verify`, so an earlier plugin cannot run it. The maintainer's standing rule is no backward compatibility.
 10. **An issue in flight.** An open issue that already has `## Built` goes to `verify` with no migration. Its runtime
     report is on the issue, so `verify` keeps each earlier result by "Evidence lifetime" of the runtime verification

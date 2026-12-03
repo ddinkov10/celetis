@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-09
+2026-12-02
 
 ## Related
 
@@ -14,25 +14,11 @@
 - [Issue #195](https://github.com/ddinkov10/celetis/issues/195): decision 2, "One repository with package
   folders", which chose the plugin folder for this repository.
 - [ADR-0042](0042-one-celetis-program-for-both-hosts.md): the two deliveries (program and host plugins),
-  the Codex marketplace source `https://github.com/ddinkov10/celetis.git`, and `requireSameRevision`.
-  Its clauses stay.
+  and the Codex marketplace source `https://github.com/ddinkov10/celetis.git`.
 - [ADR-0030](0030-the-installed-plugin-owns-the-entrypoint.md): the program entry and the plugin root of
-  the session. Its clauses stay.
+  the session.
 - [ADR-0012](0012-the-harness-is-the-plugin-celetis.md): the harness is the plugin, with the root as the
   marketplace.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0012](0012-the-harness-is-the-plugin-celetis.md), "The repository is private, and its root is the
-  marketplace and the plugin" (line 404): the root catalog gives `"source": "./"`, and the plugin files sit
-  at the root. Now the root catalog gives `"source": "./plugins/celetis"`, and the plugin files sit in
-  `plugins/celetis/`. The id `celetis@celetis` stays.
-- [ADR-0012](0012-the-harness-is-the-plugin-celetis.md), "The skills are in one flat `skills/` folder" (line
-  407): the folder is `plugins/celetis/skills/`. The grouping in the README stays.
-- [ADR-0012](0012-the-harness-is-the-plugin-celetis.md), the development loop `claude --plugin-dir .` (line
-  548): the loop is `--plugin-dir plugins/celetis`.
 
 ## Context
 
@@ -70,25 +56,29 @@ The plugin folder is `plugins/celetis/`. These parts make up the decision:
 
 1. **The layout.** `git mv` moves the skills, the procedure modules, the principles, the step text, the hook
    `hooks/hooks.json` and its built `entry.js`, both host manifests, and the cited documents into the folder.
-   The program, `engine/`, `scripts/`, the ADRs, the lessons, and `AGENTS.md` stay at the root.
-2. **The catalogs.** The root `.claude-plugin/marketplace.json` names `"source": "./plugins/celetis"`. The
-   plugin folder holds its own catalog, `plugins/celetis/.claude-plugin/marketplace.json`, with one entry
-   `"source": "./"`. The Codex session pin uses this catalog, so that the cache root is a local marketplace.
-3. **The cited documents.** `README.md`, `docs/issue-tracker.md`, `docs/capability.md`, `docs/workflow.md`,
-   `docs/configuration.md`, `docs/adr/README.md`, and `docs/adr/template.md` move whole into the folder. A
-   relative link of a moved document to a file that stays at the root becomes the GitHub URL of that file on
-   `main`, with its anchor kept. The root gets a short `README.md`.
-4. **The Codex revision witness.** `codexRevision` in `engine/lib/plugin-metadata.ts` reads the revision as the
-   `HEAD` of the marketplace clone with its `.codex-marketplace-install.json`. The cache must hold exactly the
-   regular files of `git ls-tree -r <revision> -- plugins/celetis`, and each file must have the object ID of
-   `git hash-object --no-filters`. A missing, extra, changed, or non-regular entry refuses. File modes are
-   outside this witness: every tree entry is `100644`, and the bytes are the rule. `codexSessionPin` uses this
-   witness.
-5. **The Claude update.** `updatePlugin` in `engine/lib/updater.ts` names the inline `settings` marketplace with
-   the `git-subdir` entry `{source: 'git-subdir', url, path: 'plugins/celetis', ref?, sha}`. Any other entry form
-   is refused.
-6. **The runner.** `assist` and `intake` call `requireSameRevision` before they start the host, as a step does.
-   The step text is read from `plugin root` in the step header. The skill file is read from the plugin root.
+   The engine is the folder `engine/`, with its entry `engine/celetis` (ADR-0091). `scripts/`, the ADRs, the
+   lessons, and `AGENTS.md` stay at the root.
+2. **The catalogs.** The root `.claude-plugin/marketplace.json` names `"source": "./plugins/celetis"`. The plugin
+   folder holds its own catalog, `plugins/celetis/.claude-plugin/marketplace.json`, with one entry
+   `"source": "./"`. The Codex session pin uses this catalog, so that the cache root is a local marketplace. The id
+   `celetis@celetis` stays.
+3. **The cited documents.** `README.md`, `docs/issue-tracker.md`, `docs/capability.md`, `docs/workflow.md`, and
+   `docs/configuration.md` move whole into the folder. `docs/adr/README.md` and `docs/adr/template.md` are in the
+   folder of the skill `record-architecture-decisions` (ADR-0095). A relative link of a moved document to a file
+   that stays at the root becomes the GitHub URL of that file on `main`, with its anchor kept. The root gets a
+   short `README.md`.
+4. **The Codex revision witness.** `codexRevision` in `engine/lib/plugin/metadata.ts` (ADR-0114) reads the revision
+   as the `HEAD` of the marketplace clone with its `.codex-marketplace-install.json`. The cache must hold exactly
+   the regular files of `git ls-tree -r <revision> -- plugins/celetis`, and each file must have the object ID of
+   `git hash-object --no-filters`. A missing, extra, changed, or non-regular entry refuses. File modes are outside
+   this witness: every tree entry is `100644`, and the bytes are the rule. The Codex session pin reads no Git
+   witness, and `celetis update` keeps the witness through `codexRevision` (ADR-0090).
+5. **The Claude update.** `updatePlugin` in `engine/lib/update/updater.ts` (ADR-0114) names the inline `settings`
+   marketplace with the `git-subdir` entry `{source: 'git-subdir', url, path: 'plugins/celetis', ref?, sha}`. Any
+   other entry form is refused.
+6. **The runner.** `assist` and `intake` call `requireContract` before they start the host, as a step does
+   (ADR-0090). The step text is read from `plugin root` in the step header. The skill file is read from the plugin
+   root.
 7. **The gate.** `checkCitations` in `scripts/verify.ts` resolves each `<plugin>/<path>` citation of agent text to
    `plugins/celetis/<path>`, and each relative link of a tracked document in the folder must stay in the folder.
    A `.ts` file in the folder fails. `classify` gives a new `.md` file and a skill's `agents/openai.yaml` the text
@@ -128,8 +118,8 @@ citation or a link that leaves the folder, and a TypeScript file in it.
 - **The program still holds a copy of `plugins/celetis/`**, because the program install clones the whole tree. Nothing
   in the program reads that copy after this change. F21 (#251) removes it.
 - **The cited documents ship whole**, with their maintainer parts, until #264 and #265.
-- **`assist` and `intake` refuse more often.** A plugin at another revision stops them with the line of
-  `requireSameRevision`, as it stops a step.
+- **`assist` and `intake` refuse on a contract mismatch.** They stop on the contract mismatch line of
+  `requireContract`, as a step does (ADR-0090).
 
 **Risks of the spec, and what the build showed.**
 
@@ -151,7 +141,6 @@ citation or a link that leaves the folder, and a TypeScript file in it.
 ## Reconsider when
 
 - A host copies a catalog source outside its folder, or a Codex cache writes files that the witness must allow.
-- #262 replaces the same-revision rule with a contract version.
 - #251 removes the program copy of the plugin folder, or changes the program artifact.
 - #264 or #265 moves agent text out of the documents that the plugin ships, or splits the documents.
 - A second plugin appears in this repository, and the root catalog must name more than one folder.

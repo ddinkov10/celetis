@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-01
+2026-12-02
 
 ## Related
 
@@ -19,32 +19,6 @@
   and clears a hold after the allow. Both stay. The allow of a fresh session is one such decision.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): the engine code is shared by all hosts, so the
   repair also applies to a Codex session. No Codex part of the text changed, and no Codex check ran.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md), "Decision", "Execution is agent-reported", the
-  sentence "A disagreement stops for setup.": a first mismatch of a task and role is a refusal (exit 3) with one repair act. A
-  mismatch of a repair stops for setup (exit 6), as before. The same paragraph says "Only a matching explicit tool failure that
-  establishes `noWorkerStarted: true` permits a retry. The fresh dispatch preserves the failed evidence, action, attempt, round,
-  and resume identity.": a first mismatch also permits one fresh dispatch, the repair. The repair keeps the attempt, the round,
-  and the level of the mismatched dispatch, and its action is `replace` or `spawn`, never `resume`. The retry of a known failure
-  keeps its rule. "A mismatch or unsupported-operation report stops dependent work.": an unsupported report stops as before. A
-  repairable mismatch refuses each act except `next` for the same issue, task, and role. In "Alternatives considered", "Accept
-  warnings or substitute workers after mismatches: this loses identity and evidence. Stop instead.": a first mismatch gets one
-  substitute child through the repair, and the evidence stays. A warning is still no way on. The same alternative in the section
-  "Historical hook-based decision and evidence" stays as history.
-- [ADR-0049](0049-the-engine-binds-dispatch-report-identity.md), "Alternatives considered", "Retry or correct an identity mismatch
-  after submission: this changes rejected evidence and weakens the meaning of setup stops.": a retry after a mismatch is now the
-  recorded repair, a new dispatch. A correction of the evidence is still rejected, because the mismatch evidence stays unchanged,
-  and the repeated mismatch still stops setup. In "Consequences", "Native mismatches still save their evidence and stop dependent
-  work.": the evidence is saved as before, and the stop of dependent work holds for a mismatch of a repair, and for a first
-  mismatch until its repair is issued.
-- [ADR-0053](0053-dispatch-replaces-a-child-when-its-pair-changes.md), "Decision", "Pending, mismatched, incomplete, and
-  unsupported executions still stop dependent work.": the mismatched part holds only for a mismatch of a repair. A first mismatch
-  leaves the one act `next` for its task and role. The sentence "A retry retains its issued action and resume identity" stays
-  true for the retry of a known failure. A repair of a mismatch issues `replace` or `spawn` with no child to resume.
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-05
+2026-12-02
 
 ## Related
 
@@ -10,14 +10,6 @@
 - `engine/lib/state-migration.ts`, `engine/lib/state-preparation.ts`, and the queue, session,
   and dispatch stores.
 - [The continuous queue](../../plugins/celetis/docs/workflow.md#the-continuous-queue).
-
-## Supersedes
-
-[ADR-0014](0014-one-workflow-uses-explicit-host-operations.md), only its exclusion of migrations for
-Celetis-owned runtime records; strict host metadata and installation boundaries remain.
-[ADR-0049](0049-the-engine-binds-dispatch-report-identity.md), only its schema-1 dispatch
-refusal and fresh-session requirement caused by that format. Manual-only queue and saved-session
-schema recovery clauses in current references are replaced by this decision. Other decisions remain.
 
 ## Context
 

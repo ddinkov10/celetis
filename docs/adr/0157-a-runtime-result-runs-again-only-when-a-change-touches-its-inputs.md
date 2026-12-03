@@ -2,12 +2,12 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
 - [Issue #403](https://github.com/ddinkov10/celetis/issues/403): the intent (the issue body). In this record, "The red repro" and "Intended behavior" name parts of its [`## Root cause` report](https://github.com/ddinkov10/celetis/issues/403#issuecomment-7260273934).
-- [ADR-0036](0036-a-landing-checks-the-exact-tip-that-it-lands.md): `land` refuses a branch that does not hold the trunk head and runs the suite on the tip that lands. This record changes neither rule.
+- [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md): `land` refuses a branch that does not hold the trunk head and runs the suite on the tip that lands. This record changes neither rule.
 - [ADR-0051](0051-explicit-host-usage-limits-can-permit-landing.md): the usage-limit exception. Its text stays as it is, and it reads the renewed evidence that this record defines.
 
 ## Context

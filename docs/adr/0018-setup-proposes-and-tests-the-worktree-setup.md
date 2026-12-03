@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-21
+2026-12-02
 
 ## Related
 
@@ -89,12 +89,11 @@ ran no check of the project. ADR-0017 names the stack of #42 as a judgment of a 
 spec). After the landing question, when `.celetis.yaml` has no `worktreeSetup`, the session reads
 the manifests, the lockfiles, the version pins, and the CI workflows, and proposes one script:
 
-- It stops at the first failed command (`set -euo pipefail`).
 - It gets the interpreter from a version manager that can fetch it, at the version that the
   project pins and that its dependencies accept. It never uses the bare system interpreter: with
   `uv`, it adds `--managed-python`.
 - It builds the environment inside the lane, with an editable install there.
-- It copies an ignored file of the main checkout (`$1`) only by its exact name, and it copies no
+- It copies an ignored file of the main checkout (`process.argv[2]`) only by its exact name, and it copies no
   credential file. Each copy is optional: a missing source prints one line on stderr, because a
   failed setup removes the new lane. The session reads only the names of the ignored files.
 
@@ -144,23 +143,19 @@ states a baseline rule already. Each session reads `AGENTS.md` at its start, so 
 changes.
 
 **Three product parts of `write`** (decisions 1 and 2, and the calls of the session). `write` runs
-once, with `--setup-file`, one `--ignore` for each line, and `--baseline-file`, and only with the
-parts that the maintainer approved. Setup writes each part only when it is missing, and the record
-`.claude/celetis-flow/wiring.json` does not list it, as with the stores of #41. So the second run
+once, with the approved `worktreeSetup` reference, one `--ignore` for each line, and
+`--baseline-file`, and only with the parts that the maintainer approved. Setup writes each part
+only when it is missing, and the record `.claude/celetis-flow/wiring.json` does not list it. So the second run
 of #46 never replaces or removes it, and a part that is there gets no change.
 
-- `worktreeSetup` goes as a literal block at the end of `.celetis.yaml`. A new `.celetis.yaml`
-  holds `host`, `landing`, and then the block. The chomping comes from the trailing newlines of
-  the script (`|-`, `|`, or `|+`), with the indentation indicator `2` when the first line that is
-  not empty starts with a space. `celetis_config_read` must give back the script byte for byte,
-  and each other value unchanged. Else setup stops before any write:
-  `setup: cannot add worktreeSetup to .celetis.yaml; add it by hand first`. A field that is there
+- `worktreeSetup` holds the approved reference. A new `.celetis.yaml` holds `schema` first, then
+  `tracker`, `landing`, and `suite` with `merge`, and then the reference. A field that is there
   with another value gets a warning, as `host` and `landing` do.
 - Each missing `--ignore` line goes to `.gitignore`, with the line compare of #41.
 - The baseline section goes to the end of `AGENTS.md` when no line of the file equals its heading.
   Else setup leaves it and prints a warning.
-- The script and the section pass as files, so that no shell changes their text. The files live in
-  a scratch folder outside the checkout, so that `git status` does not show them. A relative path
+- The section passes as a file, so that no shell changes its text. The file lives in a scratch
+  folder outside the checkout, so that `git status` does not show it. A relative path
   resolves against the working directory of the caller. A file that `write` cannot read stops it
   before any write.
 
@@ -168,8 +163,8 @@ of #46 never replaces or removes it, and a part that is there gets no change.
 when no file changed, the session lists each worktree in `.claude/worktrees/` on a branch
 `feat|fix|hotfix|chore/<n>-*`, and it asks for each one whether to run the script there.
 `scripts/celetis setup lane <path>` runs only from the main checkout, and a relative `<path>`
-resolves against the working directory of the caller. It runs the `worktreeSetup` of the main
-`.celetis.yaml`, not the one of the lane, because the lane branch can be older than the script. It
+resolves against the working directory of the caller. It takes the `worktreeSetup` reference of
+the main `.celetis.yaml`, and it runs only the file of the lane. It
 runs no trunk check and no check of a dirty tree, so it also runs after a no to the push. A marker
 that is there does not stop it: after its checks, just before the run, `lane` removes the marker of
 the lane, so that an old marker cannot stay after a failed run. A success writes the marker again.
@@ -179,7 +174,7 @@ older `.gitignore` can show the new environment as untracked, and the report the
 the trunk into that branch.
 
 **The marker means that a script ran** (decision 1). `scripts/celetis worktree` writes
-`<git dir of the worktree>/celetis-flow-setup-done` only after a script that is not empty
+`<git dir of the worktree>/celetis-flow-setup-done` only after the run of a nonempty reference
 succeeded. With an empty or missing `worktreeSetup`, it writes no marker, so a script that a merge
 of the trunk brings runs at the next entry. `run_setup` in `scripts/worktree-lib.sh` holds the call
 of the setup and the write of the marker for `worktree`, `try`, and `lane`. The marker stays in the
@@ -208,7 +203,7 @@ git dir (ADR-0012).
   machine) fails.
 - **Own the script, the ignore lines, and the baseline in the record, as `host` and `landing`.** A
   later run can then replace a stale script. But they are parts of the product, which the
-  maintainer changes by hand, as the stores of #41 are.
+  maintainer changes by hand.
 - **Propose a new script also when `worktreeSetup` is there, and replace the field after a yes.**
   The maintainer then edits less by hand. But setup then changes a part of the product that is
   there, against an anti-goal of the spec, and an empty field is the maintainer's choice of no
@@ -229,9 +224,6 @@ git dir (ADR-0012).
 - The three parts are not in the record, so a stale script, ignore line, or baseline stays until
   the maintainer changes it by hand. A `worktreeSetup` that is there and fails its test also needs
   a hand edit.
-- When the literal block cannot read back, setup adds no `worktreeSetup`, and the maintainer adds
-  it by hand first: for a script with CRLF line endings or with a first line that starts with a
-  tab, and for a `.celetis.yaml` with a `...` end marker.
 - On a first run, the main `.gitignore` can lack `.claude/worktrees/`, so `git status` of the main
   checkout shows the test lane as untracked until `try --remove`.
 - On a no to the push, a new lane gets no setup until the wiring is on the trunk of `origin`.
@@ -257,5 +249,4 @@ git dir (ADR-0012).
 - A lane step can compare each check with the base commit of the lane by itself.
 - A new lane starts at a base other than the trunk of `origin`, so that the test lane no longer
   holds its tree.
-- The reader of `.celetis.yaml` changes how a literal block reads back.
 - A product project needs a credential file in a lane.

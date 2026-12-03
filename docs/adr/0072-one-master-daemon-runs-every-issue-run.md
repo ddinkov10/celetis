@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-05
+2026-12-02
 
 ## Related
 
@@ -43,7 +43,6 @@ end-to-end cycle of the factory."
   (`ECONNRESET`).
 - Bun 1.4.4: `AsyncLocalStorage.run` keeps its store across timers, child process events, and file
   reads, for concurrent stores. So one process can tag the output of each run.
-- Windows is not a support target (ADR-0058, ADR-0062).
 - The lab probes of #247, Task 3 (`/private/tmp/celetis-247-checks/daemon.ts`): three sessions of
   two hosts ran at the same time in one daemon PID. Each lock owner named the daemon PID. A stop
   kept each released session in its tab. A step-end record that could not be removed stopped the
@@ -51,9 +50,8 @@ end-to-end cycle of the factory."
 
 ## Decision
 
-- **One daemon for each Git common folder.** The daemon is the same script as the runner:
-  `engine/celetis-flow.ts --daemon`. So every existing check of a runner identity accepts it, and
-  the start barrier stays `celetis-flow.ts --session-start`. The daemon holds the lock ref
+- **One daemon for each Git common folder.** The daemon is the script `engine/daemon.ts`,
+  and every identity check accepts `daemon.ts` (ADR-0075). The daemon holds the lock ref
   `daemon`. A second daemon of the repository finds the holder and stops with exit 1. A linked
   worktree has the Git common folder of its main checkout, so it reaches the same daemon.
 - **HTTP over a Unix socket in a private folder.** The socket is
@@ -63,14 +61,16 @@ end-to-end cycle of the factory."
   identity file `daemon.json` (0600), which a client reads to find the daemon.
 - **One run engine.** Each request makes one run of `engine/lib/run-engine.ts` with its own lock
   owner, so the issue locks, the `queue` lock, and the `runner` lock keep one owner across the
-  daemon, an old runner, and a second daemon. Each request carries its own host selection; the
+  daemon and a second daemon. Each request carries its own host selection; the
   environment of the daemon never selects a host.
-- **The old runner stays beside the daemon** until #248 and #249 move the callers. The current
-  `celetis-flow` commands and the board presses do not change.
+- **The runner commands and the board presses are clients of the daemon** (ADR-0073, ADR-0076).
+- **When a daemon runs, it runs each landing** in its own process, with the lock ref `land-<n>`
+  (ADR-0078). With no daemon, `land` runs the landing (ADR-0124).
 - **Sessions live outside the daemon.** A stop detaches each run: it ends the step-end watch and
   the usage watch, removes the step-end record, and keeps the released session, its tab, the owner
   record of its lock (the daemon and the session, for the adoption), the queue record, and the
-  recovery record. The automatic runner is off at each start.
+  recovery record. A normal start and a start after a crash keep the automatic runner off; a
+  restart carries it over (ADR-0077).
 - **A run that ends leaves its locks to its live session.** The daemon outlives its runs, so a run
   that ends while its session lives replaces the daemon in each owner record that it holds with no
   runner. The lock is then free when the session ends, as after the exit of an old runner.
@@ -87,9 +87,6 @@ end-to-end cycle of the factory."
 - **The board model.** The daemon runs in a hidden hc terminal and serves TCP on 127.0.0.1 with a
   token file. The daemon then depends on the hc server, and a TCP port needs the trust checks of
   the board server. Not picked.
-- **A daemon script with its own name** (for example `engine/daemon.ts` as the process). Each
-  identity check of `locks.ts`, `step-end.ts`, and `quota-recovery.ts` would then see a stale owner,
-  so the name `celetis-flow.ts` stays; `engine/daemon.ts` is only the typed sub-command.
 - **A restart with no takeover** (OpenAI Symphony). The maintainer rejected it: a stop must not
   lose the steering of a working session (decision 2 of #247).
 
@@ -103,14 +100,9 @@ end-to-end cycle of the factory."
 - The environment of the daemon is the environment at its start. A later change of `PATH`,
   `CLAUDE_CONFIG_DIR`, or `CODEX_HOME` reaches it only at its next start.
 - The output of all runs goes to one log, with a run tag on each line. The log has no rotation.
-- Two run paths exist until #248 and #249 land: the old runner and the daemon share the engine and
-  the locks.
-- No Windows: `--daemon` refuses there with exit 2.
 
 ## Reconsider when
 
-- The board or the CLI moves to the daemon (#248, #249), and the old runner path goes.
 - Windows becomes a support target, so a Unix socket in `/tmp` is not available.
 - A client of another user or of another machine must reach the daemon, so a folder mode is not
   enough access control.
-- The lock identity checks stop using the script name `celetis-flow.ts`.

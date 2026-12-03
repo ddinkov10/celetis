@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-21
+2026-12-02
 
 ## Related
 
@@ -15,52 +15,21 @@
   section. The plan also holds the external facts and the probe of the SDK that this record cites.
 - [ADR-0083](0083-a-library-starts-a-celetis-process-through-the-program-entry.md): a library starts a Celetis process
   through the program entry. The server does the same for each tool call. The three `daemon` starts of that record stay
-  as they are, and this record extends the rule to the call of a form. No clause of ADR-0083 is false after this record.
+  as they are, and this record extends the rule to the call of a form.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the contract version and its digest. This
   record raises the contract to 10 by that rule and drops 9. The digest now also holds the fields `read`, `names`, and
   `repeats` of the forms, which the declarations of the contract carry. Decision 5 of ADR-0090 stays true.
-- [ADR-0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md),
-  [ADR-0101](0101-a-run-session-tab-never-takes-the-focus.md), and
-  [ADR-0118](0118-versioned-releases-and-a-pin-for-each-machine.md) each say that the engine "serves only" one contract
-  version. Each number is the version of its own landing, and later raises changed it with no record that replaces the
-  clause. This record replaces none of them.
 - [ADR-0117](0117-the-issue-key-is-a-string-that-the-tracker-defines.md): an issue key is a string, so the parameter
   of a placeholder `<n>` is a string.
 - [ADR-0114](0114-the-engine-library-groups-its-files-into-feature-folders.md): the files of the server
   are in the folder `engine/lib/mcp/`.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the check of the tool set is a
   function of the gate, not a test file.
-- [ADR-0080](0080-a-look-decision-bypasses-the-page-csp-on-its-own-browser-tab.md), Related: "the plugin installs and
-  configures no MCP server" restates the decision of ADR-0067, which this record replaces in part. That line is
-  context of a record about a browser tab, and the server of this record is no research tool, so the line needs no
-  Supersedes item. Its alternative "No source edit and no MCP server" also stays: it is a reason against a design of
-  that record.
 - [ADR-0122](0122-the-documents-of-a-product-are-a-website-on-github-pages.md), Alternatives: "The engine pins two
   packages" gave a reason in its own time. The engine pins three packages after this record, and the rejection of that
   alternative stands.
 - `engine/lib/mcp/tools.ts`, `engine/lib/mcp/mcp.ts`, `engine/lib/mcp/call.ts`, `engine/mcp.ts`,
   `plugins/celetis/.claude-plugin/plugin.json`, and `engine/README.md`, "The MCP server".
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [The engine pins its packages in a lockfile and checks the daemon protocol with Zod schemas](0115-the-engine-pins-its-packages-in-a-lockfile.md),
-  in part: in "Decision", item 1, "two dependencies, `zod` `4.6.7` and `yaml` `2.9.1`, as exact versions". Now
-  `engine/package.json` has three dependencies, with `@modelcontextprotocol/server` `2.4.0` as an exact version. The rest
-  of item 1 stays: the lockfile, and no package file in the repository root, in `scripts/`, or in `plugins/`.
-- [The gate tools come from the lockfile of the engine](0119-the-gate-tools-come-from-the-lockfile-of-the-engine.md),
-  in part: in "Decision", item 2, the words "and gets only `zod` and `yaml`". A user installation gets `zod`, `yaml`, and
-  `@modelcontextprotocol/server`, each with its own dependencies. The two install kinds and the rest of item 2 stay.
-- [Component research binds behavior and guides looks](0067-component-research-binds-behavior-and-guides-looks.md),
-  in part: in "Decision", the first bullet, the sentence "The plugin bundles, installs, and configures no MCP server".
-  The Claude manifest of the plugin declares one MCP server of its own, `celetis`. The plugin still bundles and installs
-  no MCP server of a research tool, and "and `setup` does not change" stays true. The alternative "The plugin bundles or
-  installs the MCP servers" stays rejected: it names the hosted research servers.
-- [The check for a removed version folder reads the engine entry](0092-the-check-for-a-removed-version-folder-reads-the-engine-entry.md),
-  in part: in "Decision", item 4, the sentence "Seven sites call the one function". The server of this record is one
-  more site: it reads `versionFolderGone` before each start, and it gives code 3 and its own line. The other sites keep
-  their acts.
 
 ## Context
 
@@ -132,26 +101,27 @@ of the CLI in a child process. This is approach A of the spec, and the maintaine
    Codex plugin shares the folder `plugins/celetis/` and must not start a server that names the host `claude`. The
    command is the bare name `celetis`, which the probe of the spec started on Windows.
 2. **One tool for each name of a covered form.** A form is covered when its entry has `agent: true`, the entry is not
-   `internal`, and the form does not hand the terminal to a host session. The name of a tool is the literal words of its
-   form, joined by `_` (`issue <n> route ...` gives `issue_route`), and the covered forms with one name make one tool.
-   The parameters come from the placeholders, the enum words, and the flags of the forms. The contract declares the names of the placeholders that are not words, and the
-   flags that repeat. Each tool has the required parameter `checkout`, the absolute path of an existing folder, because
-   the server cannot know the lane worktree that a session enters after its start. The descriptions come from the prose
-   of the contract, which the digest does not cover.
+   `internal` or `sessionBound` (`dispatch`, ADR-0130), and the form does not hand the terminal to a host session. The
+   name of a tool is the literal words of its form, joined by `_` (`issue <n> route ...` gives `issue_route`), and the
+   covered forms with one name make one tool. The parameters come from the placeholders, the enum words, and the flags
+   of the forms. The contract declares the names of the placeholders that are not words, and the flags that repeat. Each
+   tool has the required parameter `checkout`, the absolute path of an existing folder, because the server cannot know
+   the lane worktree that a session enters after its start. The descriptions come from the prose of the contract, the
+   `purpose` or else the `help` summary of a form, which the digest does not cover (ADR-0130).
 3. **Not covered.** `intake`, `assist`, and `visual` start a host session in the terminal of the caller. `update`,
-   `install`, `agents`, `root`, and `mcp` have `agent: false` in the contract, so they get no tool, and the agent text that
-   runs `agents read` or `update check` keeps the shell command. `update` is also under the hard limit "No agent approval
-   of an update". The internal forms of `daemon` are separate entries. `toolSet` builds no tool for the first group and
-   for the internal forms, and the gate refuses a tool that holds a form of `update`, `install`, `agents`, `root`, or
-   `mcp`.
+   `install`, `agents`, `root`, and `mcp` have `agent: false` in the contract, so they get no tool, and the agent text
+   that runs `agents read` or `update check` keeps the shell command. `update` is also under the hard limit "No agent
+   approval of an update". The internal forms of `daemon` are separate entries. `toolSet` builds no tool for the first
+   group, for the internal forms, and for the forms of `dispatch`, and the gate refuses a tool that holds a form of
+   `update`, `install`, `agents`, `root`, `mcp`, or `dispatch` (ADR-0130).
 4. **A child process for each call, through the program entry.** The server starts `process.execPath` with `bunArgs` and
-   `<root>/engine/celetis` of its own engine, with `--agent <host>` and the built arguments, with `shell: false`, no
-   stdin, `checkout` as the working folder, and the environment of `childEnv`. A tool and a shell command so share the
-   launcher, the locks, the exit classes, the outputs, and the daemon requests. The server runs the CLI of its own
-   revision, so the schemas and the forms that they run come from one revision.
-5. **A structured result.** The result is `{ code, class, stdout, stderr, json }`, with `isError` true for a nonzero
-   code, and an `outputSchema`. A call has no timeout and no kill. A call waits for its child, a cancel of the client
-   does not end it, and concurrent calls start concurrent children.
+   the entry `engine/celetis` of the engine that `pickEngine` picks (ADR-0148), with `--agent <host>` and the built
+   arguments, with `shell: false`, no stdin, `checkout` as the working folder, and the environment of `childEnv`. A tool
+   and a shell command so share the launcher, the locks, the exit classes, the outputs, and the daemon requests. The
+   tool list and its schemas come from the start revision (ADR-0148).
+5. **A structured result.** The result is `{ code, class, saved?, json | stdout, stderr }` (ADR-0130), with `isError`
+   true for a nonzero code, and an `outputSchema`. A call has no timeout and no kill. A call waits for its child, a
+   cancel of the client does not end it, and concurrent calls start concurrent children.
 6. **The guard (plan decision 2, "Refuse both").** The server refuses with code 2 and starts no process when a string value
    starts with `-`, and when the built argument list also matches a form of the command that the input did not select.
    The review of the build added a third class: the built list starts with the two or more leading literal words of a
@@ -197,7 +167,8 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - **A `.mcp.json` at the plugin root.** Both hosts share the folder `plugins/celetis/`, and the server names the host
   `claude`. The key of the Claude manifest keeps the server out of the Codex plugin.
 - **A server that runs the CLI that `PATH` finds.** After an update, the schemas of a session would describe one
-  revision and the forms that they run another. The server runs the CLI of its own revision instead.
+  revision and the forms that they run another. Each call runs the engine that `pickEngine` picks, under the contract
+  guard (ADR-0148).
 - **Keep contract 9 served.** The maintainer chose that the old version goes, so an engine and a plugin of different
   generations refuse each other at the contract check.
 - **A tool for `update`, `install`, `agents`, or `root`.** The contract marks them `agent: false`. The agent text keeps
@@ -207,25 +178,23 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 - A Claude Code session with the plugin has one tool for each name of a covered form, named `mcp__plugin_celetis_celetis__<tool>`.
   One permission rule allows one tool. A rule `mcp__plugin_celetis_celetis__*` allows each tool, the write tools too.
-- The agent text names no tool. Until #358 lands, an agent runs the shell commands, and the tools are there for a session
-  that picks one. A tool runs the same CLI form as the shell command, so the behavior is the same.
+- The agent text of Claude Code names the tools (ADR-0130). A tool runs the same CLI form as the shell command, so the
+  behavior is the same.
 - A new agent form needs a `read` value, and a placeholder that is not a word needs a name in the contract. The gate
   refuses the form until it has both. The gate does not check that a `read` value is true, so a wrong `true` can let a
   write pass a rule that allows only read tools.
-- The tool list has 58 names at the landing. Claude Code defers MCP tools by default, so the cost in context is the list
-  of names. No check of a real session shows the size of that list in the context.
+- Claude Code defers MCP tools by default, so the cost in context is the list of names that `toolSet` gives
+  (ADR-0130). No check of a real session shows the size of that list in the context.
 - The engine has a third dependency. The version folder of each machine holds `@modelcontextprotocol/server` and its
   packages after the next install or update.
-- The result is the printed output of the CLI. A form that prints JSON also gives it as `json`. The server holds the whole
-  output of a child in memory and sets no limit. Claude Code writes a text result of more than 50,000 characters to a
-  file.
+- The result holds the output of the CLI once (ADR-0130). The server holds the whole output of a child in memory and
+  sets no limit. Claude Code writes a text result of more than 50,000 characters to a file.
 - A session that ends during a call leaves its child running, and the output goes nowhere. A shell call that a session
   leaves has the same risk.
-- An update can remove the version folder of a running engine. The tools of that session answer with code 3 until a fresh
-  session starts.
-- Unchecked until the maintainer or a later check runs them: the start through the `sh` shim on macOS and Linux, the
-  effect of the manifest `timeout` in a real session, and the six `dispatch_*` tools, which read `CLAUDE_CODE_SESSION_ID`
-  from the environment of the server. Whether Claude Code gives that variable to an MCP server is not known.
+- A call runs the installed engine when it serves the start entry. The tools answer with code 3 only when the pick
+  finds no engine to run (ADR-0148).
+- Unchecked until the maintainer or a later check runs them: the start through the `sh` shim on macOS and Linux, and the
+  effect of the manifest `timeout` in a real session.
 
 ## Reconsider when
 

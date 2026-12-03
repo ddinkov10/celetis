@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-02
+2026-12-02
 
 ## Related
 
@@ -13,31 +13,12 @@
   terminal failed at once.
 - [ADR-0058](0058-herdr-core-hosts-the-agent-terminals.md): herdr-core and the Herdr app host the
   agent terminals.
-- [ADR-0059](0059-a-runner-manages-only-the-hc-terminal-that-it-leads.md): the runner manages only
-  the hc terminal that it leads.
 - [ADR-0046](0046-pending-startup-keeps-the-completion-watcher.md): the pending-startup watcher and
   the saved-turn verification stay.
 - `startSession` and `waitingSession` of `engine/celetis-flow.ts`, `engine/lib/terminal.ts`, and
   `engine/lib/locks.ts`.
 - `docs/celetis-flow.md` ("Requirements", "Start the script", "How a step runs", "Sessions",
   "Limits").
-
-## Supersedes
-
-- From ADR-0058, "herdr-core hosts the agent terminals":
-  - The Decision "The host stays the child of the runner, in the terminal of the runner (approach
-    1A)", all of it. The other Decisions stay: hc gives the status and the turn, the runner
-    supplies the identity, `engine/lib/terminal.ts` owns each call, and the safe-id rule.
-  - The rejection of "1B: a child terminal for each step" in "Alternatives considered".
-  - The Consequence "The stale `done`".
-  - From the Decision "The session rule uses the foreground and the link label", the runner
-    clauses: the clause "or a runner with `--resume`", and the rule that a terminal whose
-    step-end record of a live runner names another host has no card.
-  - From the Decision "Quiet tabs come from `hc run --bg` with `herdr.space` and a rename (approach
-    3)", the start of the Run, Queue, and Resume argv in a tab by the board. The tab form stays for
-    each session tab and for the other presses of the board.
-- ADR-0059, "A runner manages only the hc terminal that it leads", all of it. The runner no longer
-  manages a terminal of its own, and it reads no `HC_TERMINAL_ID`.
 
 ## Context
 
@@ -54,8 +35,6 @@ The answers of the maintainer in the design of #232:
 - "B": the runner behind a board press has no tab; the person sees only the session tab.
 - "A for now, 2 is gonna be the extension later": one runner for each start, as today. A master
   daemon for each repository comes later.
-- "background as today": a board Run tab and a board Queue tab stay quiet. A typed start and a
-  Resume show their tab in front.
 - The build approach was the choice of the designer: "which one is better and cleaner".
 
 ## Constraints and evidence
@@ -92,8 +71,8 @@ The facts held on macOS on 2026-11-02 with herdr-core 0.1.16, the Herdr app 0.1.
   `engine/lib/terminal.ts`, with `hc run --bg --no-parent --no-notify`, the labels
   `herdr.space=<id>` and `celetis.link=#<n> <step>`, and the tab name `#<n> <step>`. A file lock in
   the Git common folder serializes the lookup and the creation of the space across processes. The
-  tab runs the start barrier, `celetis-flow.ts --session-start`, through a login shell of `$SHELL`
-  that keeps a shell after the barrier exits. The step end, the identity, the no-progress and skip
+  tab runs the start barrier through the program entry and its declared form (ADR-0083), in a login
+  shell of `$SHELL` that keeps a shell after the barrier exits. The step end, the identity, the no-progress and skip
   checks, the effort, and the queue keep their rules, and each `hc` call of the step end names the
   session terminal.
 - **The start barrier reports through the private start folder.** Each file has one writer: the
@@ -118,8 +97,6 @@ The facts held on macOS on 2026-11-02 with herdr-core 0.1.16, the Herdr app 0.1.
   the step-end record, and exits. It does not end a session whose barrier it released, and it does
   not release a lock ref whose owner record names a live session, so the issue lock stays until
   that session exits.
-- **`--quiet`.** The option opens each session tab in the background. The board passes it for Run
-  and Queue. `--resume` ignores it, and each other session tab comes to the front.
 - **The setup check.** Each start of the runner (a number, the automatic runner, `--queue run`, and
   `--resume`) checks `hc`, the hc server, `herdr-app`, and the window of the Herdr app before it
   reads an issue. A failed check stops with exit 1 and a line that names the setup action. No
@@ -164,9 +141,9 @@ runner stay in one process. A later master daemon can take the same steering rol
   `/exit`, its transcript had no `<hc` text and no new user turn, and the host exited about 2
   seconds after the runner sent the input. A later hc release that tags this input breaks the exit.
 - **The empty space.** The Herdr app 0.1.11 removes a space when its last tab closes (observed in
-  the Verify phase of #232). The next session makes the space again with `herdr-app do space.new`,
-  and the app shows it and gives it the focus, also for a `--quiet` start. The deferred close keeps
-  a tab of the space open from one session to the next in one start.
+  the Verify phase of #232). The next session makes the space again with a label, and the new space
+  takes no focus (ADR-0101). The deferred close keeps a tab of the space open from one session to
+  the next in one start.
 - **Open tabs.** A long automatic runner opens one tab for each session. Each failed or orphaned
   tab stays until the person closes it.
 - **The focus outside the Herdr app.** For a typed runner in another terminal program, whether
@@ -174,7 +151,7 @@ runner stay in one process. A later master daemon can take the same steering rol
 - **A hidden runner leaves no message.** A board-started runner that stops before any session shows
   its line nowhere, and its hidden terminal goes at its exit.
 - **Shells and platforms.** The tab form needs a POSIX login shell of `$SHELL`; a fish or nu
-  `$SHELL` is not checked. On Windows a tab has no shell, and the paths are unverified.
+  `$SHELL` is not checked.
 - **The space name.** The space of a repository has the name of the folder of its main checkout
   (`basename(main)`), as before. So two repositories with the same folder name share one space.
 - **Preview APIs.** `hc` and `herdr-app` are 0.x, so a later release can break a call. The one

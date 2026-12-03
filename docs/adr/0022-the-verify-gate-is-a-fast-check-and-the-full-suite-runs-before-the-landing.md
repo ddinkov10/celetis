@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-22
+2026-12-02
 
 ## Related
 
@@ -10,38 +10,10 @@
 - ddinkov10/celetis#81 and its PR ddinkov10/celetis#86: the tests run at the same time.
 - ddinkov10/celetis#85: the config reader on Bun, which removes yq from each file.
 - ADR-0008: the build step lands the change. ADR-0012: the harness is the plugin `celetis`.
-  ADR-0020: the board is a part of the plugin. This record changes a part of ADR-0012 and of
-  ADR-0020 (Supersedes).
+  ADR-0020: the board is a part of the plugin.
 - `scripts/verify.sh`, `tests/suite.sh`, `tests/lib/tools.txt`, `tests/lib/pool.sh`,
   `.github/workflows/test.yml`, `.editorconfig`, `.shellcheckrc`, `biome.jsonc`, and Land step 3
   of `skills/implement/SKILL.md`.
-
-## Supersedes
-
-From ADR-0012, "The harness is the Claude plugin `celetis`, and each product project wires it in",
-each part that says the gate of this repository runs a test:
-
-- In its Supersedes: "The gate of the plugin repository, which has the same file name, runs each
-  script test."
-- In its Supersedes: "Each script test runs in the gate and in the CI of the plugin repository."
-- Decision 16: "The verify gate on a machine runs the check."
-- In its Decision: "Its verify gate is `scripts/verify.sh`: the script tests, with the contract
-  check of the board, and `claude plugin validate`."
-- In its Decision: the words "the glob `tests/*.test.sh` of the gate and of the CI".
-- In its Consequences: "A change of the runner that breaks the contract passes the CI and fails the
-  verify gate on a machine."
-
-The verify gate of this repository is still `scripts/verify.sh`, but it runs no script test but the
-text rules now. `tests/suite.sh` runs the script tests, with the contract check of the board, and
-CI runs the suite on each pull request. So a change that breaks the contract fails the full suite,
-in CI and on a machine.
-
-From ADR-0020, "The board is a part of the plugin", the decision "The board suite runs in the gate,
-and in CI on Node 22", and its consequence "The verify gate needs Node 22.18, or Node 24.2 or
-later". `tests/suite.sh` runs `(cd board && node --test)`, and the workflow runs it in the step
-"Full suite" on Node 22. The suite needs that Node range now, not the gate.
-
-This record changes no other part of either record.
 
 ## Context
 
@@ -88,9 +60,8 @@ the trunk head. The repository had no lint and no format check of its code.
 **The decisions of the maintainer** (spec of #83):
 
 1. The verify gate is one deterministic check. Each code and config file gets a lint, format, or
-   syntax check. Markdown keeps only the text rules.
-2. The full suite runs once per issue, before the merge.
-3. The bash 3.2 proof runs in CI on Linux, with bash 3.2.57 built from source, next to bash 5.
+   syntax check.
+2. The full suite of a product project runs once per issue, before the merge.
 
 **Two kinds of check.**
 
@@ -103,32 +74,20 @@ the trunk head. The repository had no lint and no format check of its code.
 
 **The role keeps its name.** The skills still say "the verify gate of the project", and the meaning
 of the role changes. A product project with a slow gate keeps working, at its old speed, until its
-`AGENTS.md` names a fast gate. `README.md`, "`AGENTS.md`", has a new row, "The full suite", for the
-landing `merge` only.
+`AGENTS.md` names a fast gate.
 
 **The `merge` rule.** With the landing `pr`, the CI of the lane PR runs the full suite, and
-`scripts/celetis land` waits for it. With the landing `merge`, no CI runs. So Land step 3 of
-`implement` runs the full suite of the project in the lane, on the head that `land` gets. It runs it
-again when the head moved after its last pass: a fix of the Verify phase, a fix of Land step 4, or a
-merge of the trunk. A failure goes to the task loop of Land step 4. When `AGENTS.md` names no full
-suite, the verify gate is the full suite, so a `merge` project whose gate runs its tests keeps that
-proof. The one rule of Land step 3 covers each path to `land`, Re-entry too. `chore` and `hotfix`
-reach it through Land of `implement`.
+`scripts/celetis land` waits for it. With the landing `merge`, no CI runs.
 
-**The gate of this repository** is `scripts/verify.sh`. It runs its checks at the same time with
-`tests/lib/pool.sh`, and its last line stays `verify: PASS`.
+**The gate of this repository** has the last line `verify: PASS`.
 
 | Files | Checks |
 |---|---|
-| Shell files | `shfmt` (`.editorconfig`); ShellCheck at its default severity (`.shellcheckrc`), one job for each file; `/bin/bash -n` |
 | JavaScript, TypeScript, JSON, and CSS | Biome (`biome.jsonc`) with `--error-on-warnings`, and a `Found <n> info` line fails too; `node --check` on each `.js` and `.mjs` file |
 | TypeScript on Bun in `scripts/` | `tsc -p scripts/tsconfig.json`, with the Bun types of `npm root -g` |
-| jq programs | `jq -f <file> /dev/null` |
 | `.github/workflows/*.yml` | actionlint |
 | `.celetis.yaml` | the config reader `celetis_config_read` |
-| Perl | `perl -c` |
 | The plugin manifest | `claude plugin validate .` |
-| Each tracked file | the text rules, `tests/text.test.sh` |
 
 **The sort of each tracked path.** The gate sorts each path of `git ls-files` into a row, or into an
 exemption with its reason on the comment line above its pattern in the script. A path with neither
@@ -137,24 +96,15 @@ So a new file type gets its row, and it cannot pass unchecked. A file that a che
 reason in the config file of the check. A disabled rule has its reason in the config file or on its
 line.
 
-**The pins in one file.** `tests/lib/tools.txt` holds one line for each tool:
-`<command> <version> <installer> <package>`. The pins are ShellCheck 0.11.0, shfmt 3.14.1,
-actionlint 1.7.12, Biome 2.5.15, TypeScript 7.0.2, and @types/bun 1.4.2. CI installs each package
-from that file. The gate prints the version of each tool. A missing tool fails the gate with one
-line that names its package. A version that differs from its pin prints a warning and does not
-fail. A product project needs none of these tools.
+**The pins in one file.** The pins are actionlint 1.7.12, Biome 2.5.15, and TypeScript 7.0.2. The
+gate takes the versions of Biome, TypeScript, and the Bun types from `engine/node_modules`
+(ADR-0119). The gate prints the version of each tool. A missing or stale Biome, TypeScript, or
+Bun types package refuses with the command of the worktree setup. Only `actionlint` keeps the
+warning for a version that differs from its pin, and a missing `actionlint` names
+`scripts/install-tools.ts` (ADR-0119). A product project needs none of these tools.
 
-**The full suite of this repository** is `tests/suite.sh`. It runs the board suite and each
-`tests/*.test.sh` at the same time, each test as `PATH="/bin:$PATH" /bin/bash <test>`. Then it runs
-`scripts/capscore.sh --test`. Its last line is `suite: PASS`.
-
-**The CI legs.** `.github/workflows/test.yml` has one job with the matrix `bash: ["5", "3.2.57"]`
-on `ubuntu-24.04`, and each leg is one check run. Each leg installs the pinned tools, then runs the
-step "Verify gate" and the step "Full suite". The 3.2.57 leg builds bash 3.2.57 from the GNU source
-with a pinned SHA-256. It caches the build by its version and its runner image, and it installs the
-build as `/usr/bin/bash`, which is `/bin/bash` on the runner. The image is `ubuntu-24.04`, not
-`ubuntu-latest`, because GCC 13 of that image builds the 2014 source, and GCC 14 makes an implicit
-function declaration an error by default. `scripts/celetis land` waits for both legs with no change.
+**The CI legs.** `.github/workflows/test.yml` installs the pinned tools, then runs the step "Verify
+gate".
 
 ## Alternatives considered
 
@@ -179,17 +129,11 @@ function declaration an error by default. `scripts/celetis land` waits for both 
   fix loop of Land step 4, which starts from the test that failed in CI. The TDD runs of the
   implementer keep most failures early.
 - Each machine that runs a lane here needs the pinned tools, and a lane on a machine without them
-  stops at its gate. A machine with another version of shfmt or Biome can format a file in another
-  way than CI. The gate only warns there, and CI then fails at the landing.
-- A bash built from the GNU source on Linux is not Apple's bash, which has its own patches. A run
-  of `/bin/bash tests/suite.sh` on a Mac checks Apple's build, by hand.
+  stops at its gate.
 - The check of `.celetis.yaml` needs Mike Farah yq on `PATH` until #85 changes the reader.
-- A product project with a slow gate stays slow until its `AGENTS.md` names a fast gate. A product
-  project with the landing `merge` names its full suite in the same change. Otherwise its fast gate
-  becomes its full suite, and no test runs before its landing.
+- A product project with a slow gate stays slow until its `AGENTS.md` names a fast gate.
 
 ## Reconsider when
 
 - The step "Verify gate" takes more than 15 s in CI.
 - The pinned Biome checks YAML, or checks HTML as a stable feature.
-- The plugin drops bash 3.2.

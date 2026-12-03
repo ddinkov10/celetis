@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-30
+2026-12-02
 
 ## Related
 
@@ -11,10 +11,6 @@
 - [ADR-0067](0067-local-agent-priority-and-usage-recovery.md): a usage observation comes from a native record, and a block belongs to the host. Both stay. This record narrows which OpenCode observation is a block.
 - [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md) and [ADR-0104](0104-a-host-states-what-it-can-run.md): the adapter holds the host difference, so no consumer compares a host with `'opencode'`.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. The Codex and the Claude Code start arguments stay byte-equal, and no Codex host ran.
-
-## Supersedes
-
-- [OpenCode keeps its configured model and the engine creates the session at the variant](0161-opencode-keeps-its-configured-model-and-the-engine-creates-the-session-at-the-variant.md): in "Decision", item 4, the last sentence, "A Resume, an adopted session, an interactive session, and the coordinator get no press." The coordinator session and the session of `run assist` now get the press. A Resume, an adopted session, and a start from the CLI still get none.
 
 ## Context
 
@@ -26,13 +22,6 @@ The engine started an interactive OpenCode session (`assist`, `intake`, `visual`
 - An assistant message of `session export` holds `model: { id, providerID, variant }`. An `idle` turn holds `outcome` and `error`, and no model.
 - opencode 2.2.5 on macOS (#413): `session.create` with no `variant` answers a session with the variant `default`. The check of the reply accepts that value when the configuration names no variant.
 - A person can switch the model in the TUI before the first Enter. Then the first turn runs on another model than the engine gave the session.
-- The search of the record store (`grep -n -i` over `docs/adr/*.md`) used these wordings: "no press", "get no press", "presses", "press Enter", "promptWaits", "interactive", "ses_", "startId", "-s <id>", "--standalone", "usage block", "startup pick", "types only", "no key". The matches in a decision clause are in "Supersedes". These other matches stay out:
-  - ADR-0161, "Decision", items 1 to 3, 5, and 6, and each sentence of item 4 before its last one: they hold for a step session, and this record adds the same create and the same press for an interactive session. Its "Consequences" and "Reconsider when" stay true.
-  - ADR-0067, "Decision": a block is per host, and a usage observation comes from a native record. Both stay true. The OpenCode read still records one block for the host, but only from a turn on the model of the attempt.
-  - ADR-0097, "Constraints and evidence", the sentence "The daemon still types only the exit request, the notes, and the sends of the coordinator session": evidence of that record, not a decision clause. ADR-0128, "Related", has the same sentence as context.
-  - ADR-0106, "Supersedes", the sentence "The engine still types no text into a host dialog, and no key into a run session": ADR-0155 replaced it in part, and the press of this record is no key into a host dialog.
-  - ADR-0080 and ADR-0113, "no key to a dialog": it is about the end of a run session. The press goes in at the start, while the prompt waits, and never at a dialog.
-  - ADR-0104, items about the OpenCode capability `interactive: true`: the capability stays.
 
 ## Decision
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-28
+2026-12-02
 
 ## Related
 
@@ -11,13 +11,8 @@
 - [ADR-0070](0070-automatic-runtime-state-migration.md): "Unsafe, invalid, unsupported, or unmappable data refuses intact" holds. The rename keeps the bytes and the mode of the record.
 - [ADR-0126](0126-a-local-tracker-in-the-git-bug-format.md): a schema-4 run record still gets `the record has another schema`, with no conversion.
 - [ADR-0102](0102-the-one-time-moves-of-the-old-names-go.md): the refusals of old state keep their reasons.
-- [ADR-0075](0075-the-names-of-the-workflow-the-daemon-and-a-run.md): "the daemon takes over no run from that record" holds.
 - [ADR-0141](0141-the-daemon-keeps-a-lifecycle-log-of-its-own.md): the lifecycle log gets the type `run.refused`.
 - `engine/lib/run/record.ts` (`readRunRecords`), `engine/lib/run/refused.ts`, and the takeover loop of `serve` in `engine/lib/daemon/server.ts`.
-
-## Supersedes
-
-- [A run session tab never takes the focus](0101-a-run-session-tab-never-takes-the-focus.md), in part: in "Consequences", "The update", the clause "the file stays" of a run record that the new daemon refuses. A refused run record now moves to `daemon/refused/`. The other parts of that sentence hold: the daemon prints the path and the cause, and the session stays in its tab.
 
 ## Context
 

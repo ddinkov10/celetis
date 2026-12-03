@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-25
+2026-12-02
 
 ## Related
 
@@ -15,26 +15,6 @@
   [ADR-0031](0031-plugin-development-is-independent-of-adoption.md).
 - `engine/lib/config.ts`, `engine/lib/operation.ts`, `engine/launcher.ts`,
   `engine/celetis-flow.ts`, `engine/next-step.ts`, and `engine/land.ts`.
-
-## Supersedes
-
-Only these clauses of ADR-0024, "The config read runs on Bun", change. Accepted records retain
-their historical text and evidence.
-
-- Decision, "The host hint": implicit selection reads only `host` with `Bun.YAML.parse` before
-  plugin discovery. Both projections now use the invoked package's strict parsed source.
-- Decision, "The full check": the launcher performs a separate main-config read after plugin
-  lookup for `worktree`, `celetis-flow`, `next-step`, `land`, and `board`. The named command now
-  creates its operation after process replacement and reuses that source for full validation.
-- "The intended differences", "The launcher": the native host parser's accepted forms and
-  `invalid agent null` or mapping/sequence diagnostics. Shared source checks and host validation
-  now determine these results; unrelated field validation remains a separate projection.
-- Consequences: "The launcher has two parsers: `Bun.YAML` for the host hint and `yaml` for the
-  full check." There is one programmatic interpretation.
-
-The strict full reader's file-access, encoding, schema, literal-text, and diagnostic contracts
-stand. ADR-0029's temporary-only TDD and gate policy, ADR-0030's installed package and process/lock
-rules, and ADR-0031's independent-development boundary remain unchanged.
 
 ## Context
 
@@ -64,22 +44,22 @@ permission decision that a runtime value cannot replace.
 
 ## Decision
 
-Keep byte access, parsing, metadata checks, host/full validation, immutable typed results, and
+Keep byte access, parsing, metadata checks, full validation, immutable typed results, and
 diagnostic rendering together in `engine/lib/config.ts`. `readConfigSource` checks safe access
-and unambiguous source structure once. `configHost` validates only optional `host`;
-`validateConfig` checks the full schema from that same source. Thus `host: codex` can select
-Codex without `landing`, while no partially validated object can authorize protected work.
+and unambiguous source structure once. `validateConfig` checks the full schema from that same source, so no partially
+validated object can authorize protected work.
 Explicit host selection performs no YAML read for selection. Remove native-parser quirks.
 
 Pass an explicit frozen `Operation` through internal handlers. It contains canonical main,
 active, and common Git identities, original selection inputs, the selected host, and the required
-deeply frozen configs. Read each distinct required checkout once; reuse one source and value
-when main and active are equal. Resolve conditional validation mode once from the selected host.
+deeply frozen configs, except in the operation of `setup check`, `write`, and `try` (ADR-0170).
+Read each distinct required checkout once; reuse one source and value when main and active are
+equal. Resolve conditional validation mode once from the selected host.
 Null config means that full projection was not required. No mutable global, environment
 transport, persistent snapshot, or cwd change communicates these values.
 
-Replace the initial process before configuration reads, then create the command's operation
-after argument validation. Internal resolution uses `resolveNext` in-process. Separate public
+On macOS and Linux, replace the initial process before configuration reads (ADR-0034 gives
+Windows). Create the command's operation after argument validation. Separate public
 commands and work that needs a new checkout or file obtain fresh values. Board refreshes and
 new runner steps share one operation for their resolution and policy decisions. The runner keeps
 the original selection inputs and captures each active session's host and exact ID separately.
@@ -91,7 +71,7 @@ SHA-bound merge requests and non-forced pushes. Stable internal values do not pr
 cross-checkout filesystem transaction or a remote transaction with GitHub.
 
 Native entry still reads its whole optional active file through the host's permission-checked
-tools for each invocation or first borrowed reference, applies only its custom string, and runs
+tools for each invocation, applies only its custom string, and runs
 no setup. A denied entry stops without a parser, cache, shell, or alternate-tool retry.
 
 ## Alternatives considered
@@ -111,7 +91,7 @@ no setup. A denied entry stops without a parser, cache, shell, or alternate-tool
 
 Programmatic consumers share one schema and diagnostic path. Internal decisions use stable,
 isolated values; new operations observe edits or fail on them. Bootstrap intentionally refuses
-ambiguous forms that the native parser accepted and uses the strict reader's host diagnostics.
+ambiguous forms that the native parser accepted and uses the strict reader's diagnostics.
 
 Callers must pass operation values and choose fresh boundaries explicitly. Landing performs
 additional reads around waits. No transaction removes every race with Git or GitHub; existing

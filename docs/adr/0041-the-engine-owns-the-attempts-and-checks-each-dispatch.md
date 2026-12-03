@@ -2,14 +2,14 @@
 
 ## Date
 
-2026-10-27
+2026-12-02
 
 ## Related
 
 - [Issue #104 and its revised spec](https://github.com/ddinkov10/celetis/issues/104).
 - [Revised plan](https://github.com/ddinkov10/celetis/issues/104#issuecomment-6447762840).
 - [Independent native enforcement, #151](https://github.com/ddinkov10/celetis/issues/151).
-- [ADR-0014](0014-one-workflow-uses-explicit-host-operations.md): retain the child; stop unsupported pair changes.
+- [ADR-0014](0014-one-workflow-uses-explicit-host-operations.md): retain the child.
 - [ADR-0016](0016-automation-is-required-on-cli-hosts-only.md): required CLI surfaces and their limits.
 - [ADR-0019](0019-a-codex-child-with-no-profile-keeps-the-parent-model.md): omit the model in parent-model mode.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): scratch checks stay outside the checkout.
@@ -32,9 +32,12 @@ worker identities, and task order. Counts belong to a host session; a repeated t
 them. GitHub remains workflow state and `engine/lib/workflow.ts` remains pure.
 
 **Execution is agent-reported.** After each engine-issued native call, the agent submits
-`dispatch report <dispatch-id> <report-file>` with its host/session, exact tool arguments, raw
-native result, and outcome. Every execution has `provenance: "agent-reported"`. The engine checks
-the report against the issued action and stores it immutably. A disagreement stops for setup.
+`dispatch report <dispatch-id> <report-file>` with exactly its `call` (the exact tool arguments and
+the raw native result) and its `outcome`. The engine-owned record keeps the host and session
+identity once, and the report does not repeat it (ADR-0049). Every execution has
+`provenance: "agent-reported"`. The engine checks the report against the issued action and stores
+it immutably. A first mismatch of a task and role is a refusal (exit 3) with one repair act. A
+mismatch of a repair stops for setup (exit 6) (ADR-0176).
 It cannot undo a worker that has started, intercept a native call, or prove a consistent false
 report true. No synthetic allowed check or native event is retained. Independent enforcement
 belongs to #151. Remove the dispatch-specific native handlers and Codex hook declaration;
@@ -47,16 +50,22 @@ applied effort from an argument or a concrete model from inheritance.
 
 Only a matching explicit tool failure that establishes `noWorkerStarted: true` permits a retry.
 The fresh dispatch preserves the failed evidence, action, attempt, round, and resume identity.
+A first mismatch also permits one fresh dispatch, the repair. The repair keeps the attempt, the
+round, and the level of the mismatched dispatch, and its action is `replace` or `spawn`, never
+`resume` (ADR-0176).
 An uncertain error or missing identity is incomplete and cannot later become a retryable failure.
 An unknown ID, replay, wrong session, or malformed report cannot replace earlier evidence.
-Pending reports stop later task acts. A mismatch or unsupported-operation report stops dependent work.
+Pending reports stop later task acts. An unsupported-operation report stops dependent work. A
+repairable mismatch refuses each act except `next` for the same issue, task, and role (ADR-0176).
 
 **Native tools remain the agent's duty.** Use isolated child starts and actual model/effort
 controls; omit a null Codex model. Keep the parent settings. Apply the issued CAP line first.
 Same-pair repairs and scoped re-reviews retain the child with `SendMessage` on Claude or
 `collaboration.followup_task` on Codex, when the active schema supports them. A missing operation
-is reported with `call: null` and outcome `unsupported`; keep the child and stop. A changed pair
-on a recorded child stops before issue because neither observed follow-up supports pair controls.
+is reported with `call: null` and outcome `unsupported`; keep the child and stop. When the pair of a
+recorded child changes, `dispatch` issues a replacement child at the required pair, with the same
+task, counters, and saved work, because neither observed follow-up supports pair controls
+(ADR-0053).
 Calls outside the Celetis task loop need no report and are neither intercepted nor recorded.
 
 **Task order needs fresh reports.** A normal reviewer requires a fresh gate pass after the latest
@@ -81,11 +90,11 @@ The revised V3/V4 checks passed on 2026-10-27 at checkout commit
 task after real gate repair, review fix, and scoped re-review. Each changed-pair request stopped
 with setup exit 5 before a resume or replacement. Every execution retains agent-reported provenance.
 
-[Acceptance status](../../plugins/celetis/docs/workflow.md#acceptance-status) records the exact child identities,
-native arguments/results/completion checks, evidence paths, scorer results, and source boundary.
+Issue #104 keeps the exact child identities, native arguments/results/completion checks, evidence
+paths, scorer results, and source boundary (ADR-0089).
 The evidence root is `/tmp/celetis-104-report-check/`; `live/*-checked.json` retains the checked
-identities and sessions. The historical hook-based V5 remains FAIL/STOP and is superseded by the
-revised scope. Changed-pair follow-up and live Windows lock execution retain their limits.
+identities and sessions. The historical hook-based V5 remains FAIL/STOP. Changed-pair follow-up
+and live Windows lock execution retain their limits.
 These checkout results do not prove an installed-package update or independent native enforcement.
 
 ## Alternatives considered
@@ -93,7 +102,8 @@ These checkout results do not prove an installed-package update or independent n
 - Keep native hook enforcement as a prerequisite: this blocks both-host bookkeeping on an unproved Codex route.
 - Let the engine start headless workers: this replaces the native in-session children and exceeds this scope.
 - Keep hook and report modes: this adds a second protocol without improving the revised guarantee.
-- Accept warnings or substitute workers after mismatches: this loses identity and evidence. Stop instead.
+- Accept warnings after mismatches: this loses identity and evidence. A first mismatch gets one
+  substitute child through the repair, and the evidence stays (ADR-0176).
 
 ## Consequences
 
@@ -133,8 +143,8 @@ and `engine/lib/workflow.ts` stays pure. The Claude adapter stays in the existin
 On 2026-10-27, the checkout at `9afc18d2a17ad014a823ea1e4a80802e412ef0cc` ran live checks with
 Claude Code 2.1.311 and codex-cli 0.164.0, using the existing installations and authentication.
 The scratch checkouts, prompts, stream transcripts, native Codex trace, and copied record JSON
-are in `/tmp/celetis-104-check/live/`. `evidence.json` holds the checked values. The
-[Acceptance status](../../plugins/celetis/docs/workflow.md#acceptance-status) keeps the exact refusal and exit lines.
+are in `/tmp/celetis-104-check/live/`. `evidence.json` holds the checked values. Issue #104 keeps
+the exact refusal and exit lines (ADR-0089).
 
 - **V3 passed.** Claude loaded the checkout with `--plugin-dir` in auto mode. Its session
   `b79161a6-b7e1-4870-a630-4830a087a653` equals the shell session and record session. Agent calls
@@ -153,7 +163,7 @@ are in `/tmp/celetis-104-check/live/`. `evidence.json` holds the checked values.
   `01a17d70-081e-7962-bf6d-35f4e78e8171`. Its next command exited 5 and named hook trust and a
   fresh session. Both records retain `check: null` and `outcome: null`. The Codex command wrote
   its record under `/tmp/celetis-501/dispatch/` in `workspace-write` without an inner approval.
-- **V5 later failed.** The trusted direct-spawn run on codex-cli 0.164.0 at `dda6d24` started `/root/runtime_check_a` in session `01a17e09-b7a1-70e3-8c04-d1802bfdd1f9`, but no hook ran. Its next act exited 5 with missing hook evidence. The code-mode probe in session `01a17e18-31ef-75f2-a39d-78f7356bce85` found no nested spawn tool. Evidence: issue comments [6446729138](https://github.com/ddinkov10/celetis/issues/104#issuecomment-6446729138) and [6446922098](https://github.com/ddinkov10/celetis/issues/104#issuecomment-6446922098), `/tmp/celetis-104-check/live/v5-codex.*`, and `replan-code-mode.*`. The revised spec supersedes the hook requirement; these results remain FAIL/STOP.
+- **V5 later failed.** The trusted direct-spawn run on codex-cli 0.164.0 at `dda6d24` started `/root/runtime_check_a` in session `01a17e09-b7a1-70e3-8c04-d1802bfdd1f9`, but no hook ran. Its next act exited 5 with missing hook evidence. The code-mode probe in session `01a17e18-31ef-75f2-a39d-78f7356bce85` found no nested spawn tool. Evidence: issue comments [6446729138](https://github.com/ddinkov10/celetis/issues/104#issuecomment-6446729138) and [6446922098](https://github.com/ddinkov10/celetis/issues/104#issuecomment-6446922098), `/tmp/celetis-104-check/live/v5-codex.*`, and `replan-code-mode.*`. These results remain FAIL/STOP.
 
 The first sandboxed Claude start returned `Not logged in · Please run /login`. The first
 sandboxed Codex start returned

@@ -1,10 +1,10 @@
 # Domain routing and the domain skills go, and their trap facts live in the AGENTS.md files
 
-Source: ddinkov10/fwrh_calculator ADR-0012. Each issue number of this record is an issue of that repository.
+Source: ddinkov10/fwrh_calculator ADR-0012. Each issue number of this record is an issue of that repository. Each path of this record is a path of that repository at the date of this record, except the path of a record of this store. Each part of a product that this record names (such as the staging stack, the promotion, or the verify script) is a part of that repository.
 
 ## Date
 
-2026-10-11
+2026-12-02
 
 ## Related
 
@@ -69,8 +69,8 @@ From the work on #419 in this repository:
 
 - **No step routes a change to a domain.** `routing.md`, `/bootstrap-routing`,
   `skill-pair-drift-sync`, and the 13 domain skills go. A step that read the table now reads the
-  root `AGENTS.md` and the `AGENTS.md` of each subsystem that the change touches. `docs/adr/` and
-  `docs/lessons/INDEX.md` stay in the steps that read them.
+  root `AGENTS.md` and the `AGENTS.md` of each subsystem that the change touches. `docs/adr/` stays in
+  the steps that read it.
 - **A plan has no `Bucket:` line**, and `implement` adds no skill call to a dispatch. The area of a
   commit subject is the package or the concern.
 - **A trap fact lives in an `AGENTS.md` file.** The root file holds the couplings that cross

@@ -2,14 +2,14 @@
 
 ## Date
 
-2026-11-22
+2026-12-02
 
 ## Related
 
 - [Issue #359](https://github.com/ddinkov10/celetis/issues/359): the spec and the plan of this change. Its "Calls of the session" and "Required behavior" sections bind this record.
 - [Issue #342](https://github.com/ddinkov10/celetis/issues/342): the epic. Its body decides React 19, shadcn/ui on Base UI with Tailwind, and TanStack Query.
 - [ADR-0123](0123-the-board-page-runs-on-react-with-a-locked-build.md): the page runs on React, each node has one owner, and the bundle guard accepts a locked package. This record keeps each of these rules.
-- [ADR-0131](0131-the-operations-screen-renders-in-react.md): the Operations screen renders in React, and the panel sits in `#center`. This record renders the coordinator panel and the Chat button in that screen.
+- [ADR-0131](0131-the-operations-screen-renders-in-react.md): the Operations screen renders in React, and the panel sits in `#center`. The coordinator panel renders in the Coordinator area (ADR-0153).
 - [ADR-0110](0110-the-coordinator-chat-reads-the-session-record-of-the-host.md): its rejection of a chat library stays true. This record adds no chat library.
 
 ## Context
@@ -34,7 +34,8 @@ and `settle` (lines 116 to 125), and two `ResizeObserver`s (lines 452 to 458).
 
 1. **One store and pure rules.** `engine/board/page/coordinator/coordinator.ts` holds the state of the panel, and components read
    it with `useSyncExternalStore`. `rules.ts` holds the pure rules of the words, the marks, and the send block. The panel
-   (`panel.tsx`), the log (`log.tsx`), the entries (`entries.tsx`), and the Chat button (`button.tsx`) render from them.
+   (`panel.tsx`), the log (`log.tsx`), and the entries (`entries.tsx`) render from them. `button.tsx` exports only
+   `ChatMark`, which the Coordinator item renders (ADR-0153).
    `CoordinatorHost` and `PaneChatHost` leave `engine/board/page/app/hosts.tsx`. The files `engine/board/page/coordinator.ts`
    and `engine/board/page/chat.ts` are removed. The `[data-since]` loop of `board.ts` and the helpers `link` and `timed` of
    `ui.ts` are removed, because no user of them remained.
@@ -61,12 +62,15 @@ and `settle` (lines 116 to 125), and two `ResizeObserver`s (lines 452 to 458).
    its end after the first read and follows when it followed its end before, also after a press that stopped the follow.
    After a scroll up it is at the top, `Go to the end` shows, and it does not follow, as at `eb049cb`, also for a
    second new session in a row.
-6. **The new-text dot returns.** The Chat button renders the dot when its state holds unseen text (`button.tsx`), with the
-   name ending in `, new text`. The item Chat of the bottom bar shows the state mark only, as `DESIGN.md` says.
+6. **The new-text dot returns.** The Coordinator item of the sidebar and of the rail carries the state mark and the
+   new-text dot, and its name ends with `, new text` while the dot shows. The Coordinator item of the bottom bar carries
+   the state mark (ADR-0153).
 7. **The head buttons are quiet.** The `quiet` variant of `engine/board/page/ui/button.tsx` serves the three head buttons of
    the panel (`panel.tsx`).
-8. **The focus rule stays small.** One post-commit rule of the panel puts the focus on the field, else Start, else the log,
-   when a render hides the focused node. The store commits each change with `flushSync`, so the rule runs after the commit.
+8. **The focus rule stays small.** One post-commit rule of the panel puts the focus on the first visible entry of the
+   dialog group (`#coordinator-log [role="group"] [data-key]`), else on the field, else on Start, else on the log. It
+   runs when a render hides the focused node and when `focusAsks` changes (ADR-0153). The store commits each change with
+   `flushSync`, so the rule runs after the commit.
 
 ## Constitution
 
@@ -90,17 +94,14 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 ## Consequences
 
-- The coordinator panel and the Chat button have one owner for each node. The two base modules are removed.
+- The coordinator panel has one owner for each node. The two base modules are removed.
 - A held selection keeps the view where the person reads it. A scroll up stops the follow until the view returns to the
   end. The end of a hold moves the view only when the log followed its end at the start of the hold, or the view came back
   to the end during the hold, and no upward scroll came after that.
 - A view up to 70 px above the end counts as at the end. `Go to the end` shows only above that zone.
 - The page bundle gains one locked package.
-- The queue section stays host markup until #360. ADR-0123 item 8 keeps its rule for that screen.
 
 ## Reconsider when
 
 - The hook changes its selection rule or its end zone. The pin in `engine/package.json` then changes too.
-- The queue section moves to React in #360, or the panel moves out of `#center`. Either needs the focus rule and the
-  mounted panel of this record.
 - A poll loses a focused node in a case that the post-commit rule does not name, and the maintainer decides a new rule.

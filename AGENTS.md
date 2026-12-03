@@ -196,15 +196,6 @@ Put a new file of the engine library or the board in a feature folder (ADR-0114)
 `checkLayout` of `scripts/verify.ts` refuses a file directly in `engine/lib/` and a pair of the
 fourth rule. The other rules have no check.
 
-## Decision records
-
-`docs/adr/index.md` names, for each record, the later records that replace parts of it. A record
-after ADR-0080 names in its `## Supersedes` section only the records that it replaces in part, each
-by a Markdown link to its file, for example
-`[The board is a part of the engine](0035-the-board-is-a-part-of-the-engine.md)`. A mention for
-context goes to `## Context` or `## Related`. `scripts/build.ts` writes the index, and refuses a
-repeated record number and a `## Supersedes` section that it cannot resolve.
-
 ## External facts
 
 For the lookup of `plugins/celetis/references/procedures/docs-lookup.md`, read `claude --version`.

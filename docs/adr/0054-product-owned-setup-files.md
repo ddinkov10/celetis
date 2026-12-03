@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-30
+2026-12-02
 
 ## Related
 
@@ -15,24 +15,6 @@
   `engine/lib/worktree.ts`, and `Setup.checkSetupSource` in `engine/setup.ts`.
 - [mise file tasks](https://mise.jdx.dev/tasks/file-tasks.html#working-directory): normal file
   tasks use the project configuration root as cwd. This is a behavior reference, not a dependency.
-
-## Supersedes
-
-Only these inline-source and source-input clauses change:
-
-- [ADR-0015](0015-one-repository-yaml-config.md): `worktreeSetup` stores program
-  text and uses a multiline literal block. Instruction strings in `custom` keep that form.
-- [ADR-0018](0018-setup-proposes-and-tests-the-worktree-setup.md): the proposed script is a
-  scratch-file input; `--setup-file` reads its contents; setup appends them as a literal block;
-  and an older lane can run source supplied by main. Proposal review, detached wiring tests,
-  hooks, baseline, marker, and push approval remain.
-- [ADR-0025](0025-the-toolchain-runs-on-typescript-and-bun.md): setup writes parsed TypeScript
-  to a private temporary file before execution. The selected Bun, arguments, streams, statuses,
-  signals, markers, and creation-based cleanup remain.
-- ADR-0052's clarification that application setup remains intact: the approved product addition
-  is now a file reference. Setup gains no authority over its source.
-
-The historical records keep their text. All other clauses and later supersessions stand.
 
 ## Context
 

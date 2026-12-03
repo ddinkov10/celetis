@@ -2,21 +2,13 @@
 
 ## Date
 
-2026-11-23
+2026-12-02
 
 ## Related
 
 - [Issue #347](https://github.com/ddinkov10/celetis/issues/347): the spec of this change. It names the surfaces, the accepted differences, and the checks.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the probes of this change are not tracked.
 - [ADR-0133](0133-the-queue-and-the-agent-order-render-in-react.md): the store and view pattern that this record continues.
-
-## Supersedes
-
-- [The board page runs on React with a locked build](0123-the-board-page-runs-on-react-with-a-locked-build.md), in part: in "Decision", item 8, the start of `engine/board/page/board.ts` in the first bullet, the bullet on host components, and the `QueryObserver` of `engine/board/page/board.ts`. The sentence on `#panel` was already replaced by ADR-0131. The other bullets of item 8 stay.
-- [The Operations screen renders in React](0131-the-operations-screen-renders-in-react.md), in part: in "Decision", item 2, the sentence on the `keydown` listener of `engine/board/page/board.ts`. In its "Supersedes" section, "the host components of the screens that are not ported yet" and "`update-dialog.ts` stays" also go, because no host component and no such file remain. In "Decision", item 7, the sentence "The other screens that are not ported yet keep the host rule of ADR-0123 item 8." goes for the same reason.
-- [The engine library groups its files into feature folders](0114-the-engine-library-groups-its-files-into-feature-folders.md), in part: in "Decision", item 2, the clause that `update-dialog.ts` of the page stays. ADR-0131 already replaced the part on `stop-dialog.ts`.
-- [A run session tab never takes the focus](0101-a-run-session-tab-never-takes-the-focus.md), in part: in "Consequences", "A slow Herdr app", the path `engine/board/page/board.ts` of the `post('/api/intake', …)` call. The call is now in `engine/board/page/intake/intake.ts`. Its 10-second timeout and the accepted risk stay.
-- [A local tracker in the git-bug format](0126-a-local-tracker-in-the-git-bug-format.md), in part: in "Decision", item 6, the entry `engine/board/page/board.ts` in the list of the modules that call `compareKeys`. That file is removed, and the base of this change already held no such call. The page calls `compareKeys` in `engine/board/page/operations/state.ts`. The other entries stay.
 
 ## Context
 

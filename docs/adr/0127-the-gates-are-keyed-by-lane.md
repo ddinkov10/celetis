@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-21
+2026-12-02
 
 ## Related
 
@@ -16,11 +16,11 @@
   clause of its Decision stays true: the pick still needs the gate `auto`, and a started run still continues by its
   gates.
 - [ADR-0015](0015-one-repository-yaml-config.md): its Decision lists `gates` among the root fields of the schema. The
-  field stays a root field of the schema; the next section names the one clause that changes.
-- [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md): the workflow definition imports no configuration
-  code, and the config reader imports its names from it. The sentence stays true. `Gate`, `Gates`, and `gateOf` are
-  defined in the workflow definition, and `engine/lib/config/core.ts` imports `Gates`. Its Decision item "the default
-  gate `me`" stays unchanged by this record: `defaultGate` is the default of `gateOf`.
+  field stays a root field of the schema.
+- [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md): the workflow definition imports no configuration code,
+  and the config reader imports its names from it. The sentence stays true. `Gate`, `Gates`, and `gateOf` are defined in
+  the workflow definition, and `engine/lib/config/core.ts` imports `Gates`. `defaultGate` is `manual`, the default of
+  `gateOf`.
 - [ADR-0069](0069-step-agent-preference-is-tracked-policy.md): `agents` is keyed by step. It stays so, and its
   `steps:` alternative is not this decision.
 - [ADR-0032](0032-shared-configuration-operation-snapshots.md): the engine reads `gates` from the main checkout, fresh
@@ -30,16 +30,6 @@
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the change edits no declaration of
   `engine/lib/contract/contract.ts`, and the contract digest covers no configuration field, so the contract version
   stays.
-
-## Supersedes
-
-Only this clause changes. The accepted record keeps its historical text.
-
-- [ADR-0015](0015-one-repository-yaml-config.md), Decision: "Omitted gates use `me`;" (the clause ends there, and "no
-  Codex profile is bundled" stays). The default is now stated for
-  the shape of this record: an omitted `gates`, an omitted key, an empty mapping, and an omitted step give `manual`
-  (rule 4). The value `me` is already invalid, and there is no automatic conversion
-  (`plugins/celetis/docs/configuration.md`, "Fields and defaults"). The field list of the same Decision stays.
 
 ## Context
 
@@ -71,17 +61,18 @@ decision how this would look for long term and maintability".
    `hotfix`: the names of `autoLaneNames` in `engine/lib/workflow/workflow.ts`, the same as `autoLanes`. A label name,
    for example `enhancement`, is no key.
 2. **The values.** The value of `triage` is `manual` or `auto`: the gate of the triage of an issue with no lane. The
-   value of a lane is `manual` or `auto`, which is the gate of each step of the lane after `triage`, or a mapping from
-   a step of that lane after `triage` to `manual` or `auto`. The steps are `specify`, `plan`, and `implement` for
-   `feature`; `bug`, `plan`, and `implement` for `bug`; `chore` for `chore`; and `hotfix` for `hotfix`. So each gate
-   has one home, one lane and one step, and a lane that is all `auto` takes one line.
+   value of a lane is `manual` or `auto`, which is the gate of each step of the lane, or a mapping from a step of that
+   lane to `manual` or `auto` (ADR-0129). The steps are `specify`, `plan`, `implement`, and `verify` for `feature`;
+   `bug`, `plan`, `implement`, and `verify` for `bug` (ADR-0173); `chore` for `chore`; and `hotfix` for `hotfix`. So
+   each gate has one home, one lane and one step, and a lane that is all `auto` takes one line.
 3. **The default.** An omitted `gates`, an omitted key, an empty mapping, and an omitted step give `manual`.
 4. **The refusals.** The config is refused, with the path of the field and the accepted names or values, for a key
    under `gates` that is none of the five names (the step-keyed form `gates: {plan: auto}` is one case); a step key
-   that the lane does not have after `triage` (`gates.chore.plan`, `gates.feature.bug`, and `gates.bug.triage` are
+   that the lane does not have (ADR-0129; `gates.chore.plan`, `gates.feature.bug`, and `gates.bug.triage` are
    cases); a lane value that is not `manual`, `auto`, or a mapping, which includes an empty value; a mapping as the
-   value of `triage`; and each gate value other than `manual` or `auto`. There is no conversion of the old form and no
-   fallback to it.
+   value of `triage`; and each gate value other than `manual` or `auto`. A reader has no conversion of the old form and
+   no fallback to it. Setup converts the step form of `gates` to the lane form, and the value `me` to `manual`, in a
+   file with no `schema` (ADR-0170).
 5. **One lookup.** `gateOf(gates, run)` of `engine/lib/workflow/workflow.ts` gives the gate of a decision from its lane
    and its step: `gates.triage` for a decision with no lane or the step `triage`, else the value of the lane by
    Decisions 2 and 3. `Gate` and `Gates` are defined in the same file, because that file imports no configuration code
@@ -92,11 +83,10 @@ decision how this would look for long term and maintability".
    celetis --agent <host> run <n> starts <invocation>`. A decision with no lane keeps the line `the gate of triage is
    manual: ...`.
 7. **The board data.** `Flow` of `engine/lib/board-read/types.ts` has no `steps.<step>.gate`. It has `gates`: one
-   mapping for each lane, from each step of the lane (`triage` too) to its gate, and a mapping `triage` with the one
-   key `triage`. The server computes each value with `gateOf`, and the page reads `flow.gates[<lane> or 'triage'][<step>]`
-   (`gateOf` of `engine/board/view.ts`). The `auto` mark of a card and the marks of the lane track show the gate of the
-   own lane and step of the card, and the `triage` segment of each lane track shows the gate of `triage`. The look of
-   each mark does not change.
+   mapping for each lane, from each own step of the lane to its gate, with no `triage` key (ADR-0129), and a mapping
+   `triage` with the one key `triage`. The server computes each value with `gateOf`, and the page reads
+   `flow.gates[<lane> or 'triage'][<step>]` (`gateOf` of `engine/board/view.ts`). The `auto` mark of a card and the
+   marks of the lane track show the gate of the own lane and step of the card. The look of each mark does not change.
 8. **Unchanged.** `autoLanes` has the same field, values, and behavior (ADR-0096). `agents` and `sessions` stay keyed
    by step. This repository moves its `.celetis.yaml` to the new shape with the same effective gates: `auto` for
    `triage` and for each of the four lanes.
@@ -106,8 +96,8 @@ decision how this would look for long term and maintability".
 - **Step defaults with lane overrides** (pattern B of "Approaches"): `gates` stays keyed by step, and a new field
   overrides a step for one lane. It is the shortest form when the lanes mostly agree, and it keeps the step keys of
   `agents` and `sessions`. Rejected: one gate has two homes and a precedence rule, and the key `bug` would name a step
-  in one field that sets gates and a lane in the other. The set of pairs is closed and small: eight pairs of a lane and a step after
-  `triage`.
+  in one field that sets gates and a lane in the other. The set of pairs is closed and small: ten pairs of a lane and a
+  step (ADR-0129, ADR-0173).
 - **A step value that names its auto lanes** (pattern C): a value is `manual`, `auto`, or a list of lanes. It is the
   smallest change to existing files. Rejected: the value has mixed types, a list has a meaning only for `plan` and
   `implement`, and a lane that gains a shared step needs an edit in many lists.
@@ -125,15 +115,15 @@ decision how this would look for long term and maintability".
 - `gates.bug` names the lane, while `agents.bug` and `sessions.bug` name the step. The maintainer accepted this in the
   session (spec, "Risks"). `plugins/celetis/docs/configuration.md` states it.
 - `plan` and `implement` repeat for each lane that mixes values in the mapping form.
-- Each product project with a `gates` field must rewrite it at its own update, because the old form is refused, except
-  a file with keys only from `triage`, `bug`, `chore`, and `hotfix`, which stays valid and changes meaning for `bug`.
-  Its maintainer owns that adoption (ADR-0031).
+- Setup rewrites the step form of `gates` in a file with no `schema` (ADR-0170). A file with a `tracker` and no
+  `schema` keeps its `gates` when the keys are only `triage`, `bug`, `chore`, and `hotfix`, and that file changes
+  meaning for `bug`. Its maintainer owns that adoption (ADR-0031).
 - An engine from before this record refuses a file with the key `feature` as `gates.feature: unknown field`. The new
   engine refuses the old form, for example `gates: {plan: auto}`, because `plan` is none of the five names. A file with
   keys only from `triage`, `bug`, `chore`, and `hotfix` and the plain values `manual` or `auto` is valid for both. The
   two engines read `gates.bug: auto` differently: the old engine sets the step `bug` only, and the new engine sets each
-  step of the lane `bug`, also `plan` and `implement`, which lands the change. `chore` and `hotfix` keep their meaning,
-  because each of those lanes has one step after `triage`.
+  step of the lane `bug`, also `plan`, `implement`, and `verify`, and `verify` lands the change (ADR-0173). `chore` and
+  `hotfix` keep their meaning, because each of those lanes has one step (ADR-0129).
 - This repository moved its `.celetis.yaml` to the new shape in the change. After the landing, the installed engine of
   the maintainer refuses that file until the maintainer runs `celetis update`: the daemon ends auto mode at its next
   operation, as for each invalid field, and the board, `run`, and `land` stop. The landing runs the installed engine,

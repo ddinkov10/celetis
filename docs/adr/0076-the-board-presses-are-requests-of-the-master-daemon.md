@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-07
+2026-12-02
 
 ## Related
 
@@ -17,11 +17,6 @@
   (`POST /queue/action`, `POST /queue/reconcile`).
 - `docs/workflow.md` ("The board", "The master daemon", "The requests");
   `engine/board/README.md` ("The presses", "The trust boundary").
-
-## Supersedes
-
-ADR-0073, in part: the consequence "Until #249, a board press types the form in a hidden hc
-terminal …", and the local internal form `--queue admit` of its decision.
 
 ## Context
 

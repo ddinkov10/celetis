@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-22
+2026-12-02
 
 ## Related
 
@@ -23,40 +23,6 @@
   says how to run them.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md) and [ADR-0050](0050-standalone-engineering-principles-have-canonical-rules.md)
   are the placement rules that keep a host tool out of a skill: only the host part of a module names a tool.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [Each agent form is an MCP tool that runs the CLI](0125-each-agent-form-is-an-mcp-tool-that-runs-the-cli.md), in part:
-  - "Decision", item 2: the definition of a covered form. A form of a `sessionBound` entry (`dispatch`) is not covered. The
-    rest of item 2 stays, with the sentence "The descriptions come from the prose of the contract, which the digest does not
-    cover": a form now has its own `purpose` besides its `help` summary, and both stay outside the digest.
-  - "Decision", item 3: the sentence "`toolSet` builds no tool for the first group and for the internal forms, and the gate
-    refuses a tool that holds a form of `update`, `install`, `agents`, `root`, or `mcp`". `toolSet` builds no tool for
-    the forms of `dispatch` too, and the gate refuses a tool that holds one. The first sentences of item 3 stay.
-  - "Decision", item 5: the sentence "The result is `{ code, class, stdout, stderr, json }`". The result is
-    `{ code, class, saved?, json | stdout, stderr }`. The rest of item 5 stays.
-  - "Consequences", the bullet "The agent text names no tool. Until #358 lands, an agent runs the shell commands, and the
-    tools are there for a session that picks one": the agent text of Claude Code now names the tools.
-  - "Consequences", the bullet "The tool list has 58 names at the landing": the six `dispatch_*` tools are gone, so the
-    number is not true. The tool set of `toolSet` is the count.
-  - "Consequences", the bullet "The result is the printed output of the CLI. A form that prints JSON also gives it as
-    `json`": the result holds the output once. The sentences about memory and the 50,000 characters of Claude Code stay.
-  - "Consequences", the last bullet, in the part "and the six `dispatch_*` tools, which read `CLAUDE_CODE_SESSION_ID` from
-    the environment of the server. Whether Claude Code gives that variable to an MCP server is not known": there are no
-    such tools. The rest of the bullet stays.
-- [One celetis program for both hosts](0042-one-celetis-program-for-both-hosts.md), in part: in "Decision", the paragraph
-  "The permission rules", the Claude Code rules `Bash(celetis --agent claude land *)` and
-  `PowerShell(celetis --agent claude land *)`. The rule is now `mcp__plugin_celetis_celetis__land`. The Codex rule and
-  the sentences about `bun` and the shared direct-merge rules stay.
-- [A landing re-runs a failed check of GitHub Actions once before it refuses](0023-a-landing-re-runs-a-failed-check-once.md),
-  in part: in "Decision", the paragraph "The host waits", the sentences about Claude Code (`run_in_background` and a
-  `timeout` of `3600000`), and in "Reconsider when" the last bullet, the part about the maximum `timeout` of a background
-  command. On Claude Code, the session calls the tool of `land` and waits for its result. The sentence about Codex stays.
-- [A contract version replaces the same-revision rule](0090-a-contract-version-replaces-the-same-revision-rule.md), in part:
-  in "Decision", item 5, the list of prose fields `description`, `help`, `meaning`, `prerequisite`, `writes`. The list
-  now has `purpose` too.
 
 ## Context
 

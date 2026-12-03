@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-24
+2026-12-02
 
 ## Related
 
@@ -28,51 +28,6 @@
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the build of this change added no tracked test.
 - [ADR-0135](0135-github-actions-runs-only-the-documentation-deploy.md): its allowlist stays, and the new workflow
   fits it.
-
-## Supersedes
-
-- [Versioned releases and a pin for each machine](0118-versioned-releases-and-a-pin-for-each-machine.md), in part:
-  - In "Decision", item 2, the engine row of the table: "the commit of the newest release tag of the source" is now
-    `dist-tags.latest` of the package `celetis` on npm. In the same item, the words "or the commit of the release
-    tag" of the third column hold for a Git part only: for the engine, a release form names a version on npm.
-  - In "Decision", item 2, for the engine of a release only: "each part reads the tags of its own source" and "A part
-    that follows a release on a source with no release tag is an `error` part". The engine of a release reads the
-    registry of npm, and a package whose version is absent from the registry is the error. Both sentences still hold
-    for each plugin part and for a Git engine.
-  - In "Decision", item 3, "The engine at a tag", these sentences: "A version folder at a release tag is a detached
-    clone at the commit of the tag."; "It holds the local tag, and no second file records the tag."; "The engine reads
-    its ref from that folder: a release only when the local tag peels to `HEAD` and the plugin manifest names the
-    version."; "The identity check compares the peeled commit of the tag on the source where it compared the head of a
-    branch."; and "`celetis install` accepts a checkout on a branch or at a release tag, and refuses a detached
-    checkout at another commit." The two last sentences of the item stay: `celetis --version` prints
-    `<X.Y.Z> (<full revision>)` for a release, and the engine reads its release from the plugin manifest of its own
-    folder.
-  - In "Decision", item 4, for the engine of a release only: "On a source, `<ref>` names only the branch
-    `refs/heads/<ref>` or the tag `refs/tags/<ref>`, and a release form names only the tag". For the engine,
-    `--to v<X.Y.Z>` names a version on npm. The sentence still holds for each plugin part and for a Git engine.
-  - In "Decision", item 4, the sentence "Before the question, the update checks the ref on each source, reads each
-    target, and runs the pair check", for the engine only: a release form is read from the registry and checked against
-    the tag of the fixed source. The sentence "a version folder has the name of its revision and holds one ref" stays
-    true for a Git engine. A package folder holds its release.
-  - In "Decision", item 5, the sentence "The engine installs the target, and its version folder holds the ref." A
-    package folder holds a stamp and a record, and a Git folder holds the branch.
-  - In "Consequences", the sentence "Publication through a package manager, GitHub Release objects, and release notes
-    stay with #251, which can build on these tags." The package is published to npm. GitHub Release objects and release
-    notes stay open.
-- [One Celetis program for both hosts](0042-one-celetis-program-for-both-hosts.md), in part: in "The layout", the
-  sentence "`<base>/.local/share/celetis/versions/<revision>/` is a Git clone of the source of the program, on its
-  branch, at that revision" (as ADR-0118 changed it to "on a branch, or at a release tag"), and the sentence
-  "`celetis install` installs the revision of the clean checkout that it runs from". A version folder is a Git clone on
-  a branch, or an unpacked package. `celetis install` also installs the release that it runs from, when it runs from a
-  package.
-- [The engine is one name, and its folder is `engine/`](0091-the-engine-is-one-name-and-the-folder-engine.md), in part:
-  in "Decision", item 2, the sentence "The version folder stays a full clone at
-  `<base>/.local/share/celetis/versions/<revision>/`, and `celetis root` prints it." The path and `celetis root` stay.
-  The folder is a full clone only for a Git engine.
-- [GitHub Actions runs only the documentation deploy of this repository](0135-github-actions-runs-only-the-documentation-deploy.md),
-  in part: in "Decision", item 3, the sentence "It is the only enabled workflow that a branch or a tag holds." The
-  workflow `release.yml` of a release tag is a second one, so the title of that record is also superseded: the
-  documentation deploy is not the only workflow that runs.
 
 ## Context
 
@@ -117,14 +72,6 @@ Claude Code 2.1.329 with a private configuration. The plan of #251 holds the pro
   `actions/checkout`, `actions/setup-node`, and `oven-sh/setup-bun`, each at a full commit SHA. The first two are
   GitHub-owned, and the ref of the third matches the pattern. So the workflow needs no action outside the allowlist
   of ADR-0135, item 1.
-- The search of the record store for the literals of this change found other matches that stay out of "Supersedes".
-  The wordings searched were "detached", "release tag", "newest release", "clone of the source", "Git clone",
-  "version folder", "clean checkout", "revision of the program", "private repository", "is private", "release step",
-  "package manager", "npm", "`--version`", and "workflow" with "only", "tag", or "enabled". ADR-0012, ADR-0020, and
-  ADR-0122 name a private repository or a missing release step as evidence of their dates. ADR-0118 and ADR-0135
-  already supersede their clauses on those two points. ADR-0104, ADR-0115, and ADR-0125 name the version folder or the
-  Git-based install in a sentence that stays true. ADR-0091 and ADR-0092 hold the Git clone in "Constraints and
-  evidence" and in "Reconsider when". ADR-0090 holds a rule that this record keeps.
 - **Limits of the evidence.**
   - No run published to the real npm registry, and no run used Linux or Windows. The real OIDC publish, the
     provenance, and the first publish of a new package run only after the landing.
@@ -149,11 +96,11 @@ Claude Code 2.1.329 with a private configuration. The plan of #251 holds the pro
    (version, revision, integrity). The state "a Git clone at a release tag" is gone for the engine: `celetis install`
    from a checkout accepts only a branch, and a version folder at a release tag gets an `error` part that names
    `bunx celetis@latest install`. There is no migration. The plugin parts keep their Git source and refs.
-2. **The package.** The package is `celetis`, public, with the version of the release, `"license": "UNLICENSED"`, no
+2. **The package.** The package is `celetis`, public, with the version of the release, `"license": "MIT"` (ADR-0154), no
    lifecycle script, and the exact dependency pins of `engine/package.json`. It holds `engine/` and `plugins/celetis/`,
-   because OpenCode reads its plugin text from the engine root. **Assumption A1:** this narrows finding F21 of #195,
-   which listed only the engine. `scripts/package.ts` generates the root `package.json` and `engine/release.json`, and
-   neither is a tracked file.
+   because OpenCode reads its plugin text from the engine root. It also holds the root file `LICENSE` (ADR-0154).
+   **Assumption A1:** this narrows finding F21 of #195, which listed only the engine. `scripts/package.ts` generates the
+   root `package.json` and `engine/release.json`, and neither is a tracked file.
 3. **The identity.** `engine/release.json` is the stamp: `version`, `revision` (the release commit), and `source`. The
    stamp cannot hold the hash of its own tarball, so the install writes `.celetis-package.json` in the version folder,
    outside the package files, with `version`, `revision`, and `integrity`. A package folder is valid only when its name
@@ -183,16 +130,18 @@ Claude Code 2.1.329 with a private configuration. The plan of #251 holds the pro
    package document again and refuses a changed integrity, verifies the download, unpacks into a staging folder, runs the
    frozen install with `--ignore-scripts`, writes the record, checks the identity, and renames into
    `versions/<revision>`. No code of a target runs before the person confirms it.
-7. **The release workflow.** `.github/workflows/release.yml` runs on a pushed tag `v<X.Y.Z>`. One job checks out the tag,
-   runs the verify gate, and runs `scripts/package.ts`. The script packs the package with `npm pack` and reads that
+7. **The release workflow.** `.github/workflows/release.yml` runs on a pushed tag `v<X.Y.Z>`. One job checks out the
+   tag, runs the verify gate, and runs `scripts/package.ts`. The script packs the package with `npm pack` and reads that
    tarball with `readArchive`, so a tracked name that the install refuses stops the job before any publish. The job runs
-   `npm publish` on that tarball through trusted publishing only when the last line of the script is
-   `package: publish`. When npm already holds the version, the script reads the stamp of the published tarball: the same revision prints `package: published` and publishes nothing, also after a publish by hand,
-   and another revision fails the job with exit 3. A failed publish leaves the tag, and `latest` stays at the older
-   version. The workflow needs no action outside the allowlist of ADR-0135.
+   `npm stage publish` on that tarball through trusted publishing only when the last line of the script is
+   `package: publish`, and the maintainer approves the staged version (ADR-0169). When npm already holds the version,
+   the script reads the stamp of the published tarball: the same revision prints `package: published` and publishes
+   nothing, and another revision fails the job with exit 3. A failed publish leaves the tag, and `latest` stays at the
+   older version. The workflow needs no action outside the allowlist of ADR-0135.
 8. **The documents.** `plugins/celetis/README.md` gives the first install and the updates for both paths.
-   `scripts/README.md`, "The release", gives the package step, the rerun, and the first publish by hand.
-   `AGENTS.md` and `engine/board/README.md`, "The trust boundary", name the three trust files.
+   `scripts/README.md`, "The release", gives the package step, the rerun, the stage, the run states, the approval, and
+   the setup of the trusted publisher (ADR-0169). `engine/board/README.md`, "The trust boundary", names the three trust
+   files, and `AGENTS.md` points to that section (ADR-0168).
 
 ## Constitution
 
@@ -225,14 +174,13 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   `celetis update`. A machine on a branch keeps its Git path.
 - The three files of `engine/lib/package/` join the trust files, with their security review (ADR-0111).
 - The publish identity (`id-token: write`) reaches each step of the one job: the engine packages, Biome, TypeScript,
-  `actionlint`, and Claude Code of the gate. The installs are exact pins with `--ignore-scripts` and a hash-checked
-  `actionlint`, but a hostile publish on npm is permanent. Node, which runs `npm publish`, is the major version 24 of
-  `actions/setup-node`, not an exact pin. Each action ref is a full commit SHA, so a moved tag of an
-  action does not change the job. A verify job with no `id-token` and a publish job that needs it would narrow this.
-- A plugin tag can be newer than `latest` of npm until the job ends. The contract pair check stops an incompatible pair
-  with no change.
-- The first publish can need a hand step, and a version that is published by hand has no provenance. `scripts/README.md`
-  gives the commands.
+  `actionlint`, and Claude Code of the gate. The identity can only stage, so a hostile step of the job can stage a
+  version and cannot make it public (ADR-0169). The installs are exact pins with `--ignore-scripts` and a hash-checked
+  `actionlint`. Node, which runs `npm stage publish`, is the major version 24 of `actions/setup-node`, not an exact pin.
+  Each action ref is a full commit SHA, so a moved tag of an action does not change the job. A verify job with no
+  `id-token` and a publish job that needs it would narrow this.
+- A plugin tag can be newer than `latest` of npm until the maintainer approves the stage (ADR-0169). The contract pair
+  check stops an incompatible pair with no change.
 - Until the maintainer holds the npm name `celetis`, any npm user can register it. Then `bunx celetis@latest install`
   runs the code of that package before any check, and the update clients and `published` of `scripts/package.ts` accept
   its version of a public tag when it carries the real stamp. The window ends when the maintainer holds the name; the
@@ -242,7 +190,6 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 ## Reconsider when
 
-- npm cannot use a trusted publisher for the first publish of a new package, and the hand publish becomes routine.
 - The registry serves no `dist.integrity`, or serves another form of it.
 - The maintainer wants a native binary, or a client check of the provenance attestation.
 - A second maintainer or a hostile step of the gate makes the one-job publish identity too wide.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-22
+2026-12-02
 
 ## Related
 
@@ -17,40 +17,11 @@
   position of `bug` in its own lane is still the position of `plan`. Its Context names the lane `bug` with the step
   `triage`; that text states the old order and stays as history.
 - [ADR-0127](0127-the-gates-are-keyed-by-lane.md): the keys of `gates`, the accepted values, the default, and `gateOf` stay.
-  Its Alternatives sentence "eight pairs of a lane and a step after `triage`" counts the same eight pairs after this
-  record, so it stays as context.
+  Its Alternatives sentence counts the pairs of a lane and a step, and this record changes no pair, so it stays as
+  context.
 - [ADR-0057](0057-the-step-before-decides-the-effort-of-the-next-step.md): `triage` decides the level of the first step of the lane. The
   rule stays, and it is now the rule of `decisionOf` for a first step.
 - [ADR-0096](0096-the-lanes-of-auto-mode-are-tracked-policy.md): `autoLanes` does not change.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md), Decision, "One definition":
-  - "the seven steps, which are the union of the lane steps": the seven names stay, and `steps` is now `triage`, then
-    the union of the own steps of the lanes.
-  - "the stages, from the position of a step in its lane (0 Triage, 1 Define, 2 Plan, 3 Implement)": the Triage stage is
-    now its own stage with the step `triage`, and Define, Plan, and Implement come from the position of a step in the
-    own steps of its lane (0 Define, 1 Plan, 2 Implement).
-- [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md), Decision, "The skip rule": "When S is not in L (a lane
-  change), T must be at position 0 or 1 of L." becomes "T must be the first step of L".
-- [ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md), Consequences: "a step at a fifth position needs a stage
-  name in `stageNames`" becomes "a step at the fourth position of a lane needs a stage name in `laneStageNames`".
-- [ADR-0038](0038-a-bug-session-hands-on-to-plan.md), Decision, "The skip rule only": "T must still be at position 0 or 1
-  of L" becomes "T must still be the first step of L". The rest of that paragraph stays.
-- [ADR-0127](0127-the-gates-are-keyed-by-lane.md), Decision 2: "which is the gate of each step of the lane after
-  `triage`, or a mapping from a step of that lane after `triage` to `manual` or `auto`" becomes "the gate of each step of
-  the lane, or a mapping from a step of that lane to `manual` or `auto`".
-- [ADR-0127](0127-the-gates-are-keyed-by-lane.md), Decision 4: "a step key that the lane does not have after `triage`"
-  becomes "a step key that the lane does not have". The cases `gates.chore.plan`, `gates.feature.bug`, and
-  `gates.bug.triage` stay refused.
-- [ADR-0127](0127-the-gates-are-keyed-by-lane.md), Decision 7: "from each step of the lane (`triage` too) to its gate" becomes
-  "from each own step of the lane to its gate, with no `triage` key", and "the `triage` segment of each lane track shows the
-  gate of `triage`" goes, because a lane track has no `triage` segment. The mapping `triage` with the one key `triage`
-  stays.
-- [ADR-0127](0127-the-gates-are-keyed-by-lane.md), Consequences: "because each of those lanes has one step after `triage`"
-  becomes "because each of those lanes has one step".
 
 ## Context
 
@@ -73,8 +44,8 @@ triage of an issue with no lane".
 
 ## Constraints and evidence
 
-- The persisted records parse `step` with `z.enum(steps)`. `steps` must keep the same seven names, so that each existing
-  record stays valid.
+- The persisted records parse `step` with `z.enum(steps)`. `steps` must keep each name that a persisted record holds, so
+  that each existing record stays valid.
 - `plugins/celetis/hooks/entry.js` holds a generated copy of the config check and of `lanes`. `scripts/build.ts` writes it
   again, and the verify gate compares the bytes.
 - The behavior of a run must stay the same: the same decisions, gates, effort pairs, allowed and refused skips, and the same
@@ -86,14 +57,15 @@ triage of an issue with no lane".
 
 ## Decision
 
-1. **The model.** `lanes` holds only the own steps of each lane: `feature` has `specify`, `plan`, `implement`; `bug` has
-   `bug`, `plan`, `implement`; `chore` has `chore`; `hotfix` has `hotfix`. `LaneStep` is the union of the lane steps, and
-   `Step` is `'triage' | LaneStep`. `laneSteps` is the union in lane order, and `steps` is `triage`, then `laneSteps`: the same
-   seven names in the same order. No lane lists `triage`.
+1. **The model.** `lanes` holds only the own steps of each lane: `feature` has `specify`, `plan`, `implement`, `verify`;
+   `bug` has `bug`, `plan`, `implement`, `verify` (ADR-0173); `chore` has `chore`; `hotfix` has `hotfix`. `LaneStep` is
+   the union of the lane steps, and `Step` is `'triage' | LaneStep`. `laneSteps` is the union in lane order, and `steps`
+   is `triage`, then `laneSteps`: eight names (ADR-0173). No lane lists `triage`.
 2. **The stages.** `stages` is the Triage stage (`triage`), then one stage for each position of a lane step: Define
-   (`specify`, `bug`, `chore`, `hotfix`), Plan, and Implement. The names and the order of the four stages stay. `stageOf` is
-   the index of the stage that holds the step: `triage` 0, a define step 1, `plan` 2, `implement` 3. These are the old
-   values, so the `started` test keeps its result.
+   (`specify`, `bug`, `chore`, `hotfix`), Plan, and Implement. Implement holds each step from the third position of a
+   lane, so `verify` is in it (ADR-0173). The names and the order of the four stages stay. `stageOf` is the index of the
+   stage that holds the step: `triage` 0, a define step 1, `plan` 2, `implement` and `verify` 3 (ADR-0173). These are
+   the old values, so the `started` test keeps its result.
 3. **The skip rule.** In the lane L, T may start when its position in L is at most one more than the position of S, with
    the position of `handsOn[S]` for S. When S is not a step of L, T must be the first step of L, and `triage` can always
    start. `skipped` returns no step for a start of `triage`. So the pairs of the engine stay the same: `bug` to `implement`
@@ -101,13 +73,13 @@ triage of an issue with no lane".
 4. **The decider.** `Decided` is `LaneStep`, and `decidable` is `laneSteps`. `decisionOf` gives no decision for a run of
    `triage`. For a lane step, the deciding step is the step before it in its lane, and `triage` for the first step of the
    lane. The `by` of each pair stays: `Effort: specify ...` is decided by `triage`.
-5. **The config.** `checkGates` takes the allowed step keys of a lane from `lanes[name].steps` with no filter. `Gates` maps a
-   lane to a gate or to a partial mapping of its own steps. The accepted and refused files and the refusal messages do not
-   change: `gates.bug.triage` is refused with `need one of bug, plan, implement`.
-6. **The board data.** `flow.lanes` gives the own steps of each lane, `flow.stages` gives the four stages, and `flow.gates.<lane>`
-   holds a gate for each own step of the lane, with no `triage` key. `flow.gates.triage.triage` stays, and `flow.steps` keeps a
-   row for each of the seven steps. `stepsOf` of `engine/board/place.ts` reads `flow.steps`, so a session tab `#<n> triage`
-   keeps its step.
+5. **The config.** `checkGates` takes the allowed step keys of a lane from `lanes[name].steps` with no filter. `Gates`
+   maps a lane to a gate or to a partial mapping of its own steps. The accepted and refused files do not change:
+   `gates.bug.triage` is refused with `need one of bug, plan, implement, verify` (ADR-0173).
+6. **The board data.** `flow.lanes` gives the own steps of each lane, `flow.stages` gives the four stages, and
+   `flow.gates.<lane>` holds a gate for each own step of the lane, with no `triage` key. `flow.gates.triage.triage`
+   stays, and `flow.steps` keeps a row for each of the eight steps (ADR-0173). `stepsOf` of `engine/board/place.ts`
+   reads `flow.steps`, so a session tab `#<n> triage` keeps its step.
 7. **The track.** The lane track of a card and the Lane section of the details panel show only the steps of the lane, and
    they count "Step N of M" over those steps. A card at the step `triage` has no lane track, also a triage session tab
    whose issue already has its lane label. The page `gateOf` follows the engine: `flow.gates.triage.triage` for the step
@@ -143,7 +115,6 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - A reader of `flow.lanes` that expects `triage` in it finds none. The board and its page come from one build, so the
   repository has no such reader after the change.
 - The step list of a lane in the generated `plugins/celetis/hooks/entry.js` has no `triage`. `scripts/build.ts` writes it.
-- A lane that gains a step at a fourth position needs a name in `laneStageNames`.
 - The documents state one order: intake, then triage, then the lane with its own steps.
 
 ## Reconsider when

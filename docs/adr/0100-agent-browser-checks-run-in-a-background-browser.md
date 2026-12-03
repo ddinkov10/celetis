@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-11
+2026-12-02
 
 ## Related
 
@@ -16,23 +16,6 @@
   host tool names stand only in the `Claude Code` and `Codex` parts.
 - `plugins/celetis/references/procedures/browser.md`, `design.md`, `ui.md`, and
   `component-research.md` in the same folder; `plugins/celetis/README.md`, "Requirements".
-
-## Supersedes
-
-- [Component research binds behavior and guides looks](0067-component-research-binds-behavior-and-guides-looks.md),
-  in part: the clause of its decision "The maintainer installs the research tools (decision B)"
-  that names "a browser tool that opens a browser of its own". The browser of the research is now
-  the background browser of the module `browser.md`. Its other clauses stand. The clause "Only the
-  session's own browser" stands too: its text moved to `browser.md`, "The session's own browser".
-- [A look decision bypasses the page CSP on its own browser tab](0080-a-look-decision-bypasses-the-page-csp-on-its-own-browser-tab.md),
-  in part: first, the one headed Playwright MCP server of "One way, with no source edit" and "The
-  tab rules". The pick and its sign-in use the window browser, and Assessment B and the call of
-  "The check" use the background browser. Second, the clause of "The check and the stops" that runs
-  the call once on a blank tab of that one server on the `generate` path: it now runs on a blank
-  tab of the background browser, and the window browser gets no call before the pick. Third, the
-  stop text "install or repair the Playwright MCP server with `--isolated`": the setup action
-  names the missing browser. Fourth, "One agent at a time uses the server": it holds for each
-  server. The call itself, its fixed text, the loopback rule, and the refusal stop stand.
 
 ## Context
 
@@ -90,10 +73,11 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   do not show has no role. The names `playwright` and `playwright-window` of the README are a
   recommendation only.
 - **One table of acts**, with its outcome when the browser is missing, in "The acts" of
-  `browser.md`. Five rows use the background browser: a Verify scenario, the captures and the
+  `browser.md`. Six rows use the background browser: a Verify scenario, the captures and the
   check of step 5 of `ui.md`, rung 3 of the component research, the two assessments of the design
-  review, and the CSP-bypass call of "The check". The sixth row, the pick and its sign-in, uses the
-  window browser. Each row keeps the outcome that its caller had.
+  review, the check on the running page of the motion pass (ADR-0163), and the CSP-bypass call of
+  "The check". The seventh row, the pick and its sign-in, uses the window browser, and it is the
+  only window row. Each row keeps the outcome that its caller had.
 - **No fallback.** No row falls back to the other browser, also when its own browser is missing.
   The `detect` scenario runs its own headless browser and is not in the table. A host with only the
   old `playwright` entry gets the missing outcome of each background row.
@@ -124,7 +108,7 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
 ## Consequences
 
 - A session runs each agent browser check with no window, and a Chrome window opens only at the
-  pick and its sign-in. This holds for each row of "The acts" of `browser.md` but the sixth; the
+  pick and its sign-in. This holds for each row of "The acts" of `browser.md` but the pick row; the
   `detect` scenario was headless before.
 - Each host needs a second server entry. A host with only the old `playwright` entry (no
   `--headless`), which both hosts of the maintainer had, gets the missing outcome of each row of the

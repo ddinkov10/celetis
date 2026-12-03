@@ -54,6 +54,10 @@ pin installer.
   `engine/node_modules/xstate/LICENSE` or `engine/board/fonts/OFL.txt`, the words `document`,
   `window`, or `location` in the core block, and a line of more than 240 characters before the
   long-lines line, or no such line.
+- `checkDecisionRecords`: the numbers of the records of `docs/adr/`. It refuses a number that two or
+  more tracked records have, unless they are one of the two pairs of 0067 and 0080 in
+  `repeatedRecords`, an entry of `repeatedRecords` that is no tracked record, and a record with a
+  `## Supersedes` line, also inside a fenced code block (the check reads no fences).
 - The tracked-test check (ADR-0029).
 - The generated files of the build.
 
@@ -154,8 +158,7 @@ stays on version 5.
 `scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4: the browser
 assets (also the stylesheet `engine/board/app.css` from `engine/board/page/app.css`), the native
 hook modules, the generated blocks of `plugins/celetis/docs/commands.md` and
-`plugins/celetis/docs/issue-tracker.md` from `engine/lib/contract/contract.ts`, `docs/adr/index.md`
-from the records of `docs/adr/`, the engine entry `engine/celetis`, the package entry `engine/bootstrap`, and
+`plugins/celetis/docs/issue-tracker.md` from `engine/lib/contract/contract.ts`, the engine entry `engine/celetis`, the package entry `engine/bootstrap`, and
 `plugins/celetis/hooks/entry.js`, which embeds `plugins/celetis/references/procedures/entry.md`. An edit of
 that file needs a run of the build. It also writes `plugins/celetis/config-schema.json`, the `configSchema` number
 of `engine/lib/config/core.ts`, which the plugin hook reads. `--check` compares bytes, and modes on

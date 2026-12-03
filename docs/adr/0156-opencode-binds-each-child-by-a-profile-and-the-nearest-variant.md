@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-29
+2026-12-02
 
 ## Related
 
@@ -11,18 +11,11 @@
 - [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md): one adapter holds each host difference. The profile rule and the report surface are host tables of the engine, typed `Record<Host, …>`, so no consumer compares a host with `'opencode'`.
 - [ADR-0049](0049-the-engine-binds-dispatch-report-identity.md): the engine binds the host and the session of each report. The OpenCode report keeps that rule.
 - [ADR-0053](0053-dispatch-replaces-a-child-when-its-pair-changes.md): a changed pair replaces the child. OpenCode uses the same rule.
-- [ADR-0104](0104-a-host-states-what-it-can-run.md): the host capability. This record extends it, see "Supersedes".
+- [ADR-0104](0104-a-host-states-what-it-can-run.md): the host capability. This record extends it.
 - [ADR-0147](0147-the-config-file-records-its-schema-number.md): the schema number of `.celetis.yaml`. Its rule for a changed accepted set holds, so this change raises the number to 2.
-- [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md): its decision 10 holds, the Codex profile and the model ID have one definition. Its decision 7 changes, see "Supersedes".
+- [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md): its decision 10 holds, the Codex profile and the model ID have one definition.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. This change adds no Codex work, and no Codex host ran.
-- Named unchanged: [ADR-0015](0015-one-repository-yaml-config.md) (its root keys gain `opencodeProfiles`, and "no Codex profile is bundled" stays), [ADR-0019](0019-a-codex-child-with-no-profile-keeps-the-parent-model.md) (the Codex profile rules and the same-model retry floor stay for Codex), [ADR-0014](0014-one-workflow-uses-explicit-host-operations.md) (the profile maps the digits to models), [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md) (its arithmetic order, including the clamp, stays; "use `dispatch` on both hosts" describes the step flows, and OpenCode runs no step `implement` before #315), [ADR-0016](0016-automation-is-required-on-cli-hosts-only.md) (the automation requirement names Claude Code and Codex only, and stays so), and [ADR-0110](0110-the-coordinator-chat-reads-the-session-record-of-the-host.md) (its session check already uses `isSessionId`).
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [ADR-0104](0104-a-host-states-what-it-can-run.md), in part: in "Decision", item 2, the OpenCode value `dispatch: false` of `HostAdapter.capability`, which is now `dispatch: true`. The other capability values and the refusal rules of item 2 stay. In "Consequences", the sentence that names `dispatch` and `capscore` as refused for OpenCode. The other refusals of that list stay.
-- [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md), in part: in "Decision", item 7, the sentence "The accepted set did not change, so the digest in `engine/lib/config/schema.json` is written under `"schema": 1`, with no raise of `configSchema`." The accepted set changed, and `configSchema` is 2, see "Decision", item 4. The other sentences of item 7 stay.
+- Also related: [ADR-0015](0015-one-repository-yaml-config.md) (its root keys gain `opencodeProfiles`, and "no Codex profile is bundled" stays), [ADR-0019](0019-a-codex-child-with-no-profile-keeps-the-parent-model.md) (the Codex profile rules and the same-model retry floor stay for Codex), [ADR-0014](0014-one-workflow-uses-explicit-host-operations.md) (the profile maps the digits to models), [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md) (its arithmetic order, including the clamp, stays; "use `dispatch` on both hosts" describes the step flows, and OpenCode runs no step `implement` before #315), [ADR-0016](0016-automation-is-required-on-cli-hosts-only.md) (the automation requirement names Claude Code and Codex only, and stays so), and [ADR-0110](0110-the-coordinator-chat-reads-the-session-record-of-the-host.md) (its session check already uses `isSessionId`).
 
 ## Context
 
@@ -32,9 +25,9 @@ Codex binds each child by a profile in `codexProfiles` of `.celetis.yaml`: four 
 
 ## Decision
 
-1. **OpenCode runs `dispatch`.** The OpenCode adapter states `{ steps: ['triage'], interactive: true, dispatch: true, landing: false, setup: false }`. `capscore` and `dispatch` accept `--agent opencode`. The refusal text of the other needs stays as it is.
+1. **OpenCode runs `dispatch`.** The OpenCode adapter states `dispatch: true`. Its capability is `{ steps: 'all', interactive: true, dispatch: true, landing: true, setup: true }` (ADR-0160, ADR-0162). `capscore` and `dispatch` accept `--agent opencode`. The refusal text of the other needs stays as it is.
 2. **The profile rule is a host table.** `profileRules` of `engine/lib/capability/capability.ts` is typed `Record<Host, ProfileRule | null>`. Claude Code has `null`. Codex has `{ field: 'codexProfiles', required: false, effort: 'exact' }`. OpenCode has `{ field: 'opencodeProfiles', required: true, effort: 'nearest' }`. The binding reads the main checkout with no `--profile` for each host with a rule. The same-model retry floor applies to each host with a rule, so Codex keeps its floor.
-3. **`opencodeProfiles` is a profile of `.celetis.yaml`.** Each key is a runtime identity, the dispatch surface (`opencode-<version>`). Each value has the shape of a Codex profile: four `modelId` slots and `reviewer: { rank, effort }`. A slot is `providerID/modelID` with no variant. `modelId` of `engine/lib/config/core.ts` accepts `:`, so `ollama/llama3:8b` is valid. It still refuses `#`, white space, and a leading `/`. The accepted set changed, so `configSchema` is 2, `engine/lib/config/schema.json` holds the digest of that value, `plugins/celetis/docs/configuration.md` has the row of schema 2, and `.celetis.yaml` of this repository sets `schema: 2`.
+3. **`opencodeProfiles` is a profile of `.celetis.yaml`.** Each key is a runtime identity, the dispatch surface (`opencode-<version>`). Each value has the shape of a Codex profile: four `modelId` slots and `reviewer: { rank, effort }`. A slot is `providerID/modelID` with no variant. `modelId` of `engine/lib/config/core.ts` accepts `:`, so `ollama/llama3:8b` is valid. It still refuses `#`, white space, and a leading `/`. The accepted set changed, so this change raised `configSchema` to 2, wrote the digest of that value in `engine/lib/config/schema.json`, added the row of schema 2 to `plugins/celetis/docs/configuration.md`, and set `schema: 2` in `.celetis.yaml` of this repository. `configSchema` is now 3 (ADR-0173).
 4. **The effort is the nearest variant.** For a binding with a `nearest` rule, the applied effort is `clampEffort(wanted, supported)` of `engine/lib/workflow/effort.ts`. `supported` is the variant list of the slot model in the runtime allowlist. A rubric `medium` on a model with the variants `high` and `max` applies `high`. The binding refuses a slot model with no level variant with `profile model has no effort variant`, so for OpenCode a variant is always left. The refusal `effort unavailable in active runtime` of `resolvePair` stays the general guard, and the `exact` rule of Codex reaches it. A variant with another name is not used. The reviewer minimum applies to the rubric rank and effort before the nearest variant, because "The pair" makes the clamp the last act of the pair. Codex keeps the `exact` rule: it refuses when its runtime does not list the effort.
 5. **The runtime allowlist comes from the session.** The session writes `{ schema: 1, runtime, models: [{ id, efforts }] }` from a fresh `models` call, and passes it with `--runtime-models`. `id` is the model ID and `efforts` is its variant list. A model with no variant is left out. After the schema check of the file, the binding of `engine/lib/capability/binding.ts` makes four checks: the runtime identity matches the profile key (or the `runtime` of an explicit profile), each slot model appears in it, each slot model of a `nearest` rule lists a level variant, and the reviewer slot model lists the reviewer minimum exactly.
 6. **The session ID check depends on the host.** `dispatch` reads the session variable with `sessionOf` of `engine/dispatch.ts`, which calls `isSessionId(host, value)` of `engine/lib/state/fields.ts`. A Claude Code or Codex value must be a UUID. An OpenCode value must be `ses_` and 26 letters or digits. A value such as `probe-1` for Claude Code or Codex is refused with `need a valid <variable>`. The private record of an OpenCode session is `opencode-<session>.json` in the dispatch folder, and `OPENCODE_SESSION_ID` names it.
@@ -53,7 +46,7 @@ Codex binds each child by a profile in `codexProfiles` of `.celetis.yaml`: four 
 - Each OpenCode version has its own profile key, so the maintainer adds a key after an OpenCode update. This is the cost that the Codex rule already has.
 - A probe session ID for Claude Code or Codex must be a UUID. A probe that uses `probe-1` is refused.
 - The Codex bands, the Codex retry floor, and the Codex exact-effort refusal stay. No Codex host ran for this change (ADR-0146), so the Verify report names the Codex parts that it did not check.
-- OpenCode runs `dispatch`, but not the step `implement`. That step is #315. The model and effort of the step session are #319.
+- OpenCode runs `dispatch` and each step, also `implement` (ADR-0162). The model and effort of the step session are #319.
 - The runtime premises were not observed when this record was written: the `general` agent is a subagent-mode agent, the shape of the `subagent` result, and the real variant names of the models. Verify of #316 observed that the result is a text that starts with `The subagent is working in the background (sessionID: `, not an object, and the `launch` rule follows it (fix task `verify-1`).
 
 ## Reconsider when

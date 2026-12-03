@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-20
+2026-12-02
 
 ## Related
 
@@ -14,12 +14,6 @@
 - The skill `intake` (`plugins/celetis/skills/intake/SKILL.md`): the precedent of a skill that
   files an intent with `issue create`.
 - `plugins/celetis/skills/ideate/SKILL.md` and `plugins/celetis/skills/ideate/frames.md`.
-
-## Supersedes
-
-- [The tracker and the code host are separate ports](0120-the-tracker-and-the-code-host-are-separate-ports.md):
-  the act "`list` (the open issues with no PR)" of its Decision. `list` also takes `--state closed`
-  and `--label <label>` (Decision 6 here); with no flag it still lists the open issues with no PR.
 
 ## Context
 

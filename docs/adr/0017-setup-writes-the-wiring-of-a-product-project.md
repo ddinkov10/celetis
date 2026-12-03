@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-20
+2026-12-02
 
 ## Related
 
@@ -16,15 +16,6 @@
   ADR-0014: the explicit host operations.
 - `skills/setup/SKILL.md`, `scripts/setup.sh`, `tests/setup.test.sh`, and `README.md`, "Wire a
   product project".
-
-## Supersedes
-
-From ADR-0015, "One repository YAML file owns Celetis setup", one clause of its Decision: "Add no
-fallback, automatic migration, settings generator, or dependency installer." The clause changes
-for the setup of a product project only. `/celetis:setup` writes the native host settings of the
-wiring and the entries `host` and `landing` of `.celetis.yaml`. It is still no fallback, no
-automatic migration, and no dependency installer: it reads no file of the old layout, and the
-cutover of ADR-0015 stays manual. This record changes no other part of ADR-0015.
 
 ## Context
 
@@ -76,8 +67,8 @@ by hand. More product projects now need the wiring.
 **The command is a skill in a session** (decision 1 of the spec). `/celetis:setup` is a skill
 that only a human starts. The session asks the questions and holds the approval: the tracker, the
 hosts, the default host, the landing, and one question before the commit and the push.
-`scripts/celetis setup` does each deterministic act, in three sub-commands: `check`, `write`, and
-`push`. The skill calls the launcher of the plugin, because the project can have no launcher yet.
+The setup command of the plugin does each deterministic act, in three sub-commands: `check`,
+`write`, and `push`.
 The later children need the judgment of a session: #42 detects the stack, and #43 checks herdr.
 
 **A record holds the ownership** (decision 2). `.claude/celetis-flow/wiring.json` is committed
@@ -90,34 +81,34 @@ whose value differs from a later answer. Setup changes or removes no entry that 
 record. In #41, setup removes nothing: removal is #46.
 
 **A first run adopts each equal entry** (decision 3). An entry that is there and equals an entry
-of the current form goes into the record as owned. So a hand-wired project comes under the second
-run of #46.
+of the current form goes into the record as owned.
 
 **Setup writes the host files** (decisions 6 and 7). For each chosen host, it writes the owned
-entries of `.claude/settings.json` or the whole `.codex/rules/celetis.rules`, in the form of the
-README. This replaces the sentence of the spec of #32 that Celetis does not generate the host
-files. The owned entries of `.claude/settings.json` include the plugin block, beside the
-permission rules: `extraKnownMarketplaces.celetis` and the two keys of `enabledPlugins`. A project
-cannot decline the block. A block that the maintainer removes comes back at the next run.
+entries of the host files, in the form of the README. This replaces the sentence of the spec of #32 that Celetis does not generate the host
+files. The owned entries of `.claude/settings.json` include the plugin key
+`enabledPlugins.superpowers@superpowers-marketplace`, beside the permission rules. A project
+cannot decline that key. A key that the maintainer removes comes back at the next run.
 
 **Setup writes the current config** (decision 7, and the second plan of #41). `.celetis.yaml` is
-a shared file for both hosts. Setup owns two entries in it, `host` and `landing`, with the record
-entries `{"path": ["host"]}` and `{"path": ["landing"]}`. The product owns each other field. `host`
+a shared file for both hosts. Setup writes `schema`, `tracker`, `landing`, and, with the landing
+`merge`, `suite`. The entry of `schema` in the record is `{"path": ["schema"]}`. The product owns each other field. `host`
 holds the default host, or the one host. The file is committed, so each clone gets the value.
 
 - Setup adds each missing entry as a line at the end of the file. It never rewrites the file with
   a YAML tool, so the comments, the literal blocks, and the order of the product keep their bytes.
-  A new file holds `host` before `landing`.
+  The conversion of an older file is the exception: it writes a converted `gates` as a new block
+  mapping, so a comment inside the old `gates` can go. A new file holds `schema` first, then
+  `tracker`, `landing`, and `suite` with `merge`.
 - Setup leaves a `host` or `landing` with a value other than the answer, prints a warning, and
   adds no record entry for it. With no entry in the old record, it is an entry of the product. An
   entry that an earlier run recorded stays in the record, by the union above. The maintainer
   changes that field by hand. Replacement is #46.
 - Setup stops before any write in three cases: the index holds the file with CRLF line endings,
-  the reader refuses the file (for example, a file with no `landing`), or the file cannot take a
+  the reader refuses the file (for example, a file with no `landing`; for an older file, after the
+  conversion), or the file cannot take a
   line. A file cannot take a line when the reader refuses the file with the line, or when the line
   changes a value of the product.
-- `.gitattributes` gets the owned lines `scripts/celetis text eol=lf` and
-  `.celetis.yaml text eol=lf`. The second owned line of `AGENTS.md` names `landing` in
+- `.gitattributes` gets the owned line `.celetis.yaml text eol=lf`. The second owned line of `AGENTS.md` names `landing` in
   `.celetis.yaml`.
 - Setup writes no `.claude/celetis-flow/landing.json`, and it sets no `celetis-flow.agent` in the
   Git config.
@@ -154,13 +145,11 @@ holds the default host, or the one host. The file is committed, so each clone ge
   setup stays manual: setup reads no file of the old layout.
 - Each product project holds one more file, the record. Setup stops on a record that it cannot
   read, until the maintainer fixes or removes it.
-- A project cannot decline the plugin block.
+- A project cannot decline the key `enabledPlugins.superpowers@superpowers-marketplace`.
 - Adoption can take an entry that the product also needs for its own reason, for example
-  `.claude/worktrees/` (risk 3 of the spec). #46 must name each removal in its diff.
+  `.claude/worktrees/` (risk 3 of the spec).
 - A `host` or `landing` that differs from the answer stays until the maintainer changes it by
   hand.
-- Setup reads an existing `.celetis.yaml` with yq and jq. With no `.celetis.yaml`, setup needs no
-  yq.
 - When `host` is missing, a `.celetis.yaml` that cannot take a line at its end needs a hand edit
   before setup: a flow root, a `...` end marker, or a `|` or `|+` block at the end with no final
   newline.

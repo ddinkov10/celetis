@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-10
+2026-12-02
 
 ## Related
 
@@ -14,33 +14,17 @@
   it holds the output of each probe that this record cites, and two runs that the plan does not define. "The
   leftover probe" is the run of `recover` on an interrupted capture across the move of the pending folder. "The
   move recipe" is the run of the move command of "Consequences" in five start states.
-- [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md): its `## Supersedes` section names "the
-  empty `docs/lessons/INDEX.md`" in the list of what setup no longer creates. That is the context of a removal and
-  no current rule, so this record replaces no clause of it. Its sentence "A store writer creates a product
-  directory only with its first record" holds no path and stays.
+- [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md): setup creates no lesson index, and a store
+  writer creates a product directory only with its first record.
 - [ADR-0071](0071-setup-reconciles-recorded-owned-wiring.md): the reconcile rule that removes the recorded old
-  ignore line. This record applies it and replaces no clause of it.
+  ignore line. This record applies it.
 - [ADR-0085](0085-the-plugin-lives-in-plugins-celetis.md), Decision 1, and its quote in
   [ADR-0091](0091-the-engine-is-one-name-and-the-folder-engine.md): "the ADRs, the lessons, and `AGENTS.md` stay at
-  the root". The sentence holds no path and stays: the lessons of this repository stay at its root, in
-  `docs/lessons/` now and in `.celetis/lessons/` after the move of its store.
+  the root". The lessons of this repository stay at its root.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the raise rule of the contract version.
   This record applies it. Its example `{ "contract": 1 }` keeps the number of its date.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): no step looks at another product project, so
   the number of projects with a store at `docs/lessons/` is unknown.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0006](0006-domain-routing-and-the-domain-skills-go.md), Decision: "`docs/adr/` and
-  `docs/lessons/INDEX.md` stay in the steps that read them." The steps read the lessons from `.celetis/lessons/`,
-  through `lesson-store read active`. `docs/adr/` stays.
-- [ADR-0012](0012-the-harness-is-the-plugin-celetis.md), Decision: a product project holds "its own stores
-  `docs/adr/` and `docs/lessons/`". The lesson store is `.celetis/lessons/`. `docs/adr/` stays.
-- [ADR-0068](0068-agent-curation-at-each-landing-activates-lessons.md), Decision: "a leftover
-  `docs/lessons/INDEX.md` fails each read". The path of the leftover file is `.celetis/lessons/INDEX.md`. The rest
-  of the record stays, with the decision of the maintainer that it holds: the lessons persist in git on `origin`.
 
 ## Context
 
@@ -87,8 +71,8 @@ know. An engine store in `docs/` had three effects:
 
 ## Decision
 
-1. **The answer.** The lesson store: yes, it lives in `.celetis/lessons/`. The ADR store: no, it stays in
-   `docs/adr/`.
+1. **The answer.** The lesson store: yes, it lives in `.celetis/lessons/`. The steps read the lessons from there,
+   through `lesson-store read active`. The ADR store: no, it stays in `docs/adr/`.
 2. **The layout rule.** Three rules give each output of Celetis its place in a product project:
    1. A record that the product owns and people read lives at the conventional path of the product. The ADR store
       stays `docs/adr/`.

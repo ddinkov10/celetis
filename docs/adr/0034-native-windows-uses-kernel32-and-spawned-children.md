@@ -2,14 +2,13 @@
 
 ## Date
 
-2026-10-26
+2026-12-02
 
 ## Related
 
 - [Issue #125](https://github.com/ddinkov10/celetis/issues/125): the `## Root cause` spec, its
   decisions, and the plan.
-- [ADR-0026](0026-the-board-resolves-executables-with-libc.md),
-  [ADR-0028](0028-terminal-confirmed-native-plugin-updates.md),
+- [ADR-0028](0028-terminal-confirmed-native-plugin-updates.md),
   [ADR-0030](0030-the-installed-plugin-owns-the-entrypoint.md), and
   [ADR-0032](0032-shared-configuration-operation-snapshots.md).
 - `engine/lib/windows.ts`, `engine/lib/update-lock.ts`, `engine/lib/process-identity.ts`,
@@ -20,23 +19,6 @@
   [job limit](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information),
   [pipeline chain operator](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pipeline_chain_operators),
   and [detached child](https://nodejs.org/api/child_process.html#optionsdetached) references.
-
-## Supersedes
-
-Only these clauses change. Accepted records keep their historical text and evidence.
-
-- ADR-0026, Decision: "Use one unconditional wrapper of POSIX libc realpath in
-  `board/realpath.ts`". The board now has one resolver for each platform: libc `realpath` on
-  macOS and Linux, and Bun `fs.promises.realpath` on Windows.
-- ADR-0032, Decision: "Replace the initial process before configuration reads", on Windows
-  only. There, the launcher and the session starter spawn their target, wait, and exit with its
-  status. `execve` stays on macOS and Linux.
-
-The other clauses stay. ADR-0026 keeps the lazy binding, the NUL refusal, native errors, no
-second resolver after a permission error, and the checks of `board/config.ts`. ADR-0028 keeps
-terminal confirmation, updater-only serialization, open sessions, the deadline, and child
-cleanup. ADR-0030 keeps the runtime basenames and the process and lock rules. ADR-0032 keeps one
-operation that the named command creates after its start.
 
 ## Context
 
@@ -109,21 +91,15 @@ failed call or by the presence of `process.execve`. Bind no native library when 
   `FILETIME`. A process cannot change its program, so the pair identifies the writer. The land
   lock holds only a PID. `next-step` accepts a live landing when that PID runs and was created
   at or before the mtime of the lock file: a reused PID belongs to a process created later.
-  An `OpenProcess` refusal reads as not running. A `GetProcessTimes` failure after an open
+  A `GetProcessTimes` failure after an open
   stops. macOS and Linux keep `ps -p <pid> -o lstart=|stat=|command=` and the basename tests.
-- **The board.** On Windows, `realpath` is Bun `fs.promises.realpath`; macOS and Linux keep
-  libc. The Run and Resume line is for Windows PowerShell 5.1, the default pane shell of herdr:
-  `$env:NAME='value'; …; & 'item' … <n>; if ($?) { exit }`. The quote doubles each of the five
-  single-quote characters. The `$env:` pairs come from `childEnv({})` and appear only when the
-  first item is `process.execPath`. `$?` gives the meaning of POSIX `&& exit`: the pane stays
-  after a failed start, also when no process started.
 - **Child Bun and `PATH`.** Each child Bun gets `--config=` with `os.devNull`. On Windows only,
   `childEnv` folds each other case of `PATH` into `PATH`, and an existing `PATH` value wins.
 - **The verify gate.** On Windows, `scripts/install-tools.ts` extracts the actionlint `.zip`
   with `%SystemRoot%\System32\tar.exe`. No platform gets `tsc` or `biome` links; the gate finds
-  them beside actionlint. `scripts/build.ts --check` compares bytes, and modes on macOS and Linux.
+  them in `engine/node_modules` of its checkout. `scripts/build.ts --check` compares bytes, and modes on macOS and Linux.
   `engine/lib/parallel.ts` spawns attached, hidden workers on Windows and stops them with
-  `child.kill`. The Linux CI job stays the authority.
+  `child.kill`.
 
 ## Alternatives considered
 
@@ -133,7 +109,7 @@ failed call or by the presence of `process.execve`. Bind no native library when 
   later for one POSIX probe only. The spec chose WSL for the gate of #125; the plan ran the gate
   natively for these reasons.
 - **Test `process.execve`, or try libc and fall back:** Bun defines `execve` on Windows, and the
-  call throws. A fallback after a failure gives one boundary two implementations (ADR-0026).
+  call throws. A fallback after a failure gives one boundary two implementations.
 - **`NtQueryInformationProcess`, WMI, or `Get-CimInstance` for the command line:** the first is
   internal. The others add a process and a shell dependency to each lock read.
 - **Detached update children, or only `child.kill`:** a detached child lives on after the
@@ -143,18 +119,12 @@ failed call or by the presence of `process.execve`. Bind no native library when 
   `CREATE_SUSPENDED`. `CreateProcessW` through FFI would reimplement spawn and its stdio.
 - **`CreateFileW` handles for the lock:** this avoids the undocumented export, but it adds a
   second open path and handle ownership. It stays the design for the case that the export goes.
-- **`; if ($LASTEXITCODE -eq 0) { exit }`, or the `&&` of PowerShell 7:** the first can close
-  the pane after a failed start. The second does not parse in 5.1, the default pane shell.
-- **A POSIX pane shell in the herdr config:** this is a machine setting outside the plugin, and
-  the default pane shell stays PowerShell.
 
 ## Consequences
 
-The launcher, the plugin update, the board, the runner, and the verify gate get a native Windows
-path. macOS and Linux keep their behavior, apart from the lock mode `'a+'` and the removed
-`tsc` and `biome` links. From Git Bash on Windows, the documented command form loads the
-launcher. A PowerShell form of the commands for people, and its landing rule, are not part of
-this decision.
+The launcher, the plugin update, the runner, and the verify gate get a native Windows path. macOS and Linux keep their behavior, apart from the lock mode `'a+'` and the removed
+`tsc` and `biome` links. The program installs from Git Bash and runs from Git Bash, PowerShell,
+and `cmd` through two shims, and the shims set the isolation values (ADR-0042).
 
 The cost is a second native ABI: kernel32 struct offsets, handle ownership, and Windows error
 numbers. These risks stay:
@@ -164,17 +134,12 @@ numbers. These risks stay:
   window is from microseconds to a few milliseconds. A descendant that asks for
   `CREATE_BREAKAWAY_FROM_JOB` gets access denied.
 - A later Bun can reset the last error between two FFI calls. A busy lock then reads as an error.
-- Access denied reads as not running. A process of another account, or a protected process,
-  cannot be a lock owner of this account. A stale lock PID that such a process reuses thus
-  reads as stale, not as an error.
 - The land-lock test compares a file-system mtime with the process clock. A backward clock step,
   the clock of an SMB server, or the 2-second steps of FAT32 can make a live landing read as
   absent.
-- A board config author must not use an empty item, an item with `"` or with a space and a
-  trailing `\`, or a `.cmd` or `.bat` first item with `&`, `^`, or `%`. The Celetis items have
-  none of these forms. The `$env:` values stay in the pane shell after a failed Run.
 
-"Acceptance status" in `docs/celetis-flow.md` holds the Windows observations and the open checks.
+"Acceptance status" in `plugins/celetis/docs/workflow.md` holds the open checks and the current
+status of Windows.
 
 ## Reconsider when
 
@@ -184,6 +149,5 @@ numbers. These risks stay:
   assignment window.
 - Bun documents, or breaks, the last error across FFI calls.
 - A documented Windows API gives the command line of another process.
-- herdr changes its default Windows pane shell, or PowerShell 7 becomes that shell.
 - Bun on Windows reports file modes that the build check can compare.
 - The supported Windows versions or architectures change.

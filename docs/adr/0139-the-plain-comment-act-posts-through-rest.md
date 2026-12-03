@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-24
+2026-12-02
 
 ## Related
 
@@ -10,10 +10,6 @@
 - The host record of the refused GraphQL: https://github.com/ddinkov10/celetis/issues/386
 - [Land finishes when GitHub refuses a branch deletion](0137-land-finishes-when-github-refuses-a-branch-deletion.md), the earlier change for a Claude Code cloud session
 - `engine/lib/github/tracker.ts` (`commentIssue`)
-
-## Supersedes
-
-- [Each issue write of a session goes through the command issue](0108-each-issue-write-of-a-session-goes-through-the-command-issue.md), in part: in "Decision", the clause "posts an ordinary comment through `gh issue comment`, with the uploads." With the GitHub tracker, it holds only for a comment with an upload. [A local tracker in the git-bug format](0126-a-local-tracker-in-the-git-bug-format.md) already replaced it for the local tracker.
 
 ## Context
 

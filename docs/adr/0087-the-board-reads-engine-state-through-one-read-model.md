@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-09
+2026-12-02
 
 ## Related
 
@@ -12,33 +12,15 @@
   is one closure and reads the engine directly.
 - [Issue #240](https://github.com/ddinkov10/celetis/issues/240): the rule to measure again before a child of the
   epic acts.
-- [ADR-0065](0065-the-board-serves-each-visual-page-in-a-sandbox.md): the visual page route. Its clauses stay.
+- [ADR-0065](0065-the-board-serves-each-visual-page-in-a-sandbox.md): the visual page route.
 - [ADR-0076](0076-the-board-presses-are-requests-of-the-master-daemon.md) and
   [ADR-0077](0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md): the write path of the presses
-  and the daemon that hosts the board. Their clauses stay.
-- Files: `engine/lib/board-read.ts`, `engine/lib/board-read-types.ts`, `engine/lib/fields.ts`,
+  and the daemon that hosts the board.
+- Files: `engine/lib/board-read/board-read.ts`, `engine/lib/board-read/types.ts`, `engine/lib/state/fields.ts`,
   `engine/board/perimeter.ts`, `engine/board/requests.ts`, `engine/board/reads.ts`, `engine/board/place.ts`,
   `engine/board/presses.ts`, `engine/board/README.md` ("The trust boundary"), and `scripts/verify.ts`
   (`checkImports`).
 - Labels in this record: "Q1" and "Q2" name the decisions of the maintainer in the issue #269.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0035](0035-the-board-is-a-part-of-the-engine.md), "The data module of the board
-  (`engine/board/data.ts`)" and "`readBoard(main, signal)` of `engine/board/data.ts`": the read of the issue
-  document, of the history, and of the agent state lives in `engine/lib/board-read.ts`. `engine/board/data.ts`
-  and `engine/board/history.ts` are gone.
-- [ADR-0035](0035-the-board-is-a-part-of-the-engine.md), "`AGENTS.md`, "The board", now names
-  `engine/board/server.ts` and the fixed adapter `engine/board/adapter.ts`": `engine/board/server.ts` is gone.
-  The trust files are in `engine/board/README.md`, "The trust boundary".
-- [ADR-0081](0081-the-resolver-and-the-updater-are-libraries-and-no-library-imports-a-command.md), decision 1,
-  "`engine/board/data.ts` uses the rows as they are": the read model `engine/lib/board-read.ts` uses the rows
-  as they are. The rest of decision 1 stays.
-- [ADR-0082](0082-every-github-call-goes-through-the-tracker-port.md), "The one exception is
-  `engine/board/history.ts`": the exception now lives in `engine/lib/board-read.ts`, which calls the exported
-  `parseIssue` for the History read.
 
 ## Context
 
@@ -55,36 +37,36 @@ revision, the commit, and the issue number.
 The prior art gives one pattern for each part. A port gives the application one conversation with each external
 actor (Alistair Cockburn, hexagonal architecture). Syncthing and Jupyter Server run the perimeter checks before
 any route, and a handler parses the request before a manager acts. "Parse, don't validate" parses input at the
-boundary. The project has no package dependency, so the field checks stay hand-written functions.
+boundary.
 
 ## Decision
 
-1. **The read port.** `engine/lib/board-read.ts` holds each read of runner and tracker state that the board
-   makes: the issue document (`readBoard`, `readBoardTargets`), the agent state (`readAgentState`), the History
-   read, the queue record and owner (`readQueueState`, `queueReadView`), the step ends (`readStepEnds`), the lane
-   folder (`laneOf`), the lane root test (`isInside`), the `git diff --shortstat` of a session folder
-   (`readDiff`, with the `exec` of `createBoard` as a parameter), the visual page test and read
+1. **The read port.** `engine/lib/board-read/board-read.ts` (ADR-0114) holds each read of runner and tracker state
+   that the board makes: the issue document (`readBoard`, `readBoardTargets`), the agent state (`readAgentState`),
+   the History read, the queue record and owner (`readQueueState`, `queueReadView`), the step ends
+   (`readStepEnds`), the lane folder (`laneOf`), the lane root test (`isInside`), the `git diff --shortstat` of a
+   session folder (`readDiff`, with the `exec` of `createBoard` as a parameter), the visual page test and read
    (`hasVisualPage`, `readVisualPage`), and the Git common directory and the refresh hints it re-exports. It is
-   built on the resolver library. The types of the document move to the node-free
-   `engine/lib/board-read-types.ts`, which `engine/board/types.ts` re-exports. The library does not import
-   `engine/board/`.
+   built on the resolver library. The types of the document move to the node-free `engine/lib/board-read/types.ts`
+   (ADR-0114), which `engine/board/types.ts` re-exports. The library does not import `engine/board/`.
 2. **Five modules.** `server.ts` is replaced by `perimeter.ts` (the HTTP perimeter and `createBoard`),
    `requests.ts` (one parser for each POST body, which returns a typed `BoardRequest` or a 400 refusal),
    `reads.ts` (the cached issue document and its read schedule), `place.ts` (the placement of the cards, with
    `createPlacement`), and `presses.ts` (the press bookkeeping and each press). `createBoard` keeps its
    parameters. It wires the modules in this order: `createReads`, then `createPressBook`, then
    `createPlacement`, then `createPresses`. No module imports a module that imports it.
-3. **The field module.** `engine/lib/fields.ts` is node-free and holds the patterns `uuid`, `orderVersion`,
-   `revision`, and `commit`, and the checks `isHost`, `isCommit`, `isIssueNumber`, and `isIssueField`. Each copy
-   in `engine/` with the same accept set and the same meaning imports it (Q1). A copy with another accept set or
+3. **The field module.** `engine/lib/state/fields.ts` (ADR-0114) is node-free and holds the patterns `uuid`,
+   `orderVersion`, `revision`, and `commit`, and the checks `isCommit`, `isIssueNumber`, and `isIssueField`. The
+   checks stay hand-written functions (ADR-0150). `isHost` lives with the host names (ADR-0088). Each copy in
+   `engine/` with the same accept set and the same meaning imports it (Q1). A copy with another accept set or
    another meaning stays where it is.
 4. **The trust files.** `engine/board/README.md`, "The trust boundary", maps each rule to the files that
-   enforce it. `AGENTS.md` and `PRODUCT.md` name the same files.
+   enforce it. `AGENTS.md` and `PRODUCT.md` point to that section (ADR-0168).
 5. **The check.** `checkImports` of `scripts/verify.ts` keeps the rule of ADR-0081. It also refuses, in
    `engine/board/{perimeter,requests,reads,place,presses,view,start}.ts`, each value import of
-   `engine/lib/{resolver,tracker,operation,quota-recovery,agent-usage,step-end,refresh-hints,git,workflow}.ts`,
-   with or without `.ts` in the specifier (Q2). The message is
-   `<file>:<line>: A read-side board module reads engine state through engine/lib/board-read.ts, not engine/lib/<name>.ts (ADR-0087).`
+   `engine/lib/{resolver/resolver,tracker/tracker,command/operation,run/quota-recovery,agent/usage,run/step-end,tracker/refresh-hints,process/git,workflow/workflow}.ts`,
+   with or without `.ts` in the specifier (Q2, ADR-0114). The message is
+   `<file>:<line>: A read-side board module reads engine state through engine/lib/board-read/board-read.ts, not engine/lib/<folder>/<name>.ts (ADR-0087).`
    The check finds the statement of a specifier by walking back from the specifier to the nearest `import` or
    `export` word. A statement whose word after that keyword is `type`, and whose next word is not `from`, is
    type-only. For an `import('<module>')`, with or without `typeof` before it, the check asks
@@ -102,7 +84,6 @@ boundary. The project has no package dependency, so the field checks stay hand-w
   state would spread over many files.
 - **A field home inside `engine/board/` only.** Rejected: the same checks have copies in `engine/lib`, so a board
   home leaves two homes of one rule.
-- **A schema library.** Rejected: the project has no package dependency.
 
 ## Consequences
 
@@ -167,7 +148,7 @@ replaced by the probe text. Each sentence below states the observed result.
   message of ADR-0081.
 
 **What gets harder.** A read-side module that needs a new read of engine state adds a function to
-`engine/lib/board-read.ts`. The read side has no other path.
+`engine/lib/board-read/board-read.ts`. The read side has no other path.
 
 **Open.** The check reads a relative specifier of a module in the list above. It was not probed on a specifier
 that is not relative.
@@ -177,4 +158,3 @@ that is not relative.
 - The read side needs a read of `queue.ts`, `state.ts`, `visual.ts`, or `agent-order.ts` that is not a pure check.
   Then the list of refused modules grows.
 - The board gets a second server process, or the daemon stops hosting it (ADR-0077).
-- A schema library enters the project, and the field module can become a set of schemas.

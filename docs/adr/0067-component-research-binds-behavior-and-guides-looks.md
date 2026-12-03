@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-04
+2026-12-02
 
 ## Related
 
@@ -12,7 +12,7 @@
   precedent. An optional tool is checked, never installed, and a missing one gives one line.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): a shared procedure is a module with
   two or more citers.
-- `docs/procedures/component-research.md`, "What to find" and "Record" of
+- `plugins/celetis/references/procedures/component-research.md`, "What to find" and "Record" of
   `docs/procedures/prior-art.md`, step 2 of `docs/procedures/ui.md`, and "The lane points" of
   `docs/procedures/design.md`.
 - Addition 8 of `skills/specify/SKILL.md`, step 6 of `skills/bug/SKILL.md`, and "Carry the
@@ -59,11 +59,12 @@ their findings to the product.
 
 ## Decision
 
-- **The maintainer installs the research tools (decision B).** The plugin bundles, installs, and
-  configures no MCP server, and `setup` does not change. The session uses each tool that it has: a
-  code-search tool, a fetch or scrape tool, and a browser tool that opens a browser of its own. A
-  missing, busy, or failed tool gives the next source and a limit sentence, never a stop. The
-  maintainer answered "B" in the spec session.
+- **The maintainer installs the research tools (decision B).** The plugin bundles and installs no
+  MCP server of a research tool, and `setup` does not change; the Claude manifest of the plugin
+  declares only its own MCP server `celetis` (ADR-0125). The session uses each tool that it has: a
+  code-search tool, a fetch or scrape tool, and the background browser of the module `browser.md`
+  (ADR-0100). A missing, busy, or failed tool gives the next source and a limit sentence, never a
+  stop. The maintainer answered "B" in the spec session.
 - **Behavior binds, looks guide (decision A).** A behavior or accessibility finding goes to the
   `### Required behavior` list of `## Prior art`, with its strength: `precedent` (2 or more models)
   or `example` (1 model). A minimum of an accessibility standard, for example a WCAG target size,
@@ -75,9 +76,9 @@ their findings to the product.
 - **A license for each source file.** The record names the license of the repository, from the
   license file when the API gives `NOASSERTION`, and `(no license)` when there is none. A task
   copies code only when that license permits it.
-- **A new module.** `docs/procedures/component-research.md` holds the ladder, the record forms,
-  the tool rules, and the host parts. `prior-art.md` and step 2 of `ui.md` cite it. The maintainer
-  answered "1".
+- **A new module.** `references/procedures/component-research.md` of the plugin (ADR-0095) holds
+  the ladder, the record forms, the tool rules, and the host parts. `prior-art.md` and step 2 of
+  `ui.md` cite it. The maintainer answered "1".
 - **One research pass.** The ladder runs in the research of `specify` and `bug`, before the
   approaches. A later look decision adds its findings to the same section, with no second search
   of the same component. A whole screen runs the module once for each new component.

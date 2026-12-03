@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-26
+2026-12-02
 
 ## Related
 
@@ -12,12 +12,6 @@
 - [One workflow uses explicit host operations](0014-one-workflow-uses-explicit-host-operations.md) and
   [A host states what it can run](0104-a-host-states-what-it-can-run.md): the shared workflow and the host
   adapters, which this record leaves in place.
-
-## Supersedes
-
-- [Automation is required on CLI hosts only](0016-automation-is-required-on-cli-hosts-only.md), in part: in "Decision",
-  the rule that "both hosts" in current acceptance text means Claude Code and the Codex CLI. While Codex is deferred,
-  no change needs a Codex result. The rule that desktop automation is optional stays.
 
 ## Context
 
@@ -49,7 +43,7 @@ Codex support stays as it is on 2026-11-26 until the maintainer resumes it.
 5. The issues #21, #59, and #62 are deferred, because each one requires a Codex result. An issue that only names a
    Codex part, for example #351 and #379, continues, and its Codex part is out of scope.
 6. When the maintainer resumes Codex, a new issue checks Codex again, with #21 as its start. That issue also
-   supersedes this record.
+   changes this record.
 
 The maintainer chose the narrow scope: only the issues that require a Codex result wait, so the work on shared code
 does not stop for a host that no one can check.

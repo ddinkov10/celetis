@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-25
+2026-12-02
 
 ## Related
 
@@ -12,10 +12,6 @@
 - [The tracker and the code host are separate ports](0120-the-tracker-and-the-code-host-are-separate-ports.md)
 - [A local tracker in the git-bug format](0126-a-local-tracker-in-the-git-bug-format.md), the format of the operations and their blobs
 - `engine/lib/board-read/board-read.ts` (`readIssueView`, `readRevisions`, `localHistory`, `localDelivery`), `engine/board/requests.ts` (`parseIssueQuery`), `engine/board/perimeter.ts`, `engine/board/reads.ts`, `engine/board/README.md` ("The data", "The trust boundary")
-
-## Supersedes
-
-- [A local tracker in the git-bug format](0126-a-local-tracker-in-the-git-bug-format.md), in part: in "Decision", item 8, the clause "The board of a local project shows its cards through the ports and makes no History or delivery read: its History is empty, with the local trunk label and no network read". A local project now reads its History and its delivery from the trunk log (decision 4). The rest of item 8 stays: no `gh` check for a local project, and `url: null` of a card.
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-25
+2026-12-02
 
 ## Related
 
@@ -12,29 +12,6 @@
   [source repair](../../plugins/celetis/README.md#explicit-source-repair), and
   [updates](../../plugins/celetis/README.md#updates).
 - ADR-0015, ADR-0017, ADR-0025, ADR-0028, ADR-0029, and ADR-0030.
-
-## Supersedes
-
-Only these adoption and coordination clauses change. Historical records and their evidence
-remain unchanged.
-
-- ADR-0015, "One repository YAML file owns Celetis setup": the Decision requires coordination
-  of other repositories before plugin landing; the Consequences make repository preparation
-  and stopped old runners a human gate. Neither requirement applies to Celetis development.
-  Its single-config contract remains.
-- ADR-0025, "The toolchain runs on TypeScript and Bun": the Consequences require coordinated
-  product preparation, approved setup, copied launchers, stopped processes, and a current-build
-  readiness report before landing. These are no longer plugin development requirements.
-  TypeScript, Bun isolation, and the current build contract remain.
-- ADR-0017, "The setup command writes the wiring of a product project": the Supersedes and
-  Consequences sections inherit ADR-0015's manual replacement. That inheritance creates no
-  obligation for a Celetis development lane. Setup approval and active-project ownership
-  protections remain.
-- ADR-0030, "The installed plugin owns the entrypoint": the historical product-cutover
-  prescriptions in the Decision and Consequences are replaced by the current local wiring
-  guidance. They create no product action or evidence requirement for a Celetis development
-  lane. The installed entrypoint, ownership preservation, native identity, explicit source
-  repair, personal permission binding, and update controls remain.
 
 ## Context
 
@@ -76,8 +53,7 @@ controls. Current usage guidance describes the active project's contract without
 conversion procedure, a named consumer dependency, or a coordinated rollout process.
 
 Runtime commands still require the active project's valid configuration, issue state, checkout,
-and permissions. Setup preserves existing files, entries, and ownership for that project's
-owner to review against the current wiring. Product adoption cannot replace missing Celetis
+and permissions. Product adoption cannot replace missing Celetis
 verification evidence or justify PASS for an uncompleted check. This repository can continue
 to use its installed plugin for its own issues.
 
@@ -95,8 +71,7 @@ to use its installed plugin for its own issues.
 ## Consequences
 
 Plugin lanes can finish independently, and product maintainers control their own adoption.
-Current instructions and setup warnings point to local usage guidance. Historical decisions
-retain their provenance while their superseded coordination clauses have an explicit boundary.
+Current instructions and setup warnings point to local usage guidance.
 
 Breaking plugin changes can leave older product wiring unusable until its owner chooses to
 prepare it. This risk is accepted; plugin development does not wait for that work. No version

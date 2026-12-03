@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-14
+2026-12-02
 
 ## Related
 
@@ -13,17 +13,6 @@
 - `engine/issue.ts`, `engine/lib/tracker.ts` (`createIssue`, `commentIssue`), `engine/lib/epic.ts`
   (`writeEpicDefinition`), `engine/lib/refresh-hints.ts`, `engine/lib/contract.ts`, and
   `plugins/celetis/references/procedures/entry.md` (the bullet **GitHub.**).
-
-## Supersedes
-
-Only these clauses change. The record keeps its other text.
-
-- [The engine enforces the lifecycle and the landing](0036-the-engine-enforces-the-lifecycle-and-the-landing.md), in
-  part, in "Decision", **The command `issue`**:
-  - The sentence "The `## Intent` comment of `intake` and the `## External facts` comment of `chore` stay `gh` writes:
-    the engine does not read them." These comments now go through `issue <n> comment`.
-  - The clause "it refuses a file that starts with a `## ` line" holds for the acts that it lists, not for the new act
-    `comment`. That act refuses only a first line that is a lifecycle heading or the effort marker.
 
 ## Context
 
@@ -58,17 +47,23 @@ its signal cannot separate, and an agent cannot forget the signal. The board doe
 - `issue create <file>` makes a new issue. The first line of the file is `# Intent: <title>`. The
   act sets `needs-triage` in the same request, and prints the URL of the new issue before any other
   write. A URL on stdout means that the issue exists, also on a nonzero exit, so a session never
-  creates the issue a second time. When GitHub dropped the label, the act prints the URL and exits
-  6. With no URL, the exit line says "no issue was written" only for a refusal of GitHub (an HTTP
-  4xx answer). Each other failure, for example a 5xx answer or an answer that cannot be read, can
-  come after GitHub made the issue, so its line says that the issue can exist.
-- `issue <n> comment <file> [--attach <file>#<alt>]` posts an ordinary comment through
-  `gh issue comment`, with the uploads. It refuses a file whose text, after leading white space,
-  starts with a lifecycle heading or with `Effort:`, and names the act for that record. So the act
-  is no second path for a lifecycle write.
+  creates the issue a second time. When the tracker of the project dropped the label, the act
+  prints the URL and exits 6. With no URL, the exit line says "no issue was written" only for a
+  refusal of the tracker (an HTTP 4xx answer of GitHub), and the line names the tracker
+  (ADR-0126). Each other failure, for example a 5xx answer or an answer that cannot be read, can
+  come after the tracker made the issue, so its line says that the issue can exist.
+- `issue <n> comment <file> [--attach <file>#<alt>]` posts an ordinary comment through the
+  tracker of the project (ADR-0126). The GitHub tracker posts a comment with an upload through
+  `gh issue comment --attach`, and each other comment through REST (ADR-0139). The local tracker
+  stores each upload as a blob (ADR-0126). The `## Intent` comment of `intake` and the
+  `## External facts` comment of `chore` go through this act. It refuses a file whose text, after
+  leading white space, starts with a lifecycle heading, `## Held`, `## Released`, or `Effort:`
+  (ADR-0143), and names the act for that record. So the act is no second path for a lifecycle
+  write.
 - After a successful definition write, `issue <n> epic` writes a hint for each child, so each
   child card gets its epic group at once.
-- `gh` stays for reads, for the sub-issue link of an epic child, and for the `feedback` writes to
+- The acts `view`, `list`, and `link` make the reads and the sub-issue link of an epic child in
+  the product tracker (ADR-0120). `gh` stays for the code host and for the `feedback` writes to
   another repository.
 - Contract 6 replaces contract 5, which is no longer served.
 

@@ -1,17 +1,16 @@
 # The superpowers plugin stays, and it updates itself
 
-Source: ddinkov10/fwrh_calculator ADR-0016. Each issue number of this record is an issue of that repository.
+Source: ddinkov10/fwrh_calculator ADR-0016. Each issue number of this record is an issue of that repository. Each path of this record is a path of that repository at the date of this record, except the path of a record of this store. Each part of a product that this record names (such as the staging stack, the promotion, or the verify script) is a part of that repository.
 
 ## Date
 
-2026-10-11
+2026-12-02
 
 ## Related
 
 - #412: the spec, the plan, and the comment `## Live proof`
 - #413: the review of superpowers 7.0.0 against the lane skills
-- ADR-0005 (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the harness moves
-  to another repository with no change, and `--plugin-dir` went
+- ADR-0005 (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): `--plugin-dir` went
 - `.claude/settings.json`, `docs/agents/agent-flow.md`
 
 ## Context
@@ -104,8 +103,8 @@ from the machine of the maintainer:
 - **A new machine does three things once:** it adds the marketplace
   (`claude plugin marketplace add obra/superpowers-marketplace`), it installs the plugin
   (`claude plugin install superpowers@superpowers-marketplace`), and it sets the `autoUpdate` key.
-- **Nothing else changes.** There is no script, no flag of `claude`, and no line in
-  `scripts/agent-flow.sh`. No lane skill changes: #413 holds the alignment with 7.0.0.
+- **Nothing else changes for superpowers.** There is no script, no flag of `claude`, and no line
+  in `scripts/agent-flow.sh` for it. No lane skill changes: #413 holds the alignment with 7.0.0.
 
 ## Alternatives considered
 
@@ -137,9 +136,8 @@ from the machine of the maintainer:
   turns the update pass off, unless `FORCE_AUTOUPDATE_PLUGINS=1` is set.
 - Each machine needs the `autoUpdate` key in `~/.claude/settings.json`. A machine without it stays
   on the version of its install, with no message, so the harness does not move to another machine
-  with no setup. This goes against ADR-0005: that record removed one user setting of the harness
-  and says that the harness can move to another repository with no plugin. The lanes need the
-  superpowers plugin, and each machine needs this key.
+  with no setup. This goes against ADR-0005: that record removed one user setting of the harness.
+  The lanes need the superpowers plugin, and each machine needs this key.
 - A project file, a `.claude/settings.local.json`, a `--settings` value, or managed settings that
   define `superpowers-marketplace` replace the user entry whole, with its `autoUpdate`. When the new
   entry has no `autoUpdate`, the key in `known_marketplaces.json` decides, and without that key

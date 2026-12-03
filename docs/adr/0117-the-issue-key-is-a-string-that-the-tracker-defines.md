@@ -2,32 +2,18 @@
 
 ## Date
 
-2026-11-20
+2026-12-02
 
 ## Related
 
 - [Issue #333](https://github.com/ddinkov10/celetis/issues/333): the spec.
 - [The plan of #333](https://github.com/ddinkov10/celetis/issues/333#issuecomment-7021012944).
 - [Issue #11](https://github.com/ddinkov10/celetis/issues/11): decision 3 of that issue says that the tracker defines the issue key.
-- [ADR-0070](0070-automatic-runtime-state-migration.md): the conversion of Celetis-owned runtime state. It is unchanged and is the mechanism of the schema bumps of the five records.
+- [ADR-0070](0070-automatic-runtime-state-migration.md): the conversion of Celetis-owned runtime state. It is the mechanism of the schema bumps of the five records.
 - `engine/lib/tracker/key.ts` (`IssueKey`, `parseKey`, `parseHandle`, `isKey`, `compareKeys`, `keySource`) and
   `engine/lib/tracker/grammar.ts` (`grammar`).
-- ADR-0008 (line 131), ADR-0012 (line 536), ADR-0035 (the Run and Resume items, "the issue number"), and ADR-0087 (line 53)
-  use the word "number" for the handle; no clause decides the digit or integer form. No clause of them is superseded.
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text.
-
-- [A local web board starts each step in Herdr](0003-a-local-web-board-starts-each-step-in-herdr.md), only the clause
-  that the board accepts only digits as the number of an issue. The board accepts a string that `parseKey` accepts.
-- [The board is a package of its own](0009-the-board-is-a-package-of-its-own.md), only the clause that the digits of the
-  number are the one value of a command line. The value is the issue key.
-- [The board is a part of the engine](0035-the-board-is-a-part-of-the-engine.md), only the clause that the issue digits
-  go into a line. The issue key goes into a line.
-- [A set-aside record keeps auto mode away from an issue](0109-a-set-aside-record-keeps-auto-mode-away-from-an-issue.md),
-  only the clauses that the file holds one issue number per line and that a line that is not a positive integer has no
-  effect. The file holds one issue key per line, and a line that is not an issue key has no effect.
+- ADR-0008, ADR-0012, ADR-0035 (the Run and Resume items, "the issue number"), and ADR-0087 use the word "number" for
+  the handle; no clause decides the digit or integer form.
 
 ## Context
 
@@ -66,6 +52,8 @@ loses a key that is not a safe integer.
    same reason.
 8. **The event log has schema 2.** The new lines hold the key as a string. The older lines keep schema 1 and are not
    converted, because the log is a log of history.
+9. **The board takes the key.** The board accepts each string that `parseKey` accepts as the number of an issue,
+   and the issue key is the value that goes into a command line.
 
 ## Alternatives considered
 

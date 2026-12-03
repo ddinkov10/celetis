@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-12
+2026-12-02
 
 ## Related
 
@@ -17,8 +17,7 @@
   its notes, and the send to a run session. This record keeps each of them, and adds the acts of the board.
 - [ADR-0076](0076-the-board-presses-are-requests-of-the-master-daemon.md) and
   [ADR-0077](0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md): each board press is a request
-  of the master daemon, through the in-process dispatcher. The acts of this record are methods of that dispatcher,
-  so these records stay unchanged.
+  of the master daemon, through the in-process dispatcher. The acts of this record are methods of that dispatcher.
 - [ADR-0080](0080-the-daemon-ends-a-claude-host-with-sigterm-after-a-grace.md): "The daemon sends no SIGKILL, no
   second request, and no key to a dialog" is about the end of a run session. It stays: the key of this record goes
   only into the coordinator session, on a press of a person.
@@ -26,39 +25,15 @@
   `act`, `facts`, and the quiet open of `engine/lib/coordinator.ts`; `pressKeys` and `interruptTerminal` of
   `engine/lib/terminal.ts`.
 
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [ADR-0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md), "Decision":
-  - Point 2, "the coordinator never types into a host dialog". The engine still types no text into a host dialog,
-    and no key into a run session. One case is new (call 4): one key of the fixed table, on one press of a person on
-    the board, into the coordinator session, while its host shows a dialog.
-  - Point 3, "The board shows it in Human sessions with no page change (case `o12`)". The coordinator session is no
-    item of the strip Human sessions. Its one place on the board is the header control `Coordinator` (call 7).
-- [ADR-0101](0101-a-run-session-tab-never-takes-the-focus.md), "Decision":
-  - Point 1, "A tab that a person opens (a press or a command of the person, for the person to work in at once)
-    takes it." The press of the header control `Coordinator` opens the tab `Coordinator` with no focus move, because
-    the person works in the panel of the board, not in the tab. The row of `celetis coordinator` in the table of
-    point 1 stays.
-  - Point 3, "the open of `engine/lib/coordinator.ts`, pass `focus: true`", and "the bring to front of a live
-    coordinator tab call `focusTerminal`". Only `celetis coordinator` passes `focus: true` and brings a live tab to
-    the front. The open of the board passes `focus: false` and calls no `focusTerminal`.
-  - Point 4, "The matches of the word `quiet` that remain in `engine/` and `scripts/` are another role". `open` of
-    `engine/lib/coordinator.ts` has an argument `quiet` with the focus role again: the dispatcher passes it in the
-    daemon process for the open of the board. The rest of point 4 stays: no form has `--quiet`, and no request of
-    the socket, no run input, and no record has a field `quiet`.
-- [ADR-0003](0003-a-local-web-board-starts-each-step-in-herdr.md), "Decision", the trust boundary of the server:
-  "the page sends a number or an id, never a command". For the coordinator session, the page also sends one text of
-  at most 4096 characters or one key name of the fixed table. It never sends a command, a path, or a terminal id.
-
 ## Context
 
 After #252, the coordinator session ran only in the Herdr tab `Coordinator`. The maintainer read it, wrote to it,
 and answered a dialog of its host only in that tab. The maintainer said: "i want to manage the coordinator from the
 UI in the browser not from herdr tab", because "the board is the entry point of the UI". The spec picked approach A
-(decision 2 of the maintainer): the board reads the text of the screen, and the daemon types a message, presses a
-key, interrupts a turn, and ends the session, all in the terminal of #252.
+(decision 2 of the maintainer): the board shows the session, and the daemon types a message, presses a key,
+interrupts a turn, and ends the session, all in the terminal of #252. The board builds the log of the panel from the
+session record of the host, and reads the text of the screen only for the dialog lines of the state `dialog`
+(ADR-0110).
 
 ## Constraints and evidence
 
@@ -75,28 +50,6 @@ key, interrupts a turn, and ends the session, all in the terminal of #252.
 - The seven keys `up`, `down`, `enter`, `esc`, `1`, `2`, and `3` answered each permission dialog of Claude Code
   2.1.322 and each approval dialog of codex-cli 0.167.0 that the lab check opened (D1). Each act passed for Codex
   (D2), so the engine refuses no Codex case.
-- The search of the record store for the literals that this record replaces (`grep -n -i` over `docs/adr/0*.md`):
-  "host dialog", "key to a dialog", "Human sessions", "no page change", "pane.focus", "focus: true", "takes the
-  focus", "to the front", "the page sends", "never a command", "sends no", "no text", "hc keys", "hc interrupt",
-  and "quiet". The decision clauses with a match are the six clauses of "Supersedes". The other matches stay:
-  - ADR-0003, ADR-0058, and ADR-0062 name `pane.focus` for Go and for a focused press. Both stay. The other
-    matches of "to the front" and "takes the focus" are about Go (ADR-0009, ADR-0062), a browser window
-    (ADR-0100), a clause of ADR-0062 that ADR-0101 replaced, and the run session tabs of ADR-0101.
-  - ADR-0097, Decision, point 3, "a second call brings the tab to the front", is about `celetis coordinator`, and
-    it stays.
-  - ADR-0058 names `hc keys` as the exit request of Codex. It stays.
-  - ADR-0080, "no key to a dialog", is about the end of a run session (Related).
-  - The other matches of "sends no" and "no text" are about other parts (a model field, a crash report, a
-    notification, status files, a type check).
-  - The other matches of "quiet" in ADR-0101 (Supersedes, Context, "Constraints and evidence", the other
-    sentences of point 4, point 6, "Alternatives considered", and Consequences) are about the option `--quiet` and
-    the field `quiet` of the forms, the socket requests, the run inputs, and `--auto`. They stay gone, and this
-    record adds none of them.
-  - ADR-0058 and ADR-0062 name the quiet tabs of a Run and a Queue press and the option `--quiet`, and ADR-0073
-    and ADR-0077 name its value in a request and in `--auto`. ADR-0101 removed that option and that field. The
-    background open of ADR-0058 (`hc run --bg` with `herdr.space`) stays, and the open of the board uses it.
-  - ADR-0004 (a quiet button), ADR-0012 (an update that fails quietly), ADR-0075 and ADR-0102 (a quiet machine),
-    and ADR-0078 (a quiet stream) use the word with another meaning.
 
 ## Decision
 
@@ -106,7 +59,9 @@ key, interrupts a turn, and ends the session, all in the terminal of #252.
    `/coordinator/key`, `/coordinator/interrupt`, and `/coordinator/end` get 404 there (case `socket`). While the
    daemon stops or takes over, the open and `act` answer the line of that state with code 3, as a board request
    does (case `act-stopping`). `facts` has the record in the takeover too: the daemon reads the coordinator record
-   before it opens the board, so no read of the board shows a live session as no session.
+   before it opens the board, so no read of the board shows a live session as no session. In the trust boundary of
+   the server (ADR-0003), the page sends for the coordinator session one text of at most 4096 characters or one key
+   name of the fixed table. It never sends a command, a path, or a terminal id.
 2. **One target, one sequence, the state first.** An act names no terminal: its one target is the terminal of the
    coordinator record. It runs in the sequence of that terminal with the notes, so each act waits for the act before
    it, and a note and a message are two pastes (cases `say-twice`, `note-order`). In the sequence, the daemon reads
@@ -142,10 +97,10 @@ key, interrupts a turn, and ends the session, all in the terminal of #252.
 
 ## Alternatives considered
 
-- **The terminal in the page, a structured chat over a host protocol, the remote page of the host, and the session
-  files of the host** (approaches B to E of the spec). The maintainer picked approach A. B needs the first
-  dependency of the page and a weaker Content-Security-Policy, C replaces the terminal of #252 with one protocol
-  client for each host, D serves Claude only and is outside the board, and E reads private files of an agent.
+- **The terminal in the page, a structured chat over a host protocol, and the remote page of the host** (approaches
+  B to D of the spec). The maintainer picked approach A. B needs the first dependency of the page and a weaker
+  Content-Security-Policy, C replaces the terminal of #252 with one protocol client for each host, and D serves
+  Claude only and is outside the board.
 - **`hc send --force` to answer a dialog.** Rejected: it types text into a host dialog.
 - **A free key name from the page.** Rejected: the page sends one name of the fixed table, and the daemon takes a
   key only from that table.

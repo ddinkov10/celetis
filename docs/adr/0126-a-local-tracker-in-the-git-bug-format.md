@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-21
+2026-12-02
 
 ## Related
 
@@ -13,8 +13,7 @@
   the local tracker is a choice next to GitHub, its issues reach other machines through `origin`, it uses custom refs
   and the published git-bug format, the tracker and the code host are separate ports, and a child records the ADR that
   reverses "GitHub stays the state store".
-- [Issue #336](https://github.com/ddinkov10/celetis/issues/336): the board view of local issues. This change gives the
-  board of a local project its cards only.
+- [Issue #336](https://github.com/ddinkov10/celetis/issues/336): the board view of local issues (ADR-0149).
 - [Issue #12](https://github.com/ddinkov10/celetis/issues/12): the next tracker. It is not part of this change.
 - [The tracker and the code host are separate ports](0120-the-tracker-and-the-code-host-are-separate-ports.md): the two
   ports and the follow-ups that this record settles.
@@ -34,74 +33,6 @@
   `engine/lib/landing/landing.ts`, `engine/setup.ts`, `engine/lib/setup/status.ts`,
   `engine/lib/board-read/board-read.ts`, `plugins/celetis/docs/issue-tracker.md` ("The local tracker"), and
   `engine/README.md` ("The tracker of a process").
-
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [The engine enforces the lifecycle and the landing](0036-the-engine-enforces-the-lifecycle-and-the-landing.md), in
-  part:
-  - in "Constraints and evidence", the sentence "GitHub stays the state store. The issue excludes a workflow database and
-    a local state store.": the state store is the issue of the tracker of the project, `github` or `local`. The issue
-    still excludes a workflow database. The words "a local state store" go: with `local`, the issue is a git-bug entity
-    in the refs of the repository;
-  - in "Reconsider when", the line "The tracker gets a second store, or GitHub stops being the state store.": this
-    record is that change.
-
-  The position rule of that record holds for `local`: `history` is the replay order of the format, and "after" is a
-  later position in that list.
-- [One workflow definition and the skip rule](0033-one-workflow-definition-and-the-skip-rule.md), in part:
-  - in "Constraints and evidence", "The GitHub issue is the state store (`docs/issue-tracker.md`).": the issue of the
-    tracker of the project is the state store. The next two sentences hold for both trackers: the resolver reads a
-    snapshot of the issue, and the local tracker gives no event that a state machine can use;
-  - in "Alternatives considered", approach C, "GitHub is the state store and the resolver reads a snapshot, so no events
-    drive a machine.": the same change of the first words;
-  - in "Reconsider when", "or Celetis gets a second state store": the condition holds now. The decision stays.
-- [Readiness is separate from build completion](0045-readiness-is-separate-from-build-completion.md), in part: in
-  "Constraints and evidence", "GitHub remains the durable state store.", and in "Reconsider when", "GitHub stops being
-  the workflow state store, or no longer supplies the ordered timeline." The tracker of the project is the durable
-  state store. The first condition holds now. The second does not: `history` of the local tracker is ordered.
-- [Epic completion requires declared acceptance](0056-epic-completion-requires-declared-acceptance.md), in part: in
-  "Constraints and evidence", the sentence "GitHub remains the durable state store." The tracker of the project is the
-  durable state store. A3 and A4 hold with `local`: the epic lock covers one common Git directory, and an edit from
-  another machine arrives by sync.
-- [The tracker and the code host are separate ports](0120-the-tracker-and-the-code-host-are-separate-ports.md), in
-  part, in "Decision":
-  - the sentence "`gh` stays for the code host and for another repository.": the engine runs `gh` for the GitHub
-    tracker, for the `pr` landing, and for another repository (see "Decision", item 8);
-  - **D1**: `services(cwd, signal?, env?)` and the one GitHub client. `services` takes the choice of the project,
-    `{ tracker, landing }`, and builds the GitHub client only for an adapter that needs it;
-  - **D4**: the project URL of the epic snapshot stays a read inside the GitHub adapter. It is the method
-    `project()` of the `Tracker` port, and the forms of the repository and of a child URL are the `forms` of the port;
-  - **D5**: `setup status` imports `loggedIn` of the GitHub client. The import runs only for the GitHub tracker;
-  - the three "Follow-ups for #335": items 1, 7, and 8 of the "Decision" below do them (the composition choice, the form of
-    a child URL, and the setup status).
-- [The build step lands the change](0008-the-build-step-lands-the-change.md), in part:
-  - in "Decision", "The trunk is the default branch that GitHub reports: the script holds no branch name.": with
-    `merge`, the trunk is the branch that `HEAD` of `origin` names, read with `git ls-remote --symref origin HEAD`.
-    With `pr`, GitHub reports it. The command still holds no branch name;
-  - in "Reconsider when", "or another tracker than GitHub": the condition holds now.
-- [The harness is the plugin celetis](0012-the-harness-is-the-plugin-celetis.md), in part:
-  - in "Decision", "The worktree setup": "It reads that name with `gh repo view --json defaultBranchRef`, as the landing
-    script does". `worktree` and `land` read the name from the code host of the project (see item 5);
-  - in "Reconsider when", "A product project tracks its issues in a tracker that is not GitHub. The resolver, the landing
-    script, and the worktree script call `gh`.": the condition holds now.
-- [A step session hands a stop to the issue](0011-a-step-session-hands-a-stop-to-the-issue.md), in part: in "Decision",
-  rule 4, "When GitHub does not answer, the session shows the message in its pane and stops." The rule holds when the
-  tracker of the project does not answer.
-- [Each issue write of a session goes through the command issue](0108-each-issue-write-of-a-session-goes-through-the-command-issue.md),
-  in part, in "Decision":
-  - the two sentences of `issue create` that name GitHub: "When GitHub dropped the label, the act prints the URL and
-    exits 6." and "With no URL, the exit line says "no issue was written" only for a refusal of GitHub". They hold for
-    the tracker of the project, and the line names it;
-  - "`issue <n> comment <file> [--attach <file>#<alt>]` posts an ordinary comment through `gh issue comment`, with the
-    uploads.": the act posts through the tracker, and the local tracker stores each upload as a blob (item 7).
-- [The board is a part of the engine](0035-the-board-is-a-part-of-the-engine.md), in part: in "Decision", the fallback line
-  of a failed read, "`cannot read the issues from GitHub`". The line names the tracker from the `name` of its port. The
-  board document names the tracker from that `name` too.
-- [The plugin owns the prototype skill](0044-the-plugin-owns-the-prototype-skill.md), in part: in "Consequences", "Each
-  capture needs `gh` 2.99.0 or later on github.com, and the capture tool of the platform row." This holds for the tracker
-  `github`. With `local`, the tools check is the capture tool only.
 
 ## Context
 
@@ -187,8 +118,8 @@ build.
    inherits the value from `daemon start`. The board page takes the grammar from the `grammar` field of each board
    document. Keys compare as text with `local`; the modules that order keys call `compareKeys`
    (`engine/lib/queue/set-aside.ts`, `engine/lib/resolver/resolver.ts`, `engine/lib/board-read/board-read.ts`,
-   `engine/board/place.ts`, `engine/board/reads.ts`, and `engine/board/page/board.ts`), so the order of local keys is no
-   order of age until #336 owns the view.
+   `engine/board/place.ts`, `engine/board/reads.ts`, and `engine/board/page/board/state.ts`; ADR-0153), so the order of
+   local keys is no order of age until #336 owns the view.
 7. **The epic record (My call 12).** The record keeps one schema. The tracker gives the forms: `repository` is the GitHub URL
    or `local`, a child URL is the URL of the tracker (`local:<key>`), and a child `id`, each `reports` item, and the
    `decision` are JSON strings: the decimal database ID for GitHub and the 64-character ID for local. The `id` of a comment
@@ -196,11 +127,10 @@ build.
 8. **No `gh` for a local project (My calls 14, 15).** `daemon start` and the start of a run check `gh` on `PATH` only
    when the project uses the GitHub tracker or the `pr` landing (`needsGh` of `engine/lib/services/services.ts`). A
    project with no valid config counts as GitHub for this check. `setup status` with `local` reads no GitHub host, no
-   `gh` login, and no label, and needs only a remote `origin`. The board of a local project shows its cards through the
-   ports and makes no History or delivery read: its History is empty, with the local trunk label and no network read, and
-   a card has `url: null`, because the page accepts only `http` and `https` links. `plugins/celetis/references/procedures/ui.md`
-   needs `gh` only for the GitHub tracker, and `plugins/celetis/skills/critic-loop/SKILL.md` reads the trunk with
-   `git ls-remote`.
+   `gh` login, and no label, and needs only a remote `origin`. A local project reads its History and its delivery from
+   the trunk log (ADR-0149), and a card has `url: null`, because the page accepts only `http` and `https` links.
+   `plugins/celetis/references/procedures/ui.md` needs `gh` only for the GitHub tracker, and
+   `plugins/celetis/skills/critic-loop/SKILL.md` reads the trunk with `git ls-remote`.
 9. **Setup.** `setup write` takes `--tracker github|local`, writes `tracker` into `.celetis.yaml`, and records it in the
    wiring record as `answers.tracker`. The two must agree. With `local`, setup makes no label, because the format has no
    label registry. A fresh `setup check`, with no answer and no valid config, keeps the GitHub read first and reads the
@@ -257,13 +187,13 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
     GitHub`; `setup check` prints that line in place of `origin is not a GitHub repository that gh can read`; and
     `setup status` prints `cannot read the git repository of origin` in place of `cannot read the GitHub repository of
     origin with gh`.
-  - `setup status`, for each project: `answers.tracker is missing; run setup with the tracker of the project` in place of
-    `... run setup with GitHub`, and, with no config file, `no file; setup writes tracker, landing, and suite with merge`
-    in place of `... setup writes landing, and suite with merge`. It also reports a wiring record whose `answers.tracker`
-    differs from `tracker` of the config.
-  - A config with no `tracker` is refused, `setup write` and `setup try` need `--tracker`, and a wiring record with an
-    unknown tracker gets `answers.tracker: need github or local` in place of `answers.tracker: only GitHub is supported
-    now`.
+  - `setup status`, for each project: `answers.tracker is missing; run setup with the tracker of the project` in place
+    of `... run setup with GitHub`, and, with no config file, `no file; setup writes schema, tracker, landing, and suite
+    with merge` (ADR-0147) in place of `... setup writes landing, and suite with merge`. It also reports a wiring record
+    whose `answers.tracker` differs from `tracker` of the config.
+  - A reader refuses a config with no `tracker`. Setup adds `tracker: github` to a file with no `schema` and no
+    `tracker` (ADR-0170). A wiring record with an unknown tracker gets `answers.tracker: need github or local` in place
+    of `answers.tracker: only GitHub is supported now`.
   - The help text of `daemon` (the exit 3 for a missing `gh` holds for a project with the GitHub tracker, the `pr`
     landing, or no valid config) and of `issue` (the act `sync`) changes.
   - A comment `id` of `view` is a JSON string, and the child `id`, `reports`, and `decision` of an epic submission are JSON
@@ -278,8 +208,8 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   schema 2) and write the new schemas, but only for a record with `plan: null`. A record of an older schema with a
   numeric `plan` is refused: a run record with `the record is not a valid run record`, and a recovery record with the
   `invalid or obsolete recovery record` line above.
-- Local keys order as text, not by age, until #336. The board of a local project has cards only, with no link, no History,
-  and no delivery.
+- Local keys order as text, not by age, until #336. A card of a local project has no link. Its History and its delivery
+  come from the trunk log (ADR-0149).
 - A sync that finds two bugs with one 7-character prefix leaves each act on that key refused. The refusal names the full
   IDs, but no act takes a longer key, so a person resolves the clash outside the engine.
 - A failed write after the first of an act that makes several writes prints the `gh` command that completes it, also for

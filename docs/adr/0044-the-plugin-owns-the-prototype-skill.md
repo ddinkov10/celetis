@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-28
+2026-12-02
 
 ## Related
 
@@ -43,12 +43,16 @@ The screenshots went on the `prototype/<n>-<slug>` branch, and the landing delet
 **A first-party skill.** `skills/prototype/` belongs to the plugin and has no upstream. Only
 `writing-for-agents` stays vendored.
 
-**One home for the procedure.** `UI.md` holds the whole procedure of a look decision for each kind
-of product: web, mobile, desktop, and terminal. It names the list of states and the platform row
-before the build, the research before the variants, the live switches, the check at each size, the
-captures, the hand-over with a recommendation, and the record. `specify`, `bug`, and `plan` cite its
-headings for the procedure. Each caller keeps only the trigger of its step and the rules of its own
-branches, for example the opt-out of `specify` and the regression fix of `bug`.
+**One home for the procedure.** `plugins/celetis/references/procedures/ui.md` holds the procedure of
+a look decision for each kind of product: web, mobile, desktop, and terminal. It names the brief and
+the platform row before the build, the research before the variants, the picker, the check at each
+size, the captures after the pick, the hand-over with a recommendation, and the record (ADR-0159).
+On the `impeccable` path (a whole web or mobile screen, or a smaller web change),
+`plugins/celetis/references/procedures/design.md` holds the check, the pick, and their stops,
+`shape` gives a brief (ADR-0159), and the lock or the accept of the maintainer is the pick, so the
+hand-over has no recommendation (ADR-0060). `specify`, `bug`, and `plan` cite its headings for the
+procedure. Each caller keeps only the trigger of its step and the rules of its own branches, for
+example the opt-out of `specify` and the regression fix of `bug`.
 
 **The captures go on the issue.** Each capture is an attachment of an issue comment whose first line
 is no `## ` heading, so the resolver does not read it. The branch holds the code of the variants and
@@ -68,8 +72,9 @@ no capture.
 - The procedure of a look decision has one home. A change of the trigger of a step also edits the
   skill of that step.
 - No merge from upstream comes. A later sync from `mattpocock/skills` must not overwrite `UI.md`.
-- Each capture needs `gh` 2.99.0 or later on github.com, and the capture tool of the platform row.
-  A project on GitHub Enterprise Server stops at the first capture.
+- With the tracker `github`, each capture needs `gh` 2.99.0 or later on github.com, and the capture
+  tool of the platform row. With `local`, it needs the capture tool only (ADR-0126). A project on
+  GitHub Enterprise Server stops at the first capture.
 - A product `AGENTS.md` that describes a look decision with the old, narrow meaning updates its text.
   The maintainer of each product owns that adoption (ADR-0031).
 - The desktop row has no checked source. The first product of that kind checks it.

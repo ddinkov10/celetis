@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-30
+2026-12-02
 
 ## Related
 
@@ -10,11 +10,6 @@
 - [Runtime verification](../../plugins/celetis/docs/procedures/runtime-verification.md#usage-limit-exception)
 - [ADR-0011](0011-a-step-session-hands-a-stop-to-the-issue.md)
 - [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md)
-
-## Supersedes
-
-Only ADR-0011's blanket requirement that every unrun Verify scenario prevents landing.
-Its other decisions remain in force, including the handling of guard refusals and step stops.
 
 ## Context
 

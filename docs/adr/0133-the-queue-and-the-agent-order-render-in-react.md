@@ -2,17 +2,13 @@
 
 ## Date
 
-2026-11-22
+2026-12-02
 
 ## Related
 
 - [Issue #360](https://github.com/ddinkov10/celetis/issues/360): the spec of this change. It names the two stores, the focus rules, and the handle menu of the agent order.
 - [ADR-0123](0123-the-board-page-runs-on-react-with-a-locked-build.md): the page runs on React, and each node has one owner. This record keeps that rule.
-- [ADR-0131](0131-the-operations-screen-renders-in-react.md): the Operations screen renders in React. Its decision 5 holds one sentence that this record replaces.
-
-## Supersedes
-
-- [The Operations screen renders in React](0131-the-operations-screen-renders-in-react.md), in part: in "Decision", item 5, the sentence "No other case saves or restores the focus by hand."
+- [ADR-0131](0131-the-operations-screen-renders-in-react.md): the Operations screen renders in React. Its decision 5 holds the focus rules of that screen.
 
 ## Context
 

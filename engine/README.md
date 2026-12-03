@@ -1210,8 +1210,8 @@ only when a log file exists and the lock file does not. Three facts bound a read
   after the session adds `ready-for-human` at a stop (ADR-0011).
 - A later update can remove the version folder of the engine that started the daemon
   ([Updates](../plugins/celetis/README.md#updates)). The daemon then stops with the true cause ("A
-  removed engine version" of [The master daemon](#the-master-daemon)), and the board stops with it.
-  Restart the daemon from the installed engine, then send the request again (ADR-0012).
+  removed engine version" of [The master daemon](#the-master-daemon)), and the board stops with it (ADR-0092).
+  Restart the daemon from the installed engine, then send the request again.
 - The output of the master daemon grows with each run. The daemon does not rotate or trim it.
 - A host can run a session on another model or level than the pair, and the daemon does not see it.
   In Claude Code, `/model` in the session changes the model, and an `availableModels` list that

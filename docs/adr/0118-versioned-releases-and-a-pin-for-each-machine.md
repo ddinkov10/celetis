@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-20
+2026-12-02
 
 ## Related
 
@@ -12,8 +12,9 @@
 - [The plan of #64](https://github.com/ddinkov10/celetis/issues/64#issuecomment-7021054536): the tasks, the verify
   scenarios, and the steps of the maintainer after the landing. "Task 3, Step 7" names a step of that plan.
 - [ADR-0012](0012-the-harness-is-the-plugin-celetis.md), R9 "One version for each machine": it stays. A machine
-  runs one release or the head of `main`, and a product project cannot stay on an older one. The rule "Each commit on
-  `main` of `ddinkov10/celetis` is a new version" of "Versions and updates" also stays, for `main`.
+  runs one release or the head of `main`, and a product project cannot stay on an older one. For a part that follows
+  `main`, each commit on `main` of `ddinkov10/celetis` is a new version: Decision 2 of this record makes the head of
+  the branch the target.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the contract pair check stays. It runs on the
   targets before each question, also for a move with `--to`. The contract of the plugin stays in
   `plugins/celetis/contract.json`, not in a manifest.
@@ -27,52 +28,13 @@
   so the release script installs the locked packages in its worktree before it runs the gate.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): the build changed this repository only.
 
-## Supersedes
-
-Only these clauses change. The records keep their historical text and evidence.
-
-- [The harness is the Claude plugin `celetis`, and each product project wires it in](0012-the-harness-is-the-plugin-celetis.md),
-  in part:
-  - "Each landed change of the plugin reaches the product projects, with no release step.", and the matching words
-    "the plugin has no version and no release step" in "Consequences".
-  - In "Decision", "`.claude-plugin/plugin.json` has no `version`", and the words "no `version`" in "It has no
-    `version`, no `bin/` folder, no hook, and no declared dependency". The commit of a release holds a `version`, and
-    `main` holds none.
-  - In "Alternatives considered", the rejection of "A version and a release step", and the matching item of
-    "Reconsider when".
-  - In "The wiring", "The `.claude/settings.json` of a product project holds the marketplace under
-    `extraKnownMarketplaces`, with ... `"autoUpdate": true`", and in "Decision", the bullet "A session by hand",
-    "The key of the project file turns it on (R2)". The project file holds no Celetis marketplace entry and no `autoUpdate` key.
-- [Setup writes the wiring of a product project](0017-setup-writes-the-wiring-of-a-product-project.md), in part: in
-  "Decision", "Setup writes the host files": the owned entries of `.claude/settings.json` no longer include
-  `extraKnownMarketplaces.celetis`.
-- [The installed plugin owns the entrypoint](0030-the-installed-plugin-owns-the-entrypoint.md), in part: in
-  "Supersedes", the words of the ADR-0017 item "now apply only to `extraKnownMarketplaces.celetis` and
-  `enabledPlugins.superpowers@superpowers-marketplace`". The two sentences now apply only to the Superpowers key.
-- [One Celetis program for both hosts](0042-one-celetis-program-for-both-hosts.md), in part: in "Decision", "The
-  entry", "`celetis --version` prints the revision of the program", and in "The layout", "a Git clone of the source of
-  the program, on its branch, at that revision". A version folder is on a branch, or at a release tag.
-- [Setup owns required configuration and host wiring](0052-setup-owns-required-configuration-and-host-wiring.md), in
-  part: in "Decision", "The one replacement is an unchanged, recorded canonical Celetis marketplace entry: setup sets
-  its `autoUpdate` to false. Differing or unowned existing marketplace entries stay unchanged." Setup writes no such
-  entry.
-- [Setup reconciles recorded owned wiring](0071-setup-reconciles-recorded-owned-wiring.md), in part: in "Supersedes",
-  the item on the "Decision" of ADR-0052, whose words "The one replacement is an unchanged, recorded canonical Celetis
-  marketplace entry" and "Differing or unowned existing marketplace entries stay unchanged" that record separates into
-  owned and unowned scopes. The entry `extraKnownMarketplaces.celetis` is no required entry. A recorded entry is an
-  obsolete owned scope, and the rule "removes obsolete owned scopes" of its "Decision" removes it.
-- [A contract version replaces the same-revision rule](0090-a-contract-version-replaces-the-same-revision-rule.md), in
-  part: in "Related", "The manifests still have no `version`", and in "Constraints and evidence", "No manifest field
-  carries the version (ADR-0012)". Both hold for `main` only. In "The update", "Each part goes to the target of its
-  own source and ref": the target of a part that follows a release is the newest release of its source.
-
 ## Context
 
 Each part of Celetis followed the head of `main`. `celetis update` moved the engine and the plugin of each host to
 the newest commit of `main`, so a machine could not stay on a known-good state. The maintainer declared Celetis stable
 on 2026-11-19, which met the resume condition of #64, and chose one release for each machine, the first release
-`v0.0.1`, and one command that moves a machine ("approach B" of the spec). ADR-0012 had rejected a version and a
-release step for the first rounds of fast iteration. It named a bad change that reaches a product as the reason to
+`v0.0.1`, and one command that moves a machine ("approach B" of the spec). The first rounds of fast iteration had no version and no
+release step, and a bad change that reaches a product was the reason to
 reconsider. The reason now is the stable use that the maintainer declared.
 
 ## Constraints and evidence
@@ -148,42 +110,42 @@ reconsider. The reason now is the stable use that the maintainer declared.
 
    | Ref of the part | Target of `celetis update` | Target of `celetis update --to <ref>` |
    | --- | --- | --- |
-   | a branch | the head of that branch | the head of the branch, or the commit of the release tag |
-   | a release tag | the commit of the newest release tag of the source | the head of the branch, or the commit of the release tag |
+   | a branch | the head of that branch | the head of the branch, or the commit of the release tag; for the engine, a release form names a version on npm |
+   | a release tag | the commit of the newest release tag of the source; for the engine, `dist-tags.latest` of the package `celetis` on npm | the head of the branch, or the commit of the release tag; for the engine, a release form names a version on npm |
 
-   "Newest" is the numeric order of the three numbers, and each part reads the tags of its own source. A move to an older
-   release is allowed. A part that follows a release on a source with no release tag is an `error` part, and nothing
-   changes. The contract pair check of the targets runs before each question.
-3. **The engine at a tag.** A version folder at a release tag is a detached clone at the commit of the tag. It holds the
-   local tag, and no second file records the tag. The engine reads its ref from that folder: a release only when the local
-   tag peels to `HEAD` and the plugin manifest names the version. The identity check compares the peeled commit of the tag
-   on the source where it compared the head of a branch. `celetis install` accepts a checkout on a branch or at a release
-   tag, and refuses a detached checkout at another commit. `celetis --version` prints `<X.Y.Z> (<full revision>)` for a
-   release, and the full revision for another commit. The engine reads its release from `plugins/celetis/.claude-plugin/plugin.json`
-   of its own folder, so one tag versions the engine and the plugin.
+   "Newest" is the numeric order of the three numbers, and each plugin part reads the tags of its own source. A move to an
+   older release is allowed. A plugin part that follows a release on a source with no release tag is an `error` part,
+   and nothing changes. The engine of a release reads the registry of npm, and a version that is absent from the
+   registry is the `error` part (ADR-0138). The contract pair check of the targets runs before each question.
+3. **The engine of a release.** The engine of a release is an unpacked npm package, not a clone at the tag
+   (ADR-0138). `celetis --version` prints `<X.Y.Z> (<full revision>)` for a release, and the full revision for another
+   commit. The engine reads its release from `plugins/celetis/.claude-plugin/plugin.json` of its own folder, so one
+   tag versions the engine and the plugin.
 4. **`celetis update --to <ref>`.** One ref for the three parts. A `<ref>` that starts with `-`, holds a control
    character, has the start of a release tag but not its form, or is no valid branch name, exits 2 before any read.
-   On a source, `<ref>` names only the branch `refs/heads/<ref>` or the tag `refs/tags/<ref>`, and a release form names
-   only the tag: `git ls-remote` also matches a longer ref that ends with the text, so the update compares the full name.
+   For each plugin part and for a Git engine, on a source, `<ref>` names only the branch `refs/heads/<ref>` or the tag
+   `refs/tags/<ref>`, and a release form names only the tag: `git ls-remote` also matches a longer ref that ends with
+   the text, so the update compares the full name. For the engine, `--to v<X.Y.Z>` names a version on npm (ADR-0138).
    The same rule reads a short ref of a marketplace source. A `<ref>` at the commit of the installed engine, when the
-   engine follows another ref, is an `error` part of the engine: a version folder has the name of its revision and holds
-   one ref, so the engine cannot move between two refs at one commit.
-   Before the question, the update checks the ref on each source, reads each target, and runs the pair check. It stops
-   with exit 3, and asks nothing, when the user settings hold no entry `celetis` while the Claude part must move its ref,
-   or when a project or local layer conflicts with the pin (decision 6). The question needs an interactive terminal, as
-   before. No agent confirms it, and the board offer has no `--to` control: the worker refuses an offer that carries a
-   request.
+   engine follows another ref, is an `error` part of the engine: a Git version folder has the name of its revision and
+   holds one ref, so the engine cannot move between two refs at one commit. A package folder holds its release.
+   Before the question, the update checks the ref on each source, reads each target, and runs the pair check. For the
+   engine, it reads a release form from the registry and checks it against the tag of the fixed source (ADR-0138). It
+   stops with exit 3, and asks nothing, when the user settings hold no entry `celetis` while the Claude part must move
+   its ref, or when a project or local layer conflicts with the pin (decision 6). The question needs an interactive
+   terminal, as before. No agent confirms it, and the board offer has no `--to` control: the worker refuses an offer
+   that carries a request.
 5. **The moves.** Claude sets only the `ref` member of `extraKnownMarketplaces.celetis.source` in the user settings,
    under the updater lock, and refuses when the entry is missing, changed since the offer, or ambiguous JSON. Then it
    runs `claude plugin marketplace add --scope user --json -- <source>#<ref>`, and then the SHA-bound plugin update. The
    host rewrites the user settings in that add with the same values, and the documents say so. Codex updates to the
    SHA-bound target first, and then runs `codex plugin marketplace remove celetis` and
-   `codex plugin marketplace add <source> --ref <ref>`. The engine installs the target, and its version folder holds the
-   ref. The first failure stops the move. The report names the completed and the incomplete parts, and the current line
-   of the failed part: its revision, its source, and its ref, or its `skipped` or `error` line. A failed marketplace
-   add, for each host, prints the command that repairs it. A part that is at its target is skipped, so the same command
-   again completes a move that stopped. A Claude part whose catalog ref differs from the ref of the
-   user entry is an `error` part with the add command that repairs it.
+   `codex plugin marketplace add <source> --ref <ref>`. The engine installs the target: a Git folder holds the branch,
+   and a package folder holds a stamp and a record (ADR-0138). The first failure stops the move. The report names the
+   completed and the incomplete parts, and the current line of the failed part: its revision, its source, and its ref,
+   or its `skipped` or `error` line. A failed marketplace add, for each host, prints the command that repairs it. A part
+   that is at its target is skipped, so the same command again completes a move that stopped. A Claude part whose
+   catalog ref differs from the ref of the user entry is an `error` part with the add command that repairs it.
 6. **The settings of a product.** Setup writes no `extraKnownMarketplaces.celetis`. It removes an entry that its record
    owns, with the parent object when that object is then empty. It keeps an unrecorded entry and warns that the owner
    must review it. `setup status` reports a project or a local entry as a gap, with its path. The updater compares each
@@ -243,10 +205,9 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - The updater, the installation, and the update worker of the board, which are trust files, changed. The security review
   of ADR-0111 is a task of the plan.
 - One tag versions the engine, the Claude plugin, and the Codex plugin. A source that has no release tag gives an `error`
-  part to each part that follows a release.
+  part to each plugin part that follows a release (ADR-0138).
 - The engine serves only contract 7, so a plugin that declares contract 6 cannot pair with it.
-- Publication through a package manager, GitHub Release objects, and release notes stay with #251, which can build on
-  these tags.
+- The package is published to npm (ADR-0138). GitHub Release objects and release notes stay open.
 
 ## Reconsider when
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-08
+2026-12-02
 
 ## Related
 
@@ -16,9 +16,9 @@
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host tool names only in the
   `Claude Code` and `Codex` parts of a module. The Playwright MCP server, which both hosts run,
   stands in the body.
-- `docs/procedures/design.md`, "The page CSP", "The check", "Missing", "The pick", and "The design
-  review"; `docs/procedures/ui.md`, "Captures"; `docs/procedures/component-research.md`, "A
-  missing, busy, or failed tool".
+- `plugins/celetis/references/procedures/design.md`, "The page CSP", "The check", "Missing", "The
+  pick", and "The design review"; `plugins/celetis/references/procedures/ui.md`, "Captures";
+  `plugins/celetis/references/procedures/component-research.md`, "A missing, busy, or failed tool".
 
 ## Context
 
@@ -70,10 +70,12 @@ own, and the text gave no rule.
 ## Decision
 
 The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design probe passed, and
-"All UI browser steps" as its scope. `docs/procedures/design.md`, "The page CSP", holds the rules:
+"All UI browser steps" as its scope. `references/procedures/design.md` of the plugin (ADR-0095),
+"The page CSP", holds the rules:
 
-- **One way, with no source edit.** The `generate` pick and Assessment B of the design review load
-  the product page in a new tab of the Playwright MCP server with `--isolated`. Before the page
+- **One way, with no source edit.** The `generate` pick loads the product page in a new tab of the
+  window browser, and Assessment B of the design review loads it in a new tab of the background
+  browser (ADR-0100). Both are Playwright MCP servers with `--isolated`. Before the page
   loads, one fixed call runs: `browser_run_code_unsafe` with
   `async (page) => { const cdp = await page.context().newCDPSession(page); await cdp.send('Page.setBypassCSP', { enabled: true }); }`.
   The pick always uses that tab, with or without a CSP on the page, so no session needs to detect
@@ -84,18 +86,18 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
   tab, this replaces the advice of `live.md` against a change of browser security.
 - **The tab rules.** A bypassed tab opens only `http://127.0.0.1:<port>` and
   `http://localhost:<port>` pages of the checkout, and the session compares the origin after each
-  navigation. A sign-in happens in a tab with no call, by the maintainer; the session never enters
-  a credential. A Verify scenario, an after-fix capture, the `detect` scenario, a measurement of
-  the component research, and Assessment A never get the call. The session closes each bypassed
-  tab when its use ends. One agent at a time uses the server: Assessment B runs after Assessment
-  A, and its brief cites these rules.
-- **The check and the stops.** On the `generate` path, "The check" runs the call once on a blank
-  tab, before any page or prototype checkout. Missing tools or a failed server give the stop with
-  "install or repair the Playwright MCP server with `--isolated`"; a refused call gives the stop
-  with "approve the call in the review of the host, or add a permission rule of the host for it",
-  and the plugin recommends no allow rule. In the design review, a tool problem or a page off
-  loopback is one line, `design: the page CSP blocks the in-page scan; <cause>.`, and the review
-  goes on.
+  navigation. The sign-in of the pick happens in a tab of the window browser with no call, by the
+  maintainer; the session never enters a credential. A Verify scenario, an after-fix capture, the
+  `detect` scenario, a measurement of the component research, and Assessment A never get the call.
+  The session closes each bypassed tab when its use ends. One agent at a time uses each server:
+  Assessment B runs after Assessment A, and its brief cites these rules.
+- **The check and the stops.** On the `generate` path, "The check" runs the call once on a blank tab
+  of the background browser, before any page or prototype checkout, and the window browser gets no
+  call before the pick (ADR-0100). Missing tools or a failed server give the stop, and its setup
+  action names the missing browser (ADR-0100); a refused call gives the stop with "approve the call
+  in the review of the host, or add a permission rule of the host for it", and the plugin recommends
+  no allow rule. In the design review, a tool problem or a page off loopback is one line,
+  `design: the page CSP blocks the in-page scan; <cause>.`, and the review goes on.
 - **The captures** hide the bar through the `style` property of its element, which the CSP does not
   block, so a capture tab needs no call.
 
@@ -119,10 +121,10 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
 
 - The `generate` pick and the in-page scan work on a page with a header CSP or a `<meta>` CSP, with
   no question and no change that can reach production.
-- A look decision on the `generate` path needs the Playwright MCP server with `--isolated`, headed,
-  and the host reviews each `browser_run_code_unsafe` call. A Codex session with no Playwright tools
-  now stops on that path, where it used `--open` of `generate.md` before. A stricter permission
-  mode can ask the maintainer or refuse; a refusal is the stop.
+- A look decision on the `generate` path needs the window browser and the background browser
+  (ADR-0100), and the host reviews each `browser_run_code_unsafe` call. A Codex session with no
+  Playwright tools now stops on that path, where it used `--open` of `generate.md` before. A
+  stricter permission mode can ask the maintainer or refuse; a refusal is the stop.
 - The maintainer picks in the Playwright window, not in the usual browser. No click of a person in
   that window was tested by the build; "After the landing" of the plan of #277 checks it.
 - The CSP is off on the pick tab. A variant that needs inline styles works in the overlay. The

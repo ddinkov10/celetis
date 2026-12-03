@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-05
+2026-12-02
 
 ## Related
 
@@ -12,35 +12,6 @@
 - [ADR-0061](0061-setup-owns-a-marked-instruction-block.md): marker authority and byte preservation.
 - [ADR-0054](0054-product-owned-setup-files.md): product-owned application setup source.
 - `Setup.plan` in `engine/setup.ts`, `engine/lib/setup-record.ts`, and `skills/setup/SKILL.md`.
-
-## Supersedes
-
-Supersedes: **Setup owns required configuration and host wiring** (ADR-0052), only these clauses:
-
-- In **Supersedes**, “A differing rules file now stays unchanged, including when an old record
-  claims it”, “historical ownership alone gives no authority to replace current content”, and
-  “The union of historical evidence stays intact”. A validated owned key or dedicated file now
-  permits bounded replacement and removal, including manual edits inside that scope.
-- In **Constraints and evidence**, “zero replacement of differing content” applies only to
-  differing unowned content.
-- In **Decision**, “a differing file is preserved with a manual action”, “The one replacement
-  is an unchanged, recorded canonical Celetis marketplace entry”, and “Differing or unowned
-  existing marketplace entries stay unchanged” now distinguish owned from unowned scopes.
-- In **Decision**, the paragraph starting “Old wiring is report-only”, including its preserved
-  historical claims and owner-only removal rule, is replaced by recorded-scope reconciliation.
-- In **Consequences**, “Setup preserves historical claims until an owner reviews their removal”
-  is replaced by a record of resulting ownership with retired claims removed.
-
-Supersedes: **Plugin development is independent of adoption** (ADR-0031), only the **Decision**
-clause “Setup preserves existing files, entries, and ownership for that project's owner to review
-against the current wiring”. Its independent development and product adoption boundary stays.
-
-Supersedes: **Setup owns a marked instruction block** (ADR-0061), only “Historical ownership
-still grants no additional replacement or removal authority” in **Supersedes**, “preserves
-historical claims” and “Old generic flow text outside the markers stays unchanged and retains
-its manual-review warning” in **Decision**, and the owner-review cleanup alternative as the sole
-cleanup mechanism. Its exact marker text, validation, byte preservation, regular destinations
-and supported instruction links stay unchanged. All historical records retain their text.
 
 ## Context
 
@@ -59,26 +30,31 @@ That authority must be explicit because schema 1 holds no last-written baseline 
 - `check` exposes validated saved answers. `try` and `write` retain explicit options and share
   one plan. Native resource loading and observed questions need separate runtime evidence;
   source text and generated policy cannot supply it.
-- Current valid configuration remains required. There is no old-config reader, migration
-  command, template history, hash store, version pin or additional persistent state file.
+- Current valid configuration remains required. There is no migration command, template history,
+  hash store, version pin or additional persistent state file. The conversion of an older
+  configuration file in `check`, `try`, and `write` reads it (ADR-0170).
 
 ## Decision
 
 Setup resolves saved tracker and ordered hosts once through `check`, and uses current validated
-landing and suite without confirmation. It asks for missing answers and explicit changes only.
+landing and suite without confirmation. It asks for missing answers and explicit changes only. After a conversion of an older
+configuration file, it also asks the tracker and hosts questions, with the saved answers as the
+defaults (ADR-0170).
 Invalid present answers refuse. Both setup operations receive the same resolved explicit options.
 Selected host order initializes an absent local preference only during `write`; existing valid
 preferences stay unchanged even after selection changes.
 
 A valid recorded scope owns its current content. The finite surface permits dedicated whole
 files, exact object keys, exact array items, complete physical lines, and the established marker
-pair. A recorded key includes its manually edited value; a whole-file claim includes manual
+pair. An array item can also be an object, and a recorded item can be claimed by its package
+prefix, so a refresh replaces it with the current form (ADR-0160). A recorded key includes its manually edited value; a whole-file claim includes manual
 edits in that file. Shared-file content outside those scopes stays product-owned. Equal unowned
 requirements can be adopted; differing unowned values stay unchanged with exact warnings and
 no new claim. Markers retain their independent bounded authority.
 
 The planner refreshes current requirements and removes obsolete owned scopes, including a
-recorded launcher and a removed host's dedicated integration. Shared requirements still needed
+removed host's dedicated integration and a recorded Celetis marketplace entry (ADR-0118). A setup
+record that claims `scripts/celetis` is refused (ADR-0102). Shared requirements still needed
 by a selected host stay. The resulting record retains current claims only. Unchanged committed
 repeats skip equal writes. Product source, worktree setup references, extra ignores, baseline,
 custom parts, existing ADR guidance and populated stores stay outside removal authority.
@@ -91,9 +67,8 @@ the existing dirty-path guard.
 
 Show every changed or deleted path, complete diff, new file and JSON formatting change before
 one final commit-and-push question. No separate cleanup question is added. Stage only planned
-wiring paths. Report exact unresolved warnings and surviving tracked launcher callers; change no
-unowned caller. Literal search cannot establish dynamic or external references. An unresolved
-caller or collision prevents a current-wiring claim; no diff establishes native policy loading.
+wiring paths. Report exact unresolved warnings; change no unowned
+caller. An unresolved collision prevents a current-wiring claim; no diff establishes native policy loading.
 
 ## Alternatives considered
 
@@ -109,7 +84,7 @@ caller or collision prevents a current-wiring claim; no diff establishes native 
 Repeated setup can refresh owned wiring without repeated answer questions or manual retirement
 of owned entries. Manual edits inside owned keys or files are deliberately replaced or removed;
 maintainers must keep product content outside those scopes. Differing unowned values still need
-owner action. Surviving callers and effective native policy remain explicit limits.
+owner action. Effective native policy remains an explicit limit.
 
 Sequential writes can leave partial changes; this decision adds no transactional filesystem or
 concurrent setup guarantee. ADR-0054's committed source checks and preference synchronization,

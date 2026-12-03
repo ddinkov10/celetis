@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-09
+2026-12-02
 
 ## Related
 
@@ -20,15 +20,6 @@
   grace, which is now a part of the adapter.
 - [ADR-0081](0081-the-resolver-and-the-updater-are-libraries-and-no-library-imports-a-command.md): no library
   imports a command. The adapter modules follow it.
-
-## Supersedes
-
-Only this clause changes. The accepted record keeps its historical text and evidence.
-
-- [ADR-0087](0087-the-board-reads-engine-state-through-one-read-model.md), decision 3, "the checks `isHost`,
-  `isCommit`, `isIssueNumber`, and `isIssueField`": `engine/lib/fields.ts` holds the checks `isCommit`,
-  `isIssueNumber`, and `isIssueField`. `isHost` lives in `engine/lib/host-names.ts` (decision 1 of this record),
-  and each module that imported it from `engine/lib/fields.ts` imports it from there.
 
 ## Context
 
@@ -70,29 +61,32 @@ outlived the run that made it. `scripts/` held three more writes behind such an 
 1. **The modules.** `engine/lib/host-names.ts` is a leaf that holds `hosts`, `Host`, and `isHost` and imports
    nothing. `engine/lib/host-types.ts` declares `HostAdapter`. `engine/lib/host-claude.ts` and
    `engine/lib/host-codex.ts` each export one adapter object. `engine/lib/hosts.ts` holds the table
-   `{ claude, codex } satisfies Record<Host, HostAdapter>` and `hostAdapter(host)`, so the compiler requires each
-   part for each host. `config-core.ts` re-exports `type Host`.
+   `{ claude, codex, opencode } satisfies Record<Host, HostAdapter>` and `hostAdapter(host)`, so the compiler
+   requires each part for each host. `hosts.ts` also holds `canRun`, `requireCan`, and `capableOrder` (ADR-0104).
+   `config-core.ts` re-exports `type Host`.
 2. **The parts.** An adapter holds the terminal app and exit keys, the home check and the home environment, the
    step environment, the plugin pin, the step prompt and arguments, the resume and interactive arguments, the
    start ID and the claim, the native session check, the recovery text, the usage capture (prepare and read), the
    session variable, and the end after the exit grace.
 3. **The home.** No module of `engine/` or `scripts/` writes `CODEX_HOME` into `process.env`, except
-   `bindUpdateHome` and its undo in `requireSameRevision`. Each command that needs a valid home calls
-   `hostAdapter(host).checkHome()` where it wrote the variable, so an invalid home gives the same message and exit
-   code at the same point. The home goes into each session host child as a value: `homeEnv()` of the adapter is the
-   only place that puts it into the environment of the `session-start` form of `daemon.ts` and of the interactive
-   spawn. Other children already set the home as a value and stay: `codex-app-server.ts` and
-   `plugin-metadata.ts` (the children of the plugin inspection and update), and `updater.ts` (the children of
-   `updatePlugin`). `configHome` in `homes.ts` reads a `Record<Host, () => string>` table.
+   `bindUpdateHome`, which runs only in the `--inspect` child of the updater, and nothing undoes it (ADR-0090).
+   Each command that needs a valid home calls `hostAdapter(host).checkHome()` where it wrote the variable, so an
+   invalid home gives the same message and exit code at the same point. The home goes into each session host child
+   as a value: `homeEnv()` of the adapter is the only place that puts it into the environment of the
+   `session-start` form of `daemon.ts` and of the interactive spawn. A second adapter part, `sessionEnv`, gives
+   other values of the session environment through a file of the start folder (ADR-0104). Other children already
+   set the home as a value and stay: `codex-app-server.ts` and `plugin-metadata.ts` (the children of the plugin
+   inspection and update), and `updater.ts` (the children of `updatePlugin`). `configHome` in `homes.ts` reads a
+   `Record<Host, () => string>` table.
 4. **The usage modules.** `usage-claude.ts` and `usage-codex.ts` are the usage part of their adapters (a
    maintainer decision, 2026-11-09, recorded in the plan comment). Their record checks stay.
-5. **The modules that keep a host comparison.** A grep of `[!=]== '(claude|codex)'` in `engine/` and the entry,
-   without `engine/board/page/`, run on the final tree of Task 4, finds lines only in these modules:
-   `updater.ts`, `plugin-metadata.ts`, `plugin-policy.ts`, `update-lock.ts`, `setup-status.ts`, `capability.ts`,
-   `capability-binding.ts`, `dispatch-record.ts`, `usage-claude.ts`, and `usage-codex.ts`. The first five are the
-   installation and update modules, which already split by function, and #262 and #251 replace parts of them. The
-   capability binding is a model of its own. The dispatch record names native tool calls of a child dispatch, not
-   a session. `usage-codex.ts:123` compares a rate-limit ID, not a host.
+5. **The modules that keep a host comparison.** A grep of `[!=]== '(claude|codex|opencode)'` (ADR-0104) in
+   `engine/` and the entry, without `engine/board/page/`, run on the final tree of Task 4, finds lines only in
+   these modules: `updater.ts`, `plugin-metadata.ts`, `plugin-policy.ts`, `update-lock.ts`, `setup-status.ts`,
+   `capability.ts`, `capability-binding.ts`, `dispatch-record.ts`, `usage-claude.ts`, and `usage-codex.ts`. The
+   first five are the installation and update modules, which already split by function, and #262 and #251 replace
+   parts of them. The capability binding is a model of its own. The dispatch record names native tool calls of a
+   child dispatch, not a session. `usage-codex.ts:123` compares a rate-limit ID, not a host.
 
 ## Alternatives considered
 

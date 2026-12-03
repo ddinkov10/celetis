@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-10
+2026-12-02
 
 ## Related
 
@@ -18,28 +18,6 @@
 - [ADR-0001](0001-agents-merge-lane-prs.md) and [ADR-0008](0008-the-build-step-lands-the-change.md): the merge
   rule stands. The landing `pr` merges only when each check passed or was skipped and at least one check passed.
   "A check" now also means a workflow run of the table in the Decision.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence.
-
-- [A landing re-runs a failed check of GitHub Actions once before it refuses](0023-a-landing-re-runs-a-failed-check-once.md):
-  - "The conditions of a re-run": "When a poll of the first wait finds no pending check and a red check, the
-    script reads the check runs, the commit statuses, and the workflow runs of the tip." A poll with no pending
-    check and a red workflow run refuses at once, before it reads these conditions. So a red workflow run gets no
-    re-run, and no check gets a re-run while a workflow run is red.
-  - "The workflow run gates the second wait": "Only then does the check list decide, as in the first wait." The
-    check list and the workflow runs decide, in the first wait, in the second wait, and in the last check before
-    the merge.
-  - "The lines": the list has one more refusal line, the line of the Decision.
-- [Every GitHub call of the engine goes through the tracker port](0082-every-github-call-goes-through-the-tracker-port.md):
-  - Decision: "One function, `bucket`, maps a check run or a commit status to one of the five buckets of
-    `gh pr checks`. The board and the landing both use it. This is the one red-check rule." The rule has a second
-    function, `runBucket`, for a workflow run. The two functions share the one table from a conclusion to a
-    bucket. Only the landing calls `runBucket`.
-  - Consequences: "The board and the landing cannot disagree on the colour of a check." They agree on each check
-    run and each commit status. The board reads no workflow run, so it can show `pass`, or no value, for a PR that
-    the landing refuses.
 
 ## Context
 
@@ -73,10 +51,10 @@ The report holds the source of each fact (its "External facts", observed 2026-11
 
 ## Decision
 
-1. **The port.** A `WorkflowRun` of `engine/lib/tracker.ts` has the conclusion (`null` for a run that is not
-   `completed`), the name, and the URL of the run. The name is the path of the run when its name is `null` or
-   empty (`row-noname`, `pseudo`). A run with no URL makes the read of the runs fail, and the poll is then pending, as for each other
-   response that a parser refuses (`row-nourl`).
+1. **The port.** A `WorkflowRun` of `engine/lib/code-host/code-host.ts` (ADR-0120) has the conclusion (`null` for a
+   run that is not `completed`), the name, and the URL of the run. The name is the path of the run when its name is
+   `null` or empty (`row-noname`, `pseudo`). A run with no URL makes the read of the runs fail, and the poll is then
+   pending, as for each other response that a parser refuses (`row-nourl`).
 2. **The rule.** `runBucket` gives the bucket that a workflow run of the tip adds in each poll of `green`. The
    first row that matches decides:
 
@@ -98,7 +76,9 @@ The report holds the source of each fact (its "External facts", observed 2026-11
    one or more workflow runs with `fail` or `cancel`, `land` exits 5 (`checks`) with this one line:
    `land: checks: PR #<pr> has a workflow run that is not green (<name>: <conclusion>[, <name>: <conclusion>]…): <url of the first such run>`.
    The runs are in the order of the list of GitHub. The refusal comes before the decision on a re-run, so a red
-   workflow run gets no re-run (`red-rerun`), and the landing sends no merge call.
+   workflow run gets no re-run (`red-rerun`), no check gets a re-run while a workflow run is red, and the landing
+   sends no merge call. The check list and the workflow runs decide in the first wait, in the second wait, and in the
+   last check before the merge.
 4. **The read.** The rule uses `actions/runs?head_sha=<sha>`, which `green` read already. It adds no call.
 
 ## Alternatives considered

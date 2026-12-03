@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-18
+2026-12-02
 
 ## Related
 
@@ -12,27 +12,13 @@
 - [The Codex child probe](https://github.com/ddinkov10/celetis/issues/339#issuecomment-6990325119) of the build.
 - [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the precedent of a
   user-scope skill in a lane, with a check, a one line when it is missing, and a host part for each host.
-- [ADR-0063](0063-a-step-stops-only-for-an-act-outside-the-session.md) stays unchanged: for a hotfix micro-plan
-  with an invalid `Execution:` line, `implement` still writes `Execution: inline — one task` and goes on.
+- [ADR-0063](0063-a-step-stops-only-for-an-act-outside-the-session.md): for a hotfix micro-plan with an
+  invalid `Execution:` line, `implement` still writes `Execution: inline — one task` and goes on.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host-specific text lives in modules, and a shared
   procedure is a module with two or more citers.
 - `plugins/celetis/references/procedures/security.md`, the paragraph "Add the security-review task to a change
   that touches a trust boundary" of `plugins/celetis/skills/plan/SKILL.md`, and step 5 of
   `plugins/celetis/skills/hotfix/SKILL.md`.
-
-## Supersedes
-
-Only this clause changes. The accepted records keep their historical text and evidence.
-
-- [ADR-0040](0040-the-planner-chooses-the-build-flow.md), "Decision", the paragraph "The hotfix micro-plan": "Its
-  first line is `Execution: inline — one task`." A micro-plan with the security-review task has two tasks, and
-  its first line is `Execution: inline — ` with a reason of one sentence that names the fix and its security
-  review. A micro-plan with one task keeps the line `Execution: inline — one task`. The Context sentence of
-  ADR-0040 "A hotfix micro-plan always has one task." is context and stays as a fact of its time.
-- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md), "Decision", the bullet "The
-  review refines and never redesigns": "The design review is the last task of the plan of a web or mobile UI
-  change." When the plan also has the security-review task, the design review is the task before it. The other
-  clauses of that bullet stay.
 
 ## Context
 
@@ -86,8 +72,9 @@ trust boundary.
    `## Security review`, with no hold. A `rejected` finding stays in the task report. The task posts no second
    comment that holds the same findings.
 6. **The task.** `plan` adds the security-review task when `boundary-discipline` applies to one or more tasks.
-   It is the last task before the Verify phase, after the design-review task. The `hotfix` micro-plan adds it as
-   Task 2 under the same condition. The `bug` lane gets it through `plan`; the `chore` lane gets none.
+   It is the last task before the Verify phase, after the design-review task, and on the world path after the
+   design document task too (ADR-0164). The `hotfix` micro-plan adds it as Task 2 under the same condition. The
+   `bug` lane gets it through `plan`; the `chore` lane gets none.
 
 This is the practical choice: it follows the shape of ADR-0060, needs no engine change, and the maintainer sees
 the task in the plan. Each fix of the task gets the final review, and on the subagent flow also the task review.

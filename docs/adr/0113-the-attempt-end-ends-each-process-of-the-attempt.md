@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-19
+2026-12-02
 
 ## Related
 
@@ -20,30 +20,6 @@
 - `engine/README.md`, "A stop of a run", "Usage-limit recovery", and "A session that ended while no daemon ran".
 - The lessons `.celetis/lessons/a-failed-process-read-is-not-an-exit.md` and
   `.celetis/lessons/return-the-safe-result-for-a-known-proof-blind-spot.md`.
-
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence. The step end of a session
-keeps its rules: one SIGTERM to the host after the exit grace, and no SIGKILL.
-
-- [The daemon ends a Claude host with SIGTERM after a grace](0080-the-daemon-ends-a-claude-host-with-sigterm-after-a-grace.md),
-  in part:
-  - In "Decision", the sentence "The usage-limit recovery sends the same signal inside its 20-second proof, and still
-    needs the barrier and every recorded process gone before another agent starts." The recovery still sends that
-    signal to the host, and still needs each member gone. After the signal, the daemon itself ends each member that
-    still runs, in the stages of this record, so the proof is no longer 20 seconds.
-  - In "Decision", the sentences "The daemon sends no SIGKILL, no second request, and no key to a dialog. A host that
-    does not end keeps the recovery line, and the session stays open.", and "It omits their final SIGKILL", for the
-    usage-limit recovery only. In a recovery and after a Stop, the daemon sends SIGKILL to each member that it can
-    signal and that still runs. It sends no second request and no key to a dialog.
-  - In "Alternatives considered", the rejection "SIGKILL after the grace", for the end of an attempt after a Stop or a
-    usage refusal. It stays rejected for the step end.
-- [Native Windows is a support target again](0107-native-windows-is-a-support-target-again.md), in part:
-  - In "Decision", item 4, the words "or a member that still runs at the deadline, gives `unverified`". The daemon now
-    ends the members of the job first. A member that still runs 5 seconds after that end gives `unverified`.
-  - In "Decision", item 5, the words "the daemon ends only the host", for the usage-limit recovery. The host end after
-    the exit grace stays. Then, after the grace of this record, the daemon also ends each other member of the job. The
-    step end still ends only the host.
 
 ## Context
 
@@ -92,7 +68,8 @@ The maintainer picked approach A, for a Stop and for the usage-limit recovery (s
    runs, SIGKILL 5 seconds later, and reads for at most 5 seconds more. A member that still runs then gives
    `unverified` with its PIDs. So a Stop takes at most about 15 seconds after the tab close, and a recovery about 25
    seconds after the request. When the barrier was gone at the start of the proof, the grace starts at the start of
-   the proof, and the marked processes are the members that the daemon can signal.
+   the proof, and the marked processes are the members that the daemon can signal. The step end of a session keeps
+   its rules: one SIGTERM to the host after the exit grace, and no SIGKILL.
 5. **The guard.** Right before each signal, the daemon reads `processState(pid, start)` of the member. It signals
    only on `runs`. A failed read sends nothing and keeps the member as running. A changed start time is `gone`.
 6. **Windows.** One job end replaces SIGTERM and SIGKILL. At the end of the grace, the daemon ends each member of the

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-27
+2026-12-02
 
 ## Related
 
@@ -66,8 +66,9 @@ reads the line in the plan review and can correct it before the build starts.
 
 **The flows.** `implement` invokes `superpowers:executing-plans` for `inline`, and
 `superpowers:subagent-driven-development` for `subagent`. The additions of `implement` are in three
-groups: both flows, the subagent flow only, and the inline flow only. Land takes the place of the
-last step of each upstream skill.
+groups: both flows, the subagent flow only, and the inline flow only. The build mark and the step
+`verify` take the place of the last step of each upstream skill, and Land is a part of `verify`
+(ADR-0173).
 
 **The gate.** The verify gate of the project runs at the end of each task in both flows. On the
 inline flow, it is the test command of `task-done`. A gate that starts with variable assignments
@@ -84,9 +85,13 @@ re-entry session that runs Verify has no build context, so the fix must not depe
 **An invalid line.** No `Execution:` line, or a word other than `inline` or `subagent`, stops
 `implement` before the first task, with a message that names `/celetis:plan #<n>`. There is no
 default flow. Re-entry with `build: built` reads no line, so a built change lands with any plan.
+For a hotfix micro-plan, the session writes the fixed first line `Execution: inline — one task`
+itself and goes on (ADR-0063). An invalid line of a plan from the issue keeps the stop.
 
-**The hotfix micro-plan.** Its first line is `Execution: inline — one task`. It names its task
-`### Task 1: <title>`.
+**The hotfix micro-plan.** A micro-plan with one task has the first line
+`Execution: inline — one task`. A micro-plan with the security-review task has two tasks, and its
+first line is `Execution: inline — ` with a reason of one sentence that names the fix and its
+security review (ADR-0111). It names its first task `### Task 1: <title>`.
 
 This is the practical choice: it changes skill and document text only. The engine does not read the
 flow, and both upstream skills stay in use.

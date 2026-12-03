@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-25
+2026-12-02
 
 ## Related
 
@@ -17,17 +17,6 @@
   `decide()` stays the one resolver and `land` still reads the issue again before each push. The hold adds the
   stops `held` and `released` and one gate at the start of `land`.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the build of this change added no tracked test.
-
-## Supersedes
-
-- [Each issue write of a session goes through the command issue](0108-each-issue-write-of-a-session-goes-through-the-command-issue.md),
-  in part: in "Decision", **The command `issue`**, the sentence "It refuses a file whose text, after leading white
-  space, starts with a lifecycle heading or with `Effort:`" and the matching sentence of its "Supersedes" section
-  ("That act refuses only a first line that is a lifecycle heading or the effort marker"). `comment` also refuses
-  `## Held` and `## Released`, because only the engine writes them.
-- [One workflow definition and the skip rule](0033-one-workflow-definition-and-the-skip-rule.md), in part: in
-  "Decision", **One definition**, the list item "the ten labels". The definition holds eleven labels, with
-  `hold-landing`.
 
 ## Context
 

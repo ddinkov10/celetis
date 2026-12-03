@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-22
+2026-12-02
 
 ## Related
 
@@ -15,18 +15,9 @@
 - ddinkov10/celetis#83: the CI of the lane PR is the only run of the full suite in a lane
   (ADR-0022).
 - ADR-0001: the merge rule. Its "Reconsider when" names "a check is flaky". ADR-0008: the build
-  step lands the change. This record changes one clause of ADR-0008 (Supersedes).
+  step lands the change.
 - `scripts/land.sh`, `tests/land.test.sh`, `docs/hosts/claude.md`, `docs/hosts/codex.md`, and Land
   step 3 of `skills/implement/SKILL.md`.
-
-## Supersedes
-
-From ADR-0008, "The build step lands the change, by the mechanism that the repository names", the
-clause "it waits up to 15 minutes for the checks" of the landing `pr`. When the first wait ends on a
-red check that GitHub can re-run, the script re-runs the check once, and then it waits up to 15 more
-minutes. The rest of that sentence, the merge rule of ADR-0001, stands: the script squash-merges
-only at the commit that the checks ran on, and only when each check passed or was skipped and at
-least one check passed. This record changes no other part of ADR-0008.
 
 ## Context
 
@@ -96,12 +87,14 @@ and it gives a failed check one re-run before the refusal.
 ## Decision
 
 **Only the landing `pr`, only `scripts/land.sh`.** The landing `merge` has no checks. No skill
-decides a re-run: the script decides it, as it decides the merge (ADR-0008). The merge rule of
-ADR-0001 stands.
+decides a re-run: the script decides it, as it decides the merge (ADR-0008). This record keeps the
+merge rule of ADR-0001.
 
 **The conditions of a re-run.** When a poll of the first wait finds no pending check and a red
-check, the script reads the check runs, the commit statuses, and the workflow runs of the tip. It
-re-runs only when each of these conditions holds:
+check, the script reads the check runs, the commit statuses, and the workflow runs of the tip. A
+poll with no pending check and a red workflow run refuses at once, before it reads these
+conditions, so a red workflow run gets no re-run (ADR-0093). The script re-runs only when each of
+these conditions holds:
 
 - Each red check is a check run of GitHub Actions (app `github-actions`) with the conclusion
   `failure` or `timed_out`.
@@ -129,9 +122,10 @@ same commit.
 **The workflow run gates the second wait.** The script prints
 `Waiting up to 15 more minutes for the re-run of the failed checks of PR #<pr> at <tip>` and polls
 again, up to 60 times. A poll counts the checks as pending until each re-run workflow run reads
-`run_attempt` 2 or more and `status` `completed`. Only then does the check list decide, as in the
-first wait. Right after the re-run call, the list can be empty or show only the jobs that passed,
-and such a list can read green.
+`run_attempt` 2 or more and `status` `completed`. The check list and the workflow runs decide, in
+the first wait, in the second wait, and in the last check before the merge (ADR-0093). Right after
+the re-run call, the list can be empty or show only the jobs that passed, and such a list can read
+green.
 
 **`run_attempt` is the count.** The script keeps no state: no file, no git config, and no comment
 counts a re-run. A workflow run at attempt 2 or more gets no re-run. So after a re-run call that
@@ -153,6 +147,8 @@ leaves the trunk, the lane branch, the worktree, the pushed branch, and the open
   While a re-run workflow run is not done, `<buckets>` is `the re-run is not done`.
 - A red check that gets no re-run keeps its line:
   `land: PR #<pr> has a check that is not green (<buckets>): <url>`.
+- A red workflow run with no pending check (ADR-0093):
+  `land: checks: PR #<pr> has a workflow run that is not green (<name>: <conclusion>[, <name>: <conclusion>]…): <url of the first such run>`.
 
 After the merge call succeeds, the script prints one line for each re-run check run:
 `land: the check <name> of PR #<pr> failed, then passed on its re-run; look for a flaky test: <details_url>`.
@@ -161,10 +157,9 @@ the failed attempt. Land step 3 of `implement` names each such `land:` line of a
 the maintainer, which the session quotes verbatim in its last message. So no skill rule changes for
 this line.
 
-**The host waits.** A landing can now last more than 30 minutes. On Claude Code, the session runs
-`land` with `run_in_background` and a `timeout` of `3600000` (60 minutes), because an unattended
-session stops a background command at 30 minutes when no `timeout` is given. On Codex, the session
-keeps polling the command with `write_stdin` until it exits: Codex ends no process by its age.
+**The host waits.** A landing can now last more than 30 minutes. On Claude Code, the session calls
+the tool of `land` and waits for its result (ADR-0130). On Codex, the session keeps polling the
+command with `write_stdin` until it exits: Codex ends no process by its age.
 
 ## Alternatives considered
 
@@ -215,7 +210,7 @@ keeps polling the command with `write_stdin` until it exits: Codex ends no proce
 - A product project whose CI matrix keeps GitHub's default `fail-fast: true` can get `cancelled`
   sibling jobs after one failed job: GitHub cancels only the matrix jobs that are still queued or
   running. A `cancelled` check gets no re-run, so that project gets the same refusal as before this
-  change. This repository sets `fail-fast: false`.
+  change.
 
 ## Reconsider when
 
@@ -223,5 +218,4 @@ keeps polling the command with `write_stdin` until it exits: Codex ends no proce
 - A project needs a re-run of a check of another app.
 - One re-run is not enough: a check fails again on its re-run, and a re-run by hand then passes.
 - The report lines name the same test again and again.
-- Claude Code lowers the maximum `timeout` of a background command (2 hours in 2.1.307) below the
-  `3600000` (60 minutes) that the session passes, or Codex ends a process by its age.
+- Codex ends a process by its age.

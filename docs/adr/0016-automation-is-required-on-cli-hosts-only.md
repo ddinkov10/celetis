@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-10-20
+2026-12-02
 
 ## Related
 
@@ -10,27 +10,7 @@
   [corrected Intent](https://github.com/ddinkov10/celetis/issues/53#issuecomment-6290267498).
 - [ADR-0014](0014-one-workflow-uses-explicit-host-operations.md): shared workflow and host operations.
 - [ADR-0015](0015-one-repository-yaml-config.md): shared YAML configuration and native entry.
-- [Acceptance status](../../plugins/celetis/docs/workflow.md#acceptance-status),
-  [live acceptance](../../tests/manual/live-acceptance.md), and
-  [Codex native config entry](../../tests/manual/config-entry-codex.md).
-
-## Supersedes
-
-Only the desktop automation and release-gate scope of these clauses changes:
-
-- ADR-0014, Decision: the desktop portion of "the full acceptance matrix" and "native desktop
-  discovery" in the release requirements. Changed-pair same-child repair remains required on
-  required CLI surfaces; desktop-only child controls become optional evidence.
-- ADR-0014, Consequences: "must not claim full support or ship while those required checks"
-  remains a gate for required CLI checks, without an optional desktop automation gate.
-- ADR-0015, Supersedes: the inherited "incomplete acceptance" of ADR-0014 has the required CLI
-  scope above. Its Constraints and evidence record, "Codex desktop isolated binding is BLOCKED",
-  remains accurate and becomes optional evidence. Its "release requirements" and Consequences'
-  "remaining host or live board acceptance gap" retain every applicable required CLI obligation.
-
-The historical files keep their original text. Shared procedures, manifests, host operations,
-permission rules, configuration storage, saved host and exact Resume, locks, capability semantics,
-Codex opt-in status, and unresolved required CLI acceptance remain in force.
+- [Acceptance status](../../plugins/celetis/docs/workflow.md#acceptance-status).
 
 ## Context
 
@@ -55,8 +35,7 @@ CLI development or acceptance even though the terminal runner already launches t
 
 ## Decision
 
-Require automation for Claude Code and Codex TUI/CLI only. "Both hosts" in current acceptance
-text means these two CLI hosts. Terminal runner and board actions continue to target those CLIs.
+Require automation for Claude Code and Codex TUI/CLI only. Terminal runner and board actions continue to target those CLIs.
 Use one shared workflow, skills, manifests, configuration, host adapters, lane order, context rules,
 and handoffs. Add no desktop detection, refusal, separate lane, or support setting.
 

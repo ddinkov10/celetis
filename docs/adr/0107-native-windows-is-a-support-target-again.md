@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-13
+2026-12-02
 
 ## Related
 
@@ -24,48 +24,12 @@
 - `engine/lib/windows.ts`, `engine/lib/daemon-start.ts`, `engine/lib/terminal.ts`, `engine/lib/quota-recovery.ts`,
   `engine/lib/process-identity.ts`, `engine/lib/usage-claude.ts`, `engine/daemon.ts`, and `scripts/herdr-lab.ts`.
 
-## Supersedes
-
-Only these clauses change. The accepted records keep their historical text and evidence. The other records that name
-Windows state the evidence of their time and stay (see "Constraints and evidence").
-
-- [herdr-core hosts the agent terminals](0058-herdr-core-hosts-the-agent-terminals.md), in part:
-  - In "Context", the answer "the Windows paths stay, but the support target is macOS only".
-  - In "Decision", the sentence "On Windows, the board passes the argv with no shell."
-  - In "Consequences", the bullet "Unverified paths", whole.
-- [A runner manages only the hc terminal that it leads](0059-a-runner-manages-only-the-hc-terminal-that-it-leads.md), in part:
-  - In "Consequences", the bullet "On Windows a runner in an hc terminal stops …", whole, with "Windows is not a support
-    target (ADR-0058)".
-- [Each session runs in a tab that the runner steers](0062-each-session-runs-in-a-tab-that-the-runner-steers.md), in part:
-  - In "Consequences", the sentence "On Windows a tab has no shell, and the paths are unverified."
-- [Step agent preference is tracked policy](0069-step-agent-preference-is-tracked-policy.md), in part:
-  - In "Consequences", the words "and each host on Windows" in "Codex and each host on Windows have no proved stop path".
-- [One master daemon runs every issue run](0072-one-master-daemon-runs-every-issue-run.md), in part:
-  - In "Constraints and evidence", the bullet "Windows is not a support target (ADR-0058, ADR-0062)."
-  - In "Consequences", the bullet "No Windows: `--daemon` refuses there with exit 2."
-- [The runner commands are clients of the master daemon](0073-the-runner-commands-are-clients-of-the-master-daemon.md), in part:
-  - In "Consequences", the bullet "No Windows: each runner form refuses there with exit 2."
-- [A library starts a celetis process through the program entry](0083-a-library-starts-a-celetis-process-through-the-program-entry.md), in part:
-  - In "Consequences", the words "Only the state preparation runs there, because the daemon refuses Windows." The launcher
-    that stays a parent of `daemon.ts` stays.
-  - The next bullet of "Consequences" (the 30 s timeout of the `execFile` call of the preparation, "This is unverified")
-    stays unchanged: it is evidence of its time, and this record does not verify it.
-- [The check for a removed version folder reads the engine entry](0092-the-check-for-a-removed-version-folder-reads-the-engine-entry.md), in part:
-  - In "Consequences", the sentence "No daemon runs on Windows."
-- [A coordinator session steers the runs for the maintainer](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md), in part:
-  - In "Consequences", the bullet "Native Windows has no daemon, so each form of `coordinator` exits 3 there, and no Windows
-    check ran."
-- [Native Windows uses kernel32 and spawned children](0034-native-windows-uses-kernel32-and-spawned-children.md), in part:
-  - In "Decision", "Process identity": the sentence "An `OpenProcess` refusal reads as not running." The other clauses stay.
-- [The daemon ends a Claude host with SIGTERM after a grace](0080-the-daemon-ends-a-claude-host-with-sigterm-after-a-grace.md), in part:
-  - In "Decision", the words "and Windows" in "Codex and Windows keep the earlier behavior". Codex keeps it.
-
 ## Context
 
 The maintainer runs Celetis on a native Windows 11 host. On that host, `celetis daemon start` printed
 `daemon: Windows is not a support target` and exited 3. The same refusal blocked `run`, `queue`, `coordinator`, and `land`.
-ADR-0058 and ADR-0062 made macOS the only support target, and ADR-0072 repeated it for the daemon. ADR-0062, ADR-0072,
-ADR-0073, and ADR-0059 each listed "Windows becomes a support target" under "Reconsider when". The maintainer chose to make
+Before this record, macOS was the only support target, for the daemon too. ADR-0062, ADR-0072,
+and ADR-0073 each listed "Windows becomes a support target" under "Reconsider when". The maintainer chose to make
 Windows a support target again, in these words: "Everything that is supported on macOS it should be on windows too." So each
 command form, each daemon behavior, and each maintenance script that macOS supports works on native Windows, with Claude
 Code and with Codex.
@@ -76,8 +40,8 @@ The probes and facts below are in the body of #309.
 
 - Bun 1.4.4 on Windows 11 serves and reaches an AF_UNIX socket. A `stat` of the socket file gives `EACCES` (probe 1).
 - `hc run -- <argv>` on Windows passes each argument unchanged, and `--rm` removes the terminal after its exit. `hc get`
-  gives the foreground argv of a program that starts with no shell (probes 2 and 3). So the claim of ADR-0058 that such a
-  program has no foreground on Windows does not hold for hc 0.1.19.
+  gives the foreground argv of a program that starts with no shell (probes 2 and 3). So such a program has a foreground on
+  Windows with hc 0.1.19.
 - A named job that a process joins before it starts children holds each descendant: a grandchild, the child of a `.cmd`
   shim, and a detached child. A second handle, opened by name, reads the same member list (probe 5).
 - Windows has no SIGTERM. `TerminateProcess` is a hard end, and the name of a job ends with its last handle.
@@ -112,15 +76,17 @@ its behavior. This record adds no command, option, or configuration. The contrac
    (https://github.com/watchexec/process-wrap/blob/2f4bc393d8bd03b4b1c81fee2e13ce82dd42906e/src/windows.rs) on the
    documented job primitive.
 4. **The job proof.** On Windows, the quota proof of `endOwnedAttempt` reads the member list of the job by name. The attempt
-   is quiescent when the job holds no process other than the barrier. A job that cannot be opened or read, or a member that
-   still runs at the deadline, gives `unverified` with a reason. Codex gives `unverified` on both platforms. The name of a
+   is quiescent when the job holds no process other than the barrier. A job that cannot be opened or read gives
+   `unverified` with a reason. The daemon first ends the members of the job, and a member that still runs 5 seconds after
+   that end gives `unverified` with a reason (ADR-0113). Codex gives `unverified` on both platforms. The name of a
    job ends with its last handle, so after the barrier exits the job cannot be opened. For that path, the barrier reads
    the members of its job once at the exit of the host and writes the start file `job-empty` when the job holds no other
    process; the proof is `quiescent` when the barrier is gone and that file exists, else `unverified`. One blind spot
    gives `unverified` and is no proof: a process that a broker (the Task Scheduler, WMI, or COM) starts is outside the job.
-5. **The forced end.** After the exit grace, the daemon ends only the host (the one child of the barrier, by its PID and
+5. **The forced end.** After the exit grace, the daemon ends the host (the one child of the barrier, by its PID and
    creation time from one read) with `TerminateProcess` and the status of SIGTERM, 143. The barrier stays, sees the exit,
-   and records it. `sessionExit` then maps 143 to `done` with the `terminated` mark, as on macOS.
+   and records it. The step end ends only the host. For the usage-limit recovery, after the grace of ADR-0113, the daemon
+   also ends each other member of the job. `sessionExit` then maps 143 to `done` with the `terminated` mark, as on macOS.
 6. **A failed read is not an end.** On Windows, an access-denied `OpenProcess` gives `unknown`, never `gone`. Only a process
    that does not exist, or one with another creation time, is `gone`. So a live owner of the daemon lock that the caller
    cannot open keeps its lock.
