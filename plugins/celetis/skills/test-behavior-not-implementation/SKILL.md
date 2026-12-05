@@ -1,6 +1,6 @@
 ---
 name: test-behavior-not-implementation
-description: A task designs, changes, or reviews a behavioral verification check. Use for checks of required behavior.
+description: A task designs, changes, or reviews a behavioral verification check, or the code that such a check exercises. Use for checks of required behavior.
 user-invocable: false
 ---
 

@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "plan-condition-must-not-narrow-a-spec-rule",
-  "description": "A plan, a repair ruling, a fix brief, a design-review refine fix, or a build sentence that restated a spec rule changed the rule or its scope with no maintainer decision, and the build dropped a required case",
+  "description": "A plan, a repair ruling, a fix brief, a design-review refine fix, a build sentence, or a text fix offered to the maintainer changed a spec rule or its scope with no maintainer decision on the named conflict, and the build dropped a required case or broke a spec rule",
   "tags": [
     "process",
     "ui",
@@ -11,8 +11,31 @@
   ],
   "date": "2026-11-29",
   "status": "active",
-  "source": "The implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
+  "source": "The verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
   "incidents": [
+    {
+      "id": "bfdfcb7e-4fb3-4d24-9303-ac1eab19a0eb",
+      "date": "2026-12-05",
+      "action": "After V2 case I1 failed on OpenCode, the verify session offered the maintainer option 2, a text fix with the example sentence \"Until the check passes, report the task as blocked.\", and after the answer \"2\" wrote that sentence into the verify-2 fix brief. It quoted no spec rule of the principle before the offer.",
+      "expected": "Before a text-fix option or a fix brief that adds a sentence to a file, quote each rule of the approved spec about that file (here the Design line \"The principle names no status, because a principle names no workflow state (ADR-0050)\"), and offer only wording that keeps it, or name the conflict in the question.",
+      "observed": "The fresh-reader audit of the uncommitted verify-2 edit reported that the spec Design says the principle names no workflow status and that the new sentence uses the status word blocked. The session asked the maintainer again, and the edit was set aside.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Audit child: \"The issue body, section \\\"Design\\\", says the principle names no workflow status, because a principle names no workflow state (ADR-0050). The new sentence uses the status word \\\"blocked\\\".\" Spec of #444, Design: \"The principle names no status, because a principle names no workflow state (ADR-0050).\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/444#issuecomment-7445318579"
+      },
+      "inference": "Inferred: the session wrote the option from the failing oracle (Status BLOCKED) and did not re-read the spec Design for the file. The lesson plan-condition-must-not-narrow-a-spec-rule was in the brief that the session wrote, so the diagnosis is not-followed. Alternative: the lesson names a fix brief, not a question to the maintainer, so its coverage of the offer is incomplete.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "f1480808f14a300f78fe07da5cad222585317de7",
+      "brief": ".superpowers/sdd/444/verify-2-brief.md (lane, git-ignored): \"For the lesson plan-condition-must-not-narrow-a-spec-rule: the spec Design sentence is ... The new sentence adds a status to that act. Its source is the maintainer decision above.\"",
+      "lesson": {
+        "name": "plan-condition-must-not-narrow-a-spec-rule",
+        "revision": "f1480808f14a300f78fe07da5cad222585317de7",
+        "digest": "e8ddf5d0546ca2062683fa0fcc3bcc4df57c887e5136be7afb57fc4ed984e2f3"
+      }
+    },
     {
       "id": "84692e3b-ad2f-4cdc-a6d7-6d187478cb2a",
       "date": "2026-11-30",
@@ -208,7 +231,7 @@
       "revision": "44d1e65"
     }
   ],
-  "recurrences": 8,
+  "recurrences": 9,
   "reviews": [
     {
       "id": "8385ab4c-cffb-479f-9c23-69fddfe2c2e9",
@@ -330,15 +353,30 @@
         "state": "not-needed",
         "detail": "The merge is the curation edit that the proposal named. The rule stays text: whether a new clause narrows a rule needs judgment about the meaning of prose. The earlier proposed follow-ups of this lesson stay as they are."
       }
+    },
+    {
+      "id": "f01867c6-54b9-4682-9cc1-3c935066de3e",
+      "requestDigest": "7aaf63d10c25aa7d4f5aa0269a26b6f640387f0631f7724f638e2d40e3ba94c7",
+      "date": "2026-12-05",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #444; claude child opus/high\n\nMerge (reviewer rules: a proposal into an active lesson that states the same rule, every incident kept). The incident is observed: the fresh-reader audit of the uncommitted verify-2 edit of #444 reported that the new sentence uses the status word \"blocked\", against the spec Design line that the principle names no status, and the session set the edit aside; the principle test-behavior-not-implementation.md in the lane has no such sentence. The active lesson plan-condition-must-not-narrow-a-spec-rule already covers a fix brief that changes a spec rule with no maintainer decision; the verify-2 brief carried it, and the proposal diagnoses not-followed for it. Two active lessons with one rule would split it, so the survivor keeps one rule and adds the offer to the maintainer to its applicability, action, and check: a maintainer decision covers a change only when its question quoted the rule and named the conflict. The incident goes into What happened, Root cause, Fix, and Detection signature. The rule widens no permission, weakens no check or gate, adds no network or credential act, and agrees with AGENTS.md and the verify skill in the lane. Facts and inferred causes stay apart.",
+      "related": [
+        "quote-the-spec-rules-of-a-file-before-a-text-fix-option-for-the-maintainer",
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The merge is the curation edit that the incident needs. The rule stays text: whether an offered sentence breaks a spec rule needs judgment about the meaning of prose. The earlier proposed follow-ups of this lesson stay as they are."
+      }
     }
   ]
 }
 ---
-# A plan, a repair ruling, a fix brief, a refine fix, or a build sentence that restates a spec rule must not change the rule or its scope without a maintainer decision
+# A plan, a repair ruling, a fix brief, a refine fix, a build sentence, or a text fix offered to the maintainer must not change a spec rule or its scope without a maintainer decision on the named conflict
 
 ## What happened
 
-Nine incidents. In #182, the plan added a link-label condition to the spec's session rule for a
+Ten incidents. In #182, the plan added a link-label condition to the spec's session rule for a
 runner foreground. The build followed the plan. A hand-run `celetis-flow --resume <n>` sets no
 link label, so its terminal got no board card. The Task 3 review reproduced it at the
 `sessionsOf` boundary (`hand-run resume, no link label: []`), and fix 6506cd7 also accepts a
@@ -415,6 +453,16 @@ a reading probe (`claude -p`, n=3): one head run said that an invocation that na
 codex "has no defined rule". Fix ecca2c9 restored "With two or more selected hosts, resolve their
 priority order." The Task 4 brief carried this lesson.
 
+In #444, Verify case I1 of V2 failed on OpenCode: the implementer reported DONE_WITH_CONCERNS, not
+BLOCKED. The verify session offered the maintainer option 2, a text fix with the example sentence
+"Until the check passes, report the task as blocked.", and quoted no spec rule of the principle
+before the offer. The maintainer answered "2", and the session wrote the sentence into the
+verify-2 fix brief, which cited the answer as the maintainer decision. The spec Design of #444
+says "The principle names no status, because a principle names no workflow state (ADR-0050)." The
+fresh-reader audit of the uncommitted edit reported that the new sentence uses the status word
+"blocked". The session set the edit aside and asked the maintainer again. The verify-2 brief
+carried this lesson.
+
 ## Root cause
 
 Inferred, not established: in #182 the condition was added to hold out a stale status between two
@@ -469,6 +517,13 @@ the self-review did not pair the new sentence with the base sentence. The brief 
 lesson, so this is a further recurrence of a rule that was not followed. Uncertain alternative: the
 implementer read the order rule as a part of the question.
 
+In #444, inferred: the session took the wording of the option from the failing oracle (the status
+BLOCKED), and did not read the spec rules of the target file before the offer. The brief carried
+this lesson, so this is a further recurrence of a rule that was not followed. Observed: the answer
+"2" came to a question that did not name the conflict with the spec rule. Uncertain alternative:
+the earlier applicability named briefs and rulings, not a question to the maintainer, so the lesson
+did not clearly cover the offer.
+
 ## Fix
 
 Proposed prevention (text, not enforced): when a plan states a rule that the spec states, quote
@@ -505,6 +560,11 @@ else, a named set), and reads each other rule of the same file about the same el
 each sentence whose scope is narrower or wider than the spec, unless a maintainer decision records
 the change.
 
+A question that offers the maintainer text for a file that the approved spec constrains, and the
+fix brief that follows the answer, quote each spec rule about that file. The question offers only
+wording that keeps each rule, or names the conflict with the quoted rule. An answer to a question
+that did not name the conflict is no maintainer decision for that conflict.
+
 This depends on judgment about which modes and rules exist and which wording is a change, so it
 stays a text rule; a structural check would need a machine-readable spec rule, which the project
 does not have. A proposed follow-up, which needs separate authorization: the acceptance coverage
@@ -531,7 +591,9 @@ sentence that restates a spec rule with a scope word that the spec sentence lack
 earlier step is selected" for "a click on an entry"; "and nothing else"), or that contradicts a
 sibling rule of the same file. A rewrite that moves a rule of a step into a new clause with a
 condition that the base sentence lacks ("When a question gives two or more hosts" for "with two or
-more").
+more"). A question to the maintainer that offers a sentence for a file with no quote of the spec
+rules of that file, and a fix brief that cites the answer as the maintainer decision for a sentence
+that adds a word the spec excludes (a status word in a principle that names no status).
 
 ## Rule
 
@@ -541,13 +603,16 @@ that the approved spec states, or a build writes text that restates such a rule 
 a merge of several spec bullets into one list, a new sentence that absorbs an existing rule of the
 same step, or a new anti-pattern line) (an added condition, a removed case, a narrower scope, or a change of
 what a check refuses or passes), or changes a mode of an element or an operation that other spec
-rules of that element cover (for example how a dialog opens, or when a process stops). Action: quote each affected spec rule, including each
+rules of that element cover (for example how a dialog opens, or when a process stops), or a session
+offers the maintainer text for a file that the approved spec constrains. Action: quote each affected spec rule, including each
 other rule of the same element that the changed mode can reach; name every mode, caller, entry
 point, card state, or act that it covers, also each member of a set that the rule names ("each
 issue card", "a running action"), and each mode that a new pass condition matches; and add a probe case for
 each mode that the change can exclude or newly pass. For a restating build sentence, before the
 commit, pair it with the quoted spec sentence, mark each scope word that differs, and read each
-other rule of the same file about the same element. Check: each
+other rule of the same file about the same element. For an offer to the maintainer, before the
+question, quote each spec rule about the file, and offer only wording that keeps each rule, or name
+the conflict with the quoted rule in the question. Check: each
 excluded mode is one that the spec excludes too, or the plan or the ruling records a maintainer
 decision for it; a repair brief names each sibling rule with its case, and the repair's probe runs
 each case; each probe case that a fix moves from refused to passed, or the reverse, gets the same
@@ -557,4 +622,5 @@ each spec-named element in each mode of its spec rule, on the base and on the he
 goes to the report as one that needs a new look; the task report lists each pair of a restating
 build sentence and its spec sentence with the result, and no such sentence has a scope word that
 its spec sentence lacks, or contradicts a sibling rule of the same file, without a recorded
-maintainer decision.
+maintainer decision; a maintainer decision covers a change of a spec rule only when its question
+quoted that rule and named the conflict, and the fix brief that follows it quotes the same rule.
