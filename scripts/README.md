@@ -27,6 +27,8 @@ pin installer.
 - `checkContract`: each `celetis` form and each exit code of the agent text against
   `engine/lib/contract/contract.ts` (ADR-0079 and ADR-0084).
 - `checkImports`: the import rules of `engine/` (ADR-0081 and ADR-0087).
+- `checkBoardTransitions`: a view transition of the board page runs only in
+  `engine/board/page/board/move.ts`, scoped to the board, never on the document (ADR-0131, decision 4).
 - `checkContractVersion`: the contract version of the plugin against the served versions, and
   the digest of the declarations of `engine/lib/contract/contract.ts`
   ("The contract version and the config schema" gives the rule, ADR-0090).

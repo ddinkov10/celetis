@@ -12757,7 +12757,7 @@ __export(exports_constructs, {
 });
 
 // engine/board/page/main.tsx
-var import_react_dom7 = __toESM(require_react_dom());
+var import_react_dom8 = __toESM(require_react_dom());
 var import_client = __toESM(require_client());
 
 // engine/node_modules/@base-ui/react/csp-provider/CSPProvider.mjs
@@ -50294,6 +50294,7 @@ function History() {
 
 // engine/board/page/board/views.tsx
 var import_react29 = __toESM(require_react());
+var import_react_dom6 = __toESM(require_react_dom());
 
 // engine/board/page/board/card.tsx
 var import_react28 = __toESM(require_react());
@@ -53224,10 +53225,60 @@ var Card2 = import_react28.memo(function Card2({
   });
 });
 
+// engine/board/page/board/move.ts
+var CARD = ".card[data-key]";
+var meets = (box, left, top, right, bottom) => box.left < right && box.right > left && box.top < bottom && box.bottom > top;
+var isShown = (node) => {
+  const box = node.getBoundingClientRect();
+  if (box.width <= 0 || box.height <= 0 || !meets(box, 0, 0, innerWidth, innerHeight))
+    return false;
+  for (let at = node.parentElement;at; at = at.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(at);
+    if (overflowX === "visible" && overflowY === "visible")
+      continue;
+    const rect = at.getBoundingClientRect();
+    const left = rect.left + at.clientLeft;
+    const top = rect.top + at.clientTop;
+    if (!meets(box, left, top, left + at.clientWidth, top + at.clientHeight))
+      return false;
+  }
+  return true;
+};
+var apply = (commit) => {
+  try {
+    commit();
+  } catch (error) {
+    reportError(error);
+  }
+};
+var moveCards = async (scope, commit) => {
+  const cards = () => scope.querySelectorAll(CARD);
+  const shown = scope.startViewTransition && scope.checkVisibility() ? [...cards()].filter((card) => card.dataset.key && isShown(card)) : [];
+  const named = new Set(shown.map((card) => card.dataset.key ?? ""));
+  for (const card of shown)
+    card.style.viewTransitionName = card.dataset.key ?? "";
+  if (!scope.startViewTransition || named.size === 0) {
+    apply(commit);
+    return;
+  }
+  const transition = scope.startViewTransition(() => {
+    apply(commit);
+    const kept = new Set([...cards()].filter((card) => named.has(card.dataset.key ?? "") && isShown(card)));
+    for (const card of cards())
+      card.style.viewTransitionName = kept.has(card) ? card.dataset.key ?? "" : "";
+  });
+  const clear = () => {
+    for (const card of cards())
+      card.style.viewTransitionName = "";
+  };
+  transition.ready.catch(() => {});
+  transition.finished.then(clear, clear);
+  await transition.updateCallbackDone.catch(() => {});
+};
+
 // engine/board/page/board/views.tsx
 var jsx_runtime24 = __toESM(require_jsx_runtime());
 var MENU = '[data-slot="dropdown-menu-content"]';
-document.documentElement.style.viewTransitionName = "root";
 var markOf = (active, menu) => {
   if (!(active instanceof HTMLElement))
     return null;
@@ -53643,14 +53694,20 @@ function Board() {
   const now = import_react29.useMemo(() => ({ read, board: live }), [read, live]);
   const [shown, setShown] = import_react29.useState(now);
   const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isHeld = shown.read !== read && shown.board !== null && live !== null && !document.hidden && !isCalm && (menu === null || screen.index().byKey.has(menu.key)) && layoutOf(shown.board, view()) !== layoutOf(live, view());
+  const isHeld = shown.read !== read && shown.board !== null && live !== null && !document.hidden && !isCalm && (menu === null || screen.index().byKey.has(menu.key)) && columns.current?.checkVisibility() === true && layoutOf(shown.board, view()) !== layoutOf(live, view());
+  const latest = import_react29.useRef(now);
+  latest.current = now;
+  const [isMoving, setMoving] = import_react29.useState(false);
   import_react29.useEffect(() => {
-    if (shown === now)
+    if (shown === now || isMoving)
       return;
-    if (isHeld)
-      import_react29.startTransition(() => setShown(now));
-    else
+    const scope = columns.current;
+    if (!isHeld || !scope) {
       setShown(now);
+      return;
+    }
+    setMoving(true);
+    moveCards(scope, () => import_react_dom6.flushSync(() => setShown(latest.current))).then(() => setMoving(false));
   });
   const board = isHeld ? shown.board : live;
   const heldIndex = import_react29.useMemo(() => isHeld && board ? indexCards(board, view()) : null, [isHeld, board]);
@@ -53691,26 +53748,22 @@ function Board() {
     const key = keyFor(card);
     const number = card.number;
     const has = (pressed) => pressed.has(number);
-    return /* @__PURE__ */ jsx_runtime24.jsx(import_react29.ViewTransition, {
-      name: key,
-      default: isCalm ? "none" : "auto",
-      children: /* @__PURE__ */ jsx_runtime24.jsx(Card2, {
-        card,
-        cardKey: key,
-        ...place,
-        isSelected: key === shell.details,
-        isUnseen: screen.isUnseen(key),
-        isStop: key === stop,
-        isBelow: place.column === "needs" && !isPipeline && measure.isMeasured ? measure.below.has(key) : undefined,
-        isPipeline,
-        menu: menu?.key === key ? menu : null,
-        env,
-        isAside: has(asides),
-        isStopping: has(stops),
-        refusal: number === null ? undefined : refusals.get(number)?.line,
-        failure: card.sessionId === null && number !== null ? startFailures.get(number) : undefined,
-        launch: number === null ? undefined : launches.get(number)
-      })
+    return /* @__PURE__ */ jsx_runtime24.jsx(Card2, {
+      card,
+      cardKey: key,
+      ...place,
+      isSelected: key === shell.details,
+      isUnseen: screen.isUnseen(key),
+      isStop: key === stop,
+      isBelow: place.column === "needs" && !isPipeline && measure.isMeasured ? measure.below.has(key) : undefined,
+      isPipeline,
+      menu: menu?.key === key ? menu : null,
+      env,
+      isAside: has(asides),
+      isStopping: has(stops),
+      refusal: number === null ? undefined : refusals.get(number)?.line,
+      failure: card.sessionId === null && number !== null ? startFailures.get(number) : undefined,
+      launch: number === null ? undefined : launches.get(number)
     }, key);
   };
   const stopOf = (column, items) => {
@@ -55969,7 +56022,7 @@ var import_react35 = __toESM(require_react());
 
 // engine/board/page/agents/agents.tsx
 var import_react34 = __toESM(require_react());
-var import_react_dom6 = __toESM(require_react_dom());
+var import_react_dom7 = __toESM(require_react_dom());
 
 // engine/board/page/agents/drag.ts
 var import_react33 = __toESM(require_react());
@@ -56306,7 +56359,7 @@ function AgentOrderBody() {
       return;
     event.preventBaseUIHandler();
     const handle = handleOf(root.current, lastHost.current);
-    import_react_dom6.flushSync(() => agentStore.closeMenu());
+    import_react_dom7.flushSync(() => agentStore.closeMenu());
     handle?.focus();
   };
   return /* @__PURE__ */ jsx_runtime33.jsxs(jsx_runtime33.Fragment, {
@@ -57851,4 +57904,4 @@ function App() {
 // engine/board/page/main.tsx
 var jsx_runtime39 = __toESM(require_jsx_runtime());
 var root5 = import_client.createRoot(document.body);
-import_react_dom7.flushSync(() => root5.render(/* @__PURE__ */ jsx_runtime39.jsx(App, {})));
+import_react_dom8.flushSync(() => root5.render(/* @__PURE__ */ jsx_runtime39.jsx(App, {})));

@@ -3,14 +3,13 @@ import {
   type CSSProperties,
   type ReactNode,
   type RefObject,
-  startTransition,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  ViewTransition,
 } from 'react';
+import { flushSync } from 'react-dom';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Action, Card as CardData, Column, ParentEpic } from '../../types.ts';
 import {
@@ -32,6 +31,7 @@ import { actionsOf } from './actions.ts';
 import { Card, type CardProps, type Env, UnseenDot } from './card.tsx';
 import { indexCards, layoutOf } from './cards.ts';
 import { columnId, columnStop, FOLD, isStop, reachable, STOPS, showHints, stopKey } from './keys.ts';
+import { moveCards } from './move.ts';
 import { IconButton, Mark, Timed, useKeptScroll } from './parts.tsx';
 import { closeDetails, openDetails, type ScreenState, screen, useScreen, view } from './state.ts';
 
@@ -44,9 +44,6 @@ type Held = {
 };
 
 const MENU = '[data-slot="dropdown-menu-content"]';
-
-// React cancels the root cross-fade of a card move unless the root has an inline name.
-document.documentElement.style.viewTransitionName = 'root';
 
 const markOf = (active: Element | null, menu: ScreenState['menu']): Held | null => {
   if (!(active instanceof HTMLElement)) return null;
@@ -503,12 +500,21 @@ export function Board() {
     !document.hidden &&
     !isCalm &&
     (menu === null || screen.index().byKey.has(menu.key)) &&
+    columns.current?.checkVisibility() === true &&
     layoutOf(shown.board, view()) !== layoutOf(live, view());
-  // A store emit is a synchronous update, and React animates only an update in startTransition.
+  const latest = useRef(now);
+  latest.current = now;
+  const [isMoving, setMoving] = useState(false);
   useEffect(() => {
-    if (shown === now) return;
-    if (isHeld) startTransition(() => setShown(now));
-    else setShown(now);
+    if (shown === now || isMoving) return;
+    const scope = columns.current;
+    if (!isHeld || !scope) {
+      setShown(now);
+      return;
+    }
+    setMoving(true);
+    // The transition captures the new state when its update callback returns, so the commit is synchronous.
+    void moveCards(scope, () => flushSync(() => setShown(latest.current))).then(() => setMoving(false));
   });
   const board = isHeld ? shown.board : live;
   const heldIndex = useMemo(() => (isHeld && board ? indexCards(board, view()) : null), [isHeld, board]);
@@ -543,25 +549,24 @@ export function Board() {
     const number = card.number;
     const has = (pressed: ReadonlyMap<IssueKey | null, unknown>) => pressed.has(number);
     return (
-      <ViewTransition key={key} name={key} default={isCalm ? 'none' : 'auto'}>
-        <Card
-          card={card}
-          cardKey={key}
-          {...place}
-          isSelected={key === shell.details}
-          isUnseen={screen.isUnseen(key)}
-          isStop={key === stop}
-          isBelow={place.column === 'needs' && !isPipeline && measure.isMeasured ? measure.below.has(key) : undefined}
-          isPipeline={isPipeline}
-          menu={menu?.key === key ? menu : null}
-          env={env}
-          isAside={has(asides)}
-          isStopping={has(stops)}
-          refusal={number === null ? undefined : refusals.get(number)?.line}
-          failure={card.sessionId === null && number !== null ? startFailures.get(number) : undefined}
-          launch={number === null ? undefined : launches.get(number)}
-        />
-      </ViewTransition>
+      <Card
+        key={key}
+        card={card}
+        cardKey={key}
+        {...place}
+        isSelected={key === shell.details}
+        isUnseen={screen.isUnseen(key)}
+        isStop={key === stop}
+        isBelow={place.column === 'needs' && !isPipeline && measure.isMeasured ? measure.below.has(key) : undefined}
+        isPipeline={isPipeline}
+        menu={menu?.key === key ? menu : null}
+        env={env}
+        isAside={has(asides)}
+        isStopping={has(stops)}
+        refusal={number === null ? undefined : refusals.get(number)?.line}
+        failure={card.sessionId === null && number !== null ? startFailures.get(number) : undefined}
+        launch={number === null ? undefined : launches.get(number)}
+      />
     );
   };
 

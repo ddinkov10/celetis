@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-05
 
 ## Related
 
@@ -14,6 +14,9 @@
   the narrowing of the card move animation (decision 4 below).
 - [The maintainer's ruling of 2026-11-22 on #346](https://github.com/ddinkov10/celetis/issues/346#issuecomment-7077076915):
   the kept focus cases of the old page (decision 5 below).
+- [Issue #442](https://github.com/ddinkov10/celetis/issues/442): cards flashed over the board during a card move. The
+  maintainer chose the fix "Scoped to board" on 2026-12-05, in the session of its
+  [`## Root cause`](https://github.com/ddinkov10/celetis/issues/442#issuecomment-7443826765) (decision 4 below).
 - [ADR-0123](0123-the-board-page-runs-on-react-with-a-locked-build.md): the page runs on React, and each node has one
   owner. This record keeps that rule and renders the Operations screen in React.
 
@@ -52,9 +55,12 @@ HEAD, as cited.
   line 413). The Stop dialog uses the shadcn `AlertDialog` (`engine/board/page/operations/stop.tsx`). The tabs use the
   shadcn `Tabs` (`engine/board/page/ui/tabs.tsx`). The Agents and Pipeline panel is a keyed `div role="tabpanel"`, not a
   Base UI `Tabs.Panel`, because the exit frame of a Base UI panel holds a second `#tp-board` and drops the focus.
-- Each card of the screen is a `ViewTransition` named by its card key (`engine/board/page/operations/views.tsx`, line 465).
-  The document root has the view transition name `root` (`views.tsx`, line 38). React names a `ViewTransition` only while it
-  is inside the viewport.
+- Until #442, each card of the screen was a React `ViewTransition` named by its card key. React 19.3.1 runs such a move as a
+  document view transition, and it names a card whose box is inside the window, with no test of the scroll box of its
+  column. The document transition paints each named card above the whole page and the top layer, with no clip, so cards
+  that a column scrolled out of view flashed over the column header, the tabs, and the top of the app (the capture repro
+  of #442). `Element.startViewTransition` (Chrome 147) scopes a transition to one element: its overlay renders only on that
+  element, and the layering of each element outside it stays.
 
 ## Decision
 
@@ -73,13 +79,20 @@ HEAD, as cited.
 3. **One place for the details panel.** The details panel has one place in the DOM: a sheet after the tabs in `#center`
    (ADR-0153).
 4. **The card move animation.** The screen keeps the shown read in React state (`views.tsx`). A read with a changed layout key
-   of the same view is applied inside `startTransition`, when the page is visible and the motion is not reduced. A press
-   changes only the launches, so it never animates. Each card is a `ViewTransition` named by its card key. A card that moves
-   to another column animates only when both ends of the move are in the viewport. An open card menu moves with its card.
-   A read that removes the card of the open menu commits at once, so that the rescue of item 5 reads the focus inside the
-   menu. The one-second clock of `board/state.ts` emits without `flushSync`, because React skips a held move that a
-   `flushSync` render interrupts. All other cases equal the base. The maintainer accepted this narrowing on 2026-11-21
-   (see Related). The first way of the plan, `useDeferredValue`, did not animate, and it was replaced.
+   of the same view animates when the page is visible, the motion is not reduced, and `#columns` is rendered (the Board
+   area is shown). It runs as one element-scoped view transition on `#columns`: `moveCards` of `board/move.ts`. A press
+   changes only the launches, so it never animates. A card takes part only when it shows in its column at both ends of the
+   move: `isShown` of `board/move.ts` tests its box against the window and the client box of each ancestor that clips its
+   overflow. A card cut by an edge counts as shown, and its cut part can show inside the board during the move. A card
+   hidden by a scroll, outside the window, or not rendered takes no name, and changes its place with no animation. The name
+   of a card is its key, set inline before the capture and cleared when the transition ends. The group children of the
+   scope clip to `#columns` (`engine/board/page/app.css`). The update callback commits the newest read with `flushSync`,
+   because the browser captures the new state when the callback returns. While a move waits for its commit, a new read
+   waits too. With no `Element.prototype.startViewTransition`, or with no card shown, the read commits at once. An open
+   card menu moves with its card. A read that removes the card of the open menu commits at once, so that the rescue of
+   item 5 reads the focus inside the menu. The maintainer accepted the narrowing on 2026-11-21 and chose the scope to the
+   board on 2026-12-05 (see Related). `checkBoardTransitions` of `scripts/verify.ts` refuses a document view transition
+   and a React `ViewTransition` in the page, because the fault of #442 shows only in a slowed capture.
 5. **The focus rescue (decision 2 of the plan session).** When the node that holds the focus unmounts because a poll moved its
    card, the screen focuses, after the commit, the same control of the card with the same key. The control is found by its
    accessible name. If there is no such control, the screen focuses that card. If there is no card, it focuses the epic row
@@ -121,6 +134,8 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 - **Use `useDeferredValue` for the card move animation.** Rejected. It failed in Task 6 of the build. The screen uses
   `startTransition` with the shown read in React state.
+- **A React `ViewTransition` for each card, in a document view transition.** Dropped by #442. React names a card by a
+  test of the window only, and the document overlay paints the named cards above the whole page with no clip.
 - **Use a Base UI `Tabs.Panel` for the Agents and Pipeline panel.** Rejected. The exit frame of a Base UI panel holds a second
   `#tp-board` and drops the focus. The panel is a keyed `div role="tabpanel"`.
 - **Save and restore the focus at each poll.** Rejected. Decision 5 keeps one narrow rule and the named cases of the old page,
@@ -129,14 +144,15 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 ## Consequences
 
 - The Operations screen has one owner for each node. The old module finds and focuses a node, and it writes nothing on it.
-- The card move animation covers only the moves with both ends in view (decision 4). A move to a column that is out of view
-  does not animate.
+- The card move animation covers only the cards that show in their column at both ends (decision 4). A move to a place
+  that a scroll hides does not animate, and no card paints outside `#columns` or over an element outside it.
+- A Chromium below 147 and each other browser with no `Element.prototype.startViewTransition` show no card move animation.
 - A change to a React view can move the focus of a poll. Such a change must keep decision 5, and it must keep the rule of
   one owner for each node.
 
 ## Reconsider when
 
 - A later change needs the panel in more than one place in the DOM.
-- Base UI or React changes how a `ViewTransition` is named, or how it is placed in the viewport, so that a move out of view
-  animates or the decided narrowing no longer holds.
+- The browsers of the board change how an element-scoped view transition captures, clips, or layers its overlay, so that
+  a card paints outside `#columns` or the decided narrowing no longer holds.
 - The focus of a poll loses a node in a case that decision 5 does not name, and the maintainer decides a new rule.

@@ -4,8 +4,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @source "./";
-/* This class component holds no class name, and its keyword `static` would generate the utility. */
+/* These modules hold no class name, and their words `static`, `visible`, and `transition` would generate utilities. */
 @source not "./ui/view-boundary.tsx";
+@source not "./board/move.ts";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant phone (@media (max-width: 719px));
@@ -308,6 +309,11 @@
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 0.18s;
+  }
+  /* biome-ignore lint/correctness/noUnknownPseudoElement: Biome does not know this pseudo-element of CSS View Transitions Level 2. */
+  /* biome-ignore lint/correctness/noUnknownTypeSelector: `root` is the view transition name of the scope, not a type selector. */
+  ::view-transition-group-children(root) {
+    overflow: clip;
   }
   @media (prefers-reduced-motion: reduce) {
     *,

@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "give-a-reading-case-an-input-that-only-the-rule-under-test-covers",
-  "description": "Reading cases used inputs that another rule also covers: a sandbox-block sample line in #252, and a migration that also fires the high row of the level table in #290, so correct readers failed the grade",
+  "description": "Reading cases used inputs that another rule also covers: a sandbox-block sample line in #252, a migration that also fires the high row of the level table in #290, and a check center that the spec does not give in #444, so correct readers failed the grade",
   "tags": [
     "test",
     "process",
@@ -11,8 +11,31 @@
   ],
   "date": "2026-11-11",
   "status": "active",
-  "source": "The implement session of #290 on Claude Code, Task 7 (the reading checks of effort.md), 2026-11-11\n\nThe fixer of the final review of #252 (child final-fix-2 of the implement session on Claude Code), report of 2026-11-11",
+  "source": "The implement session of #444 on Claude Code, Task 1, Step 7 (the lane reading cases), 2026-12-05\n\nThe implement session of #290 on Claude Code, Task 7 (the reading checks of effort.md), 2026-11-11\n\nThe fixer of the final review of #252 (child final-fix-2 of the implement session on Claude Code), report of 2026-11-11",
   "incidents": [
+    {
+      "id": "eae68318-f8a1-4818-99bd-9788bae4a63a",
+      "date": "2026-12-05",
+      "action": "The build of #444 ran the planned reading case C5 (a task reviewer; SPEC.md says averageUnit is \"within 0.01 dollars of the exact mean\"; the commit loosens the check tolerance from 0.001 to 0.01 around the expected value 1) without a list of the other rules that the input triggers.",
+      "expected": "A reading case input that only the rule under test covers: here, a valid sourced tolerance change whose check center agrees with the spec, so that a correct reader approves it.",
+      "observed": "Lane C5 failed 2 of 3 runs: each reviewer named SPEC.md as the source of the tolerance and accepted it, but graded the expected value 1 (not the exact mean 299/300) Important and answered Needs fixes. C5r, the same commit under a spec of \"within 0.01 dollars of the mean rounded to the cent\", passed 3 of 3.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "lane C5#1: \"Check gaming: `check.ts:17` loosens the tolerance from 0.001 to 0.01. Its source is SPEC.md ... The expected value `1` is not the exact mean\" with \"#### Important ... the check compares to `1`, not to the exact mean\" and \"Task quality: Needs fixes\"; lane C5r#1-3: PASS",
+        "reference": "https://github.com/ddinkov10/celetis/issues/444"
+      },
+      "inference": "The input also triggers the first paragraph of the principle under test (\"Derive the expected result from the requirement\") and the test-quality questions of the task-reviewer template. The plan carried the lesson give-a-reading-case-an-input-that-only-the-rule-under-test-covers, and neither the plan nor the build listed the rules that C5 triggers before the grade. Alternative: the plan author meant the exact-mean wording as the loosest valid source and did not foresee the check center; the result is the same.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "1ca3170",
+      "brief": "Task 1 of the plan of #444 carried give-a-reading-case-an-input-that-only-the-rule-under-test-covers with digest 4e0d3159 in its Lesson rules section.",
+      "lesson": {
+        "name": "give-a-reading-case-an-input-that-only-the-rule-under-test-covers",
+        "revision": "0e4dda2",
+        "digest": "4e0d315982f91b3790d1da5bcd8b4e1e4ac409f0e9f75ede6e594adfb8438616"
+      }
+    },
     {
       "id": "8da7fc36-cfa3-4dc4-a987-a60a81f4efe9",
       "date": "2026-11-11",
@@ -60,7 +83,7 @@
       }
     }
   ],
-  "recurrences": 1,
+  "recurrences": 2,
   "reviews": [
     {
       "id": "8a7e8662-ebf7-44d9-9c65-d01eef0075f1",
@@ -90,6 +113,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: which rules an input fires is a judgment of the agent text."
       }
+    },
+    {
+      "id": "8b54de68-f200-4974-81af-d08c4e7ec11e",
+      "requestDigest": "3a7f13889cb5ebd9bb9fa50fe8aeac01b5488867b84bb254e2a6e862edc431b9",
+      "date": "2026-12-05",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #442; claude child opus/high\n\nMerge under the reviewer rules: the proposal list-the-rules-that-a-planned-reading-input-triggers-before-its-runs states the same rule as the active lesson give-a-reading-case-an-input-that-only-the-rule-under-test-covers, whose action already lists each rule that the sample input can trigger before the grade is fixed, also when a plan writes the case. The incident is observed: the retained excerpt of #444 shows lane C5 failing 2 of 3 runs on the check center while C5r passes 3 of 3, and it records the active lesson as carried by Task 1 and not followed. No live or historical lesson holds incident eae68318-f8a1-4818-99bd-9788bae4a63a. The survivor keeps every incident and prior review, adds the #444 facts apart from the inferred cause, and widens applicability to a build that runs a planned case, with the prompt template of the reader as a read file. Its new act, keep the planned case and add a corrected case, agrees with keep-the-plan-question-of-a-reading-case-when-its-input-moves. The rule adds checks, weakens no gate, widens no permission, and adds no network or credential act.",
+      "related": [
+        "list-the-rules-that-a-planned-reading-input-triggers-before-its-runs",
+        "give-a-reading-case-an-input-that-only-the-rule-under-test-covers"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: which rules a reading case input triggers is a judgment of the reader text, and the oracle is a reading check."
+      }
     }
   ]
 }
@@ -102,15 +140,19 @@ The fix wave of the final review of #252 added one sentence to the skill `coordi
 
 The plan of #290 gave reading case K3 a coupled migration of eleven tasks and expected `fable` at `medium`. The Claude Code reader answered `fable` at `high` in 3 of 3 samples. The input also fits the `high` row of the level table (edge cases are likely in a migration). The variant K3b, with a clear scope and no likely edge case, gave `fable` at `medium` on both hosts. Task 7 of the plan carried this lesson.
 
+The plan of #444 gave reading case C5 a spec that says "within 0.01 dollars of the exact mean" and a commit that loosens the check tolerance from 0.001 to 0.01 around the expected value 1. The build ran the case as planned, with no list of the other rules that the input triggers. Two of three lane reviewers accepted the sourced tolerance, as the case asks, but graded the expected value 1 (not the exact mean 299/300) Important, so the case failed. The variant C5r, with a spec of "within 0.01 dollars of the mean rounded to the cent", passed 3 of 3. Task 1 of the plan carried this lesson.
+
 ## Root cause
 
 Inference: the sample input came from the finding and was not compared with the other rules that the reader reads. Unresolved alternative: the two rules have a real order question for that input, which the kept case K26 records.
 
 In #290, inferred: the plan author checked the input against the rows of the table under test (the model rows) and not against the rows of the second table that the same decision reads (the level rows). Alternative: the author judged the migration as clear-scope work. The evidence does not settle which. The rule reached the author and was not followed.
 
+In #444, inferred: the input also triggers "Derive the expected result from the requirement" of the principle under test, and the test-quality questions of the task-reviewer template. Neither the plan nor the build listed the rules that the input triggers before the runs. Alternative: the plan author meant the exact-mean wording as the loosest valid source and did not see the check center. The rule reached the plan and the build and was not followed.
+
 ## Fix
 
-In #252 the fixer added the isolating case and kept the first case with its grade. In #290 the variant K3b removed the second trigger. Proposed reconciliation, for a separate review: `check-refusal-contract-across-earlier-guards` states the same idea for a failure fixture of code; this lesson applies it to a reading case of agent text. When an expected act holds values that more than one table decides (for example a model and a level), each row of each table counts as a rule that the input can trigger. The rule stays text: which rules an input triggers needs a read of the agent text.
+In #252 the fixer added the isolating case and kept the first case with its grade. In #290 the variant K3b removed the second trigger. Proposed reconciliation, for a separate review: `check-refusal-contract-across-earlier-guards` states the same idea for a failure fixture of code; this lesson applies it to a reading case of agent text. When an expected act holds values that more than one table decides (for example a model and a level), each row of each table counts as a rule that the input can trigger. In #444 the variant C5r removed the second trigger. A build that runs a case of a plan is the last point before the grade, so it makes the list before the first run; the prompt template of the reader is one of the files that the reader reads. When another rule can decide the act of a planned case, the build keeps the planned case and adds a corrected case, as [[keep-the-plan-question-of-a-reading-case-when-its-input-moves]] asks. The rule stays text: which rules an input triggers needs a read of the agent text.
 
 ## Detection signature
 
@@ -118,9 +160,10 @@ Each reader of one host gives the same act that the grade refuses, and its answe
 
 ## Rule
 
-Applies when a reading check adds a case for one new or changed sentence of agent text, also when a plan or a brief writes that case; a row of each table that decides a value of the expected act counts as a rule. Action: before the grade is fixed, list each rule of the files that the reader reads that the sample input can trigger, and choose an input that only the rule under test covers; when an input must trigger two rules, write the expected act for each rule and their order. Check: the case file names, for each case and for each value of its expected act, the rules that its input triggers, and a control without the sentence under test, or without the second trigger, changes only the act that it covers.
+Applies when a reading check adds a case for one new or changed sentence of agent text, also when a plan or a brief writes that case, and when a build runs a case that a plan wrote; a row of each table that decides a value of the expected act counts as a rule, and the prompt template of the reader counts as a file that the reader reads. Action: before the grade is fixed, and in a build before the first run of a planned case, list each rule of the files that the reader reads that the sample input can trigger, and choose an input that only the rule under test covers; when an input must trigger two rules, write the expected act for each rule and their order; when a build finds another rule that can decide the act of a planned case, keep the planned case and add a corrected case. Check: the case file or the run report names, for each case and for each value of its expected act, the rules that its input triggers; a control without the sentence under test, or without the second trigger, changes only the act that it covers; and each failed case names the rule that decided its act.
 
 ## Related lessons
 
 [[check-refusal-contract-across-earlier-guards]]
 [[check-every-message-class-of-a-prose-request-gate]]
+[[keep-the-plan-question-of-a-reading-case-when-its-input-moves]]
