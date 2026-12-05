@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-05
 
 ## Related
 
@@ -77,9 +77,9 @@ advance attempts through 2 and 3; attempt 4 stops. Review rounds 1–3 retain th
 is saved and stops the task without round 6. Report failures change neither counter.
 
 The subagent loop and fixes after the final review use `dispatch` on both hosts. Inline tasks
-and their final fix pass run in the session; their final reviewer uses `capscore`. `critic-loop`
-and the builder check of `specify` keep their own rules. Keep the existing private record
-storage, atomic writes, locks, and one strict shape. The unfinished hook shape has no migration.
+and their final fix pass run in the session; their final reviewer uses `capscore`. The
+builder check of `specify` keeps its own rules. Keep the existing private record storage, atomic
+writes, locks, and one strict shape. The unfinished hook shape has no migration.
 
 ## Current acceptance
 

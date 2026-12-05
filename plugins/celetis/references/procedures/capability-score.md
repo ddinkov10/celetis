@@ -2,7 +2,7 @@
 
 How a step scores a task for the model and the effort of the child that runs it: the rubric of the
 six digits, the scorecard, who scores and when, and the worked examples. `plan`, `hotfix`,
-`specify`, `critic-loop`, `implement`, `verify`, and `dispatch.md` cite it. The bands, the floors,
+`specify`, `implement`, `verify`, and `dispatch.md` cite it. The bands, the floors,
 the bias, the escalation, and the schemas stay in [capability.md](../../docs/capability.md).
 
 ## Contents
@@ -94,7 +94,7 @@ will read it:
   closure on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch.md`, "The task loop").
   On the inline flow, the session builds each task, so the plan's CAP lines are recommendations
   (**Plan headers**); its final reviewer uses `capscore --json`.
-- **Other child spawns**, including `critic-loop` and the builder check of `specify` — resolve
+- **Other child spawns**, including the builder check of `specify` — resolve
   the host binding with `capscore --json` and include its CAP line in the prompt; the actual
   spawn applies the effort, and the model when `dispatch.model` is not null, through the actual
   spawn controls of the host (`<plugin>/references/procedures/dispatch.md`, "One child").

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-05
 
 ## Related
 
@@ -340,12 +340,9 @@ The maintainer made these decisions in the `specify` session of 2026-10-12:
 - **A project can have a custom part for each skill.** `ddinkov10/fwrh_calculator` gets two:
   `hotfix.md` and `implement.md`.
 
-**The plugin.** It holds 18 skills in four groups: the lanes (`intake`, `triage`, `feature`,
-`bug`, `hotfix`, `chore`), the steps (`specify`, `plan`, `implement`), review and memory
-(`critic-loop`, `polishing-code-comments`, `lesson`, `lesson-review`,
-`record-architecture-decisions`, `doc-drift-sync`), and the helpers (`prototype`,
-`writing-for-agents`, `guide`). `guide` was a command, and it is a skill that only the user
-starts. The plugin also holds the scripts, the step text, and the documents. It has no `bin/` folder, no
+**The plugin.** It holds the skills of Celetis. `plugins/celetis/README.md`, "The skills", lists
+each skill and its group. `guide` was a command, and it is a skill that only the user starts.
+The plugin also holds the scripts, the step text, and the documents. It has no `bin/` folder, no
 hook, and no declared dependency.
 
 **The commands.** In a session, a skill of the plugin is `/celetis:<skill>`, and a skill that
@@ -487,7 +484,7 @@ and a runner that stays open for more than 14 days (Consequences).
 - **Each machine needs two commands one time.** The install enables the plugin at the `user`
   scope, so each session of that machine loads it, in each folder.
 - **The plugin is on in each folder of a machine.** A session in a project that is not wired
-  also lists the 18 skills, and a lane skill that starts there from free text makes a GitHub
+  also lists the skills of the plugin, and a lane skill that starts there from free text makes a GitHub
   issue. Layer 1 keeps the install at the `user` scope. The documents give a way to limit this,
   which is not shown here: `"celetis@celetis": false` in `enabledPlugins` of `~/.claude/settings.json` turns
   the plugin off at the `user` scope, and the project file of a wired project turns it on

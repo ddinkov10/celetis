@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-05
 
 ## Related
 
@@ -51,7 +51,7 @@ do not certify a minimum version for full workflow parity.
 
 ## Decision
 
-Keep one set of 18 skills, one step text, the current manifests, and all public script filenames.
+Keep one set of skills, one step text, the current manifests, and all public script filenames.
 The resolver's output stays the common state contract.
 
 Installation and lookup select the active host. Claude keeps its install records; Codex uses its

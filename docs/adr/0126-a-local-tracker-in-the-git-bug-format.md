@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-05
 
 ## Related
 
@@ -129,8 +129,7 @@ build.
    project with no valid config counts as GitHub for this check. `setup status` with `local` reads no GitHub host, no
    `gh` login, and no label, and needs only a remote `origin`. A local project reads its History and its delivery from
    the trunk log (ADR-0149), and a card has `url: null`, because the page accepts only `http` and `https` links.
-   `plugins/celetis/references/procedures/ui.md` needs `gh` only for the GitHub tracker, and
-   `plugins/celetis/skills/critic-loop/SKILL.md` reads the trunk with `git ls-remote`.
+   `plugins/celetis/references/procedures/ui.md` needs `gh` only for the GitHub tracker.
 9. **Setup.** `setup write` takes `--tracker github|local`, writes `tracker` into `.celetis.yaml`, and records it in the
    wiring record as `answers.tracker`. The two must agree. With `local`, setup makes no label, because the format has no
    label registry. A fresh `setup check`, with no answer and no valid config, keeps the GitHub read first and reads the

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-12
+2026-12-05
 
 ## Related
 
@@ -76,7 +76,7 @@ The product project owns the text. A product that has no file gets no check and 
    Its commit lands with the change that needs it. The next run of the step reads the file again.
 6. **No engine check.** The engine does not refuse a spec or an ADR with no `## Constitution` section. The verify gate
    checks the form of the plugin text, not the content of a section.
-7. **No other step checks the constitution.** The skills `chore`, `hotfix`, `implement`, `critic-loop`, `triage`, and
+7. **No other step checks the constitution.** The skills `chore`, `hotfix`, `implement`, `triage`, and
    `intake` do not read it. `doc-drift-sync` does not edit it. Outside the four citers, no skill checks it.
 
 ## Alternatives considered

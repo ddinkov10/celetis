@@ -117,7 +117,7 @@ per-tier cost store remain out of scope.
 
 The subagent task loop of `implement` takes each dispatch from `dispatch`. Fixes after the final
 review use this loop on both flows. Inline tasks run in the session and their final reviewer
-uses `capscore` (ADR-0040). `critic-loop` and the builder check of `specify` keep their own rules.
+uses `capscore` (ADR-0040). The builder check of `specify` keeps its own rules.
 The private session record is `/tmp/celetis-<uid>/dispatch/<host>-<session>.json` on macOS and Linux,
 or `<os.tmpdir()>/celetis/dispatch/<host>-<session>.json` on Windows. It uses private directories,
 mode-0600 record and lock files, a lock, and atomic replacement. Its key is the host and
