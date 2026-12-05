@@ -567,7 +567,7 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`encode-lessons-in-structure`](skills/encode-lessons-in-structure/SKILL.md) | Uses structural prevention when a mistake or corrective instruction repeats |
 | | [`make-operations-idempotent`](skills/make-operations-idempotent/SKILL.md) | Checks duplicate runs and recovery for operations that change persistent state |
 | | [`separate-before-serializing-shared-state`](skills/separate-before-serializing-shared-state/SKILL.md) | Separates write targets or checks required synchronization for concurrent writers |
-| | [`explain-the-number`](skills/explain-the-number/SKILL.md) | Checks the evidence for measured performance or quality results |
+| | [`explain-the-number`](skills/explain-the-number/SKILL.md) | Checks the evidence for measured performance or quality results, and the gain ceiling of a planned improvement |
 | | [`boundary-discipline`](skills/boundary-discipline/SKILL.md) | Checks trust boundaries when external input or validation changes |
 | | [`model-the-domain`](skills/model-the-domain/SKILL.md) | Clarifies state combinations, branches, and repeated shape rules |
 | | [`type-system-discipline`](skills/type-system-discipline/SKILL.md) | Uses types and compiler checks to prevent identified errors |

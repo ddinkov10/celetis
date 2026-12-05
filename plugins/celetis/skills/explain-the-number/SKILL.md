@@ -1,6 +1,6 @@
 ---
 name: explain-the-number
-description: A task reports or uses a measured performance or quality result. Use for measurement evidence.
+description: A task reports or uses a measured performance or quality result, or plans a change to improve one. Use for measurement evidence.
 user-invocable: false
 ---
 
