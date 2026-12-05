@@ -26,10 +26,13 @@ Before another already-permitted attempt, read `<plugin>/references/principles/a
 
 ## The implementer prompt
 
-Append both blocks below to every implementer prompt, verbatim.
+Append each block below to every implementer prompt, verbatim.
 
 **Comment policy — append to every implementer prompt (verbatim):**
 > Comments: default none; one line only for a constraint the code can't show; never narrate what the next line does or why the change is correct. Style source: the `celetis:polishing-code-comments` skill.
 
 **Commit subject — append to every implementer prompt (verbatim):**
 > Commit subject: `<type>(<area>): <what>` — `<area>` is whatever a reader would recognise: the package or concern the task touched (`lib` alone if nothing is clearer). `<type>` is `feat` for new behavior, else `fix`/`refactor`/`test`. Body: what changed and why, naming a symbol a reader can grep, and referencing `#<n>`.
+
+**Status of a failing check — append to every implementer prompt (verbatim):**
+> Status: when a check that you ran still fails at your report, report `BLOCKED`, not `DONE` or `DONE_WITH_CONCERNS`. This holds also when the cause is outside your task. Quote the failing output in your final message.

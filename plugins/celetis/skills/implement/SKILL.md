@@ -59,9 +59,9 @@ affected recipe edits and optional retention in the task scope before the existi
 
 **Failed fixes.** Apply `<plugin>/references/procedures/build-briefs.md`, "Failed fixes".
 
-**Implementer prompt.** Append the two blocks of `<plugin>/references/procedures/build-briefs.md`, "The implementer prompt", to every implementer prompt, verbatim.
+**Implementer prompt.** Append the blocks of `<plugin>/references/procedures/build-briefs.md`, "The implementer prompt", to every implementer prompt, verbatim.
 
-On the inline flow, the session builds each task itself and applies both blocks to its own work.
+On the inline flow, the session builds each task itself. It applies the comment policy and the commit subject to its own work.
 
 **TDD** is the method of each task.
 

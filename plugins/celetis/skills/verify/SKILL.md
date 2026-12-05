@@ -49,7 +49,7 @@ existing review or re-review: Verify and landing repairs, and their gate repairs
 
 **Failed fixes.** Apply `<plugin>/references/procedures/build-briefs.md`, "Failed fixes".
 
-**Implementer prompt.** Append the two blocks of `<plugin>/references/procedures/build-briefs.md`, "The implementer prompt", to every implementer prompt, verbatim.
+**Implementer prompt.** Append the blocks of `<plugin>/references/procedures/build-briefs.md`, "The implementer prompt", to every implementer prompt, verbatim.
 
 **TDD** is the method of each fix.
 
