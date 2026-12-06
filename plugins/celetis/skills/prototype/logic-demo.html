@@ -1572,6 +1572,15 @@ const DEMO = {
     "repeat",
     "concurrency"
   ];
+  var KIND_LABEL = {
+    happy: "Happy path",
+    edge: "Edge case",
+    illegal: "Illegal attempt",
+    lifecycle: "Lifecycle",
+    staleness: "Staleness",
+    repeat: "Repeat",
+    concurrency: "Concurrency"
+  };
   var KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   var EVENT_TYPE = /^[A-Z0-9]+(?:_[A-Z0-9]+)*$/;
   var actionId = (type) => type.toLowerCase().replaceAll("_", "-");
@@ -1904,12 +1913,52 @@ const DEMO = {
     }).join(`
 `);
   }
-  function replayText(loaded, flowKey, scenarioKey) {
-    const flow = flowOf(loaded, flowKey);
+  function scenarioOf(loaded, scenarioKey) {
     const scenario = loaded.demo.scenarios.find((s) => s.key === scenarioKey);
     if (!scenario)
       throw new Error(`no scenario has the key "${scenarioKey}"`);
-    return stepLines(stepsOf(flow, scenario.actions));
+    return scenario;
+  }
+  function replayText(loaded, flowKey, scenarioKey) {
+    return stepLines(stepsOf(flowOf(loaded, flowKey), scenarioOf(loaded, scenarioKey).actions));
+  }
+  var shown = (v) => v === undefined ? "none" : v === true ? "yes" : v === false ? "no" : String(v);
+  function brokenText(steps) {
+    const texts = [...new Set(steps.flatMap((s) => s.broken.map((b) => b.text)))];
+    return texts.length ? texts.join("; ") : "none";
+  }
+  function factDiffs(t, p) {
+    return [...new Set([...t.facts, ...p.facts].map((f) => f.id))].map((id) => {
+      const x = t.facts.find((f) => f.id === id);
+      const y = p.facts.find((f) => f.id === id);
+      if (x && y && x.value === y.value)
+        return "";
+      return ` (${(x ?? y)?.label}: today ${shown(x?.value)}, new ${shown(y?.value)})`;
+    }).join("");
+  }
+  function storyText(loaded, scenarioKey) {
+    const scenario = scenarioOf(loaded, scenarioKey);
+    const { flows, marks } = run(loaded, scenario.actions);
+    const [today = [], proposed] = flows.map((f) => f.steps);
+    const event = (s) => loaded.flows.map((f) => f.actions.get(s.action ?? "")?.label).find((l) => l !== undefined);
+    const part = (s, missing) => s.outcome === "unknown" ? missing : s.outcome === "refused" ? `refused, ${s.reason}` : s.stage;
+    const lines = [`Case: ${scenario.tab} (${KIND_LABEL[scenario.kind]})`, scenario.story];
+    if (!proposed) {
+      lines.push(...today.slice(1).map((s, i) => `${i + 1}. ${event(s)}. Then: ${part(s, "not in the flow")}.`), `End: ${today.at(-1)?.stage}.`, `Rule broken: ${brokenText(today)}`);
+      return lines.join(`
+`);
+    }
+    for (const [k, t] of today.entries()) {
+      const p = proposed[k];
+      if (k === 0 || !p)
+        continue;
+      lines.push(`${k}. ${event(t)}. Today: ${part(t, "not in today's flow")}. New: ${part(p, "not in the new flow")}.${factDiffs(t, p)}`);
+    }
+    const differs = marks.some((m) => m.includes("Differs from today")) ? "yes" : "no";
+    lines.push(`End: Today: ${today.at(-1)?.stage}. New: ${proposed.at(-1)?.stage}.`, `Differs from today: ${differs}`);
+    lines.push(`Rule broken today: ${brokenText(today)}`, `Rule broken in the new flow: ${brokenText(proposed)}`);
+    return lines.join(`
+`);
   }
   function pathText(loaded, flowKey, transitionId) {
     const flow = flowOf(loaded, flowKey);
@@ -1918,7 +1967,7 @@ const DEMO = {
       throw new Error(`the flow "${flowKey}" has no test path for "${transitionId}"`);
     return stepLines(stepsOf(flow, found.path));
   }
-  Object.assign(globalThis, { LogicDemo: { load, run, legalNow, spec, summaryText, replayText, pathText } });
+  Object.assign(globalThis, { LogicDemo: { load, run, legalNow, spec, summaryText, replayText, pathText, storyText } });
 })();
 </script>
 

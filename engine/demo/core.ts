@@ -2,6 +2,7 @@ import type { AnyMachineSnapshot, AnyStateNode, AnyTransitionDefinition } from '
 import { spec, summaryText, walk } from './spec.ts';
 import type {
   Demo,
+  FactValue,
   Flow,
   Kind,
   Loaded,
@@ -9,6 +10,7 @@ import type {
   Module,
   Run,
   RunStep,
+  Scenario,
   ScenarioKind,
   StateMeta,
   Step,
@@ -27,6 +29,15 @@ const SCENARIO_KINDS: readonly ScenarioKind[] = [
   'repeat',
   'concurrency',
 ];
+const KIND_LABEL: Record<ScenarioKind, string> = {
+  happy: 'Happy path',
+  edge: 'Edge case',
+  illegal: 'Illegal attempt',
+  lifecycle: 'Lifecycle',
+  staleness: 'Staleness',
+  repeat: 'Repeat',
+  concurrency: 'Concurrency',
+};
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EVENT_TYPE = /^[A-Z0-9]+(?:_[A-Z0-9]+)*$/;
 
@@ -362,11 +373,63 @@ function stepLines(steps: readonly RunStep[]): string {
     .join('\n');
 }
 
-function replayText(loaded: Loaded, flowKey: string, scenarioKey: string): string {
-  const flow = flowOf(loaded, flowKey);
+function scenarioOf(loaded: Loaded, scenarioKey: string): Scenario {
   const scenario = loaded.demo.scenarios.find((s) => s.key === scenarioKey);
   if (!scenario) throw new Error(`no scenario has the key "${scenarioKey}"`);
-  return stepLines(stepsOf(flow, scenario.actions));
+  return scenario;
+}
+
+function replayText(loaded: Loaded, flowKey: string, scenarioKey: string): string {
+  return stepLines(stepsOf(flowOf(loaded, flowKey), scenarioOf(loaded, scenarioKey).actions));
+}
+
+const shown = (v: FactValue | undefined) =>
+  v === undefined ? 'none' : v === true ? 'yes' : v === false ? 'no' : String(v);
+
+function brokenText(steps: readonly RunStep[]): string {
+  const texts = [...new Set(steps.flatMap((s) => s.broken.map((b) => b.text)))];
+  return texts.length ? texts.join('; ') : 'none';
+}
+
+function factDiffs(t: RunStep, p: RunStep): string {
+  return [...new Set([...t.facts, ...p.facts].map((f) => f.id))]
+    .map((id) => {
+      const x = t.facts.find((f) => f.id === id);
+      const y = p.facts.find((f) => f.id === id);
+      if (x && y && x.value === y.value) return '';
+      return ` (${(x ?? y)?.label}: today ${shown(x?.value)}, new ${shown(y?.value)})`;
+    })
+    .join('');
+}
+
+function storyText(loaded: Loaded, scenarioKey: string): string {
+  const scenario = scenarioOf(loaded, scenarioKey);
+  const { flows, marks } = run(loaded, scenario.actions);
+  const [today = [], proposed] = flows.map((f) => f.steps);
+  const event = (s: RunStep) =>
+    loaded.flows.map((f) => f.actions.get(s.action ?? '')?.label).find((l) => l !== undefined);
+  const part = (s: RunStep, missing: string) =>
+    s.outcome === 'unknown' ? missing : s.outcome === 'refused' ? `refused, ${s.reason}` : s.stage;
+  const lines = [`Case: ${scenario.tab} (${KIND_LABEL[scenario.kind]})`, scenario.story];
+  if (!proposed) {
+    lines.push(
+      ...today.slice(1).map((s, i) => `${i + 1}. ${event(s)}. Then: ${part(s, 'not in the flow')}.`),
+      `End: ${today.at(-1)?.stage}.`,
+      `Rule broken: ${brokenText(today)}`,
+    );
+    return lines.join('\n');
+  }
+  for (const [k, t] of today.entries()) {
+    const p = proposed[k];
+    if (k === 0 || !p) continue;
+    lines.push(
+      `${k}. ${event(t)}. Today: ${part(t, "not in today's flow")}. New: ${part(p, 'not in the new flow')}.${factDiffs(t, p)}`,
+    );
+  }
+  const differs = marks.some((m) => m.includes('Differs from today')) ? 'yes' : 'no';
+  lines.push(`End: Today: ${today.at(-1)?.stage}. New: ${proposed.at(-1)?.stage}.`, `Differs from today: ${differs}`);
+  lines.push(`Rule broken today: ${brokenText(today)}`, `Rule broken in the new flow: ${brokenText(proposed)}`);
+  return lines.join('\n');
 }
 
 function pathText(loaded: Loaded, flowKey: string, transitionId: string): string {
@@ -378,4 +441,4 @@ function pathText(loaded: Loaded, flowKey: string, transitionId: string): string
   return stepLines(stepsOf(flow, found.path));
 }
 
-Object.assign(globalThis, { LogicDemo: { load, run, legalNow, spec, summaryText, replayText, pathText } });
+Object.assign(globalThis, { LogicDemo: { load, run, legalNow, spec, summaryText, replayText, pathText, storyText } });

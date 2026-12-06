@@ -44,7 +44,7 @@ The question also says which case it is: a compare demo, with the behavior of to
 A demo with a current state has one module block for each flow. A module block is one function declaration that returns `{ machine, events, guardText, guardReasons, rules, fields, pathKey? }`, for example `function ProposedModule() { const { setup, assign } = XState; ... }`. The shell calls it after the libraries load. The block holds no page code and no generic function, and it reads no URL, no log, and no DOM. The shell computes the initial state, the step, the stage, the legality answer, and the rule results from the machine.
 
 - **`machine`:** `setup({ guards, actions }).createMachine({ ... })`. Each atomic state has `meta: { stage, kind, meaning }`. `stage` is the name of the state in domain language, for example "Waiting for the user". `kind` is one of `idle`, `wait`, `run`, `you`, `ok`, `fail`. `meaning` is one plain sentence for an end state. A sub-flow is a nested state, not more flat states. Each end state is a state of its own.
-- **`events`:** one pair `[TYPE, label]` for each event. `TYPE` names a thing that happened, in upper case with underscores (`REDIRECT_RECEIVED`), never a command. The action id of the log and of the link is `TYPE` in kebab-case (`redirect-received`). An event that needs a value is one event type for each value (`CODE_ENTERED_WRONG` and `CODE_ENTERED_RIGHT`), because an action id carries no value. A timer is an event that happened (`LOCKOUT_ENDED`), and two actors are events of one machine in an order that overlaps.
+- **`events`:** one pair `[TYPE, label]` for each event. `TYPE` names a thing that happened, in upper case with underscores (`REDIRECT_RECEIVED`), never a command. The label says what happened, in domain language, for example "The page reloads". The action id of the log and of the link is `TYPE` in kebab-case (`redirect-received`). An event that needs a value is one event type for each value (`CODE_ENTERED_WRONG` and `CODE_ENTERED_RIGHT`), because an action id carries no value. A timer is an event that happened (`LOCKOUT_ENDED`), and two actors are events of one machine in an order that overlaps.
 - **`guardText` and `guardReasons`:** for each guard name, the condition in plain words ("on the 3rd wrong code") and the reason of a refusal ("no attempts are left").
 - **`rules`:** the rules of the domain, each `{ id, text, check(snapshot) }`. `check` returns null when the rule holds, else the reason that it breaks. Each rule must hold in the initial state and after each step. A rule that needs the past reads a field of the context: a **field of the check**. The rules apply to each demo with a current state, also a single-module demo. A demo with no rule says why in its `about` text (step 1).
 - **`fields`:** the facts that a person or another system can observe, each `{ id, label, value(snapshot), check }`. `check: true` marks a field of the check.
@@ -69,7 +69,7 @@ Copy `<plugin>/skills/prototype/logic-demo.html`, replace the content of its two
 
 - **`FLOWS`:** one or two entries `{ key, name, module }`. `module` is the function of the module block.
 - **`DEMO`:** `title`, `subtitle`, `freeStory`, `groups`, `scenarios`, `about`, and the optional `names`. `groups` gives each nested state a long and a short label. `names` (`'kotlin'`, `'swift'`) makes the page write the state and event names for those languages; with no `names`, it writes the plain lists.
-- **A scenario:** `{ key, tab, kind, story, actions }`. `key` and each action id are kebab-case (`a-z`, `0-9`, `-`). `story` is a short plain-language description of the situation and what to watch for. `actions` is the ordered list of action ids. Each scenario starts in the initial state of its machine, and it reaches another start by its first events. A refused attempt is a scripted step of a scenario. Free play offers the legal steps only.
+- **A scenario:** `{ key, tab, kind, story, actions }`. `key` and each action id are kebab-case (`a-z`, `0-9`, `-`). `story` is a short plain-language description of the situation and what to watch for. `actions` is the ordered list of action ids. Keep a scenario to 3 to 6 events where the case allows. Split a longer case into two scenarios of 3 to 6 events, also when it comes as one sequence. A hard case stays long only when no such split shows it. Each scenario starts in the initial state of its machine, and it reaches another start by its first events. A refused attempt is a scripted step of a scenario. Free play offers the legal steps only.
 
 Every label is in **domain language**, not code. Choose scenarios that demonstrate the awkward cases, the ones hard to reason about on paper: the happy path, a tricky edge case, an attempt at something that should be illegal. Then cover the four hard-case kinds:
 
@@ -101,47 +101,57 @@ A step can carry more than one mark. A scenario differs from today when one step
 
 ### 4. Hand it over
 
-Send them the file, or open it for them, with a link to each walkthrough step that they must look at. Name the two limits of the link: a `file://` URL opens only on a machine that has the same file at the same path, and the fragment link is checked only in Chromium-based browsers. They'll click through the scenarios and free play whenever they get to it; the interesting moments are when they say "wait, that shouldn't be possible" or "huh, I assumed X would be different"; those are the bugs in the _idea_, which is the whole point. If they want new steps or a new scenario, add them.
+Give the hand-over as one message. The person reads the message first, and opens the demo only to check a doubt. The interesting moments are when they say "wait, that shouldn't be possible" or "huh, I assumed X would be different"; those are the bugs in the _idea_, which is the whole point. If they want new steps or a new scenario, add them.
 
-For each scenario of a demo with a current state, the hand-over has one line in a fixed form. Each slot of the line has a label, and each label is in the line, in the order of the slot list. Each slot is filled. Write "none" after the label of a slot with no step, so that an omission shows. Each link is the whole link of its step: the file URL with its fragment. Write the whole link in each link slot, also when the links share a prefix: never a placeholder, a prefix stated once, or an ellipsis. In this line, only the link slots hold links: each step that a link slot names is written as its whole link, and the Marks slot names marks, not steps.
+The message has these parts, in this order. Each part starts with its label, written as below with its colon. Each label is in the message, except parts 6 and 7 of a direct run (below). Write "none" after the label of a part with nothing, so that an omission shows.
 
-- **A compare demo** has these slots, with these labels: the marks of the scenario ("Marks"); the first step where the flows differ ("First difference": a link, or "none"); the first step of each run of steps that break a rule today ("Rule broken today from": a link for each run, or "none"); the first step of each run of steps that break a rule in the proposed flow ("Rule broken in the proposed flow from": a link for each run, or "none").
-- **A single-module demo** has these slots, with these labels: the marks of the scenario ("Marks"); the first step of each run of steps that break a rule ("Rule broken from": a link for each run, or "none").
+1. **What changes:** two or three sentences in domain language. For a compare demo, say what the flow does today and what it does with the change. For a single-module demo, say what the new flow does. When the diagram cannot draw the machine (step 3), say it here.
+2. **Cases:** the told cases (below), each the whole story of its scenario.
+3. **Also checked:** the `tab` of each scenario that the message does not tell. In a compare demo, add "same as today" or "differs" to each tab. Take it from the `Differs from today` line of its story.
+4. **Found in today's code:** each finding of today in one sentence: a flaw of today, or a rule broken today (a compare demo only).
+5. **Not confirmed in the code:** each behavior of today with the mark "not confirmed in the code".
+6. **Choices I made:** one numbered question for each choice, in the form "<when this happens>, <the flow does this>. Right? (<case tab>)". Join the two parts with a comma, not with a colon as in part 7. The case tab names the one told case that shows the choice.
+7. **Gaps:** one question for each gap of the design ("The verdict"), in the form "<rule text>: the new flow breaks it in <case tab>. Close it (say how) or accept it?". The case tab names a told case whose story breaks the rule.
+8. **Demo:** one link to the demo file, for a doubt.
 
-Take the marks of each step from the runner (step 3), never from a copy by hand of a part of the page: `LogicDemo.run(LogicDemo.load(FLOWS, DEMO), <the actions of the scenario>).marks` holds one list of marks for each step, step 0 first. `<the actions of the scenario>` is the `actions` of its entry of `DEMO.scenarios`. The first difference is the first step whose list holds "Differs from today".
+**The story of a case.** Take each story from the runner (step 3). It is the whole output of `console.log(LogicDemo.storyText(LogicDemo.load(FLOWS, DEMO), '<scenario key>'))`. Copy it unchanged. Never write a part of a story, a line stated once for several cases, or an ellipsis. Never change a word. The story tells each event, the outcome in each flow, and the facts that differ. It ends with the line `Differs from today` (a compare demo only) and the rules that each flow breaks. Use these last lines of each story to choose the told cases. Use them also to fill parts 3, 4, and 7.
 
-After the lines of the scenarios, the hand-over has one line for each flow, in this form: `Transitions that no scenario walks (<key>): <n>`, with the key of the flow and the number (0 when none). Take the number from the output of `console.log(LogicDemo.summaryText(LogicDemo.load(FLOWS, DEMO), DEMO))` in the runner, never from a copy by hand of a part of the page. The block of a flow in that output starts with the line `Flow: <key>`, then holds the Mermaid text of the flow, and the number is in the last line of the block, `Transitions that no scenario walks: <n>`. For a compare demo, the hand-over also names:
+**A choice** is a part of the proposed flow that the request and the conversation left open, and that the session decided. In a compare demo, each behavior of the proposed flow that differs from today and that the request does not state is a choice. When no scenario shows a choice, add a scenario that shows it (step 3) before the round. Write "none" in part 6 only with a one-sentence reason. An example reason: "the request states each behavior that differs from today".
 
-- each finding of today: a flaw of today, and each rule broken today;
-- each gap of the design: each rule broken in the proposed flow, which the spec closes or accepts;
-- each behavior of today marked "not confirmed in the code".
+**The told cases.** Tell each case that a question of part 6 or part 7 names, also past the limit of 5 below. When these cases are 5 or more, tell no other case. When they are fewer, add other cases until 5 cases are told in total. Add them in this order: first each case that breaks a rule today, then each other case that differs from today, then the happy path. Add no case of a later group while a case of an earlier group is not told. In a single-module demo, the order is each case that breaks a rule, then the happy path. Each scenario that the message does not tell goes to part 3.
+
+Only the hand-over of a demo that a step of a lane asked for has parts 6 and 7 and the verdict question ("The verdict"). A hand-over of a direct run of `prototype` has parts 1 to 5 and 8, and no verdict question.
+
+The message holds no other link and no Mermaid text. It holds no state id, no event type, and no mark of the page outside the stories and part 3. The record of the spec keeps the machine ([The record](#the-record)).
 
 ### The verdict
 
-This part applies to a demo that a step of a lane asked for, for example `specify` for a logic decision. A **gap of the design** is a rule of the domain that the proposed flow breaks: in a compare demo, each gap of the hand-over (step 4); in a single-module demo, each rule that its one flow breaks.
+This part applies to a demo that a step of a lane asked for, for example `specify` for a logic decision. A **gap of the design** is a rule of the domain that the proposed flow breaks in one scenario or more. The stories give each gap: in a compare demo, the line `Rule broken in the new flow`; in a single-module demo, the line `Rule broken`.
 
-A **round** is one build of the demo with its hand-over. Commit each round on the prototype branch before its hand-over (step 5). After the hand-over of step 4, ask the maintainer in one ask:
+A **round** is one build of the demo with its hand-over. Commit each round on the prototype branch before its hand-over (step 5). The hand-over of step 4 ends with the verdict question, one ask in three parts:
 
-1. Does the proposed flow do what you want? Accept it, or change it and say what to change.
-2. For each gap of the design: does the spec close it (and how), or accept it?
+1. "Is the flow right as told above? Yes, or say what to change."
+2. Each question of "Choices I made".
+3. Each question of "Gaps".
 
-A demo with no gap of the design asks only the first question. Sort each reply by this table:
+A demo with no choice and no gap asks only the first part. Sort each reply by this table:
 
 | Reply | Act |
 | --- | --- |
-| Accepts the proposed flow and answers each gap: closed, with how the spec closes it, or accepted | The verdict of the round is complete. Record the reply verbatim. |
-| Free text in reply to the verdict question that means one of the answers, for example "looks fine", "ok, ship it", or "fine, but close G1 by a lock" | Read it as that answer, and act on its row. Record the words verbatim. |
-| Changes the flow, with what to change, also with answers for the gaps | Record the reply verbatim as the verdict of this round. Start a new round: revise the Proposed module (the one module of a single-module demo), commit the round, give the hand-over, and ask again. |
-| Answers only some parts, for example accepts the flow and names no gap | Record the answered parts verbatim, and ask again only for the parts with no answer. The verdict of the round is complete when each part has an answer. |
-| An answer and another request, for example "accept, close G1, accept G2, and rename the issue" | Act on the row of the answer, then do the other request as usual. |
+| A yes to part 1, a yes to each choice, and each gap closed, with how the spec closes it, or accepted | The verdict of the round is complete. Record the reply verbatim. A gap closed with how answers that gap and starts no new round, also when the how needs a behavior that the machine lacks. |
+| One "yes", "ok", "looks fine", or "all right" in reply to the verdict question | Read it as a yes to part 1 and to each choice. It answers no gap: with a gap, ask again only for each gap. Record the words verbatim. |
+| Other free text in reply to the verdict question that means an answer: "ok, ship it", "yes, but close the gap by a lock" | Read it as that answer, and act on its row. Record the words verbatim. |
+| A "no" to a choice, or a change in reply to part 1, also with answers for the other parts | Record the reply verbatim as the verdict of this round. Start a new round: revise the Proposed module (the one module of a single-module demo), commit the round, give the hand-over, and ask again. |
+| Answers only some parts, for example accepts a gap and says nothing about the flow | Record the answered parts verbatim, and ask again only for the parts with no answer. The verdict of the round is complete when each part has an answer. |
+| An answer and another request, for example "yes, accept the gap, and rename the issue" | Act on the row of the answer, then do the other request as usual. |
 | A reply to another question, also "looks fine", or no reply | No verdict. Ask the verdict question, or wait for its answer. |
-| Unclear, or no answer for a part | Ask again for that part. |
+| Unclear, no answer for a part, or a gap closed with no how | Ask again for that part. |
 
-The verdict accepts the machine: after a complete verdict, the machine of the latest round is the spec of the flow. The verdict is the answer of the maintainer to the latest round, verbatim. The session writes no verdict of its own: silence is no verdict, and an answer to another question, also "looks fine", is no verdict. [The record](#the-record) holds the answer of each round.
+The verdict accepts the machine: after a complete verdict, the machine of the latest round is the spec of the flow. A gap closed with how does not change that machine: the spec states the closure. The verdict is the answer of the maintainer to the latest round, verbatim. The session writes no verdict of its own: silence is no verdict, and an answer to another question, also "looks fine", is no verdict. [The record](#the-record) holds the answer of each round.
 
 ### 5. Capture the answer and the prototype
 
-Once the prototype has answered its question, capture the answer, then capture the prototype the way the [SKILL](SKILL.md) describes. The logic-specific mapping: the validated machine lifts into the real code (the decision, absorbed). The build adds no state, event, or transition that the accepted machine lacks, and it uses the state and event names of the machine. A change of the flow changes the machine first, in a new round with a new verdict. The HTML file goes on the branch that keeps the prototype as a primary source, and being one self-contained file, it stays trivially re-runnable there.
+Once the prototype has answered its question, capture the answer, then capture the prototype the way the [SKILL](SKILL.md) describes. The logic-specific mapping: the validated machine lifts into the real code (the decision, absorbed). The build adds no state, event, or transition that the accepted machine lacks, except for the closure of a gap that the spec states ([The verdict](#the-verdict)). It uses the state and event names of the machine. Any other change of the flow changes the machine first, in a new round with a new verdict. The HTML file goes on the branch that keeps the prototype as a primary source, and being one self-contained file, it stays trivially re-runnable there.
 
 - **With an issue:** from the lane worktree, `git worktree add -b prototype/<n>-<slug> <main>/.claude/worktrees/prototype-<n>-<slug>` checks out the prototype branch (`<main>` is the main checkout). Put the demo file there, and commit it with a message that references `#<n>`. For a demo that a step of a lane asked for, make this checkout before the first hand-over, and commit each round there before its hand-over ([The verdict](#the-verdict)): a later round changes the same demo file and adds a commit, and the checkout stays until the verdict is complete. Then push the branch, and remove the checkout with `git worktree remove`. Give the branch, the path of the demo file on it, and the commit of each round to the record of the step that asked for the prototype ([The record](#the-record)). The branch stays on `origin` after the landing (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge").
 - **With no issue:** the checkout, the commit, and the two removal commands of `<plugin>/references/procedures/ui.md`, "A direct run", apply to the branch `prototype/<slug>`, with the demo file in place of the variants.
@@ -155,15 +165,16 @@ Write one line for each slot below, in this order, except the Machine slot: its 
 - **Question:** the question of step 1.
 - **Case:** "compare demo", with the behavior of today that it models, or "single-module demo".
 - **Rules:** each rule of the domain, in domain language.
-- **Machine:** the Mermaid text of each flow of the latest round, copied whole from the output of `LogicDemo.summaryText` in the runner (step 3), with the `Flow: <key>` line of its flow.
+- **Machine:** the Mermaid text of each flow of the latest round, copied whole from the output of `LogicDemo.summaryText` in the runner (step 3), with the `Flow: <key>` line of its flow. In that output, the block of a flow starts with the line `Flow: <key>`, then holds the Mermaid text of the flow. Its last line, `Transitions that no scenario walks: <n>`, is not part of the Mermaid text.
 - **Rounds:** for each round, its number, the branch `prototype/<n>-<slug>`, the path of the demo file on that branch, and the commit.
-- **Scenarios:** for each scenario of the latest round, its name, its kind, and its marks.
+- **Scenarios:** for each scenario of the latest round, its name, its kind, and its marks. Take the marks from the runner (step 3), never from a copy by hand of a part of the page: `LogicDemo.run(LogicDemo.load(FLOWS, DEMO), <the actions of the scenario>).marks` holds one list of marks for each step, step 0 first. `<the actions of the scenario>` is the `actions` of its entry of `DEMO.scenarios`.
 - **Findings of today:** each flaw of today and each rule broken today (a compare demo only).
 - **Gaps of the design:** each gap of the design ("The verdict"), with the answer of the maintainer: closed, and how the spec closes it, or accepted.
+- **Choices:** each question of "Choices I made" of the latest round, verbatim, and after it the words of the reply that answer it, quoted verbatim. A reply can answer all questions at once, for example one "yes" or "yes to all, accept the gap". Quote such a reply whole, once after each question that it answers. Never cut such a reply to the words about the choices. With no choice: "none" and the reason of part 6 of the hand-over.
 - **Not confirmed in the code:** each behavior of today with the mark "not confirmed in the code".
 - **Verdict:** the answer of each round, verbatim, with its round.
 
-Write each whole value in each place. The Rounds slot names the branch, the path, and the commit for each round, also when the rounds share a branch or a path: never a value stated once for several rounds, or "the same". The Machine slot holds the whole text of each flow, from the first line of its Mermaid text to the last: never a part of the text, "the same as round 1", or an ellipsis. The Verdict slot quotes each answer whole, and each part of an answer that came in parts: never a summary, a paraphrase, or an ellipsis.
+Write each whole value in each place. The Rounds slot names the branch, the path, and the commit for each round, also when the rounds share a branch or a path: never a value stated once for several rounds, or "the same". The Machine slot holds the whole text of each flow, from the first line of its Mermaid text to the last: never a part of the text, "the same as round 1", or an ellipsis. The Choices slot and the Verdict slot quote each answer whole, and each part of an answer that came in parts. Never write a summary, a paraphrase, or an ellipsis there.
 
 The record holds no link: no `file://` URL and no fragment of a step. A `file://` link of the session opens on no other machine, and the demo on the branch computes each link again.
 

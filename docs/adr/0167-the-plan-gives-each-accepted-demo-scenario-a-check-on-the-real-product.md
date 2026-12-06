@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-06
 
 ## Related
 
@@ -19,7 +19,7 @@ On the trunk at b210112, `specify` builds a logic demo for each logic decision, 
 ## Constraints and evidence
 
 - The prior art of the spec: Cucumber BDD automates each agreed example by connecting it to the system as a test; `@xstate/test` and `@xstate/graph` run each event of a path against the real application and check the state after each event, with expected states that come from the model.
-- The steps and the expected values can come from a run of the demo, not from a person. The exports of the core block of the demo shell are fixed (`LogicDemo.load`, `run`, `legalNow`, `spec`, `summaryText`, `replayText`, `pathText`; ADR-0172).
+- The steps and the expected values can come from a run of the demo, not from a person. The exports of the core block of the demo shell are fixed (`LogicDemo.load`, `run`, `legalNow`, `spec`, `summaryText`, `replayText`, `pathText`, `storyText`; ADR-0172).
 - No logic demo was on `origin` when the spec was written, so the plan of #411 checks the premise with a demo built from `LOGIC.md` in its Verify phase.
 - The lessons of #409 show that builders drop or shorten parts of a record with several slots, so values copied by hand into a spec can drift from the demo.
 
