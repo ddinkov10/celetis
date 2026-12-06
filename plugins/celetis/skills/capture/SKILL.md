@@ -40,7 +40,8 @@ change. Input: `#<n>`, or the request in free text.
    - for `refusal: current`, the line and the current landing refusal, because a new `## `
      comment after `## Landing refused` would end that refusal.
 
-   Free text has no issue yet; it gets one at step 4, on the `run /celetis:triage` row.
+   Free text has no issue yet; it gets one at step 4: a new issue on the `run /celetis:triage` row,
+   or the open issue that the person picks.
 2. **Find the decided work.** Read this conversation and sort what it holds into the three parts
    of the record, per `<plugin>/references/procedures/capture.md`, "The record". For `#<n>`, read the
    issue with `celetis --agent <host> issue <n> view --latest '## Captured'`, and carry into the
@@ -55,12 +56,13 @@ change. Input: `#<n>`, or the request in free text.
 4. **Get the issue.**
    - Free text: do the intake job. Fill `<plugin>/references/procedures/intent.md` from the request in
      the person's words, save it as `docs/superpowers/intents/YYYY-MM-DD-<slug>-intent.md`, and
-     create the issue with `celetis --agent <host> issue create <intent>`. Tell the person the
-     key at the end of the URL that it prints at once
-     (`<plugin>/references/procedures/entry.md`, "The contract", **Tracker.**): a retry after an
-     interruption uses that `#<n>` and creates no second issue.
+     apply `<plugin>/references/procedures/new-issue.md`. With a new key, tell the person the key
+     at once: a retry after an interruption uses that `#<n>` and creates no second issue. With a
+     picked key, start again at step 1 with the picked key as the input `#<n>`, and keep the
+     decided work of this chat: each step runs again, also the confirmation of step 3.
    - `#<n>` on the `run /celetis:triage` row with no intent (no `## Intent` comment, and a body
-     that does not start with `# Intent:`): fill the intent as above, and post it first with
+     that does not start with `# Intent:`): fill the intent as above, but from the issue when the key
+     came from a pick, and post it first with
      `celetis --agent <host> issue <n> comment <intent>`, with `## Intent` as its first line.
    - Run no `setup status`: the lane that the capture hands on to runs it before its first issue
      write.

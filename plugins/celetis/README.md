@@ -421,7 +421,7 @@ or select that skill in the skill selector of the host. The desktop selector is 
 
 | You type | The session | It leaves on the issue |
 |---|---|---|
-| `/celetis:intake <the request>` | writes the intent in your words, and asks "proceed?" | a new issue `#<n>` with the intent and the label `needs-triage` |
+| `/celetis:intake <the request>` | writes the intent in your words, looks for an open issue with the same reason and asks you on a match, and asks "proceed?" | a new issue `#<n>` with the intent and the label `needs-triage`, or the open issue with the same reason that you pick |
 | `/celetis:triage #<n>` | picks the lane and the model and the effort level of its first step, and asks whether to go on | an `Effort: specify <model> <level>` comment with its reason, and the lane label, here `enhancement` |
 | `/celetis:feature #<n>` | makes the lane worktree and runs `specify`: the design, in a conversation with you, then the model and the effort level of `plan` | an `Effort: plan <model> <level>` comment, and the spec that you approved, as the body of the issue |
 | `/celetis:plan #<n>`, in a new session | writes the plan: your steps (the human acts of the lane), the build flow, tasks with a capability score, and a Verify phase; then it picks the model and the effort level of `implement` | an `Effort: implement <model> <level>` comment; a `## Plan` comment; `ready-for-agent` unless `ready-for-human` holds the issue, in which case the human hold stays and the agent label is removed |
@@ -448,7 +448,8 @@ or select that skill in the skill selector of the host. The desktop selector is 
   and still runs each of its checks. `/celetis:plan #<n>` converts a captured plan in a fresh
   context; on a `bug` issue, `bug` hands on to `plan` in the same session.
 - When you know the type, start the lane directly, with an issue key or with free text:
-  `/celetis:bug the export stops on a report with no rows`.
+  `/celetis:bug the export stops on a report with no rows`. Free text first looks for an open issue
+  with the same reason; on a match, you pick that issue or say that the request is a different one.
 - A lane and each step after it work in the lane worktree of the issue,
   `.claude/worktrees/<n>-<slug>`, on the branch of the issue. `intake` and `triage` enter no
   worktree. Claude binds the returned path with its worktree tools. Codex binds every command, read,

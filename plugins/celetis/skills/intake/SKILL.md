@@ -11,8 +11,10 @@ Raw-idea entry point that sits before `/celetis:triage`. Two jobs: write the int
 "proceed?" and hand to `/celetis:triage`.
 
 **Where it writes:** the issue. Draft the template in `docs/superpowers/intents/YYYY-MM-DD-<slug>-intent.md` (gitignored scratch), then post it:
-free text → `celetis --agent <host> issue create <intent>`, then continue with the key at the end of
-the URL that it prints (`<plugin>/references/procedures/entry.md`, "The contract", **Tracker.**);
+free text → apply `<plugin>/references/procedures/new-issue.md`. With a new key, continue with it.
+With a picked key, take the path of an existing `#<n>` with that key: only when the picked issue has
+no intent (no body that starts with `# Intent:` and no `## Intent` comment), fill the intent again
+with that issue as the source, and post it. Then go to Step 2 with that key;
 an existing `#<n>` → `celetis --agent <host> issue <n> comment <intent>` with `## Intent` as its
 first line — never rewrite the reporter's body.
 
@@ -20,7 +22,8 @@ first line — never rewrite the reporter's body.
 
 ```
 Reads:   raw request (chat, pasted text, crash link) or an existing issue #<n>
-Writes:  the intent onto the issue (a new issue's body, or a `## Intent` comment)
+Writes:  the intent onto the issue (a new issue's body, or a `## Intent` comment); nothing, on a
+         picked issue that holds an intent
 Stops:   when the human rejects the proposal; in a step session, after the intent
 Never:   classify type, gate, write a spec, write code
 ```

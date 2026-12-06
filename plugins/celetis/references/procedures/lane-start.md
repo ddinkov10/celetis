@@ -38,11 +38,9 @@ comes first; after an entry stop, this check does not run.
 
 ### Free text
 
-Create the issue first, and continue with its key: fill the template of
-`<plugin>/references/procedures/intent.md` into a file, then run
-`celetis --agent <host> issue create <intent>`. Then continue as "Any other issue" with the
-key at the end of the URL that it prints (`<plugin>/references/procedures/entry.md`, "The contract",
-**Tracker.**).
+Fill the template of `<plugin>/references/procedures/intent.md` into a file, then apply
+`<plugin>/references/procedures/new-issue.md`. Go on with the new key or the picked key as for a
+given `#<n>`: "An epic", then "Any other issue".
 
 ### An epic
 
