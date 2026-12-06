@@ -1180,7 +1180,7 @@ function TodayModule() {
   const machine = setup({ actions: { fullRead } }).createMachine({
     id: 'today',
     initial: 'building',
-    context: { storeRev: 0, planRev: 0, seenRev: 0, held: false, fullReads: 0, deltaReads: 0, repeated: 0, atBoundary: false },
+    context: { storeRev: 0, planRev: 0, seenRev: 0, held: false, fullReads: 0, deltaReads: 0, repeated: 0, atBoundary: false, finalReviewed: false, finalWhole: false },
     states: {
       building: {
         meta: { stage: 'Build session (implement)', kind: 'run' },
@@ -1190,7 +1190,7 @@ function TodayModule() {
           // task-lessons.md:34 (each repair is a boundary), task-lessons.md:51
           REPAIR_STARTED: { actions: 'fullRead' },
           // implement/SKILL.md:74 (refresh for the final review), task-lessons.md:51
-          FINAL_REVIEW_STARTED: { actions: 'fullRead' },
+          FINAL_REVIEW_STARTED: { actions: ['fullRead', assign({ finalReviewed: true, finalWhole: true })] },
           // worktree.md:12 (the entry brings the lane up to the trunk, with its lessons)
           LESSONS_CHANGED: { actions: assign(({ context }) => ({ storeRev: context.storeRev + 1, atBoundary: false })) },
           // not confirmed in the code: no Celetis text acts on a compaction; the host summarizes the read pages away
@@ -1228,6 +1228,8 @@ function TodayModule() {
   const rules = [
     { id: 'current-at-boundary', text: 'At each boundary, the session has seen each active lesson of the store that it reads, also the lessons that came after the plan.',
       check: (s) => (s.context.atBoundary && s.context.seenRev !== s.context.storeRev ? 'the boundary did not see ' + (s.context.storeRev - s.context.seenRev) + ' change(s) of the store' : null) },
+    { id: 'final-whole', text: 'The final review searches the whole index (a whole read, or the copy that the session holds) against the whole branch.',
+      check: (s) => (s.context.finalReviewed && !s.context.finalWhole ? 'the final review did not search the whole index' : null) },
     { id: 'one-full-read', text: 'A session reads the whole index only when it holds no copy of it.',
       check: (s) => (s.context.repeated > 0 ? 'the session read the whole index ' + s.context.repeated + ' more time(s) while it held a copy' : null) },
   ];
@@ -1237,9 +1239,10 @@ function TodayModule() {
     { id: 'delta-reads', label: 'Reads of the lessons changed since the plan', value: (s) => s.context.deltaReads },
     { id: 'seen-current', label: 'The last boundary saw the current store', value: (s) => s.context.seenRev === s.context.storeRev, check: true },
     { id: 'store-changes', label: 'Lesson changes since the plan', value: (s) => s.context.storeRev - s.context.planRev },
+    { id: 'final-reviewed', label: 'The final review searched the whole index', value: (s) => s.context.finalWhole, check: true },
     { id: 'holds-copy', label: 'The session holds a copy of the whole index', value: (s) => s.context.held },
   ];
-  const pathKey = (s) => JSON.stringify([s.value, Math.min(s.context.fullReads, 3), Math.min(s.context.repeated, 2), Math.min(s.context.storeRev, 2), Math.min(s.context.seenRev, 2), s.context.held, s.context.atBoundary]);
+  const pathKey = (s) => JSON.stringify([s.value, Math.min(s.context.fullReads, 3), Math.min(s.context.repeated, 2), Math.min(s.context.storeRev, 2), Math.min(s.context.seenRev, 2), s.context.held, s.context.atBoundary, s.context.finalReviewed]);
   return { machine, events, guardText: {}, guardReasons: {}, rules, fields, pathKey };
 }
 </script>
@@ -1266,14 +1269,17 @@ function ProposedModule() {
   }).createMachine({
     id: 'proposed',
     initial: 'building',
-    context: { storeRev: 0, planRev: 0, seenRev: 0, held: false, fullReads: 0, deltaReads: 0, repeated: 0, atBoundary: false },
+    context: { storeRev: 0, planRev: 0, seenRev: 0, held: false, fullReads: 0, deltaReads: 0, repeated: 0, atBoundary: false, finalReviewed: false, finalWhole: false },
     states: {
       building: {
         meta: { stage: 'Build session (implement)', kind: 'run' },
         on: {
           TASK_STARTED: { actions: 'deltaRead' },
           REPAIR_STARTED: repair,
-          FINAL_REVIEW_STARTED: { actions: 'deltaRead' },
+          FINAL_REVIEW_STARTED: [
+            { guard: 'holdsCopy', actions: ['deltaRead', assign({ finalReviewed: true, finalWhole: true })] },
+            { guard: 'holdsNoCopy', actions: ['fullRead', assign({ finalReviewed: true, finalWhole: true })] },
+          ],
           LESSONS_CHANGED: changed,
           SESSION_COMPACTED: compacted,
           BUILD_DONE: { target: 'verifying', actions: assign({ held: false, atBoundary: false }) },
@@ -1306,6 +1312,8 @@ function ProposedModule() {
   const rules = [
     { id: 'current-at-boundary', text: 'At each boundary, the session has seen each active lesson of the store that it reads, also the lessons that came after the plan.',
       check: (s) => (s.context.atBoundary && s.context.seenRev !== s.context.storeRev ? 'the boundary did not see ' + (s.context.storeRev - s.context.seenRev) + ' change(s) of the store' : null) },
+    { id: 'final-whole', text: 'The final review searches the whole index (a whole read, or the copy that the session holds) against the whole branch.',
+      check: (s) => (s.context.finalReviewed && !s.context.finalWhole ? 'the final review did not search the whole index' : null) },
     { id: 'one-full-read', text: 'A session reads the whole index only when it holds no copy of it.',
       check: (s) => (s.context.repeated > 0 ? 'the session read the whole index ' + s.context.repeated + ' more time(s) while it held a copy' : null) },
   ];
@@ -1315,9 +1323,10 @@ function ProposedModule() {
     { id: 'delta-reads', label: 'Reads of the lessons changed since the plan', value: (s) => s.context.deltaReads },
     { id: 'seen-current', label: 'The last boundary saw the current store', value: (s) => s.context.seenRev === s.context.storeRev, check: true },
     { id: 'store-changes', label: 'Lesson changes since the plan', value: (s) => s.context.storeRev - s.context.planRev },
+    { id: 'final-reviewed', label: 'The final review searched the whole index', value: (s) => s.context.finalWhole, check: true },
     { id: 'holds-copy', label: 'The session holds a copy of the whole index', value: (s) => s.context.held },
   ];
-  const pathKey = (s) => JSON.stringify([s.value, Math.min(s.context.fullReads, 3), Math.min(s.context.deltaReads, 3), Math.min(s.context.storeRev, 2), Math.min(s.context.seenRev, 2), s.context.held, s.context.atBoundary]);
+  const pathKey = (s) => JSON.stringify([s.value, Math.min(s.context.fullReads, 3), Math.min(s.context.deltaReads, 3), Math.min(s.context.storeRev, 2), Math.min(s.context.seenRev, 2), s.context.held, s.context.atBoundary, s.context.finalReviewed]);
   return { machine, events, guardText, guardReasons, rules, fields, pathKey };
 }
 </script>
@@ -1331,12 +1340,12 @@ const FLOWS = [
 ];
 const DEMO = {
   title: 'How a lane reads its lessons after the plan',
-  subtitle: 'Today each boundary reads the whole lesson index again. Proposed: a boundary reads only the lessons changed since the plan, and a repair reads the whole index only when the session holds no copy. Pick a scenario, or click a step on the diagram.',
+  subtitle: 'Today each boundary reads the whole lesson index again. Proposed: a task start reads only the lessons changed since the plan; a repair and the final review read the whole index only when the session holds no copy. Pick a scenario, or click a step on the diagram.',
   freeStory: 'The plan is published: it read the whole index and picked the lessons of each task. Click any step that the lane allows now.',
   groups: {},
   scenarios: [
     { key: 'three-tasks', tab: 'Three tasks', kind: 'happy',
-      story: 'Three tasks and the final review, with no repair. Watch the whole-index reads: today four, proposed none.',
+      story: 'Three tasks and the final review, with no repair. Watch the whole-index reads: today four, proposed one, at the final review.',
       actions: ['task-started', 'task-started', 'task-started', 'final-review-started', 'build-done', 'landed'] },
     { key: 'repairs', tab: 'Repairs', kind: 'edge',
       story: 'Two tasks, each with a repair, then a Verify fix. The first repair of each session reads the whole index once; the later repairs use that copy.',
