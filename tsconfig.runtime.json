@@ -1,6 +1,14 @@
 {
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", ".claude", ".superpowers", "engine/hooks/**", "engine/board/page/**", "engine/demo/**"],
+  "exclude": [
+    "node_modules",
+    ".claude",
+    ".superpowers",
+    "docs/superpowers/**",
+    "engine/hooks/**",
+    "engine/board/page/**",
+    "engine/demo/**"
+  ],
   "compilerOptions": {
     "lib": ["ESNext"],
     "target": "ESNext",

@@ -10,7 +10,7 @@
     "recurring"
   ],
   "date": "2026-11-14",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of #323 on Claude Code, first landing attempt, 2026-11-14\n\nTask 1 of ddinkov10/celetis#250, implement step session (child report to the coordinator)\n\nImplementation of ddinkov10/celetis#245, temporary verification correction\n\nImplementation of ddinkov10/celetis#197, task gate attempt 1",
   "incidents": [
     {
@@ -187,8 +187,24 @@
         "detail": "Add docs/superpowers/ to the exclude of tsconfig.runtime.json, or let scripts/verify.ts refuse to compile an untracked file under an ignored folder. Check: a .ts file placed in docs/superpowers/verification/x/ gives no compiler input and no gate error. The lane of #321 still has the include **/*.ts with no exclude of docs/superpowers. It needs separate authorization; this review changes no compiler configuration, gate, or instruction.",
         "owner": "the maintainer"
       }
+    },
+    {
+      "id": "9ab2b633-1cfa-44cd-865d-4ccf9f8e0fe8",
+      "requestDigest": "3fce6cc9c07c86c2f298e0387c323058ff7b791f3cf096642407d37bbaa4d6b6",
+      "date": "2026-12-06",
+      "decision": "retire",
+      "source": "agent review: lesson retirement of #456\n\nThe maintainer approved the spec of https://github.com/ddinkov10/celetis/issues/456 (Design 2), which retires this lesson in the change that adds the exclude.\n\nThe structure rejects the mistake now: tsconfig.runtime.json excludes docs/superpowers/**, so a retained .ts probe source there gives no compiler input and no gate error. The text rule is no longer needed.",
+      "related": [
+        "retain-probe-sources-outside-compiler-globs"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "tsconfig.runtime.json excludes docs/superpowers/**. A .ts probe file with a type error in docs/superpowers/verification/456-probe/ gave no tsc --listFilesOnly path and exit 0 for tsc -p tsconfig.runtime.json; a type error in a file at the lane root still failed with exit 1.",
+        "evidence": "V1 probe of #456, 2026-12-06"
+      }
     }
-  ]
+  ],
+  "reason": "The structure rejects the mistake now: tsconfig.runtime.json excludes docs/superpowers/**, so a retained .ts probe source there gives no compiler input and no gate error. The text rule is no longer needed."
 }
 ---
 # Keep retained probe sources outside compiler globs

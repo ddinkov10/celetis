@@ -107,7 +107,9 @@ them.
   replacement exists.
 - **A scratch test in the checkout enters the type check.** `tsconfig.runtime.json` includes each
   `**/*.ts` file on disk, so an untracked scratch test in a lane can fail the job `tsc runtime`. The
-  refusal sees only tracked files. The agent chooses where it keeps a scratch test.
+  refusal sees only tracked files. The agent chooses where it keeps a scratch test. The folder
+  `docs/superpowers/` is excluded from the compile (#456); a scratch `.ts` file in another folder
+  still enters it.
 - **No CI before the landing.** With the landing `merge`, no landing waits for CI. The local gate
   with the pinned tools is the proof before the landing.
 - The trap "The hand-run test quotes the skills" of `AGENTS.md` ends, because
