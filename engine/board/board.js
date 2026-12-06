@@ -35849,33 +35849,43 @@ function Mark({ kind }) {
 }
 function InboxCard({ row, read, now }) {
   const name = `${row.number} ${row.title}`;
+  const done = /* @__PURE__ */ jsx_runtime11.jsx(Button2, {
+    variant: "ghost",
+    className: "h-6 px-2",
+    "aria-label": `Mark ${name} as handled`,
+    onClick: () => handle([row], `Handled ${row.number}`),
+    children: "Done"
+  });
   return /* @__PURE__ */ jsx_runtime11.jsxs("li", {
-    className: "rounded-[10px] border border-border bg-card p-[10px_12px] shadow-raise",
+    className: "rounded-[10px] border border-border bg-card shadow-raise",
     "data-key": row.key,
     "data-kind": row.kind,
     children: [
-      /* @__PURE__ */ jsx_runtime11.jsxs("div", {
-        className: "flex items-start gap-2",
+      /* @__PURE__ */ jsx_runtime11.jsxs("button", {
+        type: "button",
+        className: "flex w-full items-start gap-2 rounded-[10px] border-0 bg-transparent p-[10px_12px_4px] text-start focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid",
+        "aria-label": `Open ${name}`,
+        onClick: () => openRow(row),
         children: [
           /* @__PURE__ */ jsx_runtime11.jsx(Mark, {
             kind: row.kind
           }),
-          /* @__PURE__ */ jsx_runtime11.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime11.jsxs("span", {
             className: "min-w-0 flex-1",
             children: [
-              /* @__PURE__ */ jsx_runtime11.jsxs("p", {
-                className: cn("m-0 text-[0.8125rem] leading-[1.4] wrap-anywhere text-pretty", read ? "font-normal text-muted-foreground" : "font-medium text-foreground"),
+              /* @__PURE__ */ jsx_runtime11.jsxs("span", {
+                className: cn("block text-[0.8125rem] leading-[1.35] wrap-anywhere", read ? "font-normal text-muted-foreground" : "font-medium text-foreground"),
                 children: [
+                  row.title,
                   !read && /* @__PURE__ */ jsx_runtime11.jsx("span", {
-                    className: "mr-1.5 inline-block size-1.5 rounded-full bg-foreground align-[2px]",
+                    className: "ml-1.5 inline-block size-1.5 rounded-full bg-working align-[2px]",
                     "aria-label": "Unread",
                     role: "img"
-                  }),
-                  row.title
+                  })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime11.jsxs("p", {
-                className: "m-0 mt-0.5 text-[0.75rem] leading-[1.4] text-muted-foreground wrap-anywhere",
+              /* @__PURE__ */ jsx_runtime11.jsxs("span", {
+                className: "block text-[0.71875rem] text-muted-foreground wrap-anywhere",
                 children: [
                   /* @__PURE__ */ jsx_runtime11.jsx("span", {
                     className: "font-mono",
@@ -35890,112 +35900,116 @@ function InboxCard({ row, read, now }) {
         ]
       }),
       row.kind === "failed" ? /* @__PURE__ */ jsx_runtime11.jsxs("div", {
-        className: "mt-2 ml-[22px] flex items-center gap-2 rounded-lg bg-accent py-1.5 pr-1.5 pl-2.5",
+        className: "m-[4px_8px_8px] flex items-center gap-2 rounded-lg bg-accent py-1 pr-1 pl-2.5",
         children: [
-          /* @__PURE__ */ jsx_runtime11.jsxs("span", {
-            className: "min-w-0 flex-1 text-[0.75rem] text-muted-foreground",
-            children: [
-              row.step ? `Stopped in ${row.step}` : "Stopped",
-              " · ",
-              /* @__PURE__ */ jsx_runtime11.jsx("span", {
-                className: "font-mono",
-                children: age(row.at, now)
-              }),
-              " ago"
-            ]
+          /* @__PURE__ */ jsx_runtime11.jsx("span", {
+            className: "min-w-0 flex-1 text-[0.71875rem] text-muted-foreground",
+            children: row.step ? `Stopped in ${row.step}` : "Stopped"
           }),
+          done,
           /* @__PURE__ */ jsx_runtime11.jsx(Button2, {
-            variant: "ghost",
-            "aria-label": `Mark ${name} as handled`,
-            onClick: () => handle([row], `Handled ${row.number}`),
-            children: "Done"
-          }),
-          /* @__PURE__ */ jsx_runtime11.jsx(Button2, {
+            className: "h-6 px-2.5",
             "aria-label": `Open ${name}`,
             onClick: () => openRow(row),
             children: "Open"
           })
         ]
       }) : /* @__PURE__ */ jsx_runtime11.jsxs("div", {
-        className: "mt-1.5 ml-[22px] flex items-center gap-2",
+        className: "flex items-center gap-2 pr-2 pb-1.5 pl-[34px]",
         children: [
           /* @__PURE__ */ jsx_runtime11.jsxs("span", {
-            className: cn("min-w-0 flex-1 text-[0.75rem]", row.kind === "needs" ? "text-needs" : "text-muted-foreground"),
+            className: cn("min-w-0 flex-1 text-[0.71875rem]", row.kind === "needs" ? "text-needs" : "text-muted-foreground"),
             children: [
-              row.kind === "needs" ? "Waiting for you · " : "",
+              row.kind === "needs" ? "△ Waiting for you · " : "✓ ",
               /* @__PURE__ */ jsx_runtime11.jsx("span", {
                 className: "font-mono",
                 children: row.kind === "needs" ? age(row.at, now, true) : clock(row.at)
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime11.jsx(Button2, {
-            variant: "ghost",
-            "aria-label": `Mark ${name} as handled`,
-            onClick: () => handle([row], `Handled ${row.number}`),
-            children: "Done"
-          }),
-          /* @__PURE__ */ jsx_runtime11.jsx(Button2, {
-            variant: "outline",
-            "aria-label": `Open ${name}`,
-            onClick: () => openRow(row),
-            children: "Open"
-          })
+          done
         ]
       })
     ]
   });
 }
 var W = 1000;
-var H = 72;
+var H = 120;
+var smooth = (points) => {
+  const slope = (i) => {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[i + 1];
+    return (by - ay) / (bx - ax || 1);
+  };
+  const tangent = (i) => {
+    if (i === 0)
+      return slope(0);
+    if (i === points.length - 1)
+      return slope(i - 1);
+    const [a, b] = [slope(i - 1), slope(i)];
+    if (a * b <= 0)
+      return 0;
+    const mean = (a + b) / 2;
+    return Math.sign(mean) * Math.min(Math.abs(mean), 3 * Math.min(Math.abs(a), Math.abs(b)));
+  };
+  let d = `M${points[0]?.[0] ?? 0} ${points[0]?.[1] ?? 0}`;
+  for (let i = 0;i < points.length - 1; i++) {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[i + 1];
+    const third = (bx - ax) / 3;
+    d += ` C${(ax + third).toFixed(1)} ${(ay + tangent(i) * third).toFixed(1)} ${(bx - third).toFixed(1)} ${(by - tangent(i + 1) * third).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+  }
+  return d;
+};
 function Curve({ board, rows, now }) {
   const series = board.trends.live.needs;
-  const known = series.filter((each) => each !== null);
+  const known = series.flatMap((value, i) => value === null ? [] : [[i, value]]);
   if (known.length < 2)
     return /* @__PURE__ */ jsx_runtime11.jsx("p", {
       className: "m-0 text-[0.78125rem] text-muted-foreground",
       children: "Too few samples yet for the curve of the last 24 hours."
     });
-  const max = Math.max(1, ...known);
-  const x = (i) => i * W / (series.length - 1);
-  const y = (value) => 4 + (max - value) / max * (H - 10);
-  let d = "";
-  series.forEach((value, i) => {
-    if (value === null)
-      return;
-    d += `${series[i - 1] == null ? "M" : "L"}${x(i).toFixed(1)} ${y(value).toFixed(1)} `;
-  });
-  const start = now - DAY;
-  const at = (iso) => {
-    const t = Date.parse(iso);
-    if (t < start)
-      return null;
-    const i = Math.round((t - start) / DAY * (series.length - 1));
-    let near = i;
-    for (let step = 0;step < series.length; step++) {
-      if (series[i - step] != null) {
-        near = i - step;
-        break;
-      }
-      if (series[i + step] != null) {
-        near = i + step;
-        break;
-      }
-    }
-    return { cx: x(i), cy: y(series[near] ?? 0) };
+  const max = Math.max(1, ...known.map(([, value]) => value));
+  const first = known[0]?.[0] ?? 0;
+  const last = series.length - 1;
+  const x = (i) => (i - first) * W / (last - first || 1);
+  const y = (value) => 8 + (max - value) / max * (H - 16);
+  const points = known.map(([i, value]) => [x(i), y(value)]);
+  const line = smooth(points);
+  const start = now - DAY + first / last * DAY;
+  const span = now - start;
+  const yAt = (px) => {
+    const after = points.findIndex(([each]) => each >= px);
+    if (after <= 0)
+      return points[after === 0 ? 0 : points.length - 1][1];
+    const [ax, ay] = points[after - 1];
+    const [bx, by] = points[after];
+    return ay + (by - ay) * (px - ax) / (bx - ax || 1);
   };
-  const looked = saved.looked > start ? (saved.looked - start) / DAY * W : null;
-  const DOT = { needs: "fill-needs", failed: "fill-destructive", done: "fill-ready" };
+  const looked = saved.looked > start ? (saved.looked - start) / span * W : null;
+  const DOT = { needs: "fill-needs", failed: "fill-destructive", done: "fill-foreground" };
   return /* @__PURE__ */ jsx_runtime11.jsxs("figure", {
     className: "m-0",
     children: [
       /* @__PURE__ */ jsx_runtime11.jsxs("svg", {
-        className: "block h-[72px] w-full overflow-visible phone:h-12",
+        className: "block h-[120px] w-full overflow-visible phone:h-16",
         viewBox: `0 0 ${W} ${H}`,
         preserveAspectRatio: "none",
         role: "img",
-        "aria-label": `Issues that need you over the last 24 hours, peak ${Math.max(...known)}`,
+        "aria-label": `Issues that need you over the last 24 hours, peak ${max}`,
         children: [
+          [0.25, 0.5, 0.75].map((at) => /* @__PURE__ */ jsx_runtime11.jsx("line", {
+            x1: "0",
+            x2: W,
+            y1: H * at,
+            y2: H * at,
+            className: "stroke-border",
+            vectorEffect: "non-scaling-stroke"
+          }, at)),
+          /* @__PURE__ */ jsx_runtime11.jsx("path", {
+            d: `${line} L${points.at(-1)?.[0]} ${H} L${points[0]?.[0]} ${H}Z`,
+            className: "fill-[color-mix(in_srgb,var(--fg)_5%,transparent)]"
+          }),
           looked !== null && /* @__PURE__ */ jsx_runtime11.jsx("line", {
             x1: looked,
             x2: looked,
@@ -36005,75 +36019,90 @@ function Curve({ board, rows, now }) {
             vectorEffect: "non-scaling-stroke"
           }),
           /* @__PURE__ */ jsx_runtime11.jsx("path", {
-            d,
-            className: "fill-none stroke-muted-foreground stroke-[1.5] [stroke-linejoin:round]",
+            d: line,
+            className: "fill-none stroke-muted-foreground stroke-[1.5]",
             vectorEffect: "non-scaling-stroke"
-          }),
-          rows.map((row) => {
-            const point = at(row.at);
-            return point && /* @__PURE__ */ jsx_runtime11.jsx("ellipse", {
-              cx: point.cx,
-              cy: point.cy,
-              rx: "3.5",
-              ry: "3.5",
-              className: cn(DOT[row.kind], "stroke-card stroke-[1.5]"),
-              vectorEffect: "non-scaling-stroke"
-            }, row.key);
           })
         ]
       }),
+      /* @__PURE__ */ jsx_runtime11.jsx("div", {
+        className: "relative -mt-[120px] h-[120px] phone:-mt-16 phone:h-16",
+        "aria-hidden": "true",
+        children: rows.map((row) => {
+          const t = Date.parse(row.at);
+          if (t < start)
+            return null;
+          const px = (t - start) / span * W;
+          return /* @__PURE__ */ jsx_runtime11.jsx("span", {
+            className: cn("absolute size-[7px] -translate-1/2 rounded-full ring-2 ring-card", DOT[row.kind].replace("fill-", "bg-")),
+            style: { left: `${px / W * 100}%`, top: `${yAt(px) / H * 100}%` }
+          }, row.key);
+        })
+      }),
       /* @__PURE__ */ jsx_runtime11.jsxs("figcaption", {
-        className: "mt-1 flex justify-between font-mono text-[0.6875rem] text-muted-foreground",
+        className: "mt-1.5 flex justify-between text-[0.6875rem] text-muted-foreground",
         children: [
           /* @__PURE__ */ jsx_runtime11.jsx("span", {
-            children: "24 h ago"
-          }),
-          looked !== null && /* @__PURE__ */ jsx_runtime11.jsxs("span", {
-            children: [
-              "you looked ",
-              clock(new Date(saved.looked).toISOString())
-            ]
+            children: clock(new Date(start).toISOString())
           }),
           /* @__PURE__ */ jsx_runtime11.jsx("span", {
-            children: "now"
+            children: clock(new Date(now).toISOString())
           })
         ]
       })
     ]
   });
 }
-function AgentCard({ card, board, now }) {
+var BADGE = {
+  running: ["Running", "text-working border-[color-mix(in_srgb,var(--working)_28%,transparent)] bg-[color-mix(in_srgb,var(--working)_9%,transparent)]"],
+  needs: ["Needs you", "text-needs border-[color-mix(in_srgb,var(--needs)_28%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_10%,transparent)]"],
+  failed: ["Failed", "text-destructive border-[color-mix(in_srgb,var(--danger)_28%,transparent)] bg-[color-mix(in_srgb,var(--danger)_9%,transparent)]"]
+};
+function AgentCard({ card, state, board, now }) {
   const agent = agentOf(card, board.registry)?.name;
+  const [label, tone] = BADGE[state];
   return /* @__PURE__ */ jsx_runtime11.jsx("li", {
     children: /* @__PURE__ */ jsx_runtime11.jsxs("button", {
       type: "button",
-      className: "flex h-full w-full flex-col gap-2 rounded-[10px] border border-border bg-card p-[12px_14px] text-start shadow-raise hover:border-border-strong",
+      className: cn("flex h-full w-full flex-col gap-1 rounded-[10px] border border-border bg-card p-[10px_12px] text-start shadow-raise hover:border-border-strong focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid", state !== "running" && "opacity-75"),
       onClick: () => shellStore.handlers().open(keyOf(card)),
       children: [
         /* @__PURE__ */ jsx_runtime11.jsxs("span", {
           className: "flex w-full items-start gap-2",
           children: [
-            /* @__PURE__ */ jsx_runtime11.jsx("span", {
-              className: "min-w-0 flex-1 text-[0.8125rem] leading-[1.4] font-medium text-foreground wrap-anywhere",
-              children: card.title
+            /* @__PURE__ */ jsx_runtime11.jsxs("span", {
+              className: "min-w-0 flex-1",
+              children: [
+                /* @__PURE__ */ jsx_runtime11.jsx("span", {
+                  className: "block text-[0.8125rem] leading-[1.35] font-medium text-foreground wrap-anywhere",
+                  children: card.title
+                }),
+                /* @__PURE__ */ jsx_runtime11.jsx("span", {
+                  className: "block text-[0.71875rem] text-muted-foreground",
+                  children: [agent, card.step].filter(Boolean).join(" · ")
+                })
+              ]
             }),
             /* @__PURE__ */ jsx_runtime11.jsx(Badge, {
-              className: "border-[color-mix(in_srgb,var(--working)_28%,transparent)] bg-[color-mix(in_srgb,var(--working)_10%,transparent)] font-medium text-working",
-              children: "Works"
+              variant: "outline",
+              className: cn("font-medium", tone),
+              children: label
             })
           ]
         }),
-        /* @__PURE__ */ jsx_runtime11.jsx("span", {
-          className: "text-[0.75rem] text-muted-foreground",
-          children: [`#${card.number}`, card.step, agent].filter(Boolean).join(" · ")
-        }),
         /* @__PURE__ */ jsx_runtime11.jsxs("span", {
-          className: "mt-auto flex w-full justify-between font-mono text-[0.6875rem] text-muted-foreground",
+          className: "mt-auto flex w-full justify-between pt-1 text-[0.71875rem] text-muted-foreground",
           children: [
-            /* @__PURE__ */ jsx_runtime11.jsx("span", {
-              children: card.diff ? `${diffText(card.diff)} · ${card.diff.files} files` : "no changes yet"
+            /* @__PURE__ */ jsx_runtime11.jsxs("span", {
+              className: "font-mono",
+              children: [
+                "#",
+                card.number,
+                card.diff ? ` · ${diffText(card.diff)}` : ""
+              ]
             }),
             /* @__PURE__ */ jsx_runtime11.jsx("span", {
+              className: "font-mono",
               children: age(card.since, now, true)
             })
           ]
@@ -36084,24 +36113,33 @@ function AgentCard({ card, board, now }) {
 }
 function Inbox() {
   const board = useShellStore((state) => state.inputs.board);
-  const s = useSaved();
+  useSaved();
   const now = useNow();
   const [tab, setTab] = import_react14.useState("all");
   const [isDoneOpen, setDoneOpen] = import_react14.useState(false);
   if (!board)
     return null;
   const rows = allRows(board);
-  const running = board.columns.running.filter((card) => card.number !== null);
+  const sessions = [
+    ...board.columns.running.map((card) => ({ card, state: isFailed(card) ? "failed" : "running" })),
+    ...board.columns.needs.map((card) => ({ card, state: isFailed(card) ? "failed" : "needs" }))
+  ].filter(({ card }) => card.number !== null);
+  const running = sessions.filter(({ state }) => state === "running").length;
   const count = (kind) => rows.filter((row) => row.kind === kind).length;
   const open = rows.filter((row) => row.kind !== "done");
   const done = rows.filter((row) => row.kind === "done");
   const shown = tab === "all" ? open : tab === "running" ? [] : rows.filter((row) => row.kind === tab);
-  const showDone = tab === "all" && done.length > 0;
   const isRead = (row) => saved.read[row.key] === row.sig;
   const lookedAt = new Date(saved.looked).toISOString();
   const showAgents = tab === "all" || tab === "running";
   const showInbox = tab !== "running";
-  return /* @__PURE__ */ jsx_runtime11.jsxs(jsx_runtime11.Fragment, {
+  const COUNT = [
+    ["done", "✓", "done"],
+    ["needs", "◌", "need you"],
+    ["failed", "△", "failed"]
+  ];
+  return /* @__PURE__ */ jsx_runtime11.jsxs("div", {
+    className: "flex min-h-full flex-col gap-3",
     children: [
       /* @__PURE__ */ jsx_runtime11.jsxs("div", {
         className: "flex flex-wrap items-center justify-between gap-3",
@@ -36121,8 +36159,8 @@ function Inbox() {
                 children: [
                   each === "all" ? "All" : each === "running" ? "Running" : WORD[each],
                   /* @__PURE__ */ jsx_runtime11.jsx("span", {
-                    className: "font-mono text-[0.6875rem] text-muted-foreground",
-                    children: each === "all" ? rows.length + running.length : each === "running" ? running.length : count(each)
+                    className: "text-[0.6875rem] text-muted-foreground tabular-nums",
+                    children: each === "all" ? rows.length + running : each === "running" ? running : count(each)
                   })
                 ]
               }, each))
@@ -36131,55 +36169,61 @@ function Inbox() {
         ]
       }),
       /* @__PURE__ */ jsx_runtime11.jsxs(Card, {
-        className: "flex flex-col gap-3 p-[14px_18px] shadow-raise phone:p-[12px_14px]",
+        className: "flex flex-col gap-2 p-[14px_18px_10px] shadow-raise phone:p-[12px_14px_8px]",
         "aria-labelledby": "inbox-since-title",
         children: [
           /* @__PURE__ */ jsx_runtime11.jsxs("div", {
-            className: "flex flex-wrap items-start gap-x-4 gap-y-2",
+            className: "flex flex-wrap items-start gap-x-4 gap-y-1",
             children: [
               /* @__PURE__ */ jsx_runtime11.jsxs("div", {
                 className: "mr-auto",
                 children: [
-                  /* @__PURE__ */ jsx_runtime11.jsx(CardTitle, {
+                  /* @__PURE__ */ jsx_runtime11.jsx("h3", {
+                    className: "m-0 text-[0.8125rem] leading-[1.4] font-medium text-foreground",
                     id: "inbox-since-title",
                     children: "Since you looked"
                   }),
                   /* @__PURE__ */ jsx_runtime11.jsxs("p", {
-                    className: "m-0 text-[0.75rem] text-muted-foreground",
+                    className: "m-0 text-[0.71875rem] text-muted-foreground",
                     children: [
-                      clock(lookedAt, true),
-                      " · ",
+                      "Since ",
+                      clock(lookedAt),
+                      " ",
                       /* @__PURE__ */ jsx_runtime11.jsx("span", {
-                        className: "rounded-[5px] bg-accent px-1.5 py-px font-mono",
-                        children: age(lookedAt, now, true)
+                        className: "ml-1 rounded-[5px] bg-accent px-1.5 py-px font-mono text-foreground",
+                        children: age(lookedAt, now)
                       })
                     ]
                   })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime11.jsx("p", {
-                className: "m-0 flex gap-3 self-center text-[0.75rem] text-muted-foreground",
+              /* @__PURE__ */ jsx_runtime11.jsxs("p", {
+                className: "m-0 flex items-center gap-3.5 text-[0.71875rem] text-muted-foreground",
                 "aria-live": "polite",
-                children: ["needs", "failed", "done"].map((kind) => /* @__PURE__ */ jsx_runtime11.jsxs("span", {
-                  className: "inline-flex items-center gap-1.5",
-                  children: [
-                    /* @__PURE__ */ jsx_runtime11.jsx("span", {
-                      className: cn("size-1.5 rounded-full", kind === "needs" ? "bg-needs" : kind === "failed" ? "bg-destructive" : "bg-ready")
-                    }),
-                    /* @__PURE__ */ jsx_runtime11.jsx("b", {
-                      className: "font-medium text-foreground",
-                      children: count(kind)
-                    }),
-                    " ",
-                    kind === "needs" ? "need you" : kind === "failed" ? "failed" : "done"
-                  ]
-                }, kind))
-              }),
-              /* @__PURE__ */ jsx_runtime11.jsx(Button2, {
-                variant: "outline",
-                disabled: rows.length === 0,
-                onClick: () => handle(rows, `Handled ${rows.length} ${rows.length === 1 ? "item" : "items"}`, Date.now()),
-                children: "Got it"
+                children: [
+                  COUNT.map(([kind, mark, word]) => /* @__PURE__ */ jsx_runtime11.jsxs("span", {
+                    className: "inline-flex items-center gap-1",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime11.jsx("span", {
+                        "aria-hidden": "true",
+                        children: mark
+                      }),
+                      /* @__PURE__ */ jsx_runtime11.jsx("b", {
+                        className: "font-medium text-foreground tabular-nums",
+                        children: count(kind)
+                      }),
+                      " ",
+                      word
+                    ]
+                  }, kind)),
+                  /* @__PURE__ */ jsx_runtime11.jsx(Button2, {
+                    variant: "ghost",
+                    className: "h-6 px-2",
+                    disabled: rows.length === 0,
+                    onClick: () => handle(rows, `Handled ${rows.length} ${rows.length === 1 ? "item" : "items"}`, Date.now()),
+                    children: "Got it"
+                  })
+                ]
               })
             ]
           }),
@@ -36191,20 +36235,20 @@ function Inbox() {
         ]
       }),
       /* @__PURE__ */ jsx_runtime11.jsxs("div", {
-        className: cn("grid grid-cols-[minmax(0,1fr)] items-start gap-3", showAgents && showInbox && "wide:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"),
+        className: cn("grid flex-1 grid-cols-[minmax(0,1fr)] items-start gap-3 wide:items-stretch", showAgents && showInbox && "wide:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"),
         children: [
           showInbox && /* @__PURE__ */ jsx_runtime11.jsxs("section", {
-            className: "flex flex-col gap-2 rounded-xl bg-secondary p-2.5 wide:order-2",
+            className: "flex flex-col gap-2 rounded-xl bg-secondary p-2 wide:order-2",
             "aria-labelledby": "inbox-title",
             children: [
               /* @__PURE__ */ jsx_runtime11.jsxs("h3", {
-                className: "m-0 flex items-center justify-between px-1.5 pt-0.5 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase",
+                className: "m-0 flex items-center gap-2 px-2 pt-1.5 pb-0.5 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase",
                 id: "inbox-title",
                 children: [
                   tab === "all" ? "Needs you" : WORD[tab],
                   /* @__PURE__ */ jsx_runtime11.jsx(Badge, {
                     variant: "column",
-                    children: tab === "all" ? open.length : shown.length
+                    children: shown.length
                   })
                 ]
               }),
@@ -36216,22 +36260,18 @@ function Inbox() {
                   now
                 }, row.key))
               }) : /* @__PURE__ */ jsx_runtime11.jsx("p", {
-                className: "m-0 px-1.5 pb-1 text-[0.78125rem] text-muted-foreground",
+                className: "m-0 px-2 pb-1 text-[0.75rem] text-muted-foreground",
                 children: tab === "done" ? "Nothing finished since you looked." : "Nothing waits for you."
               }),
-              showDone && /* @__PURE__ */ jsx_runtime11.jsxs(jsx_runtime11.Fragment, {
+              tab === "all" && done.length > 0 && /* @__PURE__ */ jsx_runtime11.jsxs(jsx_runtime11.Fragment, {
                 children: [
                   /* @__PURE__ */ jsx_runtime11.jsxs("button", {
                     type: "button",
                     "aria-expanded": isDoneOpen,
-                    className: "flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid text-[0.75rem] text-muted-foreground hover:text-foreground",
+                    className: "flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-start text-[0.71875rem] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid",
                     onClick: () => setDoneOpen(!isDoneOpen),
                     children: [
-                      /* @__PURE__ */ jsx_runtime11.jsx("span", {
-                        className: "text-ready",
-                        "aria-hidden": "true",
-                        children: "✓"
-                      }),
+                      "✓ ",
                       done.length,
                       " done since you looked · ",
                       isDoneOpen ? "Hide" : "Show"
@@ -36250,38 +36290,42 @@ function Inbox() {
             ]
           }),
           showAgents && /* @__PURE__ */ jsx_runtime11.jsxs(Card, {
-            className: "p-0 shadow-raise wide:order-1 phone:p-0",
+            className: "flex flex-col self-start p-0 shadow-raise wide:order-1 phone:p-0",
             "aria-labelledby": "inbox-agents-title",
             children: [
               /* @__PURE__ */ jsx_runtime11.jsxs("div", {
-                className: "flex items-center gap-2 border-b border-border p-[12px_16px]",
+                className: "flex items-center gap-2 border-b border-border px-4 py-2.5",
                 children: [
-                  /* @__PURE__ */ jsx_runtime11.jsx(CardTitle, {
+                  /* @__PURE__ */ jsx_runtime11.jsx("h3", {
+                    className: "m-0 text-[0.8125rem] font-medium text-foreground",
                     id: "inbox-agents-title",
                     children: "Agents"
                   }),
                   /* @__PURE__ */ jsx_runtime11.jsxs("span", {
-                    className: "ml-auto text-[0.75rem] text-muted-foreground",
+                    className: "ml-auto text-[0.71875rem] text-muted-foreground",
                     children: [
-                      running.length,
-                      " running"
+                      running,
+                      " running · ",
+                      sessions.length - running,
+                      " stopped"
                     ]
                   })
                 ]
               }),
-              running.length > 0 ? /* @__PURE__ */ jsx_runtime11.jsx("ul", {
-                className: "m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5 p-3",
-                children: running.map((card) => /* @__PURE__ */ jsx_runtime11.jsx(AgentCard, {
+              sessions.length > 0 ? /* @__PURE__ */ jsx_runtime11.jsx("ul", {
+                className: "m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] content-start gap-2 p-2.5",
+                children: sessions.map(({ card, state }) => /* @__PURE__ */ jsx_runtime11.jsx(AgentCard, {
                   card,
+                  state,
                   board,
                   now
                 }, keyOf(card)))
               }) : /* @__PURE__ */ jsx_runtime11.jsx("p", {
-                className: "m-0 p-[12px_16px] text-[0.78125rem] text-muted-foreground",
+                className: "m-0 px-4 py-3 text-[0.75rem] text-muted-foreground",
                 children: "No agent works now."
               }),
               /* @__PURE__ */ jsx_runtime11.jsx("p", {
-                className: "m-0 px-4 pb-3 text-[0.75rem] text-muted-foreground",
+                className: "m-0 border-t border-border px-4 py-2 text-[0.71875rem] text-muted-foreground",
                 children: facts(board).map(([name, value]) => `${name} ${value}`).join(" · ")
               })
             ]
@@ -58077,7 +58121,7 @@ function Picker({ current, set }) {
     className: "proto-picker",
     "aria-label": "Prototype variants",
     ref: nav,
-    "data-position": matchMedia("(max-width: 719px)").matches ? "top" : undefined,
+    "data-position": "top",
     children: [
       /* @__PURE__ */ jsx_runtime37.jsx("span", {
         className: "proto-picker-highlight",

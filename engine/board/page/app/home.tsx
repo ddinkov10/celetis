@@ -255,7 +255,7 @@ function Picker({ current, set }: { current: number; set: (key: number) => void 
       className="proto-picker"
       aria-label="Prototype variants"
       ref={nav}
-      data-position={matchMedia('(max-width: 719px)').matches ? 'top' : undefined}
+      data-position="top"
     >
       <span className="proto-picker-highlight" aria-hidden="true" ref={highlight} />
       {VARIANTS.map((each) => (
