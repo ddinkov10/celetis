@@ -22,6 +22,7 @@ import {
   stateLabel,
 } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { InboxBar, UndoLayer } from '../app/inbox.tsx';
 import { issueKey, readIssue } from '../query.ts';
 import type { Opener } from '../shell.ts';
 import { useShellStore } from '../store.ts';
@@ -582,6 +583,7 @@ function Details({ source }: { source: Source }) {
         />
         <Separator className="absolute inset-x-0 bottom-0" />
       </div>
+      <InboxBar />
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pt-4 pb-[22px] phone:scroll-pb-[calc(var(--dock)+8px)]">
         <div>{title}</div>
         {number === null ? (
@@ -660,6 +662,7 @@ export function Panel() {
       data-key={source ? (details ?? undefined) : undefined}
     >
       {source && <Details key={details} source={source} />}
+      <UndoLayer />
     </section>
   );
 }

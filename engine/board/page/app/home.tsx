@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { type FocusEvent, useLayoutEffect, useRef } from 'react';
+import { type FocusEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Board, Card as BoardCard } from '../../types.ts';
 import { agentOf, keyOf, stateLabel } from '../../view.ts';
 import { facts, type Kind, sparkPath, type Tile, tileOf } from '../home.ts';
@@ -8,6 +8,7 @@ import { Button } from '../ui/button.tsx';
 import { Card, CardTitle } from '../ui/card.tsx';
 import { AREA_SCREEN } from './area.ts';
 import { Icon } from './icon.tsx';
+import { Inbox } from './inbox.tsx';
 
 const KINDS: readonly Kind[] = ['needs', 'working', 'landed', 'median'];
 const PAD = 'p-[12px_14px] [box-shadow:var(--raise)] phone:p-[12px_14px]';
@@ -110,7 +111,7 @@ function AgentRow({ card, board }: { card: BoardCard; board: Board }) {
   );
 }
 
-export function Home() {
+function Today() {
   const board = useShellStore((state) => state.inputs.board);
   const needs = board?.columns.needs ?? [];
   const waiting = board?.columns.waiting.length ?? 0;
@@ -145,14 +146,7 @@ export function Home() {
     (row?.querySelector('button') ?? document.getElementById('work'))?.focus({ preventScroll: true });
   }, [board]);
   return (
-    <section
-      className={cn(
-        AREA_SCREEN,
-        'flex flex-col place-items-stretch gap-3 overflow-auto p-5 phone:scroll-pb-[calc(var(--dock)+8px)] phone:p-3',
-      )}
-      id="area-home"
-      aria-labelledby="area-home-title"
-    >
+    <>
       <h2 className="text-sm leading-[1.38] font-semibold tracking-[-0.012em] text-foreground" id="area-home-title">
         Home
       </h2>
@@ -217,6 +211,89 @@ export function Home() {
           </Card>
         </div>
       </div>
+    </>
+  );
+}
+
+const VARIANTS = [
+  { key: 0, name: 'Today' },
+  { key: 1, name: 'Inbox' },
+] as const;
+
+const variantOf = () => {
+  const v = Number(new URLSearchParams(location.search).get('v'));
+  return VARIANTS.some((each) => each.key === v) && new URLSearchParams(location.search).has('v') ? v : 1;
+};
+
+function Picker({ current, set }: { current: number; set: (key: number) => void }) {
+  const nav = useRef<HTMLElement>(null);
+  const highlight = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const item = nav.current?.querySelector<HTMLElement>(`[data-key="${current}"]`);
+    if (!item || !highlight.current) return;
+    highlight.current.style.width = `${item.offsetWidth}px`;
+    highlight.current.style.transform = `translateX(${item.offsetLeft}px)`;
+  }, [current]);
+  useEffect(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => nav.current?.setAttribute('data-ready', '')));
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!document.getElementById('area-home')?.checkVisibility()) return;
+      const keys = VARIANTS.map((each) => each.key as number);
+      const at = keys.indexOf(current);
+      if (keys.includes(Number(event.key)) && event.key.trim() !== '') set(Number(event.key));
+      else if (event.key === 'ArrowRight') set(keys[(at + 1) % keys.length] as number);
+      else if (event.key === 'ArrowLeft') set(keys[(at - 1 + keys.length) % keys.length] as number);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [current, set]);
+  return (
+    <nav
+      className="proto-picker"
+      aria-label="Prototype variants"
+      ref={nav}
+      data-position={matchMedia('(max-width: 719px)').matches ? 'top' : undefined}
+    >
+      <span className="proto-picker-highlight" aria-hidden="true" ref={highlight} />
+      {VARIANTS.map((each) => (
+        <button
+          key={each.key}
+          type="button"
+          className="proto-picker-item"
+          data-key={each.key}
+          data-active={each.key === current ? '' : undefined}
+          aria-current={each.key === current ? 'true' : undefined}
+          onClick={() => set(each.key)}
+        >
+          {each.name}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export function Home() {
+  const [variant, setVariant] = useState(variantOf);
+  const set = (key: number) => {
+    const url = new URL(location.href);
+    url.searchParams.set('v', String(key));
+    history.replaceState(history.state, '', url);
+    setVariant(key);
+  };
+  return (
+    <section
+      className={cn(
+        AREA_SCREEN,
+        'flex flex-col place-items-stretch gap-3 overflow-auto p-5 phone:scroll-pb-[calc(var(--dock)+8px)] phone:p-3',
+      )}
+      id="area-home"
+      aria-labelledby="area-home-title"
+    >
+      {variant === 0 ? <Today key="0" /> : <Inbox key="1" />}
+      <Picker current={variant} set={set} />
     </section>
   );
 }
