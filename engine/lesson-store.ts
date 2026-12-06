@@ -6,7 +6,9 @@ import { engineReader, readConfig } from './lib/config/config.ts';
 import { ConfigError, describeConfigError } from './lib/config/core.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { hostChoices } from './lib/host/names.ts';
+import { lessonPages, lessonRules, type RuleReport } from './lib/lesson/lookup.ts';
 import {
+  isLessonName,
   LessonError,
   type LessonSnapshot,
   type ReviewSnapshot,
@@ -30,15 +32,27 @@ export async function main(argv: string[]): Promise<ExitCode> {
     if (!selected.explicit)
       throw new LessonError(exits.usage, 'lesson-store', `select --agent ${hostChoices} explicitly`);
     const [act, argument, digest] = selected.args;
+    const flags = act === 'rule' ? selected.args.slice(1) : [];
+    const names = flags.filter((_, i) => i % 2);
     if (
       !(
         (act === 'read' && (argument === 'main' || argument === 'active') && selected.args.length === 2) ||
+        (act === 'index' && selected.args.length === 2) ||
+        (act === 'rule' &&
+          flags.length > 0 &&
+          flags.length % 2 === 0 &&
+          flags.every((word, i) => i % 2 || word === '--name')) ||
         ((act === 'capture' || act === 'preview') && argument && selected.args.length === 2) ||
         (act === 'apply' && argument && digest && selected.args.length === 3) ||
         (act === 'recover' && selected.args.length === 1)
       )
     )
       throw new LessonError(exits.usage, 'lesson-store', usage('lesson-store'));
+    if (act === 'index' && !/^[1-9][0-9]*$/.test(argument as string))
+      throw new LessonError(exits.usage, 'index', `need a page number from 1, not ${JSON.stringify(argument)}`);
+    for (const name of names)
+      if (!isLessonName(name))
+        throw new LessonError(exits.usage, '--name', `need a lesson name, not ${JSON.stringify(name)}`);
     const cwd = process.cwd();
     const checkout = await locateCheckouts(cwd).catch((error: unknown) => {
       throw new LessonError(exits.blocked, cwd, error instanceof Error ? error.message : String(error));
@@ -67,8 +81,17 @@ export async function main(argv: string[]): Promise<ExitCode> {
           }
         }
       }
-    let result: LessonSnapshot | ReviewSnapshot | StoreResult;
-    if (act === 'read') result = await readLessons(cwd, argument as 'main' | 'active');
+    if (act === 'index') {
+      const pages = lessonPages(await readLessons(cwd, 'active'));
+      const page = pages[Number(argument) - 1];
+      if (page === undefined)
+        throw new LessonError(exits.usage, 'index', `page ${argument} is past the last page ${pages.length}`);
+      process.stdout.write(page);
+      return exits.done;
+    }
+    let result: LessonSnapshot | ReviewSnapshot | StoreResult | RuleReport;
+    if (act === 'rule') result = lessonRules(await readLessons(cwd, 'active'), names);
+    else if (act === 'read') result = await readLessons(cwd, argument as 'main' | 'active');
     else if (act === 'recover') result = await recoverLessons(cwd);
     else {
       const file = resolve(cwd, argument as string);

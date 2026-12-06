@@ -1,26 +1,33 @@
 # Lesson rules in task context
 
-The lesson file in the task checkout is the authority for its rule. A copy in a plan or brief
-is a versioned lead to that file, never another rule store.
+The lesson file in the task checkout is the authority for its rule. A line in a plan is a
+reference to that file. A copy in a brief is a versioned lead to that file, never another rule
+store.
+
+## The finding
+
+1. Run `celetis --agent <host> lesson-store index <page>` for page 1. Then run it for each next
+   page, up to the last page that page 1 states. Read each page whole. Select each lesson whose
+   rule (its "Applies when" part and its action) can constrain the change, the task, its
+   implementer, or its reviewer, or the repair scope. Decide from the rule body, not from the title
+   alone.
+2. Read the complete lesson file by its path (`.celetis/lessons/<name>.md`) only when a decision
+   needs its incidents or its other sections.
 
 ## Authoring
 
-After the project-context reads, select every active lesson whose rule constrains the actual
-task. Copy rules only from the `active` records of that `lesson-store read active` result.
-Inside each affected `Task <N>` heading's body, add `**Lesson rules:**` once. For each
-applicable lesson, put a line with its project lesson path and the `digest` that the read
-printed for it, then its complete `## Rule` body:
+After the project-context reads, select every lesson whose rule constrains the actual task, by
+"The finding". Inside each affected `Task <N>` heading's body, add `**Lesson rules:**` once. For
+each applicable lesson, put one line with its project lesson path and its title. The title is the
+title line of its index entry:
 
 ```markdown
-`.celetis/lessons/{name}.md` sha256:{digest}
+`.celetis/lessons/{name}.md` {title}
 ```
 
-Copy the body unchanged, with all Markdown, wording, and qualifications. Include only the rule
-body, its path, and its digest, not the incident history or other sections.
-
-Include every applicable rule. Repeat a shared rule independently in each affected task. A task
-with no applicable lesson has no lesson section. Keep principle bodies in their canonical files
-and carry their paths as before.
+Put no rule body and no digest in the plan. Include every applicable lesson. Repeat a shared
+lesson independently in each affected task. A task with no applicable lesson has no lesson
+section. Keep principle bodies in their canonical files and carry their paths as before.
 
 ## Refresh
 
@@ -29,22 +36,26 @@ start of each repair: a task-review fix, gate repair, final-review fix, Verify f
 fix. A changed task or repair scope, re-entry, and a rebuild of a lost saved brief are also
 boundaries. At each boundary, before an implementer or reviewer starts:
 
-1. Run `celetis --agent <host> lesson-store read active` in the task checkout. It reads the
-   lessons of that checkout, not newer versions in the main checkout.
-2. For each lesson path that the plan or an earlier brief of this work carries:
-   - **An `active` record:** carry its current complete `## Rule` body and digest. This
+1. Run `celetis --agent <host> lesson-store rule --name <name>` in the task checkout. Give one
+   `--name` for each lesson that the plan or an earlier brief of this work carries. The name is
+   the file name of its lesson path without `.md`, also in a line with a digest and a copied
+   body. The read gives the lessons of that checkout, not newer versions in the main checkout.
+   When the plan and the earlier briefs carry no lesson, skip steps 1 and 2.
+2. For each entry of the result:
+   - **`active`:** carry its current `rule`, complete and unchanged, and its `digest`. This
      replaces an older copy.
-   - **A `history` record:** drop its rule. Its `replacement` names a lesson to check: carry
-     that active rule only when it constrains the task.
-   - **In neither list:** a context problem.
-3. Scan the other `active` records for the task or repair scope. Read each new match in full and
-   add each rule that constrains that scope.
+   - **`superseded`:** drop its rule. It is past guidance, never a current instruction. Its
+     `replacement`, when it has one, names a lesson to check with `rule`: carry that rule only
+     when it constrains the task.
+   - **`missing`:** a context problem.
+3. Find the other lessons of the task or repair scope by "The finding". Read each added name
+   with `rule` for its digest. With no added name, skip this read.
 
 The result is the complete rule set of the boundary. A running implementer or reviewer keeps its
 brief until its next boundary.
 
-A nonzero exit of the read, or a referenced path in neither list, is a context problem. Before
-that task or repair starts, stop by `<plugin>/references/procedures/stop.md` with the path and cause.
+A nonzero exit of a read, or a `missing` entry, is a context problem. Before that task or repair
+starts, stop by `<plugin>/references/procedures/stop.md` with the path and cause.
 
 When a carried rule requires work outside the approved task or repair scope, or contradicts it,
 keep the approved scope. Before that task or repair starts, stop by

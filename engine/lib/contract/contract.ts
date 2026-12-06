@@ -538,6 +538,32 @@ export const commands: readonly Entry[] = [
     'lesson-store',
     true,
     [
+      form('lesson-store index PAGE', [], {
+        ...helped(
+          20,
+          'Prints one page of the index of the active lessons: the name, the title, and the rule of each; requires explicit --agent.',
+        ),
+        ...reads,
+        names: { PAGE: 'page' },
+      }),
+    ],
+    'Prints one page of the index of the active lessons as text, page 1 first: a header line `lesson-store index: page <k> of <n>`, then a `### <name>` line, the title, and the `## Rule` body of each lesson, unchanged and sorted by name. A page holds whole entries and is at most 25,000 characters; a longer entry alone fills a page. A store with no active lesson gives one page with no entry. A page past the last page is a usage error. It reads the live files of the checkout that runs it under the lesson lock, like `read active`, and a store that fails `read active` fails it with the same exit and line',
+  ),
+  entry(
+    'lesson-store',
+    true,
+    [
+      form('lesson-store rule', [repeated(required('--name', '<name>'))], {
+        ...helped(20, 'Prints the current rule of each named lesson; requires explicit --agent.'),
+        ...reads,
+      }),
+    ],
+    'Prints JSON with one entry for each `--name`, in the input order: `active` with the path, the digest, the title, and the `## Rule` body of the lesson; `superseded` with its `replacement` when it has one; or `missing`. A value that is not a lesson name fails the whole call with a usage error before the store is read. It reads the live files of the checkout that runs it under the lesson lock, like `read active`, and a store that fails `read active` fails it with the same exit and line',
+  ),
+  entry(
+    'lesson-store',
+    true,
+    [
       form('lesson-store capture FILE', [], {
         ...helped(21, 'Saves a pending proposal; requires explicit --agent.'),
         ...changes,

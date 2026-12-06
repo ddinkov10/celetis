@@ -502,14 +502,14 @@ paths that their first record needs:
 - A review that activates a lesson creates `.celetis/lessons/` when needed, in the checkout where
   the review runs. It writes no catalog. Superseded records remain as history.
 - Capture creates only a pending proposal and queue row in the main checkout's
-  `.celetis/lessons/_pending/`, also when the task runs in a linked worktree. Grounding reads active
-  lessons from the lane's own checkout with `lesson-store read active`. A plan copies each
-  applicable active rule with its path and digest.
-  Each task and repair boundary, including the final review and re-entry, refreshes those copies
-  from the task checkout: changed rules replace old copies, and superseded or retired rules drop
-  out. A missing lesson or a rule that conflicts with the
-  approved scope stops the task or repair for a decision. Missing stores cause no bootstrap
-  write.
+  `.celetis/lessons/_pending/`, also when the task runs in a linked worktree. Grounding reads the
+  rules of the active lessons from the lane's own checkout with `lesson-store index`. A plan
+  carries the path and the title of each applicable lesson.
+  At each task and repair boundary, also the final review and re-entry, `lesson-store rule` reads
+  the current rule of each carried lesson in the task checkout. Superseded or retired rules drop
+  out. The boundary finds the other lessons of its scope again with `lesson-store index`. A
+  missing lesson or a rule that conflicts with the approved scope stops the task or repair for a
+  decision. Missing stores cause no bootstrap write.
 - Ordinary chats use native skill discovery for substantive corrections and repeated failed
   repairs. Workflow steps use the same bounded capture procedure at correction, repeated-fix,
   and pre-stop checkpoints. Explicit save requests also produce pending proposals. Each turn

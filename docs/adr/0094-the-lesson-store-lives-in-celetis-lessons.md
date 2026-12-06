@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-06
 
 ## Related
 
@@ -72,7 +72,8 @@ know. An engine store in `docs/` had three effects:
 ## Decision
 
 1. **The answer.** The lesson store: yes, it lives in `.celetis/lessons/`. The steps read the lessons from there,
-   through `lesson-store read active`. The ADR store: no, it stays in `docs/adr/`.
+   through `lesson-store index` and `lesson-store rule`
+   ([ADR-0178](0178-steps-find-lessons-by-an-index-of-their-rules.md)). The ADR store: no, it stays in `docs/adr/`.
 2. **The layout rule.** Three rules give each output of Celetis its place in a product project:
    1. A record that the product owns and people read lives at the conventional path of the product. The ADR store
       stays `docs/adr/`.
@@ -154,14 +155,16 @@ E before it offered the approaches.
   `invalid or duplicate transaction destination` and writes no file. The build ran `recover` three times in that
   state with the same result (the leftover probe). The engine before this change recovers the same journal at the old path. So the owner
   reads the store, and runs `recover` when the read asks for it, before the update.
-- **A published plan with a lesson line of the old path stops.** A lesson path that is in neither list of the read
-  is a context problem at the next task boundary (`plugins/celetis/docs/procedures/task-lessons.md`, "Refresh").
-  A new plan gives the new paths.
+- **A published plan with a lesson line of the old path reads the lesson by its name.** The task boundary reads
+  each carried lesson by the file name of its path with `lesson-store rule`
+  ([ADR-0178](0178-steps-find-lessons-by-an-index-of-their-rules.md)). A name with no lesson is `missing`, a context
+  problem at the next task boundary (`plugins/celetis/references/procedures/task-lessons.md`, "Refresh"). A new plan
+  gives the new paths.
 - **Git must not ignore `.celetis/lessons/`.** With the ignore rule `/.celetis/`, an apply of a review in a lane
   exits 6 with `cannot commit the lessons:`, rolls back, and keeps the proposal, so no lesson becomes active
   (`g1`). The pending folder ignores itself, as before.
-- **A hidden folder.** A search with ripgrep skips `.celetis/` unless it has `--hidden`. The supported read is
-  `lesson-store read active`, and a plan carries each lesson path, so no step depends on a search.
+- **A hidden folder.** A search with ripgrep skips `.celetis/` unless it has `--hidden`. The supported reads are
+  `lesson-store index` and `lesson-store rule`, and a plan carries each lesson path, so no step depends on a search.
 - **The plugin and the engine update together.** The gate refuses a tree whose plugin needs contract 1, with a
   line that starts with `verify: contract version: the plugin needs contract 1 and the engine serves 2` (the gate
   on a copy of the tree).

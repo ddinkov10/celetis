@@ -94,7 +94,7 @@ A change that makes a recorded decision false, or narrows it, updates the record
 A decision record looks forward from a choice. A lesson looks back at a mistake. When an agent
 makes a substantive mistake and a person corrects it, a lesson records the correction. A lesson
 steers a task only when it is active: the grounding read and the lesson rules of a task take the
-`active` records of `lesson-store read active`
+active lessons of `lesson-store index` and `lesson-store rule`
 (`plugins/celetis/references/procedures/project-context.md`,
 `plugins/celetis/references/procedures/task-lessons.md`).
 
@@ -147,17 +147,18 @@ record holds excerpts of tool output and user text.
 
 ### How a lesson steers later work
 
-The same grounding read that loads the ADRs also runs `lesson-store read active`. The step scans the
-active lessons for a match with its change. `plan` then carries the rule of each matching lesson into
-each affected task, with the path and the digest of the lesson file
+The same grounding read that loads the ADRs also reads each page of `lesson-store index`, which holds
+the rule of each active lesson. The step selects each lesson whose rule can constrain its change.
+`plan` then carries the path and the title of each selected lesson into each affected task
 ([task lessons](../../plugins/celetis/references/procedures/task-lessons.md#authoring)).
-`implement` gives the implementer and the reviewer of a task the same rule set. It reads the lessons
-again at each boundary: the start of a task, the start of the final review, and the start of each
-repair ([the refresh](../../plugins/celetis/references/procedures/task-lessons.md#refresh)).
+`implement` gives the implementer and the reviewer of a task the same rule set. At each boundary, it
+reads the current rule of each carried lesson with `lesson-store rule`, and it finds the other
+lessons of the scope again. A boundary is the start of a task, the start of the final review, or the
+start of a repair ([the refresh](../../plugins/celetis/references/procedures/task-lessons.md#refresh)).
 
-The lesson file in the checkout is the authority for its rule. A copy in a plan is only a lead to the
-file. So a rule that a later review supersedes or retires drops out of the next boundary, and the
-agent does not keep an old rule from an old brief.
+The lesson file in the checkout is the authority for its rule. A line in a plan is only a reference
+to the file. So a rule that a later review supersedes or retires drops out of the next boundary,
+and the agent does not keep an old rule from an old brief.
 
 ## The constitution
 

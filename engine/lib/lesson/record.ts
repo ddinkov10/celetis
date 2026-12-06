@@ -296,8 +296,7 @@ export function parseLesson(text: string, path: string): Lesson {
   inspectYaml(doc.contents, path);
   return validateLesson(doc.toJS(), match[2] as string, path);
 }
-function checkBody(body: string, path: string): void {
-  if (!/^(?:[ \t]*\r?\n)*# [^\r\n]+\r?\n/.test(body)) fail(path, 'need a lesson title');
+function bodySections(body: string): { heading: string; lines: string[] }[] {
   const sections: { heading: string; lines: string[] }[] = [];
   let fence: string | undefined;
   for (const line of body.split(/\r?\n/)) {
@@ -312,6 +311,23 @@ function checkBody(body: string, path: string): void {
     } else if (line.startsWith('## ')) sections.push({ heading: line.slice(3), lines: [] });
     else sections.at(-1)?.lines.push(line);
   }
+  return sections;
+}
+export function isLessonName(value: string): boolean {
+  return slug.safeParse(value).success;
+}
+export function lessonTitle(body: string): string {
+  return /^(?:[ \t]*\r?\n)*# ([^\r\n]+)/.exec(body)?.[1] ?? '';
+}
+export function ruleBody(body: string): string {
+  const lines = bodySections(body).find((section) => section.heading === 'Rule')?.lines ?? [];
+  const first = lines.findIndex((line) => line.trim());
+  const last = lines.findLastIndex((line) => line.trim());
+  return lines.slice(first, last + 1).join('\n');
+}
+function checkBody(body: string, path: string): void {
+  if (!/^(?:[ \t]*\r?\n)*# [^\r\n]+\r?\n/.test(body)) fail(path, 'need a lesson title');
+  const sections = bodySections(body);
   const headings = sections.map((section) => section.heading);
   const order = [
     'What happened',
