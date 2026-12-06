@@ -9,8 +9,8 @@ import { facts } from '../home.ts';
 import { shellStore, useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
-import { Card, CardTitle } from '../ui/card.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
+import { Icon } from './icon.tsx';
 
 type Kind = 'needs' | 'failed' | 'done';
 type Row = { key: string; issue: IssueKey; kind: Kind; sig: string; title: string; number: string; detail: string; at: string; step: string | null };
@@ -147,47 +147,71 @@ function Mark({ kind }: { kind: Kind }) {
   );
 }
 
-function InboxCard({ row, read, now }: { row: Row; read: boolean; now: number }) {
-  const name = `${row.number} ${row.title}`;
-  const done = (
-    <Button variant="ghost" className="h-6 px-2" aria-label={`Mark ${name} as handled`} onClick={() => handle([row], `Handled ${row.number}`)}>
-      Done
-    </Button>
-  );
+const PANEL = 'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel';
+const HEAD = 'flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4';
+const NAME = 'm-0 min-w-0 flex-1 text-[0.84375rem] leading-[1.125rem] font-semibold tracking-[-0.01em] text-foreground';
+const LIST = 'm-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto p-[0_10px_10px]';
+
+type ItemProps = {
+  title: string;
+  meta: string;
+  badge: keyof typeof BADGE;
+  status: string;
+  tone: string;
+  time: string;
+  isUnread?: boolean;
+  isDim?: boolean;
+  open: () => void;
+  done?: () => void;
+};
+
+function Item({ title, meta, badge, status, tone, time, isUnread, isDim, open, done }: ItemProps) {
+  const [label, badgeTone] = BADGE[badge] as [string, string];
   return (
-    <li className="rounded-[10px] border border-border bg-card shadow-raise" data-key={row.key} data-kind={row.kind}>
-      <button type="button" className="flex w-full items-start gap-2 rounded-[10px] border-0 bg-transparent p-[10px_12px_4px] text-start focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid" aria-label={`Open ${name}`} onClick={() => openRow(row)}>
-        <Mark kind={row.kind} />
-        <span className="min-w-0 flex-1">
-          <span className={cn('block text-[0.8125rem] leading-[1.35] wrap-anywhere', read ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')}>
-            {row.title}
-            {!read && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-working align-[2px]" aria-label="Unread" role="img" />}
+    <li className={cn('rounded-xl border border-border bg-card shadow-raise', isDim && 'opacity-75')}>
+      <button
+        type="button"
+        className="flex w-full flex-col gap-0.5 rounded-xl border-0 bg-transparent p-[10px_12px_6px] text-start focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
+        aria-label={`Open ${title}`}
+        onClick={open}
+      >
+        <span className="flex w-full items-start gap-2">
+          <span className={cn('min-w-0 flex-1 text-[0.8125rem] leading-[1.35] wrap-anywhere', isUnread === false ? 'font-normal text-muted-foreground' : 'font-medium text-foreground')}>
+            {title}
+            {isUnread && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-working align-[2px]" aria-label="Unread" role="img" />}
           </span>
-          <span className="block text-[0.71875rem] text-muted-foreground wrap-anywhere">
-            <span className="font-mono">{row.number}</span> · {row.detail}
-          </span>
+          <Badge variant="outline" className={cn('font-medium', badgeTone)}>{label}</Badge>
         </span>
+        <span className="text-[0.71875rem] text-muted-foreground wrap-anywhere">{meta}</span>
       </button>
-      {row.kind === 'failed' ? (
-        <div className="m-[4px_8px_8px] flex items-center gap-2 rounded-lg bg-accent py-1 pr-1 pl-2.5">
-          <span className="min-w-0 flex-1 text-[0.71875rem] text-muted-foreground">{row.step ? `Stopped in ${row.step}` : 'Stopped'}</span>
-          {done}
-          <Button className="h-6 px-2.5" aria-label={`Open ${name}`} onClick={() => openRow(row)}>
-            Open
+      <div className="flex min-h-8 items-center gap-2 pr-1.5 pb-1.5 pl-3 text-[0.71875rem]">
+        <span className={cn('min-w-0 flex-1', tone)}>
+          {status} · <span className="font-mono">{time}</span>
+        </span>
+        {done && (
+          <Button variant="ghost" className="h-6 px-2" aria-label={`Mark ${title} as handled`} onClick={done}>
+            Done
           </Button>
-        </div>
-      ) : (
-        <div className="flex items-center gap-2 pr-2 pb-1.5 pl-[34px]">
-          <span className={cn('min-w-0 flex-1 text-[0.71875rem]', row.kind === 'needs' ? 'text-needs' : 'text-muted-foreground')}>
-            {row.kind === 'needs' ? '△ Waiting for you · ' : '✓ '}
-            <span className="font-mono">{row.kind === 'needs' ? age(row.at, now, true) : clock(row.at)}</span>
-          </span>
-          {done}
-        </div>
-      )}
+        )}
+      </div>
     </li>
   );
 }
+
+const rowItem = (row: Row, read: boolean, now: number) => (
+  <Item
+    key={row.key}
+    title={row.title}
+    meta={`${row.number} · ${row.detail}`}
+    badge={row.kind === 'done' ? 'done' : row.kind}
+    status={row.kind === 'needs' ? 'Waiting for you' : row.kind === 'failed' ? `Stopped${row.step ? ` in ${row.step}` : ''}` : 'Finished'}
+    tone={row.kind === 'needs' ? 'text-needs' : row.kind === 'failed' ? 'text-destructive' : 'text-muted-foreground'}
+    time={row.kind === 'done' ? clock(row.at) : age(row.at, now, true)}
+    isUnread={!read}
+    open={() => openRow(row)}
+    done={() => handle([row], `Handled ${row.number}`)}
+  />
+);
 
 const W = 1000;
 const H = 120;
@@ -274,36 +298,8 @@ const BADGE: Record<string, [string, string]> = {
   running: ['Running', 'text-working border-[color-mix(in_srgb,var(--working)_28%,transparent)] bg-[color-mix(in_srgb,var(--working)_9%,transparent)]'],
   needs: ['Needs you', 'text-needs border-[color-mix(in_srgb,var(--needs)_28%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_10%,transparent)]'],
   failed: ['Failed', 'text-destructive border-[color-mix(in_srgb,var(--danger)_28%,transparent)] bg-[color-mix(in_srgb,var(--danger)_9%,transparent)]'],
+  done: ['Done', 'text-ready border-[color-mix(in_srgb,var(--ready)_28%,transparent)] bg-[color-mix(in_srgb,var(--ready)_9%,transparent)]'],
 };
-
-function AgentCard({ card, state, board, now }: { card: BoardCard; state: keyof typeof BADGE; board: Board; now: number }) {
-  const agent = agentOf(card, board.registry)?.name;
-  const [label, tone] = BADGE[state] as [string, string];
-  return (
-    <li>
-      <button
-        type="button"
-        className={cn(
-          'flex h-full w-full flex-col gap-1 rounded-[10px] border border-border bg-card p-[10px_12px] text-start shadow-raise hover:border-border-strong focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid',
-          state !== 'running' && 'opacity-75',
-        )}
-        onClick={() => shellStore.handlers().open(keyOf(card))}
-      >
-        <span className="flex w-full items-start gap-2">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[0.8125rem] leading-[1.35] font-medium text-foreground wrap-anywhere">{card.title}</span>
-            <span className="block text-[0.71875rem] text-muted-foreground">{[agent, card.step].filter(Boolean).join(' · ')}</span>
-          </span>
-          <Badge variant="outline" className={cn('font-medium', tone)}>{label}</Badge>
-        </span>
-        <span className="mt-auto flex w-full justify-between pt-1 text-[0.71875rem] text-muted-foreground">
-          <span className="font-mono">#{card.number}{card.diff ? ` · ${diffText(card.diff)}` : ''}</span>
-          <span className="font-mono">{age(card.since, now, true)}</span>
-        </span>
-      </button>
-    </li>
-  );
-}
 
 type Tab = 'all' | 'running' | Kind;
 
@@ -334,7 +330,7 @@ export function Inbox() {
     ['failed', '△', 'failed'],
   ];
   return (
-    <div className="flex min-h-full flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-3 phone:h-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm leading-[1.38] font-semibold tracking-[-0.012em] text-foreground" id="area-home-title">Home</h2>
         <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
@@ -350,14 +346,14 @@ export function Inbox() {
           </TabsList>
         </Tabs>
       </div>
-      <Card className="flex flex-col gap-2 p-[14px_18px_10px] shadow-raise phone:p-[12px_14px_8px]" aria-labelledby="inbox-since-title">
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-          <div className="mr-auto">
-            <h3 className="m-0 text-[0.8125rem] leading-[1.4] font-medium text-foreground" id="inbox-since-title">Since you looked</h3>
-            <p className="m-0 text-[0.71875rem] text-muted-foreground">
-              Since {clock(lookedAt)} <span className="ml-1 rounded-[5px] bg-accent px-1.5 py-px font-mono text-foreground">{age(lookedAt, now)}</span>
-            </p>
-          </div>
+      <section className={cn(PANEL, 'flex-none')} aria-labelledby="inbox-since-title">
+        <header className={cn(HEAD, 'flex-wrap gap-y-1 py-2')}>
+          <h3 className={cn(NAME, 'phone:basis-full')} id="inbox-since-title">
+            Since you looked{' '}
+            <span className="ml-1 text-[0.71875rem] font-normal whitespace-nowrap text-muted-foreground">
+              {clock(lookedAt)} · <span className="font-mono">{age(lookedAt, now)}</span>
+            </span>
+          </h3>
           <p className="m-0 flex items-center gap-3.5 text-[0.71875rem] text-muted-foreground" aria-live="polite">
             {COUNT.map(([kind, mark, word]) => (
               <span key={kind} className="inline-flex items-center gap-1">
@@ -365,58 +361,66 @@ export function Inbox() {
                 <b className="font-medium text-foreground tabular-nums">{count(kind)}</b> {word}
               </span>
             ))}
-            <Button variant="ghost" className="h-6 px-2" disabled={rows.length === 0} onClick={() => handle(rows, `Handled ${rows.length} ${rows.length === 1 ? 'item' : 'items'}`, Date.now())}>
-              Got it
-            </Button>
           </p>
+          <Button variant="ghost" className="h-6 px-2" disabled={rows.length === 0} onClick={() => handle(rows, `Handled ${rows.length} ${rows.length === 1 ? 'item' : 'items'}`, Date.now())}>
+            Got it
+          </Button>
+        </header>
+        <div className="mx-2.5 mb-2.5 rounded-xl border border-border bg-card p-[12px_14px_8px] shadow-raise">
+          <Curve board={board} rows={rows} now={now} />
         </div>
-        <Curve board={board} rows={rows} now={now} />
-      </Card>
-      <div className={cn('grid flex-1 grid-cols-[minmax(0,1fr)] items-start gap-3 wide:items-stretch', showAgents && showInbox && 'wide:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]')}>
-        {showInbox && (
-          <section className="flex flex-col gap-2 rounded-xl bg-secondary p-2 wide:order-2" aria-labelledby="inbox-title">
-            <h3 className="m-0 flex items-center gap-2 px-2 pt-1.5 pb-0.5 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase" id="inbox-title">
-              {tab === 'all' ? 'Needs you' : WORD[tab as Kind]}
-              <Badge variant="column">{shown.length}</Badge>
-            </h3>
-            {shown.length > 0 ? (
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {shown.map((row) => <InboxCard key={row.key} row={row} read={isRead(row)} now={now} />)}
+      </section>
+      <div className={cn('grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 phone:flex-none', showAgents && showInbox && 'wide:grid-cols-2')}>
+        {showAgents && (
+          <section className={PANEL} aria-labelledby="inbox-agents-title">
+            <header className={HEAD}>
+              <span className="grid size-[18px] flex-none place-items-center text-working"><Icon name="col-running" /></span>
+              <h3 className={NAME} id="inbox-agents-title">Agents</h3>
+              <Badge variant="column">{sessions.length}</Badge>
+            </header>
+            {sessions.length > 0 ? (
+              <ul className={LIST}>
+                {sessions.map(({ card, state }) => (
+                  <Item
+                    key={keyOf(card)}
+                    title={card.title}
+                    meta={[`#${card.number}`, card.step, agentOf(card, board.registry)?.name].filter(Boolean).join(' · ')}
+                    badge={state}
+                    status={state === 'running' ? (card.diff ? diffText(card.diff) : 'No changes yet') : state === 'failed' ? 'Stopped' : 'Waits for you'}
+                    tone="text-muted-foreground"
+                    time={age(card.since, now, true)}
+                    isDim={state !== 'running'}
+                    open={() => shellStore.handlers().open(keyOf(card))}
+                  />
+                ))}
               </ul>
             ) : (
-              <p className="m-0 px-2 pb-1 text-[0.75rem] text-muted-foreground">{tab === 'done' ? 'Nothing finished since you looked.' : 'Nothing waits for you.'}</p>
+              <p className="m-0 px-4 pb-3 text-[0.75rem] text-muted-foreground">No agent works now.</p>
+            )}
+            <p className="m-0 mt-auto px-4 pt-1 pb-3 text-[0.71875rem] text-muted-foreground">{facts(board).map(([name, value]) => `${name} ${value}`).join(' · ')}</p>
+          </section>
+        )}
+        {showInbox && (
+          <section className={cn(PANEL, 'phone:-order-1')} aria-labelledby="inbox-title">
+            <header className={HEAD}>
+              <span className="grid size-[18px] flex-none place-items-center text-needs"><Icon name="col-needs" /></span>
+              <h3 className={NAME} id="inbox-title">{tab === 'all' ? 'Needs you' : WORD[tab as Kind]}</h3>
+              <Badge variant="column">{shown.length}</Badge>
+            </header>
+            {shown.length > 0 ? (
+              <ul className={LIST}>{shown.map((row) => rowItem(row, isRead(row), now))}</ul>
+            ) : (
+              <p className="m-0 px-4 pb-3 text-[0.75rem] text-muted-foreground">{tab === 'done' ? 'Nothing finished since you looked.' : 'Nothing waits for you.'}</p>
             )}
             {tab === 'all' && done.length > 0 && (
               <>
-                <button type="button" aria-expanded={isDoneOpen} className="flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-start text-[0.71875rem] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid" onClick={() => setDoneOpen(!isDoneOpen)}>
+                <button type="button" aria-expanded={isDoneOpen} className="mx-2.5 mb-2.5 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-[0.71875rem] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid" onClick={() => setDoneOpen(!isDoneOpen)}>
                   ✓ {done.length} done since you looked · {isDoneOpen ? 'Hide' : 'Show'}
                 </button>
-                {isDoneOpen && (
-                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                    {done.map((row) => <InboxCard key={row.key} row={row} read={isRead(row)} now={now} />)}
-                  </ul>
-                )}
+                {isDoneOpen && <ul className={LIST}>{done.map((row) => rowItem(row, isRead(row), now))}</ul>}
               </>
             )}
           </section>
-        )}
-        {showAgents && (
-          <Card className="flex flex-col self-start p-0 shadow-raise wide:order-1 phone:p-0" aria-labelledby="inbox-agents-title">
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-              <h3 className="m-0 text-[0.8125rem] font-medium text-foreground" id="inbox-agents-title">Agents</h3>
-              <span className="ml-auto text-[0.71875rem] text-muted-foreground">
-                {running} running · {sessions.length - running} stopped
-              </span>
-            </div>
-            {sessions.length > 0 ? (
-              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] content-start gap-2 p-2.5">
-                {sessions.map(({ card, state }) => <AgentCard key={keyOf(card)} card={card} state={state} board={board} now={now} />)}
-              </ul>
-            ) : (
-              <p className="m-0 px-4 py-3 text-[0.75rem] text-muted-foreground">No agent works now.</p>
-            )}
-            <p className="m-0 border-t border-border px-4 py-2 text-[0.71875rem] text-muted-foreground">{facts(board).map(([name, value]) => `${name} ${value}`).join(' · ')}</p>
-          </Card>
         )}
       </div>
     </div>
