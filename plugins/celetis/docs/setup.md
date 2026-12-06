@@ -4,14 +4,15 @@
 ([ADR-0071](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0071-setup-reconciles-recorded-owned-wiring.md)).
 The installs of [Wire a product project](../README.md#wire-a-product-project) stay by hand on each
 machine. Setup writes the required integration and the product additions that you approve. Its
-required set is the selected host settings, instruction imports, the dedicated Codex restriction,
-the OpenCode items of `opencode.json`, required configuration, ignore and attribute lines, and its
-record. It also makes missing tracker labels. It owns the parts that its record lists, preserves
-each other byte of a shared file, and reports each part that the owner must repair or review. The
-exception is the white space between the members or the items of a container that setup changes in
-`.claude/settings.json` and `opencode.json`
-([Claude permissions](#claude-permissions-claudesettingsjson)). Product procedures and stores stay
-with their owner.
+required set is the selected host settings, instruction imports, and the dedicated Codex
+restriction. It also holds the OpenCode items of `opencode.json` and the Celetis plugin file of
+OpenCode. It also holds required configuration, ignore and attribute lines, and its record. It also
+makes missing tracker labels. It owns the parts that its record lists, preserves each other byte of
+a shared file, and reports each part that the owner must repair or review. The exception is the
+white space between the members or the items of a container that setup changes in
+`.claude/settings.json` and `opencode.json` ([Claude
+permissions](#claude-permissions-claudesettingsjson)). Product procedures and stores stay with their
+owner.
 
 ## What a product project holds
 
@@ -42,7 +43,9 @@ the remote of the project as origin` when there is none. A `different` finding r
 `tracker` of `.celetis.yaml` that differs from `answers.tracker` of the record. Unlike
 `setup check`, status needs no main checkout on the trunk, fetches nothing, and runs no product
 file. For `--agent opencode`, status reads `opencode.json` and a root `opencode.jsonc`, and reports
-the direct-merge policy and the Superpowers plugin item that it lacks. A pass proves only the file
+the direct-merge policy and the Superpowers plugin item that it lacks. It also reads
+`.opencode/plugins/celetis.ts`, and reports it as `missing` or `different`
+([OpenCode skills](#opencode-skills-opencodepluginsceletists)). A pass proves only the file
 contents and, with GitHub, the label names. It does not prove that a host loads the policy or
 installs the plugin, that the worktree setup works, or that the wiring is on the remote trunk.
 The start of a session on a host runs the record check and the host part of this status for that host
@@ -105,11 +108,14 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
 
 ## `setup write`
 
-- Setup adds the part of a host only when you choose that host: required entries in
-  `.claude/settings.json` and imports from existing Claude instruction files for Claude Code, the
-  dedicated `.codex/rules/celetis.rules` for Codex, or the owned items of `opencode.json` for
-  OpenCode ([OpenCode permissions](#opencode-permissions-opencodejson)). Every host selection creates or refreshes the marked Celetis entry
-  pointer in `AGENTS.md`. See [`AGENTS.md`](#agentsmd) for its ownership and both relative import forms.
+- Setup adds the part of a host only when you choose that host. For Claude Code, the part is the
+  required entries in `.claude/settings.json` and imports from existing Claude instruction files.
+  For Codex, it is the dedicated `.codex/rules/celetis.rules`. For OpenCode, it is the owned items
+  of `opencode.json` and the dedicated `.opencode/plugins/celetis.ts` ([OpenCode
+  permissions](#opencode-permissions-opencodejson), [OpenCode
+  skills](#opencode-skills-opencodepluginsceletists)). Every host selection creates or refreshes the
+  marked Celetis entry pointer in `AGENTS.md`. See [`AGENTS.md`](#agentsmd) for its ownership and
+  both relative import forms.
 - Setup accepts for `--hosts` an ordered list of one to three distinct hosts of `claude`, `codex`,
   and `opencode`, separated by commas, and it refuses another value. It rejects
   `--default`. The ordered `--hosts` value initializes an absent local preference only during
@@ -302,6 +308,46 @@ Setup writes no other key: no `$schema`, `permissions`, `skills`, `instructions`
 checks only the planned project file. It proves no native policy loading and no plugin install. A
 `.opencode/opencode.json` of the project, a global file, or a system file can change the effective
 configuration.
+
+## OpenCode skills: `.opencode/plugins/celetis.ts`
+
+OpenCode loads no Celetis skill in a plain session of a project. For that reason, setup writes the
+project plugin `.opencode/plugins/celetis.ts`. The file has the bytes of the plugin source of the
+engine that runs setup.
+
+At the start of an OpenCode session, the plugin runs `celetis --agent opencode root`. It adds each
+skill of the `plugins/celetis/skills` folder of that root. OpenCode adds the skill folders and the
+`skills` entries later, and a later skill with the same ID replaces a skill of the plugin. So a
+skill of the person with a Celetis ID wins in a plain session. In a step session, the `skills` entry
+of the session gives the Celetis skills of the engine, and they win.
+
+The plugin needs `celetis` on `PATH`. When it cannot read the skills, it adds none. It then writes
+one line to the stderr of the OpenCode server. The line starts with `celetis: the Celetis skills did
+not load:`. The plugin skips a skill whose `name` or `description` it cannot read.
+
+With OpenCode selected, setup handles the file as the Codex rules file is handled:
+
+- When the file is absent, setup writes it and owns it.
+- When the record owns the file, setup refreshes it to the bytes of the engine, with no warning.
+- When the file is unrecorded and has these bytes, setup owns it with no content write.
+- When the file is unrecorded and has other bytes, setup keeps it, claims nothing, and prints this
+  warning. Remove the file by hand to let setup write its own copy.
+
+```text
+setup: warning: .opencode/plugins/celetis.ts differs from the required form; setup preserves it; the owner must review it (plugins/celetis/docs/setup.md, "OpenCode skills: .opencode/plugins/celetis.ts")
+```
+
+When git ignores the file, setup stops before any write and prints
+`git ignores .opencode/plugins/celetis.ts; make git track it first`. When you remove OpenCode from
+the selected hosts, setup removes the file that its record owns.
+
+`setup status` reports an absent file as `missing`, with `no file; setup writes the Celetis plugin
+of OpenCode`. It reports a file with other bytes as `different`. For a recorded file, the cause is
+`differs from the required form; setup refreshes the recorded owned file`. For an unrecorded file,
+the cause is `differs from the required form; setup preserves it; repair it by hand`. Setup and
+`setup status` read each CRLF line end of the file as LF. So a checkout with `core.autocrlf=true`
+gives no `different` and no write. A pass proves only the text of the file. It does not prove that
+OpenCode loaded the plugin.
 
 ## Codex permissions: `.codex/rules/celetis.rules`
 

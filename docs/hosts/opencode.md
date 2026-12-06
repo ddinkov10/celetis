@@ -11,9 +11,18 @@ host (ADR-0088).
   `plugins/celetis` of the same revision as the engine, and that folder is the plugin root
   (`installedRoot('opencode', …)` of `engine/lib/plugin/metadata.ts`). So OpenCode has no plugin
   install, no plugin update, and no plugin revision check.
-- The session gets the skills through the configuration document of the session: its `skills`
-  entry is `<plugin root>/skills`. OpenCode registers an explicit `skills` entry last, so in that
-  session a Celetis skill wins over a skill of the maintainer with the same ID.
+- Setup writes `engine/lib/host/opencode/plugin.ts` to `.opencode/plugins/celetis.ts` of the
+  project. OpenCode loads that plugin in each session of the project. The plugin runs
+  `celetis --agent opencode root` and adds each skill of `<root>/plugins/celetis/skills`.
+- The plugin adds each Celetis skill at the start. OpenCode adds the skill folders and the `skills`
+  entries later, and a later skill with the same ID replaces a skill of the plugin. So in a session
+  with no `skills` entry, a skill of the maintainer with a Celetis ID wins, for example `ideate` of
+  `~/.agents/skills`.
+- When the plugin cannot read the skills, it writes one line to the stderr of the OpenCode server.
+  The line starts with `celetis: the Celetis skills did not load:`. The plugin then adds no skill.
+- An engine session also gets the skills through the configuration document of the session: its
+  `skills` entry is `<plugin root>/skills`. OpenCode registers an explicit `skills` entry last, so in
+  that session a Celetis skill wins over a skill of the maintainer with the same ID.
 - A skill ID on OpenCode has no namespace: it is the folder name, for example `triage`. In a
   session with this `skills` entry, a Celetis skill hides a maintainer skill of the same ID, for
   example `prototype` or `writing-for-agents`.
@@ -230,8 +239,8 @@ The commands `assist`, `intake`, and `visual`, the coordinator session, and the 
   `--auto` ("The daemon").
 - **The environment.** `assist`, `intake`, the coordinator session, and the session of `run assist`
   get `OPENCODE_CONFIG_CONTENT` with `skills: ["<plugin root>/skills"]` and no `instructions`: an
-  interactive session has no step text. A `visual` session gets no variable of its own: it
-  uses the skills of the OpenCode configuration of the maintainer, and `OPENCODE_CONFIG_CONTENT` of
+  interactive session has no step text. A `visual` session gets no variable of its own: in a project
+  with the plugin file, it gets the Celetis skills through the plugin. `OPENCODE_CONFIG_CONTENT` of
   the shell reaches it as it is.
   - From the CLI (`assist` and `intake`), the engine reads `OPENCODE_CONFIG_CONTENT` of the shell.
     A JSON object keeps each key, and the engine appends the skills folder to its `skills` list.

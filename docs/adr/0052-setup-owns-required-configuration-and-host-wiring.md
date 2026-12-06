@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-06
 
 ## Related
 
@@ -40,7 +40,7 @@ facts and choices of that product.
 
 Setup owns only required configuration and host integration: selected host settings and imports,
 the dedicated Codex restriction, required ignore and LF attribute lines, and its record. The
-selected host settings also include the OpenCode items of `opencode.json` (ADR-0160). Setup also
+selected host settings also include the OpenCode items of `opencode.json` and the dedicated OpenCode plugin file (ADR-0160). Setup also
 owns one marked instruction block with a short entry pointer (ADR-0061). It makes missing tracker
 labels. Approved application setup, a reference to a product-owned file (ADR-0054), extra
 ignores, and baseline text stay product content outside ownership.

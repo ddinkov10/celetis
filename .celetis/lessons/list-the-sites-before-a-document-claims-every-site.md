@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "list-the-sites-before-a-document-claims-every-site",
-  "description": "Universal claims went past their evidence: ADR-0081 claimed one exception where the code has two, a #263 ruling scoped a two-file diff claim wider than its command, an ADR-0091 summary line dropped an exception of its own Decision, a #304 controller brief gave four presses a timeout that only one has, and #385 recorded an exception in one document and kept the absolute claim in two others, and #394 wrote that no engine can take over a refused run record, while a later engine can read a newer schema",
+  "description": "Universal claims went past their evidence: ADR-0081 claimed one exception where the code has two, a #263 ruling scoped a two-file diff claim wider than its command, an ADR-0091 summary line dropped an exception of its own Decision, a #304 controller brief gave four presses a timeout that only one has, and #385 recorded an exception in one document and kept the absolute claim in two others, and #394 wrote that no engine can take over a refused run record, while a later engine can read a newer schema, and #449 wrote from the spec that lesson-review runs two lesson reads, while its skill runs one",
   "tags": [
     "process",
     "refix",
@@ -12,8 +12,31 @@
   ],
   "date": "2026-11-28",
   "status": "active",
-  "source": "The implement session of #394 on Claude Code, final whole-branch review, 2026-11-28\n\nThe implement session of #385 on Claude Code, final whole-branch review, 2026-11-23\n\nThe implement session of ddinkov10/celetis#304 on Claude Code, task review of Task 3 (the decision record ADR-0099), 2026-11-11\n\nTask 4 review of ddinkov10/celetis#283 (commit 45fa8c9)\n\nTask 6 review of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#256 and its scoped re-review",
+  "source": "Final whole-branch review of the build of #449, 2026-12-06\n\nThe implement session of #394 on Claude Code, final whole-branch review, 2026-11-28\n\nThe implement session of #385 on Claude Code, final whole-branch review, 2026-11-23\n\nThe implement session of ddinkov10/celetis#304 on Claude Code, task review of Task 3 (the decision record ADR-0099), 2026-11-11\n\nTask 4 review of ddinkov10/celetis#283 (commit 45fa8c9)\n\nTask 6 review of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#256 and its scoped re-review",
   "incidents": [
+    {
+      "id": "e8e4000b-c53e-4af7-89f3-c27bf4b9c0d0",
+      "date": "2026-12-06",
+      "action": "Task 3 of #449 wrote in ADR-0094 Decision 1 and ADR-0178 that the curation and `lesson-review` read the lessons through `lesson-store read main` and `lesson-store read active`.",
+      "expected": "A sentence that names the reads of each caller lists the reads from each caller file first.",
+      "observed": "The final reviewer reported that `skills/lesson-review/SKILL.md:18` runs only `lesson-store read main`; the claim came from the spec of #449 (\"lesson-review run read main and read active\") with no read of the skill.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Final reviewer (opus, 2026-12-06): \"ADR-0094 Decision 1 (line 76) and ADR-0178:14-15 say that `lesson-review` reads through `read main` and `read active`. `skills/lesson-review/SKILL.md:18` runs only `read main`.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/449 (lane feat/449-intent-the-lessons-of-a-lane, fix commit 3c34b0a)"
+      },
+      "inference": "The sentence copied a site list from the spec instead of from the caller files. The rule was in the brief of Task 3.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "7932bf0",
+      "brief": "The rule set of Task 3 of the plan of #449 carried list-the-sites-before-a-document-claims-every-site.",
+      "lesson": {
+        "name": "list-the-sites-before-a-document-claims-every-site",
+        "revision": "33f4611",
+        "digest": "bad547027c0c35ee84654e597d9cd3b462cd6dc28e1d3fd7cb4adadce86fd163"
+      }
+    },
     {
       "id": "ab5b315f-0c7f-4dac-b6ea-c8b105d7a8b9",
       "date": "2026-11-28",
@@ -147,7 +170,7 @@
       "revision": "d4c8ad1138dd47a82254de94f728647ce9de3cc5"
     }
   ],
-  "recurrences": 5,
+  "recurrences": 6,
   "reviews": [
     {
       "id": "2a530405-b476-4943-bcc6-863be4f41ee1",
@@ -237,6 +260,20 @@
         "state": "not-needed",
         "detail": "The rule stays text: whether a sentence states an impossibility, and which versions or actors it covers, needs judgment that no gate can check."
       }
+    },
+    {
+      "id": "4416195b-40bf-43df-911d-82b977834849",
+      "requestDigest": "73da702a39d3fd0831c80225bea2d10adde8388433eb0674b763b7187e8ea2b7",
+      "date": "2026-12-06",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #443; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal has the same name and rule as the active lesson list-the-sites-before-a-document-claims-every-site, and adds one observed incident from the final review of #449: two records said that lesson-review runs two lesson reads, while skills/lesson-review/SKILL.md:18 runs one. The incident names this lesson as carried and not followed. No live or historical lesson holds this incident. The survivor keeps every incident and prior review, adds the #449 facts with the cause labeled as inference, names a spec fact and a record in the scope of the rule, and links the related lesson check-a-platform-claim-of-a-shared-command-on-each-platform. It widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "list-the-sites-before-a-document-claims-every-site"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: which sites a claim covers needs judgment that no gate can check. This review changes lesson data only."
+      }
     }
   ]
 }
@@ -257,6 +294,8 @@ In #385, commit 25a81b8 wrote in `AGENTS.md`, `PRODUCT.md`, and ADR-0135 that Gi
 
 In #394, Task 2 wrote in `engine/README.md`, "The takeover", that no engine can take over a run record that the daemon refuses, for each reason of the refusal. The brief of the task carried this lesson. The final whole-branch review showed that a refusal for another schema also covers a record of a newer engine, which a later engine can take over, so the claim was false after a downgrade. Commit 5066b2e of the lane changed the sentence to "This engine can never take over such a record".
 
+In #449, Task 3 wrote in ADR-0094 Decision 1 and ADR-0178 that the curation and `lesson-review` read the lessons through `lesson-store read main` and `lesson-store read active`. The brief of the task carried this lesson. The final review found that `skills/lesson-review/SKILL.md:18` runs only `lesson-store read main`; fix commit 3c34b0a corrected the records.
+
 ## Root cause
 
 Inferred, not proven: each writer generalized from the sites in view and did not list every call site or error path from the code before writing a universal claim. Alternative: the plan text framed the first claim.
@@ -271,10 +310,16 @@ In #385, inferred, not proven: the session added the exception as a new bullet a
 
 In #394, inferred, not proven: the spec sentence about the schema-4 records of the problem was carried to every reason of the refusal, and the list of paths left out a later version of the engine. Alternative: the session read the rule as a rule for lists of sites only. The incident names this lesson as not followed.
 
+In #449, inferred, not proven: the sentence copied the list of reads from the spec of #449 and not from the caller files. The incident names this lesson as not followed.
+
 ## Fix
 
 Proposed, needs no structural change: before a document states a property of every site, or names the only exception, list the sites from the code (for example a grep of the callers or of each method's error path) and the recorded results, and write the claim from that list. For a claim about the files that two commits differ in, run `git diff --name-only` with no path filter, or write the claim with the path scope of the command. A summary line (a Consequences bullet, a status line) that says a component is whole, complete, or in one place is such a claim too: compare it with each exception that the same text or its source keeps. A controller that turns a review finding into a brief claim names only the sites that the finding or a read of the code shows. When a check finds an exception to a claim that the task already wrote, search the changed documents for the claim and rewrite each match in the same edit. A statement that something cannot happen is such a claim: list each path that could cause it first, also an earlier or a later version of the program, and write the claim for the actor that the code decides (for example "this engine"). This stays text: which sites a claim covers needs judgment that no gate can check.
 
 ## Rule
 
-Applies when a document, an ADR, a ruling, a brief, or a report states that every site, call, path, or file has a property, that a component is whole, complete, or in one place, names the one exception, states that something cannot happen, or states which files two commits differ in; a summary line such as a Consequences bullet counts, and so does a brief or a ruling that carries a review finding or a plan fact to more sites than its source names. Action: list each site from the code and the recorded results before writing the sentence, and write the claim so that it holds for each listed site, or name each exception, and name each site that is not checked; for a summary line, compare the claim with each exception that the same text or its source keeps; for a diff, take the file list from a diff with no path filter, or write the claim with the same path scope as the command (for example "no agent-text file differs"); for a statement that something cannot happen, list each path that could cause it, also an earlier or a later version of the program, and write the claim for the actor that the code decides; when a check finds an exception to a claim that the task already wrote, search the changed documents for each sentence of that claim and correct each one in the same edit. Check: a reader can map each site of the list to the sentence, no exception of the same text or its source contradicts the sentence, the diff holds no sentence that an exception found by a check contradicts, and a grep of the sites, or the command of the claim rerun with the scope that the sentence states, finds none that the sentence does not cover.
+Applies when a document, an ADR, a ruling, a brief, or a report states that every site, call, path, or file has a property, that a component is whole, complete, or in one place, names the one exception, states that something cannot happen, or states which files two commits differ in; a summary line such as a Consequences bullet counts, and so does a brief, a ruling, or a record that carries a review finding, a spec fact, or a plan fact to more sites than its source names. Action: list each site from the code and the recorded results before writing the sentence, and write the claim so that it holds for each listed site, or name each exception, and name each site that is not checked; for a summary line, compare the claim with each exception that the same text or its source keeps; for a diff, take the file list from a diff with no path filter, or write the claim with the same path scope as the command (for example "no agent-text file differs"); for a statement that something cannot happen, list each path that could cause it, also an earlier or a later version of the program, and write the claim for the actor that the code decides; when a check finds an exception to a claim that the task already wrote, search the changed documents for each sentence of that claim and correct each one in the same edit. Check: a reader can map each site of the list to the sentence, no exception of the same text or its source contradicts the sentence, the diff holds no sentence that an exception found by a check contradicts, and a grep of the sites, or the command of the claim rerun with the scope that the sentence states, finds none that the sentence does not cover.
+
+## Related lessons
+
+[[check-a-platform-claim-of-a-shared-command-on-each-platform]]

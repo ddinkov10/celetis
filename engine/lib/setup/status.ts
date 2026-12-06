@@ -34,6 +34,8 @@ import {
   opencodeConfig,
   opencodeJsonc,
   opencodeList,
+  opencodePlugin,
+  opencodePluginText,
   projectFile,
   ruleList,
   settings,
@@ -338,6 +340,16 @@ class Status {
         'invalid',
         opencodeJsonc,
         `setup does not edit JSONC; move its content into ${opencodeConfig} or remove it by hand`,
+      );
+    const plugin = await this.read(opencodePlugin);
+    if (plugin === null) this.add('missing', opencodePlugin, 'no file; setup writes the Celetis plugin of OpenCode');
+    else if (plugin !== undefined && plugin.toString('utf8').replaceAll('\r\n', '\n') !== (await opencodePluginText()))
+      this.add(
+        'different',
+        opencodePlugin,
+        this.saved?.files.includes(opencodePlugin)
+          ? 'differs from the required form; setup refreshes the recorded owned file'
+          : 'differs from the required form; setup preserves it; repair it by hand',
       );
     const source = await this.read(opencodeConfig);
     if (source === null) {

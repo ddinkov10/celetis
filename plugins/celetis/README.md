@@ -34,7 +34,7 @@ holds only what is its own:
 
 | Part | Place in the product project |
 |---|---|
-| The host wiring | Claude: `.claude/settings.json`. Codex: the installed plugins and trusted `.codex/config.toml` and `.codex/rules/`. OpenCode: `opencode.json` ([setup document](docs/setup.md)) |
+| The host wiring | Claude: `.claude/settings.json`. Codex: the installed plugins and trusted `.codex/config.toml` and `.codex/rules/`. OpenCode: `opencode.json` and `.opencode/plugins/celetis.ts` ([setup document](docs/setup.md)) |
 | The config | `.celetis.yaml` |
 | The record of setup | `.claude/celetis/wiring.json` |
 | The worktree setup | `worktreeSetup` in `.celetis.yaml` |
@@ -329,8 +329,11 @@ codex mcp add playwright-window -- npx -y @playwright/mcp@latest --isolated
 
 ### Each machine: OpenCode
 
-OpenCode needs no Celetis plugin install: the engine version folder holds the plugin, and the daemon
-gives each step session its skills. Install the engine ("First install"), and start a fresh session.
+OpenCode has no Celetis plugin install. Install the engine ("First install"), and put `celetis` on
+`PATH`. `/celetis:setup` with OpenCode in the hosts writes the plugin file
+`.opencode/plugins/celetis.ts` ([OpenCode skills](docs/setup.md#opencode-skills-opencodepluginsceletists)).
+So each OpenCode session in the project gets the Celetis skills of the engine that `celetis` runs.
+Start a fresh session.
 
 Superpowers needs OpenCode 2.0.4 or later. `/celetis:setup` with OpenCode in the hosts writes the
 pinned Superpowers item into the `plugins` array of the project `opencode.json` ([OpenCode
@@ -338,11 +341,11 @@ permissions](docs/setup.md#opencode-permissions-opencodejson)). The project item
 Superpowers install: add no Superpowers entry to the global OpenCode configuration file
 `~/.config/opencode/opencode.json`.
 
-Celetis writes no global OpenCode configuration file of the maintainer; setup writes only its owned
-items of the project `opencode.json`. A step session keeps the global configuration of the
-maintainer, so it gets its MCP servers. A step loads a Superpowers skill with the `skill` tool by
-its bare ID, for example `writing-plans`. A missing required skill stops its lane. A Claude Code or
-Codex install does not give Superpowers to OpenCode.
+Celetis writes no global OpenCode configuration file of the maintainer. Setup writes only its owned
+items of the project `opencode.json` and its owned file `.opencode/plugins/celetis.ts`. A step
+session keeps the global configuration of the maintainer, so it gets its MCP servers. A step loads a
+Superpowers skill with the `skill` tool by its bare ID, for example `writing-plans`. A missing
+required skill stops its lane. A Claude Code or Codex install does not give Superpowers to OpenCode.
 
 ### Personal landing permission
 

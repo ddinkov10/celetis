@@ -34,6 +34,7 @@ import {
 } from '../engine/lib/contract/contract.ts';
 import { entryParts } from '../engine/lib/contract/entry-text.ts';
 import { hosts } from '../engine/lib/host/names.ts';
+import { scalar, skillInfo } from '../engine/lib/host/opencode/plugin.ts';
 import { checkTools } from '../engine/lib/mcp/tools.ts';
 import { type Job, printJobs, runJobs } from '../engine/lib/process/parallel.ts';
 import { bunArgs, childEnv, run } from '../engine/lib/process/process.ts';
@@ -611,6 +612,51 @@ export function checkDecisionRecords(files: ReadonlyMap<string, string>): string
   return errors;
 }
 
+function frontmatter(text: string): { fields: Record<string, unknown>; body: string } | string {
+  const parts = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(text);
+  if (!parts) return 'the file does not start with a frontmatter between two --- lines';
+  let front: unknown;
+  try {
+    front = Bun.YAML.parse(parts[1] ?? '');
+  } catch (error) {
+    return `the frontmatter is not valid YAML: ${(error as Error).message}`;
+  }
+  if (typeof front !== 'object' || front === null || Array.isArray(front))
+    return 'the frontmatter is not a map of keys';
+  return { fields: front as Record<string, unknown>, body: parts[2] ?? '' };
+}
+
+export function checkSkillInfo(files: ReadonlyMap<string, string>): string[] {
+  const errors: string[] = [];
+  for (const [path, text] of files) {
+    const folder = /^plugins\/celetis\/skills\/([^/]+)\/SKILL\.md$/.exec(path)?.[1];
+    if (!folder) continue;
+    const say = (problem: string) => errors.push(`verify: skill info: ${path}: ${problem}`);
+    const parsed = frontmatter(text);
+    if (typeof parsed === 'string') {
+      say(parsed);
+      continue;
+    }
+    const info = skillInfo(folder, path, text);
+    if (!info) {
+      const unread = (['name', 'description'] as const).filter((field) => {
+        const raw = new RegExp(`^${field}:(.*)$`, 'm').exec(text)?.[1];
+        return raw !== undefined && scalar(raw) === null;
+      });
+      if (unread.length === 0) say('the OpenCode plugin reads no frontmatter');
+      for (const field of unread)
+        say(`the OpenCode plugin cannot read the ${field}, a double-quoted value that is not JSON`);
+      continue;
+    }
+    for (const field of ['name', 'description'] as const)
+      if (info[field] !== parsed.fields[field])
+        say(
+          `the OpenCode plugin reads the ${field} ${JSON.stringify(info[field])}, not ${JSON.stringify(parsed.fields[field])}`,
+        );
+  }
+  return errors;
+}
+
 const agentKeys: ReadonlySet<string> = new Set(['name', 'description', 'autoCompactWindow']);
 
 export function checkAgents(files: ReadonlyMap<string, string>): string[] {
@@ -618,23 +664,12 @@ export function checkAgents(files: ReadonlyMap<string, string>): string[] {
   for (const [path, text] of files) {
     if (!/^plugins\/celetis\/agents\/[^/]+\.md$/.test(path)) continue;
     const say = (problem: string) => errors.push(`verify: agent: ${path}: ${problem}`);
-    const parts = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(text);
-    if (!parts) {
-      say('the file does not start with a frontmatter between two --- lines');
+    const parsed = frontmatter(text);
+    if (typeof parsed === 'string') {
+      say(parsed);
       continue;
     }
-    let front: unknown;
-    try {
-      front = Bun.YAML.parse(parts[1] ?? '');
-    } catch (error) {
-      say(`the frontmatter is not valid YAML: ${(error as Error).message}`);
-      continue;
-    }
-    if (typeof front !== 'object' || front === null || Array.isArray(front)) {
-      say('the frontmatter is not a map of keys');
-      continue;
-    }
-    const fields = front as Record<string, unknown>;
+    const { fields, body } = parsed;
     for (const key of Object.keys(fields))
       if (!agentKeys.has(key)) say(`the key ${key} is not one of ${[...agentKeys].join(', ')}`);
     if (fields.name !== posix.basename(path, '.md'))
@@ -646,7 +681,7 @@ export function checkAgents(files: ReadonlyMap<string, string>): string[] {
       say(
         `autoCompactWindow is ${window === undefined ? 'missing' : JSON.stringify(window)}; it must be an integer of 100000 or more`,
       );
-    if (!parts[2]?.trim()) say('the body after the frontmatter is empty');
+    if (!body.trim()) say('the body after the frontmatter is empty');
   }
   return errors;
 }
@@ -1276,6 +1311,7 @@ async function execute(argv: string[]): Promise<number> {
       ...checkLayout(files),
       ...checkDecisionRecords(texts),
       ...checkAgents(texts),
+      ...checkSkillInfo(texts),
       ...checkContractVersion(texts),
       ...checkConfigSchema(texts),
       ...checkDemoShell(texts),

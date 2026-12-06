@@ -55,6 +55,8 @@ import {
   opencodeConfig,
   opencodeJsonc,
   opencodeList,
+  opencodePlugin,
+  opencodePluginText,
   opencodePolicy,
   ruleList,
   settings,
@@ -78,6 +80,7 @@ const setupPaths = [
   configFile,
   wiring,
   codexRules,
+  opencodePlugin,
   settings,
   '.gitignore',
   '.gitattributes',
@@ -882,6 +885,7 @@ class Setup {
     if (opts.hosts.includes('codex')) touched.push(codexRules);
     if (opts.hosts.includes('claude') || (await this.there(settings))) touched.push(settings);
     if (opencode) touched.push(opencodeConfig);
+    if (opts.hosts.includes('opencode')) touched.push(opencodePlugin);
     for (const path of touched) await this.checkDestination(path);
     const instructions = await instructionFiles(this.cwd, opts.hosts.includes('claude'));
     const agentsPath = instructions.destination;
@@ -918,6 +922,18 @@ class Setup {
       else
         this.warn(
           `${path} differs from the required form; setup preserves it; the owner must review the direct-merge restriction and obsolete allows; follow https://github.com/ddinkov10/celetis/blob/main/plugins/celetis/docs/setup.md#review-old-wiring (plugins/celetis/docs/setup.md, "Review old wiring")`,
+        );
+    }
+    if (opts.hosts.includes('opencode')) {
+      const contents = await opencodePluginText();
+      const current = (await this.there(opencodePlugin)) ? await this.get(opencodePlugin) : null;
+      if (current?.replaceAll('\r\n', '\n') === contents) this.owned.files.push(opencodePlugin);
+      else if (current === null || this.previous.files.includes(opencodePlugin)) {
+        this.put(opencodePlugin, contents);
+        this.owned.files.push(opencodePlugin);
+      } else
+        this.warn(
+          `${opencodePlugin} differs from the required form; setup preserves it; the owner must review it (plugins/celetis/docs/setup.md, "OpenCode skills: ${opencodePlugin}")`,
         );
     }
     if (

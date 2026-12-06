@@ -1,6 +1,6 @@
 import { constants, type Stats } from 'node:fs';
-import { access, lstat, realpath, stat } from 'node:fs/promises';
-import { dirname, join, relative, sep } from 'node:path';
+import { access, lstat, readFile, realpath, stat } from 'node:fs/promises';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { parseAllDocuments } from 'yaml';
 import { z } from 'zod';
@@ -15,8 +15,11 @@ export const wiring = '.claude/celetis/wiring.json';
 export const settings = '.claude/settings.json';
 export const configFile = '.celetis.yaml';
 export const codexRules = '.codex/rules/celetis.rules';
+export const opencodePlugin = '.opencode/plugins/celetis.ts';
 export const opencodeConfig = 'opencode.json';
 export const opencodeJsonc = 'opencode.jsonc';
+export const opencodePluginText = (): Promise<string> =>
+  readFile(resolve(import.meta.dir, '../host/opencode/plugin.ts'), 'utf8');
 export const opencodePolicy: Readonly<{ action: 'tool.use'; resource: 'shell:gh pr merge *'; effect: 'deny' }> =
   Object.freeze({ action: 'tool.use', resource: 'shell:gh pr merge *', effect: 'deny' });
 export type OpencodePolicy = typeof opencodePolicy;
