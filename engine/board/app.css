@@ -4157,9 +4157,6 @@
   ::view-transition-old(root), ::view-transition-new(root) {
     animation-duration: 0.18s;
   }
-  ::view-transition-group-children(root) {
-    overflow: clip;
-  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation: none !important;

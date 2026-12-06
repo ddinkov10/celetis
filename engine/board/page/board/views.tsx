@@ -507,7 +507,7 @@ export function Board() {
   const [isMoving, setMoving] = useState(false);
   useEffect(() => {
     if (shown === now || isMoving) return;
-    const scope = columns.current;
+    const scope = columns.current?.parentElement;
     if (!isHeld || !scope) {
       setShown(now);
       return;

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-05
+2026-12-06
 
 ## Related
 
@@ -17,6 +17,8 @@
 - [Issue #442](https://github.com/ddinkov10/celetis/issues/442): cards flashed over the board during a card move. The
   maintainer chose the fix "Scoped to board" on 2026-12-05, in the session of its
   [`## Root cause`](https://github.com/ddinkov10/celetis/issues/442#issuecomment-7443826765) (decision 4 below).
+- [Issue #452](https://github.com/ddinkov10/celetis/issues/452): the whole board flashed at a card move. Its
+  `## Root cause` holds the frame capture and the isolation of the clip of the scope (decision 4 below).
 - [ADR-0123](0123-the-board-page-runs-on-react-with-a-locked-build.md): the page runs on React, and each node has one
   owner. This record keeps that rule and renders the Operations screen in React.
 
@@ -78,21 +80,25 @@ HEAD, as cited.
    (ADR-0136).
 3. **One place for the details panel.** The details panel has one place in the DOM: a sheet after the tabs in `#center`
    (ADR-0153).
-4. **The card move animation.** The screen keeps the shown read in React state (`views.tsx`). A read with a changed layout key
-   of the same view animates when the page is visible, the motion is not reduced, and `#columns` is rendered (the Board
-   area is shown). It runs as one element-scoped view transition on `#columns`: `moveCards` of `board/move.ts`. A press
-   changes only the launches, so it never animates. A card takes part only when it shows in its column at both ends of the
-   move: `isShown` of `board/move.ts` tests its box against the window and the client box of each ancestor that clips its
-   overflow. A card cut by an edge counts as shown, and its cut part can show inside the board during the move. A card
-   hidden by a scroll, outside the window, or not rendered takes no name, and changes its place with no animation. The name
-   of a card is its key, set inline before the capture and cleared when the transition ends. The group children of the
-   scope clip to `#columns` (`engine/board/page/app.css`). The update callback commits the newest read with `flushSync`,
-   because the browser captures the new state when the callback returns. While a move waits for its commit, a new read
-   waits too. With no `Element.prototype.startViewTransition`, or with no card shown, the read commits at once. An open
-   card menu moves with its card. A read that removes the card of the open menu commits at once, so that the rescue of
-   item 5 reads the focus inside the menu. The maintainer accepted the narrowing on 2026-11-21 and chose the scope to the
-   board on 2026-12-05 (see Related). `checkBoardTransitions` of `scripts/verify.ts` refuses a document view transition
-   and a React `ViewTransition` in the page, because the fault of #442 shows only in a slowed capture.
+4. **The card move animation.** The screen keeps the shown read in React state (`views.tsx`). A read with a changed
+   layout key of the same view animates when the page is visible, the motion is not reduced, and `#columns` is rendered
+   (the Board area is shown). It runs as one element-scoped view transition on the board root `#tp-board`, the parent of
+   `#columns`: `moveCards` of `board/move.ts`. A press changes only the launches, so it never animates. A card takes
+   part only when it shows in its column at both ends of the move: `isShown` of `board/move.ts` tests its box against
+   the window and the client box of each ancestor that clips its overflow. A card cut by an edge counts as shown, and
+   its cut part can show inside the board during the move. A card hidden by a scroll, outside the window, or not
+   rendered takes no name, and changes its place with no animation. The name of a card is its key, set inline before the
+   capture and cleared when the transition ends. The scope is `#tp-board`, which scrolls or clips its own overflow at
+   each width, so the browser takes the clipped path of the transition. In Chromium 158, a scope that does not clip,
+   with column bodies that clip, paints the whole board at about twice its height for about 3 frames at the start of
+   each move. `#columns` as the scope did this at the phone width, and a clip of `#columns` fixed it at the desktop
+   width only (#452). The update callback commits the newest read with `flushSync`, because the browser captures the new
+   state when the callback returns. While a move waits for its commit, a new read waits too. With no
+   `Element.prototype.startViewTransition`, or with no card shown, the read commits at once. An open card menu moves
+   with its card. A read that removes the card of the open menu commits at once, so that the rescue of item 5 reads the
+   focus inside the menu. The maintainer accepted the narrowing on 2026-11-21 and chose the scope to the board on
+   2026-12-05 (see Related). `checkBoardTransitions` of `scripts/verify.ts` refuses a document view transition and a
+   React `ViewTransition` in the page, because the fault of #442 shows only in a slowed capture.
 5. **The focus rescue (decision 2 of the plan session).** When the node that holds the focus unmounts because a poll moved its
    card, the screen focuses, after the commit, the same control of the card with the same key. The control is found by its
    accessible name. If there is no such control, the screen focuses that card. If there is no card, it focuses the epic row
@@ -122,7 +128,7 @@ HEAD, as cited.
 
 ## Constitution
 
-Read: `CONSTITUTION.md`, amended 2026-11-12.
+Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: the board shows the path from intent to the trunk, and the React screen keeps that view with
   fewer update bugs.
@@ -136,6 +142,9 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   `startTransition` with the shown read in React state.
 - **A React `ViewTransition` for each card, in a document view transition.** Dropped by #442. React names a card by a
   test of the window only, and the document overlay paints the named cards above the whole page with no clip.
+- **Scope the move to `#columns` and clip it with `@min-[778px]:overflow-clip` and `::view-transition-group-children(root)`.**
+  Dropped by #452. It fixed the desktop width only, and at the phone width the stretched frames stayed. The board root
+  needs no clip rule.
 - **Use a Base UI `Tabs.Panel` for the Agents and Pipeline panel.** Rejected. The exit frame of a Base UI panel holds a second
   `#tp-board` and drops the focus. The panel is a keyed `div role="tabpanel"`.
 - **Save and restore the focus at each poll.** Rejected. Decision 5 keeps one narrow rule and the named cases of the old page,
@@ -145,7 +154,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 - The Operations screen has one owner for each node. The old module finds and focuses a node, and it writes nothing on it.
 - The card move animation covers only the cards that show in their column at both ends (decision 4). A move to a place
-  that a scroll hides does not animate, and no card paints outside `#columns` or over an element outside it.
+  that a scroll hides does not animate, and no card paints outside `#tp-board` or over an element outside it.
 - A Chromium below 147 and each other browser with no `Element.prototype.startViewTransition` show no card move animation.
 - A change to a React view can move the focus of a poll. Such a change must keep decision 5, and it must keep the rule of
   one owner for each node.
@@ -154,5 +163,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 - A later change needs the panel in more than one place in the DOM.
 - The browsers of the board change how an element-scoped view transition captures, clips, or layers its overlay, so that
-  a card paints outside `#columns` or the decided narrowing no longer holds.
+  a card paints outside `#tp-board` or the decided narrowing no longer holds.
+- The browsers of the board paint a scope that does not clip, with clipping scrollers inside, with no stretched frame, so
+  the board root is no longer the scope that the move needs.
 - The focus of a poll loses a node in a case that decision 5 does not name, and the maintainer decides a new rule.

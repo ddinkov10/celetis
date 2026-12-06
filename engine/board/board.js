@@ -53701,7 +53701,7 @@ function Board() {
   import_react29.useEffect(() => {
     if (shown === now || isMoving)
       return;
-    const scope = columns.current;
+    const scope = columns.current?.parentElement;
     if (!isHeld || !scope) {
       setShown(now);
       return;
