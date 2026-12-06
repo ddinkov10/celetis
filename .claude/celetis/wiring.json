@@ -60,7 +60,7 @@
       }
     ]
   },
-  "files": [".claude/celetis/wiring.json"],
-  "release": "27bc24050d11cc8f751c17f1bf48813a37c789c8",
+  "files": [".claude/celetis/wiring.json", ".opencode/plugins/celetis.ts"],
+  "release": "2175861ada46d81654ff182cec61b930e7b4681d",
   "schema": 1
 }
