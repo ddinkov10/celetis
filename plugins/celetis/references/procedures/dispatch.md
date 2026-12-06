@@ -45,7 +45,11 @@ Each child that a step starts, in the task loop or outside it:
    the identity, the tool limitation, and the failure trail.
 5. **The brief.** Give the isolated child the exact checkout, the relevant project instructions,
    its task and constraints, the required skills and custom text, the gate, and the return
-   contract.
+   contract. The return contract also requires: before its report, the child stops each
+   background process that it started, and the report names each process that still runs, with
+   its command and the reason. A process that a later task or a reviewer needs is not kept
+   running: the child keeps its start script and names it in the report, and a later task starts
+   the process only through that script.
    For a correction, two failed fixes of the same problem, or a pre-stop incident, give the child
    the exact resolved path of `<plugin>/references/procedures/lesson-capture.md` and require its read.
    The child returns the stable incident ID, action, expected/observed behavior, evidence and
@@ -141,6 +145,8 @@ first in the prompt or the message. Keep the parent settings.
 
 Before a repair of a mismatch, wait for the completion notification of the worker of the mismatched
 call, or stop it with `TaskStop` and its task ID or name.
+
+A child stops a background command of its own with `TaskStop` and the task ID of its shell result.
 
 `dispatch` has no tool, because only the shell gives the current session ID after `/clear`.
 In the task loop, after the call, run

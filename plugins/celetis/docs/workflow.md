@@ -252,8 +252,10 @@ read that fails. At an idle turn, the stop of the dirty tree prints its line onc
 with the dirty path and the act, and records it as the event `step-end-dirty` of the issue. It
 prints the line again only for another path, or after a check that read a clean tree.
 So a session whose agent waits for an answer, waits for a background task, or
-left an uncommitted file stays open, and a session that you start by hand never ends by itself. The
-exit of the start barrier after the host exits is the only sign that the session ended: the script
+left an uncommitted file stays open, and a session that you start by hand never ends by itself. A
+background shell that the session or one of its children started also keeps the status of Claude
+Code at `working` after the turn ends, so each step session stops these processes before the act
+that moves the line. The exit of the start barrier after the host exits is the only sign that the session ended: the script
 then stops the job, and it reads no terminal status after the exit. When a session does not end and
 its agent waits for nothing, leave it with `/exit` in its tab: the script then asks the resolver
 again, and it prints the reason or starts the next step.
