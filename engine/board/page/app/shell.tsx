@@ -11,6 +11,7 @@ import { openPalette } from '../palette/state.ts';
 import { viewOptions } from '../query.ts';
 import { AREA_ICONS, AREA_NAMES, AREAS, type Area, badgeText, FIND_KEY } from '../shell.ts';
 import { shellStore, useShellStore } from '../store.ts';
+import { Throughput } from '../throughput/throughput.tsx';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
@@ -26,7 +27,6 @@ import {
 } from '../ui/sidebar.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { capital, SERVER_DOWN } from '../ui.ts';
-import { AREA_SCREEN } from './area.ts';
 import { Control } from './control.tsx';
 import { Home } from './home.tsx';
 import { Icon } from './icon.tsx';
@@ -269,28 +269,6 @@ function AreaBox({ area, children }: { area: Area; children: ReactNode }) {
     <div className={isShown ? 'contents' : undefined} hidden={!isShown}>
       {children}
     </div>
-  );
-}
-
-function Throughput() {
-  return (
-    <section
-      className={`${AREA_SCREEN} place-items-center`}
-      id="area-throughput"
-      aria-labelledby="area-throughput-title"
-    >
-      <div className="max-w-[46ch] p-6 text-center">
-        <h2
-          className="text-sm leading-[1.38] font-semibold tracking-[-0.012em] text-foreground"
-          id="area-throughput-title"
-        >
-          Throughput is not built yet.
-        </h2>
-        <p className="mt-1.5 mb-0 text-[0.78125rem] text-muted-foreground text-pretty">
-          Throughput will show how fast the issues move from intent to the trunk.
-        </p>
-      </div>
-    </section>
   );
 }
 

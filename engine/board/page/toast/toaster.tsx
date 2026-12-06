@@ -48,6 +48,7 @@ function ToastItem({ toast }: { toast: Toast.Root.ToastObject<ToastData> }) {
         <Toast.Title render={<strong />} className="block font-semibold" />
         {detail ? <Toast.Description className={DETAIL}>{withCode(detail)}</Toast.Description> : null}
       </div>
+      <Toast.Action render={<Button variant="outline" className="phone:min-h-11 phone:min-w-11" />} />
       <Toast.Close
         ref={close}
         render={<Button variant="icon" size="icon" className="px-1.5 py-px [border:0]" aria-label="Close" />}

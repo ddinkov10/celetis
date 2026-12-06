@@ -900,10 +900,16 @@ each screen are in `engine/board/page/`, and the marks of the agents are the
 A person acts on the keys and the errors below.
 
 **The layout.** The page is one shell with five areas, Home, Board, Coordinator, Control, and
-Throughput (not built yet). Below 720 px the sidebar is a top bar and a bottom bar holds the areas.
+Throughput. Below 720 px the sidebar is a top bar and a bottom bar holds the areas.
 
-- Home lists the cards of Needs you and of Running, and shows the facts of the system. It has no
-  control.
+- Home is the Inbox: the panel Agents (the running and the waiting sessions, with the facts of the
+  system) beside the panel of the Inbox rows (Needs you, Failed, Done). Done on a row, and Got it on
+  all rows, hand the rows over and give an Undo toast of 10 seconds. The tabs filter the panels. The
+  details of an issue open with the bar `Inbox · i of n`, with Next and Done, next. The sheet opens over
+  Board. When a Home row opens it, its close returns to Home; a link or any other area closes to Board. The announcement of the
+  Undo toast holds only its visible text and ends with `Actions available.`, and a separate polite
+  status line announces each change of the count of Home.
+- Throughput holds the two delivery tiles, Landed per week and Intent to landing.
 - Board has the tabs Agents (Needs you, Running, and Idle, with the strip Human sessions above),
   Pipeline (one column for each item of `flow.stages`, and the strip Not in a step for an issue whose
   step is in no stage), Queue, and History. The details of a card open as a modal sheet over the
@@ -924,7 +930,8 @@ Throughput (not built yet). Below 720 px the sidebar is a top bar and a bottom b
   `done`, or `error` and you have not seen that ended turn. You see a turn when you open the details
   of the session or press its Go; a new hc `turn` is unseen again. The count of what needs you (the
   badge of Board and of the tab Agents, the title of the browser tab, the dot of the tab icon, and
-  Notify) holds both cases. The state `waits for your answer` of the coordinator session counts in
+  Notify) holds both cases, and it leaves out an issue that you handled in the Inbox until that
+  issue changes again. The state `waits for your answer` of the coordinator session counts in
   the title and the dot, not in the badge of Board.
 - The Coordinator area holds the chat of the coordinator session: a log of the entries of `chat`, a
   message field, and the acts that `actions` of the view allows. The page reads
@@ -940,7 +947,14 @@ Throughput (not built yet). Below 720 px the sidebar is a top bar and a bottom b
 - A page keeps six choices in the storage of the browser: the area, the tab of Board, the Notify
   switch, the switch of the single-key shortcuts, the open epic groups, and the theme (System
   stores nothing). It also keeps the last ended turn of the coordinator session that the chat
-  showed and of each human session that you saw. A board on another port has its own choices.
+  showed and of each human session that you saw. It also keeps the Inbox of the repository: for each
+  issue, the counters of its changes, of its handling, and of its reading. A board on another port
+  has its own choices and starts with an empty Inbox. The dot of an issue card is the unread state
+  of the Inbox: it stays through hover, focus, a blur of the window, a hidden page, and a reload,
+  and it goes when you open the details of the card. A change of the stored Inbox in another tab
+  shows at once in the rows and the counts. A read that fails or has no history keeps each stored
+  issue. A landing while no tab was open shows at the next open; at the first open with no stored
+  Inbox, only a landing of the last 24 hours shows.
 
 **The URL.** While details of an issue show, the fragment of the page URL is
 `#issue=<key>&tab=<status|conversation>`, with no new history entry. The page reads it once at the
@@ -974,7 +988,7 @@ English month in a time with a date.
 **The errors.**
 
 - A failed press shows a toast that names the press and holds the line of the server. An error toast
-  stays until the person closes it or a newer toast comes; a success toast hides after 6 seconds. A
+  stays until the person closes it or a newer toast comes; a success toast hides after 6 seconds, and a toast with Undo after 10 seconds. A
   failed Run, Resume, or Open agent ends its `Starting` card, permits a retry after the next read,
   and leaves `Last start failed: <line>` on its card until the next such press of the issue or a
   session of the issue shows. A press waits for the answer of the daemon with no page limit; after 5
@@ -994,8 +1008,8 @@ English month in a time with a date.
   retries by itself.
 - Agent-state read, order-save, and usage-limit Retry errors show a public cause with no local
   filesystem path. A stale order replacement shows the current order and asks for the change again.
-- Notify shows a system notification only while the page is open in a tab, for a card that enters
-  Needs you, a human session that waits or ends an unseen turn, and a coordinator that waits or ends
+- Notify shows a system notification only while the page is open in a tab, for an issue that the Inbox
+  raises, a human session that waits or ends an unseen turn, and a coordinator that waits or ends
   its turn.
 
 ## Versions

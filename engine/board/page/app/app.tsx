@@ -6,6 +6,7 @@ import { Palette } from '../palette/palette.tsx';
 import { queryClient } from '../query.ts';
 import { startRead } from '../read/read.ts';
 import { Shortcuts } from '../shortcuts/shortcuts.tsx';
+import { useShellStore } from '../store.ts';
 import { Toaster } from '../toast/toaster.tsx';
 import { announcement } from '../ui.ts';
 import { UpdateDialog } from '../update/update.tsx';
@@ -21,6 +22,15 @@ const Announcer = memo(() => {
   );
 });
 
+const CountAnnouncer = memo(() => {
+  const count = useShellStore((state) => state.inputs.badges.home);
+  return (
+    <p className="sr-only" id="announce-count" aria-live="polite">
+      {count} need you
+    </p>
+  );
+});
+
 export function App() {
   useGlobalKeys();
   // A store emit inside a mount effect does not commit before it returns.
@@ -30,6 +40,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <Shell />
         <Announcer />
+        <CountAnnouncer />
         <UpdateDialog />
         <StopDialog />
         <Palette />

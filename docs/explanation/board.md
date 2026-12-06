@@ -28,7 +28,7 @@ The state of a session wins over the state of its issue, so an issue with a sess
 
 The page has more views of the same data. Pipeline shows each issue at its step, in one column for
 each stage of the workflow. Queue shows the continuous queue. History shows the issues that landed
-on the trunk. Home lists what needs you and the agents that work now. Control holds the agent order,
+on the trunk. Home is the Inbox: it lists what needs you, what failed, and what is done, beside the agents that work now. Control holds the agent order,
 the update control, and the status of the reads
 ([The cards](../../engine/board/README.md#the-cards) and
 [The layout, the keys, and the errors](../../engine/board/README.md#the-layout-the-keys-and-the-errors)

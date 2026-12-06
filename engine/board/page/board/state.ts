@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { grammar, useGrammar } from '../../../lib/tracker/grammar.ts';
 import { compareKeys, type IssueKey, parseKey } from '../../../lib/tracker/key.ts';
 import type { Action, Board, Card, CoordinatorView } from '../../types.ts';
-import { isCard, isYourTurn, keyOf, needsYou, parseOpenEpics, parseSeenTurn, pipeline, signature } from '../../view.ts';
+import { isCard, isYourTurn, keyOf, needsYou, parseOpenEpics, parseSeenTurn, pipeline } from '../../view.ts';
+import { inboxStore } from '../inbox/store.ts';
 import { type Area, type DetailsTab, fragmentOf, readFragment, type Shell, type Tab } from '../shell.ts';
 import { phone, shellStore } from '../store.ts';
 import { announce, store } from '../ui.ts';
@@ -13,7 +14,6 @@ type Pressed = ReadonlyMap<IssueKey | null, 'pending' | 'done'>;
 type Refusal = Readonly<{ sessionId: string | null; state: string | null; line: string }>;
 export type ScreenState = Readonly<{
   read: Board | null;
-  seen: ReadonlyMap<string, string> | null;
   turns: number;
   openEpics: ReadonlySet<IssueKey>;
   launches: ReadonlyMap<IssueKey, Launch>;
@@ -39,7 +39,6 @@ const listeners = new Set<() => void>();
 let handlers: ScreenHandlers = { render: () => {} };
 let state: ScreenState = {
   read: null,
-  seen: null,
   turns: 0,
   openEpics: parseOpenEpics(store.get('open-epics') ?? ''),
   launches: new Map(),
@@ -117,24 +116,6 @@ const setEpicsOpen = (change: (open: Set<IssueKey>) => void) => {
   emit({ ...state, openEpics: next });
 };
 
-const markSeen = (key: string) => {
-  const entry = index().byKey.get(key);
-  if (!entry || state.seen === null) return;
-  emitFor('quiet', { ...state, seen: new Map(state.seen).set(key, signature(entry.card, entry.column)) });
-};
-
-const markAllSeen = () => {
-  if (state.seen === null) return;
-  const seen = new Map(state.seen);
-  for (const [key, { card, column }] of index().byKey) seen.set(key, signature(card, column));
-  emitFor('quiet', { ...state, seen });
-};
-
-const isUnseen = (key: string) => {
-  const entry = index().byKey.get(key);
-  return entry !== undefined && state.seen !== null && state.seen.get(key) !== signature(entry.card, entry.column);
-};
-
 const accept = (next: Board) => {
   let { openEpics } = state;
   if (next.grammar !== grammar().kind) {
@@ -162,7 +143,7 @@ const accept = (next: Board) => {
     const running = new Set(next.columns.human.map((card) => card.sessionId));
     for (const name of store.keys(SEEN_TURN)) if (!running.has(name.slice(SEEN_TURN.length))) store.remove(name);
   }
-  const isFirst = state.seen === null;
+  const isFirst = state.read === null;
   emitFor('read', {
     ...state,
     read: next,
@@ -173,12 +154,8 @@ const accept = (next: Board) => {
     refusals,
     startFailures,
     waitingOpen: state.waitingOpen && project(next, launches).columns.waiting.length > 0,
-    seen: state.seen ?? new Map(),
   });
-  if (isFirst) {
-    markAllSeen();
-    openFragment();
-  }
+  if (isFirst) openFragment();
   const menuCard = state.menu && index().byKey.get(state.menu.key);
   if (state.menu !== null && (!menuCard || (menuCard.column === 'waiting' && view() === 'now' && !state.waitingOpen)))
     emitFor('quiet', { ...state, menu: null });
@@ -244,7 +221,7 @@ export const setShell = (next: Shell, active: Element | null = document.activeEl
     active instanceof HTMLElement &&
     Boolean(document.getElementById('queue')?.contains(active));
   const activeId = active?.id;
-  shellStore.setShell(next.details === null ? { ...next, opener: null } : next);
+  shellStore.setShell(next.details === null ? { ...next, opener: null, back: null } : next);
   const now = document.activeElement;
   const isHidden = wasInPanel || (wasInBoard && document.getElementById('tp-board') === null);
   const isLost =
@@ -264,20 +241,25 @@ export const focusPanel = () =>
     .querySelector<HTMLElement>(PANEL_FOCUS)
     ?.focus({ preventScroll: true });
 
-export const setArea = (area: Area) => setShell({ ...shell(), area });
-export const setTab = (tab: Tab) => setShell({ ...shell(), area: 'board', tab });
+export const setArea = (area: Area) => setShell({ ...shell(), area, back: null });
+export const setTab = (tab: Tab) => setShell({ ...shell(), area: 'board', tab, back: null });
+
+const backOf = (): 'home' | null =>
+  shell().details === null ? (shell().area === 'home' ? 'home' : null) : shell().back;
 export const showCoordinator = () => setArea('coordinator');
 
 export const openDetails = (key: string, tab: DetailsTab = 'status') => {
   if (!screen.index().byKey.has(key)) return;
   revealCard(key);
-  markSeen(key);
+  const opened = screen.index().byKey.get(key)?.card.number;
+  if (opened !== null && opened !== undefined) inboxStore.opened(opened);
   setShell({
     ...shell(),
     area: 'board',
     details: key,
     detailsTab: shell().details === key ? shell().detailsTab : tab,
     opener: 'card',
+    back: backOf(),
   });
   const selected = document.querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(key)}"]`);
   if (shell().tab === 'pipeline') selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -307,18 +289,20 @@ const revealCard = (key: string) => {
 };
 
 export const openIssue = (number: IssueKey, tab: DetailsTab, opener: 'history' | 'link') => {
+  inboxStore.opened(number);
   setShell({
     ...shell(),
     area: 'board',
     details: keyOf({ number, sessionId: null }),
     detailsTab: tab,
     opener,
+    back: backOf(),
   });
   focusPanel();
 };
 
 export function closeDetails(refocus: boolean) {
-  const { details: key, opener } = shell();
+  const { details: key, opener, back } = shell();
   const number = key === null ? null : numberOf(key);
   const isBack = refocus && key !== null;
   const isCard = opener === 'card';
@@ -328,17 +312,24 @@ export function closeDetails(refocus: boolean) {
       ...shell(),
       details: null,
       detailsTab: 'status',
-      ...(isBack && isCard && (shell().tab === 'queue' || shell().tab === 'history') ? { tab: 'agents' as const } : {}),
+      ...(back !== null
+        ? { area: back }
+        : isBack && isCard && (shell().tab === 'queue' || shell().tab === 'history')
+          ? { tab: 'agents' as const }
+          : {}),
     },
     active,
   );
   if (!isBack) return;
-  if (isCard) revealCard(key);
-  const target = isCard
-    ? document.querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(key)}"]`)
-    : opener === 'history' && number !== null
-      ? document.querySelector<HTMLElement>(`[data-history-key="${CSS.escape(number)}"]`)
-      : null;
+  if (isCard && back === null) revealCard(key);
+  const target =
+    back !== null
+      ? document.querySelector<HTMLElement>(`#area-${back} [data-key="${CSS.escape(key)}"] button`)
+      : isCard
+        ? document.querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(key)}"]`)
+        : opener === 'history' && number !== null
+          ? document.querySelector<HTMLElement>(`[data-history-key="${CSS.escape(number)}"]`)
+          : null;
   (target?.checkVisibility() ? target : areaStop()).focus({ preventScroll: true });
 }
 
@@ -347,6 +338,7 @@ const openFragment = () => {
   if (asked === null) return;
   const number = parseKey(asked.number);
   if (number === null) return history.replaceState(history.state, '', location.pathname + location.search);
+  setShell({ ...shell(), area: 'board' });
   const key = keyOf({ number, sessionId: null });
   if (index().byKey.has(key)) return openDetails(key, asked.tab ?? 'status');
   const isLanded = state.read?.history?.entries.some((entry) => entry.number === number);
@@ -370,7 +362,7 @@ export const setDetailsTab = (detailsTab: DetailsTab) => setShell({ ...shell(), 
 export const focusNeed = (): void => {
   const shown = board();
   if (!shown) return;
-  if (!needsYou(shown, seenTurn).some(isCard)) return;
+  if (!needsYou(shown, seenTurn, inboxStore.isCounted).some(isCard)) return;
   setTab('agents');
   const { human } = shown.columns;
   const session = human.find((card) => card.waitFor === 'dialog') ?? human.find((card) => isYourTurn(card, seenTurn));
@@ -398,9 +390,6 @@ export const screen = {
   setCoordinator: (coordinator: CoordinatorView) => {
     if (state.read) emit({ ...state, read: { ...state.read, coordinator } });
   },
-  markSeen,
-  markAllSeen,
-  isUnseen,
   seenTurn,
   seeTurn,
   openEpics: (): ReadonlySet<IssueKey> => state.openEpics,

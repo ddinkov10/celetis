@@ -55,7 +55,7 @@ agent that waits.
 
 - The board is one shell: a sidebar with New intake, Search, and the areas Home, Board,
   Coordinator, Control, and Throughput (a bottom bar with Home, Coordinator, Board, New intake, Control, and More on a phone), and the
-  work area of the current area; a load shows Home, which lists what needs you and the agents now, with the facts of the system. Board holds the
+  work area of the current area; a load shows Home, the Inbox, which lists what needs you, what failed, and what is done, with the agents and the facts of the system. Board holds the
   tabs Agents (Needs you, Running, Idle), Pipeline (one column for each stage), Queue, and History,
   which fill the area; the details of a card open as a sheet over the tabs, and Search finds each card and command.
   Coordinator holds the coordinator chat.

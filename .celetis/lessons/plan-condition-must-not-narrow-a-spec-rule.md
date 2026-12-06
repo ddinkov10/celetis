@@ -11,8 +11,25 @@
   ],
   "date": "2026-11-29",
   "status": "active",
-  "source": "The verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
+  "source": "The implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
   "incidents": [
+    {
+      "id": "ecdc9b8a-a873-4e3a-b6df-97d4420c3685",
+      "date": "2026-12-06",
+      "action": "The controller built the Task 4 (design review) lesson set from the plan lessons of Task 4 plus one added rule, and left out the active lesson plan-condition-must-not-narrow-a-spec-rule. The design-review child then moved the Inbox panel before Agents in the DOM and on screen at desktop width and renamed the panel heading to \"Inbox\", to fix a phone focus-order finding.",
+      "expected": "A design-review refine fix keeps each rule of the approved spec: \"Agents panel and Needs you panel, side by side ... At 375×812, Needs you comes first, then Agents\" and the round 2 record \"the agents on the left, a Needs you column on the right\"; a finding that needs a change of such a rule goes to the report as one that needs a maintainer decision.",
+      "observed": "The task review measured at 1440×900 inbox-title x=269 and inbox-agents-title x=842 (Inbox left), and the heading read \"Inbox\"; fix round 1 restored Agents first and the heading \"Needs you\" (commit 42a8f46).",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Task 4 review: \"The round flips the accepted desktop order of the panels ... panel x positions are inbox-title x=269 and inbox-agents-title x=842.\"",
+        "reference": "commit 204e2b2 and its revert 42a8f46 on branch feat/374-intent-the-board-has-an-inbox"
+      },
+      "inference": "Inferred: the rule that covers refine fixes of a design review did not reach the child because the controller selected lessons for Task 4 from the plan list and a narrow keyword scan. Alternative: the child could have kept the order with the rule absent; the brief did state that the spec is the authority.",
+      "diagnosis": [
+        "not-retrieved"
+      ],
+      "revision": "204e2b2"
+    },
     {
       "id": "bfdfcb7e-4fb3-4d24-9303-ac1eab19a0eb",
       "date": "2026-12-05",
@@ -231,7 +248,7 @@
       "revision": "44d1e65"
     }
   ],
-  "recurrences": 9,
+  "recurrences": 10,
   "reviews": [
     {
       "id": "8385ab4c-cffb-479f-9c23-69fddfe2c2e9",
@@ -368,6 +385,21 @@
         "state": "not-needed",
         "detail": "The merge is the curation edit that the incident needs. The rule stays text: whether an offered sentence breaks a spec rule needs judgment about the meaning of prose. The earlier proposed follow-ups of this lesson stay as they are."
       }
+    },
+    {
+      "id": "688f7bfc-88dd-4cdc-8260-f4153f0178bd",
+      "requestDigest": "12dcf3039e0d24c5124535cc55d91f525160ea299e0b9b262b670343a9b9fd64",
+      "date": "2026-12-06",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #374; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal has observed tool output (the Task 4 review of #374 measured the swapped panel order, inbox-title x=269 and inbox-agents-title x=842 at 1440×900). Its incident is a design-review refine fix that changed a spec rule with no maintainer decision, which is the rule of plan-condition-must-not-narrow-a-spec-rule; its expected behavior quotes that rule. Its own rule is a retrieval rule for design-review briefs, and its check names this lesson. The active lesson already holds the same retrieval cause for #311 and a proposed follow-up that carries it into each design-review task, and since afe035d task-lessons.md, \"The finding\", requires each task boundary to read the whole lesson index and select each lesson by its rule body. So a second lesson would restate that procedure for one lesson and one task kind; the survivor keeps the incident and the facts of #374 instead. Nothing widens a permission, weakens a check, or adds a network or credential act.",
+      "related": [
+        "carry-the-refine-rule-of-a-spec-to-each-design-review-brief",
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "The earlier proposed follow-up stays: the plan skill carries this lesson into the lesson rules of each design-review task, with a check for a plan whose design-review task lacks it. Since afe035d, task-lessons.md, \"The finding\", reads the whole lesson index at each task boundary; a later incident shows whether that index read reaches a design-review brief. This needs separate authorization; this review changes lesson data only."
+      }
     }
   ]
 }
@@ -376,7 +408,7 @@
 
 ## What happened
 
-Ten incidents. In #182, the plan added a link-label condition to the spec's session rule for a
+Eleven incidents. In #182, the plan added a link-label condition to the spec's session rule for a
 runner foreground. The build followed the plan. A hand-run `celetis-flow --resume <n>` sets no
 link label, so its terminal got no board card. The Task 3 review reproduced it at the
 `sessionsOf` boundary (`hand-run resume, no link label: []`), and fix 6506cd7 also accepts a
@@ -463,6 +495,8 @@ fresh-reader audit of the uncommitted edit reported that the new sentence uses t
 "blocked". The session set the edit aside and asked the maintainer again. The verify-2 brief
 carried this lesson.
 
+In #374, the design-review child of Task 4 fixed a phone focus-order finding: it moved the Inbox panel before Agents in the DOM and on screen at desktop width, and renamed the panel heading to "Inbox". The spec says "Agents panel and Needs you panel, side by side ... At 375×812, Needs you comes first, then Agents", and no maintainer decision changed that rule. The task review measured at 1440×900 inbox-title x=269 and inbox-agents-title x=842, and fix round 1 (42a8f46) restored Agents first and the heading "Needs you". The Task 4 brief did not carry this lesson.
+
 ## Root cause
 
 Inferred, not established: in #182 the condition was added to hold out a stale status between two
@@ -523,6 +557,8 @@ this lesson, so this is a further recurrence of a rule that was not followed. Ob
 "2" came to a question that did not name the conflict with the spec rule. Uncertain alternative:
 the earlier applicability named briefs and rulings, not a question to the maintainer, so the lesson
 did not clearly cover the offer.
+
+In #374, observed: the Task 4 brief carried the plan lessons of the task and one added rule, not this lesson. Inferred: the controller selected the lessons from the plan list and a narrow keyword scan, so the lesson was not retrieved (as in #311). That session ran before afe035d, which makes each task boundary read the whole lesson index by `task-lessons.md`, "The finding". Uncertain alternative: the brief said that the spec is the authority, so the child could have kept the order with this lesson absent.
 
 ## Fix
 

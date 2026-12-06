@@ -186,7 +186,9 @@ export function IconButton({
   press,
   className = '',
   title = label,
+  id,
 }: {
+  id?: string;
   name: string;
   label: string;
   press: (event: MouseEvent<HTMLButtonElement>) => unknown;
@@ -197,6 +199,7 @@ export function IconButton({
     <Button
       variant="icon"
       size="icon"
+      id={id}
       className={className}
       aria-label={label}
       title={title}

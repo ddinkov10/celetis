@@ -43,7 +43,7 @@ const STATUS_ICONS: Record<string, string> = {
   'quota-wait': 'clock',
 };
 
-export function UnseenDot({ className }: { className?: string }) {
+export function UnreadDot({ className }: { className?: string }) {
   return (
     <i
       className={cn(
@@ -458,7 +458,7 @@ export type CardProps = Readonly<{
   isCompact: boolean;
   level: 'h2' | 'h3' | 'h4';
   isSelected: boolean;
-  isUnseen: boolean;
+  isUnread: boolean;
   isStop: boolean;
   isBelow?: boolean;
   isHold?: boolean;
@@ -519,7 +519,7 @@ export const Card = memo(function Card({
   isCompact,
   level,
   isSelected,
-  isUnseen,
+  isUnread,
   isStop,
   isBelow,
   isHold,
@@ -629,7 +629,7 @@ export const Card = memo(function Card({
     lookOf(isSelected, isWaits, isPipeline && column === 'needs', isWaiting),
     isHold && 'w-[340px] phone:w-auto',
     isSelected && 'is-selected',
-    isUnseen && 'is-unseen',
+    isUnread && 'is-unread',
     column === 'needs' && 'is-needs',
   );
   const warning = isCompact ? cn(WARNING, 'col-[2/-1] mt-1.5 px-2 py-[5px]') : WARNING;
@@ -702,12 +702,12 @@ export const Card = memo(function Card({
         ) : (
           mainButton
         ))}
-      {isUnseen && <UnseenDot className="absolute top-[9px] left-[5px]" />}
+      {isUnread && <UnreadDot className="absolute top-[9px] left-[5px]" />}
     </>
   ) : card.failure ? (
     <>
       <div className="flex min-h-[18px] min-w-0 items-center gap-x-[7px] gap-y-1 font-mono cq-360:flex-wrap text-[0.71875rem] leading-none font-normal whitespace-nowrap text-muted-foreground phone:min-h-8 [&>*]:flex-none">
-        {isUnseen && <UnseenDot />}
+        {isUnread && <UnreadDot />}
         <span className="inline-flex items-center gap-1.5 font-sans text-[0.75rem] font-semibold text-destructive [&_.icon]:size-[13px]">
           <Icon name="alert" />
           Failed
@@ -746,7 +746,7 @@ export const Card = memo(function Card({
   ) : (
     <>
       <div className="flex h-[18px] min-w-0 items-center gap-[7px] [&:not(:has(>[data-track]))>button:first-of-type]:ml-auto font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground phone:min-h-8">
-        {isUnseen && <UnseenDot />}
+        {isUnread && <UnreadDot />}
         <Mark card={card} registry={env.registry} identifiedByText={Boolean(card.state)} />
         {number}
         {card.type && (

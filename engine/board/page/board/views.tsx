@@ -25,10 +25,12 @@ import {
   waitGroups,
 } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { isUnread } from '../inbox/inbox.ts';
+import { useInbox } from '../inbox/store.ts';
 import { shellStore, useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
 import { actionsOf } from './actions.ts';
-import { Card, type CardProps, type Env, UnseenDot } from './card.tsx';
+import { Card, type CardProps, type Env, UnreadDot } from './card.tsx';
 import { indexCards, layoutOf } from './cards.ts';
 import { columnId, columnStop, FOLD, isStop, reachable, STOPS, showHints, stopKey } from './keys.ts';
 import { moveCards } from './move.ts';
@@ -422,9 +424,7 @@ const useColumnEvents = (columns: RefObject<HTMLDivElement | null>) =>
       const stop = (event.target as Element).closest<HTMLElement>(STOPS);
       const col = stop?.closest('.col');
       if (stop && col && isStop(stop)) screen.setColumnStop(columnId(col), stopKey(stop));
-      const key = cardAt(event.target)?.dataset.key ?? null;
-      if (key !== null && screen.isUnseen(key)) screen.markSeen(key);
-      showHints(key);
+      showHints(cardAt(event.target)?.dataset.key ?? null);
     };
     const blur = (event: FocusEvent) => {
       if (board.contains(event.relatedTarget as Node | null)) return;
@@ -433,23 +433,28 @@ const useColumnEvents = (columns: RefObject<HTMLDivElement | null>) =>
         if (!board.contains(document.activeElement)) showHints(null);
       });
     };
-    const over = (event: PointerEvent) => {
-      const key = (event.target as Element).closest<HTMLElement>('.card[data-key].is-unseen')?.dataset.key;
-      if (key !== undefined) screen.markSeen(key);
-    };
     board.addEventListener('click', click);
     board.addEventListener('contextmenu', menu);
     board.addEventListener('focusin', focus);
     board.addEventListener('focusout', blur);
-    board.addEventListener('pointerover', over);
     return () => {
       board.removeEventListener('click', click);
       board.removeEventListener('contextmenu', menu);
       board.removeEventListener('focusin', focus);
       board.removeEventListener('focusout', blur);
-      board.removeEventListener('pointerover', over);
     };
   }, [columns]);
+
+const useUnread = (): ReadonlySet<string> => {
+  const listed = useInbox((state, last) =>
+    state === null || last === null
+      ? ''
+      : Object.keys(state.entries)
+          .filter((number) => isUnread(state, last, number as IssueKey))
+          .join(' '),
+  );
+  return useMemo(() => new Set(listed.split(' ')), [listed]);
+};
 
 // A poll gives a new read each time; its unchanged parts keep their references, so the cards keep theirs.
 const useEnv = (read: ScreenState['read']): Env | null => {
@@ -472,7 +477,7 @@ export function Board() {
   const shell = useShellStore((state) => state.shell);
   const read = useScreen((state) => state.read);
   const launches = useScreen((state) => state.launches);
-  useScreen((state) => state.seen);
+  const unread = useUnread();
   useScreen((state) => state.turns);
   const openEpics = useScreen((state) => state.openEpics);
   const asides = useScreen((state) => state.asides);
@@ -555,7 +560,7 @@ export function Board() {
         cardKey={key}
         {...place}
         isSelected={key === shell.details}
-        isUnseen={screen.isUnseen(key)}
+        isUnread={card.number !== null && unread.has(card.number)}
         isStop={key === stop}
         isBelow={place.column === 'needs' && !isPipeline && measure.isMeasured ? measure.below.has(key) : undefined}
         isPipeline={isPipeline}
@@ -588,7 +593,7 @@ export function Board() {
     const id = `eg-${scope}-${epic.number}`;
     const group = `${scope}-${epic.number}`;
     const isOpen = openEpics.has(epic.number);
-    const hasHiddenUnseen = !isOpen && cards.some((card) => screen.isUnseen(keyFor(card)));
+    const hasHiddenUnread = !isOpen && cards.some((card) => card.number !== null && unread.has(card.number));
     const EPIC_MONO = 'flex-none font-mono text-[0.75rem] leading-[1.125rem] font-normal text-muted-foreground';
     return (
       <div key={id} className="epic-group flex flex-none flex-col gap-2" data-epic={epic.number}>
@@ -613,7 +618,7 @@ export function Board() {
             {cards.length}
             <span className="sr-only">{cards.length === 1 ? ' issue' : ' issues'}</span>
           </span>
-          <UnseenDot className={hasHiddenUnseen ? 'mt-[5px]' : 'mt-[5px] hidden'} />
+          <UnreadDot className={hasHiddenUnread ? 'mt-[5px]' : 'mt-[5px] hidden'} />
         </button>
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would change the DOM that the old readers and the styles find */}
         <div

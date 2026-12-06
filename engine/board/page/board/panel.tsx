@@ -22,6 +22,7 @@ import {
   stateLabel,
 } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { InboxBar } from '../inbox/bar.tsx';
 import { issueKey, readIssue } from '../query.ts';
 import type { Opener } from '../shell.ts';
 import { useShellStore } from '../store.ts';
@@ -575,6 +576,7 @@ function Details({ source }: { source: Source }) {
         </div>
         {open}
         <IconButton
+          id="details-close"
           name="close"
           label="Close the details (Esc)"
           press={() => closeDetails(true)}
@@ -582,6 +584,7 @@ function Details({ source }: { source: Source }) {
         />
         <Separator className="absolute inset-x-0 bottom-0" />
       </div>
+      <InboxBar />
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pt-4 pb-[22px] phone:scroll-pb-[calc(var(--dock)+8px)]">
         <div>{title}</div>
         {number === null ? (
@@ -642,7 +645,7 @@ export function Panel() {
     if (!label) return null;
     return (
       box.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`) ??
-      box.querySelector<HTMLElement>('[aria-label^="Close the details"]')
+      box.querySelector<HTMLElement>('#details-close')
     );
   });
   const state = source === null ? undefined : source.kind === 'card' ? (source.card.state ?? 'next') : 'closed';

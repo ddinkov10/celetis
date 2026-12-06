@@ -27,6 +27,8 @@ import {
   showCoordinator,
 } from '../board/state.ts';
 import { coordinator } from '../coordinator/coordinator.ts';
+import { type Change, isCounted } from '../inbox/inbox.ts';
+import { inboxStore } from '../inbox/store.ts';
 import { drawIntake, openIntake } from '../intake/intake.ts';
 import { agentOrder } from '../palette/items.ts';
 import { boardKey, pollOptions, queryClient } from '../query.ts';
@@ -54,7 +56,10 @@ const faviconColors = () => {
 const drawFavicon = () => {
   const board = screen.board();
   if (board)
-    (document.getElementById('favicon') as HTMLLinkElement).href = favicon(tone(board, seenTurn), faviconColors());
+    (document.getElementById('favicon') as HTMLLinkElement).href = favicon(
+      tone(board, seenTurn, inboxStore.isCounted),
+      faviconColors(),
+    );
 };
 
 const systemNotice = (title: string, body: string, tag: string, open: () => void) => {
@@ -67,15 +72,15 @@ const systemNotice = (title: string, body: string, tag: string, open: () => void
   });
 };
 
-const notify = (cards: Card[]) => {
+const notify = (cards: Card[], raised: ReadonlyMap<IssueKey, Change>) => {
   const keys = new Set(cards.map((card: Card) => keyOf(card)));
   const fresh =
     needsKeys === null
       ? []
-      : cards.filter(
-          (card: Card) =>
-            !(needsKeys as Set<string>).has(keyOf(card)) &&
-            !(card.sessionId === null && card.number !== null && starting?.has(card.number)),
+      : cards.filter((card: Card) =>
+          card.number === null
+            ? !(needsKeys as Set<string>).has(keyOf(card))
+            : raised.has(card.number) && !(card.sessionId === null && starting?.has(card.number)),
         );
   for (const card of fresh) {
     const { title, body } = notice(card);
@@ -137,15 +142,27 @@ const drawNow = (work: number, home: number): void => {
   shellStore.setInputs({ badges: { home, board: work } });
 };
 
-const drawRead = (next: Board) => {
-  queueStore.update(next);
-  const waiting = needsYou(next, seenTurn);
+const countedIssues = (next: Board) => {
+  const state = inboxStore.get();
+  return state === null
+    ? 0
+    : (Object.keys(state.entries) as IssueKey[]).filter((n) => isCounted(state, next, n)).length;
+};
+
+const drawCounts = (next: Board) => {
+  const waiting = needsYou(next, seenTurn, inboxStore.isCounted);
   document.title = pageTitle(next.repo, waiting.length);
   drawFavicon();
-  drawNow(waiting.filter(isCard).length, next.columns.needs.length);
+  drawNow(waiting.filter(isCard).length, countedIssues(next));
+  return waiting;
+};
+
+const drawRead = (next: Board, raised: ReadonlyMap<IssueKey, Change>) => {
+  queueStore.update(next);
+  const waiting = drawCounts(next);
   shellStore.setInputs({ board: next });
   const lines = [
-    ...new Set([...notify(waiting.filter(isCard)), ...failureNotices(next.columns.needs)]),
+    ...new Set([...notify(waiting.filter(isCard), raised), ...failureNotices(next.columns.needs)]),
     ...startNotices(next.columns),
     ...(coordinatorLine ? [coordinatorLine] : []),
   ];
@@ -163,6 +180,7 @@ const tick = () => {
 };
 
 let last = '';
+let raisedNow: ReadonlyMap<IssueKey, Change> = new Map();
 const render = () => {
   drawIntake();
   const next = screen.board() as Board;
@@ -183,6 +201,7 @@ const render = () => {
     next.daemon.auto,
     next.terminal.ok,
     next.trends,
+    inboxStore.version(),
     next.columns.human.map((card) => [card.sessionId, card.turn, isYourTurn(card, seenTurn)]),
     [...screen.startFailures()],
     [...screen.asides().keys()],
@@ -196,7 +215,8 @@ const render = () => {
     queueStore.update(next);
     return;
   }
-  drawRead(next);
+  drawRead(next, raisedNow);
+  raisedNow = new Map();
   last = cards;
 };
 
@@ -216,6 +236,7 @@ const readAgain = (): Promise<void> => {
 const accept = (next: Board) => {
   coordinatorLine = coordinator.update(next.coordinator);
   screen.accept({ ...next, coordinator: coordinator.view() });
+  raisedNow = inboxStore.observe(next);
   render();
   drawStatus(false);
 };
@@ -300,10 +321,8 @@ export function startRead(): void {
     drawnTurns = screen.get().turns;
     if (drawnTurns !== was && screen.get().read) render();
   });
-  addEventListener('blur', () => screen.markAllSeen());
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) screen.markAllSeen();
-    else void readAgain();
+    if (!document.hidden) void readAgain();
   });
 
   shellStore.handle({
@@ -321,6 +340,10 @@ export function startRead(): void {
     open: openDetails,
   });
   screen.handle({ render });
+  inboxStore.subscribe(() => {
+    const board = screen.board();
+    if (board) drawCounts(board);
+  });
   drawIntake();
   showHints(null);
   setInterval(tick, 1000);

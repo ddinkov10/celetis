@@ -2,15 +2,32 @@
 {
   "schema": 1,
   "name": "keep-the-children-of-a-procedure-out-of-a-no-subagent-brief",
-  "description": "Implementer briefs forbade every subagent, so a design review that requires two isolated critique assessments ran degraded, twice: a standard template in #360, and a shared prompt helper in #347 while the brief carried this lesson",
+  "description": "Implementer briefs forbade every subagent, so a design review that requires two isolated critique assessments ran degraded, three times: a standard template in #360, a shared prompt helper in #347 while the brief carried this lesson, and a shared prompt in #374 whose brief did not carry it",
   "tags": [
     "process",
     "recurring"
   ],
   "date": "2026-11-22",
   "status": "active",
-  "source": "Issue #347, implement session, Task 7 of the subagent flow\n\nThe implement session of issue #360, the dispatch and the task review of Task 8",
+  "source": "The implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nIssue #347, implement session, Task 7 of the subagent flow\n\nThe implement session of issue #360, the dispatch and the task review of Task 8",
   "incidents": [
+    {
+      "id": "deb971a8-e619-419e-aed3-dbf14b78dd75",
+      "date": "2026-12-06",
+      "action": "The controller dispatched the Task 4 design review with the shared implementer prompt, which says \"Never spawn a subagent\", and named no child of the design-review procedure as an exception.",
+      "expected": "The dispatch names each child agent that the design-review procedure requires as the one exception to the no-subagent rule, so the critique runs as the procedure says.",
+      "observed": "The child reported: \"The review is degraded (single-context, no sub-agents allowed).\"",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Task 4 report status line: \"Round 1 of 2 ran, and round 2 was not needed. The review is degraded (single-context, no sub-agents allowed).\"",
+        "reference": "task 4 child report of the #374 build, commit 204e2b2"
+      },
+      "inference": "Observed: the brief forbade subagents with no exception. Inferred: the active lesson did not reach the brief because the controller selected Task 4 lessons from the plan list and a narrow scan. Recurrence of the incident class of #360 and #347.",
+      "diagnosis": [
+        "not-retrieved"
+      ],
+      "revision": "204e2b2"
+    },
     {
       "id": "7a8838b1-4e19-4655-a456-2d555afef5ad",
       "date": "2026-11-23",
@@ -52,7 +69,7 @@
       "brief": "design.md, \"The design review\": \"They stay two isolated sub-agents\""
     }
   ],
-  "recurrences": 1,
+  "recurrences": 2,
   "reviews": [
     {
       "id": "bfe601e2-c289-43cb-8b78-61f596f738d2",
@@ -82,6 +99,21 @@
         "state": "proposed",
         "detail": "The step design.md or the implement skill can state this exception for a design-review task, or a check can compare the procedures that a brief cites with the procedures that require children. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "222ed6e2-4aaf-429c-84ef-6f65b9335c19",
+      "requestDigest": "172ad0ed34b90cc16f7707034fef5a63c9ed495b5e50651d0edbbf31d9af6152",
+      "date": "2026-12-06",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #374; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal has observed tool output (the Task 4 report of #374: \"The review is degraded (single-context, no sub-agents allowed).\"). Its rule (read the procedure for its required children and name them in a no-subagent dispatch prompt as the one exception, or say that it requires none; check the prompt and the report) is the rule of keep-the-children-of-a-procedure-out-of-a-no-subagent-brief, which the proposal itself names. The survivor keeps the new incident, the two earlier incidents, and both earlier reviews; its body adds the #374 facts and keeps the inferred cause (not-retrieved under the lesson scan before afe035d) apart from them. The rule names only children that the procedure requires, so it widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "name-the-required-children-of-a-design-review-in-its-brief",
+        "keep-the-children-of-a-procedure-out-of-a-no-subagent-brief"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "The shared implementer-prompt helper of the controller, the step design.md, or the implement skill can name the required children of a design-review task as the exception, or a check can refuse a dispatch of a procedure task whose prompt forbids subagents with no exception line. This structural work needs separate authorization; this review changes lesson data only."
+      }
     }
   ]
 }
@@ -94,11 +126,15 @@ The implement session of #360 dispatched Task 8, a design review, with the stand
 
 In the subagent flow of #347, the coordinator built each implementer prompt with one shared helper, which says "You do not dispatch subagents". Task 7 was the design review, and its task brief carried this lesson. The dispatch named no exception. The child ran critique in one context and marked the result degraded. The task review required a repeat with two isolated assessments, which cost a fix round of about one hour.
 
+In the build of #374, the controller sent the Task 4 design review the shared implementer prompt with "Never spawn a subagent" and named no exception. The child ran the critique in one context and reported "The review is degraded (single-context, no sub-agents allowed)." This lesson was not in the Task 4 brief.
+
 ## Root cause
 
 Inferred: the coordinator reused one implementer template for each task, and did not compare its no-subagent line with the procedure that the task names. An alternative cause is the conflict between the upstream template and a project procedure with its own children. The evidence does not separate these two causes.
 
 Inferred for #347: a shared prompt helper does not vary with the procedure of the task, so the fixed sentence hid the rule that the brief carried. No other cause was ruled out.
+
+Inferred for #374: the controller selected the lessons of Task 4 from the plan list and a narrow keyword scan, so this lesson did not reach the brief (diagnosis not-retrieved). That session ran before afe035d, which makes each task boundary read the whole lesson index by `task-lessons.md`, "The finding". Uncertain: whether the index read would have selected this lesson.
 
 ## Fix
 

@@ -194,7 +194,7 @@ appears as a state signal or in the selected agent icons. Each state signal has 
 The mood is calm, precise, and utilitarian. The density is high but ordered: small type (13px
 body), tight controls (28px), and a strict three-column field. The page must read at a glance after
 hours of use, so it uses no decorative graphics. It is never a marketing dashboard: no decorative
-gradients, no charts, no hero graphics. The one exception is the trend tile of Home: a small line with
+gradients, no charts, no hero graphics. The exceptions are the trend tile of Throughput and the curve of `Since you looked`: a small line with
 no axes, no fill, and no gradient. The board shows nothing of one product. Only the folder
 name of the checkout appears in the sidebar (and the phone top bar), so the same look fits any repository.
 
@@ -360,17 +360,27 @@ you keeps a line for the cards below the fold.
   text otherwise. The status rows of `Board status` (the tracker read, `herdr`, and the daemon) are
   full-width rows of a dot and words with no ellipsis, above Refresh. The section `Agents` shows the
   agent order as an inline list (see "Agent order").
-- **Home:** a scrolling screen with a 20px pad (12px on a phone) and a 12px gap. From the top: the
-  600 14px title `Home`; the row of trend tiles; then the panel `Needs you` (2fr) beside a column
-  of `Agents now` and `System` (1fr). A panel is a Card Slate section with a hairline, a 12px
-  radius, Raise, and a 12px 14px pad, with a 14px 600 Ink heading. Below 1200px the tiles take two
-  columns and below 1100px the panels stack; below 720px the tiles take one column, and the order is
-  the title, Needs you, the tiles, Agents now, System. A row is 44px high at least,
-  apart from the next by a hairline: the title in 13px Ink, and a 12px Geist Mono line in Beacon
-  Orange (Needs you) or Current Blue (Agents now). The `Open` button is a primary button. The facts
-  of `System` are rows of a 13px Ink Faint name and an Ink value at the end.
-- **Placeholder screens:** Throughput shows a centred 600 title and one 12.5px Ink Faint
-  line in a Console Grey region with a hairline and a 16px radius.
+- **Home:** the Inbox, a scrolling screen with a 20px pad (12px on a phone) and a 12px gap. From the
+  top: the 600 14px title `Home` with the tabs All, Running, Needs you, Failed, and Done (each with
+  its count); the panel `Since you looked` (the time of the last look, the counts of done, need you,
+  and failed in words, the button `Got it`, and a curve that is `aria-hidden`); then the panel
+  `Agents` beside the panel of the Inbox, with the heading `Needs you` (`Failed` or `Done` on a filtered
+  tab); equal columns from 1100px. Below 720px they stack, and the Inbox comes first on the screen. A
+  panel is a Card Slate section with a hairline, a 12px radius, Raise, and a 12px 14px pad, with a 14px 600 Ink heading. The facts line of the system sits at the foot of
+  `Agents`. A row is a card: the title and a state badge, the number with its detail in 12px Geist, the status line (Beacon Orange for Needs you) with its time, an unread dot in Current
+  Blue, and the button `Done` (24px high; 44px on a phone). No row is dimmed: only the title of a read row
+  is 400 in Ink Faint, and an unread title is 500 in Ink. No text of a row is below 12px except the
+  state badge. The name of the open button is its own text: the title, the unread
+  mark, the badge, and the detail. The closed row `N done since you looked`
+  opens the done rows. `Done` handles one row and gives the toast `Handled #n` with `Undo`; `Got it`
+  handles all rows and gives `Handled N items` with one `Undo`. The focus goes to the next row after
+  `Done`, to the closed row `N done since you looked` after `Got it` (to the heading of the Inbox when that row is not there), and stays on its row across a
+  redraw. In the details sheet, `Done` on the last row moves the focus to the close control. The details
+  of a row of Home open over Board; Escape and the close control return to Home with the focus on the row.
+  A hidden polite status line announces each change of the count of Home.
+  Details that open from a link or from any other area close to Board.
+- **Placeholder screens:** none. Throughput shows a 600 14px title `Throughput` and the two delivery
+  tiles of "Trend tile".
 - **Rhythm:** gaps of 6, 8, 10, and 14px. Cards stack with a 10px gap; parts inside a card with 8px.
 
 Responsive steps:
@@ -467,6 +477,9 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 - **More below:** the button at the foot of Needs you. It is full width and 34px high, with a Card
   Slate fill, a 1px strong hairline, an 8px radius, Raise, and Ink Muted text at 500, 12.5px. Hover
   moves to Ink text and a 60% Ink Faint border.
+- **Unread dot:** a 7px Ink dot with a 3px ring of 14% Ink, at the start of the top row of a card. It
+  shows while the Inbox holds a change of the issue that you did not open. Hover, focus, and a blur
+  of the window do not remove it. A human session keeps its own turn mark.
 - **Waits card:** the card of the state `waits`, an agent that waits for your answer. It has a 55%
   Beacon Orange border, a 6% orange tint, and a slow pulse of the tint (3s). This card is the beacon
   of the tower.
@@ -539,10 +552,10 @@ when it opens, and Escape, the close control, or a press on the dim layer closes
 
 ### Trend tile
 
-The tile of Home. It is a card with no action: no hover change, no tooltip, no focus stop.
+The tile of Throughput. It is a card with no action: no hover change, no tooltip, no focus stop.
 
-- **Shape:** Card Slate, a 1px hairline, a 12px radius, Raise, and 12px 14px padding. Four tiles
-  sit in one row; they take two columns below 1200px and one column below 720px.
+- **Shape:** Card Slate, a 1px hairline, a 12px radius, Raise, and 12px 14px padding. Two tiles
+  sit in one row; they take one column below 720px.
 - **Parts, top to bottom:** the label (600, 14px, Ink); a row with the value at the left and the line
   at the right; the unit; the change; the window. The unit, the change, and the window are 12px. The
   window is Ink Faint; the unit and the change are Ink Muted.
@@ -590,8 +603,8 @@ The tile of Home. It is a card with no action: no hover change, no tooltip, no f
   controls (an 8px dot at the top right of its icon). More holds Throughput. The bar sits
   below the panels and above the page, and a toast sits above it.
 - **Badge:** a Beacon Orange pill with Ink On text, 18px high, 18px wide at least, with 5px of
-  side padding and a 600 11px tabular count. The badge of Home counts the cards of Needs you. The badge of Board, also on
-  the tab Agents and on the bottom bar, counts issue work and human sessions; the coordinator dialog
+  side padding and a 600 11px tabular count. The badge of Home counts the issues that the Inbox counts: an issue in Needs you or Failed with a change that you did not handle. The badge of Board, also on
+  the tab Agents and on the bottom bar, counts the issues of Needs you that the Inbox counts and the human sessions, and it leaves out an issue that you handled; the coordinator dialog
   counts only in the title of the browser tab and its icon. A badge hides at 0 and has a box in
   each area and width.
 - **Pane tabs:** a Veil track with a 1px hairline, a 9px radius, and 2px padding. A tab is 26px high
@@ -704,7 +717,10 @@ list and no note.
 ### Toast
 
 A Card Slate layer with Float, a 12px radius, and Body type, fixed 48px above the bottom center. It
-rises in over 0.24s. It names the failed press above the server line.
+rises in over 0.24s. It names the failed press above the server line. A toast with an action holds an
+outline button after its text, such as `Undo`, 44px high on a phone; it hides after 10 seconds, and
+the hide waits while the pointer or the focus is on the toast. The announcement of a toast with an
+action holds only the visible text of the toast and ends with `Actions available.`
 
 ## Do's and Don'ts
 
@@ -723,7 +739,7 @@ rises in over 0.24s. It names the failed press above the server line.
 ### Don't:
 
 - **Don't** add decorative gradients, charts, illustrations, or hero graphics. The board is not a
-  marketing dashboard. The one exception is the trend tile of Home: a small line with no axes, no
+  marketing dashboard. The exceptions are the trend tile of Throughput and the curve of `Since you looked`: a small line with no axes, no
   fill, and no gradient.
 - **Don't** fill a button or a card with a solid signal color.
 - **Don't** add a shadow other than Raise and Float.

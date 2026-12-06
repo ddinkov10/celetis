@@ -12,6 +12,7 @@ export type Shell = Readonly<{
   details: string | null;
   detailsTab: DetailsTab;
   opener: Opener | null;
+  back: 'home' | null;
 }>;
 
 export const AREA_ICONS: Record<Area, string> = {
@@ -39,6 +40,7 @@ export const readShell = (stored: { area: string | null; tab: string | null }): 
   details: null,
   detailsTab: 'status',
   opener: null,
+  back: null,
 });
 
 export const readFragment = (hash: string): { number: string; tab: DetailsTab | null } | null => {

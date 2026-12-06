@@ -64,22 +64,37 @@ const onClose = () => {
   else active.blur();
 };
 
+type Options = {
+  detail?: string;
+  isError?: boolean;
+  action?: { label: string; run: () => void };
+  lifetime?: number;
+};
+
 export const toast = (
   title: string,
-  { detail = '', isError = false }: { detail?: string; isError?: boolean } = {},
+  { detail = '', isError = false, action, lifetime = LIFETIME }: Options = {},
 ): void => {
   const previous = current;
   stopTimer();
-  remaining = isError ? 0 : LIFETIME;
-  current = toastManager.add({
+  remaining = isError ? 0 : lifetime;
+  const id = toastManager.add({
     title,
     description: detail.split('`').join(''),
     data: { detail },
     type: isError ? 'error' : 'ok',
     timeout: 0,
-    priority: 'high',
+    priority: action ? 'low' : 'high',
+    actionProps: action && {
+      children: action.label,
+      onClick: () => {
+        action.run();
+        toastManager.close(id);
+      },
+    },
     onClose,
   });
+  current = id;
   if (previous !== null) {
     isReplacing = true;
     toastManager.close(previous);
