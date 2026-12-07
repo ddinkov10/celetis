@@ -57687,9 +57687,9 @@ var BADGE = {
 var LABEL2 = { running: "Running", needs: "Needs you", failed: "Failed", done: "Done" };
 var WORD = { needs: "Needs you", failed: "Failed", done: "Done" };
 var DOT3 = { needs: "bg-needs", failed: "bg-destructive", done: "bg-ready" };
-function Item3({ itemKey, title, meta, badge, status, tone, time, isUnread, open, done }) {
+function Item3({ itemKey, title, meta, badge, status, tone, time, isUnread, open, done, className }) {
   return /* @__PURE__ */ jsx_runtime38.jsxs("li", {
-    className: "rounded-xl border border-border bg-card shadow-raise",
+    className: cn("rounded-xl border border-border bg-card shadow-raise", className),
     "data-key": itemKey,
     children: [
       /* @__PURE__ */ jsx_runtime38.jsxs("button", {
@@ -58131,7 +58131,7 @@ function Gauge({ working, max }) {
     })
   });
 }
-function SessionItem({ session, board, now, note }) {
+function SessionItem({ session, board, now, note, className }) {
   const { card, state } = session;
   return /* @__PURE__ */ jsx_runtime39.jsx(Item3, {
     itemKey: keyOf(card),
@@ -58141,7 +58141,8 @@ function SessionItem({ session, board, now, note }) {
     status: note ?? (state === "starting" ? "Starting" : state === "needs" ? "Waits for you" : card.diff ? diffText(card.diff) : "No changes yet"),
     tone: "text-muted-foreground",
     time: age(card.since, now, true),
-    open: () => openDetails(keyOf(card))
+    open: () => openDetails(keyOf(card)),
+    className
   });
 }
 function WaitRow({ wait, at, now, isNext }) {
@@ -58342,159 +58343,212 @@ function CountPanel({ board, now }) {
     ]
   });
 }
-function SlotPanel({ board, now }) {
-  const slots = useSlots(board, now);
-  const free = Math.max(0, slots.max - slots.working);
+var NO_SLOT = "Waits for you · holds no slot";
+function MaxInfo({ max }) {
+  const [isOpen, setOpen] = import_react39.useState(false);
+  const pop = import_react39.useRef(null);
+  const trigger = import_react39.useRef(null);
+  import_react39.useEffect(() => {
+    if (!isOpen)
+      return;
+    const close = (event) => {
+      if (event instanceof globalThis.KeyboardEvent ? event.key !== "Escape" : pop.current?.contains(event.target))
+        return;
+      setOpen(false);
+      if (event instanceof globalThis.KeyboardEvent)
+        trigger.current?.focus();
+    };
+    document.addEventListener("keydown", close);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("pointerdown", close);
+    };
+  }, [isOpen]);
+  return /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+    className: "relative",
+    ref: pop,
+    children: [
+      /* @__PURE__ */ jsx_runtime39.jsxs(Button2, {
+        ref: trigger,
+        variant: "ghost",
+        className: "h-6 px-2 phone:h-11",
+        "aria-expanded": isOpen,
+        onClick: () => setOpen(!isOpen),
+        children: [
+          "Max ",
+          max
+        ]
+      }),
+      isOpen && /* @__PURE__ */ jsx_runtime39.jsxs("p", {
+        className: "absolute top-full right-0 z-20 m-0 mt-1.5 w-64 rounded-xl border border-border bg-popover p-3 text-xs text-pretty text-muted-foreground shadow-raise",
+        children: [
+          /* @__PURE__ */ jsx_runtime39.jsxs("b", {
+            className: "font-medium text-foreground",
+            children: [
+              max,
+              " agents"
+            ]
+          }),
+          " at the same time for this repository. Set by",
+          " ",
+          /* @__PURE__ */ jsx_runtime39.jsx("code", {
+            className: "font-mono",
+            children: "maxAgents"
+          }),
+          " in ",
+          /* @__PURE__ */ jsx_runtime39.jsx("code", {
+            className: "font-mono",
+            children: ".celetis.yaml"
+          }),
+          ". A session that waits for you holds no slot."
+        ]
+      })
+    ]
+  });
+}
+function HoldPanel({ board, now, shape }) {
+  const given = board.slots ?? { max: 3, waits: [] };
+  const sessions = [
+    ...board.columns.running.map((card) => ({ card, state: "running" })),
+    ...board.columns.needs.map((card) => ({ card, state: "needs" }))
+  ].filter(({ card }) => card.number !== null);
+  const working = sessions.filter((each) => each.state !== "needs");
+  const yours = sessions.filter((each) => each.state === "needs");
+  const max = given.max;
+  const item = (session, className) => /* @__PURE__ */ jsx_runtime39.jsx(SessionItem, {
+    session,
+    board,
+    now,
+    note: session.state === "needs" ? NO_SLOT : undefined,
+    className
+  }, keyOf(session.card));
+  const sub = "m-0 flex items-center gap-2 px-4 pt-1 pb-2 text-xs font-medium text-muted-foreground";
   return /* @__PURE__ */ jsx_runtime39.jsxs("section", {
     className: PANEL,
     "aria-labelledby": "inbox-agents-title",
     children: [
-      /* @__PURE__ */ jsx_runtime39.jsx(Head, {
-        children: /* @__PURE__ */ jsx_runtime39.jsxs("span", {
-          className: cn("text-xs text-muted-foreground tabular-nums", slots.isOver && OVER),
-          children: [
-            slots.working,
-            " of ",
-            slots.max,
-            " slots used"
-          ]
-        })
-      }),
-      /* @__PURE__ */ jsx_runtime39.jsxs("ol", {
-        className: cn(LIST2, "flex-none"),
-        "data-list": "agents",
-        "aria-label": "Slots",
+      /* @__PURE__ */ jsx_runtime39.jsxs(Head, {
         children: [
-          slots.sessions.map((session, index) => /* @__PURE__ */ jsx_runtime39.jsxs("li", {
-            className: "grid grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-2 phone:grid-cols-1",
+          /* @__PURE__ */ jsx_runtime39.jsxs("span", {
+            className: "flex items-center gap-2 text-xs text-muted-foreground",
             children: [
-              /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                className: cn("pt-3 text-xs text-muted-foreground tabular-nums phone:pt-0", index >= slots.max && OVER),
-                children: index < slots.max ? `Slot ${index + 1}` : "Over"
+              /* @__PURE__ */ jsx_runtime39.jsx(Gauge, {
+                working: working.length,
+                max
               }),
-              /* @__PURE__ */ jsx_runtime39.jsx("ul", {
-                className: "m-0 list-none p-0",
-                children: /* @__PURE__ */ jsx_runtime39.jsx(SessionItem, {
-                  session,
-                  board,
-                  now,
-                  note: index >= slots.max ? "Over the maximum · works to its end" : undefined
-                })
-              })
-            ]
-          }, keyOf(session.card))),
-          Array.from({ length: free }, (_, index) => /* @__PURE__ */ jsx_runtime39.jsxs("li", {
-            className: "grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2 phone:grid-cols-1",
-            children: [
               /* @__PURE__ */ jsx_runtime39.jsxs("span", {
-                className: "text-xs text-muted-foreground tabular-nums",
+                className: cn("tabular-nums", working.length > max && OVER),
                 children: [
-                  "Slot ",
-                  slots.working + index + 1
+                  /* @__PURE__ */ jsx_runtime39.jsx("b", {
+                    className: "font-medium text-foreground",
+                    children: working.length
+                  }),
+                  " of ",
+                  max,
+                  " work"
                 ]
-              }),
-              /* @__PURE__ */ jsx_runtime39.jsx("span", {
-                className: "grid min-h-14 place-items-center rounded-xl border border-dashed border-border text-xs text-muted-foreground",
-                children: "Free"
-              })
-            ]
-          }, `free-${index}`))
-        ]
-      }),
-      /* @__PURE__ */ jsx_runtime39.jsxs("section", {
-        className: "mx-2.5 mb-2.5 flex min-h-0 flex-col rounded-2xl bg-accent/50 pb-0.5",
-        "aria-labelledby": "slots-waits-title",
-        children: [
-          /* @__PURE__ */ jsx_runtime39.jsxs("h4", {
-            className: "m-0 flex items-center gap-2 px-3.5 pt-2.5 pb-2 text-xs font-medium text-foreground",
-            id: "slots-waits-title",
-            children: [
-              "Waiting",
-              /* @__PURE__ */ jsx_runtime39.jsx(Badge, {
-                variant: "column",
-                children: slots.waits.length
               })
             ]
           }),
-          slots.waits.length > 0 ? /* @__PURE__ */ jsx_runtime39.jsx("ol", {
-            className: cn(LIST2, "min-h-[4.75rem] px-2"),
-            children: slots.waits.map((wait, index) => /* @__PURE__ */ jsx_runtime39.jsx(WaitRow, {
+          /* @__PURE__ */ jsx_runtime39.jsx(MaxInfo, {
+            max
+          })
+        ]
+      }),
+      shape === "tagged" && /* @__PURE__ */ jsx_runtime39.jsxs("ul", {
+        className: cn(LIST2, "flex-none"),
+        "data-list": "agents",
+        children: [
+          working.map((session) => item(session)),
+          yours.map((session) => item(session, "border-dashed bg-transparent shadow-none"))
+        ]
+      }),
+      shape === "split" && /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime39.jsxs("h4", {
+            className: sub,
+            children: [
+              "Hold a slot",
+              /* @__PURE__ */ jsx_runtime39.jsx(Badge, {
+                variant: "column",
+                children: working.length
+              })
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime39.jsx("ul", {
+            className: cn(LIST2, "flex-none"),
+            "data-list": "agents",
+            children: working.map((session) => item(session))
+          }),
+          yours.length > 0 && /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+            children: [
+              /* @__PURE__ */ jsx_runtime39.jsxs("h4", {
+                className: sub,
+                children: [
+                  "Wait for you · no slot",
+                  /* @__PURE__ */ jsx_runtime39.jsx(Badge, {
+                    variant: "column",
+                    children: yours.length
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime39.jsx("ul", {
+                className: cn(LIST2, "flex-none"),
+                "data-list": "yours",
+                children: yours.map((session) => item(session))
+              })
+            ]
+          })
+        ]
+      }),
+      shape === "inbox" && /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime39.jsx("ul", {
+            className: cn(LIST2, "flex-none"),
+            "data-list": "agents",
+            children: working.map((session) => item(session))
+          }),
+          yours.length > 0 && /* @__PURE__ */ jsx_runtime39.jsxs("button", {
+            type: "button",
+            className: cn("mx-2.5 mb-2 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-xs text-muted-foreground hover:text-foreground phone:min-h-11", FOCUS),
+            onClick: () => {
+              const title = document.getElementById("inbox-title");
+              title?.scrollIntoView({ block: "nearest" });
+              title?.focus();
+            },
+            children: [
+              "◌ ",
+              yours.length,
+              " ",
+              yours.length === 1 ? "session waits" : "sessions wait",
+              " for you and",
+              " ",
+              yours.length === 1 ? "holds" : "hold",
+              " no slot · See Needs you"
+            ]
+          })
+        ]
+      }),
+      given.waits.length > 0 && /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime39.jsxs("h4", {
+            className: "m-0 px-4 pt-1 pb-2 text-xs font-medium text-muted-foreground",
+            children: [
+              "Waits for a free slot · ",
+              given.waits.length
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime39.jsx("ol", {
+            className: cn(LIST2, "min-h-[4.75rem]"),
+            "data-list": "waits",
+            children: given.waits.map((wait, index) => /* @__PURE__ */ jsx_runtime39.jsx(WaitRow, {
               wait,
               at: index + 1,
               now,
               isNext: index === 0
             }, wait.number))
-          }) : /* @__PURE__ */ jsx_runtime39.jsx("p", {
-            className: NOTE5,
-            children: "Nothing waits for a slot."
           })
-        ]
-      }),
-      /* @__PURE__ */ jsx_runtime39.jsx("div", {
-        className: "flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 pt-2.5",
-        children: /* @__PURE__ */ jsx_runtime39.jsx(Stepper, {
-          value: slots.max,
-          set: slots.setMax,
-          label: "Most agents at the same time, on this machine"
-        })
-      }),
-      /* @__PURE__ */ jsx_runtime39.jsx(Facts2, {
-        board
-      })
-    ]
-  });
-}
-function LinePanel({ board, now }) {
-  const slots = useSlots(board, now);
-  const inside = slots.sessions.slice(0, slots.max);
-  const over = slots.sessions.slice(slots.max);
-  return /* @__PURE__ */ jsx_runtime39.jsxs("section", {
-    className: PANEL,
-    "aria-labelledby": "inbox-agents-title",
-    children: [
-      /* @__PURE__ */ jsx_runtime39.jsx(Head, {
-        count: slots.sessions.length + slots.waits.length
-      }),
-      /* @__PURE__ */ jsx_runtime39.jsx("ul", {
-        className: cn(LIST2, "flex-none"),
-        "data-list": "agents",
-        children: inside.map((session) => /* @__PURE__ */ jsx_runtime39.jsx(SessionItem, {
-          session,
-          board,
-          now
-        }, keyOf(session.card)))
-      }),
-      /* @__PURE__ */ jsx_runtime39.jsxs("div", {
-        className: cn("mx-2.5 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-1.5", slots.isOver ? "border-[color-mix(in_srgb,var(--needs)_40%,transparent)]" : "border-[color-mix(in_srgb,var(--working)_40%,transparent)]"),
-        children: [
-          /* @__PURE__ */ jsx_runtime39.jsx("span", {
-            className: cn("min-w-0 flex-1 text-xs font-medium tabular-nums", slots.isOver ? OVER : "text-working"),
-            children: slots.isOver ? `${slots.working} of ${slots.max} work · ${untilEnds(slots.working - slots.max + 1)}` : slots.isFull ? `${slots.working} of ${slots.max} work · full, the next starts when one ends` : `${slots.working} of ${slots.max} work · ${slots.max - slots.working} free`
-          }),
-          /* @__PURE__ */ jsx_runtime39.jsx(Stepper, {
-            value: slots.max,
-            set: slots.setMax,
-            label: "At most"
-          })
-        ]
-      }),
-      (over.length > 0 || slots.waits.length > 0) && /* @__PURE__ */ jsx_runtime39.jsxs("ol", {
-        className: cn(LIST2, "min-h-[4.75rem]"),
-        "data-list": "waits",
-        "aria-label": "Below the line",
-        children: [
-          over.map((session) => /* @__PURE__ */ jsx_runtime39.jsx(SessionItem, {
-            session,
-            board,
-            now,
-            note: "Below the line · works to its end"
-          }, keyOf(session.card))),
-          slots.waits.map((wait, index) => /* @__PURE__ */ jsx_runtime39.jsx(WaitRow, {
-            wait,
-            at: index + 1,
-            now,
-            isNext: index === 0
-          }, wait.number))
         ]
       }),
       /* @__PURE__ */ jsx_runtime39.jsx(Facts2, {
@@ -58527,10 +58581,25 @@ function useNow2() {
 var VARIANTS = [
   { key: 0, name: "Today" },
   { key: 1, name: "Count" },
-  { key: 2, name: "Slots" },
-  { key: 3, name: "Line" }
+  { key: 2, name: "Tagged" },
+  { key: 3, name: "Split" },
+  { key: 4, name: "Inbox" }
 ];
-var PANELS = { 1: CountPanel, 2: SlotPanel, 3: LinePanel };
+var PANELS = {
+  1: CountPanel,
+  2: (props) => /* @__PURE__ */ jsx_runtime40.jsx(HoldPanel, {
+    ...props,
+    shape: "tagged"
+  }),
+  3: (props) => /* @__PURE__ */ jsx_runtime40.jsx(HoldPanel, {
+    ...props,
+    shape: "split"
+  }),
+  4: (props) => /* @__PURE__ */ jsx_runtime40.jsx(HoldPanel, {
+    ...props,
+    shape: "inbox"
+  })
+};
 var firstVariant = () => {
   const keys = VARIANTS.map((each) => each.key);
   const asked = new URLSearchParams(location.search).get("v");

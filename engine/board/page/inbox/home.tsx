@@ -47,9 +47,9 @@ type ItemProps = {
   done?: () => void;
 };
 
-export function Item({ itemKey, title, meta, badge, status, tone, time, isUnread, open, done }: ItemProps) {
+export function Item({ itemKey, title, meta, badge, status, tone, time, isUnread, open, done, className }: ItemProps & { className?: string }) {
   return (
-    <li className="rounded-xl border border-border bg-card shadow-raise" data-key={itemKey}>
+    <li className={cn('rounded-xl border border-border bg-card shadow-raise', className)} data-key={itemKey}>
       <button
         type="button"
         className={cn(

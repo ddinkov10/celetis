@@ -15,6 +15,7 @@ window.protoFixture = (now) => {
       waiting: [],
       running: [
         card({ sessionId: 's-156', number: '156', title: 'A configurable maximum of agents that work at the same time', step: 'specify', since: ago(14), diff: { files: 4, added: 212, removed: 9 }, url: 'https://github.com/ddinkov10/celetis/issues/156' }),
+        card({ sessionId: 's-175', number: '175', title: 'The queue pauses at a manual gate and says why', step: 'implement', since: ago(3), diff: { files: 2, added: 31, removed: 4 }, url: 'https://github.com/ddinkov10/celetis/issues/175' }),
         card({ sessionId: 's-140', number: '140', title: 'The board shows the effort of each step', step: 'implement', agent: 'codex', since: ago(38), diff: { files: 11, added: 486, removed: 120 }, url: 'https://github.com/ddinkov10/celetis/issues/140' }),
       ],
       idle: [],
@@ -23,7 +24,6 @@ window.protoFixture = (now) => {
     slots: {
       max: 3,
       waits: [
-        { number: '175', title: 'The queue pauses at a manual gate and says why', step: 'implement', why: 'next', since: ago(3) },
         { number: '212', title: 'A setting for the port of the board', step: 'specify', why: 'run', since: ago(2) },
         { number: '230', title: 'History keeps the reason of a stop', step: 'triage', why: 'queue', since: ago(1) },
       ],

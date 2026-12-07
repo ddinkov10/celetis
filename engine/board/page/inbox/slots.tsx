@@ -169,7 +169,7 @@ function Gauge({ working, max }: { working: number; max: number }) {
   );
 }
 
-function SessionItem({ session, board, now, note }: { session: Session; board: Board; now: number; note?: string }) {
+function SessionItem({ session, board, now, note, className }: { session: Session; board: Board; now: number; note?: string; className?: string }) {
   const { card, state } = session;
   return (
     <Item
@@ -190,6 +190,7 @@ function SessionItem({ session, board, now, note }: { session: Session; board: B
       tone="text-muted-foreground"
       time={age(card.since, now, true)}
       open={() => openDetails(keyOf(card))}
+      className={className}
     />
   );
 }
@@ -419,6 +420,150 @@ export function LinePanel({ board, now }: { board: Board; now: number }) {
             <WaitRow key={wait.number} wait={wait} at={index + 1} now={now} isNext={index === 0} />
           ))}
         </ol>
+      )}
+      <Facts board={board} />
+    </section>
+  );
+}
+
+type Shape = 'tagged' | 'split' | 'inbox';
+const NO_SLOT = 'Waits for you · holds no slot';
+
+function MaxInfo({ max }: { max: number }) {
+  const [isOpen, setOpen] = useState(false);
+  const pop = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = (event: MouseEvent | globalThis.KeyboardEvent) => {
+      if (event instanceof globalThis.KeyboardEvent ? event.key !== 'Escape' : pop.current?.contains(event.target as Node))
+        return;
+      setOpen(false);
+      if (event instanceof globalThis.KeyboardEvent) trigger.current?.focus();
+    };
+    document.addEventListener('keydown', close);
+    document.addEventListener('pointerdown', close);
+    return () => {
+      document.removeEventListener('keydown', close);
+      document.removeEventListener('pointerdown', close);
+    };
+  }, [isOpen]);
+  return (
+    <div className="relative" ref={pop}>
+      <Button
+        ref={trigger}
+        variant="ghost"
+        className="h-6 px-2 phone:h-11"
+        aria-expanded={isOpen}
+        onClick={() => setOpen(!isOpen)}
+      >
+        Max {max}
+      </Button>
+      {isOpen && (
+        <p className="absolute top-full right-0 z-20 m-0 mt-1.5 w-64 rounded-xl border border-border bg-popover p-3 text-xs text-pretty text-muted-foreground shadow-raise">
+          <b className="font-medium text-foreground">{max} agents</b> at the same time for this repository. Set by{' '}
+          <code className="font-mono">maxAgents</code> in <code className="font-mono">.celetis.yaml</code>. A session
+          that waits for you holds no slot.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function HoldPanel({ board, now, shape }: { board: Board; now: number; shape: Shape }) {
+  const given = (board as Board & { slots?: Slots }).slots ?? { max: 3, waits: [] };
+  const sessions: Session[] = [
+    ...board.columns.running.map((card) => ({ card, state: 'running' as const })),
+    ...board.columns.needs.map((card) => ({ card, state: 'needs' as const })),
+  ].filter(({ card }) => card.number !== null);
+  const working = sessions.filter((each) => each.state !== 'needs');
+  const yours = sessions.filter((each) => each.state === 'needs');
+  const max = given.max;
+  const item = (session: Session, className?: string) => (
+    <SessionItem
+      key={keyOf(session.card)}
+      session={session}
+      board={board}
+      now={now}
+      note={session.state === 'needs' ? NO_SLOT : undefined}
+      className={className}
+    />
+  );
+  const sub = 'm-0 flex items-center gap-2 px-4 pt-1 pb-2 text-xs font-medium text-muted-foreground';
+  return (
+    <section className={PANEL} aria-labelledby="inbox-agents-title">
+      <Head>
+        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Gauge working={working.length} max={max} />
+          <span className={cn('tabular-nums', working.length > max && OVER)}>
+            <b className="font-medium text-foreground">{working.length}</b> of {max} work
+          </span>
+        </span>
+        <MaxInfo max={max} />
+      </Head>
+      {shape === 'tagged' && (
+        <ul className={cn(LIST, 'flex-none')} data-list="agents">
+          {working.map((session) => item(session))}
+          {yours.map((session) => item(session, 'border-dashed bg-transparent shadow-none'))}
+        </ul>
+      )}
+      {shape === 'split' && (
+        <>
+          <h4 className={sub}>
+            Hold a slot
+            <Badge variant="column">{working.length}</Badge>
+          </h4>
+          <ul className={cn(LIST, 'flex-none')} data-list="agents">
+            {working.map((session) => item(session))}
+          </ul>
+          {yours.length > 0 && (
+            <>
+              <h4 className={sub}>
+                Wait for you · no slot
+                <Badge variant="column">{yours.length}</Badge>
+              </h4>
+              <ul className={cn(LIST, 'flex-none')} data-list="yours">
+                {yours.map((session) => item(session))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+      {shape === 'inbox' && (
+        <>
+          <ul className={cn(LIST, 'flex-none')} data-list="agents">
+            {working.map((session) => item(session))}
+          </ul>
+          {yours.length > 0 && (
+            <button
+              type="button"
+              className={cn(
+                'mx-2.5 mb-2 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-xs text-muted-foreground hover:text-foreground phone:min-h-11',
+                FOCUS,
+              )}
+              onClick={() => {
+                const title = document.getElementById('inbox-title');
+                title?.scrollIntoView({ block: 'nearest' });
+                title?.focus();
+              }}
+            >
+              ◌ {yours.length} {yours.length === 1 ? 'session waits' : 'sessions wait'} for you and{' '}
+              {yours.length === 1 ? 'holds' : 'hold'} no slot · See Needs you
+            </button>
+          )}
+        </>
+      )}
+      {given.waits.length > 0 && (
+        <>
+          <h4 className="m-0 px-4 pt-1 pb-2 text-xs font-medium text-muted-foreground">
+            Waits for a free slot · {given.waits.length}
+          </h4>
+          <ol className={cn(LIST, 'min-h-[4.75rem]')} data-list="waits">
+            {given.waits.map((wait, index) => (
+              <WaitRow key={wait.number} wait={wait} at={index + 1} now={now} isNext={index === 0} />
+            ))}
+          </ol>
+        </>
       )}
       <Facts board={board} />
     </section>

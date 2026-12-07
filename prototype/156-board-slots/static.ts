@@ -46,5 +46,5 @@ const page = (key: number) => `<!doctype html>
 `;
 
 await mkdir(out, { recursive: true });
-for (const key of [0, 1, 2, 3]) await writeFile(join(out, `board-slots-v${key}.html`), await page(key));
+for (const key of [0, 1, 2, 3, 4]) await writeFile(join(out, `board-slots-v${key}.html`), await page(key));
 console.log(`static pages in ${out}`);

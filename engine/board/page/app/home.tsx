@@ -1,12 +1,13 @@
 import { cn } from 'cn';
 import { type FocusEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import type { Board } from '../../types.ts';
 import { age, clock } from '../../view.ts';
 import { AgentsPanel, Curve, HEAD, InboxPanel, NAME, PANEL, WORD } from '../inbox/home.tsx';
 import type { Kind } from '../inbox/inbox.ts';
 import { handleAll, useRows } from '../inbox/rows.ts';
 import { useInbox } from '../inbox/store.ts';
-import { CountPanel, LinePanel, SlotPanel } from '../inbox/slots.tsx';
+import { CountPanel, HoldPanel } from '../inbox/slots.tsx';
 import { useShellStore } from '../store.ts';
 import { Button } from '../ui/button.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
@@ -39,10 +40,17 @@ function useNow() {
 const VARIANTS = [
   { key: 0, name: 'Today' },
   { key: 1, name: 'Count' },
-  { key: 2, name: 'Slots' },
-  { key: 3, name: 'Line' },
+  { key: 2, name: 'Tagged' },
+  { key: 3, name: 'Split' },
+  { key: 4, name: 'Inbox' },
 ] as const;
-const PANELS = { 1: CountPanel, 2: SlotPanel, 3: LinePanel } as const;
+type PanelProps = { board: Board; now: number };
+const PANELS = {
+  1: CountPanel,
+  2: (props: PanelProps) => <HoldPanel {...props} shape="tagged" />,
+  3: (props: PanelProps) => <HoldPanel {...props} shape="split" />,
+  4: (props: PanelProps) => <HoldPanel {...props} shape="inbox" />,
+} as const;
 
 const firstVariant = () => {
   const keys: number[] = VARIANTS.map((each) => each.key);
@@ -112,7 +120,7 @@ export function Home() {
     url.searchParams.set('v', String(key));
     history.replaceState(history.state, '', url);
   };
-  const Panel = variant === 0 ? AgentsPanel : PANELS[variant as 1 | 2 | 3];
+  const Panel = variant === 0 ? AgentsPanel : PANELS[variant as 1 | 2 | 3 | 4];
   const board = useShellStore((state) => state.inputs.board);
   const looked = useInbox((state) => state?.looked ?? null);
   const rows = useRows();
