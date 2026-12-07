@@ -26,7 +26,12 @@ compares its bytes. The hook runtime has no Node and no DOM: a module that the h
   delivers it, whatever tool the host names, because the ticket proves the expansion; a `Skill`
   call of a REPL script can reach the hook before the host stores its call, and the host then
   names the tool `unknown`. A
-  main loop starts from the session root, and a child agent from its cwd. The hook uses no
+  slash command can put the other blocks of the person's message (images, a document, text) before
+  the skill text in its note (recorded on Claude Code 2.1.337). So the hook binds a note when its
+  marked text is the last block; in a child agent, a block must come before it. A tool row binds
+  only as one block. When the hook cannot bind the marked text of a Celetis skill, the stop line
+  names the door, the origin, the block kinds, and the marked positions.
+  A main loop starts from the session root, and a child agent from its cwd. The hook uses no
   `$.fs.read`, because its permission semantics are not documented. It parses and validates the
   text of the `Read` with `parseConfigText` and `validateConfig` of `engine/lib/config/core.ts`,
   the full validation of the reader CLI. After the validation, it stats

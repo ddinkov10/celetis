@@ -359,10 +359,9 @@ export function register(on: NativeOn) {
     const blocks = owned(e);
     if (!blocks.length) return next(e);
     const index = e.door === 'note' && e.agentId !== undefined ? 1 : 0;
-    const { block, end, ticket, request } = blocks[0] as OwnedBlock;
+    const { block, index: position, end, ticket, request } = blocks[0] as OwnedBlock;
     const bound =
       blocks.length === 1 &&
-      blocks[0]?.index === index &&
       !request.entry &&
       e.message.type === 'user' &&
       e.message.role === 'user' &&
@@ -370,16 +369,24 @@ export function register(on: NativeOn) {
       typeof e.uuid === 'string' &&
       e.uuid.length > 0 &&
       (e.agentId === undefined || (typeof e.agentId === 'string' && e.agentId.length > 0)) &&
-      ((e.door === 'note' && e.origin.kind === 'engine' && e.message.content.length === index + 1) ||
+      ((e.door === 'note' &&
+        e.origin.kind === 'engine' &&
+        position >= index &&
+        position === e.message.content.length - 1) ||
         (e.door === 'tool-message' && e.origin.kind === 'tool' && e.message.content.length === 1));
-    if (!bound)
+    if (!bound) {
+      const kinds = e.message.content.map((part) => part.type).join();
+      const marked = blocks.map((owned) => owned.index).join();
       return next(
         rewrite(e, blocks, (selected) =>
           selected.request.name
-            ? stopped('native skill delivery has no supported loop binding')
+            ? stopped(
+                `native skill delivery has no supported loop binding (door ${e.door}, origin ${e.origin.kind}, blocks ${kinds}, marked ${marked})`,
+              )
             : selected.block.text.slice(selected.end + 1),
         ),
       );
+    }
     const skill = block.text.slice(end + 1);
     if (!request.name) {
       const previous = loops.get(e.agentId);
@@ -387,7 +394,7 @@ export function register(on: NativeOn) {
       const result = await next(rewrite(e, blocks, skill));
       if (
         loops.get(e.agentId) === previous &&
-        (result.message?.content[index] as TextBlock | undefined)?.text === skill
+        (result.message?.content[position] as TextBlock | undefined)?.text === skill
       )
         loops.set(e.agentId, request.entry);
       pending.delete(ticket);
