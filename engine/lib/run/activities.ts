@@ -1640,23 +1640,25 @@ async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['
   const { slots, id, stopped } = io;
   const issue = at.scope === 'issue' ? at.issue.number : at.number;
   io.mark('slot-wait');
-  await io.note({ line: at.line });
-  if (!slots.reserve(id)) {
+  await io.note({ line: at.scope === 'issue' ? at.line : { ...at.line, step: at.step } });
+  const { kind } = io.input;
+  const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
+  const step = at.scope === 'issue' ? at.resolution.next.step : at.step;
+  const waiter: Waiter = { id, issue, step, why, at: at.line.at, next: at.line.next };
+  const queued = () => {
     const { working, max } = slots.view();
     io.admit({ ok: true, waits: { working, max } });
-    const { kind } = io.input;
-    const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
-    const step = at.scope === 'issue' ? at.resolution.next.step : at.step;
-    const waiter: Waiter = { id, issue, step, why, at: at.line.at, next: at.line.next };
-    await slots.wait(waiter, AbortSignal.any([io.quit.signal, io.halt.signal])).catch(() => {
-      slots.leave(id);
-      stopped();
-      throw new HostError(
-        `#${issue}: Stop: the run left the line for a free slot; nothing started`,
-        exits.prerequisite,
-      );
-    });
-  }
+  };
+  const stop = AbortSignal.any([io.quit.signal, io.halt.signal]);
+  const left = () => {
+    slots.leave(id);
+    stopped();
+    return new HostError(`#${issue}: Stop: the run left the line for a free slot; nothing started`, exits.prerequisite);
+  };
+  await slots.wait(waiter, stop, queued).catch(() => {
+    throw left();
+  });
+  if (stop.aborted) throw left();
   io.mark('starting');
   return { kind: 'slot-taken' };
 }
@@ -2190,6 +2192,7 @@ async function closing(at: StateOf<'closing'>, io: Io): Promise<EventOf<Own['clo
   const { clearStepEnd, closeUnreleased, locks, handOff } = io;
   const { watch, stepEnd } = io.ledger;
   const n = at.number;
+  io.slots.leave(io.id);
   watch.watcher?.abort();
   await watch.watching;
   await clearStepEnd();
@@ -2354,6 +2357,7 @@ async function ending(_at: StateOf<'ending'>, io: Io): Promise<EventOf<Own['endi
   io.claimStop();
   io.takeEvidence()?.job?.close();
   mark('ending');
+  io.slots.leave(io.id);
   ledger.watch.watcher?.abort();
   await ledger.watch.watching;
   if (shared && !detach.signal.aborted) await closeUnreleased();
@@ -2448,9 +2452,8 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
       io.mark(effect.label);
       return;
     case 'enter-line': {
-      const { issue, step, line } = effect;
-      const waiter: Waiter = { id: io.id, issue, step, why: line.next ? 'next' : 'run', ...line };
-      io.slots.wait(waiter, io.halt.signal).catch(() => {});
+      const { issue, line } = effect;
+      io.slots.enter({ id: io.id, issue, step: null, why: line.next ? 'next' : 'run', ...line });
       return;
     }
     case 'no-progress':

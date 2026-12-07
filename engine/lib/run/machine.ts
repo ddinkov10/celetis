@@ -57,7 +57,7 @@ export type IssueFacts = Readonly<{
   pending: Readonly<{ attempt: string; facts: EndFacts }> | null;
   line: Line | null;
 }>;
-export type Line = NonNullable<RunRecord['line']>;
+export type Line = Omit<NonNullable<RunRecord['line']>, 'step'>;
 export type Basis = Readonly<{ lastHost: Host; last: Run | null }>;
 
 export type Facts = NonNullable<RunRecord['session']>;
@@ -282,7 +282,7 @@ export type Effect =
   | Readonly<{ kind: 'error-line'; line: string }>
   | Readonly<{ kind: 'defect'; error: unknown }>
   | Readonly<{ kind: 'daemon' }>
-  | Readonly<{ kind: 'enter-line'; issue: IssueKey; step: StepName; line: Line }>;
+  | Readonly<{ kind: 'enter-line'; issue: IssueKey; line: Line }>;
 
 export type Kind = State['kind'];
 export type Working = Exclude<Kind, 'finished'>;
@@ -324,7 +324,7 @@ export type Targets = {
   advancing: 'admitting' | 'reporting' | 'ending';
   reporting: 'ending';
   adopting: 'observing' | 'reporting' | 'ending';
-  observing: 'binding' | 'preparing' | 'live' | 'ended' | 'reporting' | 'ending';
+  observing: 'binding' | 'preparing' | 'slot-wait' | 'live' | 'ended' | 'reporting' | 'ending';
   ended: 'resolving' | 'quota-wait' | 'closing' | 'reporting' | 'ending';
   ending: 'finished';
 };
@@ -667,7 +667,7 @@ function sessionDone(
   return proceed({ ...issue, loop, pending: { attempt: session.owned.id, facts }, line }, state.wait, [
     ...(code === exits.done ? [finishTab(state.terminal)] : []),
     noteLoop(issue.loop, { session: null, line }),
-    { kind: 'enter-line', issue: number, step: session.step, line },
+    { kind: 'enter-line', issue: number, line },
     { kind: 'remove-start' },
     endRecovery(number),
     noteLoop(loop, {}),
@@ -899,6 +899,18 @@ function observe(record: RunRecord, event: EventOf<'observed'>, run: RunFacts): 
           }
         : { state: { kind: 'ended', scope: 'unwatched', number, terminal, session: released }, effects: [] };
     }
+    const line = session === null ? record.line : undefined;
+    if (line?.step)
+      return {
+        state: {
+          kind: 'slot-wait',
+          scope: 'unwatched',
+          number,
+          step: line.step,
+          line: { at: line.at, next: line.next },
+        },
+        effects: [],
+      };
     return { state: { kind: 'preparing', scope: 'unwatched', number, ready: false }, effects: [] };
   }
   const before = session === null && !record.loop.started;

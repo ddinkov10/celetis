@@ -182,7 +182,7 @@ const runBase = z.strictObject({
   session: sessionOf(sessionRecord).nullable(),
   state: members(runStates),
   changedMs: count,
-  line: z.strictObject({ at: code, next: flag }).optional(),
+  line: z.strictObject({ at: code, next: flag, step: step.optional() }).optional(),
   stop: z.strictObject({ at: code, terminal: z.custom<string>(isSafeId), fresh: endCauseRecord.optional() }).optional(),
 });
 

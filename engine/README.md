@@ -83,9 +83,11 @@ count and the line. A session works from the admission through its open, while i
 `engine/lib/slot/slot.ts`). A run in `quota-wait`, an assist session, and an intake session hold
 no slot. A start with no free slot goes into the state `slot-wait`. Its answer adds
 `waits for a free slot (<working> of <max> work)`. At the end of a step, a run that continues
-enters the line as a next step. The line admits the next steps first, then each other start, each
-group by its time of entry. The daemon reads `maxAgents` again at each admission and every 5
-seconds while the line holds a run. A raised maximum starts the waiting work. A lowered maximum
+enters the line as a next step. Until the daemon knows its next step, the run holds its place but
+`daemon status` does not show it in the line. The line admits the next steps first, then each other
+start, each group by its time of entry. The daemon reads `maxAgents` and the sessions again at each
+admission. It also reads them every 5 seconds while the line holds a run or a session has stopped
+work less than 15 seconds ago. A raised maximum starts the waiting work. A lowered maximum
 stops no session. With an invalid `.celetis.yaml`, no run of the line starts, and `daemon status`
 shows the error.
 

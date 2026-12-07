@@ -1,6 +1,6 @@
 import { readConfig } from '../config/config.ts';
 import type { RunState } from '../run/engine.ts';
-import { admit, classify, HOLD_MS, inLine, type Waiter } from '../slot/slot.ts';
+import { admit, classify, HOLD_MS, inLine, type Shown, type Waiter } from '../slot/slot.ts';
 import type { Terminal } from '../terminal/types.ts';
 
 export type Hold =
@@ -12,12 +12,13 @@ export type SlotsView = Readonly<{
   working: number;
   max: number | null;
   error: string | null;
-  line: readonly Waiter[];
+  line: readonly Shown[];
 }>;
 export type Slots = {
-  wait(waiter: Waiter, signal: AbortSignal): Promise<'admitted'>;
+  wait(waiter: Waiter, signal: AbortSignal, queued: () => void): Promise<void>;
+  enter(waiter: Waiter): void;
   leave(id: string): void;
-  reserve(id: string): boolean;
+  reserve(id: string): Promise<boolean>;
   free(): boolean;
   nudge(): void;
   view(): SlotsView;
@@ -36,6 +37,9 @@ export function createSlots(options: {
   const line = new Map<string, Waiter>();
   const waiting = new Map<string, () => void>();
   const released = new Map<string, string>();
+  const granted = new Set<string>();
+  const told = new Map<string, () => void>();
+  let asks: { id: string; answer: (taken: boolean) => void }[] = [];
   let working = 0;
   let max: number | null = null;
   let error: string | null = null;
@@ -99,19 +103,33 @@ export function createSlots(options: {
     tick.unref?.();
   };
 
+  const take = (id: string) => {
+    released.set(id, holdKey(runs().find((one) => one.id === id)?.hold ?? null));
+    working++;
+  };
+
   const pass = async () => {
+    const asked = asks;
+    asks = [];
     readMax();
     working = await count();
-    if (max === null) return;
-    for (const id of admit(working, [...line.values()], max)) {
-      const resolve = waiting.get(id);
-      line.delete(id);
-      waiting.delete(id);
-      const run = runs().find((one) => one.id === id);
-      released.set(id, holdKey(run?.hold ?? null));
-      working++;
-      resolve?.();
+    if (max !== null) {
+      for (const id of admit(working, [...line.values()], max)) {
+        const resolve = waiting.get(id);
+        line.delete(id);
+        waiting.delete(id);
+        take(id);
+        if (resolve) resolve();
+        else granted.add(id);
+      }
     }
+    for (const { id, answer } of asked) {
+      const taken = max !== null && line.size === 0 && working < max;
+      if (taken) take(id);
+      answer(taken);
+    }
+    for (const [id, queued] of told) if (waiting.has(id)) queued();
+    told.clear();
   };
 
   const nudge = () => {
@@ -134,11 +152,10 @@ export function createSlots(options: {
   };
 
   return {
-    wait(waiter, signal) {
-      return new Promise<'admitted'>((resolve, reject) => {
-        if (released.has(waiter.id)) {
-          line.delete(waiter.id);
-          resolve('admitted');
+    wait(waiter, signal, queued) {
+      return new Promise<void>((resolve, reject) => {
+        if (granted.delete(waiter.id)) {
+          resolve();
           return;
         }
         const abort = () => {
@@ -146,35 +163,50 @@ export function createSlots(options: {
           if (!waiting.has(waiter.id)) return;
           line.delete(waiter.id);
           waiting.delete(waiter.id);
+          told.delete(waiter.id);
           nudge();
         };
         if (signal.aborted) {
           reject(signal.reason);
           return;
         }
-        line.set(waiter.id, waiter);
+        const kept = line.get(waiter.id);
+        line.set(waiter.id, kept ? { ...waiter, at: kept.at, next: kept.next } : waiter);
         waiting.set(waiter.id, () => {
           signal.removeEventListener('abort', abort);
-          resolve('admitted');
+          resolve();
         });
+        told.set(waiter.id, queued);
         signal.addEventListener('abort', abort, { once: true });
         nudge();
       });
     },
+    enter(waiter) {
+      line.set(waiter.id, waiter);
+      nudge();
+    },
     leave(id) {
       line.delete(id);
       waiting.delete(id);
+      told.delete(id);
+      granted.delete(id);
       released.delete(id);
       nudge();
     },
     reserve(id) {
-      if (max === null || line.size > 0 || working >= max) return false;
-      released.set(id, holdKey(runs().find((one) => one.id === id)?.hold ?? null));
-      working++;
-      return true;
+      return new Promise<boolean>((answer) => {
+        asks.push({ id, answer });
+        nudge();
+      });
     },
     free: () => max !== null && line.size === 0 && working < max,
     nudge,
-    view: () => Object.freeze({ working, max, error, line: inLine([...line.values()]) }),
+    view: () =>
+      Object.freeze({
+        working,
+        max,
+        error,
+        line: inLine([...line.values()]).filter((waiter): waiter is Shown => waiter.step !== null),
+      }),
   };
 }
