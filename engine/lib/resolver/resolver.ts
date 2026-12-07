@@ -5,7 +5,7 @@ import { readFailedAttempt } from '../attempt/attempt.ts';
 import { type Bucket, bucket, type Pull as CodeHostPull, type PullDetails } from '../code-host/code-host.ts';
 import type { Operation } from '../command/operation.ts';
 import type { Config } from '../config/core.ts';
-import { run as runProcess } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import { readSetAside } from '../queue/set-aside.ts';
 import type { RecoveryAuthority } from '../run/quota-recovery.ts';
 import { services } from '../services/services.ts';
@@ -67,7 +67,7 @@ const unreadable: Unreadable = { kind: 'observed', reason: 'unreadable' };
 async function isDirty(path: string, cwd: string, signal?: AbortSignal): Promise<boolean> {
   if (!(await stat(path).catch(() => null))?.isDirectory()) return false;
   signal?.throwIfAborted();
-  const result = await runProcess('git', ['-C', path, '--no-optional-locks', 'status', '--porcelain'], { cwd, signal });
+  const result = await runGit(['-C', path, 'status', '--porcelain'], { cwd, signal });
   signal?.throwIfAborted();
   return result.stdout.length > 0;
 }
@@ -302,11 +302,7 @@ function shownRow(
 
 async function laneTip(checkout: string, n: IssueKey): Promise<string | null> {
   const refs = branchGlobs(n).map((glob) => `refs/heads/${glob}`);
-  const result = await runProcess(
-    'git',
-    ['-C', checkout, '--no-optional-locks', 'for-each-ref', '--format=%(objectname)', ...refs],
-    { cwd: checkout },
-  );
+  const result = await runGit(['-C', checkout, 'for-each-ref', '--format=%(objectname)', ...refs], { cwd: checkout });
   const tips = result.stdout.split('\n').filter(Boolean);
   return result.code === 0 && tips.length === 1 ? (tips[0] as string) : null;
 }

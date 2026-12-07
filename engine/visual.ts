@@ -6,7 +6,8 @@ import { requireBun } from './lib/host/host.ts';
 import { type Need, requireCan } from './lib/host/hosts.ts';
 import { interactiveHost, runInteractive } from './lib/host/interactive.ts';
 import type { Host } from './lib/host/names.ts';
-import { childEnv, run } from './lib/process/process.ts';
+import { runGit } from './lib/process/git.ts';
+import { childEnv } from './lib/process/process.ts';
 import { requireWired } from './lib/setup/status.ts';
 import { installRecorder, markDefect, passOn } from './lib/state/events.ts';
 import { isCommit } from './lib/state/fields.ts';
@@ -78,14 +79,14 @@ export async function main(argv: string[]): Promise<ExitCode> {
       await requireWired(main, operation.choice.host, 'celetis');
     }
     process.chdir(main);
-    const remote = await run('git', ['ls-remote', '--symref', 'origin', 'HEAD'], { cwd: main });
+    const remote = await runGit(['ls-remote', '--symref', 'origin', 'HEAD'], { cwd: main });
     const trunk = /^ref: refs\/heads\/(\S+)\tHEAD$/.exec(firstLine(remote.stdout))?.[1];
     if (remote.code !== 0 || !trunk)
       throw new HostError(
         `celetis-visual: cannot read the default branch of origin: ${firstLine(remote.stderr)}`,
         exits.blocked,
       );
-    const fetched = await run('git', ['fetch', '-q', 'origin', `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`], {
+    const fetched = await runGit(['fetch', '-q', 'origin', `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`], {
       cwd: main,
     });
     if (fetched.code !== 0)
@@ -93,7 +94,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
         `celetis-visual: cannot fetch ${trunk} from origin: ${firstLine(fetched.stderr)}`,
         exits.blocked,
       );
-    const ancestor = await run('git', ['merge-base', '--is-ancestor', sha, `refs/remotes/origin/${trunk}`], {
+    const ancestor = await runGit(['merge-base', '--is-ancestor', sha, `refs/remotes/origin/${trunk}`], {
       cwd: main,
     });
     if (ancestor.code === 1) throw new HostError(`celetis-visual: ${sha} is not on origin/${trunk}`, exits.usage);

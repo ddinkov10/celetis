@@ -6,7 +6,7 @@ import { commandInput, createOperation, locateCheckouts } from './lib/command/op
 import type { Config } from './lib/config/core.ts';
 import { type ExitCode, exits, usage, worktreePathLine } from './lib/contract/contract.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
-import { run } from './lib/process/process.ts';
+import { runGit } from './lib/process/git.ts';
 import { RecoveryError, validateRecovery } from './lib/run/quota-recovery.ts';
 import { services } from './lib/services/services.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
@@ -53,7 +53,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const main = operation.checkout.main as string;
   await hostAdapter(operation.host).checkHome();
   const git = async (args: string[], output = false) => {
-    const result = await run('git', args, { cwd });
+    const result = await runGit(args, { cwd });
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
     if (output) process.stderr.write(result.stdout + result.stderr);
     return result.stdout.trimEnd();
@@ -98,7 +98,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   }
   let path = join(laneFolder(main), branch.slice(branch.indexOf('/') + 1));
   const current = await checkoutOf(branch, cwd);
-  const hasBranch = (await run('git', ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], { cwd })).code === 0;
+  const hasBranch = (await runGit(['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], { cwd })).code === 0;
   if (current === main) throw new HostError(`switch the main checkout off ${branch} first`, exits.prerequisite);
   if (remove) {
     const pulls = await fromGitHub(
@@ -156,7 +156,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     if (current) return;
     await removeCheckout(path, main, true).catch((failure: Error) => console.error(failure.message));
     if (!hasBranch) {
-      const result = await run('git', ['branch', '-D', branch], { cwd: main });
+      const result = await runGit(['branch', '-D', branch], { cwd: main });
       process.stderr.write(result.stdout + result.stderr);
     }
   };

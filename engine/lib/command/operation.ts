@@ -12,8 +12,7 @@ import {
 import { exits } from '../contract/contract.ts';
 import { selectHost } from '../host/host.ts';
 import { hostChoices } from '../host/names.ts';
-import { commonDir, mainCheckout } from '../process/git.ts';
-import { run } from '../process/process.ts';
+import { commonDir, mainCheckout, runGit } from '../process/git.ts';
 import { useGrammar } from '../tracker/grammar.ts';
 import { HostError } from './errors.ts';
 
@@ -54,7 +53,7 @@ export function commandInput(argv: string[]): { args: string[]; explicit?: strin
 
 export async function locateCheckouts(cwd: string): Promise<CheckoutIdentity> {
   cwd = await realpath(cwd);
-  const active = await run('git', ['rev-parse', '--show-toplevel'], { cwd });
+  const active = await runGit(['rev-parse', '--show-toplevel'], { cwd });
   if (active.code !== 0) {
     if (active.code === 128 && active.stderr.startsWith('fatal: not a git repository'))
       return Object.freeze({ cwd, main: null, active: null, common: null });

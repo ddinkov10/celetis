@@ -1,7 +1,6 @@
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
-import { git } from '../process/git.ts';
-import { run } from '../process/process.ts';
+import { type GitScope, git } from '../process/git.ts';
 import { newestRelease, type Ref, releaseParts } from '../release/release.ts';
 import { revision } from '../state/fields.ts';
 
@@ -30,11 +29,11 @@ export async function resolveRef(
   name: string,
   cwd: string,
   exact: readonly string[] | null = name.startsWith('refs/') ? [name] : name === 'HEAD' ? null : shortRef(name),
-  execute: typeof run = run,
+  scope?: GitScope,
 ): Promise<Resolved> {
   let remote: string;
   try {
-    remote = await git(['ls-remote', '--symref', '--', source, name, `${name}^{}`], cwd, execute);
+    remote = await git(['ls-remote', '--symref', '--', source, name, `${name}^{}`], cwd, { scope });
   } catch (error) {
     throw new HostError(
       `update: cannot resolve configured Git ref ${name}: ${(error as Error).message}`,

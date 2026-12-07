@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import { revision } from '../state/fields.ts';
 import { fits } from '../state/schemas.ts';
 
@@ -103,7 +103,7 @@ export async function hasGitEntry(root: string): Promise<boolean> {
 
 export async function engineRevision(root: string): Promise<string> {
   if (!(await hasGitEntry(root))) return (await readStamp(root)).revision;
-  const result = await run('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root });
+  const result = await runGit(['rev-parse', '--verify', 'HEAD'], { cwd: root });
   if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
   return result.stdout.trimEnd();
 }

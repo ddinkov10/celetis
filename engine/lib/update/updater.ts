@@ -459,8 +459,7 @@ function pluginPart({ host, home, root, source, resolvedRef, to, installed, targ
   return { part: host, home, root, source, ref: resolvedRef, to, installed, target, ...(clone ? { clone } : {}) };
 }
 
-const slow: typeof run = (file, args, options) =>
-  run(file, args, { ...options, timeout: 120_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+const slow = { timeout: 120_000 };
 const absent = new Set(['ENOENT', 'ENOTDIR', 'EISDIR']);
 type Scratch = { folder: string | null; fetched: Set<string> };
 
@@ -876,21 +875,12 @@ async function updatePlugin(
         operation = 'prepare native target';
         if (details.clone !== target.target) {
           operation = 'claude marketplace clone pin';
-          const pin: typeof run = (file, args, options) =>
-            execute(file, args, {
-              ...options,
-              env: {
-                ...env,
-                GIT_TERMINAL_PROMPT: '0',
-                GCM_INTERACTIVE: 'false',
-                GIT_ASKPASS: '',
-                SSH_ASKPASS_REQUIRE: 'never',
-              },
-            });
           const place = clonePlace(location);
           try {
-            await git([...place, 'fetch', '-q', '--depth', '1', '--no-tags', 'origin', target.target], location, pin);
-            await git([...place, 'checkout', '-q', '--detach', target.target], location, pin);
+            await git([...place, 'fetch', '-q', '--depth', '1', '--no-tags', 'origin', target.target], location, {
+              execute,
+            });
+            await git([...place, 'checkout', '-q', '--detach', target.target], location, { execute });
           } catch (error) {
             throw new HostError(
               `${(error as Error).message}\nrepair: claude plugin marketplace update celetis, then run celetis update again`,

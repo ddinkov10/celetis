@@ -3,9 +3,7 @@ import { exits } from '../contract/contract.ts';
 import { shortRevision } from '../daemon/client.ts';
 import type { Engine } from '../install/installation.ts';
 import { described, type Landed } from '../landing/landing.ts';
-import { unattended } from '../landing/press.ts';
-import { git } from '../process/git.ts';
-import { run } from '../process/process.ts';
+import { git, runGit } from '../process/git.ts';
 import { isSourceCheckout } from './source.ts';
 import { installTrunkCopy, moveTrunkCopy } from './trunk.ts';
 
@@ -27,11 +25,7 @@ export async function installLanded(
   let revision = trunk;
   try {
     revision = await git(['rev-parse', '--verify', tracked], at.main).catch(() => trunk);
-    const fetched = await run('git', ['fetch', '-q', 'origin', trunk], {
-      cwd: at.main,
-      env: await unattended(at.main),
-      signal: at.signal,
-    });
+    const fetched = await runGit(['fetch', '-q', 'origin', trunk], { cwd: at.main, signal: at.signal });
     if (fetched.code !== 0)
       throw new HostError(`git fetch failed (exit ${fetched.code})\n${fetched.stderr.trimEnd()}`, exits.blocked);
     revision = await git(['rev-parse', '--verify', tracked], at.main);

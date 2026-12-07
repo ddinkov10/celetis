@@ -1,5 +1,5 @@
 import { devNull } from 'node:os';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
 import { FormatError } from './format.ts';
@@ -11,7 +11,7 @@ export class SyncError extends Error {
   }
 }
 
-const base = ['--no-optional-locks', '-c', `core.hooksPath=${devNull}`];
+const base = ['-c', `core.hooksPath=${devNull}`];
 const bugs = 'refs/bugs/';
 const identities = 'refs/identities/';
 const fetched = { bugs: 'refs/remotes/origin/bugs/', identities: 'refs/remotes/origin/identities/' };
@@ -23,14 +23,10 @@ const lineOf = (text: string, fallback: string) =>
     .find((line) => line !== '' && !line.startsWith('warning:') && !line.startsWith('hint:')) ?? fallback;
 
 async function tips(main: string, prefix: string, signal?: AbortSignal): Promise<Map<string, string>> {
-  const result = await run(
-    'git',
-    [...base, 'for-each-ref', '--format=%(objectname) %(objecttype) %(refname)', prefix],
-    {
-      cwd: main,
-      signal,
-    },
-  );
+  const result = await runGit([...base, 'for-each-ref', '--format=%(objectname) %(objecttype) %(refname)', prefix], {
+    cwd: main,
+    signal,
+  });
   if (result.code !== 0) throw new SyncError(lineOf(result.stderr, `git for-each-ref ${prefix} failed`));
   const found = new Map<string, string>();
   for (const line of result.stdout.split('\n')) {
@@ -53,8 +49,7 @@ export async function pullIssues(
   warn: (line: string) => void,
   signal?: AbortSignal,
 ): Promise<readonly IssueKey[]> {
-  const fetch = await run(
-    'git',
+  const fetch = await runGit(
     [
       ...base,
       'fetch',
@@ -97,7 +92,7 @@ export async function pushIssues(main: string, warn: (line: string) => void, sig
   ];
   // A glob push that matches no local ref fails with "No refs in common".
   if (specs.length === 0) return;
-  const push = () => run('git', [...base, 'push', '--porcelain', '--', 'origin', ...specs], { cwd: main, signal });
+  const push = () => runGit([...base, 'push', '--porcelain', '--', 'origin', ...specs], { cwd: main, signal });
   let result = await push();
   const rejected = () => result.stdout.split('\n').find((line) => line.startsWith('!'));
   if (result.code !== 0 && rejected() !== undefined) {

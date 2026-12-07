@@ -9,7 +9,7 @@
     "regression"
   ],
   "date": "2026-11-22",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of #364 on Claude Code, final whole-branch review, 2026-11-22",
   "incidents": [
     {
@@ -45,8 +45,24 @@
         "state": "proposed",
         "detail": "Structural follow-up of #364, not authorized or checked: a check in scripts/verify.ts that refuses a git call of engine/ with status or diff and no --no-optional-locks."
       }
+    },
+    {
+      "id": "34132712-ba83-4248-992e-c6dfac1687ee",
+      "requestDigest": "db9511a044b5480a9f6a58509190ae96db1ae84b6bd3bfdd3cd32a2f900551a9",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "human review of #460 Task 8, prepared by the implement child of the lane; the maintainer approves each snapshot before apply\n\nThe git module of engine/lib/process/git.ts gives GIT_OPTIONAL_LOCKS=0 to each git call (#460 Task 6), and checkGitSpawns refuses a git spawn outside that module (#460 Task 7).",
+      "related": [
+        "give-a-polled-git-read-no-optional-locks"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Retired: the check named in the reason refuses the recorded mistake.",
+        "evidence": "locks.ts probe of #460 Task 6: UNCHANGED after the change, CHANGED before it. spawns.ts probe of #460 Task 7: probe: PASS, 14 refused forms, each one line of checkGitSpawns."
+      }
     }
-  ]
+  ],
+  "reason": "The git module of engine/lib/process/git.ts gives GIT_OPTIONAL_LOCKS=0 to each git call (#460 Task 6), and checkGitSpawns refuses a git spawn outside that module (#460 Task 7)."
 }
 ---
 # Give a git read that runs on a poll the flag --no-optional-locks

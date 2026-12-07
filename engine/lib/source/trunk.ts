@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { type Engine, engineAt, type GitEngine, installVersion } from '../install/installation.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import { revision as fullRevision } from '../state/fields.ts';
 import { trunkLock, withLock, writeAtomic } from '../state/state.ts';
 
@@ -33,7 +33,7 @@ export async function installTrunkCopy(
   at: Readonly<{ main: string; common: string; branch: string; revision: string }>,
 ): Promise<Engine> {
   const paths = trunkPaths(at.common);
-  const remote = await run('git', ['config', '--get', 'remote.origin.url'], { cwd: at.main });
+  const remote = await runGit(['config', '--get', 'remote.origin.url'], { cwd: at.main });
   const wanted: GitEngine = {
     kind: 'git',
     source: remote.code === 0 ? remote.stdout.trimEnd() : at.main,

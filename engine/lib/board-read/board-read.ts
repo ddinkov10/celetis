@@ -10,8 +10,7 @@ import { trusted } from '../github/tracker.ts';
 import { projectAvailability } from '../host/host.ts';
 import { capableOrder, startChoice } from '../host/hosts.ts';
 import { hosts } from '../host/names.ts';
-import { commonDir } from '../process/git.ts';
-import { run } from '../process/process.ts';
+import { commonDir, runGit } from '../process/git.ts';
 import { queueOwner, queueView, readQueue, readQueueView } from '../queue/queue.ts';
 import type { QueueRecord, QueueView } from '../queue/types.ts';
 import { nextBoard } from '../resolver/resolver.ts';
@@ -493,18 +492,14 @@ async function localHistory(main: string, tracker: Tracker, signal: AbortSignal)
 const keyedLog = () => ['--format=%H%x1f%cI%x1f%s', '-E', `--grep=\\(#(${grammar().pattern})\\)$`];
 
 async function git(main: string, signal: AbortSignal, args: string[]): Promise<string> {
-  const read = await run('git', ['--no-optional-locks', ...args], { cwd: main, signal });
+  const read = await runGit(args, { cwd: main, signal });
   return read.code === 0 ? read.stdout : '';
 }
 
 const bugRef = /^refs\/bugs\/([0-9a-f]{64}) ([0-9a-f]{40}|[0-9a-f]{64})$/;
 
 export async function readRevisions(main: string, signal: AbortSignal): Promise<ReadonlyMap<IssueKey, string>> {
-  const read = await run(
-    'git',
-    ['--no-optional-locks', 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/bugs/'],
-    { cwd: main, signal },
-  );
+  const read = await runGit(['for-each-ref', '--format=%(refname) %(objectname)', 'refs/bugs/'], { cwd: main, signal });
   if (read.code !== 0) throw new Error(read.stderr.trim().split(/\r?\n/)[0] || 'git for-each-ref failed');
   const names = new Map<IssueKey, string[]>();
   for (const line of read.stdout.split(/\r?\n/)) {
@@ -757,11 +752,10 @@ const count = (text: string, word: string) => Number(new RegExp(`(\\d+) ${word}`
 
 export async function readDiff(main: string, folder: string, exec: Exec): Promise<Diff | null> {
   if (!isInside(main, folder)) throw new Error('board: the folder is outside the repository');
-  const { code, stdout } = await exec(
-    'git',
-    ['--no-optional-locks', '-C', resolve(folder), 'diff', '--shortstat', '--merge-base', 'origin/HEAD'],
-    { timeout: 10_000 },
-  );
+  const { code, stdout } = await runGit(['-C', resolve(folder), 'diff', '--shortstat', '--merge-base', 'origin/HEAD'], {
+    timeout: 10_000,
+    execute: exec,
+  });
   const files = count(stdout, 'files? changed');
   return code === 0 && files > 0
     ? { files, added: count(stdout, 'insertions?'), removed: count(stdout, 'deletions?') }

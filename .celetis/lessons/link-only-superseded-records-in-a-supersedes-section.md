@@ -8,7 +8,7 @@
     "build"
   ],
   "date": "2026-11-30",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of #427 on Claude Code, task review of Task 5, 2026-11-30",
   "incidents": [
     {
@@ -45,8 +45,24 @@
         "detail": "A build check that refuses a record link of `## Supersedes` that is not at the start of an item, and allows a link inside an item to a record that the same section also supersedes. This structural work needs separate authorization; this review changes lesson data only.",
         "owner": "the maintainer of scripts/build.ts"
       }
+    },
+    {
+      "id": "eec05891-78fc-41c6-a43f-7d5f79a73cb0",
+      "requestDigest": "ddae31c4f6dd79316074e61986484e8aaac318a4efbaa7a5bf2bcb8122983837",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "human review of #460 Task 8, prepared by the implement child of the lane; the maintainer approves each snapshot before apply\n\ncheckDecisionRecords of scripts/verify.ts refuses each ## Supersedes section of a decision record (#460), so a record cannot name a superseded record in that section.",
+      "related": [
+        "link-only-superseded-records-in-a-supersedes-section"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Retired: the check named in the reason refuses the recorded mistake.",
+        "evidence": "Gate run of #460 Task 8 with a scratch ## Supersedes section in docs/adr/0181-one-git-module-starts-each-git-process-of-the-engine.md: the line 'docs/adr/0181-one-git-module-starts-each-git-process-of-the-engine.md: A decision record has a ## Supersedes section. Edit the older record in place, and remove the section.' and verify: FAIL. The record was restored by git checkout."
+      }
     }
-  ]
+  ],
+  "reason": "checkDecisionRecords of scripts/verify.ts refuses each ## Supersedes section of a decision record (#460), so a record cannot name a superseded record in that section."
 }
 ---
 # Link only superseded records in a Supersedes section

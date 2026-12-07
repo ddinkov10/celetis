@@ -10,8 +10,7 @@ import { writeArchive } from '../package/archive.ts';
 import { checkReleaseTag, readRecord, readTarget, writeRecord } from '../package/package.ts';
 import { versionTarget } from '../package/registry.ts';
 import { installedRevision } from '../plugin/metadata.ts';
-import { git } from '../process/git.ts';
-import { run } from '../process/process.ts';
+import { git, runGit } from '../process/git.ts';
 import { hasGitEntry, manifestVersion, readStamp, type releaseSource } from '../release/release.ts';
 import { revision as fullRevision } from '../state/fields.ts';
 import { installLock, type Lock, withLock, writeAtomic } from '../state/state.ts';
@@ -66,8 +65,7 @@ const cmdShim = [
   '',
 ].join('\r\n');
 
-const slow: typeof run = (file, args, options) =>
-  run(file, args, { ...options, timeout: 120_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+const slow = { timeout: 120_000 };
 
 export function enginePaths(base = celetisBase()): EnginePaths {
   const data = join(base, '.local/share/celetis');
@@ -156,7 +154,7 @@ export async function engineSource(root: string): Promise<EngineSource> {
 }
 
 export async function engineBranch(root: string): Promise<GitEngine['ref']> {
-  const branch = await run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd: root });
+  const branch = await runGit(['symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd: root });
   if (branch.code === 0) return { kind: 'branch', name: branch.stdout.trimEnd() };
   if (branch.code !== 1)
     throw new HostError(`celetis: cannot read the HEAD of ${root}: ${branch.stderr.trimEnd()}`, exits.blocked);

@@ -171,7 +171,7 @@ in the main `.celetis.yaml` shows at the next read ("The data").
 - A lane worktree is `<main>/.claude/worktrees/<n>-<slug>`.
 - The name of the space of the Herdr app is the folder name of the main checkout.
 - The changed lines of a session come from
-  `git --no-optional-locks -C <folder> diff --shortstat --merge-base origin/HEAD`.
+  `git -C <folder> diff --shortstat --merge-base origin/HEAD`, with no optional locks (`engine/lib/process/git.ts`).
 
 **A prototype board with live data** starts in the prototype checkout. That checkout first runs the
 install command of [`AGENTS.md`](../../AGENTS.md#verify-gate), "Verify gate",
@@ -219,8 +219,8 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
   minutes to `<git common dir>/celetis/trend-samples.jsonl` and removes samples older than 7 days.
   The delivery read has a limit of 60 seconds, runs one at a time, and does not block a request. A
   failed read keeps the last `windows` and does not change `source.error`.
-- **The local tracker.** The board polls the issue refs once each second (`git --no-optional-locks
-  for-each-ref` on `refs/bugs/` in the main checkout, with a limit of 10 seconds) and selects the
+- **The local tracker.** The board polls the issue refs once each second, with no optional locks (`git
+  for-each-ref` on `refs/bugs/` in the main checkout). Each poll has a limit of 10 seconds. It selects the
   issues whose refs changed for a target read. A failed poll keeps the last good result. A write to
   a local issue reaches the page in about 7 seconds.
 
@@ -755,7 +755,7 @@ process. Twelve rules hold for the server and the page:
    shell.
 9. For issue and session data, it runs `git` only in the main checkout or in a lane worktree. The
    `git diff` of a session, the ref poll, and the `git cat-file` of the issue view run with
-   `--no-optional-locks`, so they write nothing. The ref poll and the issue view run in the main
+   no optional locks (`engine/lib/process/git.ts`). They write nothing. The ref poll and the issue view run in the main
    checkout. Update workers also validate the native plugin and engine installations. For an engine
    that follows a release, they read the npm registry and check the package document, the tarball,
    and the release tag of the fixed source before any write (ADR-0138).
@@ -872,7 +872,7 @@ These files enforce the rules. They are the trust files of the board:
 | 6 (what the page sends) | `engine/board/requests.ts`, the page modules of `engine/board/page/` |
 | 7 (safe ids) | `engine/lib/terminal/terminal.ts` |
 | 8 (no shell) | `engine/board/perimeter.ts`, `engine/lib/process/process.ts` (the issue and status reads), `engine/lib/host/codex/app-server.ts` |
-| 9 (`git` only in the repository, `--no-optional-locks`; update workers validate the installations) | `engine/lib/board-read/board-read.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/board/update/worker.ts`, `engine/lib/update/updater.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/types.ts`, `engine/lib/update/target.ts` (the ref of a target), `engine/lib/release/release.ts` (the release form), `engine/lib/install/dependencies.ts`, `engine/lib/package/registry.ts`, `engine/lib/package/archive.ts`, `engine/lib/package/package.ts` |
+| 9 (`git` only in the repository, no optional locks; update workers validate the installations) | `engine/lib/board-read/board-read.ts`, `engine/lib/process/git.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/board/update/worker.ts`, `engine/lib/update/updater.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/types.ts`, `engine/lib/update/target.ts` (the ref of a target), `engine/lib/release/release.ts` (the release form), `engine/lib/install/dependencies.ts`, `engine/lib/package/registry.ts`, `engine/lib/package/archive.ts`, `engine/lib/package/package.ts` |
 | 10 (Open shell under `.claude/worktrees/`) | `engine/board/presses.ts`, `engine/lib/board-read/board-read.ts` |
 | 11 (no write in a product working tree; the trend files only in the git common dir) | No one file: each module of the board. The read model only reads; only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts`, and the History read through the trend cache, write, in `<git common dir>/celetis/` |
 | 12 (text as text, the Content-Security-Policies, the visual page, the images of an issue) | `engine/board/perimeter.ts`, `engine/lib/state/fields.ts`, `engine/lib/board-read/board-read.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/lib/workflow/visual.ts`, the page modules |

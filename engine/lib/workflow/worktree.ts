@@ -3,14 +3,15 @@ import { join, resolve } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { type Config, validateWorktreeSetup } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
-import { run, runBun } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
+import { runBun } from '../process/process.ts';
 import { projectFile } from '../setup/wiring.ts';
 import { setupMarker } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { keyedSubject, prototypeGlob } from './workflow.ts';
 
 export async function markerOf(checkout: string): Promise<string> {
-  const result = await run('git', ['rev-parse', '--path-format=absolute', '--git-dir'], { cwd: checkout });
+  const result = await runGit(['rev-parse', '--path-format=absolute', '--git-dir'], { cwd: checkout });
   if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
   const dir = result.stdout.trimEnd();
   return setupMarker(dir);
@@ -41,7 +42,7 @@ export async function runSetup(checkout: string, config: Config, main: string): 
 
 export async function worktrees(cwd: string, signal?: AbortSignal): Promise<{ path: string; branch?: string }[]> {
   signal?.throwIfAborted();
-  const result = await run('git', ['worktree', 'list', '--porcelain', '-z'], { cwd, signal });
+  const result = await runGit(['worktree', 'list', '--porcelain', '-z'], { cwd, signal });
   signal?.throwIfAborted();
   if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
   return result.stdout
@@ -67,14 +68,14 @@ export async function removeCheckout(
   signal?: AbortSignal,
 ): Promise<void> {
   signal?.throwIfAborted();
-  const result = await run('git', ['worktree', 'remove', ...(force ? ['--force'] : []), checkout], { cwd, signal });
+  const result = await runGit(['worktree', 'remove', ...(force ? ['--force'] : []), checkout], { cwd, signal });
   signal?.throwIfAborted();
   if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
   process.stderr.write(result.stdout + result.stderr);
 }
 
 export async function updateLane(checkout: string, branch: string, trunk: string, n: IssueKey): Promise<void> {
-  const git = (args: string[]) => run('git', args, { cwd: checkout });
+  const git = (args: string[]) => runGit(args, { cwd: checkout });
   const upstream = `origin/${trunk}`;
   const contains = async (ancestor: string, descendant: string) => {
     const result = await git(['merge-base', '--is-ancestor', ancestor, descendant]);
@@ -116,14 +117,13 @@ export async function deleteRemoteBranches(
   branches: readonly string[],
   cwd: string,
   signal?: AbortSignal,
-  env?: NodeJS.ProcessEnv,
 ): Promise<readonly string[]> {
   const refs = branches.map((branch) => `refs/heads/${branch}`);
   signal?.throwIfAborted();
-  const deletion = await run('git', ['push', '-q', 'origin', '--delete', ...refs], { cwd, signal, env });
+  const deletion = await runGit(['push', '-q', 'origin', '--delete', ...refs], { cwd, signal });
   signal?.throwIfAborted();
   if (deletion.code === 0) return [];
-  const left = await run('git', ['ls-remote', '--heads', 'origin', ...refs], { cwd, signal, env });
+  const left = await runGit(['ls-remote', '--heads', 'origin', ...refs], { cwd, signal });
   signal?.throwIfAborted();
   process.stderr.write(left.stderr);
   const failed = new HostError(`${deletion.stdout}${deletion.stderr}`.trimEnd(), exits.blocked);
@@ -140,11 +140,10 @@ export async function removeLane(
   checkout: string,
   cwd: string,
   signal?: AbortSignal,
-  env?: NodeJS.ProcessEnv,
 ): Promise<void> {
   const git = async (args: string[], output = false) => {
     signal?.throwIfAborted();
-    const result = await run('git', args, { cwd, signal, env });
+    const result = await runGit(args, { cwd, signal });
     signal?.throwIfAborted();
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
     if (output) process.stderr.write(result.stdout + result.stderr);
@@ -155,14 +154,14 @@ export async function removeLane(
     const at = await checkoutOf(prototype, cwd, signal);
     if (at) {
       signal?.throwIfAborted();
-      await run('git', ['worktree', 'unlock', at], { cwd, signal });
+      await runGit(['worktree', 'unlock', at], { cwd, signal });
       await removeCheckout(at, cwd, false, signal);
     }
     await git(['branch', '-D', prototype], true);
   }
   if (checkout) {
     signal?.throwIfAborted();
-    await run('git', ['worktree', 'unlock', checkout], { cwd, signal });
+    await runGit(['worktree', 'unlock', checkout], { cwd, signal });
     await removeCheckout(checkout, cwd, false, signal);
   }
   await git(['branch', '-D', branch], true);

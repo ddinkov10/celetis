@@ -7,9 +7,8 @@ import { HostError } from '../command/errors.ts';
 import type { Host } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { hosts } from '../host/names.ts';
-import { commonDir } from '../process/git.ts';
+import { commonDir, runGit } from '../process/git.ts';
 import { daemonScript, processRunsScript, processState } from '../process/identity.ts';
-import { run } from '../process/process.ts';
 import { isSessionId, uuid } from '../state/fields.ts';
 import { issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
 import { commitMigration, readLocalRecord } from '../state/migration.ts';
@@ -285,7 +284,7 @@ export function quotaWake(
 }
 
 async function git(path: string, args: string[]): Promise<string | null> {
-  const result = await run('git', ['-C', path, '--no-optional-locks', ...args]);
+  const result = await runGit(['-C', path, ...args]);
   return result.code === 0 ? result.stdout : null;
 }
 

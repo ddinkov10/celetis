@@ -5,8 +5,7 @@ import { locateCheckouts } from '../command/operation.ts';
 import { shortRevision } from '../daemon/client.ts';
 import { engineBranch, readEngine } from '../install/installation.ts';
 import { jsonFile } from '../plugin/metadata.ts';
-import { git, withoutGitVariables } from '../process/git.ts';
-import { run } from '../process/process.ts';
+import { git, runGit } from '../process/git.ts';
 import { installTrunkCopy, readTrunkCopy, trunkPaths } from './trunk.ts';
 
 export type Selection = Readonly<{ kind: 'own' }> | Readonly<{ kind: 'pass'; root: string }>;
@@ -40,10 +39,7 @@ export async function isSourceCheckout(top: string, main = top): Promise<boolean
 }
 
 // No Git variable of the caller and no parent folder can supply the mark or the Git folder of top.
-const gitAt = (top: string, args: string[]) =>
-  run('git', ['-C', top, ...args], {
-    env: { ...withoutGitVariables(process.env), GIT_CEILING_DIRECTORIES: dirname(top) },
-  });
+const gitAt = (top: string, args: string[]) => runGit(['-C', top, ...args], { scope: { ceiling: dirname(top) } });
 
 // A folder can ship its own .git file and admin folder; only the worktree list of the main checkout names a lane.
 async function isLane(active: string, main: string, common: string): Promise<boolean> {

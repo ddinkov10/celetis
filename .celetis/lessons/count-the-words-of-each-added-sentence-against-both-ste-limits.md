@@ -44,6 +44,21 @@
         "state": "proposed",
         "detail": "A script of the verify gate that lists each added sentence over an ASD-STE100 limit, as the Fix section proposes. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "86cf68da-3a5e-493f-b677-575eb5f54236",
+      "requestDigest": "155a100e944ae449873a7b109f4e51b31126998eebce1a1cb8b9d3f8e2c0aea9",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "human review of #460 Task 8, prepared by the implement child of the lane; the maintainer approves each snapshot before apply\n\nThe 25-word limit of a description is checked by checkSentences of scripts/verify.ts (#460). The rule keeps only the 20-word limit of an instruction.",
+      "related": [
+        "count-the-words-of-each-added-sentence-against-both-ste-limits"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Edited: the gate check named in the reason enforces the part that the rule drops.",
+        "evidence": "checkSentences probe of #460 Task 1: 'all 39 cases pass' (sentences.ts, 26 vs 25 words and the other limit cases). The 25-word limit is enforced by the gate."
+      }
     }
   ]
 }
@@ -60,8 +75,8 @@ Inferred: the fix wave used the 25-word limit of a description for each sentence
 
 ## Fix
 
-Proposed: before the build mark of a change with an ASD-STE100 constraint, count the words of each added sentence and compare it with its limit. A script that lists the added sentences over a limit could enforce this; it needs separate authorization. The rule stays text, because the class of a sentence (instruction or description) needs judgment.
+The 25-word limit of a description is checked by `checkSentences` of `scripts/verify.ts` (#460). The 20-word limit of an instruction stays text, because the class of a sentence (instruction or description) needs judgment.
 
 ## Rule
 
-Applies when a change has an ASD-STE100 constraint and a task or a review fix writes or splits sentences. Action: list each added sentence with its word count and its class, and rewrite each instruction over 20 words and each description over 25 words before the commit. Check: the report of the task holds the list, and no added sentence is over the limit of its class.
+Applies when a change has an ASD-STE100 constraint and a task or a review fix writes or splits sentences. Action: list each added instruction with its word count, and rewrite each instruction over 20 words before the commit. Check: the report of the task holds the list, and no added instruction is over 20 words.

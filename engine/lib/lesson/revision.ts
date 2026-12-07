@@ -1,7 +1,6 @@
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
-import { gitPrefix } from '../process/git.ts';
-import { run } from '../process/process.ts';
+import { gitPrefix, runGit } from '../process/git.ts';
 import { lessonFile, lessonsPath } from './record.ts';
 
 declare const commitBrand: unique symbol;
@@ -9,7 +8,7 @@ export type CommitId = string & { readonly [commitBrand]: true };
 export type StoreRevision = CommitId | 'none';
 
 async function read(cwd: string, args: string[], input?: string) {
-  const result = await run('git', [...gitPrefix, ...args], { cwd, timeout: 10_000, input });
+  const result = await runGit([...gitPrefix, ...args], { cwd, timeout: 10_000, input });
   if (result.code !== 0)
     throw new HostError(
       [`git ${args[0]} failed (exit ${result.code})`, result.stderr.trimEnd()].filter(Boolean).join('\n'),
@@ -19,8 +18,7 @@ async function read(cwd: string, args: string[], input?: string) {
 }
 
 export async function resolveCommit(cwd: string, value: string): Promise<CommitId | null> {
-  const result = await run(
-    'git',
+  const result = await runGit(
     [...gitPrefix, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${value}^{commit}`],
     { cwd, timeout: 10_000 },
   );

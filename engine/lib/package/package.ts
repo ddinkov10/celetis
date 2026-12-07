@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { exits, servedContractsFile } from '../contract/contract.ts';
 import type { EngineSource } from '../install/installation.ts';
-import { unattended } from '../process/git.ts';
 import {
   manifests,
   parseStamp,
@@ -49,7 +48,7 @@ export async function writeRecord(root: string, record: PackageRecord): Promise<
 
 export async function checkReleaseTag(stamp: ReleaseStamp, cwd: string): Promise<void> {
   const tag = `refs/tags/v${stamp.version}`;
-  const { target } = await resolveRef(releaseSource, tag, cwd, undefined, unattended);
+  const { target } = await resolveRef(releaseSource, tag, cwd, undefined, { outside: true });
   if (target !== stamp.revision)
     throw new HostError(
       `celetis: ${tag} of ${releaseSource} is at ${target}, and the package names ${stamp.revision}; nothing changed`,

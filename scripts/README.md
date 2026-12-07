@@ -24,9 +24,26 @@ pin installer.
 - Plugin validation: `claude plugin validate plugins/celetis` and `claude plugin validate .`.
 - `checkCitations`: the citations and the links of the agent text
   ("The checks of the agent text" lists its rules).
+- `checkDurableCitations`: each link of a Markdown file outside `plugins/celetis/` and
+  `.celetis/lessons/` names a tracked file or a folder that holds one. A code span with a concrete
+  path names no path in a folder that `git check-ignore` lists. A concrete path has a `/` and an
+  extension, and it has no `<`, `*`, white space, or `YYYY`. A code span with an absolute path or a
+  `..` segment is not checked. A link with a URL scheme, or one that starts with `#` or `/`, is not
+  checked. The check drops a fragment and a query, and it decodes `%XX`. An image is not checked,
+  and a link in fenced code is not read. A code span in `plugins/celetis/` is checked, but its links
+  are left to `checkCitations`.
 - `checkContract`: each `celetis` form and each exit code of the agent text against
   `engine/lib/contract/contract.ts` (ADR-0079 and ADR-0084).
 - `checkImports`: the import rules of `engine/` (ADR-0081 and ADR-0087).
+- `checkGitSpawns`: a tracked `.ts` or `.tsx` file of `engine/`, except `engine/lib/process/git.ts`,
+  starts git through that module (ADR-0181). The check refuses a call of `run`, `runProcess`,
+  `spawn`, `spawnSync`, `execFile`, `execFileSync`, `Bun.spawn`, or `Bun.spawnSync`. The call has
+  `'git'` or an array that starts with it as its first argument. It also refuses a `Bun.$` template
+  that starts with `git `. An alias that an import names is read. A program name in a variable is
+  not seen. A process start under another name is not seen either, for example an injected executor
+  parameter. The check also passes `Bun.spawn({ cmd: ['git', 'status'] })`,
+  `spawnSync('/usr/bin/git', [])`, `execSync('git status')`, and a `Bun.$` template whose text is
+  only `git`.
 - `checkBoardTransitions`: a view transition of the board page runs only in
   `engine/board/page/board/move.ts`, scoped to the board, never on the document (ADR-0131, decision 4).
 - `checkContractVersion`: the contract version of the plugin against the served versions, and
@@ -60,6 +77,15 @@ pin installer.
   more tracked records have, unless they are one of the two pairs of 0067 and 0080 in
   `repeatedRecords`, an entry of `repeatedRecords` that is no tracked record, and a record with a
   `## Supersedes` line, also inside a fenced code block (the check reads no fences).
+- `checkSentences`: each new sentence of a tracked Markdown file with more than 25 words. A sentence is
+  new when no Markdown file at the merge base of `HEAD` and `origin/HEAD` holds it. A moved sentence is
+  not new, and a changed long sentence is new. The check skips `.celetis/lessons/` and each
+  `THIRD-PARTY-NOTICES.md`. Fenced code and frontmatter are not prose. A code span counts as one word.
+  The text of a link counts, and its URL does not. A period before a lowercase word does not end a
+  sentence. A raw HTML tag with white space around it counts as one word. A file with frontmatter that
+  is not valid YAML is read as prose. With no merge base, the gate prints a line that names
+  `git remote set-head origin --auto`, and it fails. The checkouts of `test.yml` and `release.yml`
+  fetch all history and run `git remote set-head origin` with the default branch.
 - The tracked-test check (ADR-0029).
 - The generated files of the build.
 

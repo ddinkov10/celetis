@@ -119,8 +119,8 @@ Claude Code 2.1.329 with a private configuration. The plan of #251 holds the pro
      on the entry count and the unpacked size, and a safe path: no `.` or `..` segment, no `.git`, no Windows device
      name, no repeat that a case-insensitive file system folds, and no entry named as the install record.
    - The stamp must match Git: `refs/tags/v<version>` on `releaseSource` must peel to the revision of the stamp. The
-     read uses `unattended` of `engine/lib/process/git.ts`: no Git configuration file, no inherited `GIT_` variable
-     except the two TLS ones, no repository discovery, and no prompt. A mismatch or a failed read changes nothing.
+     read uses `runGit` of `engine/lib/process/git.ts` with `{ outside: true }`. It has no Git configuration file, no inherited
+     `GIT_` variable except the two TLS ones, no repository discovery, and no prompt. A mismatch or a failed read changes nothing.
    - A client check of the npm provenance attestation is out of scope.
    - A failed check leaves the installed engine and the launcher unchanged.
 6. **The bootstrap and the update.** `bunx celetis@latest install` runs from a package, reads its stamp, and installs

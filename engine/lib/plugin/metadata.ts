@@ -97,7 +97,7 @@ export async function installedRevision(
     );
   }
   const args = [`--git-dir=${join(root, '.git')}`, `--work-tree=${root}`];
-  const common = await git([...args, 'rev-parse', '--path-format=absolute', '--git-common-dir'], root, execute);
+  const common = await git([...args, 'rev-parse', '--path-format=absolute', '--git-common-dir'], root, { execute });
   if (
     (await realpath(common).catch(() => '')) !== (await realpath(join(root, '.git'))) ||
     (await lstat(join(root, '.git/objects/info/alternates')).catch(() => null))
@@ -106,7 +106,7 @@ export async function installedRevision(
       `update: installed Git witness uses external common state: ${root}; use a package-owned Git record`,
       exits.prerequisite,
     );
-  const installed = await git([...args, 'rev-parse', '--verify', 'HEAD'], root, execute);
+  const installed = await git([...args, 'rev-parse', '--verify', 'HEAD'], root, { execute });
   if (nativeRevision && nativeRevision !== installed)
     throw new HostError(
       `update: native installed revision disagrees with package witness: ${root}; repair the native identity`,
@@ -138,13 +138,13 @@ export async function installedRevision(
         exits.prerequisite,
       );
   }
-  const changes = await git([...args, 'status', '--porcelain', '-z', '--untracked-files=normal'], root, execute);
+  const changes = await git([...args, 'status', '--porcelain', '-z', '--untracked-files=normal'], root, { execute });
   if (changes.split('\0').some((change) => change && !(metadataFile && change === `?? ${metadataName}`)))
     throw new HostError(
       `update: installed package is dirty: ${root}; review its local changes before checking an update`,
       exits.prerequisite,
     );
-  const remote = await git([...args, 'config', '--get', 'remote.origin.url'], root, execute);
+  const remote = await git([...args, 'config', '--get', 'remote.origin.url'], root, { execute });
   if (remote !== source)
     throw new HostError(
       `update: installed Git source does not match configured source: ${remote}; repair the native installation identity`,
@@ -492,11 +492,9 @@ export async function codexRevision(
   const gitDir = `--git-dir=${join(clone, '.git')}`;
   const prefix = 'plugins/celetis/';
   const tree = new Map<string, string | null>();
-  const listed = await git(
-    [gitDir, 'ls-tree', '-r', '-z', '--full-tree', installed, '--', 'plugins/celetis'],
-    clone,
+  const listed = await git([gitDir, 'ls-tree', '-r', '-z', '--full-tree', installed, '--', 'plugins/celetis'], clone, {
     execute,
-  );
+  });
   for (const entry of listed.split('\0')) {
     if (!entry) continue;
     const tab = entry.indexOf('\t');
@@ -524,7 +522,7 @@ export async function codexRevision(
     if (!tree.has(path)) throw refuse(`${path} is extra`);
     if (!cache.get(path) || !tree.get(path)) throw refuse(`${path} is not a regular file`);
   }
-  const hashed = await git([gitDir, 'hash-object', '--no-filters', '--', ...paths], metadata.root, execute);
+  const hashed = await git([gitDir, 'hash-object', '--no-filters', '--', ...paths], metadata.root, { execute });
   const objects = hashed.split('\n');
   const changed = paths.find((path, at) => objects[at] !== tree.get(path));
   if (changed !== undefined) throw refuse(`${changed} is changed`);

@@ -1,8 +1,8 @@
 import { devNull } from 'node:os';
 import { type CodeHost, CodeHostError, type PullDetails, type Repository } from '../code-host/code-host.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 
-const base = ['--no-optional-locks', '-c', `core.hooksPath=${devNull}`];
+const base = ['-c', `core.hooksPath=${devNull}`];
 const noPullRequests = 'the merge landing has no pull requests';
 
 async function unsupported(): Promise<never> {
@@ -16,11 +16,11 @@ function fullName(url: string): string {
   return path.replace(/^\/+/, '').replace(/\.git$/, '');
 }
 
-export function gitCodeHost(main: string, signal?: AbortSignal, env?: NodeJS.ProcessEnv): CodeHost {
+export function gitCodeHost(main: string, signal?: AbortSignal): CodeHost {
   let stderr = '';
 
   async function git(args: string[]): Promise<string> {
-    const result = await run('git', [...base, ...args], { cwd: main, signal, env });
+    const result = await runGit([...base, ...args], { cwd: main, signal });
     stderr += result.stderr;
     if (result.code !== 0) {
       const output = `${result.stdout}${result.stderr}`.trimEnd() || null;

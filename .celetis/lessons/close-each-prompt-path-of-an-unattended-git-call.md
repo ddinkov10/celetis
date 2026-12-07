@@ -10,7 +10,7 @@
     "test"
   ],
   "date": "2026-11-23",
-  "status": "active",
+  "status": "superseded",
   "source": "Security review, final review, and Verify of #370, implement session, 2026-11-23",
   "incidents": [
     {
@@ -46,8 +46,24 @@
         "state": "proposed",
         "detail": "Give each unattended Git network call of the engine one shared environment, with a check that rejects a call without it. Decide and test the terminal prompt of OpenSSH for that environment (BatchMode=yes), including a user core.sshCommand. Not authorized in this curation."
       }
+    },
+    {
+      "id": "d1d4342b-7589-46a9-9a5a-2abe304ee98c",
+      "requestDigest": "daed47f2eb23d9c9bc170e23735580ae0d2e8d172dc5c89484559d9dd3300411",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "human review of #460 Task 8, prepared by the implement child of the lane; the maintainer approves each snapshot before apply\n\nThe git module of engine/lib/process/git.ts sets the unattended network environment for each network call (#460 Task 5), and checkGitSpawns refuses a git spawn outside that module (#460 Task 7).",
+      "related": [
+        "close-each-prompt-path-of-an-unattended-git-call"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Retired: the check named in the reason refuses the recorded mistake.",
+        "evidence": "prompts.ts probe of #460 Task 5 after the change: pushIssues, pullIssues, and deleteRemoteBranches give GCM_INTERACTIVE=false and an empty askpass log. spawns.ts probe of #460 Task 7: probe: PASS."
+      }
     }
-  ]
+  ],
+  "reason": "The git module of engine/lib/process/git.ts sets the unattended network environment for each network call (#460 Task 5), and checkGitSpawns refuses a git spawn outside that module (#460 Task 7)."
 }
 ---
 # Close each prompt path of an unattended Git call

@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { constants as fsConstants } from 'node:fs';
 import { access, lstat, mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -25,7 +24,7 @@ import { editConfig } from './lib/config/edit.ts';
 import { type ExitCode, exits, labels, usage } from './lib/contract/contract.ts';
 import { hostAdapter, type Need, requireCan } from './lib/host/hosts.ts';
 import { checkClaudePolicy } from './lib/plugin/policy.ts';
-import { childEnv, run } from './lib/process/process.ts';
+import { runGit, spawnGit } from './lib/process/git.ts';
 import { engineRelease } from './lib/release/release.ts';
 import { type Choice, services } from './lib/services/services.ts';
 import { editJSON, jsonStyle, layoutJSON } from './lib/setup/json-layout.ts';
@@ -293,24 +292,14 @@ class Setup {
       `${path}: ${evidence}; the owner must review this old wiring; setup preserves the content; follow https://github.com/ddinkov10/celetis/blob/main/plugins/celetis/docs/setup.md#review-old-wiring (plugins/celetis/docs/setup.md, "Review old wiring")`,
     );
   }
-  async git(args: string[], env?: NodeJS.ProcessEnv): Promise<string> {
-    const result = await run('git', args, { cwd: this.cwd, env });
+  async git(args: string[]): Promise<string> {
+    const result = await runGit(args, { cwd: this.cwd });
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
     process.stderr.write(result.stderr);
     return result.stdout.trimEnd();
   }
   async live(args: string[], message?: string): Promise<void> {
-    const code = await new Promise<number>((resolveCode) => {
-      const child = spawn('git', args, {
-        cwd: this.cwd,
-        env: childEnv(),
-        stdio: ['inherit', this.diagnostic ? 2 : 1, 2],
-      });
-      child.once('error', (error) => {
-        console.error(error.message);
-      });
-      child.once('close', (code) => resolveCode(code ?? exits.blocked));
-    });
+    const code = await spawnGit(args, { cwd: this.cwd, stdio: ['inherit', this.diagnostic ? 2 : 1, 2] });
     if (code !== 0) {
       if (message) fail(message, exits.blocked);
       throw new HostError('', exits.blocked);
@@ -370,8 +359,7 @@ class Setup {
     }
   }
   async changedPaths(): Promise<string[]> {
-    const result = await run(
-      'git',
+    const result = await runGit(
       ['--literal-pathspecs', 'status', '--porcelain', '-z', '--untracked-files=all', '--', ...this.affected],
       {
         cwd: this.cwd,
@@ -389,13 +377,12 @@ class Setup {
     return paths;
   }
   async checkStaged(): Promise<void> {
-    const result = await run('git', ['diff', '--cached', '--quiet'], { cwd: this.cwd });
+    const result = await runGit(['diff', '--cached', '--quiet'], { cwd: this.cwd });
     if (result.code !== 0) fail('the index holds staged changes; commit or unstage them first');
   }
   private async checkSetupSource(reference: string): Promise<void> {
     await setupFile(this.top, reference);
-    const tracked = await run(
-      'git',
+    const tracked = await runGit(
       ['--literal-pathspecs', 'ls-files', '--stage', '--error-unmatch', '-z', '--', reference],
       { cwd: this.cwd },
     );
@@ -404,8 +391,7 @@ class Setup {
     if (!/^100(?:644|755) [0-9a-f]+ 0$/.test(entry ?? '') || path !== `${reference}\0`)
       fail(`${reference} is no regular tracked file; commit it on ${this.trunk} first`);
     for (const cached of [true, false]) {
-      const result = await run(
-        'git',
+      const result = await runGit(
         [
           '--literal-pathspecs',
           'diff',
@@ -423,7 +409,7 @@ class Setup {
         );
       if (result.code !== 0) fail(`cannot check ${reference}: ${result.stderr.trimEnd()}`, exits.blocked);
     }
-    const hash = await run('git', ['hash-object', `--path=${reference}`, '--', reference], { cwd: this.cwd });
+    const hash = await runGit(['hash-object', `--path=${reference}`, '--', reference], { cwd: this.cwd });
     if (hash.code !== 0) fail(`cannot check ${reference}: ${hash.stderr.trimEnd()}`, exits.blocked);
     if (hash.stdout.trimEnd() !== entry?.split(' ')[1])
       fail(`${reference} differs in the working tree from the index; commit it first`);
@@ -1054,7 +1040,7 @@ class Setup {
     await this.checkStaged();
     const current = await this.readRecord();
     let previous: Pick<WiringRecord, 'files' | 'entries'> = { files: [], entries: {} };
-    const head = await run('git', ['show', `HEAD:${wiring}`], { cwd: this.cwd });
+    const head = await runGit(['show', `HEAD:${wiring}`], { cwd: this.cwd });
     if (head.code === 0) previous = parseSetupRecord(head.stdout, `HEAD:${wiring}`);
     for (const path of [
       ...current.files,
@@ -1093,16 +1079,21 @@ class Setup {
     const paths = await this.changedPaths();
     if (!paths.length) return;
     await this.stage(paths);
-    const env = {
-      ...process.env,
-      GIT_AUTHOR_NAME: 'celetis',
-      GIT_AUTHOR_EMAIL: 'setup@celetis.invalid',
-      GIT_COMMITTER_NAME: 'celetis',
-      GIT_COMMITTER_EMAIL: 'setup@celetis.invalid',
-    };
     try {
       const tree = await this.git(['write-tree']);
-      const commit = await this.git(['commit-tree', '--no-gpg-sign', '-p', 'HEAD', '-m', subject, tree], env);
+      const commit = await this.git([
+        '-c',
+        'user.name=celetis',
+        '-c',
+        'user.email=setup@celetis.invalid',
+        'commit-tree',
+        '--no-gpg-sign',
+        '-p',
+        'HEAD',
+        '-m',
+        subject,
+        tree,
+      ]);
       await this.git(['update-ref', 'HEAD', commit]);
     } catch (error) {
       if (error instanceof Error && error.message) console.error(error.message);
@@ -1119,7 +1110,7 @@ class Setup {
     }
   }
   async lane(input: string): Promise<void> {
-    const result = await run('git', ['-C', input, 'rev-parse', '--show-toplevel'], { cwd: this.cwd });
+    const result = await runGit(['-C', input, 'rev-parse', '--show-toplevel'], { cwd: this.cwd });
     const path = result.code === 0 ? resolve(result.stdout.trimEnd()) : '';
     await this.checkMain();
     const contained = relative(laneFolder(this.top), path);

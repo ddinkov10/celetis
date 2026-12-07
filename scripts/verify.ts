@@ -238,6 +238,80 @@ export function checkCitations(files: ReadonlyMap<string, string>): string[] {
   return errors;
 }
 
+const concretePath = (code: string) =>
+  code.includes('/') &&
+  !/[<*\s]|YYYY/.test(code) &&
+  !code.startsWith('/') &&
+  !/(^|\/)\.\.(\/|$)/.test(code) &&
+  !code.endsWith('/') &&
+  posix.extname(code) !== '';
+
+const durableScope = (path: string) => path.endsWith('.md') && !path.startsWith('.celetis/lessons/');
+
+export function spanPaths(files: ReadonlyMap<string, string>): ReadonlyMap<string, readonly string[]> {
+  const found = new Map<string, string[]>();
+  for (const [file, text] of files) {
+    if (!durableScope(file)) continue;
+    const paths: string[] = [];
+    Bun.markdown.render(text, {
+      codespan: (code) => {
+        if (concretePath(code)) paths.push(code);
+        return '';
+      },
+    });
+    found.set(file, paths);
+  }
+  return found;
+}
+
+const linkHrefs = (text: string) => {
+  const found: string[] = [];
+  Bun.markdown.render(text, {
+    link: (_, { href }) => {
+      found.push(href);
+      return '';
+    },
+  });
+  return found;
+};
+
+const decode = (text: string) => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+};
+
+function durableLink(file: string, href: string, tracked: readonly string[]): boolean {
+  const bare = href.replace(/[?#].*/, '');
+  if (bare === '') return false;
+  const target = posix.join(posix.dirname(file), decode(bare)).replace(/\/+$/, '');
+  if (!bare.endsWith('/') && tracked.includes(target)) return true;
+  const prefix = target === '.' ? '' : `${target}/`;
+  return tracked.some((path) => path.startsWith(prefix));
+}
+
+export function checkDurableCitations(files: ReadonlyMap<string, string>, ignored: ReadonlySet<string>): string[] {
+  const errors: string[] = [];
+  for (const [file, paths] of spanPaths(files))
+    for (const path of paths)
+      if (ignored.has(path))
+        errors.push(
+          `verify: citation: ${file}: ${path} is in a folder that git ignores; cite a tracked file or a durable link`,
+        );
+  const tracked = [...files.keys()];
+  for (const [file, text] of files) {
+    if (!durableScope(file) || file.startsWith(plugin)) continue;
+    for (const href of linkHrefs(text)) {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(href) || /^[#/]/.test(href)) continue;
+      if (!durableLink(file, href, tracked))
+        errors.push(`verify: citation: ${file}: ${href} is not a tracked file or folder`);
+    }
+  }
+  return errors;
+}
+
 type Token = { kind: 'word' | 'punct' | 'string' | 'template' | 'regex'; text: string; line: number };
 
 const wordPattern = /[\w$]+/y;
@@ -260,6 +334,7 @@ function tokens(source: string): Token[] {
         out.push({ kind: first ? 'string' : 'template', text, line: start });
         return;
       } else if (source[end] === '$' && source[end + 1] === '{') {
+        if (first) out.push({ kind: 'template', text: source.slice(at, end), line: start });
         advance(end + 2);
         braces.push('template');
         return;
@@ -378,6 +453,48 @@ export function checkImports(files: ReadonlyMap<string, string>): string[] {
       errors.push(
         `${file}:${token.line}: A read-side board module reads engine state through engine/lib/board-read/board-read.ts, not engine/lib/${state}.ts (ADR-0087).`,
       );
+    }
+  }
+  return errors;
+}
+
+const processStarts: ReadonlySet<string> = new Set([
+  'run',
+  'runProcess',
+  'spawn',
+  'spawnSync',
+  'execFile',
+  'execFileSync',
+]);
+const gitModule = 'engine/lib/process/git.ts';
+
+export function checkGitSpawns(files: ReadonlyMap<string, string>): string[] {
+  const errors: string[] = [];
+  for (const [file, source] of files) {
+    if (!/^engine\/.+\.tsx?$/.test(file) || file === gitModule) continue;
+    const list = tokens(source);
+    const starts = new Set(processStarts);
+    for (const [index, token] of list.entries()) {
+      if (token.kind !== 'word' || token.text !== 'import') continue;
+      for (let at = index + 1; at < list.length && !['from', ';'].includes(list[at]?.text ?? ''); at++)
+        if (list[at]?.text === 'as' && processStarts.has(list[at - 1]?.text ?? ''))
+          starts.add(list[at + 1]?.text ?? '');
+    }
+    for (const [index, token] of list.entries()) {
+      if (token.kind !== 'word') continue;
+      const [open, first, second] = [list[index + 1], list[index + 2], list[index + 3]];
+      const member = list[index - 1]?.text === '.' ? list[index - 2]?.text : undefined;
+      const isGit = (value?: Token) => value?.kind === 'string' && value.text === 'git';
+      const refused =
+        (starts.has(token.text) && open?.text === '(' && (isGit(first) || (first?.text === '[' && isGit(second)))) ||
+        (token.text === '$' &&
+          member === 'Bun' &&
+          ['string', 'template'].includes(open?.kind ?? '') &&
+          open?.text.startsWith('git '));
+      if (refused)
+        errors.push(
+          `${file}:${token.line}: Start git through ${gitModule}, not ${member ? `${member}.` : ''}${token.text}.`,
+        );
     }
   }
   return errors;
@@ -1232,6 +1349,116 @@ async function findTools(root: string) {
   };
 }
 
+const sentenceLimit = 25;
+const sentenceSegments = new Intl.Segmenter('en', { granularity: 'sentence' });
+const spanToken = /\u{E003}(\d+)\u{E004}/gu;
+const noMergeBase =
+  'verify: sentences: origin/HEAD or the merge base of HEAD and origin/HEAD is missing; run git remote set-head origin --auto, then run the gate again';
+
+type Sentence = { key: string; shown: string[]; count: number; line: number };
+
+const sentenceScope = (path: string) =>
+  path.endsWith('.md') && !path.startsWith('.celetis/lessons/') && posix.basename(path) !== 'THIRD-PARTY-NOTICES.md';
+
+function sentences(text: string): Sentence[] {
+  const source = text.replaceAll('\r\n', '\n');
+  const parsed = frontmatter(source);
+  const body = typeof parsed === 'string' ? source : parsed.body;
+  const skipped = source.slice(0, source.length - body.length).split('\n').length - 1;
+  const found: Sentence[] = [];
+  let cursor = 0;
+  const counted = { at: 0, line: 1 };
+  const lineOf = (at: number) => {
+    for (let index = counted.at; index < at; index++) if (body[index] === '\n') counted.line++;
+    counted.at = at;
+    return counted.line;
+  };
+  for (const { own: block } of blocks(tree(body))) {
+    for (const piece of block.flow.split(gap)) {
+      for (const { segment } of sentenceSegments.segment(collapse(piece))) {
+        const tokens = segment.split(' ').filter(Boolean);
+        if (!tokens.length) continue;
+        const shown = tokens.map((token) =>
+          token.replaceAll(spanToken, (_, index) => `\`${block.spans[Number(index)]}\``),
+        );
+        let line: number | undefined;
+        for (const token of tokens) {
+          const needle = token.includes(spanOpen) ? '`' : token;
+          const at = body.indexOf(needle, cursor);
+          if (at < 0) continue;
+          line ??= lineOf(at);
+          cursor = at + needle.length;
+        }
+        found.push({
+          key: shown.join(' '),
+          shown,
+          count: tokens.filter((token) => /[\p{L}\p{N}]/u.test(token.replaceAll(spanToken, 'x'))).length,
+          line: skipped + (line ?? lineOf(cursor)),
+        });
+      }
+    }
+  }
+  return found;
+}
+
+export function checkSentences(files: ReadonlyMap<string, string>, base: ReadonlyMap<string, string>): string[] {
+  const known = new Set<string>();
+  for (const text of base.values()) for (const { key } of sentences(text)) known.add(key);
+  const errors: string[] = [];
+  for (const [path, text] of files) {
+    if (!sentenceScope(path)) continue;
+    for (const { key, shown, count, line } of sentences(text))
+      if (count > sentenceLimit && !known.has(key))
+        errors.push(
+          `verify: sentences: ${path}:${line}: ${count} words (limit ${sentenceLimit}): ${shown.slice(0, 8).join(' ')} ...`,
+        );
+  }
+  return errors;
+}
+
+async function baseMarkdown(root: string): Promise<ReadonlyMap<string, string> | string> {
+  const merged = await run('git', ['merge-base', 'HEAD', 'origin/HEAD'], { cwd: root });
+  const base = merged.stdout.trim();
+  if (merged.code || !base) return noMergeBase;
+  const listed = await run('git', ['ls-tree', '-r', '-z', base], { cwd: root });
+  if (listed.code) throw new Error(listed.stderr);
+  const blobs = new Map<string, string[]>();
+  for (const entry of listed.stdout.split('\0')) {
+    const parts = /^\d+ blob ([0-9a-f]+)\t(.+\.md)$/s.exec(entry);
+    if (parts) blobs.set(parts[1] as string, [...(blobs.get(parts[1] as string) ?? []), parts[2] as string]);
+  }
+  const shas = [...blobs.keys()];
+  const batch = await run('git', ['cat-file', '--batch'], {
+    cwd: root,
+    input: shas.map((sha) => `${sha}\n`).join(''),
+    bytes: true,
+  });
+  if (batch.code) throw new Error(batch.stderr);
+  const texts = new Map<string, string>();
+  let at = 0;
+  for (const sha of shas) {
+    const eol = batch.stdout.indexOf('\n', at);
+    const size = Number(batch.stdout.slice(at, eol).split(' ')[2]);
+    const text = Buffer.from(batch.stdout.slice(eol + 1, eol + 1 + size), 'latin1').toString('utf8');
+    for (const path of blobs.get(sha) as string[]) texts.set(path, text);
+    at = eol + 1 + size + 1;
+  }
+  return texts;
+}
+
+export async function ignoredFolders(root: string, paths: readonly string[]): Promise<ReadonlySet<string>> {
+  if (!paths.length) return new Set();
+  const folderOf = (path: string) => `${posix.dirname(path)}/`;
+  const folders = [...new Set(paths.map(folderOf))];
+  const listed = await run('git', ['check-ignore', '--stdin', '-z'], {
+    cwd: root,
+    input: folders.map((folder) => `${folder}\0`).join(''),
+  });
+  if (listed.code > 1) throw new Error(listed.stderr);
+  const listedFolders = new Set(listed.stdout.split('\0'));
+  return new Set(paths.filter((path) => listedFolders.has(folderOf(path))));
+}
+
 export async function main(argv: string[]): Promise<number> {
   try {
     return await execute(argv);
@@ -1303,10 +1530,14 @@ async function execute(argv: string[]): Promise<number> {
         unknown = true;
       }
     }
+    const base = await baseMarkdown(root);
+    const ignored = await ignoredFolders(root, [...spanPaths(texts).values()].flat());
     const textErrors = [
       ...checkCitations(texts),
+      ...checkDurableCitations(texts, ignored),
       ...checkContract(texts),
       ...checkImports(texts),
+      ...checkGitSpawns(texts),
       ...checkBoardTransitions(texts),
       ...checkLayout(files),
       ...checkDecisionRecords(texts),
@@ -1316,6 +1547,7 @@ async function execute(argv: string[]): Promise<number> {
       ...checkConfigSchema(texts),
       ...checkDemoShell(texts),
       ...checkTools(commands),
+      ...(typeof base === 'string' ? [base] : checkSentences(texts, base)),
     ];
     for (const line of textErrors) console.error(line);
     if (unknown || textErrors.length) {

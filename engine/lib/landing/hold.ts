@@ -1,6 +1,6 @@
 import { HostError } from '../command/errors.ts';
 import { type ExitClass, exits } from '../contract/contract.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import type { Services } from '../services/services.ts';
 import { ensureLabel } from '../setup/labels.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -44,11 +44,11 @@ const diffForm = [
 ];
 
 export async function patchId(base: string, target: string, cwd: string, signal?: AbortSignal): Promise<string> {
-  const diff = await run('git', ['diff', ...diffForm, base, target], { cwd, signal, bytes: true });
+  const diff = await runGit(['diff', ...diffForm, base, target], { cwd, signal, bytes: true });
   if (diff.code !== 0) throw new HostError(diff.stderr.trimEnd(), exits.blocked);
   // git patch-id ignores the rest of a line after a NUL, so the bytes reach it in an injective form with no NUL.
   const encoded = diff.stdout.replaceAll('\x01', '\x01\x02').replaceAll('\x00', '\x01\x03');
-  const id = await run('git', ['patch-id', '--verbatim'], { cwd, signal, input: Buffer.from(encoded, 'latin1') });
+  const id = await runGit(['patch-id', '--verbatim'], { cwd, signal, input: Buffer.from(encoded, 'latin1') });
   if (id.code !== 0) throw new HostError(id.stderr.trimEnd(), exits.blocked);
   const patch = id.stdout.split(' ', 1)[0]?.trim();
   if (!patch) throw new HostError(`git patch-id gave no id for ${base}..${target}`, exits.blocked);
@@ -56,7 +56,7 @@ export async function patchId(base: string, target: string, cwd: string, signal?
 }
 
 async function mergedTree(base: string, target: string, cwd: string, signal?: AbortSignal): Promise<string | null> {
-  const merge = await run('git', ['merge-tree', '--write-tree', base, target], { cwd, signal });
+  const merge = await runGit(['merge-tree', '--write-tree', base, target], { cwd, signal });
   if (merge.code > 1) throw new HostError(merge.stderr.trimEnd(), exits.blocked);
   return merge.code === 0 ? merge.stdout.trimEnd() : null;
 }
@@ -69,7 +69,7 @@ export async function carriesRelease(
   signal?: AbortSignal,
 ): Promise<ReleaseContent> {
   if (tip === head) return 'same';
-  const known = await run('git', ['rev-parse', '--verify', '-q', `${head}^{commit}`], { cwd, signal });
+  const known = await runGit(['rev-parse', '--verify', '-q', `${head}^{commit}`], { cwd, signal });
   if (known.code === 1) return 'other';
   if (known.code !== 0) throw new HostError(known.stderr.trimEnd(), exits.blocked);
   const released = await mergedTree(base, head, cwd, signal);

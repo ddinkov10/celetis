@@ -5,7 +5,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { type CheckoutIdentity, locateCheckouts } from '../command/operation.ts';
 import { exits } from '../contract/contract.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import { revisionText } from '../state/schemas.ts';
 import { acquireReason, ensureFolder, lessonLock, stateOutcome, withLock as withStateLock } from '../state/state.ts';
 import {
@@ -447,7 +447,7 @@ function transaction(value: unknown, path: string): Transaction {
   return parsed.data;
 }
 async function requireUntrackedPending(root: string): Promise<void> {
-  const result = await run('git', ['ls-files', '-z', '--', pendingPath], { cwd: root });
+  const result = await runGit(['ls-files', '-z', '--', pendingPath], { cwd: root });
   if (result.code !== 0)
     throw new LessonError(
       exits.blocked,
@@ -523,7 +523,7 @@ async function finish(view: View, journal: Transaction): Promise<void> {
   await removeJournal(view.main);
 }
 async function laneHead(root: string): Promise<Lane> {
-  const status = await run('git', ['status', '--porcelain'], { cwd: root });
+  const status = await runGit(['status', '--porcelain'], { cwd: root });
   if (status.code !== 0) throw new LessonError(exits.blocked, root, `cannot read the Git status: ${gitError(status)}`);
   if (status.stdout)
     throw new LessonError(
@@ -531,7 +531,7 @@ async function laneHead(root: string): Promise<Lane> {
       root,
       'the checkout has uncommitted changes; commit or remove them, then apply again',
     );
-  const branch = await run('git', ['symbolic-ref', '-q', 'HEAD'], { cwd: root });
+  const branch = await runGit(['symbolic-ref', '-q', 'HEAD'], { cwd: root });
   if (branch.code === 1)
     throw new LessonError(
       exits.usage,
@@ -539,7 +539,7 @@ async function laneHead(root: string): Promise<Lane> {
       'the checkout has a detached HEAD; check out its branch, then apply again',
     );
   if (branch.code !== 0) throw new LessonError(exits.blocked, root, `cannot read the branch: ${gitError(branch)}`);
-  const head = await run('git', ['rev-parse', '--verify', '-q', 'HEAD^{commit}'], { cwd: root });
+  const head = await runGit(['rev-parse', '--verify', '-q', 'HEAD^{commit}'], { cwd: root });
   if (head.code !== 0)
     throw new LessonError(exits.usage, root, 'the branch has no commit; commit once, then apply again');
   return { root, head: head.stdout.trim() };
@@ -558,7 +558,7 @@ async function rollBack(main: string, journal: Transaction, lane: Lane, anyLiveB
   const live = journal.changes.filter((change) => !pending(change.path));
   for (const change of live) await place(lane.root, change, change.before);
   const paths = live.map((change) => change.path);
-  const reset = await run('git', ['reset', '-q', '--', ...paths], { cwd: lane.root });
+  const reset = await runGit(['reset', '-q', '--', ...paths], { cwd: lane.root });
   if (reset.code !== 0)
     throw new LessonError(exits.blocked, lane.root, `cannot unstage the lessons: ${gitError(reset)}`);
   await removeJournal(main);
@@ -570,12 +570,11 @@ async function commitLane(main: string, journal: Transaction, lane: Lane, decisi
   let failure: string;
   try {
     for (const change of live) await place(lane.root, change, change.after);
-    const add = await run('git', ['add', '--', ...paths], { cwd: lane.root });
+    const add = await runGit(['add', '--', ...paths], { cwd: lane.root });
     if (add.code !== 0) failure = gitError(add);
     else {
       const names = paths.map((path) => path.slice(lessonsPath.length + 1, -'.md'.length)).join(', ');
-      const commit = await run(
-        'git',
+      const commit = await runGit(
         ['commit', '-q', '-m', `docs(lessons): ${decision} ${names}`, '-m', `Lesson-Transaction: ${journal.id}`],
         { cwd: lane.root },
       );
@@ -738,9 +737,9 @@ export async function applyLessonReview(
   });
 }
 async function laneCommit(lane: Lane, id: string): Promise<LaneCommit> {
-  const head = await run('git', ['rev-parse', '--verify', '-q', 'HEAD^{commit}'], { cwd: lane.root });
+  const head = await runGit(['rev-parse', '--verify', '-q', 'HEAD^{commit}'], { cwd: lane.root });
   if (head.code !== 0) throw new LessonError(exits.blocked, lane.root, `cannot read the lane HEAD: ${gitError(head)}`);
-  const log = await run('git', ['log', '-z', '--format=%B', `${lane.head}..HEAD`], { cwd: lane.root });
+  const log = await runGit(['log', '-z', '--format=%B', `${lane.head}..HEAD`], { cwd: lane.root });
   if (log.code !== 0) throw new LessonError(exits.blocked, lane.root, `cannot read the lane history: ${gitError(log)}`);
   const trailer = `Lesson-Transaction: ${id}`;
   if (log.stdout.split('\0').some((body) => body.split('\n').some((line) => line.trimEnd() === trailer)))

@@ -8,7 +8,7 @@ import { completeEpic } from '../epic/epic.ts';
 import { hostAdapter, requireCan } from '../host/hosts.ts';
 import { LessonError } from '../lesson/record.ts';
 import { readLessons } from '../lesson/store.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import { lineOf } from '../resolver/lines.ts';
 import { type Services, services } from '../services/services.ts';
 import { type LockOwner, landLock } from '../state/locks.ts';
@@ -105,7 +105,7 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
         started = true;
         const gitRaw = async (args: string[], at = main) => {
           interrupted();
-          return run('git', args, { cwd: at, signal });
+          return runGit(args, { cwd: at, signal });
         };
         const git = async (args: string[], refusal?: readonly [ExitClass, string], at = main) => {
           const result = await gitRaw(args, at);

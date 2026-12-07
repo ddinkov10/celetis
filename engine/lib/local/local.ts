@@ -6,7 +6,7 @@ import { HostError } from '../command/errors.ts';
 import { exits, labels } from '../contract/contract.ts';
 import { parseEpicAcceptance, parseEpicChildren } from '../epic/acceptance.ts';
 import type { EpicForms } from '../epic/schemas.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import { local } from '../tracker/grammar.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
@@ -244,11 +244,11 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
   async function blobSizes(hashes: readonly string[]): Promise<ReadonlyMap<string, number>> {
     const sizes = new Map<string, number>();
     if (hashes.length === 0) return sizes;
-    const check = await run(
-      'git',
-      ['--no-optional-locks', 'cat-file', '--batch-check=%(objectname) %(objecttype) %(objectsize)'],
-      { cwd: main, signal, input: `${hashes.join('\n')}\n` },
-    );
+    const check = await runGit(['cat-file', '--batch-check=%(objectname) %(objecttype) %(objectsize)'], {
+      cwd: main,
+      signal,
+      input: `${hashes.join('\n')}\n`,
+    });
     for (const line of check.code === 0 ? check.stdout.split('\n') : []) {
       const [name = '', type, size = ''] = line.trim().split(' ');
       if (type === 'blob' && /^\d+$/.test(size)) sizes.set(name, Number(size));
@@ -257,7 +257,7 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
   }
 
   async function blobOf(hash: string): Promise<Uint8Array | null> {
-    const blob = await run('git', ['--no-optional-locks', 'cat-file', 'blob', hash], {
+    const blob = await runGit(['cat-file', 'blob', hash], {
       cwd: main,
       signal,
       bytes: true,
@@ -266,15 +266,11 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
   }
 
   async function blobHash(bytes: Uint8Array): Promise<string> {
-    const result = await run(
-      'git',
-      ['--no-optional-locks', '-c', `core.hooksPath=${devNull}`, 'hash-object', '--stdin'],
-      {
-        cwd: main,
-        signal,
-        input: bytes,
-      },
-    );
+    const result = await runGit(['-c', `core.hooksPath=${devNull}`, 'hash-object', '--stdin'], {
+      cwd: main,
+      signal,
+      input: bytes,
+    });
     if (result.code !== 0) throw new Error(`git hash-object failed: ${result.stderr.trim()}`);
     return result.stdout.trim();
   }

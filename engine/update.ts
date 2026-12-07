@@ -3,7 +3,7 @@ import { HostError } from './lib/command/errors.ts';
 import { commandInput } from './lib/command/operation.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { requireBun } from './lib/host/host.ts';
-import { run } from './lib/process/process.ts';
+import { runGit } from './lib/process/git.ts';
 import { releaseParts } from './lib/release/release.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { executeUpdate, inspectUpdate, line, short, type UpdateCheck } from './lib/update/updater.ts';
@@ -97,7 +97,7 @@ async function requested(text: string | undefined): Promise<string | null> {
     return null;
   if (releaseParts(text) !== null) return text;
   if (/^v\d+\.\d+\.\d+/.test(text)) return null;
-  const checked = await run('git', ['check-ref-format', '--branch', text], { cwd: '/' });
+  const checked = await runGit(['check-ref-format', '--branch', text], { cwd: '/' });
   return checked.code === 0 && checked.stdout.trimEnd() === text ? text : null;
 }
 

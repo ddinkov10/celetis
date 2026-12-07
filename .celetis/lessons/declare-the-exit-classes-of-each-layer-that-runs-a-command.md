@@ -8,7 +8,7 @@
     "process"
   ],
   "date": "2026-11-08",
-  "status": "active",
+  "status": "superseded",
   "source": "Task 4 review of issue #254 (implement step session), lane feat/254-the-program-does-not-read-the, commit 7dd450c",
   "incidents": [
     {
@@ -44,8 +44,24 @@
         "state": "proposed",
         "detail": "A check in scripts/build.ts or scripts/verify.ts that each agent-facing entry of engine/lib/contract.ts declares at least the exit classes that the launcher can give (3 prerequisite, 6 blocked); it needs separate authorization."
       }
+    },
+    {
+      "id": "6c2bed2b-158a-4c2a-8f80-0a8a3146535f",
+      "requestDigest": "31d58927c6639deceb495ff87649666e61dfa7b391632dc3ec6faab028c1df67",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "human review of #460 Task 8, prepared by the implement child of the lane; the maintainer approves each snapshot before apply\n\nThe typed entry builder of engine/lib/contract/contract.ts takes the own classes, and OwnClass refuses a launcher class in an own list (#460 Task 3).",
+      "related": [
+        "declare-the-exit-classes-of-each-layer-that-runs-a-command"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Retired: the check named in the reason refuses the recorded mistake.",
+        "evidence": "tsc probe of #460 Task 3, with the current contract: entry('land', false, [form('probe')], 'probe', ['done', 'blocked']) gives error TS2322: Type '\"blocked\"' is not assignable to type 'OwnClass' (tsc exit 1 without the directive)."
+      }
     }
-  ]
+  ],
+  "reason": "The typed entry builder of engine/lib/contract/contract.ts takes the own classes, and OwnClass refuses a launcher class in an own list (#460 Task 3)."
 }
 ---
 # Declare the exit classes of each layer that runs a command

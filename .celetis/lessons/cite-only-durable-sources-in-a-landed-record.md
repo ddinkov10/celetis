@@ -82,6 +82,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: a gate check that resolves comment links needs network access and separate authorization, and whether a sentence cites a future source needs judgment."
       }
+    },
+    {
+      "id": "a9f47ec8-43cd-4f1c-b455-7f31dc9d543c",
+      "requestDigest": "654c4e4e7dc4906948c5d3cc0f379e0b07530209bdb5e36b4556f6181016aa5d",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "human review of #460 Task 8, prepared by the implement child of the lane; the maintainer approves each snapshot before apply\n\nThe ignored-folder and missing-link parts are checked by checkDurableCitations of scripts/verify.ts (#460). The rule keeps only the part on a report that is not posted yet.",
+      "related": [
+        "cite-only-durable-sources-in-a-landed-record"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Edited: the gate check named in the reason enforces the part that the rule drops.",
+        "evidence": "checkDurableCitations probe of #460 Task 2: 'all PASS' (citations.ts, 32 or more cases), including 'ignored span refused' and 'missing link'."
+      }
     }
   ]
 }
@@ -102,10 +117,10 @@ In #394, inferred: the session cited a report that it planned to post later. The
 
 ## Fix
 
-Proposed prevention: before a record lands, check each cited path with `git check-ignore` and `git ls-files`. A structural check in the gate could refuse a link of a decision record to an ignored path; that needs separate authorization.
+The gate check `checkDurableCitations` of `scripts/verify.ts` refuses a code span of an ignored folder and a link to a missing file (#460).
 
 For evidence of the current build, post the report first and cite the URL that the posting act printed, or quote the decisive evidence in the record. A gate check that resolves comment links needs network access and separate authorization, so this part stays text.
 
 ## Rule
 
-Applies when a decision record or another landed document cites its sources or its evidence. Action: cite only a tracked file, an issue or comment URL, or another durable link that exists when the sentence is written; for a scratch or git-ignored file, cite its durable copy, and say once what any plan-only label names; for evidence that the build has not yet posted, quote the decisive evidence in the document, or cite it only after it is posted. Check: each path that the record cites is listed by `git ls-files` and not by `git check-ignore`, each label resolves through a cited durable link, each cited comment URL is one that a completed posting act printed, and no sentence names a report that the build still has to post.
+Applies when a landed document cites a report of the build that is not yet posted. Action: quote the decisive evidence in the document, or cite the report only after it is posted. Check: each cited comment URL is one that a completed posting act printed, and no sentence names a report that the build still has to post.

@@ -11,7 +11,8 @@ import { daemonSocket, landingSubject, parseAnswer, parseLandingRecord, type Sel
 import { requireCan } from './lib/host/hosts.ts';
 import { isHost } from './lib/host/names.ts';
 import { described, type Landing, lockedLanding } from './lib/landing/landing.ts';
-import { run, runBun } from './lib/process/process.ts';
+import { runGit } from './lib/process/git.ts';
+import { runBun } from './lib/process/process.ts';
 import { engineRevision } from './lib/release/release.ts';
 import { daemonEntry } from './lib/source/source.ts';
 import { installLanded } from './lib/source/stage.ts';
@@ -57,7 +58,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       throw new HostError('celetis: need a Git checkout', exits.usage);
     main = checkout.main;
     common = checkout.common;
-    const top = await run('git', ['rev-parse', '--show-toplevel'], { cwd: process.cwd() });
+    const top = await runGit(['rev-parse', '--show-toplevel'], { cwd: process.cwd() });
     if (top.code !== 0) throw new HostError(top.stderr.trimEnd(), exits.blocked);
     from = top.stdout.trimEnd();
   } catch (error) {

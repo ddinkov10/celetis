@@ -10,7 +10,7 @@
     "process"
   ],
   "date": "2026-11-25",
-  "status": "active",
+  "status": "superseded",
   "source": "implement session of #381 (coordinator), claude",
   "incidents": [
     {
@@ -51,8 +51,24 @@
         "state": "proposed",
         "detail": "Structural follow-up, which needs separate authorization: one shared unattended environment for each Git network call of the engine, with a check that rejects a call without it (also proposed by close-each-prompt-path-of-an-unattended-git-call)."
       }
+    },
+    {
+      "id": "90cc7629-52e7-4aa3-b06c-1507b8f5b200",
+      "requestDigest": "05dd16a5ce1d0f3bd2abde9df4b471980a1062001373561c532bd08bd8cf69c7",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "human review of #460 Task 8, prepared by the implement child of the lane; the maintainer approves each snapshot before apply\n\nGitOptions of engine/lib/process/git.ts has no env field (#460 Task 5), so a caller cannot pass an environment to a git call, and checkGitSpawns refuses a git spawn outside the module (#460 Task 7).",
+      "related": [
+        "pass-the-env-to-each-network-call-that-a-merge-brings-into-a-function"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Retired: the check named in the reason refuses the recorded mistake.",
+        "evidence": "tsc probe of #460 Task 5, git-options.ts: a GitOptions value with an env key is refused (the @ts-expect-error directive is used, tsc exit 0). spawns.ts probe of #460 Task 7: probe: PASS."
+      }
     }
-  ]
+  ],
+  "reason": "GitOptions of engine/lib/process/git.ts has no env field (#460 Task 5), so a caller cannot pass an environment to a git call, and checkGitSpawns refuses a git spawn outside the module (#460 Task 7)."
 }
 ---
 # Pass the env to each network call that a merge brings into a function

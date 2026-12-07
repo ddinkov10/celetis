@@ -89,12 +89,14 @@ The landing is the one enforcement point of the hold.
    release.
 6. **The Discard press.** After a confirmation, the daemon pushes the lane branch to `origin`, closes the issue as
    `wontfix` with a comment that names the branch and its head, and removes the worktree. Each act can run again.
-   These network calls of a press take no prompt: the `ls-remote` and the fetch of a Land press, and the push, the
-   `ls-remote`, and the remote deletion of a Discard press. They use the session `GIT_SSH_COMMAND` unchanged. With
-   none, they use the effective `core.sshCommand` of the main checkout with `-o BatchMode=yes` added, and an empty
-   value counts as none. Else, with `GIT_SSH` set, the press sets no `GIT_SSH_COMMAND`, so git runs that program,
-   and the press cannot add the option to it. Else they use `ssh -o BatchMode=yes`. This is the decision of the
-   maintainer of 2026-11-25 (issue comment 7169756488).
+   Each network git call of the engine takes no prompt, through the git module of
+   [ADR-0181](0181-one-git-module-starts-each-git-process-of-the-engine.md).
+   This covers the `ls-remote` and the fetch of a Land press, and the push, the `ls-remote`, and the remote deletion
+   of a Discard press. It also covers the fetch and the push of the landing that a press starts. These calls use the session `GIT_SSH_COMMAND` unchanged. With none, they use the
+   effective `core.sshCommand` of the main checkout with `-o BatchMode=yes` added, and an empty value counts as
+   none. Else, with `GIT_SSH` set, the module sets no `GIT_SSH_COMMAND`, so git runs that program, and the module
+   cannot add the option to it. Else they use `ssh -o BatchMode=yes`. This is the decision of the maintainer of
+   2026-11-25 (issue comment 7169756488).
 7. **The contract.** The new exit class `held` and the label raise the contract version.
 
 ## Constitution
@@ -134,8 +136,8 @@ six months at most, so it cannot replace the author rule.
 - A comment of another author is no hold record. After a change of the engine login, the earlier records do not
   count: the label keeps the hold active, the next `land` writes a new `## Held` and exits 9, and a release needs a
   new press.
-- The landing that a Land press starts makes its own network calls with the environment of the daemon, as each
-  landing in the daemon does.
+- The fetch and the push of the landing that a Land press starts take the network environment of the git module
+  ([ADR-0181](0181-one-git-module-starts-each-git-process-of-the-engine.md)).
 - A press records a release but proves no identity of the person.
 
 ## Reconsider when

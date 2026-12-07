@@ -3,7 +3,7 @@ import { HostError } from '../command/errors.ts';
 import type { Config } from '../config/core.ts';
 import { type ExitCode, exits, headings } from '../contract/contract.ts';
 import { landingSubject, parseLandingRecord } from '../daemon/types.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import { services } from '../services/services.ts';
 import { type LockOwner, landLock } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -33,26 +33,10 @@ function refusalOf(error: unknown): Refusal {
   throw error;
 }
 
-export async function unattended(main: string): Promise<NodeJS.ProcessEnv> {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    GIT_TERMINAL_PROMPT: '0',
-    GCM_INTERACTIVE: 'false',
-    GIT_ASKPASS: '',
-    SSH_ASKPASS_REQUIRE: 'never',
-  };
-  if (env.GIT_SSH_COMMAND) return env;
-  const configured = await run('git', ['config', '--get', 'core.sshCommand'], { cwd: main });
-  if (configured.code > 1) throw new HostError(`press: ${configured.stderr.trimEnd()}`, exits.blocked);
-  const command = configured.stdout.trim();
-  if (command) return { ...env, GIT_SSH_COMMAND: `${command} -o BatchMode=yes` };
-  return env.GIT_SSH ? env : { ...env, GIT_SSH_COMMAND: 'ssh -o BatchMode=yes' };
-}
+const clients = ({ config, main }: PressIo) => services(config, main);
 
-const clients = ({ config, main }: PressIo, env: NodeJS.ProcessEnv) => services(config, main, undefined, env);
-
-async function git(cwd: string, args: string[], env?: NodeJS.ProcessEnv): Promise<string> {
-  const result = await run('git', args, { cwd, env });
+async function git(cwd: string, args: string[]): Promise<string> {
+  const result = await runGit(args, { cwd });
   if (result.code !== 0) throw new HostError(`press: ${result.stderr.trimEnd()}`, exits.blocked);
   return result.stdout.trimEnd();
 }
@@ -107,13 +91,9 @@ async function locked<T>(n: IssueKey, io: PressIo, work: () => Promise<T | Refus
       );
 }
 
-async function release(
-  { number: n, head, patch }: HeldPress,
-  io: PressIo,
-  env: NodeJS.ProcessEnv,
-): Promise<string | Refusal> {
+async function release({ number: n, head, patch }: HeldPress, io: PressIo): Promise<string | Refusal> {
   const { main } = io;
-  const { tracker, codeHost } = clients(io, env);
+  const { tracker, codeHost } = clients(io);
   const { data } = await tracker.read(n);
   const decision = decide(data);
   const { latest, held } = holdOf(data);
@@ -127,7 +107,7 @@ async function release(
   const branch = oneBranch(n, await laneBranches(n, main));
   if (typeof branch !== 'string') return branch;
   const trunk = (await codeHost.repository()).defaultBranch;
-  await git(main, ['fetch', '-q', 'origin', trunk], env);
+  await git(main, ['fetch', '-q', 'origin', trunk]);
   const base = await git(main, ['rev-parse', `origin/${trunk}`]);
   const tip = await git(main, ['rev-parse', `refs/heads/${branch}`]);
   const current = await patchId(await git(main, ['merge-base', base, tip]), tip, main);
@@ -147,9 +127,8 @@ async function release(
 
 export async function pressLand(press: HeldPress, io: PressIo): Promise<PressAnswer> {
   const { number: n } = press;
-  const env = await unattended(io.main);
-  const { tracker } = clients(io, env);
-  const subject = await locked(n, io, () => tracker.synced('press', () => release(press, io, env)));
+  const { tracker } = clients(io);
+  const subject = await locked(n, io, () => tracker.synced('press', () => release(press, io)));
   if (typeof subject !== 'string') return subject;
   const landed = await io.land({ number: n, subject });
   if (landed.code === exits.done) return { ok: true };
@@ -165,9 +144,9 @@ export async function pressLand(press: HeldPress, io: PressIo): Promise<PressAns
   return refuse(landed.line, landed.code);
 }
 
-async function discard(n: IssueKey, io: PressIo, env: NodeJS.ProcessEnv): Promise<PressAnswer> {
+async function discard(n: IssueKey, io: PressIo): Promise<PressAnswer> {
   const { main } = io;
-  const { tracker } = clients(io, env);
+  const { tracker } = clients(io);
   const { data } = await tracker.read(n);
   const decision = decide(data);
   const reason = decision.kind === 'stop' ? decision.reason : null;
@@ -183,7 +162,7 @@ async function discard(n: IssueKey, io: PressIo, env: NodeJS.ProcessEnv): Promis
     return refuse(`press: the lane worktree is dirty: ${checkout}; commit first`);
   if (data.state === 'open') {
     const head = await git(main, ['rev-parse', `refs/heads/${branch}`]);
-    await git(main, ['push', 'origin', `refs/heads/${branch}:refs/heads/${branch}`], env);
+    await git(main, ['push', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
     const text = `Discarded. The commits stay on the origin branch ${branch} at ${head}.`;
     if (!data.history.some((entry) => entry.kind === 'comment' && entry.body === text))
       await record(tracker, n, text, 'the discard comment');
@@ -202,7 +181,7 @@ async function discard(n: IssueKey, io: PressIo, env: NodeJS.ProcessEnv): Promis
       '--remotes=origin',
     ]);
     if (unpushed) return refuse(`press: ${branch} has commits that no origin branch contains; push it, then ${again}`);
-    await removeLane(n, branch, checkout, main, undefined, env);
+    await removeLane(n, branch, checkout, main);
   } catch (error) {
     return refuse(
       `press: #${n} is closed, and the removal of ${branch} stopped: ${refusalOf(error).line}; ${again}`,
@@ -213,8 +192,7 @@ async function discard(n: IssueKey, io: PressIo, env: NodeJS.ProcessEnv): Promis
 }
 
 export async function pressDiscard(number: IssueKey, io: PressIo): Promise<PressAnswer> {
-  const env = await unattended(io.main);
-  return locked(number, io, () => clients(io, env).tracker.synced('press', () => discard(number, io, env)));
+  return locked(number, io, () => clients(io).tracker.synced('press', () => discard(number, io)));
 }
 
 export async function landingResult(response: Response): Promise<{ code: ExitCode; line: string }> {

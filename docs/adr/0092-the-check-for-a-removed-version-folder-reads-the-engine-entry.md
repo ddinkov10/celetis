@@ -15,11 +15,11 @@
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): it left "the three module lists" out of
   the contract version and named #281 for them.
 - The lessons that bind the decision:
-  [a-failed-process-read-is-not-an-exit](../lessons/a-failed-process-read-is-not-an-exit.md),
-  [a-moved-check-keeps-the-states-of-its-old-rule](../lessons/a-moved-check-keeps-the-states-of-its-old-rule.md),
-  [confirm-a-check-can-still-fail-after-its-input-moves](../lessons/confirm-a-check-can-still-fail-after-its-input-moves.md),
-  [keep-each-effect-of-a-removed-helper-call](../lessons/keep-each-effect-of-a-removed-helper-call.md), and
-  [return-the-safe-result-for-a-known-proof-blind-spot](../lessons/return-the-safe-result-for-a-known-proof-blind-spot.md).
+  [a-failed-process-read-is-not-an-exit](../../.celetis/lessons/a-failed-process-read-is-not-an-exit.md),
+  [a-moved-check-keeps-the-states-of-its-old-rule](../../.celetis/lessons/a-moved-check-keeps-the-states-of-its-old-rule.md),
+  [confirm-a-check-can-still-fail-after-its-input-moves](../../.celetis/lessons/confirm-a-check-can-still-fail-after-its-input-moves.md),
+  [keep-each-effect-of-a-removed-helper-call](../../.celetis/lessons/keep-each-effect-of-a-removed-helper-call.md), and
+  [return-the-safe-result-for-a-known-proof-blind-spot](../../.celetis/lessons/return-the-safe-result-for-a-known-proof-blind-spot.md).
 
 ## Context
 

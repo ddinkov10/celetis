@@ -2,8 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
+import { runGit } from '../process/git.ts';
 import { daemonScript, type ProcessState, processScript, processStart, processState } from '../process/identity.ts';
-import { childEnv, run } from '../process/process.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type identity, identityFields } from './schemas.ts';
 import { repositoryLayout } from './state.ts';
@@ -45,7 +45,7 @@ export const landLock = (key: IssueKey): string => `land-${key}`;
 
 const ref = (name: string) => `refs/celetis/locks/${name}`;
 const recordPath = async (common: string) => repositoryLayout(common).noProgress;
-const git = (main: string, args: string[], input?: string) => run('git', args, { cwd: main, env: childEnv(), input });
+const git = (main: string, args: string[], input?: string) => runGit(args, { cwd: main, input });
 const refValue = async (main: string, name: string) =>
   (await git(main, ['rev-parse', '--verify', ref(name)])).stdout.trimEnd();
 

@@ -12482,14 +12482,12 @@ var dispatchForms = [
   form("dispatch close <n> <task>", [], changes),
   form("dispatch show", [], changes)
 ];
-var base = ["done", "internal", "usage", "prerequisite", "blocked"];
-var hosted = ["internal", "usage", "prerequisite", "blocked"];
-var worktreeExits = ["done", "internal", "usage", "prerequisite", "repair", "blocked"];
-var entry = (command, agent, forms, description, exitList = base, internal, sessionBound) => ({
+var launcherClasses = ["internal", "usage", "prerequisite", "blocked"];
+var entry = (command, agent, forms, description, own = ["done"], internal, sessionBound) => ({
   command,
   forms,
   description,
-  exits: exitList,
+  exits: exitClasses.map(({ name }) => name).filter((name) => [...own, ...launcherClasses].includes(name)),
   agent,
   ...internal ? { internal } : {},
   ...sessionBound ? { sessionBound } : {}
@@ -12625,37 +12623,37 @@ var commands = [
       ...helped(6, "Starts a fresh session that asks for your request before intake."),
       passThrough: sessionCode
     })
-  ], `Starts a fresh interactive session in the main checkout. It asks “What would you like to work on?” and waits. After an answer, it enters \`celetis:intake\` with that request. It creates no issue before the answer and does not start a run. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`, hosted),
+  ], `Starts a fresh interactive session in the main checkout. It asks “What would you like to work on?” and waits. After an answer, it enters \`celetis:intake\` with that request. It creates no issue before the answer and does not start a run. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`, []),
   entry("assist", true, [
     form("assist <n>", [], {
       ...helped(7, "Starts fresh interactive assistance for an issue in the main checkout."),
       passThrough: sessionCode
     })
-  ], `Starts fresh interactive assistance for the issue in the main checkout. It completes permitted work for the current block and uses \`issue <n> assisted <file>\` for verified completion and hold removal. It asks for missing human contributions, then reports the actual next step. It does not start or resume a run or land. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`, hosted),
+  ], `Starts fresh interactive assistance for the issue in the main checkout. It completes permitted work for the current block and uses \`issue <n> assisted <file>\` for verified completion and hold removal. It asks for missing human contributions, then reports the actual next step. It does not start or resume a run or land. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`, []),
   entry("visual", true, [
     form("visual <n> <sha>", [], {
       ...helped(8, "Starts a fresh session that makes the visual of a landed commit."),
       passThrough: sessionCode
     })
-  ], "Starts a fresh interactive session in the main checkout that makes the `visual-explainer` diff review of the landed commit `<sha>` of the issue `<n>`. It fetches the trunk from `origin` and refuses a commit that is not on it, and a commit whose page exists. The host writes `docs/superpowers/visuals/<sha>.html` and opens it, changes no other file, and makes no commit. A host with no `visual-explainer` skill says so in the tab and writes no file. The board's Make visual starts this command", hosted),
+  ], "Starts a fresh interactive session in the main checkout that makes the `visual-explainer` diff review of the landed commit `<sha>` of the issue `<n>`. It fetches the trunk from `origin` and refuses a commit that is not on it, and a commit whose page exists. The host writes `docs/superpowers/visuals/<sha>.html` and opens it, changes no other file, and makes no commit. A host with no `visual-explainer` skill says so in the tab and writes no file. The board's Make visual starts this command", []),
   entry("worktree", true, [
     form("worktree <n>", [], {
       ...changes,
       purpose: "Makes the lane worktree and the branch of an issue, or enters the one that exists, and prints its path."
     })
-  ], "Makes the lane worktree and the branch of the issue, or enters the one that is there and brings it up to the trunk, and prints its path", worktreeExits),
+  ], "Makes the lane worktree and the branch of the issue, or enters the one that is there and brings it up to the trunk, and prints its path", ["done", "repair"]),
   entry("worktree", true, [
     form("worktree --remove <n>", [], {
       ...changes,
       purpose: "Removes the lane worktree and the branch of an issue that ended with no landing."
     })
-  ], "Removes the lane worktree and the branch of an issue that ended with no landing by the script. It refuses while the issue is open and its branch has no merged PR, so close the issue first", worktreeExits),
+  ], "Removes the lane worktree and the branch of an issue that ended with no landing by the script. It refuses while the issue is open and its branch has no merged PR, so close the issue first", ["done", "repair"]),
   entry("land", true, [
     form("land <n> '<subject>'", [], {
       ...changes,
       purpose: "Lands the change of an issue on the trunk with the subject of its commit, by the landing of the project."
     })
-  ], `Lands the change of the issue by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent. The master daemon of the repository runs the landing when one runs, and \`land\` prints its output and exits with its status; with no daemon, \`land\` runs the landing in its own process; with a daemon of another revision it exits ${exits.prerequisite}, when the daemon does not answer ${exits.blocked}, and for another refusal of the request by the daemon it exits with the code of that refusal. It refuses an issue that is not ready to land. It exits ${exits.cleanup} when the change landed and its cleanup stopped; run it again. It exits ${exits.held} when the change is held for the maintainer and nothing landed`, ["done", "internal", "usage", "prerequisite", "repair", "checks", "blocked", "cleanup", "held", "signal"]),
+  ], `Lands the change of the issue by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent. The master daemon of the repository runs the landing when one runs, and \`land\` prints its output and exits with its status; with no daemon, \`land\` runs the landing in its own process; with a daemon of another revision it exits ${exits.prerequisite}, when the daemon does not answer ${exits.blocked}, and for another refusal of the request by the daemon it exits with the code of that refusal. It refuses an issue that is not ready to land. It exits ${exits.cleanup} when the change landed and its cleanup stopped; run it again. It exits ${exits.held} when the change is held for the maintainer and nothing landed`, ["done", "repair", "checks", "cleanup", "held", "signal"]),
   entry("issue", true, Object.values(issueActs).map((act) => form("numbered" in act ? ["issue", ...act.words] : ["issue", "<n>", ...act.words], act.flags, {
     read: act.read,
     purpose: act.purpose,
@@ -12698,7 +12696,7 @@ var commands = [
       purpose: "Reads the score and the model choice that the six digits of a task give."
     })
   ], "Resolves the six digits. `--json` gives the score of the selected host and the host pair. With a Codex or OpenCode profile, it selects the profile by live runtime identity and needs `--runtime-models`; with no Codex profile, `dispatch.model` is null. With an OpenCode profile, it applies the nearest level variant of the slot model; OpenCode needs a profile"),
-  entry("dispatch", true, dispatchForms, `Acts: ${dispatchForms.map(({ words }) => `\`${words[1]}\``).join(", ")}. The task loop applies each returned pair and reports exact native arguments/results. Evidence is agent-reported, not independently checked. Records: \`/tmp/celetis-<uid>/dispatch/<host>-<session>.json\` on macOS and Linux; \`<os.tmpdir()>/celetis/dispatch/<host>-<session>.json\` on Windows. It exits ${exits.done} for a ready, reported, or closed result (also \`show\`), ${exits.usage} for bad usage or an invalid \`.celetis.yaml\`, ${exits.prerequisite} for a refusal or a busy dispatch lock, ${exits.blocked} for a setup failure, and ${exits.stop} when the engine stops the task`, ["done", "internal", "usage", "prerequisite", "blocked", "stop"], undefined, true),
+  entry("dispatch", true, dispatchForms, `Acts: ${dispatchForms.map(({ words }) => `\`${words[1]}\``).join(", ")}. The task loop applies each returned pair and reports exact native arguments/results. Evidence is agent-reported, not independently checked. Records: \`/tmp/celetis-<uid>/dispatch/<host>-<session>.json\` on macOS and Linux; \`<os.tmpdir()>/celetis/dispatch/<host>-<session>.json\` on Windows. It exits ${exits.done} for a ready, reported, or closed result (also \`show\`), ${exits.usage} for bad usage or an invalid \`.celetis.yaml\`, ${exits.prerequisite} for a refusal or a busy dispatch lock, ${exits.blocked} for a setup failure, and ${exits.stop} when the engine stops the task`, ["done", "stop"], undefined, true),
   entry("install", false, [form("install")], 'Installs the engine from the release package or the clean branch checkout that it runs from ("First install"); takes no arguments'),
   entry("setup", true, [
     form("setup check", [], {
@@ -12743,14 +12741,14 @@ var commands = [
     form("update", [required2("--to", "<ref>")], helped(2, "Moves each part to a branch or a release tag; asks once."))
   ], `Updates the engine and the plugin of each host, and asks once in an interactive terminal. \`check\` is read-only: it prints one JSON array of the parts. \`--to <ref>\` moves each part to the head of the branch \`<ref>\` or to the release tag \`<ref>\` (\`vX.Y.Z\`). \`plugins/celetis/README.md\`, "Updates", gives the steps. Any other form, and a \`<ref>\` that is no release tag and no valid branch name, exits ${exits.usage} with the usage line`),
   entry("root", false, [form("root", [], helped(25, "Prints the version folder that holds the running engine."))], "Prints the version folder that holds the running engine. It takes no argument and runs in each folder"),
-  entry("mcp", false, [form("mcp")], "Serves the agent forms as MCP tools over stdio, until its stdin closes. It needs an explicit `--agent <host>`: each tool call runs its form for that host, in the folder that the call names. The host starts it from the plugin manifest, and no skill runs it", [...base, "signal"]),
-  entry("daemon", false, [form(["daemon", "--daemon"])], "The detached master daemon process of `daemon start`.", [...base, "signal"], true),
+  entry("mcp", false, [form("mcp")], "Serves the agent forms as MCP tools over stdio, until its stdin closes. It needs an explicit `--agent <host>`: each tool call runs its form for that host, in the folder that the call names. The host starts it from the plugin manifest, and no skill runs it", ["done", "signal"]),
+  entry("daemon", false, [form(["daemon", "--daemon"])], "The detached master daemon process of `daemon start`.", ["done", "signal"], true),
   entry("daemon", false, [
     form(["daemon", "--session-start", "<dir>", "<daemon-pid>", "<host>", "<attempt>", "<recovery>", "<host-args>"], [], {
       passThrough: sessionCode
     })
-  ], "The waiting session of a daemon run.", hosted, true),
-  entry("daemon", false, [form("daemon --prepare-state queue"), form("daemon --prepare-state session <n>")], "The state preparation of the daemon.", base, true)
+  ], "The waiting session of a daemon run.", [], true),
+  entry("daemon", false, [form("daemon --prepare-state queue"), form("daemon --prepare-state session <n>")], "The state preparation of the daemon.", ["done"], true)
 ];
 var launcherForms = [
   form([]),

@@ -3,8 +3,7 @@ import { HostError } from '../command/errors.ts';
 import type { Host } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { codexHome, configHome } from '../host/homes.ts';
-import { mainCheckout } from '../process/git.ts';
-import { run } from '../process/process.ts';
+import { mainCheckout, runGit } from '../process/git.ts';
 import { jsonFile, object } from './metadata.ts';
 
 export interface PolicyRecord {
@@ -38,7 +37,7 @@ export function checkClaudePolicy(records: PolicyRecord[]): void {
 }
 
 export async function claudePolicy(cwd: string): Promise<PolicyRecord[]> {
-  const lookup = await run('git', ['rev-parse', '--show-toplevel'], { cwd });
+  const lookup = await runGit(['rev-parse', '--show-toplevel'], { cwd });
   const checkout = lookup.code === 0 ? lookup.stdout.trimEnd() : cwd;
   const managed =
     process.platform === 'darwin'

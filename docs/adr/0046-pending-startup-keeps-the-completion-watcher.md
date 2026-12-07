@@ -8,8 +8,8 @@
 
 - [Issue #150](https://github.com/ddinkov10/celetis/issues/150): the root cause, the maintainer's
   warning policy, and the implementation plan.
-- `endWhenDone` and `runIssue` in [engine/celetis-flow.ts](../../engine/lib/run-engine.ts).
-- `observeSession` and `verifySavedSession` in [engine/lib/session.ts](../../engine/lib/session.ts).
+- `endWhenDone` in [engine/lib/run/activities.ts](../../engine/lib/run/activities.ts), and `runIssue` in `engine/lib/run-engine.ts`.
+- `observeSession` in [engine/lib/run/session.ts](../../engine/lib/run/session.ts), and `verifySavedSession` in `engine/lib/session.ts`.
 
 ## Context
 

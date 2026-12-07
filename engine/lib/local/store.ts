@@ -1,6 +1,6 @@
 import { constants } from 'node:buffer';
 import { devNull } from 'node:os';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import {
   type Bug,
   bugVersion,
@@ -105,11 +105,11 @@ function reachable(tip: string, parents: ReadonlyMap<string, readonly string[]>)
 }
 
 // Git for Windows reads a leading / as its install prefix and warns about /dev/null.
-const base = ['--no-optional-locks', '-c', `core.hooksPath=${devNull}`];
+const base = ['-c', `core.hooksPath=${devNull}`];
 
 export function openStore(main: string, signal?: AbortSignal): Store {
   async function git(args: string[], input?: string | Uint8Array, bytes = false) {
-    return run('git', [...base, ...args], {
+    return runGit([...base, ...args], {
       cwd: main,
       signal,
       input,
@@ -291,7 +291,7 @@ export function openStore(main: string, signal?: AbortSignal): Store {
     const result = await git(['update-ref', ref, next, old]);
     if (result.code === 0) return true;
     // No signal: after an abort the ref must still be read to know whether the move happened.
-    const read = await run('git', [...base, 'rev-parse', '--verify', '--quiet', ref], { cwd: main });
+    const read = await runGit([...base, 'rev-parse', '--verify', '--quiet', ref], { cwd: main });
     const at = read.code === 0 ? read.stdout.trim() : read.code === 1 && read.stderr === '' ? zero : null;
     if (at === next) return true;
     if (at !== null && at !== old) return false;

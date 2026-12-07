@@ -7,6 +7,7 @@ import { engineReader, readConfig } from '../config/config.ts';
 import { type Config, ConfigError, describeConfigError, type Host } from '../config/core.ts';
 import { type ExitCode, exits, labels, setupStatusClosing } from '../contract/contract.ts';
 import { loggedIn } from '../github/github.ts';
+import { runGit } from '../process/git.ts';
 import { run } from '../process/process.ts';
 import { type Choice, services } from '../services/services.ts';
 import { fits } from '../state/schemas.ts';
@@ -126,7 +127,7 @@ class Status {
   }
 
   async origin(local: boolean): Promise<Origin | null> {
-    const result = await run('git', ['remote', 'get-url', 'origin'], { cwd: this.root });
+    const result = await runGit(['remote', 'get-url', 'origin'], { cwd: this.root });
     if (result.code === 2) {
       this.add(
         'missing',

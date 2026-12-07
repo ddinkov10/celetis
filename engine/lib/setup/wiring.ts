@@ -6,7 +6,7 @@ import { parseAllDocuments } from 'yaml';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
-import { run } from '../process/process.ts';
+import { runGit } from '../process/git.ts';
 import { fits } from '../state/schemas.ts';
 import { laneIgnore } from '../state/state.ts';
 import type { SetupEntry } from './record.ts';
@@ -193,7 +193,7 @@ export async function destinationProblem(checkout: string, path: string): Promis
 }
 
 export async function trackingProblem(checkout: string, path: string): Promise<PathProblem | null> {
-  const result = await run('git', ['check-ignore', '-q', '--', path], { cwd: checkout });
+  const result = await runGit(['check-ignore', '-q', '--', path], { cwd: checkout });
   if (result.code === 0) return { kind: 'invalid', message: `git ignores ${path}; make git track it first` };
   if (result.code !== 1)
     return {
@@ -250,7 +250,7 @@ export async function projectFile(checkout: string, reference: string): Promise<
     }
   }
   await access(target, constants.R_OK);
-  const result = await run('git', ['rev-parse', '--show-toplevel'], { cwd: dirname(target) });
+  const result = await runGit(['rev-parse', '--show-toplevel'], { cwd: dirname(target) });
   if (result.code !== 0) throw new Error(result.stderr.trimEnd());
   if ((await realpath(result.stdout.trimEnd())) !== root) throw new Error('file belongs to another checkout');
   return target;

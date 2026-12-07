@@ -499,23 +499,22 @@ const dispatchForms = [
   form('dispatch show', [], changes),
 ];
 
-const base = ['done', 'internal', 'usage', 'prerequisite', 'blocked'] as const;
-const hosted = ['internal', 'usage', 'prerequisite', 'blocked'] as const;
-const worktreeExits = ['done', 'internal', 'usage', 'prerequisite', 'repair', 'blocked'] as const;
+const launcherClasses = ['internal', 'usage', 'prerequisite', 'blocked'] as const;
+type OwnClass = Exclude<DeclaredClass, (typeof launcherClasses)[number]>;
 
 const entry = (
   command: CommandName,
   agent: boolean,
   forms: readonly Form[],
   description: string,
-  exitList: readonly DeclaredClass[] = base,
+  own: readonly OwnClass[] = ['done'],
   internal?: true,
   sessionBound?: true,
 ): Entry => ({
   command,
   forms,
   description,
-  exits: exitList,
+  exits: exitClasses.map(({ name }) => name).filter((name) => [...own, ...launcherClasses].includes(name)),
   agent,
   ...(internal ? { internal } : {}),
   ...(sessionBound ? { sessionBound } : {}),
@@ -731,7 +730,7 @@ export const commands: readonly Entry[] = [
       }),
     ],
     `Starts a fresh interactive session in the main checkout. It asks “What would you like to work on?” and waits. After an answer, it enters \`celetis:intake\` with that request. It creates no issue before the answer and does not start a run. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`,
-    hosted,
+    [],
   ),
   entry(
     'assist',
@@ -743,7 +742,7 @@ export const commands: readonly Entry[] = [
       }),
     ],
     `Starts fresh interactive assistance for the issue in the main checkout. It completes permitted work for the current block and uses \`issue <n> assisted <file>\` for verified completion and hold removal. It asks for missing human contributions, then reports the actual next step. It does not start or resume a run or land. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`,
-    hosted,
+    [],
   ),
   entry(
     'visual',
@@ -755,7 +754,7 @@ export const commands: readonly Entry[] = [
       }),
     ],
     "Starts a fresh interactive session in the main checkout that makes the `visual-explainer` diff review of the landed commit `<sha>` of the issue `<n>`. It fetches the trunk from `origin` and refuses a commit that is not on it, and a commit whose page exists. The host writes `docs/superpowers/visuals/<sha>.html` and opens it, changes no other file, and makes no commit. A host with no `visual-explainer` skill says so in the tab and writes no file. The board's Make visual starts this command",
-    hosted,
+    [],
   ),
   entry(
     'worktree',
@@ -768,7 +767,7 @@ export const commands: readonly Entry[] = [
       }),
     ],
     'Makes the lane worktree and the branch of the issue, or enters the one that is there and brings it up to the trunk, and prints its path',
-    worktreeExits,
+    ['done', 'repair'],
   ),
   entry(
     'worktree',
@@ -780,7 +779,7 @@ export const commands: readonly Entry[] = [
       }),
     ],
     'Removes the lane worktree and the branch of an issue that ended with no landing by the script. It refuses while the issue is open and its branch has no merged PR, so close the issue first',
-    worktreeExits,
+    ['done', 'repair'],
   ),
   entry(
     'land',
@@ -793,7 +792,7 @@ export const commands: readonly Entry[] = [
       }),
     ],
     `Lands the change of the issue by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent. The master daemon of the repository runs the landing when one runs, and \`land\` prints its output and exits with its status; with no daemon, \`land\` runs the landing in its own process; with a daemon of another revision it exits ${exits.prerequisite}, when the daemon does not answer ${exits.blocked}, and for another refusal of the request by the daemon it exits with the code of that refusal. It refuses an issue that is not ready to land. It exits ${exits.cleanup} when the change landed and its cleanup stopped; run it again. It exits ${exits.held} when the change is held for the maintainer and nothing landed`,
-    ['done', 'internal', 'usage', 'prerequisite', 'repair', 'checks', 'blocked', 'cleanup', 'held', 'signal'],
+    ['done', 'repair', 'checks', 'cleanup', 'held', 'signal'],
   ),
   entry(
     'issue',
@@ -879,7 +878,7 @@ export const commands: readonly Entry[] = [
     true,
     dispatchForms,
     `Acts: ${dispatchForms.map(({ words }) => `\`${words[1]}\``).join(', ')}. The task loop applies each returned pair and reports exact native arguments/results. Evidence is agent-reported, not independently checked. Records: \`/tmp/celetis-<uid>/dispatch/<host>-<session>.json\` on macOS and Linux; \`<os.tmpdir()>/celetis/dispatch/<host>-<session>.json\` on Windows. It exits ${exits.done} for a ready, reported, or closed result (also \`show\`), ${exits.usage} for bad usage or an invalid \`.celetis.yaml\`, ${exits.prerequisite} for a refusal or a busy dispatch lock, ${exits.blocked} for a setup failure, and ${exits.stop} when the engine stops the task`,
-    ['done', 'internal', 'usage', 'prerequisite', 'blocked', 'stop'],
+    ['done', 'stop'],
     undefined,
     true,
   ),
@@ -971,14 +970,14 @@ export const commands: readonly Entry[] = [
     false,
     [form('mcp')],
     'Serves the agent forms as MCP tools over stdio, until its stdin closes. It needs an explicit `--agent <host>`: each tool call runs its form for that host, in the folder that the call names. The host starts it from the plugin manifest, and no skill runs it',
-    [...base, 'signal'],
+    ['done', 'signal'],
   ),
   entry(
     'daemon',
     false,
     [form(['daemon', '--daemon'])],
     'The detached master daemon process of `daemon start`.',
-    [...base, 'signal'],
+    ['done', 'signal'],
     true,
   ),
   entry(
@@ -994,7 +993,7 @@ export const commands: readonly Entry[] = [
       ),
     ],
     'The waiting session of a daemon run.',
-    hosted,
+    [],
     true,
   ),
   entry(
@@ -1002,7 +1001,7 @@ export const commands: readonly Entry[] = [
     false,
     [form('daemon --prepare-state queue'), form('daemon --prepare-state session <n>')],
     'The state preparation of the daemon.',
-    base,
+    ['done'],
     true,
   ),
 ];
