@@ -48,12 +48,14 @@ import { moveTrunkCopy } from '../source/trunk.ts';
 import { installRecorder, recordEvent } from '../state/events.ts';
 import { createLockOwner, type Identity, issueLock, type LockOwner, landLock } from '../state/locks.ts';
 import { daemonSockets, ensureFolder, privateState, type RepositoryLayout, writeAtomic } from '../state/state.ts';
+import { readTerminal } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { steps } from '../workflow/workflow.ts';
 import { shortRevision, socketFolderRefusal } from './client.ts';
 import { beginHandover, cancelHandover, cancelLine, claimHandover, endHandover, nameSuccessor } from './handover.ts';
 import { createLandings, type Sink } from './landing.ts';
-import { createLifecycle, type LifecycleData } from './lifecycle.ts';
+import { createLifecycle, type Lifecycle, type LifecycleData } from './lifecycle.ts';
+import { createSlots } from './slots.ts';
 import { daemonArgv, startDetached } from './start.ts';
 import {
   type CoordinatorAnswer,
@@ -109,7 +111,7 @@ const boardRequests: ReadonlySet<DaemonRequest['kind']> = new Set([
   'held-discard',
 ]);
 const bodyLimit = 16 * 1024;
-const stoppable: ReadonlySet<RunState> = new Set(['running', 'waiting', 'checking', 'stopping']);
+const stoppable: ReadonlySet<RunState> = new Set(['running', 'waiting', 'checking', 'stopping', 'slot-wait']);
 
 export function stopRefusal(
   number: IssueKey,
@@ -121,7 +123,7 @@ export function stopRefusal(
   if (view === null || kind === null)
     return `#${number} has no live run of the daemon; close its tab, then use Set aside`;
   if (landing) return `a landing of #${number} runs. Wait for the landing to end, then stop again.`;
-  if (view.terminal !== terminal)
+  if (view.state !== 'slot-wait' && view.terminal !== terminal)
     return `the card of #${number} is stale: its run has another session now; read the board again`;
   if (!stoppable.has(view.state)) return `#${number} has no session that runs now`;
   if (view.host === 'codex') return codexStopLine;
@@ -388,6 +390,22 @@ async function serve(
   lifecycle.record(daemonSite, () => [{ type: 'daemon.started', data: { successor: handover.after !== null } }]);
 
   const entries = new Map<string, Entry>();
+  const slots = createSlots({
+    main,
+    runs: () =>
+      [...entries.values()].map(({ handle }) => {
+        const view = handle.view();
+        return { id: handle.id, hold: view.hold, state: view.state };
+      }),
+    read: (terminal) => readTerminal(terminal),
+    now: Date.now,
+  });
+  const runLifecycle: Lifecycle = {
+    record(at, notes) {
+      lifecycle.record(at, notes);
+      slots.nudge();
+    },
+  };
   const coordinator = createCoordinator(place, checkout, () =>
     [...entries.values()].map(({ handle, outcome, answer }) => ({
       id: handle.id,
@@ -503,10 +521,12 @@ async function serve(
     const entry: Entry = { handle, frame, outcome: null, settled: Promise.resolve(), answer };
     entry.settled = handle.done.then(
       async (end) => {
+        slots.leave(handle.id);
         ended(entry, end);
         await forget(entry, end);
       },
       async (error: unknown) => {
+        slots.leave(handle.id);
         failed(entry, error);
         await forget(entry, null);
       },
@@ -516,7 +536,10 @@ async function serve(
     return run;
   };
   const begin = (input: RunInput, gh: boolean) =>
-    launch(() => ({ handle: createRun(place, input, { hooks: hooksOf(gh), journal, lifecycle }) }), 'pending').handle;
+    launch(
+      () => ({ handle: createRun(place, input, { hooks: hooksOf(gh), journal, lifecycle: runLifecycle, slots }) }),
+      'pending',
+    ).handle;
   const openLoop = (selection: Selection, adopted?: Promise<ExitCode>): Loop => {
     const control = { active: true, leaving: false };
     const abort = new AbortController();
@@ -533,7 +556,8 @@ async function serve(
           noteAuto(null);
         },
         journal,
-        lifecycle,
+        lifecycle: runLifecycle,
+        slots,
         adopted,
       },
     );
@@ -591,10 +615,18 @@ async function serve(
     runs: await Promise.all([...entries.values()].map(row)),
     landings: landings.rows(),
     coordinator: coordinator.live(),
+    slots: slots.view(),
   });
   const verdict = (admission: Admission, run: string | null): Said => {
     if (stopping) return refused(503, stopLine, exits.prerequisite);
-    if (admission.ok) return { status: 200, answer: { accepted: true, run } };
+    if (admission.ok) {
+      const { waits } = admission;
+      if (waits === undefined) return { status: 200, answer: { accepted: true, run } };
+      return {
+        status: 200,
+        answer: { accepted: true, run, waits: `waits for a free slot (${waits.working} of ${waits.max ?? '?'} work)` },
+      };
+    }
     return refused(409, admission.line, admission.code);
   };
   const runVerdict = async (handle: RunHandle): Promise<Said> => {
@@ -991,7 +1023,8 @@ async function serve(
           hooks: hooksOf(!unwatched(record.input.kind)),
           locks: createLockOwner(main),
           journal,
-          lifecycle,
+          lifecycle: runLifecycle,
+          slots,
           from: record,
         }),
       }));

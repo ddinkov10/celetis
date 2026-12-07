@@ -50,6 +50,7 @@ export const STATES: Record<string, string> = {
   'no-progress': 'no progress',
   failed: 'failed',
   'quota-wait': 'waits for a usage limit',
+  'slot-wait': 'waits for a free slot',
   'set-aside': 'set aside',
   stopping: 'stopping',
 };

@@ -75,8 +75,9 @@ export type LaunchFeedback = { step: string | null } & (
 const time = (iso: string) => Date.parse(iso);
 const QUOTA_WAIT =
   'Every included agent reached a usage limit. The run waits; the agent order shows the resets and Retry.';
+const SLOT_WAIT = 'The agents that work fill the maximum. The step starts when a slot is free.';
 const STOPPING = 'The daemon ends the session. The card moves to Idle when the session has ended.';
-const STOPPABLE: ReadonlySet<RunRow['state']> = new Set(['running', 'waiting', 'checking', 'stopping']);
+const STOPPABLE: ReadonlySet<RunRow['state']> = new Set(['running', 'waiting', 'checking', 'stopping', 'slot-wait']);
 const QUOTA_ORPHAN = 'The run of this step stopped during a usage-limit recovery. Run starts the step again.';
 
 export const stepsOf = (flow: Flow | null | undefined): Set<string> => new Set(Object.keys(flow?.steps ?? {}));
@@ -342,6 +343,8 @@ export const place = ({
         const recovery = quota.get(issue.number);
         if (recovery?.kind === 'waiting')
           return ['needs', issueCard(issue, { step: issue.step, state: 'quota-wait', reason: QUOTA_WAIT })];
+        if (runs.some((row) => row.issue === issue.number && row.state === 'slot-wait'))
+          return ['running', issueCard(issue, { step: issue.step, state: 'slot-wait', reason: SLOT_WAIT })];
         const launch = launches[issue.number];
         const feedback = launch && launchMatches(issue, launch.step) ? launch : null;
         const [column, card] = PLACERS[issue.state](issue, {

@@ -25264,6 +25264,7 @@ var STATES = {
   "no-progress": "no progress",
   failed: "failed",
   "quota-wait": "waits for a usage limit",
+  "slot-wait": "waits for a free slot",
   "set-aside": "set aside",
   stopping: "stopping"
 };
@@ -27989,19 +27990,19 @@ async function send(path, value, failure) {
       body: JSON.stringify(value)
     });
     if (response.ok)
-      return null;
+      return { error: null, body: await response.json().catch(() => null) };
     const body = await response.json().catch(() => null);
     const error = typeof body?.error === "string" ? body.error : `the server answered ${response.status}`;
     toast(failure, { detail: error, isError: true });
-    return error;
+    return { error };
   } catch {
     toast(SERVER_DOWN, { detail: RESTART, isError: true });
-    return SERVER_DOWN;
+    return { error: SERVER_DOWN };
   }
 }
 async function post(path, value, failure, options) {
   if (!options)
-    return await send(path, value, failure) === null;
+    return (await send(path, value, failure)).error === null;
   const controller = new AbortController;
   const timeout = setTimeout(() => controller.abort(), options.timeout);
   try {
@@ -29053,8 +29054,9 @@ var runAction = (card, agent = null) => {
     title: reason ?? runTitle(card.step, screen.read().flow, card.effort),
     isDisabled: Boolean(reason),
     run: reason ? async () => toast(reason, { isError: true }) : async () => {
-      if (await launch(card, "/api/run", agent ?? undefined))
-        toast(`Started the ${card.step} step of #${card.number} in a new herdr tab`);
+      const started = await launch(card, "/api/run", agent ?? undefined);
+      if (started)
+        toast(started.waits ?? `Started the ${card.step} step of #${card.number} in a new herdr tab`);
     }
   };
 };
@@ -29088,8 +29090,9 @@ var levelEntries = (card) => {
       title: reason ?? startTitle(card.step, effort, level),
       isDisabled: Boolean(reason),
       run: reason ? async () => toast(reason, { isError: true }) : async () => {
-        if (await launch(card, "/api/run", undefined, level))
-          toast(`Started the ${card.step} step of #${card.number} at ${level} in a new herdr tab`);
+        const started = await launch(card, "/api/run", undefined, level);
+        if (started)
+          toast(started.waits ?? `Started the ${card.step} step of #${card.number} at ${level} in a new herdr tab`);
       }
     }))
   ];
@@ -29157,7 +29160,7 @@ var failureAction = (card, kind) => {
         return;
       const { number } = card;
       screen.setRefusals((refusals) => refusals.delete(number));
-      const error = await send(path, { number, sessionId: card.sessionId }, `${label} failed`);
+      const { error } = await send(path, { number, sessionId: card.sessionId }, `${label} failed`);
       if (error === null) {
         const done = `${label}: #${number}`;
         toast(done, { detail: kind === "resume" ? "The session goes on." : "A new session of the step starts." });
@@ -29232,7 +29235,10 @@ var actionsOf = (card) => {
         name: `Resume the ${card.step} session of #${card.number}`,
         title: "Open the session of this step again in a new herdr tab (Enter)",
         run: async () => {
-          if (await launch(card, "/api/resume"))
+          const started = await launch(card, "/api/resume");
+          if (started?.waits)
+            toast(started.waits);
+          else if (started)
             toast(`Opened the ${card.step} session of #${card.number} in a new herdr tab`, {
               detail: "Switch to your terminal to see it."
             });
@@ -29341,7 +29347,7 @@ var actionsOf = (card) => {
 var landHeld = async (card, held) => {
   if (isReconnecting())
     return null;
-  const error = await send("/api/held/land", { number: card.number, head: held.head, patch: held.patch }, "Land failed");
+  const { error } = await send("/api/held/land", { number: card.number, head: held.head, patch: held.patch }, "Land failed");
   await readAgain();
   return error;
 };
@@ -29417,11 +29423,11 @@ var runEntries = (card) => {
 var launch = async (card, path, agent, effort) => {
   const { number } = card;
   if (isReconnecting() || number === null)
-    return false;
+    return null;
   const board = screen.board();
   const current = board && Object.values(board.columns).flat().find((other) => other.sessionId === null && other.number === number);
   if (!current?.[path === "/api/run" ? "run" : path === "/api/assist" ? "assist" : "resume"])
-    return false;
+    return null;
   if (screen.startFailures().has(number)) {
     screen.setStartFailures((failures) => failures.delete(number));
     render();
@@ -29429,18 +29435,19 @@ var launch = async (card, path, agent, effort) => {
   const reason = path === "/api/resume" ? screen.read()?.noRun : path === "/api/assist" ? screen.read()?.noRun || defaultReason() : runReason(agent ?? null, number);
   if (reason) {
     toast(reason, { isError: true });
-    return false;
+    return null;
   }
   const entry = { step: current.step, phase: "pending", at: Date.now() };
   screen.setLaunches((launches) => launches.set(number, entry));
   render();
   if (document.activeElement === document.body)
     document.querySelector(`#tp-board [data-key="${CSS.escape(keyOf(card))}"]`)?.focus({ preventScroll: true });
-  const failure = await send(path, {
+  const answer = await send(path, {
     number,
     ...path === "/api/run" && agent ? { agent } : {},
     ...path === "/api/run" && effort ? { effort } : {}
   }, path === "/api/run" ? "Run failed" : path === "/api/assist" ? "Open agent failed" : "Resume failed");
+  const failure = answer.error;
   const phase = failure === null ? "done" : "failed";
   screen.setLaunches((launches) => {
     const latest = launches.get(number);
@@ -29451,7 +29458,11 @@ var launch = async (card, path, agent, effort) => {
     screen.setStartFailures((failures) => failures.set(number, failure));
   render();
   readAgain();
-  return failure === null;
+  if (answer.error !== null)
+    return null;
+  const { body } = answer;
+  const waits = typeof body === "object" && body !== null && "waits" in body && typeof body.waits === "string" ? body.waits : null;
+  return { waits: waits === null ? null : `#${number}: ${waits}` };
 };
 var asideText = (card) => ({
   busy: `Setting aside #${card.number}`,
@@ -29474,7 +29485,7 @@ var pressAct = async (kind, card, path, value, text) => {
   screen.setRefusals((refusals) => refusals.delete(number));
   announce(text.busy);
   render();
-  const error = await send(path, value, text.failure);
+  const { error } = await send(path, value, text.failure);
   if (error === null) {
     press((pressed) => pressed.set(number, "done"));
     toast(text.done, { detail: text.detail });
@@ -34542,8 +34553,9 @@ var paletteItems = () => {
             key: "",
             title: runTitle(card.step, data.flow, card.effort),
             run: async () => {
-              if (await launch(card, "/api/run", id))
-                toast(`Started the ${card.step} step of #${card.number} with ${display} in a new herdr tab`);
+              const started = await launch(card, "/api/run", id);
+              if (started)
+                toast(started.waits ?? `Started the ${card.step} step of #${card.number} with ${display} in a new herdr tab`);
             }
           });
         }
@@ -48623,7 +48635,8 @@ var PILL_ICONS = {
   stopping: "stop",
   "dirty-tree": "diff",
   blocked: "person",
-  "quota-wait": "clock"
+  "quota-wait": "clock",
+  "slot-wait": "clock"
 };
 var ASKS = {
   dialog: ["question", "waits for your answer"],
@@ -52869,7 +52882,8 @@ var STATUS_ICONS = {
   stopping: "stop",
   "dirty-tree": "diff",
   blocked: "person",
-  "quota-wait": "clock"
+  "quota-wait": "clock",
+  "slot-wait": "clock"
 };
 function UnreadDot({ className }) {
   return /* @__PURE__ */ jsx_runtime24.jsx("i", {

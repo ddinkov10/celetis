@@ -75,6 +75,20 @@ decision, whatever its gate, and at each session end it starts each next step wh
 The run ends the issue at the first of these, in this order: a stop, the same step again ("no
 progress"), a refused skip, or a `manual` gate. With the default gates, each next step is `manual`.
 
+**The maximum of agents.** The daemon starts a step session only while fewer step sessions work
+than `maxAgents` of the main `.celetis.yaml` (default 3). The keeper `engine/lib/daemon/slots.ts` keeps the
+count and the line. A session works from the admission through its open, while its status is
+`working`, during its step-end check, and while its run is `stopping`. A session that is not
+`working` for 15 seconds waits for you and holds no slot (`classify` of
+`engine/lib/slot/slot.ts`). A run in `quota-wait`, an assist session, and an intake session hold
+no slot. A start with no free slot goes into the state `slot-wait`. Its answer adds
+`waits for a free slot (<working> of <max> work)`. At the end of a step, a run that continues
+enters the line as a next step. The line admits the next steps first, then each other start, each
+group by its time of entry. The daemon reads `maxAgents` again at each admission and every 5
+seconds while the line holds a run. A raised maximum starts the waiting work. A lowered maximum
+stops no session. With an invalid `.celetis.yaml`, no run of the line starts, and `daemon status`
+shows the error.
+
 **The model and the effort level.** The daemon resolves one pair, a model and an effort level, for
 each session. Each value is the first present of: the override of this start, the `sessions` pin of
 the step in the main `.celetis.yaml` ([Fields and
@@ -318,7 +332,7 @@ ends. A detached run keeps its owner records ("The stop").
 `engine/lib/run/engine.ts` holds the driver of a run and the loop of auto mode. Each state has one
 activity, which returns one event; a throw is the event `failed` of the current state. A taken-over
 run starts in `adopting` and uses the same table as a new run. The status label (`state` in the
-status row and in the run record) is an output of the run, not the machine state. The machine has 17
+status row and in the run record) is an output of the run, not the machine state. The machine has 18
 states, and each state except `finished` waits for one thing:
 
 | State | The run waits for |
@@ -329,6 +343,7 @@ states, and each state except `finished` waits for one thing:
 | `resolving` | The next step from the resolver |
 | `selecting` | The agent order and the usage records |
 | `quota-wait` | A reset, a renewed agent that can run the step and is wired, no eligible agent, or Retry |
+| `slot-wait` | A free slot under the maximum of agents ("The maximum of agents"), or a Stop |
 | `preparing` | The preflight of the host and the session arguments |
 | `opening` | The session tab and its start barrier |
 | `live` | The end of the session, with the step-end watch and the usage watch; after a Stop, the proof of the end |
@@ -340,9 +355,10 @@ states, and each state except `finished` waits for one thing:
 | `finished` | Nothing: it holds the end of the run |
 
 **The status object.** `engine/lib/daemon/types.ts` holds its schema. A finished run, also a refused
-run request, stays in the status with its outcome until the daemon stops. The status label has ten
+run request, stays in the status with its outcome until the daemon stops. The status label has eleven
 values and a landing row is `runs` or `waits`; the `attention` field is in "The coordinator
-session".
+session". The field `slots` holds the count of the sessions that work, the
+maximum, the error of the config, and the line ("The maximum of agents").
 
 **The output.** Each line that the daemon writes starts with the time and a tag (the first 8
 characters of the run ID, `land-<n>`, or `daemon`). Apart from the lifecycle log ([The lifecycle
@@ -817,7 +833,8 @@ stays open in its tab and keeps the issue lock until it exits, so leave it with 
 release, the run closes the tab.
 
 **The Stop of a run.** The request `POST /halt` (the board Stop) ends the session of one run of the
-daemon. It refuses, and changes nothing, when no run of the daemon holds the issue (close its tab,
+daemon. A run in `slot-wait` has no session: a Stop takes it out of the line and ends it with the
+outcome `stopped`, and nothing starts. It refuses, and changes nothing, when no run of the daemon holds the issue (close its tab,
 then use Set aside), a landing of the issue runs (wait, then stop again), the terminal of the run is
 another one (the card is stale), the run has no session that runs now, or the host is Codex, which
 has no proved end (close its tab, then use Set aside). `engine/lib/daemon/server.ts` holds the order
@@ -1188,9 +1205,9 @@ a write and the daemon process wait up to 2 seconds. `seq` starts at 1 at each d
 grows by 1 for each entry that the daemon tries to write; a gap means a lost write. The entry holds
 no environment value, no `argv`, and no `cwd`.
 
-The log has two state axes, and each has one writer site. **The machine state** (17 states, "The run
-machine") comes only from the driver of the run, so each transition of each run is in the log. **The
-status label** (the `state` field of the status row) has ten values and is the stable view. A run
+The log has two state axes, and each has one writer site. **The machine state** (18 states, "The run
+machine") comes only from the driver of the run, so the log holds each transition. **The
+status label** (the `state` field of the status row) has eleven values and is the stable view. A run
 that a takeover adopts gives no `step.started` for its live session in the log of the new daemon;
 the daemon before wrote it. A detached run at a daemon stop gives `run.ended` with `end` `detached`,
 and the successor continues the same run ID with `run.started` with `adopted` `true`. A detached

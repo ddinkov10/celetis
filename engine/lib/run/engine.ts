@@ -4,6 +4,7 @@ import type { Config, Host } from '../config/core.ts';
 import { sourcePlugin } from '../contract/check.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import type { Lifecycle, LifecycleNote } from '../daemon/lifecycle.ts';
+import type { Hold, Slots } from '../daemon/slots.ts';
 import { codexStopLine, stopKeptLine } from '../daemon/types.ts';
 import {
   type Action,
@@ -51,11 +52,14 @@ export type RunState =
   | 'waiting'
   | 'exiting'
   | 'quota-wait'
+  | 'slot-wait'
   | 'stopping'
   | 'ending'
   | 'taken-over'
   | 'finished';
-export type Admission = Readonly<{ ok: true }> | Readonly<{ ok: false; line: string; code: ExitCode }>;
+export type Admission =
+  | Readonly<{ ok: true; waits?: Readonly<{ working: number; max: number | null }> }>
+  | Readonly<{ ok: false; line: string; code: ExitCode }>;
 export type RunEnd = Readonly<{ kind: 'closed' | 'gate' | 'stopped' | 'detached'; code: ExitCode; reason: string }>;
 export type RunHooks = Readonly<{ ready?: () => Promise<void>; removed: () => void; fatal: () => void }>;
 export type RunView = Readonly<{
@@ -70,6 +74,7 @@ export type RunView = Readonly<{
   terminal: string | null;
   turn: number | null;
   failure: FailureView | null;
+  hold: Hold;
 }>;
 export interface RunHandle {
   readonly id: string;
@@ -130,10 +135,18 @@ function handled<T>(work: Promise<T>): Promise<T> {
 export function createRun(
   place: Place,
   input: RunInput,
-  options: { hooks: RunHooks; locks?: LockOwner; journal: Journal; lifecycle: Lifecycle; from?: RunRecord },
+  options: {
+    hooks: RunHooks;
+    locks?: LockOwner;
+    journal: Journal;
+    lifecycle: Lifecycle;
+    slots: Slots;
+    from?: RunRecord;
+  },
 ): RunHandle {
   return begin(place, input, {
     hooks: options.hooks,
+    slots: options.slots,
     locks: options.locks ?? createLockOwner(place.main),
     filter: { said: '', repeat: input.kind === 'auto' },
     journal: options.journal,
@@ -146,15 +159,22 @@ type Entry = (state: State, event: Event, run: RunFacts) => Readonly<{ state: St
 const act = activities as Record<Working, (state: State, io: Io) => Promise<Event>>;
 const table = on as Record<Working, Record<Event['kind'], Entry>>;
 
+function holdOf(state: State, input: RunInput, label: RunState): Hold {
+  if (input.kind === 'assist') return null;
+  if (state.kind === 'preparing' || state.kind === 'opening') return { kind: 'admitted' };
+  if (state.kind !== 'live') return null;
+  return { kind: 'session', terminal: state.terminal, held: ['stopping', 'checking', 'exiting'].includes(label) };
+}
+
 function begin(place: Place, input: RunInput, options: Started): { handle: RunHandle; settled: Promise<Settled> } {
   const { from, lifecycle } = options;
   const io = createIo(place, input, options, from);
   const { id, admit, admitted } = io;
   const run: RunFacts = { input, shared: io.shared };
   const record = (notes: () => readonly LifecycleNote[]) => lifecycle.record({ run: id, issue: io.shown.issue }, notes);
+  let state = initial(input, from);
   const drive = async (): Promise<Settled> => {
     let located = false;
-    let state = initial(input, from);
     while (state.kind !== 'finished') {
       const previous = state;
       const entries = table[state.kind];
@@ -218,7 +238,7 @@ function begin(place: Place, input: RunInput, options: Started): { handle: RunHa
     input,
     admitted,
     done,
-    view: () => Object.freeze({ ...io.shown }),
+    view: () => Object.freeze({ ...io.shown, hold: holdOf(state, input, io.shown.state) }),
     halt: (terminal) => io.requestStop(terminal),
     async resume(terminal) {
       const { n } = pressed(terminal, 'resume');
@@ -257,6 +277,7 @@ export function autoLoop(
     leaving?: () => void;
     journal: Journal;
     lifecycle: Lifecycle;
+    slots: Slots;
     adopted?: Promise<ExitCode>;
   },
 ): { admitted: Promise<Admission>; done: Promise<ExitCode> } {
@@ -352,6 +373,7 @@ export function autoLoop(
                   tabs,
                   journal: options.journal,
                   lifecycle: options.lifecycle,
+                  slots: options.slots,
                 },
               );
             const run = options.launch(start);

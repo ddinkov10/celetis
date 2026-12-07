@@ -41,6 +41,7 @@ const runStates: Record<RunState, true> = {
   waiting: true,
   exiting: true,
   'quota-wait': true,
+  'slot-wait': true,
   stopping: true,
   ending: true,
   'taken-over': true,
@@ -181,6 +182,7 @@ const runBase = z.strictObject({
   session: sessionOf(sessionRecord).nullable(),
   state: members(runStates),
   changedMs: count,
+  line: z.strictObject({ at: code, next: flag }).optional(),
   stop: z.strictObject({ at: code, terminal: z.custom<string>(isSafeId), fresh: endCauseRecord.optional() }).optional(),
 });
 

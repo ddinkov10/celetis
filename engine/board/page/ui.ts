@@ -229,21 +229,25 @@ export type PostOutcome =
   | { status: 'accepted'; body: unknown }
   | { status: 'rejected'; error: string }
   | { status: 'unavailable'; error?: string };
-export async function send(path: string, value: unknown, failure: string): Promise<string | null> {
+export async function send(
+  path: string,
+  value: unknown,
+  failure: string,
+): Promise<{ error: null; body: unknown } | { error: string }> {
   try {
     const response = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(value),
     });
-    if (response.ok) return null;
+    if (response.ok) return { error: null, body: await response.json().catch(() => null) };
     const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
     const error = typeof body?.error === 'string' ? body.error : `the server answered ${response.status}`;
     toast(failure, { detail: error, isError: true });
-    return error;
+    return { error };
   } catch {
     toast(SERVER_DOWN, { detail: RESTART, isError: true });
-    return SERVER_DOWN;
+    return { error: SERVER_DOWN };
   }
 }
 export function post(path: string, value: unknown, failure: string): Promise<boolean>;
@@ -254,7 +258,7 @@ export async function post(
   failure: string,
   options?: { timeout: number },
 ): Promise<boolean | PostOutcome> {
-  if (!options) return (await send(path, value, failure)) === null;
+  if (!options) return (await send(path, value, failure)).error === null;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), options.timeout);
   try {

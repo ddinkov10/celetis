@@ -14,6 +14,7 @@ import type { AgentChoice, Config, Host } from '../config/core.ts';
 import { requireContract, sessionPlugin, sourcePlugin } from '../contract/check.ts';
 import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
 import type { Lifecycle } from '../daemon/lifecycle.ts';
+import type { Slots } from '../daemon/slots.ts';
 import { daemonArgv } from '../daemon/start.ts';
 import { stopKeptLine } from '../daemon/types.ts';
 import {
@@ -49,6 +50,7 @@ import { clearAside, readSetAside, setAside } from '../queue/set-aside.ts';
 import type { QueueRecord } from '../queue/types.ts';
 import { readWiredHosts } from '../setup/record.ts';
 import { requireWired } from '../setup/status.ts';
+import type { Waiter, Why } from '../slot/slot.ts';
 import { markDefect, passOn, recordEvent } from '../state/events.ts';
 import { addRecord, type Identity, issueLock, type LockClaim, type LockOwner, lockHolder } from '../state/locks.ts';
 import { identityFields } from '../state/schemas.ts';
@@ -176,6 +178,7 @@ export type Options = Readonly<{
   tabs?: { finished: string };
   journal: (record: RunRecord) => Promise<void>;
   lifecycle: Lifecycle;
+  slots: Slots;
 }>;
 type Live = Steered & Readonly<{ ended: Promise<number | null>; barrier: Identity; startedMs: number }>;
 export type IssueHooks = {
@@ -264,6 +267,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   const tabs = options.tabs ?? { finished: '' };
   const detach = new AbortController();
   const halt = new AbortController();
+  const quit = new AbortController();
   const halted = new Promise<null>((done) => halt.signal.addEventListener('abort', () => done(null), { once: true }));
   const rest = (ms: number) => pause(ms, undefined, { signal: halt.signal }).catch(() => {});
   let watcher: AbortController | undefined;
@@ -285,6 +289,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     terminal: null,
     turn: null,
     failure: null,
+    hold: null,
   };
   let stop: NonNullable<RunRecord['stop']> | null = from?.stop ?? null;
   let evidence: StopEvidence | null = null;
@@ -392,6 +397,10 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   // An open session window and the flag change together, so a Stop is either refused or ends the run as a Stop.
   const requestStop = async (id: string, fresh?: EndCause) => {
     if (stop) return;
+    if (shown.state === 'slot-wait') {
+      quit.abort();
+      return;
+    }
     if (!open) die(`#${shown.issue} has no session that runs now`, exits.prerequisite);
     stop = fresh ? { terminal: id, at: Date.now(), fresh } : { terminal: id, at: Date.now() };
     claimed = false;
@@ -1157,10 +1166,12 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     id,
     hooks,
     locks,
+    slots: options.slots,
     tabs,
     shared: options.tabs !== undefined,
     detach,
     halt,
+    quit,
     rest,
     admitted,
     admit: (admission: Admission) => admit(admission),
@@ -1412,7 +1423,7 @@ async function sessionEnded(
     open,
     lastLine: shown ?? (uses ? await lastLine(terminal) : null),
   };
-  return { kind: 'session-ended', code, end: { scope: 'issue', session, saved, reported, facts } };
+  return { kind: 'session-ended', code, end: { scope: 'issue', session, saved, reported, facts, at: Date.now() } };
 }
 
 function blocked(
@@ -1517,7 +1528,11 @@ async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own[
   if (at.scope === 'issue') io.shown = { ...io.shown, issue, step: null, host: null, tab: null };
   const holder = await io.locks.take(issueLock(issue));
   if (holder !== null) return { kind: 'lock-held', holder, flags: flagsOf(io) };
-  if (io.input.kind !== 'auto') return { kind: 'admitted' };
+  if (io.input.kind === 'resume') {
+    const { step } = await selectSavedSession(io.place.main, issue, io.selection.explicit, io.place.common, io.locks);
+    return { kind: 'admitted', step, now: Date.now() };
+  }
+  if (io.input.kind !== 'auto') return { kind: 'admitted', step: null, now: Date.now() };
   // The read comes after the lock take, so a Set aside that writes under the issue lock cannot race this start.
   const aside = await readSetAside(io.place.common).catch((error: unknown) =>
     error instanceof Error && error.cause instanceof Error ? error.cause : new Error(String(error)),
@@ -1529,7 +1544,7 @@ async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own[
     };
   return aside.has(issue)
     ? { kind: 'aside', reason: `#${issue} is set aside; auto mode skips it` }
-    : { kind: 'admitted' };
+    : { kind: 'admitted', step: null, now: Date.now() };
 }
 
 async function binding(at: StateOf<'binding'>, io: Io): Promise<EventOf<Own['binding']>> {
@@ -1606,6 +1621,7 @@ async function selecting(_at: StateOf<'selecting'>, io: Io): Promise<EventOf<Own
 
 async function quotaWait(at: StateOf<'quota-wait'>, io: Io): Promise<EventOf<Own['quota-wait']>> {
   const { recovery } = io;
+  io.slots.leave(io.id);
   const n = at.issue.number;
   const { waitQuota } = io.issueOf(n, at.issue.loop.attempted);
   if (at.wait.kind === 'kept') {
@@ -1618,6 +1634,31 @@ async function quotaWait(at: StateOf<'quota-wait'>, io: Io): Promise<EventOf<Own
   }
   const { authority, choice, blocked, nextResetAt } = at.wait;
   return { kind: 'woke', woke: await waitQuota(authority, choice, blocked, nextResetAt) };
+}
+
+async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['slot-wait']>> {
+  const { slots, id, stopped } = io;
+  const issue = at.scope === 'issue' ? at.issue.number : at.number;
+  io.mark('slot-wait');
+  await io.note({ line: at.line });
+  if (!slots.reserve(id)) {
+    const { working, max } = slots.view();
+    io.admit({ ok: true, waits: { working, max } });
+    const { kind } = io.input;
+    const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
+    const step = at.scope === 'issue' ? at.resolution.next.step : at.step;
+    const waiter: Waiter = { id, issue, step, why, at: at.line.at, next: at.line.next };
+    await slots.wait(waiter, AbortSignal.any([io.quit.signal, io.halt.signal])).catch(() => {
+      slots.leave(id);
+      stopped();
+      throw new HostError(
+        `#${issue}: Stop: the run left the line for a free slot; nothing started`,
+        exits.prerequisite,
+      );
+    });
+  }
+  io.mark('starting');
+  return { kind: 'slot-taken' };
 }
 
 async function prepareResume(
@@ -2336,6 +2377,7 @@ export const activities: Activities = {
   resolving,
   selecting,
   'quota-wait': quotaWait,
+  'slot-wait': slotWait,
   preparing,
   opening,
   live,
@@ -2405,6 +2447,12 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
     case 'mark':
       io.mark(effect.label);
       return;
+    case 'enter-line': {
+      const { issue, step, line } = effect;
+      const waiter: Waiter = { id: io.id, issue, step, why: line.next ? 'next' : 'run', ...line };
+      io.slots.wait(waiter, io.halt.signal).catch(() => {});
+      return;
+    }
     case 'no-progress':
       await addRecord(io.place.common, effect.issue, effect.line);
       return;

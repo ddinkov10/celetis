@@ -20,7 +20,7 @@ import {
 import type { IssueKey } from '../lib/tracker/key.ts';
 import type { Level } from '../lib/workflow/effort.ts';
 import { visualLink } from '../lib/workflow/visual.ts';
-import type { Adapter } from './adapter.ts';
+import type { Adapter, Started } from './adapter.ts';
 import { agentCause, type LaunchFeedback, launchMatches, type Placer, type PressView, type place } from './place.ts';
 import type { Reads } from './reads.ts';
 import { cleanCause, cleanLines, Refusal, refused } from './requests.ts';
@@ -44,9 +44,9 @@ export type Presses = {
   intake(): Promise<void>;
   assist(number: IssueKey): Promise<void>;
   visual(number: IssueKey): Promise<void>;
-  run(number: IssueKey, agent?: Host, effort?: Level): Promise<void>;
+  run(number: IssueKey, agent?: Host, effort?: Level): Promise<string | null>;
   retry(number: IssueKey, waitId: string): Promise<void>;
-  resume(number: IssueKey): Promise<void>;
+  resume(number: IssueKey): Promise<string | null>;
   shell(number: IssueKey): Promise<void>;
   go(sessionId: string): Promise<void>;
   aside(number: IssueKey): Promise<void>;
@@ -183,7 +183,7 @@ export const createPresses = ({
       exec,
     ).catch(refused);
 
-  const started = async (request: () => Promise<string>) => {
+  const started = async (request: () => Promise<Started>) => {
     try {
       return await request();
     } catch (cause) {
@@ -199,8 +199,8 @@ export const createPresses = ({
   const press = async (
     number: IssueKey,
     refusal: string,
-    prepare: () => Promise<{ card: Card; start: () => Promise<string | undefined> }>,
-  ) => {
+    prepare: () => Promise<{ card: Card; start: () => Promise<Started | undefined> }>,
+  ): Promise<string | null> => {
     if (
       number in operations ||
       pressRuns.has(number) ||
@@ -209,11 +209,13 @@ export const createPresses = ({
       throw new Refusal(409, refusal);
     const operation: { step: string | null | undefined; observed: boolean } = { step: undefined, observed: false };
     operations[number] = operation;
+    let answer: Started | undefined;
     try {
       const { card, start } = await prepare();
       operation.step = card.step;
       delete presses[number];
-      const run = await start();
+      answer = await start();
+      const run = answer?.run;
       const step = operation.step;
       const press: Press = {
         feedback: run === undefined ? { step, kind: 'timed', expired: false } : { step, kind: 'pending' },
@@ -225,6 +227,7 @@ export const createPresses = ({
       delete operations[number];
     }
     await refresh();
+    return answer?.waits ?? null;
   };
 
   const choose = async (choice: unknown, unknown: string, work: 'run' | 'session'): Promise<AgentChoice> => {

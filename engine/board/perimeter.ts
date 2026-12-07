@@ -246,10 +246,12 @@ export const createBoard = ({
     }
     if (input.path === '/api/queue') return sendJson(response, 200, await presses.queue(input.action, input.choice));
     if (input.path === '/api/run' && 'waitId' in input) await presses.retry(input.number, input.waitId);
-    else if (input.path === '/api/run') await presses.run(input.number, input.agent, input.effort);
+    else if (input.path === '/api/run')
+      return sendJson(response, 200, { ok: true, waits: await presses.run(input.number, input.agent, input.effort) });
     else if (input.path === '/api/assist') await presses.assist(input.number);
     else if (input.path === '/api/visual') await presses.visual(input.number);
-    else if (input.path === '/api/resume') await presses.resume(input.number);
+    else if (input.path === '/api/resume')
+      return sendJson(response, 200, { ok: true, waits: await presses.resume(input.number) });
     else if (input.path === '/api/shell') await presses.shell(input.number);
     else if (input.path === '/api/go') await presses.go(input.sessionId);
     else if (input.path === '/api/aside') await presses.aside(input.number);

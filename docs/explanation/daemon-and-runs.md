@@ -115,11 +115,11 @@ The driver is the only code that sets the state of a run.
 
 A takeover uses the same table. A run that a new daemon adopts starts in the state `adopting`. A
 resume run and an assist run start in `admitting`, and each other new run starts in `starting` (`initial` in
-`engine/lib/run/machine.ts`). The machine has 17 states. The main path of an issue is:
+`engine/lib/run/machine.ts`). The machine has 18 states. The main path of an issue is:
 
 ```mermaid
 flowchart LR
-  starting --> admitting --> binding --> resolving --> selecting --> preparing --> opening --> live
+  starting --> admitting --> binding --> resolving --> selecting --> slot-wait --> preparing --> opening --> live
   live -->|next step| resolving
   live -->|issue ends| closing --> ending --> finished
   resolving -->|a stop| closing
@@ -130,8 +130,10 @@ flowchart LR
 ```
 
 In words: a run starts, takes the lock of its issue (`admitting`), reads the next step from the
-resolver (`resolving`), picks a host (`selecting`), prepares the session (`preparing`), opens the
-tab (`opening`), and waits for the session (`live`). After the session ends, the run resolves again.
+resolver (`resolving`), and picks a host (`selecting`). It waits for a free slot (`slot-wait`),
+prepares the session (`preparing`), opens the tab (`opening`), and waits for the session (`live`).
+A free slot exists while fewer step sessions work than `maxAgents` of `.celetis.yaml`; a session
+that waits for you holds no slot. After the session ends, the run resolves again.
 When the issue ends, the run closes it (`closing`), cleans up (`ending`), and is `finished`.
 [The master daemon](../../engine/README.md#the-master-daemon), "The run machine", lists what each
 state waits for.

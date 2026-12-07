@@ -86,6 +86,12 @@ issue. When the outcome of the request is unknown, read
 [The start of a step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step)
 gives the answer, the effort level, a refused skip, auto mode, the resume, and the locks.
 
+The daemon starts a step session only while fewer step sessions work than `maxAgents` of the main
+`.celetis.yaml` (default 3; [Fields and defaults](configuration.md#fields-and-defaults)). A
+session that waits for you holds no slot. A start with no free slot waits in one line, and its
+answer adds `waits for a free slot (<working> of <max> work)`. The next steps of runs in progress
+start first. `celetis daemon status` shows the count and each start in the line.
+
 Auto mode of the daemon starts the steps whose gate is `auto`, in the lanes that `autoLanes` names,
 where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on with
 `celetis --agent <host> daemon auto on` and off with `celetis daemon auto off`, at any time. With
@@ -583,6 +589,7 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | The session ended with no spec on the issue | open the session again, or read the comment of a spike | a Run press, or `celetis --agent <host> run <n>` |
 | The session ended with no progress, and the next command is not `/celetis:feature` | open the session again, or read the issue; to leave the issue for later, press Set aside on its card on the board | a Run press, or `celetis --agent <host> run <n>` |
 | The session failed with no progress (`the session failed: <cause>: <detail>`) | the `failed` card on the board names the cause, and its details show the full detail and the fix (also `celetis --agent <host> attempts <n>`); fix the cause, then press the action of the card, Resume or Start fresh; to leave the issue for later, press Set aside on its card on the board | a Run press, or `celetis --agent <host> run <n>` |
+| The start waits for a free slot (`waits for a free slot (<working> of <max> work)`) | none; to start more sessions at once, raise `maxAgents` in `.celetis.yaml` | the step starts when fewer sessions than the maximum work |
 | The next step skips a step of its lane (a refused skip) | read the issue ([The start of a step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step), "A refused skip"). When a label or a heading is wrong, fix the issue. When the skip is correct, start the refused step by hand | a Run press, or `celetis --agent <host> run <n>`, starts the next step; auto mode does not start a refused step |
 
 A Run press sends the request of `run <n>` to the daemon, which answers at its first decision. The

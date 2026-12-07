@@ -14,7 +14,7 @@ import { isSafeId } from '../terminal/terminal.ts';
 import type { DialogKind } from '../terminal/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { levels, models } from '../workflow/effort.ts';
-import { keyedSubject, sessionWorks } from '../workflow/workflow.ts';
+import { keyedSubject, sessionWorks, steps } from '../workflow/workflow.ts';
 
 export const textLimit = 4096;
 export const stopLine = 'daemon: the daemon stops; start it again, then send the request';
@@ -79,7 +79,10 @@ const bodies = {
 };
 
 const refusal = z.strictObject({ accepted: z.literal(false), line: text, code: exitCode });
-const daemonAnswer = z.union([z.strictObject({ accepted: z.literal(true), run: uuidText.nullable() }), refusal]);
+const daemonAnswer = z.union([
+  z.strictObject({ accepted: z.literal(true), run: uuidText.nullable(), waits: text.optional() }),
+  refusal,
+]);
 const coordinatorAnswer = z.union([z.strictObject({ accepted: z.literal(true), opened: z.boolean() }), refusal]);
 const screenAnswer = z.union([
   z.strictObject({ accepted: z.literal(true), text: z.string(), complete: z.boolean(), why: text.nullable() }),
@@ -113,6 +116,7 @@ const states: Record<RunState, true> = {
   waiting: true,
   exiting: true,
   'quota-wait': true,
+  'slot-wait': true,
   stopping: true,
   ending: true,
   'taken-over': true,
@@ -155,6 +159,20 @@ const runRow = z.strictObject({
   failure: failure.nullable(),
 });
 const landingRow = z.strictObject({ issue: issueKey, state: z.enum(['runs', 'waits']), changedMs: code });
+const waiter = z.strictObject({
+  id: uuidText,
+  issue: issueKey,
+  step: z.enum(steps),
+  why: z.enum(['next', 'run', 'queue', 'resume']),
+  at: code,
+  next: z.boolean(),
+});
+const slotsView = z.strictObject({
+  working: code,
+  max: count.nullable(),
+  error: text.nullable(),
+  line: z.array(waiter).readonly(),
+});
 const daemonStatus = z.strictObject({
   schema: z.literal(1),
   daemon: daemonIdentity,
@@ -163,6 +181,7 @@ const daemonStatus = z.strictObject({
   runs: z.array(runRow),
   landings: z.array(landingRow),
   coordinator: z.boolean(),
+  slots: slotsView,
 });
 const statusShape = daemonStatus.extend({
   daemon: z.unknown(),
