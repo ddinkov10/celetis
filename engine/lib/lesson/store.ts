@@ -37,6 +37,7 @@ import {
   validateReviewSnapshot,
   validateStore,
 } from './record.ts';
+import { type CommitId, changedSince, type StoreRevision, storeRevision } from './revision.ts';
 
 export type LessonStore = { main: string; active: string; files: Map<string, string> };
 type View = Pick<LessonStore, 'main' | 'active'>;
@@ -357,6 +358,29 @@ export async function readLessons(cwd: string, scope: 'main' | 'active'): Promis
     const files = scope === 'main' ? await scanStore({ main, active }) : await scanLive(active);
     validateStore(files, scope === 'main');
     return snapshot(scope === 'main' ? main : active, files);
+  });
+}
+export async function readLessonIndex(
+  cwd: string,
+  since: CommitId | undefined,
+): Promise<{ snapshot: LessonSnapshot; revision: StoreRevision; changed: ReadonlySet<string> | undefined }> {
+  const { main, active, common } = await identity(cwd);
+  return withLock(common, async () => {
+    await requireComplete(main);
+    const files = await scanLive(active);
+    validateStore(files, false);
+    const result = snapshot(active, files);
+    return {
+      snapshot: result,
+      revision: await storeRevision(active, [...files.keys()]),
+      changed: since
+        ? await changedSince(
+            active,
+            since,
+            result.active.map((lesson) => lesson.path),
+          )
+        : undefined,
+    };
   });
 }
 async function replace(root: string, path: string, text: string, mode: number): Promise<void> {

@@ -152,8 +152,11 @@ the rule of each active lesson. The step selects each lesson whose rule can cons
 `plan` then carries the path and the title of each selected lesson into each affected task
 ([task lessons](../../plugins/celetis/references/procedures/task-lessons.md#authoring)).
 `implement` gives the implementer and the reviewer of a task the same rule set. At each boundary, it
-reads the current rule of each carried lesson with `lesson-store rule`, and it finds the other
-lessons of the scope again. A boundary is the start of a task, the start of the final review, or the
+reads the current rule of each carried lesson with `lesson-store rule`. It also finds the other
+lessons of the boundary: from the lessons that changed since the plan (`lesson-store index --since`),
+from a whole read of the index, or from both. The refresh names the case of each. The final review
+always selects from a whole read of the session, so it can find a lesson that the selection of the
+plan missed. A boundary is the start of a task, the start of the final review, or the
 start of a repair ([the refresh](../../plugins/celetis/references/procedures/task-lessons.md#refresh)).
 
 The lesson file in the checkout is the authority for its rule. A line in a plan is only a reference

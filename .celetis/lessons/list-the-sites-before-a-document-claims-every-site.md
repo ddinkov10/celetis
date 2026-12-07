@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "list-the-sites-before-a-document-claims-every-site",
-  "description": "Universal claims went past their evidence: ADR-0081 claimed one exception where the code has two, a #263 ruling scoped a two-file diff claim wider than its command, an ADR-0091 summary line dropped an exception of its own Decision, a #304 controller brief gave four presses a timeout that only one has, and #385 recorded an exception in one document and kept the absolute claim in two others, and #394 wrote that no engine can take over a refused run record, while a later engine can read a newer schema, and #449 wrote from the spec that lesson-review runs two lesson reads, while its skill runs one",
+  "description": "Universal claims went past their evidence: ADR-0081 claimed one exception where the code has two, a #263 ruling scoped a two-file diff claim wider than its command, an ADR-0091 summary line dropped an exception of its own Decision, a #304 controller brief gave four presses a timeout that only one has, and #385 recorded an exception in one document and kept the absolute claim in two others, and #394 wrote that no engine can take over a refused run record, while a later engine can read a newer schema, and #449 wrote from the spec that lesson-review runs two lesson reads, while its skill runs one, and #457 summarized a boundary read with three cases by one case, and wrote one fix sentence for every case of the step",
   "tags": [
     "process",
     "refix",
@@ -12,8 +12,54 @@
   ],
   "date": "2026-11-28",
   "status": "active",
-  "source": "Final whole-branch review of the build of #449, 2026-12-06\n\nThe implement session of #394 on Claude Code, final whole-branch review, 2026-11-28\n\nThe implement session of #385 on Claude Code, final whole-branch review, 2026-11-23\n\nThe implement session of ddinkov10/celetis#304 on Claude Code, task review of Task 3 (the decision record ADR-0099), 2026-11-11\n\nTask 4 review of ddinkov10/celetis#283 (commit 45fa8c9)\n\nTask 6 review of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#256 and its scoped re-review",
+  "source": "implement #457, final whole-branch review (dispatch c7c9fa75-9170-4791-a2fb-1e3d1349d4e7), finding I1\n\nFinal whole-branch review of the build of #449, 2026-12-06\n\nThe implement session of #394 on Claude Code, final whole-branch review, 2026-11-28\n\nThe implement session of #385 on Claude Code, final whole-branch review, 2026-11-23\n\nThe implement session of ddinkov10/celetis#304 on Claude Code, task review of Task 3 (the decision record ADR-0099), 2026-11-11\n\nTask 4 review of ddinkov10/celetis#283 (commit 45fa8c9)\n\nTask 6 review of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#256 and its scoped re-review",
   "incidents": [
+    {
+      "id": "5bccde1b-06bb-47bc-a425-ceb25e92a333",
+      "date": "2026-12-07",
+      "action": "The Task 2 implementer of #457 rewrote the summary of the boundary read in docs/explanation/records.md so that it states one case of the new rule for every boundary; the Task 4 review saw the gap and the coordinator carried it to the final review as a Minor finding, with no comparison against the spec design item 10.",
+      "expected": "The summary is true for each case of task-lessons.md \"Refresh\" step 3: a task start and a re-entry read the --since pages; the final review and a repair select from the session copy and the --since pages, else make one whole read; a plan with no usable revision makes a whole read. Or the summary points to \"Refresh\" and claims no single case for every boundary.",
+      "observed": "The final review graded the sentence Important (must fix before Verify): it is false for the final review and a repair with no copy, and for a plan with no Lessons read at: line or with none.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "records.md at b7dbf13: \"At each boundary, it reads the current rule of each carried lesson with `lesson-store rule`, and it reads the lessons that changed since the plan, with `lesson-store index --since`. A boundary is the start of a task, the start of the final review, or the start of a repair\". Final review I1: \"This is false for these cases: The final review and a repair with no session copy run one whole read and no --since read (task-lessons.md:54 and :61-65). A plan with no Lessons read at: line, or with none, runs a whole read (task-lessons.md:55-56).\" Ledger, Task 4: \"Carried to final review: setup.md:510 and records.md:155 summarize the boundary read without the whole-read cases.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/457"
+      },
+      "inference": "Inferred: the writer replaced the old one-case sentence (\"finds the other lessons of its scope again\") with the new main case and kept the old frame \"At each boundary\", so the claim covers every boundary. The Task 2 brief carried list-the-sites-before-a-document-claims-every-site, whose summary-line clause covers this. Uncertain: whether the writer read the frame as a claim over every site; an alternative cause is that the plan wording for setup.md and records.md (\"replace each claim ... with the new rule in one sentence\") pushed one sentence for a rule with three cases. The coordinator also deferred the Task 4 observation as Minor, where compare-each-known-limit-with-the-spec-rule-that-it-narrows asks for a comparison with the spec rule first.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "b7dbf13",
+      "brief": "Task 2 lesson set of #457 carried .celetis/lessons/list-the-sites-before-a-document-claims-every-site.md with digest 7596eccd6be44ba6c256a65b7c48daa18c446e87cce62d981652357a28a82657; the plan asked to replace each boundary claim of setup.md and records.md \"with the new rule in one sentence and a pointer to Refresh\".",
+      "lesson": {
+        "name": "list-the-sites-before-a-document-claims-every-site",
+        "revision": "8fa8fe193fe65c594b858f72d17e08ffc40ad137",
+        "digest": "7596eccd6be44ba6c256a65b7c48daa18c446e87cce62d981652357a28a82657"
+      }
+    },
+    {
+      "id": "11abfec0-9ad2-461c-8e08-4466659a53d9",
+      "date": "2026-12-07",
+      "action": "The fix-wave implementer of #457 (final review M1) added to task-lessons.md \"Refresh\" step 3 the sentence \"The boundary keeps the selection from the plan, and from the copy when it has one.\" as one statement for every case of the step.",
+      "expected": "A fix sentence states only facts that each case of step 3 or the spec already states, with a clear subject.",
+      "observed": "The fresh-reader audit before the commit found that \"from the copy\" was new for a task start (only the final review and a repair select from the copy) and that \"it\" had no clear referent; the implementer rewrote the sentence before the commit.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Audit v1 (claude -p): \"The part \\\"and from the copy when it has one\\\" is new for one case. ... No file says that a task start selects from the copy: not the spec (design item 7), not the ADR (item 5), not the code.\" and \"The word \\\"it\\\" is not clear. A boundary does not have a copy. A session has a copy.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/457"
+      },
+      "inference": "Reported by the implementer (inferred): it wrote the sentence to cover all step 3 cases at once and did not check it against each case separately. The final-lessons.md brief carried list-the-sites-before-a-document-claims-every-site; whether the implementer applied it to a one-sentence procedure fix is not known.",
+      "diagnosis": [
+        "unknown"
+      ],
+      "revision": "0f0af949c5ac7ad48bf089f4af2c3f302a5e1664",
+      "brief": "Fix brief of dispatch 14662c48-97b5-447d-8881-2fa454fb2979 (#457): \"Make the sentence say that the empty page adds no lesson and that the boundary makes no other index read, and keep the selection from the copy and the plan.\"",
+      "lesson": {
+        "name": "list-the-sites-before-a-document-claims-every-site",
+        "revision": "0f0af949c5ac7ad48bf089f4af2c3f302a5e1664",
+        "digest": "7596eccd6be44ba6c256a65b7c48daa18c446e87cce62d981652357a28a82657"
+      }
+    },
     {
       "id": "e8e4000b-c53e-4af7-89f3-c27bf4b9c0d0",
       "date": "2026-12-06",
@@ -170,7 +216,7 @@
       "revision": "d4c8ad1138dd47a82254de94f728647ce9de3cc5"
     }
   ],
-  "recurrences": 6,
+  "recurrences": 8,
   "reviews": [
     {
       "id": "2a530405-b476-4943-bcc6-863be4f41ee1",
@@ -274,6 +320,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: which sites a claim covers needs judgment that no gate can check. This review changes lesson data only."
       }
+    },
+    {
+      "id": "102a2036-ad2e-4bc4-a382-b1186a4426d2",
+      "requestDigest": "0c778e6f4248d3703be5852a61ffdd84d3809fe131232b0d4dbf219435bc86d8",
+      "date": "2026-12-07",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #457; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal names list-the-sites-before-a-document-claims-every-site as the lesson of both incidents, and its own Fix proposes this merge: a summary that claims one case of a rule for every boundary is a claim over every site, which the survivor rule covers with its summary-line clause. Both incidents are observed tool output of #457 (the final review finding I1 on records.md at b7dbf13, and the fresh-reader audit of the fix-wave sentence), and the lane agrees: docs/explanation/records.md now names the --since read, the whole read, or both, and points to the refresh for the case of each. No live or historical lesson holds either incident. The survivor keeps the active name and every incident, source, and review, and names a summary of a rule with several cases and one sentence for every case of a step in the fix and the rule. The clause of the proposal for a coordinator that defers such a gap is not added: compare-each-known-limit-with-the-spec-rule-that-it-narrows already states it, and the survivor links it. The pending proposal read-each-new-pointer-sentence-against-the-rule-it-names is outside this batch and stays for the next landing. The causes stay labeled as inference. The rule adds a check, weakens none, widens no permission, and adds no network or credential act.",
+      "related": [
+        "name-each-exception-of-a-rule-in-a-summary-that-points-to-it",
+        "list-the-sites-before-a-document-claims-every-site"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: whether a sentence restates one case of a rule as the whole rule needs judgment about its meaning. This review changes lesson data only."
+      }
     }
   ]
 }
@@ -296,6 +357,8 @@ In #394, Task 2 wrote in `engine/README.md`, "The takeover", that no engine can 
 
 In #449, Task 3 wrote in ADR-0094 Decision 1 and ADR-0178 that the curation and `lesson-review` read the lessons through `lesson-store read main` and `lesson-store read active`. The brief of the task carried this lesson. The final review found that `skills/lesson-review/SKILL.md:18` runs only `lesson-store read main`; fix commit 3c34b0a corrected the records.
 
+In #457 (2026-12-07), the Task 2 implementer rewrote the boundary summary of `docs/explanation/records.md`. The new sentence said that at each boundary (a task start, the final review, or a repair) `implement` reads the lessons that changed since the plan with `lesson-store index --since`. The rule that it points to (`task-lessons.md`, "Refresh" step 3) gives a whole read for the final review and a repair with no session copy, and for a plan with no usable revision. The Task 4 review saw the gap, and the coordinator carried it to the final review as Minor. The final review graded it Important, and the fix wave corrected it before Verify. In that fix wave, the implementer first wrote one sentence for every case of the same step ("The boundary keeps the selection from the plan, and from the copy when it has one."), which was new for a task start; its fresh-reader audit caught it before the commit.
+
 ## Root cause
 
 Inferred, not proven: each writer generalized from the sites in view and did not list every call site or error path from the code before writing a universal claim. Alternative: the plan text framed the first claim.
@@ -312,14 +375,18 @@ In #394, inferred, not proven: the spec sentence about the schema-4 records of t
 
 In #449, inferred, not proven: the sentence copied the list of reads from the spec of #449 and not from the caller files. The incident names this lesson as not followed.
 
+In #457, inferred: the writer kept the frame "At each boundary" of the old sentence and put the main case of the new rule in it, so the summary claimed one case for every site. The plan asked for "the new rule in one sentence", which can push a rule with three cases into one case. The brief carried this lesson. Uncertain: whether the writer saw the frame as a claim over every site. For the fix-wave sentence, reported by the implementer: it wrote one sentence for all cases of the step and did not check it against each case; whether it applied this lesson to a one-sentence fix is not known.
+
 ## Fix
 
-Proposed, needs no structural change: before a document states a property of every site, or names the only exception, list the sites from the code (for example a grep of the callers or of each method's error path) and the recorded results, and write the claim from that list. For a claim about the files that two commits differ in, run `git diff --name-only` with no path filter, or write the claim with the path scope of the command. A summary line (a Consequences bullet, a status line) that says a component is whole, complete, or in one place is such a claim too: compare it with each exception that the same text or its source keeps. A controller that turns a review finding into a brief claim names only the sites that the finding or a read of the code shows. When a check finds an exception to a claim that the task already wrote, search the changed documents for the claim and rewrite each match in the same edit. A statement that something cannot happen is such a claim: list each path that could cause it first, also an earlier or a later version of the program, and write the claim for the actor that the code decides (for example "this engine"). This stays text: which sites a claim covers needs judgment that no gate can check.
+Proposed, needs no structural change: before a document states a property of every site, or names the only exception, list the sites from the code (for example a grep of the callers or of each method's error path) and the recorded results, and write the claim from that list. For a claim about the files that two commits differ in, run `git diff --name-only` with no path filter, or write the claim with the path scope of the command. A summary line (a Consequences bullet, a status line) that says a component is whole, complete, or in one place is such a claim too: compare it with each exception that the same text or its source keeps. A controller that turns a review finding into a brief claim names only the sites that the finding or a read of the code shows. When a check finds an exception to a claim that the task already wrote, search the changed documents for the claim and rewrite each match in the same edit. A statement that something cannot happen is such a claim: list each path that could cause it first, also an earlier or a later version of the program, and write the claim for the actor that the code decides (for example "this engine"). A summary that points to a rule with several cases, or one sentence that a fix writes for every case of a step, is such a claim: list the cases of the rule, and write the sentence so that it holds for each case, or as a pointer that names the rule and claims no single case for every site. This stays text: which sites a claim covers needs judgment that no gate can check.
 
 ## Rule
 
-Applies when a document, an ADR, a ruling, a brief, or a report states that every site, call, path, or file has a property, that a component is whole, complete, or in one place, names the one exception, states that something cannot happen, or states which files two commits differ in; a summary line such as a Consequences bullet counts, and so does a brief, a ruling, or a record that carries a review finding, a spec fact, or a plan fact to more sites than its source names. Action: list each site from the code and the recorded results before writing the sentence, and write the claim so that it holds for each listed site, or name each exception, and name each site that is not checked; for a summary line, compare the claim with each exception that the same text or its source keeps; for a diff, take the file list from a diff with no path filter, or write the claim with the same path scope as the command (for example "no agent-text file differs"); for a statement that something cannot happen, list each path that could cause it, also an earlier or a later version of the program, and write the claim for the actor that the code decides; when a check finds an exception to a claim that the task already wrote, search the changed documents for each sentence of that claim and correct each one in the same edit. Check: a reader can map each site of the list to the sentence, no exception of the same text or its source contradicts the sentence, the diff holds no sentence that an exception found by a check contradicts, and a grep of the sites, or the command of the claim rerun with the scope that the sentence states, finds none that the sentence does not cover.
+Applies when a document, an ADR, a ruling, a brief, or a report states that every site, call, path, or file has a property, that a component is whole, complete, or in one place, names the one exception, states that something cannot happen, or states which files two commits differ in; a summary line such as a Consequences bullet counts, and so does a summary that points to a rule with several cases (a procedure step with branches), one sentence written for every case of such a step, and a brief, a ruling, or a record that carries a review finding, a spec fact, or a plan fact to more sites than its source names. Action: list each site from the code and the recorded results before writing the sentence, and write the claim so that it holds for each listed site, or name each exception, and name each site that is not checked; for a summary line, compare the claim with each exception that the same text or its source keeps; for a summary of a rule with several cases, or one sentence for every case of a step, list the cases of the rule, and write the sentence so that it holds for each case, or as a pointer that names the rule and claims no case for every site; for a diff, take the file list from a diff with no path filter, or write the claim with the same path scope as the command (for example "no agent-text file differs"); for a statement that something cannot happen, list each path that could cause it, also an earlier or a later version of the program, and write the claim for the actor that the code decides; when a check finds an exception to a claim that the task already wrote, search the changed documents for each sentence of that claim and correct each one in the same edit. Check: a reader can map each site of the list to the sentence, for each case of a summarized rule a reader of the summary alone gets an act that the rule allows, no exception of the same text or its source contradicts the sentence, the diff holds no sentence that an exception found by a check contradicts, and a grep of the sites, or the command of the claim rerun with the scope that the sentence states, finds none that the sentence does not cover.
 
 ## Related lessons
 
 [[check-a-platform-claim-of-a-shared-command-on-each-platform]]
+[[a-pointer-to-a-shared-rule-restates-no-part-of-it]]
+[[compare-each-known-limit-with-the-spec-rule-that-it-narrows]]

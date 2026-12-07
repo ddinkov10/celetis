@@ -17,14 +17,30 @@ import {
   validateReviewRequest,
   validateReviewSnapshot,
 } from './lib/lesson/record.ts';
+import { resolveCommit } from './lib/lesson/revision.ts';
 import {
   applyLessonReview,
   captureLesson,
   previewLessonReview,
+  readLessonIndex,
   readLessons,
   recoverLessons,
 } from './lib/lesson/store.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
+
+function indexArguments(words: readonly string[]): { page: string; since?: string } | null {
+  let page: string | undefined;
+  let since: string | undefined;
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i] as string;
+    if (word === '--since') {
+      if (since !== undefined || i + 1 === words.length) return null;
+      since = words[++i];
+    } else if (page === undefined) page = word;
+    else return null;
+  }
+  return page === undefined ? null : { page, since };
+}
 
 export async function main(argv: string[]): Promise<ExitCode> {
   try {
@@ -34,10 +50,11 @@ export async function main(argv: string[]): Promise<ExitCode> {
     const [act, argument, digest] = selected.args;
     const flags = act === 'rule' ? selected.args.slice(1) : [];
     const names = flags.filter((_, i) => i % 2);
+    const index = act === 'index' ? indexArguments(selected.args.slice(1)) : null;
     if (
       !(
         (act === 'read' && (argument === 'main' || argument === 'active') && selected.args.length === 2) ||
-        (act === 'index' && selected.args.length === 2) ||
+        (act === 'index' && index !== null) ||
         (act === 'rule' &&
           flags.length > 0 &&
           flags.length % 2 === 0 &&
@@ -48,12 +65,15 @@ export async function main(argv: string[]): Promise<ExitCode> {
       )
     )
       throw new LessonError(exits.usage, 'lesson-store', usage('lesson-store'));
-    if (act === 'index' && !/^[1-9][0-9]*$/.test(argument as string))
-      throw new LessonError(exits.usage, 'index', `need a page number from 1, not ${JSON.stringify(argument)}`);
+    if (index && !/^[1-9][0-9]*$/.test(index.page))
+      throw new LessonError(exits.usage, 'index', `need a page number from 1, not ${JSON.stringify(index.page)}`);
     for (const name of names)
       if (!isLessonName(name))
         throw new LessonError(exits.usage, '--name', `need a lesson name, not ${JSON.stringify(name)}`);
     const cwd = process.cwd();
+    const since = index?.since === undefined ? undefined : await resolveCommit(cwd, index.since);
+    if (since === null)
+      throw new LessonError(exits.usage, 'index', `revision ${index?.since} is not a commit of this checkout`);
     const checkout = await locateCheckouts(cwd).catch((error: unknown) => {
       throw new LessonError(exits.blocked, cwd, error instanceof Error ? error.message : String(error));
     });
@@ -81,11 +101,17 @@ export async function main(argv: string[]): Promise<ExitCode> {
           }
         }
       }
-    if (act === 'index') {
-      const pages = lessonPages(await readLessons(cwd, 'active'));
-      const page = pages[Number(argument) - 1];
+    if (index) {
+      const read = await readLessonIndex(cwd, since);
+      const changed = read.changed;
+      const pages = lessonPages(
+        changed ? read.snapshot.active.filter((lesson) => changed.has(lesson.path)) : read.snapshot.active,
+        since ? `lesson-store index --since ${since}` : 'lesson-store index',
+        read.revision,
+      );
+      const page = pages[Number(index.page) - 1];
       if (page === undefined)
-        throw new LessonError(exits.usage, 'index', `page ${argument} is past the last page ${pages.length}`);
+        throw new LessonError(exits.usage, 'index', `page ${index.page} is past the last page ${pages.length}`);
       process.stdout.write(page);
       return exits.done;
     }

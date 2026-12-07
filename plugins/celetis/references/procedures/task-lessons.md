@@ -7,10 +7,10 @@ store.
 ## The finding
 
 1. Run `celetis --agent <host> lesson-store index <page>` for page 1. Then run it for each next
-   page, up to the last page that page 1 states. Read each page whole. Select each lesson whose
-   rule (its "Applies when" part and its action) can constrain the change, the task, its
-   implementer, or its reviewer, or the repair scope. Decide from the rule body, not from the title
-   alone.
+   page, up to the last page that page 1 states. Page 1 states the revision of the read in its
+   header. Read each page whole. Select each lesson whose rule (its "Applies when" part and its
+   action) can constrain the change, the task, its implementer, or its reviewer, or the repair
+   scope. Decide from the rule body, not from the title alone.
 2. Read the complete lesson file by its path (`.celetis/lessons/<name>.md`) only when a decision
    needs its incidents or its other sections.
 
@@ -24,6 +24,9 @@ title line of its index entry:
 ```markdown
 `.celetis/lessons/{name}.md` {title}
 ```
+
+Before the tasks, the plan holds the line `Lessons read at: <rev>` once. Give it the revision in
+the header of page 1 of the find. Give `none` when the header states `none`.
 
 Put no rule body and no digest in the plan. Include every applicable lesson. Repeat a shared
 lesson independently in each affected task. A task with no applicable lesson has no lesson
@@ -48,14 +51,33 @@ boundaries. At each boundary, before an implementer or reviewer starts:
      `replacement`, when it has one, names a lesson to check with `rule`: carry that rule only
      when it constrains the task.
    - **`missing`:** a context problem.
-3. Find the other lessons of the task or repair scope by "The finding". Read each added name
-   with `rule` for its digest. With no added name, skip this read.
+3. Find the other lessons of the boundary. The plan revision is the value of the line
+   `Lessons read at:` of the plan. A boundary that makes a whole read makes no `--since` read.
+   - **A plan with no `Lessons read at:` line, the value `none`, or an exit 2 of
+     `lesson-store index --since`:** run "The finding" for this boundary. This is a whole read.
+   - **A task start or a re-entry of a task:** run
+     `celetis --agent <host> lesson-store index --since <plan revision> <page>` for page 1, then
+     for each next page, up to the last page that page 1 states. Select from its entries each
+     lesson whose rule can constrain the task. The plan selection covers the lessons that did not
+     change. With a usable revision, this boundary makes no whole read: run no `lesson-store index`
+     without `--since`, also not to learn the command or its output.
+   - **The final review, a repair, a changed task or repair scope, or the rebuild of a lost
+     brief:** when the pages of a whole read of this session are still in your context, select
+     from that copy and from the `--since` pages. Read those as for a task start. Else run
+     "The finding" once. That read is the copy of this session for its later boundaries. When you
+     are unsure that the copy is in your context, the session has no copy.
+
+   A `--since` read of one page with no entry adds no lesson, and the boundary makes no other
+   index read. That page changes no selection from the plan, or from the copy that a case above
+   uses.
+   Read each added name with `rule` for its digest. With no added name, skip this read.
 
 The result is the complete rule set of the boundary. A running implementer or reviewer keeps its
 brief until its next boundary.
 
-A nonzero exit of a read, or a `missing` entry, is a context problem. Before that task or repair
-starts, stop by `<plugin>/references/procedures/stop.md` with the path and cause.
+A nonzero exit of a read, except the exit 2 of `lesson-store index --since`, or a `missing` entry,
+is a context problem. Before that task or repair starts, stop by
+`<plugin>/references/procedures/stop.md` with the path and cause.
 
 When a carried rule requires work outside the approved task or repair scope, or contradicts it,
 keep the approved scope. Before that task or repair starts, stop by

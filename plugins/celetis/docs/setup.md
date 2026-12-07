@@ -507,7 +507,7 @@ paths that their first record needs:
   carries the path and the title of each applicable lesson.
   At each task and repair boundary, also the final review and re-entry, `lesson-store rule` reads
   the current rule of each carried lesson in the task checkout. Superseded or retired rules drop
-  out. The boundary finds the other lessons of its scope again with `lesson-store index`. A
+  out. The boundary reads the lessons that changed since the plan with `lesson-store index --since`; "Refresh" of `plugins/celetis/references/procedures/task-lessons.md` gives the cases of a whole read. A
   missing lesson or a rule that conflicts with the approved scope stops the task or repair for a
   decision. Missing stores cause no bootstrap write.
 - Ordinary chats use native skill discovery for substantive corrections and repeated failed

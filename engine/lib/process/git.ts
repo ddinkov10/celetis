@@ -4,12 +4,10 @@ import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { run } from './process.ts';
 
+export const gitPrefix = ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null'];
+
 export async function git(args: string[], cwd: string, execute: typeof run = run): Promise<string> {
-  const result = await execute(
-    'git',
-    ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...args],
-    { cwd, timeout: 10_000 },
-  );
+  const result = await execute('git', [...gitPrefix, ...args], { cwd, timeout: 10_000 });
   if (result.code !== 0)
     throw new HostError(
       [

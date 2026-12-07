@@ -538,7 +538,7 @@ export const commands: readonly Entry[] = [
     'lesson-store',
     true,
     [
-      form('lesson-store index PAGE', [], {
+      form('lesson-store index PAGE', [optional('--since', '<revision>')], {
         ...helped(
           20,
           'Prints one page of the index of the active lessons: the name, the title, and the rule of each; requires explicit --agent.',
@@ -547,7 +547,7 @@ export const commands: readonly Entry[] = [
         names: { PAGE: 'page' },
       }),
     ],
-    'Prints one page of the index of the active lessons as text, page 1 first: a header line `lesson-store index: page <k> of <n>`, then a `### <name>` line, the title, and the `## Rule` body of each lesson, unchanged and sorted by name. A page holds whole entries and is at most 25,000 characters; a longer entry alone fills a page. A store with no active lesson gives one page with no entry. A page past the last page is a usage error. It reads the live files of the checkout that runs it under the lesson lock, like `read active`, and a store that fails `read active` fails it with the same exit and line',
+    'Prints one page of the index of the active lessons as text, page 1 first: a header line `lesson-store index: page <k> of <n>, revision <rev>`, then a `### <name>` line, the title, and the `## Rule` body of each lesson, unchanged and sorted by name. The revision is the full commit ID of `HEAD` when each live lesson file of the checkout is committed there with the same bytes and `HEAD` holds no other live lesson file, else `none`. With `--since <revision>` (before or after the page), the header is `lesson-store index --since <full id>: page <k> of <n>, revision <rev>` and the entries are only the active lessons that are absent at that commit or whose bytes differ from the committed ones, so an uncommitted edit is listed; no changed lesson gives one page with no entry. A revision that is not a commit of the checkout (a name that does not resolve, an object that is not a commit, an empty or option-like value) is refused before any read or lock with exit 2 and `lesson-store: index: revision <value> is not a commit of this checkout`, and writes no file. A page holds whole entries and is at most 25,000 characters; a longer entry alone fills a page. A store with no active lesson gives one page with no entry. A page past the last page is a usage error. It reads the live files of the checkout that runs it under the lesson lock, like `read active`, and a store that fails `read active` fails it with the same exit and line',
   ),
   entry(
     'lesson-store',

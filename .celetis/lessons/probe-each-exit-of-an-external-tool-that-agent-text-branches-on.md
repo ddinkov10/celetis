@@ -2,15 +2,38 @@
 {
   "schema": 1,
   "name": "probe-each-exit-of-an-external-tool-that-agent-text-branches-on",
-  "description": "The motion pass of #441 said that motion-capture writes frames of a sign-in page; a probe showed exit 1 and no frames, so one failed motion had no act",
+  "description": "Agent text branched on outcomes of a command with no probe of the exact form: the motion pass of #441 said that motion-capture writes frames of a sign-in page (a probe showed exit 1 and no frames), and #461 passed a heading with no '## ' to issue view --latest, which exits 2 on that form",
   "tags": [
     "process",
     "false-negative"
   ],
   "date": "2026-12-03",
   "status": "active",
-  "source": "agent: final whole-branch review of #441 (inline implement session), reviewer probe confirmed by the session",
+  "source": "The implement session of #461 on Claude Code, task audits of Tasks 2 and 3, 2026-12-07\n\nagent: final whole-branch review of #441 (inline implement session), reviewer probe confirmed by the session",
   "incidents": [
+    {
+      "id": "abdfa433-639a-427d-9f24-f2573db28c4f",
+      "date": "2026-12-07",
+      "action": "Task 3 of #461 wrote `celetis --agent <host> issue <n> view --latest 'Reading checks for #<n>'` into plugins/celetis/skills/verify/SKILL.md and branched on exit 3 (no report) and exit 6, with no probe of that form.",
+      "expected": "The text names a heading form that the command accepts, and each exit that it branches on comes from a probe of that exact form.",
+      "observed": "The fresh task reviewer probed the form: the heading with no '## ' exits 2 (usage); with '## Reading checks for #461' it exits 3.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "view --latest 'Reading checks for #461' -> exit 2 (usage; engine/issue.ts:352 takes only a heading that starts with '## '); view --latest '## Reading checks for #461' -> exit 3",
+        "reference": "fix commit 8baa656 on the lane of #461"
+      },
+      "inference": "Inferred: the session took the heading form from its own report line and did not run the command; the lesson probe-each-exit-of-an-external-tool-that-agent-text-branches-on was not in the Task 3 brief, and its scope says 'external tool', so a session can read it as not covering a command of the project. Alternative: the rule was known and skipped.",
+      "diagnosis": [
+        "not-retrieved"
+      ],
+      "revision": "bc07282",
+      "brief": ".superpowers/sdd/461/task-3-brief.md of the lane of #461 lists no probe lesson",
+      "lesson": {
+        "name": "probe-each-exit-of-an-external-tool-that-agent-text-branches-on",
+        "revision": "067448737f00bf754a013ecd14c75ca86ec6d1f3",
+        "digest": "286899ac1837d842d54ad7d49c1a70f90121ca132148305acb6a67bcc9c8c840"
+      }
+    },
     {
       "id": "890b45f4-2a08-4f71-9907-5fcc9970c377",
       "date": "2026-12-03",
@@ -29,7 +52,7 @@
       "revision": "6c4cc61"
     }
   ],
-  "recurrences": 0,
+  "recurrences": 1,
   "reviews": [
     {
       "id": "ae391586-74f8-4116-8b33-9d42ddab418d",
@@ -44,29 +67,56 @@
         "state": "not-needed",
         "detail": "The rule stays text: which outcomes of an external tool a branch needs is a judgment of the plan."
       }
+    },
+    {
+      "id": "6223b00a-b14c-48a6-b9af-423ba7a962eb",
+      "requestDigest": "246aefcb7bed2a23ed30d94221c5238a45bc1a9b3d6e440f27e4c05c3aa29555",
+      "date": "2026-12-07",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #457; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal states the rule of the active lesson probe-each-exit-of-an-external-tool-that-agent-text-branches-on (probe each outcome that agent text branches on before the text is written), and its incident names that lesson as not retrieved; its own Fix proposes to widen that lesson. The incident is observed tool output, and the lane agrees: engine/issue.ts:352 accepts a --latest heading only when it starts with '## ', and plugins/celetis/skills/verify/SKILL.md:80 now reads '## Reading checks for #<n>'. No live or historical lesson holds the incident. The survivor keeps the active name, so carried references stay valid, keeps every incident, source, and review, and widens the scope to a command of the project and to the exact form of a chosen value; the inferred cause stays labeled. The tags agent-text and cli of the proposal are not in the tag vocabulary and are not kept. name-the-accepted-spelling-of-each-value-that-agent-text-passes-to-a-command stays a separate rule (name the accepted values in the text) and is linked. The rule adds a check, weakens none, widens no permission, and adds no network or credential act.",
+      "related": [
+        "probe-each-command-form-that-agent-text-passes-a-chosen-value",
+        "probe-each-exit-of-an-external-tool-that-agent-text-branches-on"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A check of the verify gate that refuses an `issue <n> view --latest` argument in agent text that does not start with '## '. This structural work needs separate authorization; this review changes lesson data only.",
+        "owner": "the maintainer"
+      }
     }
   ]
 }
 ---
-# Probe each exit of an external tool before agent text branches on it
+# Probe each exit of a command, also a command of the project, before agent text branches on it
 
 ## What happened
 
 The spec and plan of #441 (2026-12-03) wrote the motion pass of `design.md` with the premise that `motion-capture` of `impeccable` 4.13.1 writes frames of a sign-in page when the page asks for a sign-in. The plan probed only one passing run (exit 0, nine frames). The build copied the premise into "A motion with no capture": "a motion whose frames show a sign-in page". The final whole-branch review probed the verb on a sign-in fixture: it exited 1 with `Motion capture: Capture region not found` and wrote no frame. A wrong selector and a page that does not rest give the same kind of exit 1. So the text gave no act for one motion whose capture failed.
 
+In #461 (2026-12-07), Task 3 wrote `issue <n> view --latest 'Reading checks for #<n>'` into the `verify` skill and branched on exit 3 and exit 6, with no run of that form. The task reviewer ran it: it exits 2 (usage), because `view --latest` takes only a heading that starts with `## ` (`engine/issue.ts:352`). Commit 8baa656 changed the heading to `## Reading checks for #<n>` in the report and in both reads.
+
 ## Root cause
 
 Inferred: the plan took the failure behavior of the tool from a reading of its source and from the passing probe, not from a probe of each failure case that the text branches on. Two fresh-reader audits read the text against the spec and the skill files, not against a run, so they did not catch it. Alternative: the reviewer focus named the case, but as a premise to keep, not as a claim to probe.
+
+In #461, inferred: the session took the heading form from its own report line and did not run the command. This lesson did not reach the Task 3 brief, and its scope named an external tool, so a session could read it as not covering a command of the project. Alternative: the rule was known and skipped.
 
 ## Fix
 
 Proposed: when a plan writes agent text that branches on the outcome of an external tool, the plan probes each branch input (each failure case too) and quotes the exit code and the output line in its external facts. The rule stays text, because which outcomes a branch needs is a judgment of the plan.
 
+After #461, the rule covers each command that agent text runs, also a command of the project, and the exact form of each value that the text chooses (a heading, a name, a mode). Proposed structural follow-up, which needs separate authorization: a check of the verify gate that refuses an `issue <n> view --latest` argument in agent text that does not start with `## `. Not proven.
+
+## Detection signature
+
+A command form in a skill or a module, with a branch on its exits, and no recorded probe of that form; a run of that form exits 2 (usage), or gives an outcome that no branch names.
+
 ## Rule
 
-Applies when agent text names an act for an outcome of an external tool (an exit code, an output line, a written file), also a failure case. Action: before the text is written, run the tool on a probe input for each outcome that the text branches on, and write the branch from the observed exit code and line, quoted. When no safe probe input can produce an outcome, label that branch unverified in the external facts of the plan and name the missing probe. Check: each branch of the text names an outcome that a recorded probe produced, or is labeled unverified with its missing probe, and no branch rests on an unlabeled premise.
+Applies when agent text names an act for an outcome of a command (an exit code, an output line, a written file), also a failure case. The command can be an external tool or a command of the project, and the text can choose a value of its arguments (a heading, a name, a mode). Action: before the text is written or committed, run the exact command form that the text names, with each chosen value in the form that the text writes, on a probe input for each outcome that the text branches on, and write the branch from the observed exit code and line, quoted. When no safe probe input can produce an outcome, label that branch unverified in the external facts of the plan and name the missing probe. Check: each branch of the text names an outcome that a recorded probe of that exact form produced, or is labeled unverified with its missing probe, and no branch rests on an unlabeled premise.
 
 ## Related lessons
 
 [[state-the-limits-of-a-check-from-a-probe-of-its-configuration]]
 [[read-the-base-source-before-a-brief-states-the-old-behavior]]
+[[name-the-accepted-spelling-of-each-value-that-agent-text-passes-to-a-command]]

@@ -2,9 +2,9 @@ import { type LessonSnapshot, lessonTitle, ruleBody } from './record.ts';
 
 export const pageLimit = 25_000;
 
-const header = (page: number, pages: number) => `lesson-store index: page ${page} of ${pages}\n`;
+type Header = (page: number, pages: number) => string;
 
-function pack(entries: readonly string[], pages: number): string[][] {
+function pack(entries: readonly string[], pages: number, header: Header): string[][] {
   const packed: string[][] = [[]];
   let size = header(1, pages).length;
   for (const entry of entries) {
@@ -20,16 +20,17 @@ function pack(entries: readonly string[], pages: number): string[][] {
   return packed;
 }
 
-export function lessonPages(snapshot: LessonSnapshot): string[] {
-  const entries = [...snapshot.active]
+export function lessonPages(active: LessonSnapshot['active'], label: string, revision: string): string[] {
+  const header: Header = (page, pages) => `${label}: page ${page} of ${pages}, revision ${revision}\n`;
+  const entries = [...active]
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
     .map((lesson) => `\n### ${lesson.name}\n${lessonTitle(lesson.body)}\n\n${ruleBody(lesson.body)}\n`);
   let pages = 1;
-  let packed = pack(entries, pages);
+  let packed = pack(entries, pages, header);
   // A longer page count widens every header, so pack again until the count keeps its width.
   while (String(packed.length).length > String(pages).length) {
     pages = packed.length;
-    packed = pack(entries, pages);
+    packed = pack(entries, pages, header);
   }
   return packed.map((page, i) => header(i + 1, packed.length) + page.join(''));
 }

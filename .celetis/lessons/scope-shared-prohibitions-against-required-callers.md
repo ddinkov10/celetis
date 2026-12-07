@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "scope-shared-prohibitions-against-required-callers",
-  "description": "Shared instruction changes blocked preserved callers: a global entry prohibition, a new completion test of a step, and a step pointer to a web-only rule",
+  "description": "Shared instruction changes blocked preserved callers: a global entry prohibition, a new completion test of a step, a step pointer to a web-only rule, and a #457 fix that wrote a no-whole-read sentence for one case of a step with no condition, while another case of the step orders a whole read",
   "tags": [
     "process",
     "regression",
@@ -11,8 +11,31 @@
   ],
   "date": "2026-11-08",
   "status": "active",
-  "source": "Final review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFinal review of ddinkov10/celetis#197",
+  "source": "The verify session of #457 (ddinkov10/celetis), fix task verify-1, task review of commit 35cd947\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFinal review of ddinkov10/celetis#197",
   "incidents": [
+    {
+      "id": "4e8b2c71-0d6a-4f3e-b9a2-7c15e8d0f6a3",
+      "date": "2026-12-07",
+      "action": "The coordinator wrote the verify-1 fix brief: 'make the task-start and re-entry case state that this boundary makes no whole read: no lesson-store index read without --since, also not to learn the command or its output.' The implementer added that sentence, with no condition, to the task-start bullet of Refresh step 3 of task-lessons.md (commit 35cd947).",
+      "expected": "The new prohibition holds only for the cases that it means: a task start or a re-entry with a usable plan revision. The case of the same step for no usable revision (no 'Lessons read at:' line, the value none, or an exit 2 of --since) keeps its whole read at a task start.",
+      "observed": "The task review found the sentence 'This boundary makes no whole read: run no lesson-store index without --since' unconditional, while the bullet above it orders 'The finding' (a whole read) at the same task start when the plan has no usable revision; a reader that applies the later absolute sentence can skip the required whole read.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Important, task-lessons.md:62: the new sentence is unconditional and can contradict the first bullet. The bullet above (lines 56-57) orders a whole read at that same boundary when the plan has no Lessons read at: line, the value is none, or --since exits 2.",
+        "reference": "https://github.com/ddinkov10/celetis/issues/457"
+      },
+      "inference": "Inferred: the coordinator wrote the fix from the observed failure (an exploratory whole read with a valid plan revision) and named the boundary, not the case of the step, as the scope of the prohibition. The rule set of the brief held scope-shared-prohibitions-against-required-callers, and its action (list every preserved caller of the operation) was not applied to the whole-read case of the same step. Alternative: a reader takes the case bullets as exclusive, so the sentence is harmless; the reading cases R7 and R8 would show it.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "35cd947",
+      "brief": "verify-1 fix brief of #457, 'The lesson rules of this repair': .celetis/lessons/scope-shared-prohibitions-against-required-callers.md Scope each shared prohibition, step gate, and pointer against every preserved caller",
+      "lesson": {
+        "name": "scope-shared-prohibitions-against-required-callers",
+        "revision": "e16b3e3d6f9b205185f5df6ebc918fe6fb42ca2d",
+        "digest": "e6676436893dd32ffceccdc3e6eacb520ed01bf05dda9cc9562dc1e3ba171918"
+      }
+    },
     {
       "id": "07bc92be-a7a7-4842-bad0-7ebc7e6fe193",
       "date": "2026-11-08",
@@ -77,7 +100,7 @@
       "revision": "77d210c8293585b10c86e2b00c32f04898aef42a"
     }
   ],
-  "recurrences": 2,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "2d4be774-427c-4db0-8376-fb0ff50d66b8",
@@ -107,6 +130,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: the repository has no machine-readable model of the callers of a shared step, and finding them needs judgment. This decision requires no structural follow-up."
       }
+    },
+    {
+      "id": "9667e688-9836-4c23-80a9-364150191b92",
+      "requestDigest": "30320d52ff9aa7552d572189f33fcf9f9b070dc7ad34c26beb60efe66e81be7b",
+      "date": "2026-12-07",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #457; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The active lesson scope-shared-prohibitions-against-required-callers already applies when a shared instruction adds a prohibition, and its action lists every preserved caller and path of the affected step; the incident names that lesson as carried in the brief and not followed. The incident is observed tool output of the task review of commit 35cd947, and the lane agrees: commit 0f7767d scoped the sentence, and \"Refresh\" step 3 of task-lessons.md now reads \"With a usable revision, this boundary makes no whole read\". No live or historical lesson holds the incident. The survivor keeps the active name and every incident, source, and review, and names another case of the same step as a caller to list, the condition of the case in the wording of the prohibition, and a reading case under scale-reading-checks-to-the-change for each such case. The inferred cause stays labeled with its alternative. The tag agent-text of the proposal is not in the tag vocabulary and is not kept. The rule adds a check, weakens none, widens no permission, and adds no network or credential act.",
+      "related": [
+        "scope-a-new-prohibition-to-the-cases-of-its-step-that-it-means",
+        "scope-shared-prohibitions-against-required-callers"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: the cases of a step are prose, and a reading case for each listed case is the check. This review changes lesson data only."
+      }
     }
   ]
 }
@@ -119,11 +157,15 @@ In #197, a new global entry rule permitted update check only for explicit status
 
 In #277, Task 2 made step 2 of `docs/procedures/ui.md` complete only "when its findings are in `## Prior art`", and the first prompt of `generate` came from `## Prior art`. A direct run of `/celetis:prototype` writes no such section. The reading check x5 answered that the text does not settle when step 2 is complete in a direct run, nor the source of the prompt. Task 3 changed step 7 of the same file to hide the bar or the overlay "as 'Captures' says", and the one hide of "Captures" used the `style` property and the page CSP. The reading check x8 answered that the text does not settle the hide for a mobile or a desktop capture. The Task 2 brief did not carry this lesson. The Task 3 brief carried it, and the ledger line of the callers of the changed operations named only the callers of the bypass.
 
+In #457 (2026-12-07), the Verify fix verify-1 had to stop an exploratory whole lesson-index read at a task start. Its brief asked for a sentence that the task-start boundary makes no whole read, with no condition, and the implementer added it to the task-start bullet of "Refresh" step 3 of `task-lessons.md` (commit 35cd947). Another bullet of the same step orders a whole read at a task start when the plan has no usable revision. The task review found the conflict, and commit 0f7767d scoped the sentence to a task start with a usable revision.
+
 ## Root cause
 
 Inferred: review of the shared trigger focused on ordinary maintenance, while unchanged caller bytes were treated as sufficient preservation. The interaction between the global exclusive condition and the existing task-required command was missed.
 
 In #277, inferred: the boundary scan did not add this lesson for a new completion test, and the build checked the callers of the bypass, not the callers of the new gate of step 2. For the pointer of step 7, the lesson was in the brief, but the build listed the callers of the bypass, not the callers of the changed step, which every kind reads. Each change looked local to the path of the issue.
+
+In #457, inferred: the brief scoped the prohibition by the boundary of the observed failure, not by the case of the step. This lesson was in the rule set of the brief, and its action was not applied to the other case of the same step. Alternative: a reader takes the case bullets as exclusive, so the sentence was harmless.
 
 ## Fix
 
@@ -131,10 +173,17 @@ Proposed prevention: before adding an exclusive shared trigger, find task-specif
 
 The fix of #277: a direct run gives its findings for the hand-over the place of `## Prior art` in steps 2 and 3 and in the prompt of `generate`, and the `style` hide applies "On the web", while step 7 keeps a hide for each kind. Proposed prevention, not proven: a plan task that adds a completion test to a shared step, or that points a shared step to a narrower rule, carries this lesson, and its reading check starts from each preserved caller (other paths, other kinds, direct runs).
 
+Proposed after #457, not enforced: before a brief or an edit adds a prohibition to one case of a step with several cases, list each other case of the step that reaches the same boundary, and state the prohibition with the condition of its own case. The rule stays text, because the cases are prose; a reading case for each listed case is the check.
+
+## Detection signature
+
+A new "no", "never", or "makes no" sentence in one case bullet of a step names the boundary or the actor, while another case of the same step requires that act at the same boundary.
+
 ## Rule
 
-Applies when a shared instruction adds an exclusive trigger or a prohibition, adds a completion test to a shared step, or points a shared step to a rule that serves only some of its callers. Action: list every preserved caller of the affected operation or step (each task-specific caller, path, kind, and direct run), not only the callers of the main operation of the change. Source bytes alone do not prove preservation. Confirm that the shared rule still permits each required caller, and give each caller a test or a rule that it can meet. Check: verify each listed caller through its normal interface; for agent text, a reading check from each listed caller settles its next act.
+Applies when a shared instruction adds an exclusive trigger or a prohibition (also a prohibition in one case of a step that has several cases), adds a completion test to a shared step, or points a shared step to a rule that serves only some of its callers. Action: list every preserved caller of the affected operation or step (each task-specific caller, path, kind, and direct run, and each other case of the same step that reaches the same boundary or act), not only the callers of the main operation of the change. Source bytes alone do not prove preservation. Confirm that the shared rule still permits each required caller, and give each caller a test or a rule that it can meet. Word a prohibition in one case of a step with the condition of that case, so that no other case loses its required act. Check: verify each listed caller through its normal interface; for agent text, a reading check from each listed caller settles its next act, and for each listed case of the step that requires the prohibited act, a reading case under the principle `scale-reading-checks-to-the-change` gives that act on the new text.
 
 ## Related lessons
 
 [[check-every-consumer-of-a-skipped-upstream-step]]
+[[plan-condition-must-not-narrow-a-spec-rule]]
