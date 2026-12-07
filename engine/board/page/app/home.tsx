@@ -6,6 +6,7 @@ import { AgentsPanel, Curve, HEAD, InboxPanel, NAME, PANEL, WORD } from '../inbo
 import type { Kind } from '../inbox/inbox.ts';
 import { handleAll, useRows } from '../inbox/rows.ts';
 import { useInbox } from '../inbox/store.ts';
+import { CountPanel, LinePanel, SlotPanel } from '../inbox/slots.tsx';
 import { useShellStore } from '../store.ts';
 import { Button } from '../ui/button.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
@@ -35,7 +36,83 @@ function useNow() {
   return now;
 }
 
+const VARIANTS = [
+  { key: 0, name: 'Today' },
+  { key: 1, name: 'Count' },
+  { key: 2, name: 'Slots' },
+  { key: 3, name: 'Line' },
+] as const;
+const PANELS = { 1: CountPanel, 2: SlotPanel, 3: LinePanel } as const;
+
+const firstVariant = () => {
+  const keys: number[] = VARIANTS.map((each) => each.key);
+  const asked = new URLSearchParams(location.search).get('v');
+  const given = (window as Window & { protoVariant?: number }).protoVariant;
+  if (asked !== null && keys.includes(Number(asked)) && asked.trim() !== '') return Number(asked);
+  if (asked === null && given !== undefined && keys.includes(given)) return given;
+  return 1;
+};
+
+function Picker({ current, set }: { current: number; set: (key: number) => void }) {
+  const nav = useRef<HTMLElement>(null);
+  const highlight = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const item = nav.current?.querySelector<HTMLElement>(`[data-key="${current}"]`);
+    if (!item || !highlight.current) return;
+    highlight.current.style.width = `${item.offsetWidth}px`;
+    highlight.current.style.transform = `translateX(${item.offsetLeft}px)`;
+  }, [current]);
+  useEffect(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => nav.current?.setAttribute('data-ready', '')));
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable) return;
+      if (target.getAttribute('role') === 'spinbutton') return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!document.getElementById('area-home')?.checkVisibility()) return;
+      const keys: number[] = VARIANTS.map((each) => each.key);
+      const at = keys.indexOf(current);
+      if (keys.includes(Number(event.key)) && event.key.trim() !== '') set(Number(event.key));
+      else if (event.key === 'ArrowRight') set(keys[(at + 1) % keys.length] as number);
+      else if (event.key === 'ArrowLeft') set(keys[(at - 1 + keys.length) % keys.length] as number);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [current, set]);
+  return (
+    <nav
+      className="proto-picker"
+      aria-label="Prototype variants"
+      ref={nav}
+      data-position={matchMedia('(max-width: 719px)').matches ? 'top' : undefined}
+    >
+      <span className="proto-picker-highlight" aria-hidden="true" ref={highlight} />
+      {VARIANTS.map((each) => (
+        <button
+          key={each.key}
+          type="button"
+          className="proto-picker-item"
+          data-key={each.key}
+          data-active={each.key === current ? '' : undefined}
+          aria-current={each.key === current ? 'true' : undefined}
+          onClick={() => set(each.key)}
+        >
+          {each.name}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export function Home() {
+  const [variant, setVariant] = useState(firstVariant);
+  const pick = (key: number) => {
+    setVariant(key);
+    const url = new URL(location.href);
+    url.searchParams.set('v', String(key));
+    history.replaceState(history.state, '', url);
+  };
+  const Panel = variant === 0 ? AgentsPanel : PANELS[variant as 1 | 2 | 3];
   const board = useShellStore((state) => state.inputs.board);
   const looked = useInbox((state) => state?.looked ?? null);
   const rows = useRows();
@@ -162,7 +239,7 @@ export function Home() {
               isAgents && isInbox && 'wide:grid-cols-2',
             )}
           >
-            {isAgents && <AgentsPanel board={board} now={now} />}
+            {isAgents && <Panel key={variant} board={board} now={now} />}
             {isInbox && (
               <InboxPanel
                 board={board}
@@ -175,6 +252,7 @@ export function Home() {
           </div>
         </>
       )}
+      <Picker current={variant} set={pick} />
     </section>
   );
 }

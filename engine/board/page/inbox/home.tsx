@@ -17,9 +17,9 @@ export const PANEL = 'flex min-h-0 min-w-0 flex-col rounded-3xl border border-bo
 export const HEAD = 'flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4';
 export const NAME =
   'm-0 min-w-0 flex-1 text-[0.84375rem] leading-[1.125rem] font-semibold tracking-[-0.01em] text-foreground';
-const LIST = 'm-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto p-[0_10px_10px]';
-const NOTE = 'm-0 px-4 pb-3 text-[0.75rem] text-muted-foreground';
-const FOCUS = 'focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid';
+export const LIST = 'm-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto p-[0_10px_10px]';
+export const NOTE = 'm-0 px-4 pb-3 text-[0.75rem] text-muted-foreground';
+export const FOCUS = 'focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid';
 
 const BADGE = {
   running:
@@ -47,7 +47,7 @@ type ItemProps = {
   done?: () => void;
 };
 
-function Item({ itemKey, title, meta, badge, status, tone, time, isUnread, open, done }: ItemProps) {
+export function Item({ itemKey, title, meta, badge, status, tone, time, isUnread, open, done }: ItemProps) {
   return (
     <li className="rounded-xl border border-border bg-card shadow-raise" data-key={itemKey}>
       <button
