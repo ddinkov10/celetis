@@ -1382,12 +1382,16 @@ function ProposedModule() {
   const atGate = (c, n) => admit({ ...fresh(c), st: { ...c.st, [n]: 'gate' } });
   const finished = (c, n) => admit({ ...fresh(c), st: { ...c.st, [n]: 'done' } });
   const maxSet = (c, max) => admit({ ...fresh(c), max });
+  const waitsForYou = (c, n) => admit({ ...fresh(c), st: { ...c.st, [n]: 'needsYou' } });
+  const answered = (c, n) => ({ ...fresh(c), st: { ...c.st, [n]: 'works' } });
 
   const sessionEvents = {};
   for (const n of ids) {
     sessionEvents[`STEP_ENDED_NEXT_AUTO_${n}`] = { guard: 'isWorking', actions: assign(({ context, event }) => nextAuto(context, num(event))) };
     sessionEvents[`STEP_ENDED_MANUAL_GATE_${n}`] = { guard: 'isWorking', actions: assign(({ context, event }) => atGate(context, num(event))) };
     sessionEvents[`ISSUE_FINISHED_${n}`] = { guard: 'isWorking', actions: assign(({ context, event }) => finished(context, num(event))) };
+    sessionEvents[`WAITS_FOR_YOU_${n}`] = { guard: 'isWorking', actions: assign(({ context, event }) => waitsForYou(context, num(event))) };
+    sessionEvents[`YOU_ANSWER_${n}`] = { guard: 'waitsForYou', actions: assign(({ context, event }) => answered(context, num(event))) };
   }
   const startEvents = {};
   for (const n of ids) {
@@ -1407,6 +1411,7 @@ function ProposedModule() {
       mayStart: ({ context, event }) => ['idle', 'gate'].includes(context.st[num(event)]),
       isIdle: ({ context, event }) => context.st[num(event)] === 'idle',
       isWorking: ({ context, event }) => context.st[num(event)] === 'works',
+      waitsForYou: ({ context, event }) => context.st[num(event)] === 'needsYou',
       freeSlotNoWait: ({ context, event }) =>
         context.st[num(event)] === 'idle' && working(context.st) < context.max && context.line.length === 0,
     },
@@ -1450,6 +1455,8 @@ function ProposedModule() {
     events.push([`STEP_ENDED_NEXT_AUTO_${n}`, `The step of #${n} ends; its next step is auto`]);
     events.push([`STEP_ENDED_MANUAL_GATE_${n}`, `The step of #${n} ends at a manual gate`]);
     events.push([`ISSUE_FINISHED_${n}`, `#${n} is finished`]);
+    events.push([`WAITS_FOR_YOU_${n}`, `The session of #${n} waits for you`]);
+    events.push([`YOU_ANSWER_${n}`, `You answer the session of #${n}`]);
   }
   events.push(['MAX_SET_TO_1', 'The maximum is set to 1']);
   events.push(['MAX_SET_TO_3', 'The maximum is set to 3']);
@@ -1460,12 +1467,14 @@ function ProposedModule() {
     mayStart: 'if the issue does not work, wait, or is finished',
     isIdle: 'if the issue is not started',
     isWorking: 'if an agent works on the issue',
+    waitsForYou: 'if the session of the issue waits for you',
     freeSlotNoWait: 'if a slot is free and no other work waits',
   };
   const guardReasons = {
     mayStart: 'the issue already works, waits, or is finished',
     isIdle: 'the issue is already started or queued',
     isWorking: 'no agent works on this issue now',
+    waitsForYou: 'the session of this issue does not wait for you',
     freeSlotNoWait: 'no slot is free for auto mode, or the issue is started; auto mode looks again later',
   };
   function sharedRules(limit) {
@@ -1505,6 +1514,7 @@ function ProposedModule() {
       queued: 'waits in the queue',
       gate: 'stopped at a manual gate',
       done: 'finished',
+      needsYou: 'its session waits for you and holds no slot',
     };
     const fields = [
       { id: 'working', label: 'Agents that work', value: (s) => ids.filter((n) => s.context.st[n] === 'works').length },
@@ -1573,8 +1583,11 @@ const DEMO = {
     { key: 'start-while-stopped', tab: 'Start while stopped', kind: 'illegal',
       story: 'The maintainer presses Run for a finished issue, then presses Run while the daemon is stopped. Both are refused.',
       actions: ['run-pressed-1', 'issue-finished-1', 'run-pressed-1', 'daemon-stopped', 'run-pressed-2'] },
+    { key: 'session-waits-for-you', tab: 'A session waits for you', kind: 'edge',
+      story: 'Two agents work and #3 waits. The session of #1 asks you a question, then you answer it. Watch the slot of #1, and the count after your answer.',
+      actions: ['run-pressed-1', 'run-pressed-2', 'run-pressed-3', 'waits-for-you-1', 'you-answer-1', 'issue-finished-2', 'issue-finished-3'] },
   ],
-  about: 'An agent here is a step session that the daemon starts for an issue: from a Run press, the queue, auto mode, or Resume. Subagents, Assist, Intake, the coordinator chat, and Make visual do not count. The demo uses a maximum of 2 to keep the cases short; 3 works the same way. In Today, the rule of the maximum uses the same 2 for comparison, because today has no setting. Every hard-case kind has a case. The end state "finished" of an issue is on purpose: a finished issue starts no more work. Not confirmed in the code: in Today, a step that ends while no daemon runs continues its run when the next daemon takes it over (engine/README.md, "The takeover").',
+  about: 'An agent here is a step session that the daemon starts for an issue: from a Run press, the queue, auto mode, or Resume. Subagents, Assist, Intake, the coordinator chat, and Make visual do not count. A session that waits for you holds no slot; when you answer it, it works again, and the count can be above the maximum until enough agents end. The demo uses a maximum of 2 to keep the cases short; 3 works the same way. In Today, the rule of the maximum uses the same 2 for comparison, because today has no setting. Every hard-case kind has a case. The end state "finished" of an issue is on purpose: a finished issue starts no more work. Not confirmed in the code: in Today, a step that ends while no daemon runs continues its run when the next daemon takes it over (engine/README.md, "The takeover").',
 };
 </script>
 <!-- end of slot: config -->
