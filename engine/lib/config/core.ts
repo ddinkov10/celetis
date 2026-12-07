@@ -7,7 +7,7 @@ import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 3;
+export const configSchema = 4;
 
 type Path = (string | number)[];
 
@@ -224,7 +224,7 @@ function fieldMetadataError(nodes: NodeRecord[]): ConfigError | undefined {
       (node) =>
         !node.key &&
         (node.tag === coreTag('float') || node.plain === '-0' || /^[-+]?0[0-7]*[89][0-9]*$/.test(node.plain ?? '')) &&
-        (at(node.path, 'board.port') || inProfiles(node.path, '*.reviewer.rank')) &&
+        (at(node.path, 'board.port') || at(node.path, 'maxAgents') || inProfiles(node.path, '*.reviewer.rank')) &&
         node.path,
     ],
   ];
@@ -315,6 +315,7 @@ const configShape = z.strictObject({
   agents: stepMap(z.enum(hosts)).optional(),
   sessions: stepMap(pin).optional(),
   autoLanes: z.array(z.enum(autoLaneNames)).min(1).optional(),
+  maxAgents: z.int().min(1).max(16).optional(),
   board: z.strictObject({ port: z.int().min(1024).max(65535).optional() }).optional(),
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: z.boolean().optional(),
@@ -349,6 +350,7 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['sessions.*.model', () => 'invalid value'],
   ['sessions.*.effort', () => 'invalid value'],
   ['board.port', integerLine],
+  ['maxAgents', integerLine],
   ['worktreeSetup', (value) => (typeof value === 'string' ? pathLine : 'need a string')],
   ['holdLanding', () => 'need a boolean'],
   ['suite', textLine],

@@ -12833,7 +12833,7 @@ var reviewerLevels = levels.filter((level) => level !== "max");
 var models = ["haiku", "sonnet", "opus", "fable"];
 
 // engine/lib/config/core.ts
-var configSchema = 3;
+var configSchema = 4;
 
 class ConfigError extends Error {
   ioCode;
@@ -12998,7 +12998,7 @@ function fieldMetadataError(nodes) {
     ],
     [
       "need an integer",
-      (node) => !node.key && (node.tag === coreTag("float") || node.plain === "-0" || /^[-+]?0[0-7]*[89][0-9]*$/.test(node.plain ?? "")) && (at(node.path, "board.port") || inProfiles(node.path, "*.reviewer.rank")) && node.path
+      (node) => !node.key && (node.tag === coreTag("float") || node.plain === "-0" || /^[-+]?0[0-7]*[89][0-9]*$/.test(node.plain ?? "")) && (at(node.path, "board.port") || at(node.path, "maxAgents") || inProfiles(node.path, "*.reviewer.rank")) && node.path
     ]
   ];
   return firstRuleError(nodes, rules);
@@ -13058,6 +13058,7 @@ var configShape = strictObject({
   agents: stepMap(_enum(hosts)).optional(),
   sessions: stepMap(pin).optional(),
   autoLanes: array(_enum(autoLaneNames)).min(1).optional(),
+  maxAgents: int3().min(1).max(16).optional(),
   board: strictObject({ port: int3().min(1024).max(65535).optional() }).optional(),
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: boolean2().optional(),
@@ -13083,6 +13084,7 @@ var leaves = [
   ["sessions.*.model", () => "invalid value"],
   ["sessions.*.effort", () => "invalid value"],
   ["board.port", integerLine],
+  ["maxAgents", integerLine],
   ["worktreeSetup", (value) => typeof value === "string" ? pathLine : "need a string"],
   ["holdLanding", () => "need a boolean"],
   ["suite", textLine],

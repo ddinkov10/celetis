@@ -55,6 +55,7 @@ const rules: Readonly<Record<number, readonly Rule[]>> = {
       Object.hasOwn(root, 'tracker') ? null : { key: 'tracker', edit: 'github', change: 'adds tracker: github' },
   ],
   1: [],
+  3: [],
 };
 
 export function convertConfig(text: string): Conversion | null {
