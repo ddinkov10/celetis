@@ -24,7 +24,8 @@ Each runtime scenario also names its inputs: the paths of the project (files, fo
 that its behavior and its oracle read, for example the source of its code path, its fixtures,
 and the lockfile when it runs packages. It also names each input outside the repository, for
 example a host and its version, a device, or a deployed service. A scenario that names no
-inputs has every tracked file as its input.
+inputs has every tracked file as its input. A reading case names the files that its reader reads
+as its inputs.
 
 Apply "Used hosts" to each host scenario before you name its target and oracle.
 

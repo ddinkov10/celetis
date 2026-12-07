@@ -160,6 +160,20 @@
         "state": "proposed",
         "detail": "The earlier proposed follow-up stays open and now covers exclusions of generated items: a separately authorized plan or review step that runs a reading case for each actor that can pass an item (the generator, each critic, the final cut). This review changes no skill, procedure, or instruction file."
       }
+    },
+    {
+      "id": "12abf0dd-afb6-4ed4-b553-b192bf90dd58",
+      "requestDigest": "3dda586087063fac5226d7b632c7d6cf6c6483f220fe93db50bf32ac02608aa5",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) keeps each Action and each writing part of the Check of this lesson, and changes only the parts that asked for a run on the base, a run on each host beyond the used hosts, a rerun, or the whole table on each rewording into a question of a case under the principle scale-reading-checks-to-the-change; for a restructure, the expected act is the act of the base text.",
+      "related": [
+        "give-each-agent-rule-a-check-where-its-actor-reads"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
+      }
     }
   ]
 }
@@ -198,5 +212,5 @@ Proposed prevention after #272, not proven: when agent text excludes a class of 
 
 ## Rule
 
-Applies when agent text adds a constraint, also when a step delegates the act to a sub-agent through a brief. Action: name each agent that must apply the constraint and the step where it acts; for a delegated act, that agent is the sub-agent, not the session that writes the brief; for an exclusion of a class of item that agents generate and later critique or cut, the agents are each actor that can pass an item (the generator, each critic, the final cut), and each of them gets the exclusion with its borderline case. Keep the canonical rule in the layer required by the project, and make it reachable from the files that agent reads at that step: a brief cites each section of rules that the act needs, whole, and states the act of the sub-agent at each exit (another origin, a sign-in, a failure, the cleanup). Give the rule a check that the agent can observe. Treat an open point that a reading check names about those files as a finding, not a note; a ruling that the existing text settles such a point closes it only with a focused reading run from those files whose input is the point, and quotes the lines that settle it. Check: a focused reading check, starting from only those files and following their applicable pointers, settles that agent's question, with a case at each exit of a delegated act and, for an exclusion, a case for each actor with one item of the excluded class that passes each other check and gets the cut or the bad verdict, and each "settled by the text" ruling names its reading run and the quoted lines.
+Applies when agent text adds a constraint, also when a step delegates the act to a sub-agent through a brief. Action: name each agent that must apply the constraint and the step where it acts; for a delegated act, that agent is the sub-agent, not the session that writes the brief; for an exclusion of a class of item that agents generate and later critique or cut, the agents are each actor that can pass an item (the generator, each critic, the final cut), and each of them gets the exclusion with its borderline case. Keep the canonical rule in the layer required by the project, and make it reachable from the files that agent reads at that step: a brief cites each section of rules that the act needs, whole, and states the act of the sub-agent at each exit (another origin, a sign-in, a failure, the cleanup). Give the rule a check that the agent can observe. Treat an open point that a reading check names about those files as a finding, not a note; a ruling that the existing text settles such a point closes it only with a question of a reading case under the principle `scale-reading-checks-to-the-change`, from those files and with the point as its input, and quotes the lines that settle it. Check: a reading case under that principle, starting from only those files and following their applicable pointers, settles that agent's question, with a case at each exit of a delegated act and, for an exclusion, a case for each actor with one item of the excluded class that passes each other check and gets the cut or the bad verdict, and each "settled by the text" ruling names its reading case and the quoted lines.
 

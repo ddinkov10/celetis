@@ -19,7 +19,7 @@ Superset of `superpowers:executing-plans` (the inline flow) and `superpowers:sub
 
    In a step session, hand the stop to the issue by `<plugin>/references/procedures/stop.md`, "A stop in a step session".
 3. **Review acceptance coverage before the first task.** For a plan produced by `celetis:plan`, fetch the current approved source with `celetis --agent <host> issue <n> view` (the body and the `history` hold it; on exit 6 report the `issue: blocked:` line and stop). Read `<plugin>/references/procedures/acceptance-coverage.md` and apply "Review" in the existing pre-build plan review.
-4. Invoke `superpowers:executing-plans` for `inline`, or `superpowers:subagent-driven-development` for `subagent`, as the entry contract says, and follow it. The upstream skill owns its task loop, its final whole-branch review, and the fix pass of that review. With `executing-plans`, the verify gate of the project takes the place of its whole-suite run (`<plugin>/references/procedures/landing.md`, "Step 3: the landing"). The build mark (Tail step 5) and the step `verify` take the place of the last step of the upstream skill, the skill that finishes the development branch: do not invoke that skill.
+4. Invoke `superpowers:executing-plans` for `inline`, or `superpowers:subagent-driven-development` for `subagent`, as the entry contract says, and follow it. The upstream skill owns its task loop, its final whole-branch review, and the fix pass of that review. With `executing-plans`, the verify gate of the project takes the place of its whole-suite run (`<plugin>/references/procedures/landing.md`, "Step 3: the landing"). The build mark (Tail step 6) and the step `verify` take the place of the last step of the upstream skill, the skill that finishes the development branch: do not invoke that skill.
 5. Layer the project additions below: **Both flows**, and the group of the flow of the plan.
 
 ## Additions
@@ -75,10 +75,17 @@ On the inline flow, the session builds each task itself. It applies the comment 
    - On the inline flow, score the whole branch with `celetis --agent <host> capscore J V B N S X --bias BIAS --attempt 1 --reviewer --json`, per `<plugin>/references/procedures/capability-score.md`, "The rubric — six dimensions, each 0–2" and "Scorecard format — MANDATORY", and dispatch the reviewer by `<plugin>/references/procedures/dispatch.md`, "One child", with the full diff in its brief, and the module path of **Web guidance — both flows** when a task of the branch is covered. The session fixes Critical and Important findings in one pass, each fix test-first, with no second review.
    - On the subagent flow, score the whole branch, then run `celetis --agent <host> dispatch next <n> final reviewer J V B N S X --bias N`. Send findings to `review <n> final findings`; its returned action starts the one fix wave. After each implementer `DONE`, run the gate and report it with `gate`; on a pass, the engine issues the scoped re-review. Apply the upstream skill's rulings for each residual finding, then use `close <n> final`.
 3. A re-run of the verify gate of the project.
-4. **The effort decision**, for each lane but a hotfix: record the model and the effort level of `verify` per `<plugin>/references/procedures/effort.md`.
-5. **The build mark**, for each lane but a hotfix: run `celetis --agent <host> issue <n> built` as the act that moves the line (`<plugin>/references/procedures/stop.md`, "The act that moves the line"). It posts `## Built` after the latest `## Plan` comment. On exit 3, run `celetis --agent <host> issue <n> state`: with `build: built`, the mark is already on the issue, and the message below follows; with another `build:` line, show the user the output, and stop. After the act, tell the user to run `/celetis:verify #<n>` in a fresh context.
+4. **The reading-check report.** When the build ran one or more reading cases (`<plugin>/references/principles/scale-reading-checks-to-the-change.md`), post one report with `celetis --agent <host> issue <n> comment <file>`. Its first line is `## Reading checks for #<n>`. Then it has one line for each case and each host, and its last line is `Run count: <total>`:
 
-   A hotfix micro-plan has no `## Plan` and no build mark: after Tail step 3, invoke `celetis:verify #<n>` in the same session, as the entry contract says.
+   ```
+   - Case <id>: act: <the act>; task: <Task N>; inputs: <paths>; commit: <full commit of the last run>; host: <host>; runs: <k> (<the result of each run>); verdict: <PASS | FAIL | unstable | open risk>; extra runs: <the reason of each run after the first | none>; corrected input: <the original input, the rule found, and the reason | none>
+   ```
+
+   With no reading case, post nothing. On exit 6 of the post, the comment can exist: read `celetis --agent <host> issue <n> view --latest '## Reading checks for #<n>'`, and post again only when the read does not show this report.
+5. **The effort decision**, for each lane but a hotfix: record the model and the effort level of `verify` per `<plugin>/references/procedures/effort.md`.
+6. **The build mark**, for each lane but a hotfix: run `celetis --agent <host> issue <n> built` as the act that moves the line (`<plugin>/references/procedures/stop.md`, "The act that moves the line"). It posts `## Built` after the latest `## Plan` comment. On exit 3, run `celetis --agent <host> issue <n> state`: with `build: built`, the mark is already on the issue, and the message below follows; with another `build:` line, show the user the output, and stop. After the act, tell the user to run `/celetis:verify #<n>` in a fresh context.
+
+   A hotfix micro-plan has no `## Plan` and no build mark: after Tail step 4, invoke `celetis:verify #<n>` in the same session, as the entry contract says.
 
 ### Subagent flow only
 

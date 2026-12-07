@@ -86,6 +86,20 @@
         "state": "not-needed",
         "detail": "The rule stays text: the act of a sentence depends on a reading, and no structural check exists."
       }
+    },
+    {
+      "id": "bbca0f83-c1fe-4209-9d69-f09a7001ff8a",
+      "requestDigest": "71c7c3192552967137d607fe797c1a7574a894811534752b4028a9bf13b6da99",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) keeps each Action and each writing part of the Check of this lesson, and changes only the parts that asked for a run on the base, a run on each host beyond the used hosts, a rerun, or the whole table on each rewording into a question of a case under the principle scale-reading-checks-to-the-change; for a restructure, the expected act is the act of the base text.",
+      "related": [
+        "ask-the-act-of-a-deleted-sentence-and-of-its-neighbours"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
+      }
     }
   ]
 }
@@ -106,7 +120,7 @@ Proposed prevention, as text: the reading cases of a writing pass ask the act of
 
 ## Rule
 
-Applies when a writing pass deletes a sentence or a clause of agent text (a restated policy, a scattered copy, a module duplicate, or exposition). Action: before the edit, write a reading case question for the act of the deleted sentence and of each unchanged neighbour sentence about the same command, exit, or case, and run it on the base and the new text on each host; keep the sentence when an act or its settledness changes. Check: the case file names each deleted sentence and each such neighbour with its question, and the verdict on each host is the same act.
+Applies when a writing pass deletes a sentence or a clause of agent text (a restated policy, a scattered copy, a module duplicate, or exposition). Action: before the edit, write a reading case question for the act of the deleted sentence and of each unchanged neighbour sentence about the same command, exit, or case, with the act of the base text, read by the author, as the expected act, and run the case under the principle `scale-reading-checks-to-the-change`; keep the sentence when an act or its settledness changes. Check: the case file names each deleted sentence and each such neighbour with its question, and the new text gives the act of the base text.
 
 ## Related lessons
 

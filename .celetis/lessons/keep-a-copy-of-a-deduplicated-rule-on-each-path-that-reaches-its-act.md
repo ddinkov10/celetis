@@ -50,6 +50,20 @@
         "state": "not-needed",
         "detail": "The rule stays text: the paths are prose jumps that only a reading resolves."
       }
+    },
+    {
+      "id": "34803ecc-697a-441e-898c-9f896ab73365",
+      "requestDigest": "4d8ae5776baae8afbada7708de0c4cb7e83d4765d8a2b04caaa8fc9b11feb877",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) keeps each Action and each writing part of the Check of this lesson, and changes only the parts that asked for a run on the base, a run on each host beyond the used hosts, a rerun, or the whole table on each rewording into a question of a case under the principle scale-reading-checks-to-the-change; for a restructure, the expected act is the act of the base text.",
+      "related": [
+        "keep-a-copy-of-a-deduplicated-rule-on-each-path-that-reaches-its-act"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
+      }
     }
   ]
 }
@@ -70,7 +84,7 @@ Proposed prevention, text only: before a dedup removes an act from a step, list 
 
 ## Rule
 
-Applies when a writing pass removes one copy of a duplicated rule or act from a step of agent text. Action: list each path that reaches the step of the removed copy, also the jumps and re-entries that skip the step of the kept copy; keep the act where a path does not pass the kept copy. Check: the record of the pass (for example the ledger row of the removed copy) names each path, and a reading case that enters by each skipping path gives the same act on the base and the new text.
+Applies when a writing pass removes one copy of a duplicated rule or act from a step of agent text. Action: list each path that reaches the step of the removed copy, also the jumps and re-entries that skip the step of the kept copy; keep the act where a path does not pass the kept copy. Check: the record of the pass (for example the ledger row of the removed copy) names each path, and a reading case under the principle `scale-reading-checks-to-the-change` that enters by each skipping path gives on the new text the act of the base text, read by the author.
 
 ## Related lessons
 

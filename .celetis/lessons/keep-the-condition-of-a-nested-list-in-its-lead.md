@@ -51,6 +51,20 @@
         "state": "not-needed",
         "detail": "The rule stays text: which sentence is a condition of a nest is a judgment of meaning that only a reading case shows. This decision requires no structural follow-up."
       }
+    },
+    {
+      "id": "203ae65b-a925-47ca-8071-e1c75af18bfb",
+      "requestDigest": "e0540e5313b05de69a09ea2a10b080daaac1fdefa5455a07e9044e55ac8dc298",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) keeps each Action and each writing part of the Check of this lesson, and changes only the parts that asked for a run on the base, a run on each host beyond the used hosts, a rerun, or the whole table on each rewording into a question of a case under the principle scale-reading-checks-to-the-change; for a restructure, the expected act is the act of the base text.",
+      "related": [
+        "keep-the-condition-of-a-nested-list-in-its-lead"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
+      }
     }
   ]
 }
@@ -71,7 +85,7 @@ Proposed: when a pass nests acts under a lead, put the condition in the lead of 
 
 ## Rule
 
-Applies when a writing pass turns a paragraph into a list with nested items. Action: name the condition of the nested acts in the lead of the nest, keep each sentence that the nested acts depend on in the same item, and run a reading case that enters at a nested act and asks for its condition. Check: each nested act keeps the condition of the base sentence on each host, and the case gives the same act on the base and the new text.
+Applies when a writing pass turns a paragraph into a list with nested items. Action: name the condition of the nested acts in the lead of the nest, keep each sentence that the nested acts depend on in the same item, and run a reading case that enters at a nested act and asks for its condition. Check: each nested act keeps the condition of the base sentence, and the case, run under the principle `scale-reading-checks-to-the-change`, gives on the new text the act of the base text, read by the author.
 
 ## Related lessons
 

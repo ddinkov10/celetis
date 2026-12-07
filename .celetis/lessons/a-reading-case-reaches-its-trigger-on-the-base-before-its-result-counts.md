@@ -9,7 +9,7 @@
     "false-negative"
   ],
   "date": "2026-12-06",
-  "status": "active",
+  "status": "superseded",
   "source": "Build of issue #448 (celetis:implement, inline flow), Task 1, Steps 2 and 7.",
   "incidents": [
     {
@@ -52,8 +52,27 @@
         "state": "proposed",
         "detail": "A reading-check harness that grades \"not triggered\" apart from PASS and FAIL and refuses a planned case with no base run that reached the trigger; it needs separate authorization."
       }
+    },
+    {
+      "id": "3e076b98-61b6-4b9b-a2ae-d2e21e5c9d4a",
+      "requestDigest": "be323f5047589c9e8a93adfa036ee0d0a45bacd816a4c8828216ffe39a7fb694",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) retires these five method lessons: the principle scale-reading-checks-to-the-change holds their rules. Map of each rule part to the principle:\n- a-reading-case-reaches-its-trigger-on-the-base-before-its-result-counts: the base run of each input before its grade is dropped on purpose (spec: \"the base run of each case before its grade\"); reaching the condition of the rule under test and listing the other blocks that can decide the act are rule 2 (an input that only the rule under test covers, with the other rules that the input can trigger); the corrected case beside the planned case is rule 2 (the build corrects the input of that case with no extra case, and the report keeps the original input, the rule found, and the reason).\n- run-a-null-copy-before-a-reading-question-sends-the-text-back-for-a-fix: the reruns are rule 5 (two more runs, majority); the copy of the base for a failed kept act is rule 5 (one run on a copy of the base text; the same wrong act is recorded with both results and gets no fix); the null copy with the same run count outside rule 5 is dropped on purpose (rule 6).\n- run-a-planned-base-control-of-a-host-reading-check-before-naming-its-failure: the expected act comes from the text with no base run (rule 3); the base run of a reported defect stays (rule 8); a base control outside rule 5 is dropped on purpose (rule 6).\n- give-a-reading-case-an-input-that-only-the-rule-under-test-covers: the input that only the rule under test covers and the list of the rules that it can trigger are rule 2; the expected act of each triggered rule is rule 3; the corrected case is rule 2 (a corrected input, no extra case, the report keeps the original); the control without the sentence under test is dropped on purpose (rule 6); the rule that decided a failed case goes to the report by rule 5 and the Check.\n- keep-the-plan-question-of-a-reading-case-when-its-input-moves: the original input and question stay in the report with the rule found and the reason (rule 2), with no extra case.",
+      "related": [
+        "a-reading-case-reaches-its-trigger-on-the-base-before-its-result-counts",
+        "run-a-null-copy-before-a-reading-question-sends-the-text-back-for-a-fix",
+        "run-a-planned-base-control-of-a-host-reading-check-before-naming-its-failure",
+        "give-a-reading-case-an-input-that-only-the-rule-under-test-covers",
+        "keep-the-plan-question-of-a-reading-case-when-its-input-moves"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The principle scale-reading-checks-to-the-change holds the kept parts of these rules; no other follow-up."
+      }
     }
-  ]
+  ],
+  "reason": "Replaced by the principle `scale-reading-checks-to-the-change`."
 }
 ---
 # A reading case reaches its trigger on the base before its result counts

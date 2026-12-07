@@ -62,6 +62,20 @@
         "state": "not-needed",
         "detail": "The rule stays text: only a reading check shows how a reader takes a list."
       }
+    },
+    {
+      "id": "8804d633-e600-4520-a95a-f78eb5bc61f8",
+      "requestDigest": "b7e7b16c70456270e746e084ecd877a93b56c8bc5f8957c806a2b9b1036109aa",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) keeps each Action and each writing part of the Check of this lesson, and changes only the parts that asked for a run on the base, a run on each host beyond the used hosts, a rerun, or the whole table on each rewording into a question of a case under the principle scale-reading-checks-to-the-change; for a restructure, the expected act is the act of the base text.",
+      "related": [
+        "a-list-of-reads-reads-as-an-order"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
+      }
     }
   ]
 }
@@ -78,11 +92,11 @@ Inferred: a Markdown list implies a sequence and a closed set; a comma series an
 
 ## Fix
 
-Proposed prevention, not enforced: when a pass turns prose into a list, ask in a reading case for the order and for the parts that other places add, on the base and the new text; keep the prose form when the list fixes an order or closes a set that the base leaves open. The rule stays text, because only a reading check shows how a reader takes a list.
+Proposed prevention, not enforced: when a pass turns prose into a list, ask in a reading case for the order and for the parts that other places add, with the act of the base text as the expected act; keep the prose form when the list fixes an order or closes a set that the base leaves open. The rule stays text, because only a reading check shows how a reader takes a list.
 
 ## Rule
 
-Applies when a writing pass turns a series of acts, reads, or parts in prose into a list, and the base gives them no order or lets other places add parts. Action: ask the order and the complete set in a reading case on the base and the new text; keep the prose form, or state the order and the openness, when the list form changes them. Check: the case file has an order question and a completeness question for the split series, and both verdicts are the same act.
+Applies when a writing pass turns a series of acts, reads, or parts in prose into a list, and the base gives them no order or lets other places add parts. Action: ask the order and the complete set as questions of a reading case under the principle `scale-reading-checks-to-the-change`, with the order and the set of the base text, read by the author, as the expected act; keep the prose form, or state the order and the openness, when the list form changes them. Check: the case file has an order question and a completeness question for the split series, and the new text gives the order and the set of the base text.
 
 ## Related lessons
 

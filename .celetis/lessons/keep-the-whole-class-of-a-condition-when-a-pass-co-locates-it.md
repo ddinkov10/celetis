@@ -51,6 +51,20 @@
         "state": "not-needed",
         "detail": "The rule stays text: the class of a condition is a judgment of meaning that no static check compares, and the differential reading check already caught this case. This decision requires no structural follow-up."
       }
+    },
+    {
+      "id": "26b0acc6-bf3f-4fb2-a565-2c1a5b905675",
+      "requestDigest": "1ec268b167b393901ccfa3e77eaa5a83baf2a1e9051127343a149f20533fcc77",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) keeps each Action and each writing part of the Check of this lesson, and changes only the parts that asked for a run on the base, a run on each host beyond the used hosts, a rerun, or the whole table on each rewording into a question of a case under the principle scale-reading-checks-to-the-change; for a restructure, the expected act is the act of the base text.",
+      "related": [
+        "keep-the-whole-class-of-a-condition-when-a-pass-co-locates-it"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
+      }
     }
   ]
 }
@@ -67,11 +81,11 @@ Inferred: the merged item kept the words of one copy and not the union of the co
 
 ## Fix
 
-Proposed, not new structure: the differential reading check of the pass caught the narrowing before the review, so the existing proof method is the enforcement that worked here. The rule stays text, because the class of a condition is a judgment of meaning that no static check can compare.
+Proposed, not new structure: a reading check of the pass caught the narrowing before the review, so a reading case for each class, under the principle `scale-reading-checks-to-the-change`, is the enforcement. The rule stays text, because the class of a condition is a judgment of meaning that no static check can compare.
 
 ## Rule
 
-Applies when a writing pass merges or co-locates copies of one rule from several places. Action: before the edit, list the conditions and classes of every copy, and word the kept copy so that it holds their union; run a reading case for each class. Check: each class of each base copy maps to words of the kept copy, and its reading case gives the same act on each host.
+Applies when a writing pass merges or co-locates copies of one rule from several places. Action: before the edit, list the conditions and classes of every copy, and word the kept copy so that it holds their union; give each class a question of a reading case under the principle `scale-reading-checks-to-the-change`, with the act of the base copy as the expected act. Check: each class of each base copy maps to words of the kept copy, and its reading case gives on the new text the act of the base copy.
 
 ## Related lessons
 

@@ -50,6 +50,20 @@
         "state": "not-needed",
         "detail": "The rule stays text: only a reading check shows whether a reader follows a pointer."
       }
+    },
+    {
+      "id": "dde3da1e-c903-4ec5-83c3-2ec031639e6a",
+      "requestDigest": "b5623f6dcf8ab9a09d8cf97d76cbb1efcce6293fbb5a154e9f892d736b595a75",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) keeps each Action and each writing part of the Check of this lesson, and changes only the parts that asked for a run on the base, a run on each host beyond the used hosts, a rerun, or the whole table on each rewording into a question of a case under the principle scale-reading-checks-to-the-change; for a restructure, the expected act is the act of the base text.",
+      "related": [
+        "keep-each-act-of-a-step-when-a-dedup-leaves-only-a-pointer"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
+      }
     }
   ]
 }
@@ -66,11 +80,11 @@ Inferred: a pointer alone is read as reference, and a reader that answers from t
 
 ## Fix
 
-Proposed prevention, not enforced: before a dedup removes acts from a step and leaves a pointer, give the reading check a case that reaches the acts from that step, on each host. When that case loses an act, sharpen the wording of the pointer first, as the skill `writing-for-agents` says for a must-have target behind a pointer, and run the case again; keep the copy when the sharpened pointer still loses the act. In #296 the fix kept the copy, and no sharpened pointer was tried. The rule stays text, because only a reading check shows whether a reader follows a pointer.
+Proposed prevention, not enforced: before a dedup removes acts from a step and leaves a pointer, give the reading check a case that reaches the acts from that step. When that case loses an act, sharpen the wording of the pointer first, as the skill `writing-for-agents` says for a must-have target behind a pointer, and run the case again; keep the copy when the sharpened pointer still loses the act. In #296 the fix kept the copy, and no sharpened pointer was tried. The rule stays text, because only a reading check shows whether a reader follows a pointer.
 
 ## Rule
 
-Applies when a writing pass removes a copy of acts from a step of agent text and leaves a pointer to another place that keeps them. Action: run a reading case that enters at that step and asks for its acts, on each host, before and after the edit; when the pointer form loses an act, sharpen the pointer and run the case again, and keep the copy at the step when the act is still lost. Check: the case file has a case that enters at the step of the removed copy, and its verdict on each host is the same act.
+Applies when a writing pass removes a copy of acts from a step of agent text and leaves a pointer to another place that keeps them. Action: give a reading case that enters at that step and asks for its acts, with the acts of the base text, read by the author, as the expected act, and run it under the principle `scale-reading-checks-to-the-change`; when the pointer form loses an act, sharpen the pointer as the fix of the text, and keep the copy at the step when the act is still lost. Check: the case file has a case that enters at the step of the removed copy, and the new text gives the acts of the base text.
 
 ## Related lessons
 

@@ -90,6 +90,20 @@
         "state": "not-needed",
         "detail": "Neither input proposes a structural check: whether words after a pointer restate a rule, or a phrase matches a defined state, is a judgment of meaning that the gate cannot decide; a reading case for each cause is the check."
       }
+    },
+    {
+      "id": "d5e9d5f8-6cfb-4d1a-a6d0-755a7fdcc29c",
+      "requestDigest": "2fe089c6e9beb747e39120b0b3e40e57521638c65f1ea30e1cafbe27b9ad5d60",
+      "date": "2026-12-07",
+      "decision": "edit",
+      "source": "the approved spec of #461 (https://github.com/ddinkov10/celetis/issues/461), The design 3; agent review in the lane of #461\n\nThe approved spec of #461 (The design 3) keeps each Action and each writing part of the Check of this lesson, and changes only the parts that asked for a run on the base, a run on each host beyond the used hosts, a rerun, or the whole table on each rewording into a question of a case under the principle scale-reading-checks-to-the-change; for a restructure, the expected act is the act of the base text.",
+      "related": [
+        "a-pointer-to-a-shared-rule-restates-no-part-of-it"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
+      }
     }
   ]
 }
@@ -114,7 +128,7 @@ Proposed prevention, as text: a brief or an edit that adds a pointer to a shared
 
 ## Rule
 
-Applies when a brief, a ruling, or an edit adds a pointer to a section that holds a shared rule, or refers from one section to a state or a case that another section defines with several causes. Action: write the pointer alone (the path and the section name), or name the defined state and cite its section; never restate the rule or the state by one of its cases or causes; when the text must say more, list each case of the cited section, its exceptions included. Check: every word after the pointer maps to a case of the cited section, no case of the section is contradicted for a caller that relies on it, and for a referred state a reading case with each cause as the only input gives the act of the referring rule on each host.
+Applies when a brief, a ruling, or an edit adds a pointer to a section that holds a shared rule, or refers from one section to a state or a case that another section defines with several causes. Action: write the pointer alone (the path and the section name), or name the defined state and cite its section; never restate the rule or the state by one of its cases or causes; when the text must say more, list each case of the cited section, its exceptions included. Check: every word after the pointer maps to a case of the cited section, no case of the section is contradicted for a caller that relies on it, and for a referred state a reading case under the principle `scale-reading-checks-to-the-change`, with each cause as the only input, gives the act of the referring rule.
 
 ## Related lessons
 
