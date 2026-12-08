@@ -212,12 +212,14 @@ function begin(place: Place, input: RunInput, options: Started): { handle: RunHa
   const ended = handled(
     drive().then(
       ({ end, started }) => {
+        io.mark('finished');
         record(() => [{ type: 'run.ended', data: { end: end.kind, code: end.code, reason: end.reason } }]);
         admit({ ok: false, line: io.told ?? end.reason, code: end.code });
         return { end, started };
       },
       (error: unknown) => {
         const reason = error instanceof Error ? error.message : String(error);
+        io.mark('finished');
         record(() => [{ type: 'run.ended', data: { end: 'failed', code: exits.internal, reason } }]);
         admit({ ok: false, line: reason, code: exits.internal });
         throw error;
