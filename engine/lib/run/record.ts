@@ -306,6 +306,11 @@ async function convert(path: string, name: string, id: string, folder: string): 
   return { kind: 'taken', path, record };
 }
 
+const rank = (read: ReadRecord) => (read.kind === 'taken' && read.record.session !== null ? 0 : 1);
+// A record with a session comes first, so its run holds its slot before a waiter of the line asks for one.
+export const sessionsFirst = (reads: readonly ReadRecord[]): ReadRecord[] =>
+  reads.toSorted((a, b) => rank(a) - rank(b));
+
 export async function readRunRecords(folder: string): Promise<ReadRecord[]> {
   const names = (await readdir(folder)).filter((name) => file.test(name)).sort();
   const reads = await Promise.all(

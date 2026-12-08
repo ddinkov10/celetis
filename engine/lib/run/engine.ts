@@ -168,6 +168,9 @@ const table = on as Record<Working, Record<Event['kind'], Entry>>;
 function holdOf(state: State, input: RunInput, label: RunState): Hold {
   if (input.kind === 'assist') return null;
   if (state.kind === 'preparing' || state.kind === 'opening') return { kind: 'admitted' };
+  // A taken-over run keeps the slot of its session until a read of the session can classify it.
+  if (state.kind === 'adopting' || state.kind === 'observing') return state.record.session && { kind: 'admitted' };
+  if (state.kind === 'binding') return state.session?.live ? { kind: 'admitted' } : null;
   if (state.kind !== 'live') return null;
   return { kind: 'session', terminal: state.terminal, held: ['stopping', 'checking', 'exiting'].includes(label) };
 }
@@ -391,12 +394,11 @@ export function autoLoop(
           return exits.done;
         }
         if (failure !== null || crash !== null) break;
-        options.slots.nudge();
         if (performance.now() < quietUntil) {
           await pause(quietUntil - performance.now());
           continue;
         }
-        if (!options.slots.free()) {
+        if (!(await options.slots.free())) {
           say('no free slot; auto mode asks again each 5 seconds');
           await pause(SLOT_RETRY_MS);
           continue;

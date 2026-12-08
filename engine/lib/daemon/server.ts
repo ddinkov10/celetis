@@ -43,7 +43,14 @@ import {
   unwatched,
 } from '../run/engine.ts';
 import { archiveSession, type QuotaRecovery, recoveryOwner, retryQuota } from '../run/quota-recovery.ts';
-import { type ReadRecord, type RunRecord, readRunRecords, removeRunRecord, writeRunRecord } from '../run/record.ts';
+import {
+  type ReadRecord,
+  type RunRecord,
+  readRunRecords,
+  removeRunRecord,
+  sessionsFirst,
+  writeRunRecord,
+} from '../run/record.ts';
 import { type Disposal, disposeRunRecord, refusalSession } from '../run/refused.ts';
 import { nextStage } from '../source/stage.ts';
 import { moveTrunkCopy } from '../source/trunk.ts';
@@ -618,7 +625,7 @@ async function serve(
     runs: await Promise.all([...entries.values()].map(row)),
     landings: landings.rows(),
     coordinator: coordinator.live(),
-    slots: slots.view(),
+    slots: await slots.fresh(),
   });
   const verdict = (admission: Admission, run: string | null): Said => {
     if (stopping) return refused(503, stopLine, exits.prerequisite);
@@ -1015,7 +1022,7 @@ async function serve(
       restart: (engine) => restart(engine, null),
     });
     opened.resolve(board);
-    for (const read of await readRunRecords(layout.runs.path)) {
+    for (const read of sessionsFirst(await readRunRecords(layout.runs.path))) {
       if (read.kind === 'unread') {
         console.error(
           `daemon: cannot take over ${read.path}: ${read.reason}; the next start reads it again; its session stays in its tab`,

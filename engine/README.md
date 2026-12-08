@@ -78,7 +78,8 @@ progress"), a refused skip, or a `manual` gate. With the default gates, each nex
 **The maximum of agents.** The daemon starts a step session only while fewer step sessions work
 than `maxAgents` of the main `.celetis.yaml` (default 3). The keeper `engine/lib/daemon/slots.ts` keeps the
 count and the line. A session works from the admission through its open, while its status is
-`working`, during its step-end check, and while its run is `stopping`. A session that is not
+`working`, during its step-end check, and while its run is `stopping`. A run that a successor daemon
+takes over with a session holds its slot until the daemon reads that session. A session that is not
 `working` for 15 seconds waits for you and holds no slot (`classify` of
 `engine/lib/slot/slot.ts`). A run in `quota-wait`, an assist session, and an intake session hold
 no slot. A start with no free slot goes into the state `slot-wait`. Its answer adds
@@ -87,7 +88,9 @@ enters the line as a next step. Until the daemon knows its next step, the run ho
 `daemon status` does not show it in the line. The line admits the next steps first, then each other
 start, each group by its time of entry. The daemon reads `maxAgents` and the sessions again at each
 admission. It also reads them every 5 seconds while the line holds a run or a session has stopped
-work less than 15 seconds ago. A raised maximum starts the waiting work. A lowered maximum
+work less than 15 seconds ago. It also reads them for each read of its status, by `daemon status` or
+the board, and before each pick of auto mode. Each such read costs one read of `.celetis.yaml` and
+one `hc get` for each live step session. A raised maximum starts the waiting work. A lowered maximum
 stops no session. With an invalid `.celetis.yaml`, no run of the line starts, and `daemon status`
 shows the error.
 
@@ -430,7 +433,9 @@ except a run whose answer was 503. The `go` file of the start folder, not the re
 the barrier was released.
 
 At its start, after it holds `daemon`, the daemon reads the records in the order of their file
-names. It does not take over a record that is not valid JSON, that has another schema, that does not
+names. It takes over the records with a session first, so each such run holds its slot before a
+run of the line asks for one. It does not take over a record that is not valid JSON, that has
+another schema, that does not
 validate, whose ID differs from its file name, or that keeps the quota wait of an older engine. It
 moves such a record to `daemon/refused/` and never overwrites a file there; its line names the
 target and the state of the start barrier, and a session that still runs stays in its tab (close the

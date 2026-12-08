@@ -55,13 +55,15 @@ A limit needs three things that the serial design did not have:
 2. **One line admits each start.** The keeper `engine/lib/daemon/slots.ts` keeps the count and the line. A start
    takes a slot only while fewer step sessions work than `maxAgents`. A session holds a slot from its admission
    through its open. It holds the slot while its status is `working`. It holds it during its step-end check, and
-   while its run is `stopping`.
+   while its run is `stopping`. A run that a successor daemon takes over with a session holds its slot until the
+   daemon reads that session. The successor takes over such a run before each run of the line.
    `classify` of `engine/lib/slot/slot.ts` returns `works` or `waits-for-you`. A session that is not `working` for
    15 seconds waits for you and holds no slot. A run in `quota-wait`, an assist session, and an intake session
    hold no slot.
 3. **The order of the line.** The next steps of runs that continue go first. Then each other start goes, each group
    by its time of entry. The daemon reads `maxAgents` and the sessions again at each admission. It also reads them
-   every 5 seconds while the line holds a run, or while a session stopped work less than 15 seconds ago. A raised
+   every 5 seconds while the line holds a run, or while a session stopped work less than 15 seconds ago. It also
+   reads them for each read of its status and before each pick of auto mode. A raised
    maximum starts the waiting work. A lowered maximum stops no session.
 4. **A start with no free slot is in the state `slot-wait`.** It sits after `selecting` and `quota-wait` and before
    `preparing`, so the run machine has 18 states, and the status label set has eleven values. A Stop takes a

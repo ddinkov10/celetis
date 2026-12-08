@@ -19,9 +19,10 @@ export type Slots = {
   enter(waiter: Waiter): void;
   leave(id: string): void;
   reserve(id: string): Promise<boolean>;
-  free(): boolean;
+  free(): Promise<boolean>;
   nudge(): void;
   view(): SlotsView;
+  fresh(): Promise<SlotsView>;
 };
 
 const TICK_MS = 5_000;
@@ -40,6 +41,7 @@ export function createSlots(options: {
   const granted = new Set<string>();
   const told = new Map<string, () => void>();
   let asks: { id: string; answer: (taken: boolean) => void }[] = [];
+  let readers: (() => void)[] = [];
   let working = 0;
   let max: number | null = null;
   let error: string | null = null;
@@ -110,7 +112,9 @@ export function createSlots(options: {
 
   const pass = async () => {
     const asked = asks;
+    const read = readers;
     asks = [];
+    readers = [];
     readMax();
     working = await count();
     if (max !== null) {
@@ -130,6 +134,7 @@ export function createSlots(options: {
     }
     for (const [id, queued] of told) if (waiting.has(id)) queued();
     told.clear();
+    for (const done of read) done();
   };
 
   const nudge = () => {
@@ -151,9 +156,26 @@ export function createSlots(options: {
     })();
   };
 
+  const passed = () =>
+    new Promise<void>((done) => {
+      readers.push(done);
+      nudge();
+    });
+  const view = (): SlotsView =>
+    Object.freeze({
+      working,
+      max,
+      error,
+      line: inLine([...line.values()]).filter((waiter): waiter is Shown => waiter.step !== null),
+    });
+
   return {
     wait(waiter, signal, queued) {
       return new Promise<void>((resolve, reject) => {
+        if (waiting.has(waiter.id)) {
+          reject(new Error(`the run ${waiter.id} waits for a slot already`));
+          return;
+        }
         if (granted.delete(waiter.id)) {
           resolve();
           return;
@@ -199,14 +221,9 @@ export function createSlots(options: {
         nudge();
       });
     },
-    free: () => max !== null && line.size === 0 && working < max,
+    free: () => passed().then(() => max !== null && line.size === 0 && working < max),
     nudge,
-    view: () =>
-      Object.freeze({
-        working,
-        max,
-        error,
-        line: inLine([...line.values()]).filter((waiter): waiter is Shown => waiter.step !== null),
-      }),
+    view,
+    fresh: () => passed().then(view),
   };
 }
