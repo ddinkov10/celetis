@@ -515,8 +515,7 @@ landed revision after a landing
 6. Auto mode. The successor makes `POST /auto` with `on: true` after its identity file, with the
    selection of the old loop; a refusal goes to the log once, and auto mode stays off. Auto mode
    that was `off` or `stopping` at the claim stays off. The new loop takes its first issue only
-   after each taken-over run of auto mode ends. So the runs of auto mode never exceed the maximum
-   of agents across a restart.
+   after each taken-over run of auto mode ends.
 
 In a Celetis source repository, a landing can also restart the daemon. After a landing ends with its
 change on the trunk, the landing fetches the trunk and installs the trunk copy at the fetched

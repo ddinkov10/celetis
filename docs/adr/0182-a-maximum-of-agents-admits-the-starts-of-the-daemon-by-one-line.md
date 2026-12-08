@@ -23,7 +23,7 @@
 ## Context
 
 The engine started one issue at a time. Auto mode took one issue. The queue ran one issue at a time inside one run.
-That run held the lock `queue` for its whole length. ADR-0002 removed `max_concurrent` for that reason.
+That run held the lock `queue` for its whole length (ADR-0072). ADR-0002 made one automatic runner work on one issue at a time.
 
 The maintainer now wants more issues to move at the same time, within a load that the maintainer sets. Each working
 agent session costs memory, CPU, and tokens. A machine with no limit can start more sessions than it can carry.
@@ -72,13 +72,12 @@ A limit needs three things that the serial design did not have:
    free. It asks again every 5 seconds when none is. It asks the keeper for a slot and never joins the line. Its
    run reserves the slot at its own slot wait. A run that ends with `no slot is free` is no failure. The 60-second
    back-off stays for the case that no issue can start. A nonzero end of one run ends the loop, and the other runs
-   continue. Across a restart the new loop waits for each auto run that the successor took over. So the runs of
-   auto mode never exceed the maximum.
+   continue. Across a restart the new loop waits for each auto run that the successor took over.
 6. **The queue starts one run for each queued issue.** Each started queue issue is its own run of kind `queue`
    with its own issue lock, slot, and place in the line. The run-long lock `queue` is gone. The name stays only
    for the short write lock of the queue record and for the conversion. Only the master daemon writes a launch
-   token, through `createQueueStarter` of `engine/lib/queue/starter.ts`. It scans at an Add, at the end of each
-   queue run, and at the daemon start. One waiting queue issue is in the line at a time. A manual gate, an error, a
+   token, through `createQueueStarter` of `engine/lib/queue/starter.ts`. It scans at the daemon start and when a queue run leaves the line or ends.
+   It also scans at the wake of an Add, a Continue, or a Retry. One waiting queue issue is in the line at a time. A manual gate, an error, a
    quota wait, or a Stop holds only its own entry. No queue action needs a daemon. With no daemon, the work starts
    when the daemon starts. A stale token ends the run with `queue: stale launch token; no session started`.
 7. **The queue record is schema 5.** It holds `id`, `revision`, `choice`, `numbers`, and `entries`. An entry has
@@ -138,5 +137,5 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 ## Reconsider when
 
-- Two active repositories on one machine overload it, and the maintainer wants one cap for the machine.
-- The board needs a control that changes the value, and a way to write the tracked file safely exists.
+- Two active repositories on one machine overload it, and the maintainer wants one cap for the machine (alternative A).
+- The board needs a control that changes the value, and a way to write the tracked file safely exists (the third bullet of the Consequences).

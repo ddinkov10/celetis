@@ -64,9 +64,10 @@ removed. `queue action` stays for the CLI.
 - One request path from the board to the daemon; one write path of the queue record.
 - A board needs a running daemon of its own revision for each press; with no daemon, a press shows
   the refusal line. After `celetis update`, the maintainer restarts the daemon.
-- Every queue action of the board needs a daemon, also a move and a remove.
-- A stop of the daemon during a queue action (503) leaves the entry in `starting`, which the daemon starts at its next
-  start.
+- Every queue action of the board goes through a request of the daemon, also a move and a remove. The action of the
+  CLI needs no daemon (ADR-0073).
+- A stop of the daemon during a queue action (503) leaves the `request` or the `numbers` in the record.
+  The daemon starts that work at its next start.
 
 ## Reconsider when
 

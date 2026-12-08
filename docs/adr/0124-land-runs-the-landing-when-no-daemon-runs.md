@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-08
 
 ## Related
 
@@ -73,7 +73,7 @@ clone can also be on a branch other than the trunk, and the merge landing refuse
   `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there` and exits 0. On the trunk, each
   check stays. The refusal `switch the main checkout off <branch> first` stays, because the landing deletes the lane
   branch.
-- **The other commands.** `requireDaemon` is unchanged: `coordinator` and `queue` keep `no daemon runs …`.
+- **The other commands.** `requireDaemon` is unchanged: `coordinator` keeps `no daemon runs …`. A queue action needs no daemon (ADR-0182).
 - **A daemon that stops.** After a 503 answer, `land` prints
   `land: the daemon stops; waits up to 120 seconds for a daemon that takes the request` and reads `findDaemon` each second
   (ADR-0177). A daemon of its own revision gets the request again. For a daemon of another revision, `land` runs the entry of
