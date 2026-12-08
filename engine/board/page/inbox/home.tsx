@@ -272,23 +272,6 @@ export function AgentsPanel({ board, now, onSeeNeeds }: { board: Board; now: num
           {error}
         </p>
       )}
-      {waiting > 0 && (
-        <button
-          type="button"
-          ref={lineRef}
-          className={cn(
-            'mx-2.5 mb-2 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-xs text-muted-foreground hover:text-foreground phone:min-h-11',
-            FOCUS,
-          )}
-          onClick={onSeeNeeds}
-        >
-          <span aria-hidden="true">◌</span>
-          <span>
-            {waiting} {plural(waiting, 'session waits', 'sessions wait')} for you and {plural(waiting, 'holds', 'hold')}{' '}
-            no slot <span aria-hidden="true">·</span> See Needs you
-          </span>
-        </button>
-      )}
       {listed.length > 0 ? (
         <ul className={LIST} data-list="agents">
           {listed.map((card) => (
@@ -308,6 +291,23 @@ export function AgentsPanel({ board, now, onSeeNeeds }: { board: Board; now: num
       ) : (
         <p className={NOTE}>No agent works now.</p>
       )}
+      {waiting > 0 && (
+        <button
+          type="button"
+          ref={lineRef}
+          className={cn(
+            'mx-2.5 mt-1 mb-2 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-xs text-muted-foreground hover:text-foreground phone:min-h-11',
+            FOCUS,
+          )}
+          onClick={onSeeNeeds}
+        >
+          <span aria-hidden="true">◌</span>
+          <span>
+            {waiting} {plural(waiting, 'session waits', 'sessions wait')} for you and {plural(waiting, 'holds', 'hold')}{' '}
+            no slot <span aria-hidden="true">·</span> See Needs you
+          </span>
+        </button>
+      )}
       {line.length > 0 && (
         <>
           <h4 className="m-0 px-4 pt-1 pb-2 text-xs font-medium text-muted-foreground">
@@ -321,21 +321,26 @@ export function AgentsPanel({ board, now, onSeeNeeds }: { board: Board; now: num
               return (
                 <li
                   key={waiter.id}
-                  className="flex items-start gap-2 rounded-xl border border-border bg-card p-[10px_12px] shadow-raise"
+                  className="flex items-start gap-3 rounded-xl border border-dashed border-border px-3 py-2.5"
                   data-key={waiter.id}
                 >
+                  <span className="grid size-5 flex-none place-items-center rounded-full bg-accent text-[0.6875rem] font-semibold text-muted-foreground tabular-nums">
+                    {index + 1}
+                  </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[0.8125rem] leading-[1.35] font-medium text-foreground wrap-anywhere">
-                      {card?.title ?? `#${waiter.issue}`}
+                    <span className="flex items-start gap-2">
+                      <span className="min-w-0 flex-1 text-[0.8125rem] leading-[1.35] text-foreground wrap-anywhere">
+                        {card?.title ?? `#${waiter.issue}`}
+                      </span>
+                      <Badge variant="outline" className="font-medium">
+                        {index === 0 ? 'Starts next' : 'Waits'}
+                      </Badge>
                     </span>
                     <span className="text-xs text-muted-foreground wrap-anywhere">
                       #{waiter.issue} · {waiter.step} · {waiter.reason} ·{' '}
                       <span className="font-mono">{age(new Date(waiter.at).toISOString(), now, true)}</span>
                     </span>
                   </span>
-                  <Badge variant="outline" className="font-medium">
-                    {index === 0 ? 'Starts next' : 'Waits'}
-                  </Badge>
                 </li>
               );
             })}

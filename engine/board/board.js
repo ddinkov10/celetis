@@ -58864,10 +58864,27 @@ function AgentsPanel({ board, now, onSeeNeeds }) {
         "data-slot": "slots-error",
         children: error
       }),
+      listed.length > 0 ? /* @__PURE__ */ jsx_runtime40.jsx("ul", {
+        className: LIST2,
+        "data-list": "agents",
+        children: listed.map((card) => /* @__PURE__ */ jsx_runtime40.jsx(Item3, {
+          itemKey: keyOf(card),
+          title: card.title,
+          meta: [`#${card.number}`, card.step, agentOf(card, board.registry)?.name].filter(Boolean).join(" · "),
+          badge: "running",
+          status: card.step === null ? "Holds no slot" : card.diff ? diffText(card.diff) : "No changes yet",
+          tone: "text-muted-foreground",
+          time: age(card.since, now, true),
+          open: () => openDetails(keyOf(card))
+        }, keyOf(card)))
+      }) : /* @__PURE__ */ jsx_runtime40.jsx("p", {
+        className: NOTE5,
+        children: "No agent works now."
+      }),
       waiting > 0 && /* @__PURE__ */ jsx_runtime40.jsxs("button", {
         type: "button",
         ref: lineRef,
-        className: cn("mx-2.5 mb-2 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-xs text-muted-foreground hover:text-foreground phone:min-h-11", FOCUS),
+        className: cn("mx-2.5 mt-1 mb-2 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-xs text-muted-foreground hover:text-foreground phone:min-h-11", FOCUS),
         onClick: onSeeNeeds,
         children: [
           /* @__PURE__ */ jsx_runtime40.jsx("span", {
@@ -58892,23 +58909,6 @@ function AgentsPanel({ board, now, onSeeNeeds }) {
           })
         ]
       }),
-      listed.length > 0 ? /* @__PURE__ */ jsx_runtime40.jsx("ul", {
-        className: LIST2,
-        "data-list": "agents",
-        children: listed.map((card) => /* @__PURE__ */ jsx_runtime40.jsx(Item3, {
-          itemKey: keyOf(card),
-          title: card.title,
-          meta: [`#${card.number}`, card.step, agentOf(card, board.registry)?.name].filter(Boolean).join(" · "),
-          badge: "running",
-          status: card.step === null ? "Holds no slot" : card.diff ? diffText(card.diff) : "No changes yet",
-          tone: "text-muted-foreground",
-          time: age(card.since, now, true),
-          open: () => openDetails(keyOf(card))
-        }, keyOf(card)))
-      }) : /* @__PURE__ */ jsx_runtime40.jsx("p", {
-        className: NOTE5,
-        children: "No agent works now."
-      }),
       line.length > 0 && /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime40.jsxs("h4", {
@@ -58924,15 +58924,29 @@ function AgentsPanel({ board, now, onSeeNeeds }) {
             children: line.map((waiter, index) => {
               const card = Object.values(board.columns).flat().find((each) => each.number === waiter.issue);
               return /* @__PURE__ */ jsx_runtime40.jsxs("li", {
-                className: "flex items-start gap-2 rounded-xl border border-border bg-card p-[10px_12px] shadow-raise",
+                className: "flex items-start gap-3 rounded-xl border border-dashed border-border px-3 py-2.5",
                 "data-key": waiter.id,
                 children: [
+                  /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                    className: "grid size-5 flex-none place-items-center rounded-full bg-accent text-[0.6875rem] font-semibold text-muted-foreground tabular-nums",
+                    children: index + 1
+                  }),
                   /* @__PURE__ */ jsx_runtime40.jsxs("span", {
                     className: "flex min-w-0 flex-1 flex-col gap-0.5",
                     children: [
-                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
-                        className: "text-[0.8125rem] leading-[1.35] font-medium text-foreground wrap-anywhere",
-                        children: card?.title ?? `#${waiter.issue}`
+                      /* @__PURE__ */ jsx_runtime40.jsxs("span", {
+                        className: "flex items-start gap-2",
+                        children: [
+                          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                            className: "min-w-0 flex-1 text-[0.8125rem] leading-[1.35] text-foreground wrap-anywhere",
+                            children: card?.title ?? `#${waiter.issue}`
+                          }),
+                          /* @__PURE__ */ jsx_runtime40.jsx(Badge, {
+                            variant: "outline",
+                            className: "font-medium",
+                            children: index === 0 ? "Starts next" : "Waits"
+                          })
+                        ]
                       }),
                       /* @__PURE__ */ jsx_runtime40.jsxs("span", {
                         className: "text-xs text-muted-foreground wrap-anywhere",
@@ -58952,11 +58966,6 @@ function AgentsPanel({ board, now, onSeeNeeds }) {
                         ]
                       })
                     ]
-                  }),
-                  /* @__PURE__ */ jsx_runtime40.jsx(Badge, {
-                    variant: "outline",
-                    className: "font-medium",
-                    children: index === 0 ? "Starts next" : "Waits"
                   })
                 ]
               }, waiter.id);
