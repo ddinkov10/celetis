@@ -85,7 +85,7 @@ const sections = (shown: PaletteItem[], query: string) => {
     return <p className="mx-2.5 my-[18px] text-[0.8125rem] text-muted-foreground">No card or command matches.</p>;
   return parts.map((part) => (
     <Autocomplete.Group key={part.id}>
-      <Autocomplete.GroupLabel className="px-2.5 pt-2.5 pb-1.5 font-sans text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase">
+      <Autocomplete.GroupLabel className="px-2.5 pt-2.5 pb-1.5 font-sans text-[0.8125rem] leading-[1.38] font-semibold text-foreground">
         {part.heading}
       </Autocomplete.GroupLabel>
       {part.options}

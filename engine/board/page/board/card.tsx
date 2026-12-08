@@ -542,7 +542,6 @@ export const Card = memo(function Card({
   const actions = actionsOf(card);
   const failureActions = actions.filter(isFailureAction);
   const [main] = isCompact ? actions : actions.filter((action) => !isFailureAction(action));
-  const isQuiet = column !== 'needs';
   const isWaiting = column === 'waiting';
   const text = card.title || `Issue #${card.number}`;
   const Heading = level;
@@ -604,7 +603,7 @@ export const Card = memo(function Card({
       card={card}
       key={main.id}
       action={main}
-      isQuiet={isQuiet}
+      isQuiet
       className={cn(
         isCompact ? 'phone:h-11 phone:min-w-11' : 'phone:h-11',
         isCompact && !runMenu && '[grid-area:1/3] cq-259:justify-self-start cq-259:[grid-area:3/2]',

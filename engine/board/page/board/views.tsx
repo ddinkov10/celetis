@@ -203,7 +203,7 @@ const useMeasure = (columns: RefObject<HTMLDivElement | null>, isPipeline: boole
 };
 
 const HOLD_LABEL =
-  'flex-none text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase';
+  'flex-none text-[0.8125rem] leading-[1.38] font-semibold text-foreground';
 const GLYPH: Record<string, string> = { needs: 'text-needs', running: 'text-working', idle: 'text-muted-foreground' };
 const COL = {
   now: 'flex min-h-0 min-w-0 flex-none flex-col @min-[778px]:rounded-3xl @min-[778px]:border @min-[778px]:border-border @min-[778px]:bg-panel',
@@ -721,7 +721,7 @@ export function Board() {
                   >
                     <h3
                       className={cn(
-                        'sticky top-[30px] z-3 -mx-3 flex items-center gap-[7px] @min-[778px]:top-0 @min-[778px]:-mx-2.5 bg-panel px-4 pt-2.5 pb-2 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] uppercase',
+                        'sticky top-[30px] z-3 -mx-3 flex items-center gap-[7px] @min-[778px]:top-0 @min-[778px]:-mx-2.5 bg-panel px-4 pt-2.5 pb-2 text-[0.8125rem] leading-[1.38] font-semibold',
                         each.key === 'answer' ? 'text-needs' : 'text-muted-foreground',
                       )}
                       id={`g-${each.key}`}

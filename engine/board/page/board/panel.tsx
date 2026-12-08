@@ -38,7 +38,7 @@ import { closeDetails, numberOf, screen, setDetailsTab, useScreen } from './stat
 
 // The class sec-label has no rule: the detect scenario reads it to leave the 11.5px aside of the label alone.
 const SECTION_LABEL =
-  'sec-label flex items-center gap-[7px] text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase';
+  'sec-label flex items-center gap-[7px] text-[0.8125rem] leading-[1.38] font-semibold text-foreground';
 const MONO_ASIDE = 'font-mono text-[0.71875rem] leading-none font-normal normal-nums';
 const TONES: Record<string, string> = {
   waits:
@@ -375,7 +375,7 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
               {action.group && action.group !== actions[index - 1]?.group && (
                 <span
                   className={cn(
-                    'mt-1 basis-full text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase',
+                    'mt-1 basis-full text-[0.8125rem] leading-[1.38] font-semibold text-foreground',
                     hasHelp && '[grid-column:1/-1]',
                   )}
                 >
