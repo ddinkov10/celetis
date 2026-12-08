@@ -1,7 +1,7 @@
 import { Queue } from '../queue/queue.tsx';
 import { badgeText, TABS, type Tab } from '../shell.ts';
 import { useShellStore } from '../store.ts';
-import { Badge } from '../ui/badge.tsx';
+import { Separator } from '../ui/separator.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { History } from './history.tsx';
 import { Panel } from './panel.tsx';
@@ -36,8 +36,10 @@ export function BoardArea() {
         aria-label="Work views"
         tabIndex={-1}
       >
-        <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border px-2.5 py-2 phone:p-1.5">
-          <TabsList activateOnFocus loopFocus id="tabs" aria-label="Work views">
+        <div className="flex min-h-12 flex-none items-center gap-3 border-b border-border px-4 py-2 phone:flex-wrap phone:gap-x-2 phone:gap-y-1.5 phone:px-2 phone:py-2">
+          <h1 className="text-sm leading-[1.38] font-semibold tracking-[-0.012em] text-foreground phone:px-1">Board</h1>
+          <Separator orientation="vertical" className="my-1.5 phone:hidden" />
+          <TabsList activateOnFocus loopFocus id="tabs" aria-label="Work views" className="phone:basis-full">
             {TABS.map((each) => (
               <TabsTrigger
                 key={each}
@@ -46,15 +48,24 @@ export function BoardArea() {
                 data-tab={each}
                 tabIndex={each === tab ? 0 : -1}
                 {...(CONTROLS[each] ? { 'aria-controls': CONTROLS[each] } : {})}
-                aria-label={each === 'agents' ? (agents === 0 ? 'Agents' : `Agents, ${agents} need you`) : undefined}
+                aria-label={
+                  each === 'agents' && agents > 0
+                    ? `Agents, ${agents} need you`
+                    : each === 'queue' && queueCount > 0
+                      ? `Queue, ${queueCount} queued`
+                      : undefined
+                }
               >
-                <span className="label">
-                  {each === 'queue' && queueCount > 0 ? `Queue ${queueCount}` : NAMES[each]}
-                </span>
-                {each === 'agents' && (
-                  <Badge variant="tab" id="agents-badge" hidden={agents === 0}>
+                <span className="label">{NAMES[each]}</span>
+                {each === 'agents' && agents > 0 && (
+                  <span className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-needs px-[5px] text-[0.6875rem] leading-none font-semibold tabular-nums text-primary-foreground" id="agents-badge" aria-hidden="true">
                     {badgeText(agents)}
-                  </Badge>
+                  </span>
+                )}
+                {each === 'queue' && queueCount > 0 && (
+                  <span className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-[9px] border border-border-strong px-[4px] text-[0.6875rem] leading-none font-medium tabular-nums text-card-foreground" aria-hidden="true">
+                    {badgeText(queueCount)}
+                  </span>
                 )}
               </TabsTrigger>
             ))}
