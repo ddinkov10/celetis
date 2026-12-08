@@ -52,7 +52,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
   const { markDefect } = await import('./lib/state/events.ts');
   const { HostError } = await import('./lib/command/errors.ts');
   const { requireBun } = await import('./lib/host/host.ts');
-  const { askDaemon, findDaemon } = await import('./lib/daemon/client.ts');
+  const { askDaemon, findDaemon, readStatus, revisionRefusal } = await import('./lib/daemon/client.ts');
   const { createOperation, locateCheckouts } = await import('./lib/command/operation.ts');
   const { queueSelection, readQueue, readQueueView } = await import('./lib/queue/queue.ts');
   const { admitQueue } = await import('./lib/queue/actions.ts');
@@ -70,7 +70,12 @@ export async function main(argv: string[]): Promise<ExitCode> {
       'main',
     );
     if (form.command === 'status') {
-      console.log(JSON.stringify(await readQueueView(operation)));
+      const found = await findDaemon(common);
+      const slots =
+        found.kind === 'runs' && (await revisionRefusal(found.identity, 'queue')) === null
+          ? ((await readStatus(common).catch(() => null))?.slots ?? null)
+          : null;
+      console.log(JSON.stringify({ ...(await readQueueView(operation)), slots }));
       return exits.done;
     }
     const receipt = await admitQueue(operation, form.action);
@@ -81,7 +86,10 @@ export async function main(argv: string[]): Promise<ExitCode> {
       return exits.done;
     }
     const { answer } = await askDaemon(common, { kind: 'queue', ...receipt.wake }, 'queue');
-    if (answer.accepted) return exits.done;
+    if (answer.accepted) {
+      if (answer.waits !== undefined) console.log(`queue: ${answer.waits}`);
+      return exits.done;
+    }
     console.error(answer.line);
     return answer.code;
   } catch (error) {

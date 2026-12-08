@@ -700,8 +700,17 @@ async function serve(
       console.error(described(error));
       return refused(409, described(error), codeOf(error));
     }
+    const known = new Set(entries.keys());
     await queue.work();
-    return accepted;
+    await Promise.all(
+      [...entries]
+        .filter(([key, { handle }]) => !known.has(key) && handle.input.kind === 'queue')
+        .map(([, { handle, settled }]) => Promise.race([handle.admitted, settled])),
+    );
+    const { working, max, line } = await slots.fresh();
+    return line.some((waiter) => waiter.why === 'queue')
+      ? verdict({ ok: true, waits: { working, max } }, null)
+      : accepted;
   };
   const changeQueue = async (
     use: 'add' | 'act' | 'read',

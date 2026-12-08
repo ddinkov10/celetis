@@ -233,12 +233,16 @@ explicit host must match a saved explicit choice, and a saved default choice ref
 host. A default choice selects the host of each start from the order of its step ([The agent of each
 start](#the-agent-of-each-start)).
 
-`queue status` does no workflow action. `queue action` saves the change and prints the queue view.
+`queue status` does no workflow action. It prints the queue view with the field `slots`. That field is
+the slots view of `daemon status`. It is null when no daemon of this engine revision answers. `queue action` saves the
+change and prints the queue view.
 The `expected` of an action is the `id` of the queue. Each action checks its own condition under the
 write lock, so a change of another entry refuses no action. No action needs a daemon. When
 the change can start work, the action wakes the daemon with the `id` and the `choice` of the queue.
 With no daemon, an Add, a Continue, or a Retry prints `queue: no daemon runs; the work starts when
-the daemon starts`, and the daemon starts the work at its start.
+the daemon starts`, and the daemon starts the work at its start. When a started queue run waits for a free
+slot, the answer of the wake adds `waits for a free slot (<working> of <max> work)`. Then `queue action`
+prints that line after the view, with the prefix `queue: `.
 
 A launch token starts work once: a stale token starts nothing. A run that ends before it starts its
 issue writes the error into its entry, and Try again recovers it. Only fresh resolver results of
