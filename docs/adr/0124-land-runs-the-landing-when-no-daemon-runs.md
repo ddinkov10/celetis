@@ -12,7 +12,8 @@
   [ADR-0073](0073-the-runner-commands-are-clients-of-the-master-daemon.md): the daemon runs the runs, and the runner
   commands are its clients. ADR-0073 rejected "A fallback to the old runner when no daemon runs" because it kept two
   run paths. That fallback was for runs. This record keeps one landing implementation, `runLanding`, so it does not
-  contradict ADR-0073. `run` and `queue` still need a daemon.
+  contradict ADR-0073. `run` still needs a daemon. A queue action writes the record
+  with no daemon (ADR-0182).
 - [ADR-0079](0079-one-contract-module-declares-the-commands-and-the-exit-classes.md): the contract holds the help of `land`.
   Its exit classes do not change.
 - `engine/land.ts` (`landDirectly`), `engine/lib/landing/landing.ts` (`lockedLanding`, `runLanding`),

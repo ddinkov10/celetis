@@ -86,8 +86,8 @@ issue run.
   command, for example `PATH`, `CLAUDE_CONFIG_DIR`, or `CODEX_HOME`, does not reach the run.
 - A request with no answer, or with an answer that cannot be read, has an unknown outcome. The
   command exits 6 and does not send it again, because a second run request can start a second step.
-- When the daemon stops between a queue admission and its wake, the queue keeps an unowned pending
-  launch, which a deliberate Try again recovers.
+- When the daemon stops between a queue admission and its wake, the record keeps the `request` or the
+  `numbers`. The daemon starts that work at its next start, in queue order (ADR-0182).
 - No command stops one run (decision 6 of #248). `celetis daemon stop` stops the daemon and
   detaches every run; Ctrl+C of a command stops no run.
 - After `celetis update`, each runner form refuses until the maintainer restarts the daemon.

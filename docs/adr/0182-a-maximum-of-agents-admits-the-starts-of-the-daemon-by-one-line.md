@@ -76,10 +76,11 @@ A limit needs three things that the serial design did not have:
 6. **The queue starts one run for each queued issue.** Each started queue issue is its own run of kind `queue`
    with its own issue lock, slot, and place in the line. The run-long lock `queue` is gone. The name stays only
    for the short write lock of the queue record and for the conversion. Only the master daemon writes a launch
-   token, through `createQueueStarter` of `engine/lib/queue/starter.ts`. It scans at the daemon start and when a queue run leaves the line or ends.
-   It also scans at the wake of an Add, a Continue, or a Retry. One waiting queue issue is in the line at a time. A manual gate, an error, a
-   quota wait, or a Stop holds only its own entry. No queue action needs a daemon. With no daemon, the work starts
-   when the daemon starts. A stale token ends the run with `queue: stale launch token; no session started`.
+   token, through `createQueueStarter` of `engine/lib/queue/starter.ts`. It scans at the daemon start and when a
+   queue run leaves the line or ends. It also scans at the wake of an Add, a Continue, or a Retry. One waiting
+   queue issue is in the line at a time. A manual gate, an error, a quota wait, or a Stop holds only its own
+   entry. No queue action needs a daemon. With no daemon, the work starts when the daemon starts. A stale token ends the run with
+   `queue: stale launch token; no session started`.
 7. **The queue record is schema 5.** It holds `id`, `revision`, `choice`, `numbers`, and `entries`. An entry has
    a `state` (`starting`, `running`, `quota-wait`, `me-gate`, or `error`), its host, wait, last result, act,
    `request`, and `launch` token. The action contract is `expected = { id }`. The request of the daemon is
@@ -89,7 +90,8 @@ A limit needs three things that the serial design did not have:
    lock of a live old queue run. The maintainer allowed this one conversion as an exception to "no migrations".
 9. **A change that only adds keeps its schema.** The run record stays at schema 5. It gains the optional
    `line: { at, next, step? }` and the state `slot-wait`, as `stop` and `input.step` are optional today. ADR-0070
-   states this rule.
+   states this rule. The config schema goes from 3 to 4 for the optional `maxAgents`, because the config is a
+   different store.
 
 ## Constitution
 

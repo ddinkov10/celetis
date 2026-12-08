@@ -332,7 +332,7 @@ in place, so the press can run again. Their Git network acts run with no prompt
 
 A queue wake that the daemon refuses with 409 writes `error` to the queue record with the refusal
 line, and the person fixes the cause and uses Try again. The daemon never writes over a live queue
-run. A 503 writes nothing: the record keeps its pending launch for a deliberate Try again.
+run. A 503 writes nothing: the record keeps its `request` or its `numbers`, and the daemon starts that work at its next start.
 
 A start request (run, queue, resume, assist) answers before the session tab opens, or at a quota
 wait, after the checks before the first session. The code of the answer is not the code of the run
