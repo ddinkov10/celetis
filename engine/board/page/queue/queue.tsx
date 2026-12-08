@@ -7,7 +7,7 @@ import { Icon } from '../app/icon.tsx';
 import { Button } from '../ui/button.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
-import { type QueueState, queueStore, useQueue } from './state.ts';
+import { type EntryView, type QueueState, queueStore, useQueue } from './state.ts';
 
 const DISABLED = 'aria-disabled:cursor-default aria-disabled:opacity-50';
 const PHONE_TAP = 'phone:min-h-11 phone:min-w-11';
@@ -21,7 +21,6 @@ const NOTE = 'mt-1.5 mb-0 max-w-[65ch] text-card-foreground';
 const LIST = 'm-0 list-none';
 const PICKER_NOTE = 'mt-1 mb-5 text-muted-foreground';
 const SUBHEAD = 'text-[0.8125rem]';
-const TONE = 'text-working group-data-[state=me-gate]/queue:text-needs';
 const SECTION =
   'group/queue min-h-0 min-w-0 flex-1 overflow-y-auto text-foreground phone:scroll-pb-[calc(var(--dock)+8px)]';
 const SEGMENT = `min-h-[26px] rounded-[7px] border-0 bg-transparent px-2.5 py-0 text-[0.78125rem] leading-none font-medium whitespace-nowrap text-card-foreground phone:min-h-11 phone:px-2 [&:hover:not([aria-disabled=true])]:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:[box-shadow:var(--raise)] ${DISABLED}`;
@@ -96,75 +95,123 @@ function IconControl({
   );
 }
 
-function Row({
+const entryLabel = ({ entry, item }: EntryView) => {
+  if (entry.state === 'me-gate') return 'Waiting for approval';
+  if (entry.state === 'error' || item?.error) return 'Stopped';
+  if (entry.state === 'quota-wait') return 'Waiting for quota';
+  return entry.state === 'running' ? 'Running' : 'Starting';
+};
+
+function StartedRow({ number, view, queue }: { number: IssueKey; view: EntryView; queue: QueueState }) {
+  const { isBusy, isAuthoritative } = queue;
+  const { entry, item } = view;
+  const next = item?.next;
+  const step = next?.kind === 'run' ? next.step : entry.current?.step;
+  const isLocked = isBusy || !isAuthoritative;
+  const tone =
+    entry.state === 'me-gate'
+      ? 'text-needs'
+      : entry.state === 'error' || item?.error
+        ? 'text-destructive'
+        : 'text-working';
+  return (
+    <li
+      className="flex min-w-0 flex-wrap items-center gap-3 border-t border-t-border py-4 first:border-t-0"
+      data-number={number}
+      data-state={entry.state}
+    >
+      <div className="grid min-w-0 flex-1 grid-cols-[1fr] gap-1">
+        <span className={NUMBER}>{`#${number}`}</span>
+        <span className={TITLE}>{queueStore.find(number)?.title ?? `Issue #${number}`}</span>
+        <span className={`text-[0.6875rem] ${tone}`}>{`${entryLabel(view)}${step ? ` · ${step}` : ''}`}</span>
+        {item?.error && <span className="text-[0.75rem] wrap-anywhere text-card-foreground">{item.error}</span>}
+        {entry.act && <span className="text-[0.75rem] wrap-anywhere text-card-foreground">{entry.act}</span>}
+      </div>
+      {item?.actions.continue && next?.kind === 'run' ? (
+        <TextButton
+          text="Continue"
+          control={`continue-${number}`}
+          label={`Continue #${number}`}
+          isDisabled={isLocked}
+          action={() => queueStore.act({ kind: 'continue', number, step: next.step, expected: queueStore.expected() })}
+        />
+      ) : item?.actions.retry ? (
+        <TextButton
+          text="Try again"
+          control={`retry-${number}`}
+          label={`Try #${number} again`}
+          isDisabled={isLocked}
+          action={() =>
+            queueStore.act({
+              kind: 'retry',
+              number,
+              step: next?.kind === 'run' ? next.step : null,
+              expected: queueStore.expected(),
+            })
+          }
+        />
+      ) : null}
+    </li>
+  );
+}
+
+function WaitingRow({
   number,
   index,
-  numbers,
+  waiting,
   queue,
 }: {
   number: IssueKey;
   index: number;
-  numbers: readonly IssueKey[];
+  waiting: readonly IssueKey[];
   queue: QueueState;
 }) {
-  const { submitted, state, isBusy, isAuthoritative } = queue;
-  const next = submitted?.next;
-  const step = next?.kind === 'run' ? next.step : submitted?.record?.current?.step;
+  const { submitted, isBusy, isAuthoritative } = queue;
   const isLocked = isBusy || !isAuthoritative || !submitted?.actions.edit;
   return (
     <li
-      className={`flex min-w-0 items-center gap-3 py-4${index > 1 ? ' border-t border-t-border' : ''}`}
+      className={`flex min-w-0 items-center gap-3 py-4${index > 0 ? ' border-t border-t-border' : ''}`}
       data-number={number}
     >
-      <span
-        className={`w-5 flex-[0_0_20px] text-center font-mono text-[0.75rem] leading-[normal] ${index === 0 ? TONE : 'text-muted-foreground'}`}
-      >
+      <span className="w-5 flex-[0_0_20px] text-center font-mono text-[0.75rem] leading-[normal] text-muted-foreground">
         {index + 1}
       </span>
       <div className="grid min-w-0 flex-1 grid-cols-[1fr] gap-1">
         <span className={NUMBER}>{`#${number}`}</span>
         <span className={TITLE}>{queueStore.find(number)?.title ?? `Issue #${number}`}</span>
-        <span className={`text-[0.6875rem] ${index === 0 ? TONE : 'text-muted-foreground'}`}>
-          {index === 0
-            ? `${state === 'me-gate' ? 'Waiting for approval' : state === 'error' ? 'Stopped' : state === 'running' ? 'Running' : 'Saved · starting'}${step ? ` · ${step}` : ''}`
-            : 'Waiting'}
-        </span>
+        <span className="text-[0.6875rem] text-muted-foreground">Waiting</span>
       </div>
-      {index > 0 && (
-        <div className="flex flex-none gap-0.5">
-          {(['up', 'down'] as const).map((direction) => (
-            <IconControl
-              key={direction}
-              name="chevron"
-              label={`Move #${number} ${direction}`}
-              control={`${direction}-${number}`}
-              className={
-                direction === 'up' ? '[&_.icon]:[transform:rotate(-90deg)]' : '[&_.icon]:[transform:rotate(90deg)]'
-              }
-              isDisabled={isLocked || (direction === 'up' ? index === 1 : index === numbers.length - 1)}
-              action={() => queueStore.act({ kind: 'move', number, direction, expected: queueStore.expected() })}
-            />
-          ))}
+      <div className="flex flex-none gap-0.5">
+        {(['up', 'down'] as const).map((direction) => (
           <IconControl
-            name="close"
-            label={`Remove #${number} from queue`}
-            control={`remove-${number}`}
-            isDisabled={isLocked}
-            action={() => queueStore.act({ kind: 'remove', number, expected: queueStore.expected() })}
+            key={direction}
+            name="chevron"
+            label={`Move #${number} ${direction}`}
+            control={`${direction}-${number}`}
+            className={
+              direction === 'up' ? '[&_.icon]:[transform:rotate(-90deg)]' : '[&_.icon]:[transform:rotate(90deg)]'
+            }
+            isDisabled={isLocked || (direction === 'up' ? index === 0 : index === waiting.length - 1)}
+            action={() => queueStore.act({ kind: 'move', number, direction, expected: queueStore.expected() })}
           />
-        </div>
-      )}
+        ))}
+        <IconControl
+          name="close"
+          label={`Remove #${number} from queue`}
+          control={`remove-${number}`}
+          isDisabled={isLocked}
+          action={() => queueStore.act({ kind: 'remove', number, expected: queueStore.expected() })}
+        />
+      </div>
     </li>
   );
 }
 
-const headingText = ({ isBusy, state, submitted }: QueueState) => {
-  const first = submitted?.record?.numbers[0];
+const headingText = ({ isBusy, state }: QueueState) => {
   if (isBusy) return 'Saving the queue';
   if (state === 'empty') return 'Ready for work';
-  if (state === 'starting') return `Starting #${first}`;
-  if (state === 'running') return `Running #${first}`;
-  return state === 'me-gate' ? 'Your approval is needed' : 'The queue stopped';
+  if (state === 'me-gate') return 'Your approval is needed';
+  return state === 'error' ? 'An issue of the queue stopped' : 'The queue runs';
 };
 
 function QueueBody() {
@@ -195,8 +242,11 @@ function QueueBody() {
   if (!board) return <section ref={root} className={SECTION} id="queue" />;
   const record = submitted?.record;
   const numbers = record?.numbers ?? [];
-  const first = numbers[0];
-  const next = submitted?.next;
+  const started = numbers.flatMap((number) => {
+    const view = queueStore.entry(number);
+    return view ? [{ number, view }] : [];
+  });
+  const waiting = numbers.filter((number) => !queueStore.entry(number));
   const warning = !isAuthoritative
     ? 'The queue state is unavailable. Refresh before acting.'
     : (submitted?.error ?? board.noRun);
@@ -229,24 +279,25 @@ function QueueBody() {
           {headingText(queue)}
         </h3>
         <p className={NOTE}>
-          {state === 'starting'
-            ? 'Your issue is saved. Waiting for a verified session.'
-            : state === 'me-gate'
-              ? 'Continue starts the displayed step. Later issues stay queued.'
-              : 'Add issues at any time. Finished issues leave automatically.'}
+          {state === 'me-gate'
+            ? 'Continue starts the displayed step. The other issues go on.'
+            : 'Each issue runs in its own slot. Finished issues leave automatically.'}
         </p>
         {warning && (
           <p className={`${NOTE} wrap-anywhere`} role="alert">
             {warning}
           </p>
         )}
-        {record?.act && <p className={`${NOTE} wrap-anywhere`}>{record.act}</p>}
         <section className="mt-6">
-          <h4 className={SUBHEAD}>Current issue</h4>
-          {first ? (
-            <ol className={`${LIST} p-0`}>
-              <Row number={first} index={0} numbers={numbers} queue={queue} />
-            </ol>
+          <h4 id="queue-started" className={SUBHEAD}>
+            Started issues
+          </h4>
+          {started.length ? (
+            <ul className={`${LIST} p-0`} aria-labelledby="queue-started">
+              {started.map(({ number, view }) => (
+                <StartedRow key={number} number={number} view={view} queue={queue} />
+              ))}
+            </ul>
           ) : (
             <p className={`${NOTE} pt-4`}>No issue is running.</p>
           )}
@@ -276,27 +327,6 @@ function QueueBody() {
             ))}
           </div>
         </div>
-        {submitted?.actions.continue && next?.kind === 'run' ? (
-          <TextButton
-            text="Continue queue"
-            control="continue"
-            isDisabled={isBusy || !isAuthoritative}
-            action={() => queueStore.act({ kind: 'continue', step: next.step, expected: queueStore.expected() })}
-          />
-        ) : submitted?.actions.retry ? (
-          <TextButton
-            text="Try again"
-            control="retry"
-            isDisabled={isBusy || !isAuthoritative}
-            action={() =>
-              queueStore.act({
-                kind: 'retry',
-                step: next?.kind === 'run' ? next.step : null,
-                expected: queueStore.expected(),
-              })
-            }
-          />
-        ) : null}
         {isUncertain && (
           <TextButton text="Refresh queue" control="refresh" isDisabled={isBusy} action={() => queueStore.refresh()} />
         )}
@@ -304,10 +334,10 @@ function QueueBody() {
       <div className="flex min-w-0 flex-col border-t border-t-border">
         <section className="pt-4">
           <h3 className={`px-4 ${SUBHEAD}`}>Up next</h3>
-          {numbers.length > 1 ? (
-            <ol className={`${LIST} px-4 pb-4`} aria-label="Waiting issues" start={2}>
-              {numbers.slice(1).map((number, index) => (
-                <Row key={number} number={number} index={index + 1} numbers={numbers} queue={queue} />
+          {waiting.length ? (
+            <ol className={`${LIST} px-4 pb-4`} aria-label="Waiting issues">
+              {waiting.map((number, index) => (
+                <WaitingRow key={number} number={number} index={index} waiting={waiting} queue={queue} />
               ))}
             </ol>
           ) : (
@@ -316,9 +346,7 @@ function QueueBody() {
         </section>
         <section className="min-w-0 border-t border-t-border p-4">
           <h3 className={SUBHEAD}>Add from the board</h3>
-          <p className={PICKER_NOTE}>
-            Add puts the issue at the end of the queue, and starts the queue when it is empty.
-          </p>
+          <p className={PICKER_NOTE}>Add puts the issue at the end of the queue. It starts when a slot is free.</p>
           {available.map((card) => {
             const { number } = card;
             const isSelected = numbers.includes(number);

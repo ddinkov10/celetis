@@ -1,4 +1,5 @@
 import type { Action as FailureAction } from '../../../lib/failure/failure.ts';
+import type { QueueRecord } from '../../../lib/queue/types.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Level } from '../../../lib/workflow/effort.ts';
 import type { Action, Board, Card, HeldView, MenuEntry } from '../../types.ts';
@@ -37,6 +38,9 @@ export const act = async (path: string, value: unknown, failure: string, onDone?
 };
 
 export const registry = () => (screen.read() as Board).registry;
+const isGated = (record: QueueRecord | null | undefined, number: IssueKey) =>
+  Boolean(record?.entries.some((entry) => entry.number === number && entry.state === 'me-gate'));
+
 export const agentDisplay = (id: string) => agentOf({ agent: id }, registry())?.name ?? id;
 
 export const defaultReason = (work: 'run' | 'session' = 'session') => {
@@ -50,7 +54,7 @@ export const runReason = (agent: string | null, number?: IssueKey | null) => {
   const data = screen.read();
   if (data?.noRun) return data.noRun;
   const record = data?.queue?.record;
-  if (record?.state === 'me-gate' && number != null && record.numbers[0] === number && record.choice) {
+  if (number != null && isGated(record, number) && record?.choice) {
     if (record.choice.kind === 'default') {
       if (agent !== null) return 'queue: recorded agent choice is the default order';
     } else {
@@ -86,8 +90,8 @@ export const runAction = (card: Card, agent: string | null = null): Action => {
     run: reason
       ? async () => toast(reason, { isError: true })
       : async () => {
-          if (await launch(card, '/api/run', agent ?? undefined))
-            toast(`Started the ${card.step} step of #${card.number} in a new herdr tab`);
+          const started = await launch(card, '/api/run', agent ?? undefined);
+          if (started) toast(started.waits ?? `Started the ${card.step} step of #${card.number} in a new herdr tab`);
         },
   };
 };
@@ -116,7 +120,7 @@ export const levelEntries = (card: Card): (MenuEntry | 'rule')[] => {
   const record = screen.read()?.queue?.record;
   const reason =
     screen.read()?.noRun ||
-    (record?.state === 'me-gate' && record.numbers[0] === card.number ? QUEUE_LEVEL : runReason(null, card.number));
+    (card.number !== null && isGated(record, card.number) ? QUEUE_LEVEL : runReason(null, card.number));
   return [
     'rule',
     ...(screen.read()?.flow?.levels ?? []).map((level) => ({
@@ -127,8 +131,9 @@ export const levelEntries = (card: Card): (MenuEntry | 'rule')[] => {
       run: reason
         ? async () => toast(reason, { isError: true })
         : async () => {
-            if (await launch(card, '/api/run', undefined, level))
-              toast(`Started the ${card.step} step of #${card.number} at ${level} in a new herdr tab`);
+            const started = await launch(card, '/api/run', undefined, level);
+            if (started)
+              toast(started.waits ?? `Started the ${card.step} step of #${card.number} at ${level} in a new herdr tab`);
           },
     })),
   ];
@@ -136,7 +141,7 @@ export const levelEntries = (card: Card): (MenuEntry | 'rule')[] => {
 
 export const namedHost = (card: Card): string | null => {
   const record = screen.read()?.queue?.record;
-  if (record?.state === 'me-gate' && record.numbers[0] === card.number && record.choice?.kind === 'explicit')
+  if (card.number !== null && isGated(record, card.number) && record?.choice?.kind === 'explicit')
     return record.choice.host;
   const start = card.step ? screen.read()?.starts?.[card.step] : undefined;
   return start?.kind === 'start' ? start.host : null;
@@ -200,7 +205,7 @@ const failureAction = (card: Card, kind: FailureAction): Action => {
       if (isReconnecting()) return;
       const { number } = card;
       screen.setRefusals((refusals) => refusals.delete(number));
-      const error = await send(path, { number, sessionId: card.sessionId }, `${label} failed`);
+      const { error } = await send(path, { number, sessionId: card.sessionId }, `${label} failed`);
       if (error === null) {
         const done = `${label}: #${number}`;
         toast(done, { detail: kind === 'resume' ? 'The session goes on.' : 'A new session of the step starts.' });
@@ -279,7 +284,9 @@ export const actionsOf = (card: Card): Action[] => {
         name: `Resume the ${card.step} session of #${card.number}`,
         title: 'Open the session of this step again in a new herdr tab (Enter)',
         run: async () => {
-          if (await launch(card, '/api/resume'))
+          const started = await launch(card, '/api/resume');
+          if (started?.waits) toast(started.waits);
+          else if (started)
             toast(`Opened the ${card.step} session of #${card.number} in a new herdr tab`, {
               detail: 'Switch to your terminal to see it.',
             });
@@ -400,7 +407,7 @@ export const actionsOf = (card: Card): Action[] => {
 
 export const landHeld = async (card: Card, held: HeldView) => {
   if (isReconnecting()) return null;
-  const error = await send(
+  const { error } = await send(
     '/api/held/land',
     { number: card.number, head: held.head, patch: held.patch },
     'Land failed',
@@ -500,14 +507,14 @@ export const launch = async (
   effort?: Level,
 ) => {
   const { number } = card;
-  if (isReconnecting() || number === null) return false;
+  if (isReconnecting() || number === null) return null;
   const board = screen.board();
   const current =
     board &&
     Object.values(board.columns)
       .flat()
       .find((other) => other.sessionId === null && other.number === number);
-  if (!current?.[path === '/api/run' ? 'run' : path === '/api/assist' ? 'assist' : 'resume']) return false;
+  if (!current?.[path === '/api/run' ? 'run' : path === '/api/assist' ? 'assist' : 'resume']) return null;
   if (screen.startFailures().has(number)) {
     screen.setStartFailures((failures) => failures.delete(number));
     render();
@@ -520,7 +527,7 @@ export const launch = async (
         : runReason(agent ?? null, number);
   if (reason) {
     toast(reason, { isError: true });
-    return false;
+    return null;
   }
   const entry: Launch = { step: current.step, phase: 'pending', at: Date.now() };
   screen.setLaunches((launches) => launches.set(number, entry));
@@ -529,7 +536,7 @@ export const launch = async (
     document
       .querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(keyOf(card))}"]`)
       ?.focus({ preventScroll: true });
-  const failure = await send(
+  const answer = await send(
     path,
     {
       number,
@@ -538,6 +545,7 @@ export const launch = async (
     },
     path === '/api/run' ? 'Run failed' : path === '/api/assist' ? 'Open agent failed' : 'Resume failed',
   );
+  const failure = answer.error;
   const phase = failure === null ? 'done' : 'failed';
   screen.setLaunches((launches) => {
     const latest = launches.get(number);
@@ -546,7 +554,11 @@ export const launch = async (
   if (failure !== null) screen.setStartFailures((failures) => failures.set(number, failure));
   render();
   void readAgain();
-  return failure === null;
+  if (answer.error !== null) return null;
+  const { body } = answer;
+  const waits =
+    typeof body === 'object' && body !== null && 'waits' in body && typeof body.waits === 'string' ? body.waits : null;
+  return { waits: waits === null ? null : `#${number}: ${waits}` };
 };
 
 export type ActText = { busy: string; failure: string; done: string; detail: string };
@@ -577,7 +589,7 @@ export const pressAct = async (
   screen.setRefusals((refusals) => refusals.delete(number));
   announce(text.busy);
   render();
-  const error = await send(path, value, text.failure);
+  const { error } = await send(path, value, text.failure);
   if (error === null) {
     press((pressed) => pressed.set(number, 'done'));
     toast(text.done, { detail: text.detail });

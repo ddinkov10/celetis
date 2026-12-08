@@ -5,6 +5,7 @@ import { age, clock } from '../../view.ts';
 import { AgentsPanel, Curve, HEAD, InboxPanel, NAME, PANEL, WORD } from '../inbox/home.tsx';
 import type { Kind } from '../inbox/inbox.ts';
 import { handleAll, useRows } from '../inbox/rows.ts';
+import { agentSessions } from '../inbox/slots.ts';
 import { useInbox } from '../inbox/store.ts';
 import { useShellStore } from '../store.ts';
 import { Button } from '../ui/button.tsx';
@@ -44,10 +45,16 @@ export function Home() {
   const root = useRef<HTMLElement>(null);
   const spot = useRef<Spot | null>(null);
   const count = (kind: Kind) => rows.filter((row) => row.kind === kind).length;
-  const running = board?.columns.running.filter((card) => card.number !== null).length ?? 0;
+  const running = board ? agentSessions(board).length : 0;
   const isAgents = tab === 'all' || tab === 'running';
   const isInbox = tab !== 'running';
   const shown = tab === 'all' ? rows.filter((row) => row.kind !== 'done') : rows.filter((row) => row.kind === tab);
+  const seeNeeds = () => {
+    flushSync(() => setTab((was) => (was === 'needs' || was === 'all' ? was : 'all')));
+    const title = root.current?.querySelector<HTMLElement>('#inbox-title');
+    title?.focus();
+    title?.scrollIntoView({ block: 'nearest' });
+  };
   const lookedAt = looked === null ? null : new Date(looked).toISOString();
   const focusIn = (event: FocusEvent<HTMLElement>) => {
     const node = rowOf(event);
@@ -162,7 +169,7 @@ export function Home() {
               isAgents && isInbox && 'wide:grid-cols-2',
             )}
           >
-            {isAgents && <AgentsPanel board={board} now={now} />}
+            {isAgents && <AgentsPanel board={board} now={now} onSeeNeeds={seeNeeds} />}
             {isInbox && (
               <InboxPanel
                 board={board}

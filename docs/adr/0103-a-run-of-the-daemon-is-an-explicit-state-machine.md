@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-11-11
+2026-12-08
 
 ## Related
 
@@ -80,9 +80,10 @@ driver. It is the model of systemd and of Erlang/OTP `gen_statem`, with the pure
   `Table`, the table `on`, and its pure helpers. `engine/lib/run-activities.ts` holds the I/O context `Io`, the
   ledger of the resources that the cleanup releases, the activities, and `perform` for the effects.
   `engine/lib/run-engine.ts` keeps its name and its exports, and holds the driver in `begin()`.
-- **17 states.** `starting`, `admitting`, `binding`, `resolving`, `selecting`, `quota-wait`, `preparing`,
-  `opening`, `live`, `closing`, `advancing`, `reporting`, `adopting`, `observing`, `ended`, `ending`, and
-  `finished`. `engine/README.md`, "The run machine", lists what each one waits for.
+- **18 states.** `starting`, `admitting`, `binding`, `resolving`, `selecting`, `quota-wait`, `slot-wait`,
+  `preparing`, `opening`, `live`, `closing`, `advancing`, `reporting`, `adopting`, `observing`, `ended`, `ending`,
+  and `finished`. A start with no free slot waits in `slot-wait` (ADR-0182). `engine/README.md`, "The run machine",
+  lists what each one waits for.
 - **One activity for each state** (`Activities` in `run-activities.ts`). It does I/O, waits, and returns one
   event. It does not choose between two next states. A fault that it finds is a throw with the `HostError` of
   before.
@@ -147,9 +148,9 @@ back to the text.
     spec for `S`, plus the targets of the `failed` entry of `S`: `closing` inside an issue, `reporting` or `ending`
     outside an issue, and `finished` for `ending`. The spec types the `failed` entry of `S` through `Targets[S]`,
     so a narrower `Targets` does not compile. The cost is a limit of the type check ("What the type check covers").
-11. **An empty queue at the start.** The entry `started` of `starting` goes to `ending` when the queue is empty at
-    the start of the run. The state table of the spec gives `starting` only the next state `admitting`. The old
-    code skipped the drain loop and said the line of the empty queue, and the entry keeps that.
+11. **A stale launch token at the start.** The `starting` activity of a run of kind `queue` throws a `HostError`
+    (`queue: stale launch token; no session started`) when no entry holds its token. The event `failed` goes to
+    `ending`. The event `started` of `starting` always carries an issue.
 
 ### What the type check covers
 

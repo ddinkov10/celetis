@@ -58,7 +58,7 @@ celetis --agent <host> run 373 --effort xhigh  # the same, with its first sessio
 celetis --agent <host> run 373 --model sonnet  # the same, with its first session on sonnet
 celetis --agent <host> run resume 373          # the session of a step with no progress, again
 celetis --agent <host> queue status
-celetis --agent <host> queue action '{"kind":"add","number":"12","step":"plan","expected":{"id":null,"revision":0,"current":null}}'
+celetis --agent <host> queue action '{"kind":"add","number":"12","step":"plan","expected":{"id":null}}'
 celetis run retry 373 <wait id>               # one bounded attempt cycle of a quota wait
 celetis daemon status                          # the runs of the daemon, with their progress
 ```
@@ -86,10 +86,19 @@ issue. When the outcome of the request is unknown, read
 [The start of a step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step)
 gives the answer, the effort level, a refused skip, auto mode, the resume, and the locks.
 
+The daemon starts a step session only while fewer step sessions work than `maxAgents` of the main
+`.celetis.yaml` (default 3; [Fields and defaults](configuration.md#fields-and-defaults)). A
+session that waits for you holds no slot. A start with no free slot waits in one line, and its
+answer adds `waits for a free slot (<working> of <max> work)`. The next steps of runs in progress
+start first. `celetis daemon status` shows the count and each start in the line.
+
 Auto mode of the daemon starts the steps whose gate is `auto`, in the lanes that `autoLanes` names,
 where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on with
 `celetis --agent <host> daemon auto on` and off with `celetis daemon auto off`, at any time. With
-the default gates no step is `auto`, so auto mode starts nothing.
+the default gates no step is `auto`, so auto mode starts nothing. Auto mode starts a run in each
+free slot, up to `maxAgents`, and does not wait for a run to end. A Run press or a queue run in the
+line goes before it. When a failure ends one run, auto mode starts no more runs, and the other runs
+continue.
 
 `celetis --agent <host> run resume <n>` reopens the saved session of a step
 ([Sessions](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#sessions)). It refuses with code 3
@@ -488,7 +497,7 @@ A hold keeps a built `feature` or `bug` change on its branch until the maintaine
 Each step of each lane has a gate, and so has the triage of an issue with no lane. A lane does not
 share its gates: `plan` of `feature` and `plan` of `bug` have a gate each. An `auto` step starts by
 itself. A `manual` step starts with an explicit
-single-issue start, an Add to an empty queue, or Continue for its displayed queue step. The step is
+single-issue start, or Continue for the displayed step of a queued issue. The step is
 the command of the `run` line with no prefix: `triage`, `bug`, `chore`, `hotfix`, `plan`,
 `implement`, or `verify`. One command has another step name: `run /celetis:feature #<n>`, the line of an
 `enhancement` with no spec, is the step `specify`.
@@ -583,6 +592,7 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | The session ended with no spec on the issue | open the session again, or read the comment of a spike | a Run press, or `celetis --agent <host> run <n>` |
 | The session ended with no progress, and the next command is not `/celetis:feature` | open the session again, or read the issue; to leave the issue for later, press Set aside on its card on the board | a Run press, or `celetis --agent <host> run <n>` |
 | The session failed with no progress (`the session failed: <cause>: <detail>`) | the `failed` card on the board names the cause, and its details show the full detail and the fix (also `celetis --agent <host> attempts <n>`); fix the cause, then press the action of the card, Resume or Start fresh; to leave the issue for later, press Set aside on its card on the board | a Run press, or `celetis --agent <host> run <n>` |
+| The start waits for a free slot (`waits for a free slot (<working> of <max> work)`) | none; to start more sessions at once, raise `maxAgents` in `.celetis.yaml` | the step starts when fewer sessions than the maximum work |
 | The next step skips a step of its lane (a refused skip) | read the issue ([The start of a step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step), "A refused skip"). When a label or a heading is wrong, fix the issue. When the skip is correct, start the refused step by hand | a Run press, or `celetis --agent <host> run <n>`, starts the next step; auto mode does not start a refused step |
 
 A Run press sends the request of `run <n>` to the daemon, which answers at its first decision. The

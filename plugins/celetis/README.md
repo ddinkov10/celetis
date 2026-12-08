@@ -525,11 +525,10 @@ The queue stays available as issues finish. Read its current identity before an 
 
 ```sh
 celetis --agent <host> queue status
-celetis --agent <host> queue action '{"kind":"add","number":"12","step":"plan","expected":{"id":null,"revision":0,"current":null}}'
+celetis --agent <host> queue action '{"kind":"add","number":"12","step":"plan","expected":{"id":null}}'
 ```
 
-The example adds to missing storage; for an existing record, use the ID, the revision, and the
-current issue from status. [The continuous
+The example adds to missing storage; for an existing record, use the ID from status. [The continuous
 queue](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-continuous-queue) gives
 the actions, the record, and its conversion.
 

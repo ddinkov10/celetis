@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Board, Card } from '../../types.ts';
@@ -9,9 +9,12 @@ import { openDetails } from '../board/state.ts';
 import { facts } from '../home.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
+import { Meter } from '../ui/meter.tsx';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.tsx';
 import { curveOf, H, W } from './curve.ts';
 import type { Kind, Row } from './inbox.ts';
 import { handleRow, openRow } from './rows.ts';
+import { agentSessions, plural, waitingSteps } from './slots.ts';
 
 export const PANEL = 'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel';
 export const HEAD = 'flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4';
@@ -156,7 +159,7 @@ export function Curve({
   const curve = curveOf(board.trends.live.needs, now, looked);
   if (!curve)
     return (
-      <p className="m-0 text-[0.78125rem] text-muted-foreground">
+      <p className="m-0 text-[0.78125rem] text-pretty text-muted-foreground">
         Too few samples yet for the curve of the last 24 hours.
       </p>
     );
@@ -218,46 +221,67 @@ export function Curve({
   );
 }
 
-export function AgentsPanel({ board, now }: { board: Board; now: number }) {
-  const sessions = [
-    ...board.columns.running.map((card) => ({ card, state: 'running' as const })),
-    ...board.columns.needs.map((card) => ({
-      card,
-      state:
-        card.failure || card.state === 'failed' || card.state === 'no-progress'
-          ? ('failed' as const)
-          : ('needs' as const),
-    })),
-  ].filter(({ card }) => card.number !== null);
+export function AgentsPanel({ board, now, onSeeNeeds }: { board: Board; now: number; onSeeNeeds: () => void }) {
+  const { working, max, error, line } = board.slots;
+  const listed = agentSessions(board);
+  const waiting = waitingSteps(board);
+  const over = max !== null && working > max;
+  const lineRef = useRef<HTMLButtonElement>(null);
+  const hadFocus = useRef(false);
+  hadFocus.current = document.activeElement === lineRef.current && lineRef.current !== null;
+  useLayoutEffect(() => {
+    if (waiting === 0 && hadFocus.current) document.getElementById('inbox-agents-title')?.focus();
+  }, [waiting]);
   return (
     <section className={PANEL} aria-labelledby="inbox-agents-title">
       <header className={HEAD}>
         <span className="grid size-[18px] flex-none place-items-center text-working">
           <Icon name="col-running" />
         </span>
-        <h3 className={NAME} id="inbox-agents-title">
+        <h3 className={NAME} id="inbox-agents-title" tabIndex={-1}>
           Agents
         </h3>
-        <Badge variant="column">{sessions.length}</Badge>
+        {max !== null && (
+          <Meter
+            aria-label="Agents that work"
+            value={Math.min(working, max)}
+            max={max}
+            getAriaValueText={() => `${working} of ${max} agents work`}
+          />
+        )}
+        <span className={cn('text-xs text-muted-foreground', over && 'text-needs')}>
+          <b className={cn('font-medium', over ? 'text-needs' : 'text-foreground')}>{working}</b>
+          {max === null ? ' work' : ` of ${max} work`}
+        </span>
+        {max !== null && (
+          <Popover>
+            <PopoverTrigger render={<Button variant="ghost" className="h-6 px-2 phone:h-11 phone:min-w-11" />}>
+              Max {max}
+            </PopoverTrigger>
+            <PopoverContent>
+              <p className="m-0">
+                {max} agents at the same time for this repository. Set by <code className="font-mono">maxAgents</code>{' '}
+                in <code className="font-mono">.celetis.yaml</code>. A session that waits for you holds no slot.
+              </p>
+            </PopoverContent>
+          </Popover>
+        )}
       </header>
-      {sessions.length > 0 ? (
+      {error !== null && (
+        <p className="m-0 px-4 pb-2 text-xs text-destructive wrap-anywhere" data-slot="slots-error">
+          {error}
+        </p>
+      )}
+      {listed.length > 0 ? (
         <ul className={LIST} data-list="agents">
-          {sessions.map(({ card, state }) => (
+          {listed.map((card) => (
             <Item
               key={keyOf(card)}
               itemKey={keyOf(card)}
               title={card.title}
               meta={[`#${card.number}`, card.step, agentOf(card, board.registry)?.name].filter(Boolean).join(' · ')}
-              badge={state}
-              status={
-                state === 'running'
-                  ? card.diff
-                    ? diffText(card.diff)
-                    : 'No changes yet'
-                  : state === 'failed'
-                    ? 'Stopped'
-                    : 'Waits for you'
-              }
+              badge="running"
+              status={card.step === null ? 'Holds no slot' : card.diff ? diffText(card.diff) : 'No changes yet'}
               tone="text-muted-foreground"
               time={age(card.since, now, true)}
               open={() => openDetails(keyOf(card))}
@@ -266,6 +290,62 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
         </ul>
       ) : (
         <p className={NOTE}>No agent works now.</p>
+      )}
+      {waiting > 0 && (
+        <button
+          type="button"
+          ref={lineRef}
+          className={cn(
+            'mx-2.5 mt-1 mb-2 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-xs text-muted-foreground hover:text-foreground phone:min-h-11',
+            FOCUS,
+          )}
+          onClick={onSeeNeeds}
+        >
+          <span aria-hidden="true">◌</span>
+          <span>
+            {waiting} {plural(waiting, 'session waits', 'sessions wait')} for you and {plural(waiting, 'holds', 'hold')}{' '}
+            no slot <span aria-hidden="true">·</span> See Needs you
+          </span>
+        </button>
+      )}
+      {line.length > 0 && (
+        <>
+          <h4 className="m-0 px-4 pt-1 pb-2 text-xs font-medium text-muted-foreground">
+            Waits for a free slot · {line.length}
+          </h4>
+          <ol className={cn(LIST, 'min-h-[4.75rem]')} data-list="waits">
+            {line.map((waiter, index) => {
+              const card = Object.values(board.columns)
+                .flat()
+                .find((each) => each.number === waiter.issue);
+              return (
+                <li
+                  key={waiter.id}
+                  className="flex items-start gap-3 rounded-xl border border-dashed border-border px-3 py-2.5"
+                  data-key={waiter.id}
+                >
+                  <span className="grid size-5 flex-none place-items-center rounded-full bg-accent text-[0.6875rem] font-semibold text-muted-foreground tabular-nums">
+                    {index + 1}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-start gap-2">
+                      <span className="min-w-0 flex-1 text-[0.8125rem] leading-[1.35] text-foreground wrap-anywhere">
+                        {card?.title ?? `#${waiter.issue}`}
+                      </span>
+                      <Badge variant="outline" className="font-medium">
+                        {index === 0 ? 'Starts next' : 'Waits'}
+                      </Badge>
+                    </span>
+                    <span className="text-xs text-muted-foreground wrap-anywhere">
+                      #{waiter.issue} · {waiter.step} · {waiter.reason} ·{' '}
+                      <span className="font-mono">{age(new Date(waiter.at).toISOString(), now, true)}</span>
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )}
       <p className="m-0 mt-auto px-4 pt-1 pb-3 text-xs text-pretty text-muted-foreground">
         {facts(board)

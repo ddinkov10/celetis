@@ -41,6 +41,7 @@ const STATUS_ICONS: Record<string, string> = {
   'dirty-tree': 'diff',
   blocked: 'person',
   'quota-wait': 'clock',
+  'slot-wait': 'clock',
 };
 
 export function UnreadDot({ className }: { className?: string }) {

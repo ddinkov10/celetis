@@ -75,6 +75,31 @@ decision, whatever its gate, and at each session end it starts each next step wh
 The run ends the issue at the first of these, in this order: a stop, the same step again ("no
 progress"), a refused skip, or a `manual` gate. With the default gates, each next step is `manual`.
 
+**The maximum of agents.** The daemon starts a step session only while fewer step sessions work
+than `maxAgents` of the main `.celetis.yaml` (default 3). The keeper `engine/lib/daemon/slots.ts` keeps the
+count and the line. A session works from the admission through its open, while its status is
+`working`, during its step-end check, and while its run is `stopping`. A run that a successor daemon
+takes over with a session holds its slot until the daemon reads that session.
+The line admits no start during the takeover, and one admission runs at its end.
+A slot ask of an auto run that comes during the takeover gets its answer at that admission.
+A count that fails prints one line, and the daemon continues.
+A session that is not `working` for 15 seconds waits for you and holds no slot (`classify` of
+`engine/lib/slot/slot.ts`). A run in `quota-wait`, an assist session, and an intake session hold
+no slot. A start with no free slot goes into the state `slot-wait`. Its answer adds
+`waits for a free slot (<working> of <max> work)`. At the end of a step, a run that continues
+enters the line as a next step. Until the daemon knows its next step, the run holds its place but
+`daemon status` does not show it in the line. The line admits the next steps first, then each other
+start, each group by its time of entry. The daemon reads `maxAgents` and the sessions again at each
+admission. It also reads them every 5 seconds while the line holds a run or a session has stopped
+work less than 15 seconds ago. It also reads them for each read of its status, by `daemon status` or
+the board, and before each pick of auto mode. Each such read costs one read of `.celetis.yaml` and
+one `hc get` for each live step session.
+A read that does not answer in 2 seconds counts the session as working, and the daemon log names
+it.
+A raised maximum starts the waiting work. A lowered maximum
+stops no session. With an invalid `.celetis.yaml`, no run of the line starts, and `daemon status`
+shows the error.
+
 **The model and the effort level.** The daemon resolves one pair, a model and an effort level, for
 each session. Each value is the first present of: the override of this start, the `sessions` pin of
 the step in the main `.celetis.yaml` ([Fields and
@@ -98,8 +123,13 @@ that auto mode takes, have no skip check, so a start with the number overrides a
 `auto`, whose lane is in `autoLanes` of the main `.celetis.yaml` (all lanes when it is absent; a Run
 with no lane counts as `triage`), whose step has no row in the `no-progress` file, whose number is
 not in the `set-aside` file, and whose lock is free. It runs that issue as a start with one number,
-but starts no `manual` step, and then picks again. When no issue can start, when the issue started
-no session, or when the resolver cannot read the open issues or the `set-aside` file, it waits 60
+but starts no `manual` step. It does not wait for that run: it picks again at once, as long as the
+keeper has a free slot ("The maximum of agents"). With no free slot it asks again
+each 5 seconds. A run of auto mode asks the keeper for a slot and never joins the line. When a Run
+press or a queue run waits in the line, the run ends with `no slot is free` and nothing started.
+That end has the exit code 0.
+Auto mode then asks again after 5 seconds. When no issue can start, when the issue started no
+session, or when the resolver cannot read the open issues or the `set-aside` file, it waits 60
 seconds. It prints one line for the whole wait when no issue can start or a read fails, and no line
 when the issue started no session. `celetis --agent <host> next-step --open` shows why an open issue
 does not start. [The master daemon](#the-master-daemon), "The requests", gives auto off.
@@ -170,41 +200,70 @@ run, opens no tab, and writes no session record.
 
 ## The continuous queue
 
-Add stores one eligible issue, and starts its displayed first step when the queue is empty. A later
-Add appends; it does not interrupt current work or authorize a stopped step. Only waiting issues can
-move or leave through an edit. The agent choice stays fixed while the queue is nonempty: an incoming
+The queue keeps one order of issues and one agent choice. Each started queued issue is its own run
+of kind `queue`. The run has its own issue lock, its own slot, and its own place in the line ("The
+maximum of agents"). One run drives one issue, not the whole queue.
+
+The record (`engine/lib/queue/types.ts`, schema 5) holds `id`, `revision`, `choice`, `numbers`, and
+`entries`. The list `numbers` is the order of the queued issues. The list `entries` holds one entry
+for each queued issue that has started. An entry holds its `state`: `starting`, `running`, `quota-wait`, `me-gate`,
+or `error`. It also holds its host, its wait, its last result, its act, its `request`, and its
+`launch` token. A queued issue with no entry waits.
+
+**Who starts a queued issue.** Only the master daemon writes a launch token, under the write lock of
+the queue. The daemon starts the next issue at an Add, at the end of a queue run, and at its own
+start. It also starts the next issue when a queue run leaves the line. The daemon takes the first
+queued issue with no entry. It writes an entry in `starting` with a new token, and starts its run.
+Only one waiting issue of the queue is in the line at a time. So a Run press after an Add waits
+behind that issue, not behind the whole queue. Continue and Retry write
+the `request` of their entry; the daemon then writes a new token and starts the run of that entry.
+The run checks its token at its start, takes its step from `request`, and writes `running`.
+
+A manual gate, an error, an unreadable issue, a quota wait, and a Stop end or hold only their own
+entry. The other issues go on, and the next waiting issue takes the free slot. A start of the daemon
+starts, in queue order, each entry that no live run owns and that is in `starting` or holds a
+`request`. An unowned entry in `running` or `quota-wait` with no `request` already had a session:
+its run was interrupted, and only Try again starts it.
+
+**The actions.** Add appends one eligible issue. Move and Remove act only on a waiting issue.
+Continue and Retry name their issue and act only on its entry: Continue authorizes exactly the
+displayed step, and Retry authorizes recovery of that step. A Retry with a null step only
+acknowledges a fresh terminal result. The agent choice stays fixed while the queue is nonempty. An
 explicit host must match a saved explicit choice, and a saved default choice refuses an explicit
-host before admission or wake claim. A default choice stays default: each start selects its host
-from the effective order of its step ([The agent of each start](#the-agent-of-each-start)). Each
-later step, also the first step of waiting work, follows fresh project gates. Continue authorizes
-exactly the displayed step. Retry authorizes recovery of that displayed step; a null step only
-acknowledges a fresh terminal result and authorizes no later issue.
+host. A default choice selects the host of each start from the order of its step ([The agent of each
+start](#the-agent-of-each-start)).
 
-`queue status` does no workflow action. `queue action` stores a change, prints the queue view, and,
-when the change issued a wake, sends the wake to the daemon ([The start of a
-step](#the-start-of-a-step), "The answer"). An action that would issue a wake checks the daemon
-before the admission; a move, a remove, and an Add to a nonempty queue need no daemon. When the
-daemon stops between the admission and the wake, the queue keeps an unowned pending launch, which a
-deliberate Try again recovers. The actions and the record are in `engine/lib/queue/actions.ts` and
-`engine/lib/queue/types.ts`; a stale `expected` identity refuses.
+`queue status` does no workflow action. It prints the queue view with the field `slots`. That field is
+the slots view of `daemon status`. It is null when no daemon of this engine revision answers. `queue action` saves the
+change and prints the queue view.
+The `expected` of an action is the `id` of the queue. Each action checks its own condition under the
+write lock, so a change of another entry refuses no action. No action needs a daemon. When
+the change can start work, the action wakes the daemon with the `id` and the `choice` of the queue.
+With no daemon, an Add, a Continue, or a Retry prints `queue: no daemon runs; the work starts when
+the daemon starts`, and the daemon starts the work at its start. When a started queue run waits for a free
+slot, the answer of the wake adds `waits for a free slot (<working> of <max> work)`. Then `queue action`
+prints that line after the view, with the prefix `queue: `.
 
-A launch token starts work once: a delayed or duplicate wake starts nothing. A live foreground keeps
-ownership when its daemon dies. A save failure prevents further starts. An unowned pending or
-running record permits a deliberate Try again; it never starts again by itself. A question remains a
-live session; use Go to answer it. Only fresh resolver results of finished or wontfix remove work,
-and an unreadable member stays queued with an error. A current issue cannot drain while its run or
-foreground owns it. An Add after the final drain starts more work without reload or reset.
+A launch token starts work once: a stale token starts nothing. A run that ends before it starts its
+issue writes the error into its entry, and Try again recovers it. Only fresh resolver results of
+finished or wontfix remove an issue, and an unreadable issue stays queued with an error. An issue
+cannot leave while its run or foreground owns it. An Add after the final drain starts more work
+without reload or reset.
 
-**Automatic storage preparation.** Ordinary queue readers and writers convert valid schemas 1, 2,
-and 3 to schema 4 ([ADR-0070](../docs/adr/0070-automatic-runtime-state-migration.md);
-`engine/lib/state/migration.ts`). A caller that does not own the queue and its current issue starts
-the internal form `daemon --prepare-state queue` or `daemon --prepare-state session <n>` through the
-entry `engine/celetis` of the same revision. It starts no terminal, host, tracker read, or workflow
-action. Live owners and busy locks refuse; retry through the ordinary operation after the owner
-exits. A private `.bak` sibling keeps the exact original bytes and is never restored over live data
-automatically. A retry after an interruption sees the old record or the complete current record;
-this holds on the supported local filesystem, and it is no power-loss guarantee. Invalid or
-unreadable storage requires repair; it is never empty.
+**Automatic storage preparation.** Ordinary queue readers and writers convert valid schemas 1 to 4
+to schema 5 once ([ADR-0070](../docs/adr/0070-automatic-runtime-state-migration.md);
+`engine/lib/state/migration.ts`). A schema-4 record keeps its order and its choice. Its current
+issue becomes the one entry, with its state and its launch token. Its authorization becomes the
+`request` of that entry. Only this conversion takes the lock `queue`. At the update, a live queue run
+of an older engine holds the lock `queue`. Its successor adopts the lock, converts the record, and
+releases the lock. A
+caller that does not own the queue starts the internal form `daemon --prepare-state queue` or
+`daemon --prepare-state session <n>` through the entry `engine/celetis` of the same revision. It
+starts no terminal, host, tracker read, or workflow action. Live owners and busy locks refuse; retry
+through the ordinary operation after the owner exits. A private `.bak` sibling keeps the exact
+original bytes and is never restored over live data automatically. A retry after an interruption
+sees the old record or the complete current record; this holds on the supported local filesystem,
+and it is no power-loss guarantee. Invalid or unreadable storage requires repair; it is never empty.
 
 ## The master daemon
 
@@ -217,8 +276,8 @@ landing](../plugins/celetis/docs/workflow.md#a-landing)). It serves requests ove
 socket, and the board on a loopback port ([The board](board/README.md#start)). Its process is
 `engine/daemon.ts --daemon` (a successor adds `--after <pid> <start>`, "The restart"); the lock,
 step-end, and recovery checks accept only such a process as the daemon. Nothing starts a daemon by
-itself. The shared locks keep one owner for each issue, for the queue, and for auto mode, also
-across a second daemon.
+itself. The shared locks keep one owner for each issue and for auto mode, also across a second
+daemon.
 
 **The commands.** The row of `daemon` in [The commands](../plugins/celetis/docs/commands.md) gives
 each form, its lines, and its exit codes. A daemon is running only when the identity file
@@ -245,6 +304,7 @@ invariants of it:
   socket serves. From the open of the board to the end of the takeover, the daemon refuses each
   board request that takes a lock (Run, Resume, Retry, a queue action, a queue reconcile) with 503,
   so no press takes an issue lock before the adoption of its old run.
+  A status read of the board in that time counts each run that the daemon took over so far.
 - The daemon writes the identity file after it serves, and it removes a stale socket file first.
 - A successor waits for the old daemon to end, then starts in the same order with the board port of
   "The restart", and turns auto mode on after its identity file when the old daemon carried it. Auto
@@ -287,7 +347,7 @@ in place, so the press can run again. Their Git network acts run with no prompt
 
 A queue wake that the daemon refuses with 409 writes `error` to the queue record with the refusal
 line, and the person fixes the cause and uses Try again. The daemon never writes over a live queue
-run. A 503 writes nothing: the record keeps its pending launch for a deliberate Try again.
+run. A 503 writes nothing: the record keeps its `request` or its `numbers`, and the daemon starts that work at its next start.
 
 A start request (run, queue, resume, assist) answers before the session tab opens, or at a quota
 wait, after the checks before the first session. The code of the answer is not the code of the run
@@ -298,13 +358,15 @@ run and an assist run end with the refusal code. When a stop begins before the a
 queue wake that the run claimed before the stop leaves the queue record `running` with no owner, and
 a deliberate Try again starts it.
 
-Auto on starts the loop of auto mode, which takes one issue at a time and holds the lock `auto`; a
-lock of another daemon refuses it. Auto off stops new picks: the issue run that the loop took
-continues to its end, the loop then releases `auto`, and the status says `stopping` until then. An
+Auto on starts the loop of auto mode, which takes each free slot and holds the lock `auto`; a
+lock of another daemon refuses it. Auto off stops new picks. Each issue run that the loop took
+continues to its end. The loop then releases `auto`, and the status says `stopping` until then. An
 auto on while the loop is `stopping` turns the same loop on again, unless the loop has already
 started to end: then auto on waits until the loop released `auto`, and starts a new loop. A later
 auto on or auto off in that wait wins: the waiting auto on answers 200 and starts no loop. An issue
-run that ends with a nonzero code ends the loop, and the status then says `off`.
+run that ends with a nonzero code ends the loop, and the status then says `off`. The other runs of
+the loop continue to their end. A run that ends with `no slot is free` is no such failure.
+This holds also for an auto run that a successor daemon took over.
 
 **The locks of a run.** Each run has its own lock owner. A run that ends while its session lives
 (for example after a quota recovery that cannot prove that the session stopped) leaves each lock
@@ -318,31 +380,33 @@ ends. A detached run keeps its owner records ("The stop").
 `engine/lib/run/engine.ts` holds the driver of a run and the loop of auto mode. Each state has one
 activity, which returns one event; a throw is the event `failed` of the current state. A taken-over
 run starts in `adopting` and uses the same table as a new run. The status label (`state` in the
-status row and in the run record) is an output of the run, not the machine state. The machine has 17
+status row and in the run record) is an output of the run, not the machine state. The machine has 18
 states, and each state except `finished` waits for one thing:
 
 | State | The run waits for |
 | --- | --- |
-| `starting` | The setup check; for a queue run, the lock `queue` and the claim of the queue record |
+| `starting` | The setup check; for a queue run, the check of its launch token against its entry |
 | `admitting` | The lock of the issue and its first record |
 | `binding` | The recovery record of the issue |
 | `resolving` | The next step from the resolver |
 | `selecting` | The agent order and the usage records |
 | `quota-wait` | A reset, a renewed agent that can run the step and is wired, no eligible agent, or Retry |
+| `slot-wait` | A free slot under the maximum of agents ("The maximum of agents"), or a Stop |
 | `preparing` | The preflight of the host and the session arguments |
 | `opening` | The session tab and its start barrier |
 | `live` | The end of the session, with the step-end watch and the usage watch; after a Stop, the proof of the end |
 | `closing` | The end of an issue: the watch stops, the lock is released (not after an unproved Stop) |
-| `advancing` | The removal of a closed issue from the queue |
-| `reporting` | A queue run after a failure: the error state goes into the queue record |
-| `adopting`, `observing`, `ended` | A takeover: the locks of the run record, the queue record and the phase of the session, a session that ended while no daemon ran |
+| `advancing` | The removal of a closed issue and its entry from the queue |
+| `reporting` | A queue run after a failure: the error state goes into its entry |
+| `adopting`, `observing`, `ended` | A takeover: the locks of the run record, its queue entry and the session phase, a session that ended while no daemon ran |
 | `ending` | The cleanup of the run |
 | `finished` | Nothing: it holds the end of the run |
 
 **The status object.** `engine/lib/daemon/types.ts` holds its schema. A finished run, also a refused
-run request, stays in the status with its outcome until the daemon stops. The status label has ten
+run request, stays in the status with its outcome until the daemon stops. The status label has eleven
 values and a landing row is `runs` or `waits`; the `attention` field is in "The coordinator
-session".
+session". The field `slots` holds the count of the sessions that work, the
+maximum, the error of the config, and the line ("The maximum of agents").
 
 **The output.** Each line that the daemon writes starts with the time and a tag (the first 8
 characters of the run ID, `land-<n>`, or `daemon`). Apart from the lifecycle log ([The lifecycle
@@ -382,7 +446,9 @@ except a run whose answer was 503. The `go` file of the start folder, not the re
 the barrier was released.
 
 At its start, after it holds `daemon`, the daemon reads the records in the order of their file
-names. It does not take over a record that is not valid JSON, that has another schema, that does not
+names. It takes over the records with a session first, so each such run holds its slot before a
+run of the line asks for one. It does not take over a record that is not valid JSON, that has
+another schema, that does not
 validate, whose ID differs from its file name, or that keeps the quota wait of an older engine. It
 moves such a record to `daemon/refused/` and never overwrites a file there; its line names the
 target and the state of the start barrier, and a session that still runs stays in its tab (close the
@@ -391,9 +457,9 @@ record that the daemon cannot read stays and gets the same read at the next star
 has one `run.refused` entry in the lifecycle log. The daemon closes no tab of a refused record and
 does not touch its start folder (`engine/lib/daemon/server.ts` holds the lines).
 
-For each other record, the daemon adopts the issue lock with a new lock owner and the session
-identity of the recorded barrier, else of the `pid` file of the start folder; a queue run adopts the
-`queue` lock first. The adoption takes a free lock, and a lock whose owner record names no daemon or
+For each other record, the daemon adopts the issue lock with a new lock owner. It takes the session
+identity of the recorded barrier, else of the `pid` file of the start folder. A queue run of an older engine adopts
+the `queue` lock first. The adoption takes a free lock, and a lock whose owner record names no daemon or
 a gone daemon (a definite read), with no live session or with the recorded session. Another live
 owner ends the run with a line that names its PID; its record goes, and the queue record, the
 recovery record, and the tabs stay. An unknown process read keeps the record and the lock (the state
@@ -467,8 +533,7 @@ landed revision after a landing
 6. Auto mode. The successor makes `POST /auto` with `on: true` after its identity file, with the
    selection of the old loop; a refusal goes to the log once, and auto mode stays off. Auto mode
    that was `off` or `stopping` at the claim stays off. The new loop takes its first issue only
-   after each taken-over run of auto mode ends, so auto mode takes one issue at a time across a
-   restart.
+   after each taken-over run of auto mode ends.
 
 In a Celetis source repository, a landing can also restart the daemon. After a landing ends with its
 change on the trunk, the landing fetches the trunk and installs the trunk copy at the fetched
@@ -817,7 +882,8 @@ stays open in its tab and keeps the issue lock until it exits, so leave it with 
 release, the run closes the tab.
 
 **The Stop of a run.** The request `POST /halt` (the board Stop) ends the session of one run of the
-daemon. It refuses, and changes nothing, when no run of the daemon holds the issue (close its tab,
+daemon. A run in `slot-wait` has no session: a Stop takes it out of the line and ends it with the
+outcome `stopped`, and nothing starts. It refuses, and changes nothing, when no run of the daemon holds the issue (close its tab,
 then use Set aside), a landing of the issue runs (wait, then stop again), the terminal of the run is
 another one (the card is stale), the run has no session that runs now, or the host is Codex, which
 has no proved end (close its tab, then use Set aside). `engine/lib/daemon/server.ts` holds the order
@@ -1188,9 +1254,9 @@ a write and the daemon process wait up to 2 seconds. `seq` starts at 1 at each d
 grows by 1 for each entry that the daemon tries to write; a gap means a lost write. The entry holds
 no environment value, no `argv`, and no `cwd`.
 
-The log has two state axes, and each has one writer site. **The machine state** (17 states, "The run
-machine") comes only from the driver of the run, so each transition of each run is in the log. **The
-status label** (the `state` field of the status row) has ten values and is the stable view. A run
+The log has two state axes, and each has one writer site. **The machine state** (18 states, "The run
+machine") comes only from the driver of the run, so the log holds each transition. **The
+status label** (the `state` field of the status row) has eleven values and is the stable view. A run
 that a takeover adopts gives no `step.started` for its live session in the log of the new daemon;
 the daemon before wrote it. A detached run at a daemon stop gives `run.ended` with `end` `detached`,
 and the successor continues the same run ID with `run.started` with `adopted` `true`. A detached

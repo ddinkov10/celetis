@@ -16,6 +16,7 @@ import type { Cause, Action as FailureAction } from '../lib/failure/failure.ts';
 import type { PluginHost, Registry } from '../lib/host/names.ts';
 import type { QueueView } from '../lib/queue/types.ts';
 import type { HeldView, HoldBlocker, IssueRow, ParentEpic, Pull, RowHold } from '../lib/resolver/types.ts';
+import type { Shown } from '../lib/slot/slot.ts';
 import type { DialogKind, TerminalStatus } from '../lib/terminal/types.ts';
 import type { TrackerKind } from '../lib/tracker/grammar.ts';
 import type { IssueKey } from '../lib/tracker/key.ts';
@@ -138,6 +139,7 @@ export type Session = {
   sessionId: string;
   agent: Host;
   status: TerminalStatus;
+  statusMs: number | null;
   turn: number;
   stepEnd: 'checking' | 'waiting' | 'exiting' | null;
   issue: IssueKey | null;
@@ -202,6 +204,7 @@ export type Board = Placement & {
   tracker: string | null;
   grammar: TrackerKind;
   daemon: DaemonView;
+  slots: { working: number; max: number | null; error: string | null; line: (Shown & { reason: string })[] };
   agents: Document['agents'] | null;
   registry: Registry;
   picker: AgentPickerView | null;

@@ -33,6 +33,7 @@ import {
 } from './lib/process/windows.ts';
 import { engineRevision } from './lib/release/release.ts';
 import { projectNeedsGh } from './lib/services/services.ts';
+import { reasonOf } from './lib/slot/slot.ts';
 import { installRecorder, passOn } from './lib/state/events.ts';
 import { linesAfter, readLines } from './lib/state/lines.ts';
 import { issueLock, type LockOwner } from './lib/state/locks.ts';
@@ -176,6 +177,13 @@ async function status(common: string): Promise<ExitCode> {
   );
   console.log(boardLine(read));
   console.log(`daemon: auto mode ${read.auto}`);
+  const { slots } = read;
+  console.log(`daemon: agents ${slots.working} of ${slots.max ?? '?'} work`);
+  if (slots.error !== null) console.log(`daemon: the maximum of agents cannot be read: ${slots.error}`);
+  for (const waiter of slots.line)
+    console.log(
+      `daemon: waits for a free slot: #${waiter.issue} ${waiter.step} (${reasonOf[waiter.why]}) ${clock(waiter.at)}`,
+    );
   for (const row of read.runs) console.log(rowLine(row));
   for (const row of read.landings)
     console.log(`daemon: landing #${row.issue} ${row.state} since ${clock(row.changedMs)}`);

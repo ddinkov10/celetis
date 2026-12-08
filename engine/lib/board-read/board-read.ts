@@ -11,8 +11,8 @@ import { projectAvailability } from '../host/host.ts';
 import { capableOrder, startChoice } from '../host/hosts.ts';
 import { hosts } from '../host/names.ts';
 import { commonDir, runGit } from '../process/git.ts';
-import { queueOwner, queueView, readQueue, readQueueView } from '../queue/queue.ts';
-import type { QueueRecord, QueueView } from '../queue/types.ts';
+import { entryOf, queueItem, queueOwner, readQueue, readQueueView } from '../queue/queue.ts';
+import type { QueueItem, QueueRecord, QueueView } from '../queue/types.ts';
 import { nextBoard } from '../resolver/resolver.ts';
 import { listRecoveries, recoveryOwner } from '../run/quota-recovery.ts';
 import { readStepEnd, type StepEndRecord } from '../run/step-end.ts';
@@ -709,20 +709,22 @@ export async function readAgentState(
 export async function readQueueState(
   main: string,
   projected: QueueView | null | undefined,
-): Promise<{
-  record: QueueRecord | null;
-  owner: string | null;
-  matches: boolean;
-  next: QueueView['next'];
-  actions: QueueView['actions'];
-}> {
+): Promise<{ record: QueueRecord | null; matches: boolean; moved: boolean; items: QueueItem[] }> {
   const { common } = await locateCheckouts(main);
   if (common === null) throw new Error('queue: need a Git checkout');
   const record = await readQueue(main, common);
-  const owner = await queueOwner(main, record);
   const matches = record?.id === projected?.record?.id && record?.revision === projected?.record?.revision;
-  const next = matches ? (projected?.next ?? null) : null;
-  return { record, owner, matches, next, actions: queueView(record, owner, next).actions };
+  let moved = false;
+  const items: QueueItem[] = [];
+  for (const number of record?.numbers ?? []) {
+    const entry = entryOf(record, number);
+    if (!entry) continue;
+    const shown = matches ? projected?.items.find((item) => item.number === number) : undefined;
+    const owner = await queueOwner(main, number);
+    if (shown && shown.owner !== owner) moved = true;
+    items.push(queueItem(entry, number, owner, shown?.next ?? null, shown?.owner === owner ? shown.error : null));
+  }
+  return { record, matches, moved, items };
 }
 
 export async function queueReadView(main: string): Promise<QueueView> {

@@ -17,6 +17,8 @@ import { type IssueKey, parseKey } from '../tracker/key.ts';
 import {
   agentChoice,
   type QueueAction,
+  type QueueEntry,
+  type QueueItem,
   type QueueReceipt,
   type QueueRecord,
   type QueueView,
@@ -24,11 +26,12 @@ import {
   queueReceipt,
   queueRecord,
   queueRecordSchema3,
+  queueRecordSchema4,
   sameChoice,
   queueView as viewSchema,
 } from './types.ts';
 
-export type { QueueAction, QueueRecord, QueueView } from './types.ts';
+export type { QueueAction, QueueEntry, QueueRecord, QueueView } from './types.ts';
 export { sameChoice };
 
 const versioned = z.looseObject({ schema: z.unknown().optional() });
@@ -87,9 +90,16 @@ function validate(value: unknown): QueueRecord {
 }
 
 type Schema3Record = z.output<typeof queueRecordSchema3>;
+type Schema4Record = z.output<typeof queueRecordSchema4>;
 
 function validate3(value: unknown): Schema3Record {
   const parsed = queueRecordSchema3.safeParse(value);
+  if (!parsed.success) throw new Error('queue: invalid or obsolete record');
+  return parsed.data;
+}
+
+function validate4(value: unknown): Schema4Record {
+  const parsed = queueRecordSchema4.safeParse(value);
   if (!parsed.success) throw new Error('queue: invalid or obsolete record');
   return parsed.data;
 }
@@ -134,7 +144,7 @@ const historicalSchemas = {
   }),
 };
 
-function keyed(record: Schema3Record, invalid: (cause: string) => never): QueueRecord {
+function keyed(record: Schema3Record, invalid: (cause: string) => never): Schema4Record {
   const key = (number: number): IssueKey => parseKey(String(number)) ?? invalid('an issue number is not an issue key');
   const authorization = record.launch?.authorization;
   const target = {
@@ -147,7 +157,36 @@ function keyed(record: Schema3Record, invalid: (cause: string) => never): QueueR
     },
   };
   try {
-    return validate(target);
+    return validate4(target);
+  } catch {
+    return invalid('the record cannot map to the schema-4 invariant');
+  }
+}
+
+function entried(record: Schema4Record, invalid: (cause: string) => never): QueueRecord {
+  const { schema: _schema, activeHost, numbers, state, waitId, current, last, reason, act, launch, ...rest } = record;
+  const first = numbers[0];
+  const entries =
+    state === 'empty' || first === undefined
+      ? []
+      : [
+          {
+            number: first,
+            state,
+            activeHost,
+            waitId,
+            current,
+            last,
+            reason,
+            act,
+            request: launch?.authorization
+              ? { step: launch.authorization.step, retry: launch.authorization.retry }
+              : null,
+            launch: launch && { token: launch.token },
+          },
+        ];
+  try {
+    return validate({ ...rest, schema: 5, numbers, entries });
   } catch {
     return invalid('the record cannot map to the current invariant');
   }
@@ -155,9 +194,18 @@ function keyed(record: Schema3Record, invalid: (cause: string) => never): QueueR
 
 function historical(value: unknown, file: string): QueueRecord {
   const invalid = (cause: string): never => {
-    throw new HostError(`queue: ${file}: schema ${schemaText(value)} to 4: ${cause}`, exits.usage);
+    throw new HostError(`queue: ${file}: schema ${schemaText(value)} to 5: ${cause}`, exits.usage);
   };
   const version = versionOf(value)?.schema;
+  if (version === 4) {
+    let record: Schema4Record;
+    try {
+      record = validate4(value);
+    } catch {
+      return invalid('invalid schema-4 record');
+    }
+    return entried(record, invalid);
+  }
   if (version === 3) {
     let record: Schema3Record;
     try {
@@ -165,7 +213,7 @@ function historical(value: unknown, file: string): QueueRecord {
     } catch {
       return invalid('invalid schema-3 record');
     }
-    return keyed(record, invalid);
+    return entried(keyed(record, invalid), invalid);
   }
   if (version !== 1 && version !== 2) return invalid('unsupported schema');
   const fields = historicalSchemas[version].safeParse(value);
@@ -223,7 +271,7 @@ function historical(value: unknown, file: string): QueueRecord {
   } catch {
     return invalid('historical state or launch cannot map to the current invariant');
   }
-  return keyed(record, invalid);
+  return entried(keyed(record, invalid), invalid);
 }
 
 async function snapshot(common: string): Promise<LocalRecord | null> {
@@ -233,25 +281,29 @@ async function snapshot(common: string): Promise<LocalRecord | null> {
     return await readLocalRecord(file, [common, layout.root.path], 'shared');
   } catch (error) {
     throw new HostError(
-      `queue: ${file}: target schema 4: cannot read record: ${error instanceof Error ? error.message : String(error)}`,
+      `queue: ${file}: target schema 5: cannot read record: ${error instanceof Error ? error.message : String(error)}`,
       exits.blocked,
     );
   }
 }
+export async function queueSchema(common: string): Promise<unknown> {
+  const source = await snapshot(common);
+  return source ? versionOf(source.value)?.schema : null;
+}
 const oldSchema = (source: LocalRecord) => {
   const schema = versionOf(source.value)?.schema;
-  return schema === 1 || schema === 2 || schema === 3;
+  return schema === 1 || schema === 2 || schema === 3 || schema === 4;
 };
 const currentRecord = (source: LocalRecord): QueueRecord => {
-  if (versionOf(source.value)?.schema !== 4)
+  if (versionOf(source.value)?.schema !== 5)
     throw new HostError(
-      `queue: ${source.path}: unsupported schema ${schemaText(source.value)}; expected schema 4`,
+      `queue: ${source.path}: unsupported schema ${schemaText(source.value)}; expected schema 5`,
       exits.usage,
     );
   try {
     return validate(source.value);
   } catch {
-    throw new HostError(`queue: ${source.path}: invalid schema-4 record`, exits.usage);
+    throw new HostError(`queue: ${source.path}: invalid schema-5 record`, exits.usage);
   }
 };
 async function currentQueue(common: string): Promise<QueueRecord | null> {
@@ -274,7 +326,7 @@ export async function prepareQueue(_main: string, common: string, owner: LockOwn
     return;
   }
   const decided = historical(first.value, first.path);
-  const context = `queue: ${first.path}: schema ${schemaText(first.value)} to 4`;
+  const context = `queue: ${first.path}: schema ${schemaText(first.value)} to 5`;
   const issue: IssueKey | undefined = decided.numbers[0];
   if (!owner.owns('queue') && issue !== undefined && owner.owns(issueLock(issue)))
     throw new Error(
@@ -382,42 +434,45 @@ export async function updateQueue(
   });
 }
 
-export function queueView(
-  record: QueueRecord | null,
+export function queueItem(
+  entry: QueueEntry,
+  number: IssueKey,
   owner: string | null,
   next: Next | null,
   error: string | null = null,
-): QueueView {
+): QueueItem {
   const terminal = next?.kind === 'stop' && (next.reason === 'finished' || next.reason === 'wontfix');
-  const unreadable = next?.kind === 'observed' && next.reason === 'unreadable';
-  const first = record?.numbers[0];
-  if (!error && first !== undefined && next && next.kind !== 'run' && !terminal) error = lineOf(first, next);
-  if (!error && record?.state === 'error') error = record.reason;
-  if (!error && (record?.state === 'running' || record?.state === 'quota-wait') && !owner)
+  if (!error && next && next.kind !== 'run' && !terminal) error = lineOf(number, next);
+  if (!error && entry.state === 'error') error = entry.reason;
+  if (!error && (entry.state === 'running' || entry.state === 'quota-wait') && !owner)
     error = 'queue: the run was interrupted. Use Try again to continue.';
   return {
-    record,
+    number,
     owner,
     next,
     error,
     actions: {
-      add: !unreadable,
-      edit: Boolean(record?.numbers.length) && !unreadable,
-      continue: !owner && record?.state === 'me-gate' && next?.kind === 'run',
-      retry:
-        !owner &&
-        Boolean(record?.numbers.length) &&
-        (terminal || (record?.state !== 'me-gate' && next?.kind === 'run')),
+      continue: !owner && entry.state === 'me-gate' && next?.kind === 'run',
+      retry: !owner && (terminal || (entry.state !== 'me-gate' && next?.kind === 'run')),
     },
   };
 }
 
-export async function queueOwner(main: string, record: QueueRecord | null): Promise<string | null> {
-  return (
-    (await lockHolder(main, 'queue')) ||
-    (record?.numbers[0] ? await lockHolder(main, issueLock(record.numbers[0])) : null) ||
-    null
-  );
+export function queueView(record: QueueRecord | null, items: QueueItem[], error: string | null = null): QueueView {
+  const unreadable = items.some((item) => item.next?.kind === 'observed' && item.next.reason === 'unreadable');
+  return {
+    record,
+    error,
+    actions: { add: !unreadable, edit: Boolean(record?.numbers.length) && !unreadable },
+    items,
+  };
+}
+
+export const entryOf = (record: QueueRecord | null, number: IssueKey): QueueEntry | null =>
+  record?.entries.find((entry) => entry.number === number) ?? null;
+
+export async function queueOwner(main: string, number: IssueKey): Promise<string | null> {
+  return (await lockHolder(main, issueLock(number))) || null;
 }
 
 export async function pinnedRefusal(main: string, pinned: Host): Promise<string | null> {
@@ -432,38 +487,41 @@ export async function readQueueView(operation: Operation, signal?: AbortSignal):
     const { main, common } = operation.checkout;
     if (main === null || common === null) throw new Error('queue: need a Git checkout');
     record = await readQueue(main, common);
-    const number = record?.numbers[0];
-    const next = number ? (await nextIssue(number, operation, signal)).next : null;
-    const owner = await queueOwner(main, record);
-    signal?.throwIfAborted();
-    const latest = await readQueue(main, common);
-    if (latest?.id !== record?.id || latest?.revision !== record?.revision)
-      throw new Error('queue: changed during the read; refresh before acting');
-    const recovery = record?.state === 'quota-wait' && owner && number ? await readRecovery(main, number) : null;
-    const kept =
-      recovery?.state === 'waiting' &&
-      recovery.waitId === record?.waitId &&
-      next?.kind === 'observed' &&
-      next.reason === 'dirty' &&
-      recovery.lane?.path === next.path &&
-      (await recoveryOwner(recovery));
-    const view = queueView(record, owner, next, kept ? (record?.reason ?? null) : null);
     const pinned = explicitHost(record?.choice);
     const refusal = pinned ? await pinnedRefusal(main, pinned) : null;
-    if (refusal) {
-      view.error = refusal;
-      view.actions.add = false;
-      view.actions.continue = false;
-      if (next?.kind === 'run') view.actions.retry = false;
+    const items: QueueItem[] = [];
+    for (const number of record?.numbers ?? []) {
+      const entry = entryOf(record, number);
+      if (!entry) continue;
+      const next = (await nextIssue(number, operation, signal)).next;
+      const owner = await queueOwner(main, number);
+      const recovery = entry.state === 'quota-wait' && owner ? await readRecovery(main, number) : null;
+      const kept =
+        recovery?.state === 'waiting' &&
+        recovery.waitId === entry.waitId &&
+        next?.kind === 'observed' &&
+        next.reason === 'dirty' &&
+        recovery.lane?.path === next.path &&
+        (await recoveryOwner(recovery));
+      const item = queueItem(entry, number, owner, next, kept ? entry.reason : null);
+      if (refusal) {
+        item.actions.continue = false;
+        if (next?.kind === 'run') item.actions.retry = false;
+      }
+      items.push(item);
     }
+    signal?.throwIfAborted();
+    const latest = await readQueue(main, common);
+    if (latest?.id !== record?.id) throw new Error('queue: changed during the read; refresh before acting');
+    const view = queueView(record, items, refusal);
+    if (refusal) view.actions.add = false;
     return view;
   } catch (error) {
     return {
       record,
-      owner: null,
-      next: null,
       error: error instanceof Error ? error.message : String(error),
-      actions: { add: false, edit: false, continue: false, retry: false },
+      actions: { add: false, edit: false },
+      items: [],
     };
   }
 }

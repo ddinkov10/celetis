@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0008. Each issue number of this record is 
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
@@ -28,7 +28,7 @@ Since #381, herdr-board ran the agent flow in herdr panes: one card for each iss
 
 ## Decision
 
-A runner script runs the flow from one Terminal tab, and herdr-board goes, with no second launch path. The script asks the resolver and starts each lane step in a new interactive `claude` session. Each step has a gate, `me` or `auto`: the defaults are in `.claude/agent-flow/gates.json`, and a git config value changes one on a machine. With numbers the script starts the next step of each issue whatever its gate; with no number it runs `auto` steps, one issue at a time, and only of the lanes of `autoLanes` when the config sets that field (ADR-0096). A dirty working tree and a resolver that fails end no step session, and no model is in the path that ends a session. A step with no progress stops the script there, and the script records the step, so the automatic runner does not start it again.
+A runner script runs the flow from one Terminal tab, and herdr-board goes, with no second launch path. The script asks the resolver and starts each lane step in a new interactive `claude` session. Each step has a gate, `me` or `auto`: the defaults are in `.claude/agent-flow/gates.json`, and a git config value changes one on a machine. With numbers the script starts the next step of each issue whatever its gate. With no number it runs `auto` steps. It runs them for as many issues at a time as the maximum of agents allows (ADR-0182). It runs only the lanes of `autoLanes` when the config sets that field (ADR-0096). A dirty working tree and a resolver that fails end no step session, and no model is in the path that ends a session. A step with no progress stops the script there, and the script records the step, so the automatic runner does not start it again.
 
 ## Alternatives considered
 
@@ -42,11 +42,11 @@ A runner script runs the flow from one Terminal tab, and herdr-board goes, with 
 - The flow runs with herdr-board not installed, in one tab for each script.
 - A session that waits holds its runner. A start with a number runs another issue in another tab. Nothing shows the sessions in one place before #403, and the notification setting of Claude Code is the only signal for a session that waits.
 - A session ends at the first idle moment after the state of the issue moved. An agent that asks a question after that moment loses its later acts; rule 2 of the step text covers the known cases (#394, spots 1 to 3).
-- The "no progress" rule replaces the board's guard of 8 automatic hops, and `max_concurrent` goes: one automatic runner works on one issue at a time.
+- The "no progress" rule replaces the board's guard of 8 automatic hops, and `max_concurrent` goes. ADR-0182 later replaces this with the maximum `maxAgents` of `.celetis.yaml`, and auto mode takes each free slot.
 - The runner does not see a session that the maintainer starts by hand.
 
 ## Reconsider when
 
 - Claude Code gets a supported way to run a chain of fresh sessions with a gate for each step.
 - The board of #403 starts each step, and the automatic runner in a tab is no longer necessary.
-- Automatic runs in parallel become necessary, or the maintainer needs a native Windows runner.
+- The maintainer needs a native Windows runner.

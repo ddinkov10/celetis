@@ -76,6 +76,7 @@ const PILL_ICONS: Record<string, string> = {
   'dirty-tree': 'diff',
   blocked: 'person',
   'quota-wait': 'clock',
+  'slot-wait': 'clock',
 };
 const ASKS: Record<string, [string, string]> = {
   dialog: ['question', 'waits for your answer'],

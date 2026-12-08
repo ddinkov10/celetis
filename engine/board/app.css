@@ -489,6 +489,9 @@
   .h-fit {
     height: fit-content;
   }
+  .h-full {
+    height: 100%;
+  }
   .h-px {
     height: 1px;
   }
@@ -537,6 +540,9 @@
   .min-h-12 {
     min-height: calc(var(--spacing) * 12);
   }
+  .min-h-\[4\.75rem\] {
+    min-height: 4.75rem;
+  }
   .min-h-\[18px\] {
     min-height: 18px;
   }
@@ -579,8 +585,14 @@
   .w-7 {
     width: calc(var(--spacing) * 7);
   }
+  .w-12 {
+    width: calc(var(--spacing) * 12);
+  }
   .w-24 {
     width: calc(var(--spacing) * 24);
+  }
+  .w-64 {
+    width: calc(var(--spacing) * 64);
   }
   .w-\[18px\] {
     width: 18px;
@@ -644,6 +656,9 @@
   }
   .max-w-\[100px\] {
     max-width: 100px;
+  }
+  .max-w-\[calc\(100vw-24px\)\] {
+    max-width: calc(100vw - 24px);
   }
   .max-w-\[calc\(100vw-32px\)\] {
     max-width: calc(100vw - 32px);
@@ -2580,6 +2595,10 @@
   .not-last\:after\:content-\[\'\'\]:not(:last-child)::after {
     --tw-content: '';
     content: var(--tw-content);
+  }
+  .first\:border-t-0:first-child {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 0px;
   }
   @media (hover: hover) {
     .hover\:border-border-strong:hover {

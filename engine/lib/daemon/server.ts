@@ -20,10 +20,12 @@ import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand 
 import { type ProcessState, processStart, processState } from '../process/identity.ts';
 import { childEnv } from '../process/process.ts';
 import { holdFolder, makePrivateFolder, privateFolderProblem } from '../process/windows.ts';
-import { admitQueue, failQueueLaunch, reconcileQueue } from '../queue/actions.ts';
-import { queueSelection, readQueue } from '../queue/queue.ts';
+import { admitQueue, failQueueLaunch, reconcileQueue, startQueue } from '../queue/actions.ts';
+import { explicitHost, queueSelection, readQueue } from '../queue/queue.ts';
 import { setAside } from '../queue/set-aside.ts';
+import { createQueueStarter } from '../queue/starter.ts';
 import type { QueueReceipt } from '../queue/types.ts';
+import { sameChoice } from '../queue/types.ts';
 import { engineRevision } from '../release/release.ts';
 import {
   type Admission,
@@ -41,19 +43,28 @@ import {
   unwatched,
 } from '../run/engine.ts';
 import { archiveSession, type QuotaRecovery, recoveryOwner, retryQuota } from '../run/quota-recovery.ts';
-import { type ReadRecord, type RunRecord, readRunRecords, removeRunRecord, writeRunRecord } from '../run/record.ts';
+import {
+  type ReadRecord,
+  type RunRecord,
+  readRunRecords,
+  removeRunRecord,
+  sessionsFirst,
+  writeRunRecord,
+} from '../run/record.ts';
 import { type Disposal, disposeRunRecord, refusalSession } from '../run/refused.ts';
 import { nextStage } from '../source/stage.ts';
 import { moveTrunkCopy } from '../source/trunk.ts';
 import { installRecorder, recordEvent } from '../state/events.ts';
 import { createLockOwner, type Identity, issueLock, type LockOwner, landLock } from '../state/locks.ts';
 import { daemonSockets, ensureFolder, privateState, type RepositoryLayout, writeAtomic } from '../state/state.ts';
+import { readTerminal } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { steps } from '../workflow/workflow.ts';
 import { shortRevision, socketFolderRefusal } from './client.ts';
 import { beginHandover, cancelHandover, cancelLine, claimHandover, endHandover, nameSuccessor } from './handover.ts';
 import { createLandings, type Sink } from './landing.ts';
-import { createLifecycle, type LifecycleData } from './lifecycle.ts';
+import { createLifecycle, type Lifecycle, type LifecycleData } from './lifecycle.ts';
+import { createSlots } from './slots.ts';
 import { daemonArgv, startDetached } from './start.ts';
 import {
   type CoordinatorAnswer,
@@ -109,7 +120,7 @@ const boardRequests: ReadonlySet<DaemonRequest['kind']> = new Set([
   'held-discard',
 ]);
 const bodyLimit = 16 * 1024;
-const stoppable: ReadonlySet<RunState> = new Set(['running', 'waiting', 'checking', 'stopping']);
+const stoppable: ReadonlySet<RunState> = new Set(['running', 'waiting', 'checking', 'stopping', 'slot-wait']);
 
 export function stopRefusal(
   number: IssueKey,
@@ -121,7 +132,7 @@ export function stopRefusal(
   if (view === null || kind === null)
     return `#${number} has no live run of the daemon; close its tab, then use Set aside`;
   if (landing) return `a landing of #${number} runs. Wait for the landing to end, then stop again.`;
-  if (view.terminal !== terminal)
+  if (view.state !== 'slot-wait' && view.terminal !== terminal)
     return `the card of #${number} is stale: its run has another session now; read the board again`;
   if (!stoppable.has(view.state)) return `#${number} has no session that runs now`;
   if (view.host === 'codex') return codexStopLine;
@@ -388,6 +399,24 @@ async function serve(
   lifecycle.record(daemonSite, () => [{ type: 'daemon.started', data: { successor: handover.after !== null } }]);
 
   const entries = new Map<string, Entry>();
+  const slots = createSlots({
+    main,
+    runs: () =>
+      [...entries.values()].map(({ handle }) => {
+        const view = handle.view();
+        return { id: handle.id, hold: view.hold, state: view.state };
+      }),
+    read: (terminal, signal) => readTerminal(terminal, { signal }),
+    now: Date.now,
+    closed: () => taking,
+  });
+  const runLifecycle: Lifecycle = {
+    record(at, notes) {
+      lifecycle.record(at, notes);
+      slots.nudge();
+      queue.moved();
+    },
+  };
   const coordinator = createCoordinator(place, checkout, () =>
     [...entries.values()].map(({ handle, outcome, answer }) => ({
       id: handle.id,
@@ -503,10 +532,12 @@ async function serve(
     const entry: Entry = { handle, frame, outcome: null, settled: Promise.resolve(), answer };
     entry.settled = handle.done.then(
       async (end) => {
+        slots.leave(handle.id);
         ended(entry, end);
         await forget(entry, end);
       },
       async (error: unknown) => {
+        slots.leave(handle.id);
         failed(entry, error);
         await forget(entry, null);
       },
@@ -516,7 +547,10 @@ async function serve(
     return run;
   };
   const begin = (input: RunInput, gh: boolean) =>
-    launch(() => ({ handle: createRun(place, input, { hooks: hooksOf(gh), journal, lifecycle }) }), 'pending').handle;
+    launch(
+      () => ({ handle: createRun(place, input, { hooks: hooksOf(gh), journal, lifecycle: runLifecycle, slots }) }),
+      'pending',
+    ).handle;
   const openLoop = (selection: Selection, adopted?: Promise<ExitCode>): Loop => {
     const control = { active: true, leaving: false };
     const abort = new AbortController();
@@ -533,7 +567,8 @@ async function serve(
           noteAuto(null);
         },
         journal,
-        lifecycle,
+        lifecycle: runLifecycle,
+        slots,
         adopted,
       },
     );
@@ -591,10 +626,18 @@ async function serve(
     runs: await Promise.all([...entries.values()].map(row)),
     landings: landings.rows(),
     coordinator: coordinator.live(),
+    slots: await slots.fresh(),
   });
   const verdict = (admission: Admission, run: string | null): Said => {
     if (stopping) return refused(503, stopLine, exits.prerequisite);
-    if (admission.ok) return { status: 200, answer: { accepted: true, run } };
+    if (admission.ok) {
+      const { waits } = admission;
+      if (waits === undefined) return { status: 200, answer: { accepted: true, run } };
+      return {
+        status: 200,
+        answer: { accepted: true, run, waits: `waits for a free slot (${waits.working} of ${waits.max ?? '?'} work)` },
+      };
+    }
     return refused(409, admission.line, admission.code);
   };
   const runVerdict = async (handle: RunHandle): Promise<Said> => {
@@ -627,15 +670,47 @@ async function serve(
     }
     return verdict(await openLoop(selection, adopted).admitted, null);
   };
-  const wakeQueue = async ({ id, token, selection }: Wake) => {
-    let pinned: HostSelection;
+  const queue = createQueueStarter({
+    scan: (options) => startQueue(main, common, options),
+    launch: (found, token, line) => {
+      const host = explicitHost(found.choice);
+      const selection: HostSelection = host === null ? {} : { saved: host };
+      const { handle } = launch(() => ({
+        handle: createRun(
+          place,
+          { kind: 'queue', id: found.id, token, selection },
+          { hooks: hooksOf(true), journal, lifecycle: runLifecycle, slots: line },
+        ),
+      }));
+      const entry = entries.get(handle.id) as Entry;
+      return { handle, settled: entry.settled, reason: () => entry.outcome?.reason ?? null };
+    },
+    fail: (start, reason) => failQueueLaunch(main, common, start, reason),
+    runs: () => [...entries.values()].map(({ handle }) => handle),
+    slots,
+    stopping: () => stopping,
+    error: (line) => console.error(line),
+  });
+  const wakeQueue = async ({ id, choice }: Wake): Promise<Said> => {
     try {
-      pinned = queueSelection(await readQueue(main, common, createLockOwner(main)), 'act', selection);
+      const record = await readQueue(main, common, createLockOwner(main));
+      if (record?.id !== id || !record.choice || !sameChoice(record.choice, choice))
+        return refused(409, 'queue: the queue changed; refresh the queue', exits.prerequisite);
     } catch (error) {
       console.error(described(error));
       return refused(409, described(error), codeOf(error));
     }
-    return runVerdict(begin({ kind: 'queue', id, token, selection: pinned }, true));
+    const known = new Set(entries.keys());
+    await queue.work();
+    await Promise.all(
+      [...entries]
+        .filter(([key, { handle }]) => !known.has(key) && handle.input.kind === 'queue')
+        .map(([, { handle, settled }]) => Promise.race([handle.admitted, settled])),
+    );
+    const { working, max, line } = await slots.fresh();
+    return line.some((waiter) => waiter.why === 'queue')
+      ? verdict({ ok: true, waits: { working, max } }, null)
+      : accepted;
   };
   const changeQueue = async (
     use: 'add' | 'act' | 'read',
@@ -652,14 +727,8 @@ async function serve(
       return refusal(409, described(error), codeOf(error));
     }
     const { view, wake } = receipt;
-    if (!wake) return reply(200, { accepted: true, run: null, view });
-    const said = await wakeQueue({ id: wake.id, token: wake.token, selection });
-    if (said.answer.accepted) return reply(said.status, { ...said.answer, view });
-    if (said.status !== 503)
-      await failQueueLaunch(operation, wake.id, wake.token, said.answer.line).catch((error: unknown) =>
-        console.error(`daemon: cannot record the launch failure in the queue: ${described(error)}`),
-      );
-    return send(said);
+    if (wake) await queue.work();
+    return reply(200, { accepted: true, run: null, view });
   };
   const pressing = new Set<IssueKey>();
   const pressOnce = async (number: IssueKey, act: () => Promise<Response>) => {
@@ -963,7 +1032,7 @@ async function serve(
       restart: (engine) => restart(engine, null),
     });
     opened.resolve(board);
-    for (const read of await readRunRecords(layout.runs.path)) {
+    for (const read of sessionsFirst(await readRunRecords(layout.runs.path))) {
       if (read.kind === 'unread') {
         console.error(
           `daemon: cannot take over ${read.path}: ${read.reason}; the next start reads it again; its session stays in its tab`,
@@ -991,14 +1060,17 @@ async function serve(
           hooks: hooksOf(!unwatched(record.input.kind)),
           locks: createLockOwner(main),
           journal,
-          lifecycle,
+          lifecycle: runLifecycle,
+          slots: record.input.kind === 'queue' ? queue.line : slots,
           from: record,
         }),
       }));
       await run.handle.admitted;
     }
+    await queue.work(true);
     coordinator.watch();
     taking = false;
+    slots.nudge();
     rmSync(paths.socket, { force: true });
     const server = Bun.serve({ unix: paths.socket, fetch: respond, error: crashed });
     await writeAtomic(paths.identity, `${JSON.stringify(identity)}\n`);

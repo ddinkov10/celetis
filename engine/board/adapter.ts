@@ -36,12 +36,13 @@ export type BoardDaemon = Readonly<{
     act(request: CoordinatorAct): Promise<unknown>;
   }>;
 }>;
+export type Started = Readonly<{ run: string; waits: string | null }>;
 export type Adapter = Readonly<{
   intake(choice: AgentChoice): Promise<string[]>;
   assist(number: IssueKey, choice: AgentChoice): Promise<string[]>;
   visual(number: IssueKey, sha: string, choice: AgentChoice): Promise<string[]>;
-  run(number: IssueKey, choice: AgentChoice, effort?: Level): Promise<string>;
-  resume(number: IssueKey): Promise<string>;
+  run(number: IssueKey, choice: AgentChoice, effort?: Level): Promise<Started>;
+  resume(number: IssueKey): Promise<Started>;
   aside(number: IssueKey): Promise<void>;
   halt(number: IssueKey, terminal: string): Promise<void>;
   continueFailed(number: IssueKey, terminal: string | null): Promise<void>;
@@ -103,7 +104,7 @@ export async function celetisAdapter(
     const answer = parseAnswer(await daemon.send(request));
     if (!answer.accepted) throw new Error(answer.line);
     if (answer.run === null) throw new Error('daemon: the daemon sent no run ID');
-    return answer.run;
+    return { run: answer.run, waits: answer.waits ?? null };
   };
   const changeQueue = async (request: Extract<DaemonRequest, { kind: 'queue-action' | 'queue-reconcile' }>) => {
     const answer = parseQueueAnswer(await daemon.send(request));

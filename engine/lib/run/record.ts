@@ -41,6 +41,7 @@ const runStates: Record<RunState, true> = {
   waiting: true,
   exiting: true,
   'quota-wait': true,
+  'slot-wait': true,
   stopping: true,
   ending: true,
   'taken-over': true,
@@ -181,6 +182,7 @@ const runBase = z.strictObject({
   session: sessionOf(sessionRecord).nullable(),
   state: members(runStates),
   changedMs: count,
+  line: z.strictObject({ at: code, next: flag, step: step.optional() }).optional(),
   stop: z.strictObject({ at: code, terminal: z.custom<string>(isSafeId), fresh: endCauseRecord.optional() }).optional(),
 });
 
@@ -303,6 +305,11 @@ async function convert(path: string, name: string, id: string, folder: string): 
   }
   return { kind: 'taken', path, record };
 }
+
+const rank = (read: ReadRecord) => (read.kind === 'taken' && read.record.session !== null ? 0 : 1);
+// A record with a session comes first, so its run holds its slot before a waiter of the line asks for one.
+export const sessionsFirst = (reads: readonly ReadRecord[]): ReadRecord[] =>
+  reads.toSorted((a, b) => rank(a) - rank(b));
 
 export async function readRunRecords(folder: string): Promise<ReadRecord[]> {
   const names = (await readdir(folder)).filter((name) => file.test(name)).sort();

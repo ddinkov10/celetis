@@ -111,8 +111,7 @@ The design of the board follows this rule in three ways:
   ([The cards](../../engine/board/README.md#the-cards)).
 
 The board also does not start a step on its own. Each step of a lane has a gate. A `manual` gate means that a
-person starts the step. The person presses Run, adds the issue to an empty queue, or continues the
-queue. An `auto` gate means that auto mode of the daemon starts the step. The board only shows
+person starts the step. The person presses Run, or continues the queued issue at its step. An `auto` gate means that auto mode of the daemon starts the step. The board only shows
 `auto` or `auto off` on such a card. The daemon decides, and the board mirrors it ([The
 gates](../../plugins/celetis/docs/workflow.md#gates)).
 

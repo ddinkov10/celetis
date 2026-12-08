@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-08
 
 ## Related
 
@@ -12,7 +12,8 @@
   [ADR-0073](0073-the-runner-commands-are-clients-of-the-master-daemon.md): the daemon runs the runs, and the runner
   commands are its clients. ADR-0073 rejected "A fallback to the old runner when no daemon runs" because it kept two
   run paths. That fallback was for runs. This record keeps one landing implementation, `runLanding`, so it does not
-  contradict ADR-0073. `run` and `queue` still need a daemon.
+  contradict ADR-0073. `run` still needs a daemon. A queue action writes the record
+  with no daemon (ADR-0182).
 - [ADR-0079](0079-one-contract-module-declares-the-commands-and-the-exit-classes.md): the contract holds the help of `land`.
   Its exit classes do not change.
 - `engine/land.ts` (`landDirectly`), `engine/lib/landing/landing.ts` (`lockedLanding`, `runLanding`),
@@ -73,7 +74,7 @@ clone can also be on a branch other than the trunk, and the merge landing refuse
   `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there` and exits 0. On the trunk, each
   check stays. The refusal `switch the main checkout off <branch> first` stays, because the landing deletes the lane
   branch.
-- **The other commands.** `requireDaemon` is unchanged: `coordinator` and `queue` keep `no daemon runs …`.
+- **The other commands.** `requireDaemon` is unchanged: `coordinator` keeps `no daemon runs …`. A queue action needs no daemon (ADR-0182).
 - **A daemon that stops.** After a 503 answer, `land` prints
   `land: the daemon stops; waits up to 120 seconds for a daemon that takes the request` and reads `findDaemon` each second
   (ADR-0177). A daemon of its own revision gets the request again. For a daemon of another revision, `land` runs the entry of

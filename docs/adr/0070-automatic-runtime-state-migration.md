@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
@@ -59,7 +59,7 @@ power-loss durability claim.
 Later changes to accepted persisted runtime formats bump their schema and supply explicit
 conversions for supported predecessors, or record why safe conversion is impossible. Arbitrary
 history and downgrade conversion are not promised. Current and missing records keep their
-normal behavior; unchanged formats need no speculative converter.
+normal behavior; unchanged formats need no speculative converter. A change that only adds an optional field or a state keeps its schema.
 
 Product configuration, tracked content, setup and update wiring, lessons, capability profiles,
 host registries, native conversations, session-attempt archives, and prior backups are excluded.

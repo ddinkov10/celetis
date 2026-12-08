@@ -167,8 +167,12 @@ export const paletteItems = (): PaletteItem[] => {
             key: '',
             title: runTitle(card.step, (data as Board).flow, card.effort),
             run: async () => {
-              if (await launch(card, '/api/run', id))
-                toast(`Started the ${card.step} step of #${card.number} with ${display} in a new herdr tab`);
+              const started = await launch(card, '/api/run', id);
+              if (started)
+                toast(
+                  started.waits ??
+                    `Started the ${card.step} step of #${card.number} with ${display} in a new herdr tab`,
+                );
             },
           });
         }

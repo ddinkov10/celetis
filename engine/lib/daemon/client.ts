@@ -258,7 +258,7 @@ export async function sendRun(
   }
   if (answer.run === null) throw unknownOutcome(prefix, 'daemon: the daemon sent no run ID');
   console.log(
-    `${prefix}: ${subject}: accepted as run ${answer.run.slice(0, 8)} of the daemon PID ${identity.pid}; read its progress: celetis daemon status`,
+    `${prefix}: ${subject}: ${answer.waits === undefined ? '' : `${answer.waits}; `}accepted as run ${answer.run.slice(0, 8)} of the daemon PID ${identity.pid}; read its progress: celetis daemon status`,
   );
   return exits.done;
 }

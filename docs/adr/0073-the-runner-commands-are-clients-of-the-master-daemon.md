@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
@@ -59,11 +59,11 @@ issue run.
   (ADR-0075). The automatic runner is `celetis daemon auto on|off`.
 - **`--retry` is a request** (call 2). The daemon applies the rules of the Retry in its own process
   and writes the recovery record; the command prints the answer.
-- **A queue action checks the daemon before its admission, only when it wakes** (calls 3 and 6).
-  The CLI reads the queue first. An Add to an empty queue, a Continue, or a Retry needs a daemon,
-  and with no daemon it refuses before it writes the queue record. A move, a remove, and an Add to
-  a nonempty queue stay local. `queue status` stays a local file operation, and a daemon request
-  admits a queue action of the board (ADR-0076).
+- **A queue action saves its change and wakes the daemon only when work can start** (calls 3 and 6).
+  No queue action needs a daemon. The wake is the request `POST /queue` with the `id` and the
+  `choice` of the queue. With no daemon, the CLI prints that the work starts when the daemon starts.
+  `queue status` stays a local file operation. A daemon request admits a queue action of the
+  board (ADR-0076).
 - **A daemon of another revision gets no request** (call 7). The command compares the revision of
   the daemon with its own, refuses with both revisions on a difference (ADR-0148).
 
@@ -86,8 +86,8 @@ issue run.
   command, for example `PATH`, `CLAUDE_CONFIG_DIR`, or `CODEX_HOME`, does not reach the run.
 - A request with no answer, or with an answer that cannot be read, has an unknown outcome. The
   command exits 6 and does not send it again, because a second run request can start a second step.
-- When the daemon stops between a queue admission and its wake, the queue keeps an unowned pending
-  launch, which a deliberate Try again recovers.
+- When the daemon stops between a queue admission and its wake, the record keeps the `request` or the
+  `numbers`. The daemon starts that work at its next start, in queue order (ADR-0182).
 - No command stops one run (decision 6 of #248). `celetis daemon stop` stops the daemon and
   detaches every run; Ctrl+C of a command stops no run.
 - After `celetis update`, each runner form refuses until the maintainer restarts the daemon.

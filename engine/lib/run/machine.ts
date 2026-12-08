@@ -10,8 +10,9 @@ import { causeLabels, type EndCause, type EndFacts, endCause, fixOf } from '../f
 import { capableOrder, startChoice } from '../host/hosts.ts';
 import type { SessionInput } from '../host/types.ts';
 import type { UsageAttempt } from '../host/usage.ts';
-import type { QueueRecord } from '../queue/types.ts';
+import type { QueueEntry } from '../queue/types.ts';
 import { describe, lineOf, type Next } from '../resolver/lines.ts';
+import { isNextStep } from '../slot/slot.ts';
 import { type Identity, issueLock } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type EffortDecision, noOverride, type Override } from '../workflow/effort.ts';
@@ -19,6 +20,8 @@ import {
   autoTakes,
   gateOf,
   invocation,
+  type Lane,
+  lanes,
   type Run,
   type SessionWork,
   type Step as StepName,
@@ -52,7 +55,9 @@ export type IssueFacts = Readonly<{
   override: Override;
   resolved: Next | null;
   pending: Readonly<{ attempt: string; facts: EndFacts }> | null;
+  line: Line | null;
 }>;
+export type Line = Omit<NonNullable<RunRecord['line']>, 'step'>;
 export type Basis = Readonly<{ lastHost: Host; last: Run | null }>;
 
 export type Facts = NonNullable<RunRecord['session']>;
@@ -151,6 +156,8 @@ export type State =
   | Readonly<{ kind: 'resolving'; issue: IssueFacts }>
   | Readonly<{ kind: 'selecting'; issue: IssueFacts; resolution: Resolution }>
   | Readonly<{ kind: 'quota-wait'; issue: IssueFacts; wait: QuotaWait }>
+  | Readonly<{ kind: 'slot-wait'; scope: 'issue'; issue: IssueFacts; resolution: Resolution; host: Host; line: Line }>
+  | Readonly<{ kind: 'slot-wait'; scope: 'unwatched'; number: IssueKey; step: StepName; line: Line }>
   | Readonly<{ kind: 'preparing'; scope: 'issue'; issue: IssueFacts; resolution: Resolution; host: Host }>
   | Readonly<{ kind: 'preparing'; scope: 'unwatched'; number: IssueKey; ready: boolean }>
   | Readonly<{ kind: 'opening'; scope: 'issue'; issue: IssueFacts; start: StepStart }>
@@ -185,7 +192,7 @@ export type Seen = Readonly<
   | { kind: 'ended'; session: Facts }
 >;
 export type SessionEnd = Readonly<
-  | { scope: 'issue'; session: Steered; saved: boolean; reported: boolean; facts: EndFacts }
+  | { scope: 'issue'; session: Steered; saved: boolean; reported: boolean; facts: EndFacts; at: number }
   | {
       scope: 'unwatched';
       passed: ExitCode;
@@ -196,8 +203,9 @@ export type SessionEnd = Readonly<
 
 type Halted = Readonly<{ ownership: AttemptEnd; host: Host; tab: string; resume: string; attempt: string | null }>;
 export type Event =
-  | Readonly<{ kind: 'started'; issue: IssueKey | null; request: Request | null; basis: Basis }>
-  | Readonly<{ kind: 'admitted' }>
+  | Readonly<{ kind: 'started'; issue: IssueKey; request: Request | null; basis: Basis }>
+  | Readonly<{ kind: 'admitted'; step: StepName | null; now: number }>
+  | Readonly<{ kind: 'slot-taken' }>
   | Readonly<{ kind: 'lock-held'; holder: string; flags: Flags }>
   | Readonly<{ kind: 'aside'; reason: string }>
   | Readonly<{ kind: 'bound' }>
@@ -235,7 +243,7 @@ export type Event =
   | (Readonly<{ kind: 'halted' }> & Halted)
   | (Readonly<{ kind: 'freshened'; failed: EndCause }> & Halted)
   | Readonly<{ kind: 'closed'; flags: Flags }>
-  | Readonly<{ kind: 'advanced'; next: Readonly<{ issue: IssueKey; basis: Basis }> | null }>
+  | Readonly<{ kind: 'advanced' }>
   | Readonly<{ kind: 'reported'; issue: IssueKey | null }>
   | Readonly<{ kind: 'unsaved'; line: string }>
   | Readonly<{ kind: 'adopted'; claimed: Identity | null; lock: string | null }>
@@ -266,14 +274,15 @@ export type Effect =
     }>
   | Readonly<{ kind: 'archive-session'; issue: IssueKey; attemptId: string }>
   | Readonly<{ kind: 'attempt-end'; issue: IssueKey; attempt: string; finish: AttemptFinish }>
-  | Readonly<{ kind: 'save-queue'; change: Partial<QueueRecord> }>
+  | Readonly<{ kind: 'save-queue'; change: Partial<QueueEntry> }>
   | Readonly<{ kind: 'startup-error'; issue: IssueKey; host: Host; terminal: string; tab: string }>
   | Readonly<{ kind: 'finish-tab'; terminal: string }>
   | Readonly<{ kind: 'remove-start' }>
   | Readonly<{ kind: 'close-tab'; terminal: string }>
   | Readonly<{ kind: 'error-line'; line: string }>
   | Readonly<{ kind: 'defect'; error: unknown }>
-  | Readonly<{ kind: 'daemon' }>;
+  | Readonly<{ kind: 'daemon' }>
+  | Readonly<{ kind: 'enter-line'; issue: IssueKey; line: Line }>;
 
 export type Kind = State['kind'];
 export type Working = Exclude<Kind, 'finished'>;
@@ -287,6 +296,7 @@ export type Own = {
   resolving: 'resolved';
   selecting: 'selected';
   'quota-wait': 'woke';
+  'slot-wait': 'slot-taken';
   preparing: 'prepared';
   opening: 'barrier-reported';
   live: 'session-ended' | 'usage-blocked' | 'halted' | 'freshened';
@@ -301,19 +311,20 @@ export type Own = {
 export type Accepts = { [S in Working]: Own[S] | 'failed' };
 export type Targets = {
   starting: 'admitting' | 'reporting' | 'ending';
-  admitting: 'binding' | 'preparing' | 'reporting' | 'ending';
+  admitting: 'binding' | 'preparing' | 'slot-wait' | 'reporting' | 'ending';
   binding: 'resolving' | 'quota-wait' | 'live' | 'ended' | 'closing';
   resolving: 'resolving' | 'selecting' | 'closing';
-  selecting: 'quota-wait' | 'preparing' | 'closing';
+  selecting: 'quota-wait' | 'slot-wait' | 'closing';
   'quota-wait': 'resolving' | 'closing';
+  'slot-wait': 'preparing' | 'closing' | 'reporting' | 'ending';
   preparing: 'opening' | 'closing' | 'reporting' | 'ending';
   opening: 'live' | 'closing' | 'reporting' | 'ending';
   live: 'resolving' | 'quota-wait' | 'closing' | 'reporting' | 'ending';
   closing: 'advancing' | 'reporting' | 'ending';
-  advancing: 'admitting' | 'reporting' | 'ending';
+  advancing: 'reporting' | 'ending';
   reporting: 'ending';
   adopting: 'observing' | 'reporting' | 'ending';
-  observing: 'binding' | 'preparing' | 'live' | 'ended' | 'reporting' | 'ending';
+  observing: 'binding' | 'preparing' | 'slot-wait' | 'live' | 'ended' | 'reporting' | 'ending';
   ended: 'resolving' | 'quota-wait' | 'closing' | 'reporting' | 'ending';
   ending: 'finished';
 };
@@ -372,7 +383,6 @@ const failedEnd = (
 ];
 const noProgressAct = 'Open the saved session, or use Try again for this step.';
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const emptyQueue = 'queue: empty; Add starts the next issue';
 
 const ending = (result: Result, effects: readonly Effect[] = []): Step<'ending'> => ({
   state: { kind: 'ending', result },
@@ -427,8 +437,13 @@ function newIssue(number: IssueKey, first: Loop['first'], basis: Basis, request:
     retrying: false,
     retryBlocked: false,
   };
-  return { number, loop, request, override, resolved: null, pending: null };
+  return { number, loop, request, override, resolved: null, pending: null, line: null };
 }
+
+const nextAnywhere = (step: StepName) =>
+  (Object.keys(lanes) as Lane[]).some(
+    (lane) => (lanes[lane].steps as readonly StepName[]).includes(step) && isNextStep(lane, step),
+  );
 
 const cleared = (loop: Loop): Loop => ({ ...loop, attempted: [], retrying: false, retryBlocked: false });
 
@@ -517,10 +532,10 @@ function endIssue(outcome: Outcome, number: IssueKey, run: RunFacts, effects: re
   ]);
 }
 
-const drained = (): Step<'ending'> =>
-  ending({ ok: true, end: { kind: 'closed', code: exits.done, reason: emptyQueue }, started: false }, [
-    say(emptyQueue),
-  ]);
+const left = (number: IssueKey): Step<'ending'> => {
+  const reason = `queue: #${number} is done and leaves the queue`;
+  return ending({ ok: true, end: { kind: 'closed', code: exits.done, reason }, started: false }, [say(reason)]);
+};
 
 function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: RunFacts): Step<Targets['resolving']> {
   const before = state.issue;
@@ -647,9 +662,11 @@ function sessionDone(
           ]),
     ]);
   const loop = cleared(issue.loop);
-  return proceed({ ...issue, loop, pending: { attempt: session.owned.id, facts } }, state.wait, [
+  const line: Line = { at: end.at, next: true };
+  return proceed({ ...issue, loop, pending: { attempt: session.owned.id, facts }, line }, state.wait, [
     ...(code === exits.done ? [finishTab(state.terminal)] : []),
-    noteLoop(issue.loop, { session: null }),
+    noteLoop(issue.loop, { session: null, line }),
+    { kind: 'enter-line', issue: number, line },
     { kind: 'remove-start' },
     endRecovery(number),
     noteLoop(loop, {}),
@@ -881,6 +898,18 @@ function observe(record: RunRecord, event: EventOf<'observed'>, run: RunFacts): 
           }
         : { state: { kind: 'ended', scope: 'unwatched', number, terminal, session: released }, effects: [] };
     }
+    const line = session === null ? record.line : undefined;
+    if (line?.step)
+      return {
+        state: {
+          kind: 'slot-wait',
+          scope: 'unwatched',
+          number,
+          step: line.step,
+          line: { at: line.at, next: line.next },
+        },
+        effects: [],
+      };
     return { state: { kind: 'preparing', scope: 'unwatched', number, ready: false }, effects: [] };
   }
   const before = session === null && !record.loop.started;
@@ -889,7 +918,7 @@ function observe(record: RunRecord, event: EventOf<'observed'>, run: RunFacts): 
   const first = !before ? 'gated' : input.kind === 'queue' ? (request ? 'any' : 'gated') : kept.first;
   const override = before && input.kind === 'number' ? { model: input.model, level: input.effort } : noOverride;
   const issue: IssueFacts = before
-    ? newIssue(number, first, event.basis, request, override)
+    ? { ...newIssue(number, first, event.basis, request, override), line: record.line ?? null }
     : {
         number,
         loop: {
@@ -906,6 +935,7 @@ function observe(record: RunRecord, event: EventOf<'observed'>, run: RunFacts): 
         override,
         resolved: null,
         pending: null,
+        line: record.line ?? null,
       };
   return {
     state: {
@@ -923,7 +953,6 @@ function observe(record: RunRecord, event: EventOf<'observed'>, run: RunFacts): 
 export const on: Table = {
   starting: {
     started: (_state, event, run) => {
-      if (event.issue === null) return drained();
       const { input } = run;
       const first = input.kind === 'number' || (input.kind === 'queue' && event.request) ? 'any' : 'gated';
       const override = input.kind === 'number' ? { model: input.model, level: input.effort } : noOverride;
@@ -939,15 +968,23 @@ export const on: Table = {
     failed: outside,
   },
   admitting: {
-    admitted: (state, _event, run) => {
+    admitted: (state, event, run) => {
       const issue = state.scope === 'unwatched' ? state.number : state.issue.number;
       const { kind } = run.input;
       const clears = kind === 'number' || kind === 'queue' || kind === 'resume';
       const clear: Effect[] = clears ? [{ kind: 'clear-aside', issue }] : [];
+      const noted: Effect = { kind: 'note', change: { issue: issue, lock: issueLock(issue) } };
+      if (state.scope === 'unwatched' && event.step !== null) {
+        const line: Line = { at: event.now, next: nextAnywhere(event.step) };
+        return {
+          state: { kind: 'slot-wait', scope: 'unwatched', number: state.number, step: event.step, line },
+          effects: [noted, ...clear],
+        };
+      }
       return state.scope === 'unwatched'
         ? {
             state: { kind: 'preparing', scope: 'unwatched', number: state.number, ready: true },
-            effects: [{ kind: 'note', change: { issue: issue, lock: issueLock(issue) } }, ...clear],
+            effects: [noted, ...clear],
           }
         : {
             state: { kind: 'binding', issue: state.issue, adopt: false, keepRow: false, session: null, wait: null },
@@ -1042,7 +1079,11 @@ export const on: Table = {
           },
           effects: [],
         };
-      return { state: { kind: 'preparing', scope: 'issue', issue, resolution, host: decision.host }, effects: [] };
+      const line = issue.line ?? { at: event.now, next: isNextStep(resolution.next.lane, resolution.next.step) };
+      return {
+        state: { kind: 'slot-wait', scope: 'issue', issue: { ...issue, line }, resolution, host: decision.host, line },
+        effects: [{ kind: 'note', change: { line } }],
+      };
     },
     failed: inside,
   },
@@ -1055,6 +1096,25 @@ export const on: Table = {
       };
     },
     failed: inside,
+  },
+  'slot-wait': {
+    'slot-taken': (state) =>
+      state.scope === 'issue'
+        ? {
+            state: {
+              kind: 'preparing',
+              scope: 'issue',
+              issue: { ...state.issue, line: null },
+              resolution: state.resolution,
+              host: state.host,
+            },
+            effects: [{ kind: 'note', change: { line: undefined } }],
+          }
+        : {
+            state: { kind: 'preparing', scope: 'unwatched', number: state.number, ready: true },
+            effects: [{ kind: 'note', change: { line: undefined } }],
+          },
+    failed: (state, event, run) => (state.scope === 'issue' ? inside(state, event) : failure(event.failure, run)),
   },
   preparing: {
     prepared: (state, event) => {
@@ -1147,20 +1207,7 @@ export const on: Table = {
     failed: outside,
   },
   advancing: {
-    advanced: (_state, event) => {
-      const { next } = event;
-      if (next === null) return drained();
-      const issue = newIssue(next.issue, 'gated', next.basis, null, noOverride);
-      return {
-        state: { kind: 'admitting', scope: 'issue', issue },
-        effects: [
-          noteLoop(
-            { ...issue.loop, last: null },
-            { issue: next.issue, lock: null, request: null, wait: null, session: null },
-          ),
-        ],
-      };
-    },
+    advanced: (state) => left(state.number),
     failed: outside,
   },
   reporting: {

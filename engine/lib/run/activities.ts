@@ -14,6 +14,7 @@ import type { AgentChoice, Config, Host } from '../config/core.ts';
 import { requireContract, sessionPlugin, sourcePlugin } from '../contract/check.ts';
 import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
 import type { Lifecycle } from '../daemon/lifecycle.ts';
+import type { Slots } from '../daemon/slots.ts';
 import { daemonArgv } from '../daemon/start.ts';
 import { stopKeptLine } from '../daemon/types.ts';
 import {
@@ -43,12 +44,12 @@ import {
   terminateChild,
 } from '../process/identity.ts';
 import { openJob, sessionJobName } from '../process/windows.ts';
-import { emptyQueue } from '../queue/actions.ts';
-import { explicitHost, readQueue, requireQueueChoice, updateQueue } from '../queue/queue.ts';
+import { explicitHost, queueSchema, readQueue, requireQueueChoice, updateQueue } from '../queue/queue.ts';
 import { clearAside, readSetAside, setAside } from '../queue/set-aside.ts';
-import type { QueueRecord } from '../queue/types.ts';
+import type { QueueEntry, QueueRecord } from '../queue/types.ts';
 import { readWiredHosts } from '../setup/record.ts';
 import { requireWired } from '../setup/status.ts';
+import type { Waiter, Why } from '../slot/slot.ts';
 import { markDefect, passOn, recordEvent } from '../state/events.ts';
 import { addRecord, type Identity, issueLock, type LockClaim, type LockOwner, lockHolder } from '../state/locks.ts';
 import { identityFields } from '../state/schemas.ts';
@@ -86,7 +87,6 @@ import {
   type Flags,
   type Loop,
   type Own,
-  type Request,
   type Seen,
   type SessionEnd,
   type SessionUsage,
@@ -176,6 +176,7 @@ export type Options = Readonly<{
   tabs?: { finished: string };
   journal: (record: RunRecord) => Promise<void>;
   lifecycle: Lifecycle;
+  slots: Slots;
 }>;
 type Live = Steered & Readonly<{ ended: Promise<number | null>; barrier: Identity; startedMs: number }>;
 export type IssueHooks = {
@@ -256,6 +257,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   let initial: Operation | undefined;
   let selection: HostSelection = input.selection;
   let queue: QueueRecord | null = null;
+  let queueIssue: IssueKey | null = null;
   let queueWritable = false;
   let storageFailed = false;
   let terminal = '';
@@ -264,6 +266,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   const tabs = options.tabs ?? { finished: '' };
   const detach = new AbortController();
   const halt = new AbortController();
+  const quit = new AbortController();
   const halted = new Promise<null>((done) => halt.signal.addEventListener('abort', () => done(null), { once: true }));
   const rest = (ms: number) => pause(ms, undefined, { signal: halt.signal }).catch(() => {});
   let watcher: AbortController | undefined;
@@ -285,6 +288,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     terminal: null,
     turn: null,
     failure: null,
+    hold: null,
   };
   let stop: NonNullable<RunRecord['stop']> | null = from?.stop ?? null;
   let evidence: StopEvidence | null = null;
@@ -392,6 +396,10 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   // An open session window and the flag change together, so a Stop is either refused or ends the run as a Stop.
   const requestStop = async (id: string, fresh?: EndCause) => {
     if (stop) return;
+    if (shown.state === 'slot-wait') {
+      quit.abort();
+      return;
+    }
     if (!open) die(`#${shown.issue} has no session that runs now`, exits.prerequisite);
     stop = fresh ? { terminal: id, at: Date.now(), fresh } : { terminal: id, at: Date.now() };
     claimed = false;
@@ -458,17 +466,21 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     stopped();
     throw new HostError('', exits.prerequisite);
   };
-  const saveQueue = async (change: Partial<QueueRecord>) => {
+  const saveQueue = async (change: Partial<QueueEntry>) => {
     stopped();
-    if (queue === null) throw new HostError('daemon: queue: no submitted queue', exits.internal);
+    if (queue === null || queueIssue === null) throw new HostError('daemon: queue: no submitted queue', exits.internal);
     const expected = queue;
+    const number = queueIssue;
     try {
       queue = await updateQueue(
         main,
         async (current) => {
-          if (!current || current.id !== expected.id || current.numbers[0] !== expected.numbers[0])
-            throw new Error('queue: the current issue changed; refresh the queue');
-          return { ...current, ...change };
+          if (!current || current.id !== expected.id || !current.entries.some((entry) => entry.number === number))
+            throw new Error(`queue: the entry of #${number} changed; refresh the queue`);
+          return {
+            ...current,
+            entries: current.entries.map((entry) => (entry.number === number ? { ...entry, ...change } : entry)),
+          };
         },
         common,
         locks,
@@ -1157,10 +1169,12 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     id,
     hooks,
     locks,
+    slots: options.slots,
     tabs,
     shared: options.tabs !== undefined,
     detach,
     halt,
+    quit,
     rest,
     admitted,
     admit: (admission: Admission) => admit(admission),
@@ -1193,6 +1207,12 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     },
     set queue(value: QueueRecord | null) {
       queue = value;
+    },
+    get queueIssue() {
+      return queueIssue;
+    },
+    set queueIssue(value: IssueKey | null) {
+      queueIssue = value;
     },
     get queueWritable() {
       return queueWritable;
@@ -1342,9 +1362,9 @@ const flagsOf = (io: Io): Flags => ({
   queueWritable: io.queueWritable,
   storageFailed: io.storageFailed,
 });
-const basisOf = (queue: QueueRecord | null): Basis => ({
+const basisOf = (queue: QueueRecord | null, n: IssueKey | null): Basis => ({
   lastHost: explicitHost(queue?.choice) ?? 'claude',
-  last: queue?.last ?? null,
+  last: queue?.entries.find((entry) => entry.number === n)?.last ?? null,
 });
 type ResumeFailed = Extract<SessionEnd, { scope: 'unwatched' }>['failed'];
 const unwatchedEnded = (
@@ -1412,7 +1432,7 @@ async function sessionEnded(
     open,
     lastLine: shown ?? (uses ? await lastLine(terminal) : null),
   };
-  return { kind: 'session-ended', code, end: { scope: 'issue', session, saved, reported, facts } };
+  return { kind: 'session-ended', code, end: { scope: 'issue', session, saved, reported, facts, at: Date.now() } };
 }
 
 function blocked(
@@ -1466,50 +1486,40 @@ async function starting(_at: StateOf<'starting'>, io: Io): Promise<EventOf<Own['
     const claim = input;
     io.operation = await createOperation(checkout, selection, 'main');
     stopped();
-    const holder = await locks.take('queue');
-    if (holder !== null) throw new HostError('queue: another run owns this work', exits.prerequisite);
+    let entry: QueueEntry | undefined;
     io.queue = await updateQueue(
       main,
       async (current) => {
         stopped();
-        if (!current || current.id !== claim.id || current.launch?.token !== claim.token)
+        entry = current?.id === claim.id ? current.entries.find((one) => one.launch?.token === claim.token) : undefined;
+        if (!current || !entry)
           throw new HostError('queue: stale launch token; no session started', exits.prerequisite);
         if (!current.choice) throw new HostError('queue: no recorded agent choice', exits.prerequisite);
         requireQueueChoice(current.choice, io.operation.choice);
-        if (await lockHolder(main, issueLock(current.numbers[0] as IssueKey)))
+        if (await lockHolder(main, issueLock(entry.number)))
           throw new HostError('queue: a run or its foreground still owns this work', exits.prerequisite);
         return current;
       },
       common,
       locks,
     );
+    const { number, request } = entry as QueueEntry;
+    io.queueIssue = number;
     io.queueWritable = true;
-    const authorization = io.queue.launch?.authorization;
-    const request: Request | undefined =
-      authorization && authorization.number === io.queue.numbers[0]
-        ? { step: authorization.step, retry: authorization.retry }
-        : undefined;
-    await note({ issue: io.queue.numbers[0] ?? null, request: request ?? null });
+    await note({ issue: number, request });
     io.shown = { ...io.shown, numbers: io.queue.numbers };
     const pinned = explicitHost(io.queue.choice);
     io.selection = pinned === null ? {} : { saved: pinned };
     io.operation = await fresh();
     await hooks.ready?.();
-    await saveQueue({ state: 'running', launch: null });
-    if (!io.queue.numbers.length) io.queueWritable = false;
-    const first = io.queue.numbers[0];
-    return {
-      kind: 'started',
-      issue: first === undefined ? null : first,
-      request: request ?? null,
-      basis: basisOf(io.queue),
-    };
+    await saveQueue({ state: 'running', launch: null, request: null });
+    return { kind: 'started', issue: number, request, basis: basisOf(io.queue, number) };
   }
   io.operation = await createOperation(checkout, selection, 'main');
   io.initial = io.operation;
   await hooks.ready?.();
   const request = input.kind === 'number' && input.step ? { step: input.step, retry: true } : null;
-  return { kind: 'started', issue: input.number, request, basis: basisOf(io.queue) };
+  return { kind: 'started', issue: input.number, request, basis: basisOf(io.queue, input.number) };
 }
 
 async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own['admitting']>> {
@@ -1517,7 +1527,11 @@ async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own[
   if (at.scope === 'issue') io.shown = { ...io.shown, issue, step: null, host: null, tab: null };
   const holder = await io.locks.take(issueLock(issue));
   if (holder !== null) return { kind: 'lock-held', holder, flags: flagsOf(io) };
-  if (io.input.kind !== 'auto') return { kind: 'admitted' };
+  if (io.input.kind === 'resume') {
+    const { step } = await selectSavedSession(io.place.main, issue, io.selection.explicit, io.place.common, io.locks);
+    return { kind: 'admitted', step, now: Date.now() };
+  }
+  if (io.input.kind !== 'auto') return { kind: 'admitted', step: null, now: Date.now() };
   // The read comes after the lock take, so a Set aside that writes under the issue lock cannot race this start.
   const aside = await readSetAside(io.place.common).catch((error: unknown) =>
     error instanceof Error && error.cause instanceof Error ? error.cause : new Error(String(error)),
@@ -1529,7 +1543,7 @@ async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own[
     };
   return aside.has(issue)
     ? { kind: 'aside', reason: `#${issue} is set aside; auto mode skips it` }
-    : { kind: 'admitted' };
+    : { kind: 'admitted', step: null, now: Date.now() };
 }
 
 async function binding(at: StateOf<'binding'>, io: Io): Promise<EventOf<Own['binding']>> {
@@ -1606,6 +1620,7 @@ async function selecting(_at: StateOf<'selecting'>, io: Io): Promise<EventOf<Own
 
 async function quotaWait(at: StateOf<'quota-wait'>, io: Io): Promise<EventOf<Own['quota-wait']>> {
   const { recovery } = io;
+  io.slots.leave(io.id);
   const n = at.issue.number;
   const { waitQuota } = io.issueOf(n, at.issue.loop.attempted);
   if (at.wait.kind === 'kept') {
@@ -1618,6 +1633,39 @@ async function quotaWait(at: StateOf<'quota-wait'>, io: Io): Promise<EventOf<Own
   }
   const { authority, choice, blocked, nextResetAt } = at.wait;
   return { kind: 'woke', woke: await waitQuota(authority, choice, blocked, nextResetAt) };
+}
+
+async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['slot-wait']>> {
+  const { slots, id, stopped } = io;
+  const issue = at.scope === 'issue' ? at.issue.number : at.number;
+  io.mark('slot-wait');
+  await io.note({ line: at.scope === 'issue' ? at.line : { ...at.line, step: at.step } });
+  const { kind } = io.input;
+  const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
+  const step = at.scope === 'issue' ? at.resolution.next.step : at.step;
+  const waiter: Waiter = { id, issue, step, why, at: at.line.at, next: at.line.next };
+  const queued = () => {
+    const { working, max } = slots.view();
+    io.admit({ ok: true, waits: { working, max } });
+  };
+  const stop = AbortSignal.any([io.quit.signal, io.halt.signal]);
+  const left = (reason = 'the run left the line for a free slot', code: ExitCode = exits.prerequisite) => {
+    slots.leave(id);
+    stopped();
+    return new HostError(`#${issue}: Stop: ${reason}; nothing started`, code);
+  };
+  if (kind === 'auto') {
+    if (!(await slots.reserve(id))) throw left('no slot is free', exits.done);
+    if (stop.aborted) throw left();
+    io.mark('starting');
+    return { kind: 'slot-taken' };
+  }
+  await slots.wait(waiter, stop, queued).catch(() => {
+    throw left();
+  });
+  if (stop.aborted) throw left();
+  io.mark('starting');
+  return { kind: 'slot-taken' };
 }
 
 async function prepareResume(
@@ -2149,6 +2197,7 @@ async function closing(at: StateOf<'closing'>, io: Io): Promise<EventOf<Own['clo
   const { clearStepEnd, closeUnreleased, locks, handOff } = io;
   const { watch, stepEnd } = io.ledger;
   const n = at.number;
+  io.slots.leave(io.id);
   watch.watcher?.abort();
   await watch.watching;
   await clearStepEnd();
@@ -2159,49 +2208,39 @@ async function closing(at: StateOf<'closing'>, io: Io): Promise<EventOf<Own['clo
 }
 
 async function advancing(at: StateOf<'advancing'>, io: Io): Promise<EventOf<Own['advancing']>> {
-  const { locks, nextOf, fresh, halt, stopped, handOff } = io;
+  const { locks, nextOf, fresh, halt, stopped } = io;
   const { main, common } = io.place;
   if (io.queue === null) throw new HostError('daemon: queue: no submitted queue', exits.internal);
+  const { id } = io.queue;
   const n = at.number;
-  for (;;) {
-    const snapshot = await readQueue(main, common, locks);
-    if (!snapshot || snapshot.id !== io.queue.id || snapshot.numbers[0] !== at.number)
-      throw new HostError('queue: current issue changed during drain', exits.prerequisite);
-    const { next } = await nextOf(n, await fresh(), halt.signal);
-    stopped();
-    if (next.kind !== 'stop' || (next.reason !== 'finished' && next.reason !== 'wontfix'))
-      die('queue: cannot advance without a fresh closed resolver result', exits.prerequisite);
-    let drained = false;
-    try {
-      io.queue = await updateQueue(
-        main,
-        async (current) => {
-          if (!current || current.id !== snapshot.id)
-            throw new HostError('queue: identity changed during drain', exits.prerequisite);
-          if (current.revision !== snapshot.revision) return current;
-          const numbers = current.numbers.slice(1);
-          if (!numbers.length) await locks.release('queue', handOff());
-          drained = true;
-          return numbers.length
-            ? { ...current, numbers, current: null, last: null, reason: null, act: null }
-            : emptyQueue(current);
-        },
-        common,
-        locks,
-      );
-    } catch (error) {
-      io.storageFailed = true;
-      throw error;
-    }
-    io.shown = { ...io.shown, numbers: io.queue.numbers };
-    if (drained) break;
+  const { next } = await nextOf(n, await fresh(), halt.signal);
+  stopped();
+  if (next.kind !== 'stop' || (next.reason !== 'finished' && next.reason !== 'wontfix'))
+    die('queue: cannot advance without a fresh closed resolver result', exits.prerequisite);
+  try {
+    io.queue = await updateQueue(
+      main,
+      async (current) => {
+        if (!current || current.id !== id)
+          throw new HostError('queue: identity changed during drain', exits.prerequisite);
+        const numbers = current.numbers.filter((number) => number !== n);
+        return {
+          ...current,
+          choice: numbers.length ? current.choice : null,
+          numbers,
+          entries: current.entries.filter((entry) => entry.number !== n),
+        };
+      },
+      common,
+      locks,
+    );
+  } catch (error) {
+    io.storageFailed = true;
+    throw error;
   }
-  if (!io.queue.numbers.length) io.queueWritable = false;
-  const issue = io.queue.numbers[0];
-  return {
-    kind: 'advanced',
-    next: issue === undefined ? null : { issue, basis: basisOf(io.queue) },
-  };
+  io.shown = { ...io.shown, numbers: io.queue.numbers };
+  io.queueWritable = false;
+  return { kind: 'advanced' };
 }
 
 async function reporting(at: StateOf<'reporting'>, io: Io): Promise<EventOf<Own['reporting']>> {
@@ -2217,12 +2256,12 @@ async function reporting(at: StateOf<'reporting'>, io: Io): Promise<EventOf<Own[
       launch: null,
       reason,
       act: 'Fix the cause, then use Try again for the displayed step.',
+      request: null,
     });
   } catch (failure) {
     return { kind: 'unsaved', line: (failure as Error).message };
   }
-  const first = io.queue?.numbers[0];
-  return { kind: 'reported', issue: first === undefined ? null : first };
+  return { kind: 'reported', issue: io.queueIssue };
 }
 
 async function adopting(at: StateOf<'adopting'>, io: Io): Promise<EventOf<Own['adopting']>> {
@@ -2236,7 +2275,8 @@ async function adopting(at: StateOf<'adopting'>, io: Io): Promise<EventOf<Own['a
       ? pidOf(await readFile(startFiles(session.folder).pid, 'utf8').catch(() => ''))
       : null;
   const ownLock = record.lock ?? (record.queue && record.issue !== null ? issueLock(record.issue) : null);
-  const names = (record.queue ? ['queue', ownLock] : [ownLock]).filter((name) => name !== null);
+  const legacy = record.queue !== null && (await queueSchema(io.place.common)) === 4;
+  const names = (legacy ? ['queue', ownLock] : [ownLock]).filter((name) => name !== null);
   for (;;) {
     let claim: LockClaim = { kind: 'taken' };
     for (const name of names) {
@@ -2248,6 +2288,10 @@ async function adopting(at: StateOf<'adopting'>, io: Io): Promise<EventOf<Own['a
     admit({ ok: true });
     await rest(2000);
     stopped();
+  }
+  if (legacy) {
+    await readQueue(io.place.main, io.place.common, locks);
+    await locks.release('queue', io.handOff());
   }
   return { kind: 'adopted', claimed, lock: ownLock };
 }
@@ -2261,16 +2305,18 @@ async function observing(at: StateOf<'observing'>, io: Io): Promise<EventOf<Own[
   await note({ lock: ownLock });
   if (record.queue) {
     const found = await readQueue(main, common, locks);
-    if (!found || found.id !== record.queue.id || found.numbers[0] !== record.issue) {
-      return { kind: 'observed', seen: { kind: 'queue-changed' }, basis: basisOf(io.queue) };
+    const entry = found?.entries.find((one) => one.number === record.issue);
+    if (!found || found.id !== record.queue.id || !entry || n === null) {
+      return { kind: 'observed', seen: { kind: 'queue-changed' }, basis: basisOf(io.queue, n) };
     }
     io.queue = found;
+    io.queueIssue = n;
     io.queueWritable = true;
     io.shown = { ...io.shown, numbers: io.queue.numbers };
     const pinned = explicitHost(io.queue.choice);
     io.selection = pinned === null ? {} : { saved: pinned };
-    if (record.input.kind === 'queue' && io.queue.launch?.token === record.input.token)
-      await saveQueue({ state: 'running', launch: null });
+    if (record.input.kind === 'queue' && entry.launch?.token === record.input.token)
+      await saveQueue({ state: 'running', launch: null, request: null });
   }
   tabs.finished = record.loop.finished ?? '';
   let seen: Seen = { kind: 'no-session' };
@@ -2296,7 +2342,7 @@ async function observing(at: StateOf<'observing'>, io: Io): Promise<EventOf<Own[
           (found) => found.isFile(),
           () => false,
         ));
-      return { kind: 'observed', seen: { kind: 'not-started', session, neverReleased }, basis: basisOf(io.queue) };
+      return { kind: 'observed', seen: { kind: 'not-started', session, neverReleased }, basis: basisOf(io.queue, n) };
     }
     seen = { kind: read, session };
   }
@@ -2305,7 +2351,7 @@ async function observing(at: StateOf<'observing'>, io: Io): Promise<EventOf<Own[
     io.initial = io.operation;
     io.daemon = await daemonOf();
   }
-  return { kind: 'observed', seen, basis: basisOf(io.queue) };
+  return { kind: 'observed', seen, basis: basisOf(io.queue, n) };
 }
 
 async function ending(_at: StateOf<'ending'>, io: Io): Promise<EventOf<Own['ending']>> {
@@ -2313,6 +2359,7 @@ async function ending(_at: StateOf<'ending'>, io: Io): Promise<EventOf<Own['endi
   io.claimStop();
   io.takeEvidence()?.job?.close();
   mark('ending');
+  io.slots.leave(io.id);
   ledger.watch.watcher?.abort();
   await ledger.watch.watching;
   if (shared && !detach.signal.aborted) await closeUnreleased();
@@ -2323,8 +2370,7 @@ async function ending(_at: StateOf<'ending'>, io: Io): Promise<EventOf<Own['endi
     await rm(ledger.watchDir, { recursive: true, force: true });
   }
   await clearStepEnd();
-  if (io.keepsLock) await locks.release('queue', handOff());
-  else await locks.releaseAll(handOff());
+  if (!io.keepsLock) await locks.releaseAll(handOff());
   mark('finished');
   return { kind: 'cleaned' };
 }
@@ -2336,6 +2382,7 @@ export const activities: Activities = {
   resolving,
   selecting,
   'quota-wait': quotaWait,
+  'slot-wait': slotWait,
   preparing,
   opening,
   live,
@@ -2405,6 +2452,11 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
     case 'mark':
       io.mark(effect.label);
       return;
+    case 'enter-line': {
+      const { issue, line } = effect;
+      io.slots.enter({ id: io.id, issue, step: null, why: line.next ? 'next' : 'run', ...line });
+      return;
+    }
     case 'no-progress':
       await addRecord(io.place.common, effect.issue, effect.line);
       return;
