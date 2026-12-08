@@ -28,6 +28,7 @@ import {
 } from '../board/state.ts';
 import { coordinator } from '../coordinator/coordinator.ts';
 import { type Change, isCounted } from '../inbox/inbox.ts';
+import { slotNotice } from '../inbox/slots.ts';
 import { inboxStore } from '../inbox/store.ts';
 import { drawIntake, openIntake } from '../intake/intake.ts';
 import { agentOrder } from '../palette/items.ts';
@@ -161,9 +162,11 @@ const drawRead = (next: Board, raised: ReadonlyMap<IssueKey, Change>) => {
   queueStore.update(next);
   const waiting = drawCounts(next);
   shellStore.setInputs({ board: next });
+  const slot = slotNotice(next);
   const lines = [
     ...new Set([...notify(waiting.filter(isCard), raised), ...failureNotices(next.columns.needs)]),
     ...startNotices(next.columns),
+    ...(slot ? [slot] : []),
     ...(coordinatorLine ? [coordinatorLine] : []),
   ];
   coordinatorLine = null;

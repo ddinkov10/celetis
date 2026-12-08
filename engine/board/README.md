@@ -921,13 +921,17 @@ Throughput. Below 720 px the sidebar is a top bar and a bottom bar holds the are
   `.celetis.yaml` and has no number control.
 - The list of the panel holds each step session that holds a slot, and each working Assist or Intake
   session with the status `Holds no slot`. A step session that waits for you shows in Needs you. It
-  leaves the list 15 seconds after its status turns to idle, done, or error.
+  leaves the list 15 seconds after its status turns to idle, done, or error. An issue card of a run in
+  `slot-wait` is no session, so it is not in the list and not in the Running count.
 - The line `<n> session waits for you and holds no slot · See Needs you` shows only while a step
   session waits. The button sets the Inbox filter to All, and moves the focus to the title of the
   Inbox. When the line goes, the focus moves to the title of the panel.
 - The list `Waits for a free slot · <n>` shows the starts of the daemon in line order, with the
   step, the reason, and the age. The first row has the badge `Starts next`; each other row has `Waits`.
-  A change of the count, of `max`, or of the line announces through the polite status line.
+  The title is the title of the issue, from any column.
+- The panel shows `slots.error` under its header, in the destructive color.
+- A change of the count, of `max`, of the line, or of `slots.error` announces through the polite
+  status line, on each tab. The read joins this text with the other notices of that read.
 - Throughput holds the two delivery tiles, Landed per week and Intent to landing.
 - Board has the tabs Agents (Needs you, Running, and Idle, with the strip Human sessions above),
   Pipeline (one column for each item of `flow.stages`, and the strip Not in a step for an issue whose

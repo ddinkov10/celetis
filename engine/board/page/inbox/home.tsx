@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Board, Card } from '../../types.ts';
@@ -11,10 +11,10 @@ import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
 import { Meter } from '../ui/meter.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.tsx';
-import { announce } from '../ui.ts';
 import { curveOf, H, W } from './curve.ts';
 import type { Kind, Row } from './inbox.ts';
 import { handleRow, openRow } from './rows.ts';
+import { agentSessions, plural, waitingSteps } from './slots.ts';
 
 export const PANEL = 'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel';
 export const HEAD = 'flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4';
@@ -221,38 +221,17 @@ export function Curve({
   );
 }
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-
 export function AgentsPanel({ board, now, onSeeNeeds }: { board: Board; now: number; onSeeNeeds: () => void }) {
-  const { working, max, line } = board.slots;
-  const listed = board.columns.running.filter((card) => card.number !== null);
-  const waiting = board.columns.needs.filter(
-    (card) => card.number !== null && card.step !== null && card.state === 'waits',
-  ).length;
+  const { working, max, error, line } = board.slots;
+  const listed = agentSessions(board);
+  const waiting = waitingSteps(board);
   const over = max !== null && working > max;
-  const count = max === null ? `${working} work` : `${working} of ${max} work`;
   const lineRef = useRef<HTMLButtonElement>(null);
   const hadFocus = useRef(false);
-  const seen = useRef<string | null>(null);
   hadFocus.current = document.activeElement === lineRef.current && lineRef.current !== null;
   useLayoutEffect(() => {
     if (waiting === 0 && hadFocus.current) document.getElementById('inbox-agents-title')?.focus();
   }, [waiting]);
-  useEffect(() => {
-    const key = `${working}|${max}|${waiting}|${line.length}`;
-    if (seen.current !== null && seen.current !== key) {
-      announce(
-        [
-          `${count}.`,
-          waiting > 0 ? `${waiting} ${plural(waiting, 'session waits', 'sessions wait')} for you.` : '',
-          line.length > 0 ? `${line.length} ${plural(line.length, 'start waits', 'starts wait')} for a free slot.` : '',
-        ]
-          .filter(Boolean)
-          .join(' '),
-      );
-    }
-    seen.current = key;
-  }, [working, max, waiting, line.length, count]);
   return (
     <section className={PANEL} aria-labelledby="inbox-agents-title">
       <header className={HEAD}>
@@ -288,6 +267,11 @@ export function AgentsPanel({ board, now, onSeeNeeds }: { board: Board; now: num
           </Popover>
         )}
       </header>
+      {error !== null && (
+        <p className="m-0 px-4 pb-2 text-xs text-destructive wrap-anywhere" data-slot="slots-error">
+          {error}
+        </p>
+      )}
       {waiting > 0 && (
         <button
           type="button"
@@ -331,9 +315,9 @@ export function AgentsPanel({ board, now, onSeeNeeds }: { board: Board; now: num
           </h4>
           <ol className={cn(LIST, 'min-h-[4.75rem]')} data-list="waits">
             {line.map((waiter, index) => {
-              const card = [...board.columns.waiting, ...board.columns.idle, ...board.columns.needs].find(
-                (each) => each.number === waiter.issue,
-              );
+              const card = Object.values(board.columns)
+                .flat()
+                .find((each) => each.number === waiter.issue);
               return (
                 <li
                   key={waiter.id}

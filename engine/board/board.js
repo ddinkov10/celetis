@@ -49251,6 +49251,32 @@ function Panel() {
   });
 }
 
+// engine/board/page/inbox/slots.ts
+var plural = (n, one, many) => n === 1 ? one : many;
+var agentSessions = (board) => board.columns.running.filter((card) => card.sessionId !== null && card.number !== null);
+var waitingSteps = (board) => board.columns.needs.filter((card) => card.number !== null && card.step !== null && card.state === "waits").length;
+var countText = ({ working, max }) => max === null ? `${working} work` : `${working} of ${max} work`;
+var keyOf2 = (board) => {
+  const { working, max, error, line } = board.slots;
+  return `${working}|${max}|${error}|${waitingSteps(board)}|${line.length}`;
+};
+var drawn2 = null;
+var slotNotice = (board) => {
+  const key = keyOf2(board);
+  const was = drawn2;
+  drawn2 = key;
+  if (was === null || was === key)
+    return null;
+  const waiting = waitingSteps(board);
+  const { error, line } = board.slots;
+  return [
+    error ? `${error}.` : "",
+    `${countText(board.slots)}.`,
+    waiting > 0 ? `${waiting} ${plural(waiting, "session waits", "sessions wait")} for you.` : "",
+    line.length > 0 ? `${line.length} ${plural(line.length, "start waits", "starts wait")} for a free slot.` : ""
+  ].filter(Boolean).join(" ");
+};
+
 // engine/board/page/intake/intake.ts
 var isServerDown = () => queryClient.getQueryState(boardKey)?.status === "error";
 var intakePending = false;
@@ -49560,9 +49586,11 @@ var drawRead = (next, raised) => {
   queueStore.update(next);
   const waiting = drawCounts(next);
   shellStore.setInputs({ board: next });
+  const slot = slotNotice(next);
   const lines = [
     ...new Set([...notify(waiting.filter(isCard), raised), ...failureNotices(next.columns.needs)]),
     ...startNotices(next.columns),
+    ...slot ? [slot] : [],
     ...coordinatorLine ? [coordinatorLine] : []
   ];
   coordinatorLine = null;
@@ -56840,7 +56868,7 @@ var HANDLE = "grid h-7 w-6 flex-none cursor-grab touch-none place-items-center r
 var ROW3 = "flex min-h-10 items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 select-none phone:min-h-12";
 var NOTICE = "mx-2.5 my-1.5 text-[0.75rem] wrap-anywhere text-card-foreground";
 var GRIP = [2.5, 7.5].flatMap((cx) => [2.5, 7, 11.5].map((cy) => ({ cx, cy })));
-var keyOf2 = (node) => {
+var keyOf3 = (node) => {
   const host = node.closest("[data-host]")?.dataset.host;
   if (host)
     return `handle:${host}`;
@@ -56918,7 +56946,7 @@ function AgentOrderBody() {
   const marker = import_react36.useRef(null);
   const preview = import_react36.useRef(null);
   const drag = useHandleDrag({ list, marker, preview });
-  const focused = useFocusedKey(root, keyOf2);
+  const focused = useFocusedKey(root, keyOf3);
   const pressedWith = import_react36.useRef(null);
   const lastHost = import_react36.useRef(null);
   const wasOutsidePress = import_react36.useRef(false);
@@ -58748,32 +58776,18 @@ function Curve({
     ]
   });
 }
-var plural = (n, one, many) => n === 1 ? one : many;
 function AgentsPanel({ board, now, onSeeNeeds }) {
-  const { working, max, line } = board.slots;
-  const listed = board.columns.running.filter((card) => card.number !== null);
-  const waiting = board.columns.needs.filter((card) => card.number !== null && card.step !== null && card.state === "waits").length;
+  const { working, max, error, line } = board.slots;
+  const listed = agentSessions(board);
+  const waiting = waitingSteps(board);
   const over = max !== null && working > max;
-  const count = max === null ? `${working} work` : `${working} of ${max} work`;
   const lineRef = import_react38.useRef(null);
   const hadFocus = import_react38.useRef(false);
-  const seen = import_react38.useRef(null);
   hadFocus.current = document.activeElement === lineRef.current && lineRef.current !== null;
   import_react38.useLayoutEffect(() => {
     if (waiting === 0 && hadFocus.current)
       document.getElementById("inbox-agents-title")?.focus();
   }, [waiting]);
-  import_react38.useEffect(() => {
-    const key = `${working}|${max}|${waiting}|${line.length}`;
-    if (seen.current !== null && seen.current !== key) {
-      announce([
-        `${count}.`,
-        waiting > 0 ? `${waiting} ${plural(waiting, "session waits", "sessions wait")} for you.` : "",
-        line.length > 0 ? `${line.length} ${plural(line.length, "start waits", "starts wait")} for a free slot.` : ""
-      ].filter(Boolean).join(" "));
-    }
-    seen.current = key;
-  }, [working, max, waiting, line.length, count]);
   return /* @__PURE__ */ jsx_runtime40.jsxs("section", {
     className: PANEL,
     "aria-labelledby": "inbox-agents-title",
@@ -58845,6 +58859,11 @@ function AgentsPanel({ board, now, onSeeNeeds }) {
           })
         ]
       }),
+      error !== null && /* @__PURE__ */ jsx_runtime40.jsx("p", {
+        className: "m-0 px-4 pb-2 text-xs text-destructive wrap-anywhere",
+        "data-slot": "slots-error",
+        children: error
+      }),
       waiting > 0 && /* @__PURE__ */ jsx_runtime40.jsxs("button", {
         type: "button",
         ref: lineRef,
@@ -58903,7 +58922,7 @@ function AgentsPanel({ board, now, onSeeNeeds }) {
             className: cn(LIST2, "min-h-[4.75rem]"),
             "data-list": "waits",
             children: line.map((waiter, index) => {
-              const card = [...board.columns.waiting, ...board.columns.idle, ...board.columns.needs].find((each) => each.number === waiter.issue);
+              const card = Object.values(board.columns).flat().find((each) => each.number === waiter.issue);
               return /* @__PURE__ */ jsx_runtime40.jsxs("li", {
                 className: "flex items-start gap-2 rounded-xl border border-border bg-card p-[10px_12px] shadow-raise",
                 "data-key": waiter.id,
@@ -59061,7 +59080,7 @@ function Home() {
   const root = import_react39.useRef(null);
   const spot = import_react39.useRef(null);
   const count = (kind) => rows.filter((row) => row.kind === kind).length;
-  const running = board?.columns.running.filter((card) => card.number !== null).length ?? 0;
+  const running = board ? agentSessions(board).length : 0;
   const isAgents = tab === "all" || tab === "running";
   const isInbox = tab !== "running";
   const shown = tab === "all" ? rows.filter((row) => row.kind !== "done") : rows.filter((row) => row.kind === tab);
