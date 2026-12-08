@@ -315,6 +315,7 @@ export function autoLoop(
   const live = new Set<Promise<void>>();
   let failure: ExitCode | null = null;
   let crash: { error: unknown } | null = null;
+  let quietUntil = 0;
   const drain = async () => {
     while (live.size) await Promise.allSettled([...live]);
   };
@@ -354,8 +355,9 @@ export function autoLoop(
       ),
     );
     const ended = run.settled.then(
-      ({ end }) => {
+      ({ end, started }) => {
         if (end.code !== exits.done && !refused) failure ??= end.code;
+        else if (!refused && !started) quietUntil = performance.now() + 60_000;
         answer(false);
       },
       (error: unknown) => {
@@ -390,6 +392,10 @@ export function autoLoop(
         }
         if (failure !== null || crash !== null) break;
         options.slots.nudge();
+        if (performance.now() < quietUntil) {
+          await pause(quietUntil - performance.now());
+          continue;
+        }
         if (!options.slots.free()) {
           say('no free slot; auto mode asks again each 5 seconds');
           await pause(SLOT_RETRY_MS);
@@ -434,7 +440,12 @@ export function autoLoop(
           if (pick !== null) {
             // No await may come between this check and `launch`, or a signal can miss the run.
             if (!running()) break;
+            if (performance.now() < quietUntil) continue;
             started = await pickRun(pick, checkout);
+            if (!started) {
+              await pause(SLOT_RETRY_MS);
+              continue;
+            }
           } else say('no auto step can start; auto mode asks again each 60 seconds');
         } else {
           const line = `stop cannot read the open issues from ${services(config, main).tracker.name}`;

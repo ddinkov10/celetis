@@ -118,7 +118,7 @@ but starts no `manual` step. It does not wait for that run: it picks again at on
 keeper has a free slot ("The maximum of agents"). With no free slot it asks again
 each 5 seconds. A run of auto mode asks the keeper for a slot and never joins the line. When a Run
 press or a queue run waits in the line, the run ends with `no slot is free` and nothing started.
-Auto mode then picks again. When no issue can start, when the issue started no
+Auto mode then asks again after 5 seconds. When no issue can start, when the issue started no
 session, or when the resolver cannot read the open issues or the `set-aside` file, it waits 60
 seconds. It prints one line for the whole wait when no issue can start or a read fails, and no line
 when the issue started no session. `celetis --agent <host> next-step --open` shows why an open issue
