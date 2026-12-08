@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { versionFolderGone } from './lib/install/version-folder.ts';
-import type { QueueAction, QueueRecord } from './lib/queue/types.ts';
+import type { QueueAction } from './lib/queue/types.ts';
 
 type Status = { command: 'status' };
 type QueueShape = Status | { command: 'action'; json: string };
@@ -52,7 +52,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
   const { markDefect } = await import('./lib/state/events.ts');
   const { HostError } = await import('./lib/command/errors.ts');
   const { requireBun } = await import('./lib/host/host.ts');
-  const { requestSelection, requireDaemon, sendRun } = await import('./lib/daemon/client.ts');
+  const { askDaemon, findDaemon } = await import('./lib/daemon/client.ts');
   const { createOperation, locateCheckouts } = await import('./lib/command/operation.ts');
   const { queueSelection, readQueue, readQueueView } = await import('./lib/queue/queue.ts');
   const { admitQueue } = await import('./lib/queue/actions.ts');
@@ -62,7 +62,6 @@ export async function main(argv: string[]): Promise<ExitCode> {
     if (checkout.main === null || checkout.common === null)
       throw new HostError('celetis: need a Git checkout', exits.usage);
     const { main, common } = checkout;
-    const requested = requestSelection(explicit);
     const queue = await readQueue(main, common);
     const use = form.command === 'status' ? 'read' : form.action.kind === 'add' ? 'add' : 'act';
     const operation = await createOperation(
@@ -70,24 +69,21 @@ export async function main(argv: string[]): Promise<ExitCode> {
       queueSelection(queue, use, { explicit, environment: process.env.CELETIS_AGENT }),
       'main',
     );
-    const subject = (record: QueueRecord | null) =>
-      record?.numbers[0] === undefined ? 'queue' : `#${record.numbers[0]}`;
     if (form.command === 'status') {
       console.log(JSON.stringify(await readQueueView(operation)));
       return exits.done;
     }
-    const { action } = form;
-    if (action.kind === 'continue' || action.kind === 'retry' || (action.kind === 'add' && !queue?.numbers.length))
-      await requireDaemon(common, 'queue');
-    const receipt = await admitQueue(operation, action);
+    const receipt = await admitQueue(operation, form.action);
     console.log(JSON.stringify(receipt.view));
     if (!receipt.wake) return exits.done;
-    return await sendRun(
-      common,
-      { kind: 'queue', id: receipt.wake.id, token: receipt.wake.token, selection: requested },
-      'queue',
-      subject(receipt.view.record),
-    );
+    if ((await findDaemon(common)).kind === 'none') {
+      console.log('queue: no daemon runs; the work starts when the daemon starts');
+      return exits.done;
+    }
+    const { answer } = await askDaemon(common, { kind: 'queue', ...receipt.wake }, 'queue');
+    if (answer.accepted) return exits.done;
+    console.error(answer.line);
+    return answer.code;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     if (reason) console.error(reason);

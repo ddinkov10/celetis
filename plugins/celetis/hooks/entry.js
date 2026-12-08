@@ -12570,12 +12570,12 @@ var commands = [
   ], `Asks the daemon to start the next step of the issue with \`--effort\` at \`low\`, \`medium\`, \`high\`, \`xhigh\`, or \`max\`, with \`--model\` on \`haiku\`, \`sonnet\`, \`opus\`, or \`fable\`, or with both, in either order. Each flag replaces the decided, pinned, or default value of the first session of this start only, and the request carries it. Each later step uses its own pair, and neither flag writes a decision. It needs exactly one issue key; any other form exits ${exits.usage} with the usage line`),
   entry("queue", true, [
     form(["queue", "action", "'<QueueAction JSON>'"], [], {
-      ...helped(13, "Saves a queue action; asks the daemon to run its authorized wake."),
+      ...helped(13, "Saves a queue action; wakes the daemon to start the queued issues."),
       ...changes,
       names: { "'<QueueAction JSON>'": "action" }
     }),
     form("queue status", [], { ...helped(14, "Reads the current queue and its allowed actions."), ...changes })
-  ], `\`status\` prints the view of the queue as JSON. \`action\` saves one validated action and prints the view; when the action gives a wake, it then sends that wake to the master daemon and prints the answer as \`run\` does, with the prefix \`queue:\`. An Add to an empty queue, a Continue, and a Retry exit ${exits.prerequisite} with no daemon and save nothing. Each session tab of the wake opens in the background. It exits ${exits.usage} for another form, an agent that differs from the agent choice of the queue, or a queue record that is not valid, ${exits.prerequisite} for a refused action (for example a stale \`expected\`), and ${exits.blocked} when GitHub or the queue record cannot be read`),
+  ], `\`status\` prints the view of the queue as JSON. \`action\` saves one validated action and prints the view. When the action gives a wake, it then sends that wake to the master daemon. The daemon starts one run for each queued issue as the slots allow. With no daemon, it prints \`queue: no daemon runs; the work starts when the daemon starts\` and exits ${exits.done}; the action stays saved. It exits ${exits.usage} for another form, an agent that differs from the agent choice of the queue, or a queue record that is not valid, ${exits.prerequisite} for a refused action (for example a stale \`expected\`), and ${exits.blocked} when GitHub or the queue record cannot be read`),
   entry("daemon", true, [
     form("daemon start", [], {
       ...helped(15, "Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL."),

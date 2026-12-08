@@ -29008,6 +29008,7 @@ var act = async (path, value, failure, onDone) => {
   return isOk;
 };
 var registry = () => screen.read().registry;
+var isGated = (record, number) => Boolean(record?.entries.some((entry) => entry.number === number && entry.state === "me-gate"));
 var agentDisplay = (id) => agentOf({ agent: id }, registry())?.name ?? id;
 var defaultReason = (work = "session") => {
   const next = screen.read()?.next;
@@ -29021,7 +29022,7 @@ var runReason = (agent, number) => {
   if (data?.noRun)
     return data.noRun;
   const record = data?.queue?.record;
-  if (record?.state === "me-gate" && number != null && record.numbers[0] === number && record.choice) {
+  if (number != null && isGated(record, number) && record?.choice) {
     if (record.choice.kind === "default") {
       if (agent !== null)
         return "queue: recorded agent choice is the default order";
@@ -29081,7 +29082,7 @@ var levelEntries = (card) => {
   if (!effort || !(card.run || screen.read()?.noRun))
     return [];
   const record = screen.read()?.queue?.record;
-  const reason = screen.read()?.noRun || (record?.state === "me-gate" && record.numbers[0] === card.number ? QUEUE_LEVEL : runReason(null, card.number));
+  const reason = screen.read()?.noRun || (card.number !== null && isGated(record, card.number) ? QUEUE_LEVEL : runReason(null, card.number));
   return [
     "rule",
     ...(screen.read()?.flow?.levels ?? []).map((level) => ({
@@ -29099,7 +29100,7 @@ var levelEntries = (card) => {
 };
 var namedHost = (card) => {
   const record = screen.read()?.queue?.record;
-  if (record?.state === "me-gate" && record.numbers[0] === card.number && record.choice?.kind === "explicit")
+  if (card.number !== null && isGated(record, card.number) && record?.choice?.kind === "explicit")
     return record.choice.host;
   const start = card.step ? screen.read()?.starts?.[card.step] : undefined;
   return start?.kind === "start" ? start.host : null;
@@ -49303,11 +49304,9 @@ var snapshot3 = {
 var cards = () => Object.values(board2?.columns ?? {}).flat();
 var available = () => cards().flatMap(({ number, ...card }) => number !== null && !card.sessionId && card.run && card.step ? [{ ...card, number }] : []);
 var find2 = (number) => cards().find((card) => card.number === number);
-var expected = () => ({
-  id: submitted?.record?.id ?? null,
-  revision: submitted?.record?.revision ?? 0,
-  current: submitted?.record?.numbers[0] ?? null
-});
+var expected = () => ({ id: submitted?.record?.id ?? null });
+var closed3 = (items) => items.map((item) => ({ ...item, actions: { continue: false, retry: false } }));
+var isActive = (view) => view.actions.add || view.actions.edit || view.items.some((item) => item.actions.continue || item.actions.retry);
 var authoritative = () => Boolean(submitted && !uncertain && !board2?.source.error);
 function accept3(view) {
   const old = submitted?.record;
@@ -49318,7 +49317,8 @@ function accept3(view) {
     submitted = {
       ...submitted,
       error: view.error ?? "The queue record is unavailable. Refresh before acting.",
-      actions: { add: false, edit: false, continue: false, retry: false }
+      actions: { add: false, edit: false },
+      items: closed3(submitted.items)
     };
     return;
   }
@@ -49358,7 +49358,7 @@ var request = async (action) => {
         throw new Error("Queue state is unavailable");
       const view = await response.json();
       accept3(view);
-      uncertain = !view.actions.add && !view.actions.edit && !view.actions.continue && !view.actions.retry;
+      uncertain = !isActive(view);
     } catch {
       uncertain = true;
     }
@@ -49368,16 +49368,19 @@ var request = async (action) => {
     emit4();
   }
 };
+var entryView = (number) => {
+  const entry = submitted?.record?.entries.find((one) => one.number === number);
+  return entry ? { entry, item: submitted?.items.find((one) => one.number === number) ?? null } : null;
+};
 var stateOf = () => {
   const record = submitted?.record;
   if (!record?.numbers.length)
     return "empty";
-  if (record.state === "me-gate")
+  if (record.entries.some((entry) => entry.state === "me-gate"))
     return "me-gate";
-  if (record.state === "error" || submitted?.error && !submitted.owner)
+  if (submitted?.error || submitted?.items.some((item) => item.error))
     return "error";
-  const observed = cards().some((card) => card.number === record.numbers[0] && card.sessionId && card.step === record.current?.step && card.state !== null && card.state !== "starts");
-  return record.state === "running" && observed ? "running" : "starting";
+  return "running";
 };
 var hostAvailable = (host) => {
   const next = host ?? (board2?.next?.kind === "start" ? board2.next.host : null);
@@ -49406,7 +49409,7 @@ function update2(next) {
   const before = submitted?.record?.numbers.length;
   if (board2.queue) {
     accept3(board2.queue);
-    if (!board2.source.error && Object.values(board2.queue.actions).some(Boolean))
+    if (!board2.source.error && isActive(board2.queue))
       uncertain = false;
   }
   emit4();
@@ -49430,6 +49433,7 @@ var queueStore = {
   },
   hostAvailable,
   find: find2,
+  entry: entryView,
   refresh: () => shellStore.handlers().readAgain()
 };
 var useQueue = (select) => import_react21.useSyncExternalStore(queueStore.subscribe, () => select(snapshot3));
@@ -50162,7 +50166,6 @@ var NOTE2 = "mt-1.5 mb-0 max-w-[65ch] text-card-foreground";
 var LIST = "m-0 list-none";
 var PICKER_NOTE = "mt-1 mb-5 text-muted-foreground";
 var SUBHEAD = "text-[0.8125rem]";
-var TONE = "text-working group-data-[state=me-gate]/queue:text-needs";
 var SECTION = "group/queue min-h-0 min-w-0 flex-1 overflow-y-auto text-foreground phone:scroll-pb-[calc(var(--dock)+8px)]";
 var SEGMENT = `min-h-[26px] rounded-[7px] border-0 bg-transparent px-2.5 py-0 text-[0.78125rem] leading-none font-medium whitespace-nowrap text-card-foreground phone:min-h-11 phone:px-2 [&:hover:not([aria-disabled=true])]:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:[box-shadow:var(--raise)] ${DISABLED}`;
 var scrollOffset = 0;
@@ -50215,22 +50218,87 @@ function IconControl({
     })
   });
 }
-function Row({
+var entryLabel = ({ entry, item }) => {
+  if (entry.state === "me-gate")
+    return "Waiting for approval";
+  if (entry.state === "error" || item?.error)
+    return "Stopped";
+  if (entry.state === "quota-wait")
+    return "Waiting for quota";
+  return entry.state === "running" ? "Running" : "Starting";
+};
+function StartedRow({ number, view, queue }) {
+  const { isBusy, isAuthoritative } = queue;
+  const { entry, item } = view;
+  const next = item?.next;
+  const step = next?.kind === "run" ? next.step : entry.current?.step;
+  const isLocked = isBusy || !isAuthoritative;
+  const tone = entry.state === "me-gate" ? "text-needs" : entry.state === "error" || item?.error ? "text-destructive" : "text-working";
+  return /* @__PURE__ */ jsx_runtime18.jsxs("li", {
+    className: "flex min-w-0 flex-wrap items-center gap-3 border-t border-t-border py-4 first:border-t-0",
+    "data-number": number,
+    "data-state": entry.state,
+    children: [
+      /* @__PURE__ */ jsx_runtime18.jsxs("div", {
+        className: "grid min-w-0 flex-1 grid-cols-[1fr] gap-1",
+        children: [
+          /* @__PURE__ */ jsx_runtime18.jsx("span", {
+            className: NUMBER,
+            children: `#${number}`
+          }),
+          /* @__PURE__ */ jsx_runtime18.jsx("span", {
+            className: TITLE,
+            children: queueStore.find(number)?.title ?? `Issue #${number}`
+          }),
+          /* @__PURE__ */ jsx_runtime18.jsx("span", {
+            className: `text-[0.6875rem] ${tone}`,
+            children: `${entryLabel(view)}${step ? ` · ${step}` : ""}`
+          }),
+          item?.error && /* @__PURE__ */ jsx_runtime18.jsx("span", {
+            className: "text-[0.75rem] wrap-anywhere text-card-foreground",
+            children: item.error
+          }),
+          entry.act && /* @__PURE__ */ jsx_runtime18.jsx("span", {
+            className: "text-[0.75rem] wrap-anywhere text-card-foreground",
+            children: entry.act
+          })
+        ]
+      }),
+      item?.actions.continue && next?.kind === "run" ? /* @__PURE__ */ jsx_runtime18.jsx(TextButton, {
+        text: "Continue",
+        control: `continue-${number}`,
+        label: `Continue #${number}`,
+        isDisabled: isLocked,
+        action: () => queueStore.act({ kind: "continue", number, step: next.step, expected: queueStore.expected() })
+      }) : item?.actions.retry ? /* @__PURE__ */ jsx_runtime18.jsx(TextButton, {
+        text: "Try again",
+        control: `retry-${number}`,
+        label: `Try #${number} again`,
+        isDisabled: isLocked,
+        action: () => queueStore.act({
+          kind: "retry",
+          number,
+          step: next?.kind === "run" ? next.step : null,
+          expected: queueStore.expected()
+        })
+      }) : null
+    ]
+  });
+}
+function WaitingRow({
   number,
   index,
-  numbers,
+  waiting,
   queue
 }) {
-  const { submitted, state, isBusy, isAuthoritative } = queue;
-  const next = submitted?.next;
-  const step = next?.kind === "run" ? next.step : submitted?.record?.current?.step;
+  const { submitted, isBusy, isAuthoritative } = queue;
   const isLocked = isBusy || !isAuthoritative || !submitted?.actions.edit;
   return /* @__PURE__ */ jsx_runtime18.jsxs("li", {
-    className: `flex min-w-0 items-center gap-3 py-4${index > 1 ? " border-t border-t-border" : ""}`,
+    className: `flex min-w-0 items-center gap-3 py-4${index > 0 ? " border-t border-t-border" : ""}`,
     "data-number": number,
     children: [
       /* @__PURE__ */ jsx_runtime18.jsx("span", {
-        className: `w-5 flex-[0_0_20px] text-center font-mono text-[0.75rem] leading-[normal] ${index === 0 ? TONE : "text-muted-foreground"}`,
+        className: "w-5 flex-[0_0_20px] text-center font-mono text-[0.75rem] leading-[normal] text-muted-foreground",
         children: index + 1
       }),
       /* @__PURE__ */ jsx_runtime18.jsxs("div", {
@@ -50245,12 +50313,12 @@ function Row({
             children: queueStore.find(number)?.title ?? `Issue #${number}`
           }),
           /* @__PURE__ */ jsx_runtime18.jsx("span", {
-            className: `text-[0.6875rem] ${index === 0 ? TONE : "text-muted-foreground"}`,
-            children: index === 0 ? `${state === "me-gate" ? "Waiting for approval" : state === "error" ? "Stopped" : state === "running" ? "Running" : "Saved · starting"}${step ? ` · ${step}` : ""}` : "Waiting"
+            className: "text-[0.6875rem] text-muted-foreground",
+            children: "Waiting"
           })
         ]
       }),
-      index > 0 && /* @__PURE__ */ jsx_runtime18.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime18.jsxs("div", {
         className: "flex flex-none gap-0.5",
         children: [
           ["up", "down"].map((direction) => /* @__PURE__ */ jsx_runtime18.jsx(IconControl, {
@@ -50258,7 +50326,7 @@ function Row({
             label: `Move #${number} ${direction}`,
             control: `${direction}-${number}`,
             className: direction === "up" ? "[&_.icon]:[transform:rotate(-90deg)]" : "[&_.icon]:[transform:rotate(90deg)]",
-            isDisabled: isLocked || (direction === "up" ? index === 1 : index === numbers.length - 1),
+            isDisabled: isLocked || (direction === "up" ? index === 0 : index === waiting.length - 1),
             action: () => queueStore.act({ kind: "move", number, direction, expected: queueStore.expected() })
           }, direction)),
           /* @__PURE__ */ jsx_runtime18.jsx(IconControl, {
@@ -50273,17 +50341,14 @@ function Row({
     ]
   });
 }
-var headingText = ({ isBusy, state, submitted }) => {
-  const first = submitted?.record?.numbers[0];
+var headingText = ({ isBusy, state }) => {
   if (isBusy)
     return "Saving the queue";
   if (state === "empty")
     return "Ready for work";
-  if (state === "starting")
-    return `Starting #${first}`;
-  if (state === "running")
-    return `Running #${first}`;
-  return state === "me-gate" ? "Your approval is needed" : "The queue stopped";
+  if (state === "me-gate")
+    return "Your approval is needed";
+  return state === "error" ? "An issue of the queue stopped" : "The queue runs";
 };
 function QueueBody() {
   const root = import_react26.useRef(null);
@@ -50316,8 +50381,11 @@ function QueueBody() {
     });
   const record = submitted?.record;
   const numbers = record?.numbers ?? [];
-  const first = numbers[0];
-  const next = submitted?.next;
+  const started = numbers.flatMap((number) => {
+    const view = queueStore.entry(number);
+    return view ? [{ number, view }] : [];
+  });
+  const waiting = numbers.filter((number) => !queueStore.entry(number));
   const warning = !isAuthoritative ? "The queue state is unavailable. Refresh before acting." : submitted?.error ?? board.noRun;
   const choices = [["", "Default order", true]];
   for (const host of Object.keys(board.registry))
@@ -50359,32 +50427,29 @@ function QueueBody() {
           }),
           /* @__PURE__ */ jsx_runtime18.jsx("p", {
             className: NOTE2,
-            children: state === "starting" ? "Your issue is saved. Waiting for a verified session." : state === "me-gate" ? "Continue starts the displayed step. Later issues stay queued." : "Add issues at any time. Finished issues leave automatically."
+            children: state === "me-gate" ? "Continue starts the displayed step. The other issues go on." : "Each issue runs in its own slot. Finished issues leave automatically."
           }),
           warning && /* @__PURE__ */ jsx_runtime18.jsx("p", {
             className: `${NOTE2} wrap-anywhere`,
             role: "alert",
             children: warning
           }),
-          record?.act && /* @__PURE__ */ jsx_runtime18.jsx("p", {
-            className: `${NOTE2} wrap-anywhere`,
-            children: record.act
-          }),
           /* @__PURE__ */ jsx_runtime18.jsxs("section", {
             className: "mt-6",
             children: [
               /* @__PURE__ */ jsx_runtime18.jsx("h4", {
+                id: "queue-started",
                 className: SUBHEAD,
-                children: "Current issue"
+                children: "Started issues"
               }),
-              first ? /* @__PURE__ */ jsx_runtime18.jsx("ol", {
+              started.length ? /* @__PURE__ */ jsx_runtime18.jsx("ul", {
                 className: `${LIST} p-0`,
-                children: /* @__PURE__ */ jsx_runtime18.jsx(Row, {
-                  number: first,
-                  index: 0,
-                  numbers,
+                "aria-labelledby": "queue-started",
+                children: started.map(({ number, view }) => /* @__PURE__ */ jsx_runtime18.jsx(StartedRow, {
+                  number,
+                  view,
                   queue
-                })
+                }, number))
               }) : /* @__PURE__ */ jsx_runtime18.jsx("p", {
                 className: `${NOTE2} pt-4`,
                 children: "No issue is running."
@@ -50418,21 +50483,6 @@ function QueueBody() {
               })
             ]
           }),
-          submitted?.actions.continue && next?.kind === "run" ? /* @__PURE__ */ jsx_runtime18.jsx(TextButton, {
-            text: "Continue queue",
-            control: "continue",
-            isDisabled: isBusy || !isAuthoritative,
-            action: () => queueStore.act({ kind: "continue", step: next.step, expected: queueStore.expected() })
-          }) : submitted?.actions.retry ? /* @__PURE__ */ jsx_runtime18.jsx(TextButton, {
-            text: "Try again",
-            control: "retry",
-            isDisabled: isBusy || !isAuthoritative,
-            action: () => queueStore.act({
-              kind: "retry",
-              step: next?.kind === "run" ? next.step : null,
-              expected: queueStore.expected()
-            })
-          }) : null,
           isUncertain && /* @__PURE__ */ jsx_runtime18.jsx(TextButton, {
             text: "Refresh queue",
             control: "refresh",
@@ -50451,14 +50501,13 @@ function QueueBody() {
                 className: `px-4 ${SUBHEAD}`,
                 children: "Up next"
               }),
-              numbers.length > 1 ? /* @__PURE__ */ jsx_runtime18.jsx("ol", {
+              waiting.length ? /* @__PURE__ */ jsx_runtime18.jsx("ol", {
                 className: `${LIST} px-4 pb-4`,
                 "aria-label": "Waiting issues",
-                start: 2,
-                children: numbers.slice(1).map((number, index) => /* @__PURE__ */ jsx_runtime18.jsx(Row, {
+                children: waiting.map((number, index) => /* @__PURE__ */ jsx_runtime18.jsx(WaitingRow, {
                   number,
-                  index: index + 1,
-                  numbers,
+                  index,
+                  waiting,
                   queue
                 }, number))
               }) : /* @__PURE__ */ jsx_runtime18.jsx("p", {
@@ -50476,7 +50525,7 @@ function QueueBody() {
               }),
               /* @__PURE__ */ jsx_runtime18.jsx("p", {
                 className: PICKER_NOTE,
-                children: "Add puts the issue at the end of the queue, and starts the queue when it is empty."
+                children: "Add puts the issue at the end of the queue. It starts when a slot is free."
               }),
               available.map((card) => {
                 const { number } = card;
@@ -53982,7 +54031,7 @@ function WaitHead({ group }) {
     ]
   });
 }
-function WaitingRow({
+function WaitingRow2({
   groups,
   count,
   isOpen,
@@ -54350,7 +54399,7 @@ function Board() {
                   each.cards.map((card) => cardOf(card, { column: "needs", isCompact: each.isCompact, level: "h4" }, stop))
                 ]
               }, each.key)),
-              held.length > 0 && /* @__PURE__ */ jsx_runtime25.jsx(WaitingRow, {
+              held.length > 0 && /* @__PURE__ */ jsx_runtime25.jsx(WaitingRow2, {
                 groups: held,
                 count: waiting.length,
                 isOpen: waitingOpen,
@@ -55020,7 +55069,7 @@ function useCollapsibleRootContext() {
 
 // engine/node_modules/@base-ui/react/collapsible/panel/CollapsiblePanelDataAttributes.mjs
 var open4 = "data-open";
-var closed3 = "data-closed";
+var closed4 = "data-closed";
 var startingStyle6 = startingStyle;
 var endingStyle6 = endingStyle;
 
@@ -55032,7 +55081,7 @@ var PANEL_OPEN_HOOK = {
   [open4]: ""
 };
 var PANEL_CLOSED_HOOK = {
-  [closed3]: ""
+  [closed4]: ""
 };
 var triggerOpenStateMapping = {
   open(value) {
@@ -57237,7 +57286,7 @@ function Code({ children }) {
     children
   });
 }
-function Row2({ isFirst = false, children }) {
+function Row({ isFirst = false, children }) {
   return /* @__PURE__ */ jsx_runtime37.jsx("div", {
     className: cn("mt-3.5 flex flex-wrap items-center justify-end gap-x-4 gap-y-2.5 phone:justify-start", !isFirst && "border-t border-border pt-3.5"),
     children
@@ -57442,7 +57491,7 @@ function Preferences() {
       /* @__PURE__ */ jsx_runtime37.jsx(CardDescription, {
         children: "Settings of this browser. A change takes effect at once."
       }),
-      /* @__PURE__ */ jsx_runtime37.jsxs(Row2, {
+      /* @__PURE__ */ jsx_runtime37.jsxs(Row, {
         isFirst: true,
         children: [
           /* @__PURE__ */ jsx_runtime37.jsx(RowText, {
@@ -57475,7 +57524,7 @@ function Preferences() {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime37.jsxs(Row2, {
+      /* @__PURE__ */ jsx_runtime37.jsxs(Row, {
         children: [
           /* @__PURE__ */ jsx_runtime37.jsx(RowText, {
             id: "keys",
@@ -57508,7 +57557,7 @@ function Preferences() {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime37.jsxs(Row2, {
+      /* @__PURE__ */ jsx_runtime37.jsxs(Row, {
         children: [
           /* @__PURE__ */ jsx_runtime37.jsx(RowText, {
             id: "theme",

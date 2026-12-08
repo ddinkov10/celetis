@@ -259,14 +259,15 @@ means missing; another request failure fails the batch.
   error; a good full read clears both. Selected reads do not count as a full read for the 30-second
   Assist detection period.
 
-**The queue view** holds the schema-4 record (null with no saved queue), the live owner, the fresh
-next decision, the error, and the Add, Edit, Continue, and Retry permissions. Each queue access
-upgrades valid storage of schema 1, 2, or 3, keeps the unfinished order and the recorded host,
-archives the old bytes, and starts no work. A live owner causes a refusal until it exits. Invalid or
+**The queue view** holds the schema-5 record (null with no saved queue), the error of the queue
+read, and the Add and Edit permissions. It has one item for each started issue, with its live owner,
+its fresh next decision, its error, and its Continue and Retry permissions. Each queue access
+upgrades valid storage of schema 1 to 4 and keeps the unfinished order and the recorded host. It
+archives the old bytes and starts no work. A live owner causes a refusal until it exits. Invalid or
 unsupported storage stays an error, never an empty queue. A full read sends `POST /queue/reconcile`
-to the master daemon, with a limit of 30 seconds inside the 60 seconds of the read: the daemon
-reconciles the terminal members, starts a queue run that is due, and answers with the queue of the
-document. With a refusal (for example during the takeover at the start of the daemon) or no answer
+to the master daemon. The request has a limit of 30 seconds inside the 60 seconds of the read. The
+daemon reconciles the terminal members and starts each queue run that is due. It answers with the
+queue of the document. With a refusal (for example during the takeover at the start of the daemon) or no answer
 in time, the read uses the read view, writes nothing, and sends the request again at the next read.
 A selected read sends it only when a selected issue is in the queue. A failed full read disables the
 queue actions until a full read succeeds; a selected-read error alone does not. A failed read keeps
@@ -500,7 +501,7 @@ daemon opens any session tab.
 | The data of the issues | The read of "The data", in the process of the daemon, with a limit of 60 seconds. |
 | Run | One `POST /run`. The daemon opens the session tab `#<n> <step>` in the background. A `Run at <level>` entry sends the level. |
 | Resume | One `POST /resume`. The daemon checks the saved session and opens the session tab as for Run. |
-| A queue action | One `POST /queue/action`. The answer is the persisted `QueueView`. For a new wake, the daemon starts the queue run in the same request. |
+| A queue action | One `POST /queue/action`. The answer is the persisted `QueueView`. For a new wake, the daemon starts each due queue run in the same request. |
 | Retry | One `POST /retry` ("Retry of a usage-limit wait"). |
 | Set aside | One `POST /aside` with the issue number. It opens no tab. |
 | Stop | One `POST /halt` with the issue number and the terminal of the session. The daemon ends the session and sets the issue aside. |
@@ -566,13 +567,13 @@ default work uses the first included agent that the project is wired for, with n
   then the local order ([Agent selection and model
   setup](../../plugins/celetis/docs/configuration.md#agent-selection-and-model-setup)). An explicit
   choice of the card pins that start, also when the agent is limited, and does not change the order.
-- Run on the current issue of a queue paused at a `manual` gate uses Continue with the saved queue
-  choice. An explicit host is refused when the saved choice is default or names another host.
+- Run on a started issue of a queue paused at a `manual` gate uses Continue for that issue, with the
+  saved queue choice. An explicit host is refused when the saved choice is default or names another host.
 - Resume sends only the issue number, and the daemon run selects the host and the exact ID of the
   saved record, also after the local order changes. Assist also sends only the issue number.
 - A `Run at <level>` entry sends no agent and sends the level as `effort`. The daemon run starts that
   step at that level once ([The start of a step](../README.md#the-start-of-a-step), "The model and
-  the effort level"). The entry writes no decision on the issue. The current issue of a queue paused
+  the effort level"). The entry writes no decision on the issue. A started issue of a queue paused
   at a `manual` gate takes no level: the queue starts its step at the start pair.
 
 **New intake is independent of issue reads.** Each press reads the local order and the usage
@@ -665,11 +666,11 @@ and the daemon refuses a stale or finished wait or a run that no longer runs.
 A queue action goes through the fixed adapter to the daemon, and the daemon validates it. The HTTP
 response is the persisted `QueueView`, and it does not wait for History or a session. The board
 writes no queue record. A refusal returns 409 with its line, and the board does not send the queue
-action again. When the daemon refuses the wake of an admitted action, it saves the failure in the
-queue record, and the queue panel shows it with Try again; a stop of the daemon during the request
-leaves the pending launch, which Try again recovers. The current run never transfers explicit
-authorization to another issue. A refresh carries no wake: its reconcile request starts a due queue
-run in the daemon. Only existing session observations prove that a queued issue runs.
+action again. When a queue run ends before it starts its issue, the daemon saves the failure in the
+entry of that issue. The queue panel shows it with Try again for that issue. A stop of the
+daemon during the request leaves the entry in `starting`, and the next daemon starts it. A Continue
+or a Retry acts only on its own issue. A refresh carries no wake: its reconcile request starts each
+due queue run in the daemon. The live owner of an entry proves that a queued issue runs.
 
 Assist accepts every resolver reason whose card is `blocked`, opens assistance for the human action,
 and starts no workflow step. For Make visual, the server takes the full commit hash only from the

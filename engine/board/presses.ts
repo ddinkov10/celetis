@@ -339,10 +339,10 @@ export const createPresses = ({
       const card = await issueCardOf(number);
       if (!card?.run) throw new Refusal(409, refusal);
       const view = await queueView();
-      if (readError() || !view || (view.error && !view.next))
-        throw new Refusal(409, readError() || view?.error || 'queue: no successful initial read');
+      if (readError() || !view) throw new Refusal(409, readError() || 'queue: no successful initial read');
       const record = view.record;
-      if (record?.state === 'me-gate' && record.numbers[0] === number && record.choice) {
+      const item = view.items.find((one) => one.number === number);
+      if (record?.choice && record.entries.some((entry) => entry.number === number && entry.state === 'me-gate')) {
         if (effort) throw new Refusal(409, 'The queue starts this step at the start pair, with no override');
         if (isHost(choice)) {
           try {
@@ -351,13 +351,9 @@ export const createPresses = ({
             throw new Refusal(409, (cause as Error).message);
           }
         }
-        if (!view.actions.continue || view.next?.kind !== 'run' || view.next.step !== card.step)
+        if (!item?.actions.continue || item.next?.kind !== 'run' || item.next.step !== card.step)
           throw new Refusal(409, 'queue: that action is not available; refresh the queue');
-        const action: QueueAction = {
-          kind: 'continue',
-          expected: { id: record.id, revision: record.revision, current: number },
-          step: view.next.step,
-        };
+        const action: QueueAction = { kind: 'continue', expected: { id: record.id }, number, step: item.next.step };
         return {
           card,
           start: async () => {

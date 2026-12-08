@@ -20,10 +20,11 @@ import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand 
 import { type ProcessState, processStart, processState } from '../process/identity.ts';
 import { childEnv } from '../process/process.ts';
 import { holdFolder, makePrivateFolder, privateFolderProblem } from '../process/windows.ts';
-import { admitQueue, failQueueLaunch, reconcileQueue } from '../queue/actions.ts';
-import { queueSelection, readQueue } from '../queue/queue.ts';
+import { admitQueue, failQueueLaunch, reconcileQueue, startQueue } from '../queue/actions.ts';
+import { explicitHost, queueSelection, readQueue } from '../queue/queue.ts';
 import { setAside } from '../queue/set-aside.ts';
 import type { QueueReceipt } from '../queue/types.ts';
+import { sameChoice } from '../queue/types.ts';
 import { engineRevision } from '../release/release.ts';
 import {
   type Admission,
@@ -55,7 +56,7 @@ import { shortRevision, socketFolderRefusal } from './client.ts';
 import { beginHandover, cancelHandover, cancelLine, claimHandover, endHandover, nameSuccessor } from './handover.ts';
 import { createLandings, type Sink } from './landing.ts';
 import { createLifecycle, type Lifecycle, type LifecycleData } from './lifecycle.ts';
-import { createSlots } from './slots.ts';
+import { createSlots, type Slots } from './slots.ts';
 import { daemonArgv, startDetached } from './start.ts';
 import {
   type CoordinatorAnswer,
@@ -659,15 +660,82 @@ async function serve(
     }
     return verdict(await openLoop(selection, adopted).admitted, null);
   };
-  const wakeQueue = async ({ id, token, selection }: Wake) => {
-    let pinned: HostSelection;
+  const queueRuns = new Map<IssueKey, RunHandle>();
+  let queueWaits = 0;
+  let queueStarts: Promise<void> = Promise.resolve();
+  const queueOwned = (number: IssueKey) =>
+    queueRuns.has(number) ||
+    [...entries.values()].some(({ handle }) => handle.input.kind === 'queue' && handle.view().issue === number);
+  const startOnce = async (restart: boolean) => {
+    if (stopping) return;
+    const found = await startQueue(main, common, { owned: queueOwned, restart, admit: queueWaits === 0 });
+    if (!found) return;
+    const host = explicitHost(found.choice);
+    const selection: HostSelection = host === null ? {} : { saved: host };
+    for (const { number, token } of found.starts) {
+      const start = { id: found.id, number, token };
+      const fail = (reason: string) =>
+        failQueueLaunch(main, common, start, reason).catch((error: unknown) =>
+          console.error(`daemon: cannot record the launch failure in the queue: ${described(error)}`),
+        );
+      let waiting = true;
+      const admitted = () => {
+        if (!waiting) return;
+        waiting = false;
+        queueWaits--;
+        void startQueueWork();
+      };
+      const line: Slots = {
+        ...slots,
+        wait: (waiter, signal, queued) => slots.wait(waiter, signal, queued).finally(admitted),
+      };
+      let entry: Entry;
+      queueWaits++;
+      try {
+        const { handle } = launch(() => ({
+          handle: createRun(
+            place,
+            { kind: 'queue', id: found.id, token, selection },
+            {
+              hooks: hooksOf(true),
+              journal,
+              lifecycle: runLifecycle,
+              slots: line,
+            },
+          ),
+        }));
+        entry = entries.get(handle.id) as Entry;
+      } catch (error) {
+        admitted();
+        await fail(described(error));
+        continue;
+      }
+      queueRuns.set(number, entry.handle);
+      void entry.settled.finally(async () => {
+        queueRuns.delete(number);
+        await fail(entry.outcome?.reason ?? 'queue: the run ended before it started its issue');
+        if (waiting) admitted();
+        else void startQueueWork();
+      });
+    }
+  };
+  const startQueueWork = (restart = false) => {
+    queueStarts = queueStarts
+      .then(() => startOnce(restart))
+      .catch((error: unknown) => console.error(`daemon: cannot start the queue work: ${described(error)}`));
+    return queueStarts;
+  };
+  const wakeQueue = async ({ id, choice }: Wake): Promise<Said> => {
     try {
-      pinned = queueSelection(await readQueue(main, common, createLockOwner(main)), 'act', selection);
+      const record = await readQueue(main, common, createLockOwner(main));
+      if (record?.id !== id || !record.choice || !sameChoice(record.choice, choice))
+        return refused(409, 'queue: the queue changed; refresh the queue', exits.prerequisite);
     } catch (error) {
       console.error(described(error));
       return refused(409, described(error), codeOf(error));
     }
-    return runVerdict(begin({ kind: 'queue', id, token, selection: pinned }, true));
+    await startQueueWork();
+    return accepted;
   };
   const changeQueue = async (
     use: 'add' | 'act' | 'read',
@@ -684,14 +752,8 @@ async function serve(
       return refusal(409, described(error), codeOf(error));
     }
     const { view, wake } = receipt;
-    if (!wake) return reply(200, { accepted: true, run: null, view });
-    const said = await wakeQueue({ id: wake.id, token: wake.token, selection });
-    if (said.answer.accepted) return reply(said.status, { ...said.answer, view });
-    if (said.status !== 503)
-      await failQueueLaunch(operation, wake.id, wake.token, said.answer.line).catch((error: unknown) =>
-        console.error(`daemon: cannot record the launch failure in the queue: ${described(error)}`),
-      );
-    return send(said);
+    if (wake) await startQueueWork();
+    return reply(200, { accepted: true, run: null, view });
   };
   const pressing = new Set<IssueKey>();
   const pressOnce = async (number: IssueKey, act: () => Promise<Response>) => {
@@ -1030,6 +1092,7 @@ async function serve(
       }));
       await run.handle.admitted;
     }
+    await startQueueWork(true);
     coordinator.watch();
     taking = false;
     rmSync(paths.socket, { force: true });

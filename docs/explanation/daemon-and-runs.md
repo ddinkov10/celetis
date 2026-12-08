@@ -192,6 +192,14 @@ Auto mode also has these rules:
   `stopping` until then.
 - An issue run that ends with a nonzero code ends the loop, and auto mode goes off.
 
+## How the queue runs
+
+The queue does not hold one long run for all its issues. Each started queued issue is its own run,
+with its own issue lock and its own slot. Only the daemon starts a queued issue. It starts the next
+waiting issue at an Add, at the end of a queue run, and at its own start. A manual gate or an error
+holds only its own issue, and the next waiting issue takes the free slot
+([The continuous queue](../../engine/README.md#the-continuous-queue)).
+
 ## How the daemon restarts
 
 The daemon hosts the board and its update check. An approved update of the board restarts the daemon

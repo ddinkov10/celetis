@@ -655,13 +655,13 @@ export const commands: readonly Entry[] = [
     true,
     [
       form(['queue', 'action', "'<QueueAction JSON>'"], [], {
-        ...helped(13, 'Saves a queue action; asks the daemon to run its authorized wake.'),
+        ...helped(13, 'Saves a queue action; wakes the daemon to start the queued issues.'),
         ...changes,
         names: { "'<QueueAction JSON>'": 'action' },
       }),
       form('queue status', [], { ...helped(14, 'Reads the current queue and its allowed actions.'), ...changes }),
     ],
-    `\`status\` prints the view of the queue as JSON. \`action\` saves one validated action and prints the view; when the action gives a wake, it then sends that wake to the master daemon and prints the answer as \`run\` does, with the prefix \`queue:\`. An Add to an empty queue, a Continue, and a Retry exit ${exits.prerequisite} with no daemon and save nothing. Each session tab of the wake opens in the background. It exits ${exits.usage} for another form, an agent that differs from the agent choice of the queue, or a queue record that is not valid, ${exits.prerequisite} for a refused action (for example a stale \`expected\`), and ${exits.blocked} when GitHub or the queue record cannot be read`,
+    `\`status\` prints the view of the queue as JSON. \`action\` saves one validated action and prints the view. When the action gives a wake, it then sends that wake to the master daemon. The daemon starts one run for each queued issue as the slots allow. With no daemon, it prints \`queue: no daemon runs; the work starts when the daemon starts\` and exits ${exits.done}; the action stays saved. It exits ${exits.usage} for another form, an agent that differs from the agent choice of the queue, or a queue record that is not valid, ${exits.prerequisite} for a refused action (for example a stale \`expected\`), and ${exits.blocked} when GitHub or the queue record cannot be read`,
   ),
   entry(
     'daemon',

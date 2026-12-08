@@ -1,4 +1,5 @@
 import type { Action as FailureAction } from '../../../lib/failure/failure.ts';
+import type { QueueRecord } from '../../../lib/queue/types.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Level } from '../../../lib/workflow/effort.ts';
 import type { Action, Board, Card, HeldView, MenuEntry } from '../../types.ts';
@@ -37,6 +38,9 @@ export const act = async (path: string, value: unknown, failure: string, onDone?
 };
 
 export const registry = () => (screen.read() as Board).registry;
+const isGated = (record: QueueRecord | null | undefined, number: IssueKey) =>
+  Boolean(record?.entries.some((entry) => entry.number === number && entry.state === 'me-gate'));
+
 export const agentDisplay = (id: string) => agentOf({ agent: id }, registry())?.name ?? id;
 
 export const defaultReason = (work: 'run' | 'session' = 'session') => {
@@ -50,7 +54,7 @@ export const runReason = (agent: string | null, number?: IssueKey | null) => {
   const data = screen.read();
   if (data?.noRun) return data.noRun;
   const record = data?.queue?.record;
-  if (record?.state === 'me-gate' && number != null && record.numbers[0] === number && record.choice) {
+  if (number != null && isGated(record, number) && record?.choice) {
     if (record.choice.kind === 'default') {
       if (agent !== null) return 'queue: recorded agent choice is the default order';
     } else {
@@ -116,7 +120,7 @@ export const levelEntries = (card: Card): (MenuEntry | 'rule')[] => {
   const record = screen.read()?.queue?.record;
   const reason =
     screen.read()?.noRun ||
-    (record?.state === 'me-gate' && record.numbers[0] === card.number ? QUEUE_LEVEL : runReason(null, card.number));
+    (card.number !== null && isGated(record, card.number) ? QUEUE_LEVEL : runReason(null, card.number));
   return [
     'rule',
     ...(screen.read()?.flow?.levels ?? []).map((level) => ({
@@ -137,7 +141,7 @@ export const levelEntries = (card: Card): (MenuEntry | 'rule')[] => {
 
 export const namedHost = (card: Card): string | null => {
   const record = screen.read()?.queue?.record;
-  if (record?.state === 'me-gate' && record.numbers[0] === card.number && record.choice?.kind === 'explicit')
+  if (card.number !== null && isGated(record, card.number) && record?.choice?.kind === 'explicit')
     return record.choice.host;
   const start = card.step ? screen.read()?.starts?.[card.step] : undefined;
   return start?.kind === 'start' ? start.host : null;

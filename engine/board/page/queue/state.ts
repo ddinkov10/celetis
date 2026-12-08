@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { QueueAction, QueueRecord, QueueView } from '../../../lib/queue/types.ts';
+import type { QueueAction, QueueEntry, QueueItem, QueueRecord, QueueView } from '../../../lib/queue/types.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Board, Card } from '../../types.ts';
 import { knownAgent } from '../../view.ts';
@@ -13,7 +13,7 @@ export type QueueState = Readonly<{
   agent: string;
   isBusy: boolean;
   isUncertain: boolean;
-  state: 'empty' | 'starting' | 'running' | 'me-gate' | 'error';
+  state: 'empty' | 'running' | 'me-gate' | 'error';
   isAuthoritative: boolean;
   chosen: string | null;
   available: (Card & { number: IssueKey })[];
@@ -47,11 +47,11 @@ const available = () =>
     number !== null && !card.sessionId && card.run && card.step ? [{ ...card, number }] : [],
   );
 const find = (number: IssueKey) => cards().find((card) => card.number === number);
-const expected = () => ({
-  id: submitted?.record?.id ?? null,
-  revision: submitted?.record?.revision ?? 0,
-  current: submitted?.record?.numbers[0] ?? null,
-});
+const expected = () => ({ id: submitted?.record?.id ?? null });
+const closed = (items: readonly QueueItem[]) =>
+  items.map((item) => ({ ...item, actions: { continue: false, retry: false } }));
+const isActive = (view: QueueView) =>
+  view.actions.add || view.actions.edit || view.items.some((item) => item.actions.continue || item.actions.retry);
 const authoritative = () => Boolean(submitted && !uncertain && !board?.source.error);
 
 function accept(view: QueueView): void {
@@ -62,7 +62,8 @@ function accept(view: QueueView): void {
     submitted = {
       ...(submitted as QueueView),
       error: view.error ?? 'The queue record is unavailable. Refresh before acting.',
-      actions: { add: false, edit: false, continue: false, retry: false },
+      actions: { add: false, edit: false },
+      items: closed((submitted as QueueView).items),
     };
     return;
   }
@@ -98,7 +99,7 @@ const request = async (action: QueueAction) => {
       if (!response.ok) throw new Error('Queue state is unavailable');
       const view = (await response.json()) as QueueView;
       accept(view);
-      uncertain = !view.actions.add && !view.actions.edit && !view.actions.continue && !view.actions.retry;
+      uncertain = !isActive(view);
     } catch {
       uncertain = true;
     }
@@ -108,20 +109,17 @@ const request = async (action: QueueAction) => {
     emit();
   }
 };
-const stateOf = () => {
+export type EntryView = Readonly<{ entry: QueueEntry; item: QueueItem | null }>;
+const entryView = (number: IssueKey): EntryView | null => {
+  const entry = submitted?.record?.entries.find((one) => one.number === number);
+  return entry ? { entry, item: submitted?.items.find((one) => one.number === number) ?? null } : null;
+};
+const stateOf = (): QueueState['state'] => {
   const record = submitted?.record;
   if (!record?.numbers.length) return 'empty';
-  if (record.state === 'me-gate') return 'me-gate';
-  if (record.state === 'error' || (submitted?.error && !submitted.owner)) return 'error';
-  const observed = cards().some(
-    (card) =>
-      card.number === record.numbers[0] &&
-      card.sessionId &&
-      card.step === record.current?.step &&
-      card.state !== null &&
-      card.state !== 'starts',
-  );
-  return record.state === 'running' && observed ? 'running' : 'starting';
+  if (record.entries.some((entry) => entry.state === 'me-gate')) return 'me-gate';
+  if (submitted?.error || submitted?.items.some((item) => item.error)) return 'error';
+  return 'running';
 };
 const hostAvailable = (host: string | null) => {
   const next = host ?? (board?.next?.kind === 'start' ? board.next.host : null);
@@ -150,7 +148,7 @@ function update(next: Board): void {
   const before = submitted?.record?.numbers.length;
   if (board.queue) {
     accept(board.queue);
-    if (!board.source.error && Object.values(board.queue.actions).some(Boolean)) uncertain = false;
+    if (!board.source.error && isActive(board.queue)) uncertain = false;
   }
   emit();
   if (before !== undefined && submitted?.record && before > submitted.record.numbers.length)
@@ -174,6 +172,7 @@ export const queueStore = {
   },
   hostAvailable,
   find,
+  entry: entryView,
   refresh: (): Promise<void> => shellStore.handlers().readAgain(),
 };
 

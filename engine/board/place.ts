@@ -24,6 +24,7 @@ import { actionsOf, causeLabels, type FailureView, fixOf } from '../lib/failure/
 import { type Host, isHost, registry } from '../lib/host/names.ts';
 import { daemonScript } from '../lib/process/identity.ts';
 import { bunArgs } from '../lib/process/process.ts';
+import { queueView as queueOf } from '../lib/queue/queue.ts';
 import type { QueueView } from '../lib/queue/types.ts';
 import { stateOutcome } from '../lib/state/state.ts';
 import { type Exec, LINK, listTerminals, readScreen, terminalState } from '../lib/terminal/terminal.ts';
@@ -490,28 +491,19 @@ export const createPlacement = ({
   const queueView = async (): Promise<QueueView | null> => {
     const projected = reads.document?.queue;
     try {
-      const { record, owner, matches, next, actions } = await readQueueState(main, projected);
-      if (reads.document && !reads.fullError && (!matches || owner !== projected?.owner)) void refresh();
-      if (
-        !matches ||
-        reads.fullError ||
-        (projected?.next?.kind === 'observed' && projected.next.reason === 'unreadable')
-      ) {
-        actions.continue = false;
-        actions.retry = false;
-        if (reads.fullError) {
-          actions.add = false;
-          actions.edit = false;
-        }
-      }
-      return { record, owner, next, error: matches ? (projected?.error ?? null) : null, actions };
+      const { record, matches, moved, items } = await readQueueState(main, projected);
+      if (reads.document && !reads.fullError && (!matches || moved)) void refresh();
+      const view = queueOf(record, items, matches ? (projected?.error ?? null) : null);
+      if (!matches || reads.fullError) for (const item of view.items) item.actions = { continue: false, retry: false };
+      if (reads.fullError) view.actions = { add: false, edit: false };
+      return view;
     } catch (cause) {
       return projected
         ? {
             ...projected,
-            next: null,
             error: firstLine(cause instanceof Error ? cause.message : String(cause)),
-            actions: { add: false, edit: false, continue: false, retry: false },
+            actions: { add: false, edit: false },
+            items: projected.items.map((item) => ({ ...item, actions: { continue: false, retry: false } })),
           }
         : null;
     }

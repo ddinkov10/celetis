@@ -58,7 +58,7 @@ celetis --agent <host> run 373 --effort xhigh  # the same, with its first sessio
 celetis --agent <host> run 373 --model sonnet  # the same, with its first session on sonnet
 celetis --agent <host> run resume 373          # the session of a step with no progress, again
 celetis --agent <host> queue status
-celetis --agent <host> queue action '{"kind":"add","number":"12","step":"plan","expected":{"id":null,"revision":0,"current":null}}'
+celetis --agent <host> queue action '{"kind":"add","number":"12","step":"plan","expected":{"id":null}}'
 celetis run retry 373 <wait id>               # one bounded attempt cycle of a quota wait
 celetis daemon status                          # the runs of the daemon, with their progress
 ```
@@ -494,7 +494,7 @@ A hold keeps a built `feature` or `bug` change on its branch until the maintaine
 Each step of each lane has a gate, and so has the triage of an issue with no lane. A lane does not
 share its gates: `plan` of `feature` and `plan` of `bug` have a gate each. An `auto` step starts by
 itself. A `manual` step starts with an explicit
-single-issue start, an Add to an empty queue, or Continue for its displayed queue step. The step is
+single-issue start, or Continue for the displayed step of a queued issue. The step is
 the command of the `run` line with no prefix: `triage`, `bug`, `chore`, `hotfix`, `plan`,
 `implement`, or `verify`. One command has another step name: `run /celetis:feature #<n>`, the line of an
 `enhancement` with no spec, is the step `specify`.

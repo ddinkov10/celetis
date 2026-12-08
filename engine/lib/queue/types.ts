@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { AgentChoice } from '../config/core.ts';
 import { hosts } from '../host/names.ts';
 import type { Next } from '../resolver/lines.ts';
-import { code, count, issueKey, members, uuidText } from '../state/schemas.ts';
+import { count, issueKey, members, uuidText } from '../state/schemas.ts';
 import { type Lane, lanes, type Run, type RunState, type Stop, steps } from '../workflow/workflow.ts';
 
 const step = z.enum(steps);
@@ -59,9 +59,7 @@ const next: z.ZodType<Next> = z.union([
   z.strictObject({ kind: z.literal('stop'), reason: z.literal('several-lanes'), labels: z.array(z.string()) }),
 ]);
 
-export const queueExpected = z
-  .strictObject({ id: uuidText.nullable(), revision: code, current: issueKey.nullable() })
-  .refine((value) => (value.id === null ? value.revision === 0 && value.current === null : value.revision > 0));
+export const queueExpected = z.strictObject({ id: uuidText.nullable() });
 
 export const queueAction = z.discriminatedUnion('kind', [
   z.strictObject({ expected: queueExpected, kind: z.literal('add'), number: issueKey, step }),
@@ -72,32 +70,39 @@ export const queueAction = z.discriminatedUnion('kind', [
     direction: z.enum(['up', 'down']),
   }),
   z.strictObject({ expected: queueExpected, kind: z.literal('remove'), number: issueKey }),
-  z.strictObject({ expected: queueExpected, kind: z.literal('continue'), step }),
-  z.strictObject({ expected: queueExpected, kind: z.literal('retry'), step: step.nullable() }),
+  z.strictObject({ expected: queueExpected, kind: z.literal('continue'), number: issueKey, step }),
+  z.strictObject({ expected: queueExpected, kind: z.literal('retry'), number: issueKey, step: step.nullable() }),
 ]);
 
-type State = 'empty' | 'starting' | 'running' | 'quota-wait' | 'me-gate' | 'error';
-const states: Record<State, true> = {
-  empty: true,
+type State = 'starting' | 'running' | 'quota-wait' | 'me-gate' | 'error';
+const entryStates: Record<State, true> = {
   starting: true,
   running: true,
   'quota-wait': true,
   'me-gate': true,
   error: true,
 };
+const states4: Record<State | 'empty', true> = { ...entryStates, empty: true };
+
+const request = z
+  .strictObject({ step: step.nullable(), retry: z.boolean() })
+  .refine((value) => value.step !== null || value.retry);
 
 const authorizationOf = <T extends z.ZodType>(item: T) =>
   z
     .strictObject({ number: item, step: step.nullable(), retry: z.boolean() })
     .refine((value) => value.step !== null || value.retry);
 
+const uniqueNumbers = <T extends z.ZodType>(item: T) =>
+  z.array(item).refine((numbers) => new Set(numbers).size === numbers.length);
+
 const recordFields = <T extends z.ZodType>(item: T) => ({
   id: uuidText,
   revision: count,
   choice: agentChoice.nullable(),
   activeHost: host.nullable(),
-  numbers: z.array(item).refine((numbers) => new Set(numbers).size === numbers.length),
-  state: members(states),
+  numbers: uniqueNumbers(item),
+  state: members(states4),
   waitId: uuidText.nullable(),
   current: run.nullable(),
   last: run.nullable(),
@@ -106,20 +111,29 @@ const recordFields = <T extends z.ZodType>(item: T) => ({
   launch: z.strictObject({ token: uuidText, authorization: authorizationOf(item).nullable() }).nullable(),
 });
 
-type Invariant = {
-  state: State;
-  numbers: readonly unknown[];
-  choice: unknown;
+type Held = {
+  state: string;
   activeHost: unknown;
   waitId: unknown;
   current: unknown;
+  launch: unknown;
+};
+
+const holds = (value: Held) =>
+  (value.state === 'quota-wait' ? value.waitId !== null && value.activeHost === null : value.waitId === null) &&
+  (value.state === 'starting') === (value.launch !== null) &&
+  (value.state !== 'me-gate' || value.current !== null);
+
+type Invariant4 = Held & {
+  numbers: readonly unknown[];
+  choice: unknown;
   last: unknown;
   reason: unknown;
   act: unknown;
   launch: { authorization: { number: unknown } | null } | null;
 };
 
-const invariant = (value: Invariant) =>
+const invariant4 = (value: Invariant4) =>
   value.state === 'empty'
     ? !value.numbers.length &&
       [
@@ -134,41 +148,74 @@ const invariant = (value: Invariant) =>
       ].every((item) => item === null)
     : value.numbers.length > 0 &&
       value.choice !== null &&
-      (value.state === 'quota-wait' ? value.waitId !== null && value.activeHost === null : value.waitId === null) &&
-      (value.state === 'starting') === (value.launch !== null) &&
-      (value.state !== 'me-gate' || value.current !== null) &&
+      holds(value) &&
       (value.launch?.authorization == null || value.launch.authorization.number === value.numbers[0]);
 
-export const queueRecord = z.strictObject({ schema: z.literal(4), ...recordFields(issueKey) }).refine(invariant);
-export const queueRecordSchema3 = z.strictObject({ schema: z.literal(3), ...recordFields(count) }).refine(invariant);
+export const queueRecordSchema4 = z
+  .strictObject({ schema: z.literal(4), ...recordFields(issueKey) })
+  .refine(invariant4);
+export const queueRecordSchema3 = z.strictObject({ schema: z.literal(3), ...recordFields(count) }).refine(invariant4);
 
-const queueActions = z.strictObject({ add: z.boolean(), edit: z.boolean(), continue: z.boolean(), retry: z.boolean() });
+export const queueEntry = z
+  .strictObject({
+    number: issueKey,
+    state: members(entryStates),
+    activeHost: host.nullable(),
+    waitId: uuidText.nullable(),
+    current: run.nullable(),
+    last: run.nullable(),
+    reason: z.string().nullable(),
+    act: z.string().nullable(),
+    request: request.nullable(),
+    launch: z.strictObject({ token: uuidText }).nullable(),
+  })
+  .refine(holds);
 
-export const queueView = z.strictObject({
-  record: queueRecord.nullable(),
+export const queueRecord = z
+  .strictObject({
+    schema: z.literal(5),
+    id: uuidText,
+    revision: count,
+    choice: agentChoice.nullable(),
+    numbers: uniqueNumbers(issueKey),
+    entries: z.array(queueEntry),
+  })
+  .refine(
+    (value) =>
+      (value.choice === null) === (value.numbers.length === 0) &&
+      new Set(value.entries.map((entry) => entry.number)).size === value.entries.length &&
+      value.entries.every((entry) => value.numbers.includes(entry.number)),
+  );
+
+export const queueItem = z.strictObject({
+  number: issueKey,
   owner: z.string().nullable(),
   next: next.nullable(),
   error: z.string().nullable(),
-  actions: queueActions,
+  actions: z.strictObject({ continue: z.boolean(), retry: z.boolean() }),
 });
 
-export const queueWake = z.strictObject({ id: uuidText, token: uuidText, choice: agentChoice });
+export const queueView = z.strictObject({
+  record: queueRecord.nullable(),
+  error: z.string().nullable(),
+  actions: z.strictObject({ add: z.boolean(), edit: z.boolean() }),
+  items: z.array(queueItem),
+});
+
+export const queueWake = z.strictObject({ id: uuidText, choice: agentChoice });
 
 export const queueReceipt = z
   .strictObject({ view: queueView, wake: queueWake.nullable() })
   .refine(
     ({ view: { record }, wake }) =>
-      wake === null ||
-      (record?.launch != null &&
-        record.choice !== null &&
-        wake.id === record.id &&
-        wake.token === record.launch.token &&
-        sameChoice(wake.choice, record.choice)),
+      wake === null || (record?.choice != null && wake.id === record.id && sameChoice(wake.choice, record.choice)),
   );
 
 export type QueueExpected = z.output<typeof queueExpected>;
 export type QueueAction = z.output<typeof queueAction>;
 export type QueueRecord = z.output<typeof queueRecord>;
+export type QueueEntry = z.output<typeof queueEntry>;
+export type QueueItem = z.output<typeof queueItem>;
 export type QueueView = z.output<typeof queueView>;
 export type QueueWake = z.output<typeof queueWake>;
 export type QueueReceipt = z.output<typeof queueReceipt>;

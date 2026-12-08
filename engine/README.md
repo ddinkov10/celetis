@@ -186,41 +186,66 @@ run, opens no tab, and writes no session record.
 
 ## The continuous queue
 
-Add stores one eligible issue, and starts its displayed first step when the queue is empty. A later
-Add appends; it does not interrupt current work or authorize a stopped step. Only waiting issues can
-move or leave through an edit. The agent choice stays fixed while the queue is nonempty: an incoming
+The queue keeps one order of issues and one agent choice. Each started queued issue is its own run
+of kind `queue`. The run has its own issue lock, its own slot, and its own place in the line ("The
+maximum of agents"). One run drives one issue, not the whole queue.
+
+The record (`engine/lib/queue/types.ts`, schema 5) holds `id`, `revision`, `choice`, `numbers`, and
+`entries`. The list `numbers` is the order of the queued issues. The list `entries` holds one entry
+for each queued issue that has started. An entry holds its `state`: `starting`, `running`, `quota-wait`, `me-gate`,
+or `error`. It also holds its host, its wait, its last result, its act, its `request`, and its
+`launch` token. A queued issue with no entry waits.
+
+**Who starts a queued issue.** Only the master daemon writes a launch token, under the write lock of
+the queue. The daemon starts the next issue at an Add, at the end of a queue run, and at its own
+start. It also starts the next issue when a queue run leaves the line. The daemon takes the first
+queued issue with no entry. It writes an entry in `starting` with a new token, and starts its run.
+Only one waiting issue of the queue is in the line at a time. So a Run press after an Add waits
+behind that issue, not behind the whole queue. Continue and Retry write
+the `request` of their entry; the daemon then writes a new token and starts the run of that entry.
+The run checks its token at its start, takes its step from `request`, and writes `running`.
+
+A manual gate, an error, an unreadable issue, a quota wait, and a Stop end or hold only their own
+entry. The other issues go on, and the next waiting issue takes the free slot. A start of the daemon
+starts, in queue order, each entry that no live run owns and that is in `starting` or holds a
+`request`. An unowned entry in `running` or `quota-wait` with no `request` already had a session:
+its run was interrupted, and only Try again starts it.
+
+**The actions.** Add appends one eligible issue. Move and Remove act only on a waiting issue.
+Continue and Retry name their issue and act only on its entry: Continue authorizes exactly the
+displayed step, and Retry authorizes recovery of that step. A Retry with a null step only
+acknowledges a fresh terminal result. The agent choice stays fixed while the queue is nonempty. An
 explicit host must match a saved explicit choice, and a saved default choice refuses an explicit
-host before admission or wake claim. A default choice stays default: each start selects its host
-from the effective order of its step ([The agent of each start](#the-agent-of-each-start)). Each
-later step, also the first step of waiting work, follows fresh project gates. Continue authorizes
-exactly the displayed step. Retry authorizes recovery of that displayed step; a null step only
-acknowledges a fresh terminal result and authorizes no later issue.
+host. A default choice selects the host of each start from the order of its step ([The agent of each
+start](#the-agent-of-each-start)).
 
-`queue status` does no workflow action. `queue action` stores a change, prints the queue view, and,
-when the change issued a wake, sends the wake to the daemon ([The start of a
-step](#the-start-of-a-step), "The answer"). An action that would issue a wake checks the daemon
-before the admission; a move, a remove, and an Add to a nonempty queue need no daemon. When the
-daemon stops between the admission and the wake, the queue keeps an unowned pending launch, which a
-deliberate Try again recovers. The actions and the record are in `engine/lib/queue/actions.ts` and
-`engine/lib/queue/types.ts`; a stale `expected` identity refuses.
+`queue status` does no workflow action. `queue action` saves the change and prints the queue view.
+The `expected` of an action is the `id` of the queue. Each action checks its own condition under the
+write lock, so a change of another entry refuses no action. No action needs a daemon. When
+the change can start work, the action wakes the daemon with the `id` and the `choice` of the queue.
+With no daemon, an Add, a Continue, or a Retry prints `queue: no daemon runs; the work starts when
+the daemon starts`, and the daemon starts the work at its start.
 
-A launch token starts work once: a delayed or duplicate wake starts nothing. A live foreground keeps
-ownership when its daemon dies. A save failure prevents further starts. An unowned pending or
-running record permits a deliberate Try again; it never starts again by itself. A question remains a
-live session; use Go to answer it. Only fresh resolver results of finished or wontfix remove work,
-and an unreadable member stays queued with an error. A current issue cannot drain while its run or
-foreground owns it. An Add after the final drain starts more work without reload or reset.
+A launch token starts work once: a stale token starts nothing. A run that ends before it starts its
+issue writes the error into its entry, and Try again recovers it. Only fresh resolver results of
+finished or wontfix remove an issue, and an unreadable issue stays queued with an error. An issue
+cannot leave while its run or foreground owns it. An Add after the final drain starts more work
+without reload or reset.
 
-**Automatic storage preparation.** Ordinary queue readers and writers convert valid schemas 1, 2,
-and 3 to schema 4 ([ADR-0070](../docs/adr/0070-automatic-runtime-state-migration.md);
-`engine/lib/state/migration.ts`). A caller that does not own the queue and its current issue starts
-the internal form `daemon --prepare-state queue` or `daemon --prepare-state session <n>` through the
-entry `engine/celetis` of the same revision. It starts no terminal, host, tracker read, or workflow
-action. Live owners and busy locks refuse; retry through the ordinary operation after the owner
-exits. A private `.bak` sibling keeps the exact original bytes and is never restored over live data
-automatically. A retry after an interruption sees the old record or the complete current record;
-this holds on the supported local filesystem, and it is no power-loss guarantee. Invalid or
-unreadable storage requires repair; it is never empty.
+**Automatic storage preparation.** Ordinary queue readers and writers convert valid schemas 1 to 4
+to schema 5 once ([ADR-0070](../docs/adr/0070-automatic-runtime-state-migration.md);
+`engine/lib/state/migration.ts`). A schema-4 record keeps its order and its choice. Its current
+issue becomes the one entry, with its state and its launch token. Its authorization becomes the
+`request` of that entry. Only this conversion takes the lock `queue`. At the update, a live queue run
+of an older engine holds the lock `queue`. Its successor adopts the lock, converts the record, and
+releases the lock. A
+caller that does not own the queue starts the internal form `daemon --prepare-state queue` or
+`daemon --prepare-state session <n>` through the entry `engine/celetis` of the same revision. It
+starts no terminal, host, tracker read, or workflow action. Live owners and busy locks refuse; retry
+through the ordinary operation after the owner exits. A private `.bak` sibling keeps the exact
+original bytes and is never restored over live data automatically. A retry after an interruption
+sees the old record or the complete current record; this holds on the supported local filesystem,
+and it is no power-loss guarantee. Invalid or unreadable storage requires repair; it is never empty.
 
 ## The master daemon
 
@@ -339,7 +364,7 @@ states, and each state except `finished` waits for one thing:
 
 | State | The run waits for |
 | --- | --- |
-| `starting` | The setup check; for a queue run, the lock `queue` and the claim of the queue record |
+| `starting` | The setup check; for a queue run, the check of its launch token against its entry |
 | `admitting` | The lock of the issue and its first record |
 | `binding` | The recovery record of the issue |
 | `resolving` | The next step from the resolver |
@@ -350,9 +375,9 @@ states, and each state except `finished` waits for one thing:
 | `opening` | The session tab and its start barrier |
 | `live` | The end of the session, with the step-end watch and the usage watch; after a Stop, the proof of the end |
 | `closing` | The end of an issue: the watch stops, the lock is released (not after an unproved Stop) |
-| `advancing` | The removal of a closed issue from the queue |
-| `reporting` | A queue run after a failure: the error state goes into the queue record |
-| `adopting`, `observing`, `ended` | A takeover: the locks of the run record, the queue record and the phase of the session, a session that ended while no daemon ran |
+| `advancing` | The removal of a closed issue and its entry from the queue |
+| `reporting` | A queue run after a failure: the error state goes into its entry |
+| `adopting`, `observing`, `ended` | A takeover: the locks of the run record, its queue entry and the session phase, a session that ended while no daemon ran |
 | `ending` | The cleanup of the run |
 | `finished` | Nothing: it holds the end of the run |
 
