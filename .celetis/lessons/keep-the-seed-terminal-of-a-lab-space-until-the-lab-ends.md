@@ -10,7 +10,7 @@
     "recurring"
   ],
   "date": "2026-11-08",
-  "status": "active",
+  "status": "superseded",
   "source": "Renewed Verify phase of ddinkov10/celetis#266 (V6, lab celetis-lab-63fd18)\n\nVerify phase of ddinkov10/celetis#255, part C (lab)",
   "incidents": [
     {
@@ -84,8 +84,29 @@
         "state": "proposed",
         "detail": "Proposed in both incidents, not authorized: scripts/herdr-lab.ts could offer a cleanup that keeps the seed terminal of each space, so that no probe writes its own terminal sweep, and its check would refuse to end the seed. It needs a separate authorization and check."
       }
+    },
+    {
+      "id": "2ddb589e-4c3c-4765-bc37-f7f54d19c741",
+      "requestDigest": "03470af4cefda81e64d45014275eb74a3ccf554766e848344aeacac8c36b8171",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "agent review: retirement of lab lessons in the lane of #458; claude child sonnet/medium\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.",
+      "related": [
+        "start-a-herdr-lab-from-an-environment-with-no-session-variables",
+        "keep-the-seed-terminal-of-a-lab-space-until-the-lab-ends",
+        "run-each-fixture-engine-command-from-the-fixture-checkout",
+        "run-each-fixture-git-command-against-the-fixture-by-path",
+        "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "confirm-the-listener-of-a-retained-fixture-port",
+        "give-a-fixture-login-shell-the-job-control-of-the-real-tab-shell"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up: the guard of the lab holds the rule."
+      }
     }
-  ]
+  ],
+  "reason": "Replaced by `seed`, `clean`, and the seed violation of the lab: `seedIn` in `scripts/herdr-lab.ts` records each seed terminal in the lab record, `cleanIn` closes each terminal except the recorded seeds, and `watchSeeds` in `scripts/lab/watch.ts` writes the violation `seed terminal <id> ended`, after which `run` refuses with exit 2. Each probe process reads the record, so no probe keeps its own seed memory. A light lab (`up --no-herdr`) has no terminal, and `seed` and `clean` are refused there. This retirement rests on the Windows evidence of the build of #458 (ADR-0181 of this repository). macOS is checked in the Mac session of the Verify phase of #458 (V12), and Linux is not checked."
 }
 ---
 # Keep the seed terminal of a lab space until the lab ends

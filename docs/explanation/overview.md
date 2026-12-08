@@ -295,7 +295,8 @@ for each change of its runs, steps, and landings to a lifecycle log of its own, 
 Besides the type, format, and plugin checks, it checks the citations and links of the agent text, the contract, the import rules,
 the contract version, and the layout of `engine/lib/`
 ([`AGENTS.md`](../../AGENTS.md), "Verify gate" and "The engine layout"). A check that needs the Herdr
-app or the hc core runs in a lab of `scripts/herdr-lab.ts`, away from the window of the maintainer
+app or the hc core runs in a lab of `scripts/herdr-lab.ts`, away from the window of the maintainer.
+A fixture check with no terminal also runs in a lab, a light lab with no core and no window
 ([`AGENTS.md`](../../AGENTS.md), "Host checks").
 
 **Generated files.** `scripts/build.ts` writes the engine entry, the browser bundles, the native

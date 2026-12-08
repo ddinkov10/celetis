@@ -51,6 +51,7 @@ function kernelBinding() {
         returns: FFIType.i32,
       },
       GetExitCodeProcess: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
+      QueryFullProcessImageNameW: { args: [FFIType.ptr, FFIType.u32, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
       CreateToolhelp32Snapshot: { args: [FFIType.u32, FFIType.u32], returns: FFIType.i64 },
       Process32FirstW: { args: [FFIType.i64, FFIType.ptr], returns: FFIType.i32 },
       Process32NextW: { args: [FFIType.i64, FFIType.ptr], returns: FFIType.i32 },
@@ -465,6 +466,21 @@ export function windowsProcess(pid: number): WindowsProcess {
     if (wait === 0) return { state: 'gone' };
     if (wait !== 258) return { state: 'unknown' };
     return { state: 'runs', start: creationTime(api, handle, pid) };
+  } finally {
+    api.symbols.CloseHandle(handle);
+  }
+}
+
+export function processImage(pid: number): string | null {
+  kernel ??= kernelBinding();
+  const api = kernel;
+  const handle = api.symbols.OpenProcess(0x1000, 0, pid);
+  if (!handle) return null;
+  try {
+    const image = new Uint16Array(32_768);
+    const size = new Uint32Array([image.length]);
+    if (!api.symbols.QueryFullProcessImageNameW(handle, 0, image, size)) return null;
+    return Buffer.from(image.buffer, 0, (size[0] as number) * 2).toString('utf16le');
   } finally {
     api.symbols.CloseHandle(handle);
   }

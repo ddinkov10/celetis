@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { createConnection } from 'node:net';
-import { constants, tmpdir, userInfo } from 'node:os';
-import { join } from 'node:path';
+import { constants, userInfo } from 'node:os';
+import { join, resolve as resolvePath, sep } from 'node:path';
 import { bunArgs, childEnv, run } from '../engine/lib/process/process.ts';
 import {
   createJob,
@@ -17,8 +17,36 @@ import {
   windowsProcess,
 } from '../engine/lib/process/windows.ts';
 import { privateMode } from '../engine/lib/state/state.ts';
+import { closeTerminal, type Exec, listTerminals } from '../engine/lib/terminal/terminal.ts';
+import { type ControlAnswer, controlNames, judgeControl } from './lab/control.ts';
+import {
+  checkFixture,
+  freePort,
+  type LabOptions,
+  type LabRecord,
+  labEnvironment,
+  makeFixtureHome,
+  parseUp,
+  pathRefusal,
+  quoted,
+  readLab,
+  realPrograms,
+  rootOf,
+  writeLab,
+} from './lab/environment.ts';
+import {
+  descendants,
+  endWindowsTree,
+  environmentOf,
+  jobName,
+  labProcesses,
+  processTable,
+  token,
+} from './lab/processes.ts';
+import { compareRealState, readRealState } from './lab/real-state.ts';
 
-const usage = 'usage: herdr-lab.ts up | run <id> <command> [<argument>...] | down <id>';
+const usage =
+  'usage: herdr-lab.ts up --fixture <folder> [--bin <folder>]... [--env <key>=<value>]... [--host claude] [--no-herdr] | run <id> [--cwd <folder>] <command> [<argument>...] | seed <id> <repository> | clean <id> | down <id>';
 const timeout = 30_000;
 const windows = process.platform === 'win32';
 
@@ -28,48 +56,12 @@ function labId(value: string): LabId | null {
   return /^celetis-lab-[0-9a-f]{6}$/.test(value) ? (value as LabId) : null;
 }
 
-function rootOf(id: LabId): string {
-  return windows ? join(tmpdir(), id) : `/tmp/${id}`;
-}
-
 function corePipe(session: string): string {
   return `\\\\.\\pipe\\herdr-core-${userInfo().username}-${session}.sock`;
 }
 
 function labSocket(id: LabId): string {
   return windows ? corePipe(id) : `${rootOf(id)}/run/herdr-core/${id}.sock`;
-}
-
-function jobName(id: LabId): string {
-  return `Local\\${id}`;
-}
-
-function token(id: LabId): RegExp {
-  return new RegExp(`(^|\\s)HC_SESSION=${id}(\\s|$)`);
-}
-
-function labEnv(source: NodeJS.ProcessEnv, id: LabId): NodeJS.ProcessEnv {
-  const env = { ...source };
-  for (const key of [
-    'HC_TERMINAL_ID',
-    'HC_TERMINAL_SOCKET',
-    'HC_SCOPE',
-    'HC_SOCKET',
-    'HC_SESSION',
-    'HERDR_APP_HOME',
-    'CLAUDE_CODE_CHILD_SESSION',
-  ])
-    delete env[key];
-  const root = rootOf(id);
-  if (windows) return { ...env, HC_SESSION: id, HERDR_APP_HOME: join(root, 'app') };
-  return {
-    ...env,
-    ...(process.platform === 'linux' ? { PATH: env.PATH ? `${root}/bin:${env.PATH}` : `${root}/bin` } : {}),
-    HC_SESSION: id,
-    XDG_STATE_HOME: `${root}/state`,
-    XDG_RUNTIME_DIR: `${root}/run`,
-    HERDR_APP_HOME: `${root}/app`,
-  };
 }
 
 async function checkRoot(id: LabId): Promise<'missing' | 'ok' | 'unsafe'> {
@@ -112,57 +104,6 @@ function realSocket(env: NodeJS.ProcessEnv): string {
   if (windows) return corePipe(session);
   if (env.XDG_RUNTIME_DIR) return `${env.XDG_RUNTIME_DIR}/herdr-core/${session}.sock`;
   return `${env.XDG_STATE_HOME || `${env.HOME}/.local/state`}/herdr-core/${session}/${session}.sock`;
-}
-
-interface Row {
-  pid: number;
-  ppid: number;
-  stat: string;
-  args: string;
-  environment: string | null;
-}
-
-function environmentOf(withEnvironment: string, args: string): string | null {
-  const text = withEnvironment.trimStart();
-  const argv = args.trimStart();
-  return text.startsWith(argv) ? text.slice(argv.length) : null;
-}
-
-async function processTable(): Promise<Row[]> {
-  const env = { ...process.env, LC_ALL: 'C' };
-  const [full, plain] = await Promise.all([
-    run('ps', ['ewwax', '-o', 'pid=,ppid=,stat=,command='], { env }),
-    run('ps', ['wwax', '-o', 'pid=,command='], { env }),
-  ]);
-  if (full.code !== 0 || plain.code !== 0) throw new Error(`ps failed: ${firstLine(full.stderr || plain.stderr)}`);
-  const args = new Map<number, string>();
-  for (const line of plain.stdout.split('\n')) {
-    const match = /^\s*(\d+)\s(.*)$/.exec(line);
-    if (match) args.set(Number(match[1]), match[2] ?? '');
-  }
-  const rows: Row[] = [];
-  for (const line of full.stdout.split('\n')) {
-    const match = /^\s*(\d+)\s+(\d+)\s+(\S+)\s(.*)$/.exec(line);
-    if (!match) continue;
-    const pid = Number(match[1]);
-    const argv = args.get(pid);
-    rows.push({
-      pid,
-      ppid: Number(match[2]),
-      stat: match[3] ?? '',
-      args: argv ?? '',
-      environment: argv === undefined ? null : environmentOf(match[4] ?? '', argv),
-    });
-  }
-  return rows;
-}
-
-function labProcesses(rows: Row[], id: LabId): Row[] {
-  const parents = new Map(rows.map((row) => [row.pid, row.ppid]));
-  const own = new Set<number>();
-  for (let pid: number | undefined = process.pid; pid && !own.has(pid); pid = parents.get(pid)) own.add(pid);
-  const lab = token(id);
-  return rows.filter((row) => lab.test(row.environment ?? '') && !row.stat.includes('Z') && !own.has(row.pid));
 }
 
 async function signal(
@@ -246,7 +187,7 @@ async function herdrBinary(): Promise<string | null> {
   return link ? realpath(link) : null;
 }
 
-function appEnv(env: NodeJS.ProcessEnv): Record<string, string> {
+function appEnv(env: Record<string, string>): Record<string, string> {
   const keys = [
     'HC_SESSION',
     'XDG_STATE_HOME',
@@ -286,6 +227,26 @@ async function labApp(root: string, binary: string): Promise<number> {
   }
 }
 
+async function closing(root: string): Promise<number> {
+  const lines = (await readFile(join(root, 'violations'), 'utf8').catch(() => '')).split('\n').filter(Boolean);
+  const record = await readLab(root).catch(() => null);
+  const reports: string[] = [];
+  if (!record?.state) console.log('herdr-lab: no record of the real state');
+  else {
+    try {
+      const after = await readRealState(process.env, record.state.checkout?.top ?? null, record.host);
+      const found = compareRealState(record.state, after, record.fixture);
+      lines.push(...found.violations);
+      reports.push(...found.reports);
+    } catch (error) {
+      lines.push((error as Error).message);
+    }
+  }
+  for (const line of lines) console.error(`herdr-lab: violation: ${line}`);
+  for (const line of reports) console.log(line);
+  return lines.length ? 1 : 0;
+}
+
 async function down(id: LabId): Promise<number> {
   const root = rootOf(id);
   const state = await checkRoot(id);
@@ -298,7 +259,9 @@ async function down(id: LabId): Promise<number> {
     return 0;
   }
   const signalled = new Set<number>();
+  const problems: string[] = [];
   if (state === 'ok') {
+    await endWatcher(id);
     const pid = Number((await readFile(`${root}/app.pid`, 'utf8').catch(() => '')).trim());
     const binary = await herdrBinary();
     if (Number.isInteger(pid) && pid > 1 && binary) {
@@ -307,11 +270,19 @@ async function down(id: LabId): Promise<number> {
         (args === binary || args.startsWith(`${binary} `)) && home.test(environment);
       if (await signal(pid, 'SIGTERM', app)) signalled.add(pid);
     }
-    if (await answers(labSocket(id)))
-      await run('hc', ['server', 'stop', '--json'], { env: labEnv(process.env, id), timeout });
+    const record = await readLab(root).catch((error: Error) => {
+      problems.push(error.message);
+      return null;
+    });
+    if (record && (await answers(labSocket(id))))
+      await run(Bun.which('hc') ?? 'hc', ['server', 'stop', '--json'], {
+        env: labEnvironment(process.env, record),
+        timeout,
+      });
   }
   const survivors = await sweep(id, signalled);
-  const problems = [...(await realReads(id)), ...survivors];
+  problems.push(...(await realReads(id)), ...survivors);
+  const verdict = await closing(root);
   if (problems.length) {
     for (const problem of problems) console.error(`herdr-lab: ${problem}`);
     console.error(`herdr-lab: kept ${root}`);
@@ -319,10 +290,102 @@ async function down(id: LabId): Promise<number> {
   }
   await rm(root, { recursive: true, force: true });
   console.log(`herdr-lab: removed lab ${id}`);
-  return 0;
+  return verdict;
 }
 
-async function up(): Promise<number> {
+interface Plan {
+  id: LabId;
+  root: string;
+  record: LabRecord;
+}
+
+function newLabId(): LabId {
+  const id = labId(`celetis-lab-${randomBytes(3).toString('hex')}`);
+  if (!id) throw new Error('cannot make a lab id');
+  return id;
+}
+
+async function plan(options: LabOptions, id: LabId): Promise<Plan | number> {
+  const refusal = await checkFixture(options, process.env);
+  if (refusal) {
+    console.error(refusal);
+    return 2;
+  }
+  let state: LabRecord['state'];
+  try {
+    state = await readRealState(process.env, process.cwd(), options.host);
+  } catch (error) {
+    console.error(`herdr-lab: up failed: ${(error as Error).message}`);
+    return 1;
+  }
+  const root = rootOf(id);
+  const record: LabRecord = {
+    ...options,
+    id,
+    root,
+    home: join(options.fixture, 'home'),
+    port: await freePort(),
+    programs: realPrograms(process.env, options),
+    seeds: [],
+    state,
+  };
+  const conflict = pathRefusal(process.env, record);
+  if (conflict) {
+    console.error(conflict);
+    return 2;
+  }
+  return { id, root, record };
+}
+
+async function furnish(record: LabRecord, folders: string[]): Promise<void> {
+  await writeLab(record);
+  for (const name of [...folders, 'tmp', 'cache', join('cache', 'bun'), join('cache', 'npm')])
+    await mkdir(join(record.root, name), { mode: 0o700 });
+  await makeFixtureHome(record);
+}
+
+async function prove(record: LabRecord, env: Record<string, string>): Promise<ControlAnswer> {
+  const folder = join(record.root, 'control');
+  const init = await run('git', ['init', '-q', folder], { env, timeout });
+  if (init.code !== 0) throw new Error(`git init: exit ${init.code}: ${firstLine(init.stderr)}`);
+  const file = join(folder, 'answer.json');
+  const control = bunArgs(join(import.meta.dir, 'lab', 'control.ts'), [file, ...controlNames(record)]);
+  if (record.light) {
+    const reads = await run(process.execPath, control, { env, cwd: folder, timeout });
+    if (reads.code !== 0) throw new Error(`control.ts: exit ${reads.code}: ${firstLine(reads.stderr)}`);
+  } else {
+    const tab = await run(
+      process.execPath,
+      bunArgs(join(import.meta.dir, 'lab', 'tab.ts'), [folder, 'control', process.execPath, ...control]),
+      { env, timeout },
+    );
+    if (tab.code !== 0) throw new Error(`tab.ts: exit ${tab.code}: ${firstLine(tab.stderr)}`);
+    record.seeds = [tab.stdout.trim()];
+    await writeLab(record);
+  }
+  const deadline = Date.now() + timeout;
+  while (!existsSync(file)) {
+    if (Date.now() > deadline) throw new Error(`the control tab wrote no ${file} in 30 s`);
+    await Bun.sleep(250);
+  }
+  const answer = JSON.parse(await readFile(file, 'utf8')) as ControlAnswer;
+  const lines = judgeControl(answer, record);
+  for (const line of lines) console.error(line);
+  if (lines.length) throw new Error('the control proof failed');
+  return answer;
+}
+
+function ready(
+  record: LabRecord,
+  control: ControlAnswer,
+  lab: { socket: string; appPid: number | null; hc: string; herdrApp: string } | null,
+): void {
+  const { id, root, fixture, home, port, light } = record;
+  const herdr = lab ?? { socket: null, appPid: null, hc: null, herdrApp: null };
+  console.log(JSON.stringify({ id, root, fixture, home, port, light, ...herdr, control }));
+}
+
+async function up(options: LabOptions): Promise<number> {
   if (process.platform !== 'darwin') {
     console.error('herdr-lab: up runs only on macOS, Linux, and Windows');
     return 2;
@@ -333,13 +396,13 @@ async function up(): Promise<number> {
   }
   const hc = Bun.which('hc');
   const app = Bun.which('herdr-app');
-  if (!hc || !app) {
+  if (!options.light && (!hc || !app)) {
     console.error('herdr-lab: refused: hc and herdr-app must be on PATH');
     return 2;
   }
-  const id = labId(`celetis-lab-${randomBytes(3).toString('hex')}`);
-  if (!id) return 1;
-  const root = rootOf(id);
+  const planned = await plan(options, newLabId());
+  if (typeof planned === 'number') return planned;
+  const { id, root, record } = planned;
   try {
     await mkdir(root, { mode: 0o700 });
   } catch (error) {
@@ -348,8 +411,13 @@ async function up(): Promise<number> {
   }
   console.log(id);
   try {
-    const env = labEnv(process.env, id);
-    for (const name of ['state', 'run', 'app']) await mkdir(`${root}/${name}`, { mode: 0o700 });
+    await furnish(record, ['state', 'run', 'app']);
+    const env = labEnvironment(process.env, record);
+    await watch(id, env);
+    if (options.light || !hc || !app) {
+      ready(record, await prove(record, env), null);
+      return 0;
+    }
     const start = await run(hc, ['server', 'start', '--json'], { env, timeout });
     if (start.code !== 0) throw new Error(`hc server start: exit ${start.code}: ${firstLine(start.stderr)}`);
     const socket = labSocket(id);
@@ -383,7 +451,7 @@ async function up(): Promise<number> {
     if (spaces.code !== 0 || (JSON.parse(spaces.stdout) as { spaces: unknown[] }).spaces.length)
       throw new Error('the lab herdr-app ls is not empty');
     const version = async (file: string) => (await run(file, ['--version'], { env, timeout })).stdout.trim();
-    console.log(JSON.stringify({ id, root, socket, appPid, hc: await version(hc), herdrApp: await version(app) }));
+    ready(record, await prove(record, env), { socket, appPid, hc: await version(hc), herdrApp: await version(app) });
     return 0;
   } catch (error) {
     console.error(`herdr-lab: up failed: ${(error as Error).message}`);
@@ -392,23 +460,19 @@ async function up(): Promise<number> {
   }
 }
 
-function quoted(text: string): string {
-  return `'${text.replaceAll("'", `'\\''`)}'`;
-}
-
-async function upLinux(): Promise<number> {
+async function upLinux(options: LabOptions): Promise<number> {
   if (inLab()) {
     console.error('herdr-lab: refused: HC_SESSION already names a lab');
     return 2;
   }
   const hc = Bun.which('hc');
-  if (!hc) {
+  if (!options.light && !hc) {
     console.error('herdr-lab: refused: hc must be on PATH');
     return 2;
   }
-  const id = labId(`celetis-lab-${randomBytes(3).toString('hex')}`);
-  if (!id) return 1;
-  const root = rootOf(id);
+  const planned = await plan(options, newLabId());
+  if (typeof planned === 'number') return planned;
+  const { id, root, record } = planned;
   try {
     await mkdir(root, { mode: 0o700 });
   } catch (error) {
@@ -417,8 +481,13 @@ async function upLinux(): Promise<number> {
   }
   console.log(id);
   try {
-    const env = labEnv(process.env, id);
-    for (const name of ['state', 'run', 'app', 'bin']) await mkdir(`${root}/${name}`, { mode: 0o700 });
+    await furnish(record, ['state', 'run', 'app', 'bin']);
+    const env = labEnvironment(process.env, record);
+    await watch(id, env);
+    if (options.light || !hc) {
+      ready(record, await prove(record, env), null);
+      return 0;
+    }
     const app = `${root}/bin/herdr-app`;
     const fake = join(import.meta.dir, 'fake-herdr-app.ts');
     const command = [process.execPath, ...bunArgs(fake, [])].map(quoted).join(' ');
@@ -441,9 +510,12 @@ async function upLinux(): Promise<number> {
     if (spaces.code !== 0 || (JSON.parse(spaces.stdout) as { spaces: unknown[] }).spaces.length)
       throw new Error('the lab herdr-app ls is not empty');
     const version = async (file: string) => (await run(file, ['--version'], { env, timeout })).stdout.trim();
-    console.log(
-      JSON.stringify({ id, root, socket, appPid: null, hc: await version(hc), herdrApp: await version(app) }),
-    );
+    ready(record, await prove(record, env), {
+      socket,
+      appPid: null,
+      hc: await version(hc),
+      herdrApp: await version(app),
+    });
     return 0;
   } catch (error) {
     console.error(`herdr-lab: up failed: ${(error as Error).message}`);
@@ -463,17 +535,15 @@ async function herdrApps(): Promise<number[]> {
   return [...list.stdout.matchAll(/^"herdr-app\.exe","(\d+)"/gim)].map((match) => Number(match[1]));
 }
 
-async function keep(id: LabId, env: NodeJS.ProcessEnv): Promise<void> {
-  const library = new URL('../engine/lib/process/windows.ts', import.meta.url).href;
-  const script = `const { openJob } = await import(${JSON.stringify(library)}); if (!openJob(${JSON.stringify(jobName(id))})) process.exit(1); console.log('ready'); setInterval(() => {}, 1 << 30);`;
-  // A job name ends with its last handle, also while its members run; the keeper holds one until down.
-  const keeper = Bun.spawn([process.execPath, ...bunArgs('-e', [script])], {
+async function watch(id: LabId, env: NodeJS.ProcessEnv): Promise<void> {
+  // A job name ends with its last handle, also while its members run; on Windows the watcher holds one until down.
+  const watcher = Bun.spawn([process.execPath, ...bunArgs(join(import.meta.dir, 'lab', 'watch.ts'), [id])], {
     env: childEnv(env),
     detached: true,
     stdio: ['ignore', 'pipe', 'ignore'],
   });
-  keeper.unref();
-  const reader = keeper.stdout.getReader();
+  watcher.unref();
+  const reader = watcher.stdout.getReader();
   let timer: Timer | undefined;
   const first = await Promise.race([
     reader.read(),
@@ -484,7 +554,42 @@ async function keep(id: LabId, env: NodeJS.ProcessEnv): Promise<void> {
   clearTimeout(timer);
   await reader.cancel();
   if (!first?.value || !new TextDecoder().decode(first.value).startsWith('ready'))
-    throw new Error('the job keeper did not start');
+    throw new Error('the watcher did not start');
+  const shown = windows ? windowsProcess(watcher.pid) : null;
+  const start = shown?.state === 'runs' ? ` ${shown.start}` : '';
+  await writeFile(join(rootOf(id), 'watch.pid'), `${watcher.pid}${start}\n`);
+}
+
+// A seed read of the watcher runs hc, and hc starts a core when none answers, so down ends the watcher before the core.
+async function endWatcher(id: LabId): Promise<void> {
+  const [pid = '', start = ''] = (await readFile(join(rootOf(id), 'watch.pid'), 'utf8').catch(() => ''))
+    .trim()
+    .split(' ');
+  const watcher = Number(pid);
+  if (!Number.isInteger(watcher) || watcher <= 1) return;
+  const deadline = Date.now() + timeout;
+  if (windows) {
+    const shown = windowsProcess(watcher);
+    if (shown.state !== 'runs' || shown.start !== start) return;
+    const tree = endWindowsTree(watcher, start);
+    const runs = () =>
+      tree.some((member) => {
+        const now = windowsProcess(member.pid);
+        return now.state === 'runs' && now.start === member.start;
+      });
+    while (runs() && Date.now() < deadline) await Bun.sleep(50);
+    return;
+  }
+  const rows = await processTable();
+  const own = new Set(labProcesses(rows, id).map((row) => row.pid));
+  if (!rows.find((row) => row.pid === watcher && own.has(watcher))?.args.includes('watch.ts')) return;
+  const tree = descendants(rows, watcher).filter((member) => own.has(member));
+  for (const member of tree)
+    try {
+      process.kill(member, 'SIGKILL');
+    } catch {}
+  while (labProcesses(await processTable(), id).some((row) => tree.includes(row.pid)) && Date.now() < deadline)
+    await Bun.sleep(50);
 }
 
 async function labWindow(job: Job, before: Set<number>): Promise<Window> {
@@ -505,20 +610,24 @@ async function labWindow(job: Job, before: Set<number>): Promise<Window> {
   }
 }
 
-async function upWindows(): Promise<number> {
+async function upWindows(options: LabOptions): Promise<number> {
   if (inLab()) {
     console.error('herdr-lab: refused: HC_SESSION already names a lab');
     return 2;
   }
   const hc = Bun.which('hc');
   const app = Bun.which('herdr-app');
-  if (!hc || !app) {
+  if (!options.light && (!hc || !app)) {
     console.error('herdr-lab: refused: hc and herdr-app must be on PATH');
     return 2;
   }
-  const id = labId(`celetis-lab-${randomBytes(3).toString('hex')}`);
-  if (!id) return 1;
-  const root = rootOf(id);
+  const id = newLabId();
+  const job = createJob(jobName(id), false);
+  // A non-detached child that starts before joinJob makes the detached watcher end with this process.
+  joinJob(job);
+  const planned = await plan(options, id);
+  if (typeof planned === 'number') return planned;
+  const { root, record } = planned;
   try {
     await mkdir(root);
   } catch (error) {
@@ -537,16 +646,16 @@ async function upWindows(): Promise<number> {
     return 1;
   }
   console.log(id);
-  let job: Job | null = null;
-  let member = false;
   try {
-    const env = labEnv(process.env, id);
-    await mkdir(join(root, 'app'));
-    job = createJob(jobName(id), false);
     await writeFile(join(root, 'job'), `${jobName(id)}\n`);
-    joinJob(job);
-    member = true;
-    await keep(id, env);
+    await furnish(record, ['app']);
+    const env = labEnvironment(process.env, record);
+    // The job, not the environment, marks a Windows lab process, and the caller TEMP gives the watcher the lab root.
+    await watch(id, process.env);
+    if (options.light || !hc || !app) {
+      ready(record, await prove(record, env), null);
+      return 0;
+    }
     const start = await run(hc, ['server', 'start', '--json'], { env, timeout });
     if (start.code !== 0) throw new Error(`hc server start: exit ${start.code}: ${firstLine(start.stderr)}`);
     const socket = labSocket(id);
@@ -567,14 +676,16 @@ async function upWindows(): Promise<number> {
     if (spaces.code !== 0 || (JSON.parse(spaces.stdout) as { spaces: unknown[] }).spaces.length)
       throw new Error('the lab herdr-app ls is not empty');
     const version = async (file: string) => (await run(file, ['--version'], { env, timeout })).stdout.trim();
-    console.log(
-      JSON.stringify({ id, root, socket, appPid: window.pid, hc: await version(hc), herdrApp: await version(app) }),
-    );
+    ready(record, await prove(record, env), {
+      socket,
+      appPid: window.pid,
+      hc: await version(hc),
+      herdrApp: await version(app),
+    });
     return 0;
   } catch (error) {
     console.error(`herdr-lab: up failed: ${(error as Error).message}`);
-    if (job) await downWindows(id, member);
-    else await rm(root, { recursive: true, force: true });
+    await downWindows(id, true);
     return 1;
   }
 }
@@ -605,9 +716,20 @@ async function downWindows(id: LabId, member = false): Promise<number> {
   try {
     const problems: string[] = [];
     const record = join(root, 'job');
-    if (await answers(labSocket(id)))
-      await run(Bun.which('hc') ?? 'hc', ['server', 'stop', '--json'], { env: labEnv(process.env, id), timeout });
-    // A job name goes with its last handle, so a lost keeper hides the members; only a down that saw the job empty removes this record.
+    if (state === 'ok') await endWatcher(id);
+    const lab =
+      state === 'ok'
+        ? await readLab(root).catch((error: Error) => {
+            problems.push(error.message);
+            return null;
+          })
+        : null;
+    if (lab && (await answers(labSocket(id))))
+      await run(Bun.which('hc') ?? 'hc', ['server', 'stop', '--json'], {
+        env: labEnvironment(process.env, lab),
+        timeout,
+      });
+    // A job name goes with its last handle, so a lost watcher hides the members; only a down that saw the job empty removes this record.
     if (!job && state === 'ok' && existsSync(record))
       problems.push(`the lab job ${jobName(id)} cannot be opened, and no down saw it empty`);
     const window =
@@ -642,6 +764,7 @@ async function downWindows(id: LabId, member = false): Promise<number> {
     }
     if (job && emptied && state === 'ok') await rm(record, { force: true });
     problems.push(...(await realReads(id)));
+    const verdict = await closing(root);
     const local = process.env.LOCALAPPDATA;
     if (!local) problems.push('LOCALAPPDATA is not set, so the lab core folder is unknown');
     if (problems.length) {
@@ -652,13 +775,29 @@ async function downWindows(id: LabId, member = false): Promise<number> {
     await rm(join(local as string, 'herdr-core', id), { recursive: true, force: true });
     await rm(root, { recursive: true, force: true });
     console.log(`herdr-lab: removed lab ${id}`);
-    return 0;
+    return verdict;
   } finally {
     job?.close();
   }
 }
 
-async function runIn(id: LabId, command: string, args: string[]): Promise<number> {
+function under(folder: string, parent: string): boolean {
+  const fold = (text: string) => (windows ? text.toLowerCase() : text);
+  const prefix = fold(parent.endsWith(sep) ? parent : parent + sep);
+  return (fold(folder) + sep).startsWith(prefix);
+}
+
+function cwdRefusal(cwd: string, record: LabRecord): string | null {
+  const refusal = `herdr-lab: refused: --cwd ${cwd}: not under ${record.fixture} or ${record.root}`;
+  try {
+    const folder = realpathSync.native(cwd);
+    return [record.fixture, record.root].some((parent) => under(folder, realpathSync.native(parent))) ? null : refusal;
+  } catch {
+    return refusal;
+  }
+}
+
+async function labOf(id: LabId): Promise<LabRecord | number> {
   const state = await checkRoot(id);
   if (state !== 'ok') {
     console.error(
@@ -668,19 +807,108 @@ async function runIn(id: LabId, command: string, args: string[]): Promise<number
     );
     return 2;
   }
-  if (windows) {
-    const job = openJob(jobName(id));
-    if (!job) {
-      console.error(`herdr-lab: no lab job ${jobName(id)}`);
+  const record = await readLab(rootOf(id)).catch(() => null);
+  if (!record) {
+    console.error(`herdr-lab: refused: no readable lab record in ${rootOf(id)}`);
+    return 2;
+  }
+  return record;
+}
+
+async function terminalLabOf(id: LabId): Promise<LabRecord | number> {
+  const record = await labOf(id);
+  if (typeof record !== 'number' && record.light) {
+    console.error('herdr-lab: refused: a light lab has no terminal');
+    return 2;
+  }
+  return record;
+}
+
+function joinLab(id: LabId): boolean {
+  if (!windows) return true;
+  const job = openJob(jobName(id));
+  if (!job) {
+    console.error(`herdr-lab: no lab job ${jobName(id)}`);
+    return false;
+  }
+  joinJob(job);
+  job.close();
+  return true;
+}
+
+async function seedIn(id: LabId, given: string): Promise<number> {
+  const record = await terminalLabOf(id);
+  if (typeof record === 'number') return record;
+  const repository = resolvePath(given);
+  const refusal = `herdr-lab: refused: ${repository}: not under ${record.fixture}`;
+  try {
+    if (!under(realpathSync.native(repository), realpathSync.native(record.fixture))) {
+      console.error(refusal);
       return 2;
     }
-    joinJob(job);
-    job.close();
+  } catch {
+    console.error(refusal);
+    return 2;
   }
+  if (!joinLab(id)) return 2;
+  const env = labEnvironment(process.env, record);
+  const tab = await run(process.execPath, bunArgs(join(import.meta.dir, 'lab', 'tab.ts'), [repository, 'seed']), {
+    env,
+    cwd: record.fixture,
+    timeout,
+  });
+  if (tab.code !== 0) {
+    console.error(`herdr-lab: seed failed: tab.ts: exit ${tab.code}: ${firstLine(tab.stderr)}`);
+    return 1;
+  }
+  const terminal = tab.stdout.trim();
+  await writeLab({ ...record, seeds: [...record.seeds, terminal] });
+  console.log(terminal);
+  return 0;
+}
+
+async function cleanIn(id: LabId): Promise<number> {
+  const record = await terminalLabOf(id);
+  if (typeof record === 'number') return record;
+  if (!joinLab(id)) return 2;
+  const env = labEnvironment(process.env, record);
+  const exec: Exec = (file, args, options) =>
+    run(file === 'hc' ? (Bun.which('hc', { PATH: env.PATH }) ?? file) : file, args, { ...options, env });
+  try {
+    for (const { id: terminal } of await listTerminals(exec)) {
+      if (record.seeds.includes(terminal)) continue;
+      await closeTerminal(terminal, exec);
+      console.log(terminal);
+    }
+  } catch (error) {
+    console.error(`herdr-lab: clean failed: ${(error as Error).message}`);
+    return 1;
+  }
+  return 0;
+}
+
+async function runIn(id: LabId, cwd: string | null, command: string, args: string[]): Promise<number> {
+  const record = await labOf(id);
+  if (typeof record === 'number') return record;
+  const violations = (await readFile(join(record.root, 'violations'), 'utf8').catch(() => ''))
+    .split('\n')
+    .filter(Boolean);
+  if (violations.length) {
+    console.error('herdr-lab: refused: the lab has a violation');
+    for (const line of violations) console.error(line);
+    return 2;
+  }
+  const folder = cwd ?? record.fixture;
+  const refusal = cwdRefusal(folder, record);
+  if (refusal) {
+    console.error(refusal);
+    return 2;
+  }
+  if (!joinLab(id)) return 2;
   return new Promise((resolve) => {
     let child: ReturnType<typeof spawn>;
     try {
-      child = spawn(command, args, { stdio: 'inherit', env: labEnv(process.env, id) });
+      child = spawn(command, args, { stdio: 'inherit', cwd: folder, env: labEnvironment(process.env, record) });
     } catch (error) {
       console.error(`herdr-lab: cannot run ${command}: ${(error as Error).message}`);
       return resolve(127);
@@ -708,15 +936,36 @@ async function runIn(id: LabId, command: string, args: string[]): Promise<number
 
 async function main(argv: string[]): Promise<number> {
   const [command, value = '', ...rest] = argv;
-  if (command === 'up' && argv.length === 1)
-    return windows ? upWindows() : process.platform === 'linux' ? upLinux() : up();
-  if ((command === 'down' && argv.length === 2) || (command === 'run' && rest.length)) {
+  if (command === 'up') {
+    const options = parseUp(argv.slice(1));
+    if ('refused' in options) {
+      console.error(options.refused);
+      return 2;
+    }
+    return windows ? upWindows(options) : process.platform === 'linux' ? upLinux(options) : up(options);
+  }
+  if (
+    (command === 'down' && argv.length === 2) ||
+    (command === 'clean' && argv.length === 2) ||
+    (command === 'seed' && argv.length === 3) ||
+    (command === 'run' && rest.length)
+  ) {
     const id = labId(value);
     if (!id) {
       console.error(`herdr-lab: refused lab id ${JSON.stringify(value)}`);
       return 2;
     }
-    if (command === 'run') return runIn(id, rest[0] ?? '', rest.slice(1));
+    if (command === 'run') {
+      const given = rest[0] === '--cwd';
+      const [program = '', ...args] = given ? rest.slice(2) : rest;
+      if (given && rest.length < 3) {
+        console.error(usage);
+        return 2;
+      }
+      return runIn(id, given ? (rest[1] ?? null) : null, program, args);
+    }
+    if (command === 'seed') return seedIn(id, rest[0] ?? '');
+    if (command === 'clean') return cleanIn(id);
     if (inLab()) {
       console.error('herdr-lab: refused: HC_SESSION already names a lab');
       return 2;

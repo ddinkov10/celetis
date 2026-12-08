@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -115,10 +115,11 @@ its behavior. This record adds no command, option, or configuration. The contrac
    records there. The two decisions of the maintainer in "Related" set this.
 10. **The lab.** `scripts/herdr-lab.ts up`, `run`, and `down` run on Windows. The root is `%TEMP%\<id>`, with the same
     protected access list as the socket folder, and the core state is in `%LOCALAPPDATA%\herdr-core\<id>`. The named job
-    `Local\<id>` holds the lab processes, because Windows gives no read of the environment of another process. `up` joins
-    the job before it starts the core and the window, and records the window process. A keeper process holds the job name
-    until `down`. `down` ends the job, checks that it holds no process, and checks that the real core and window hold no lab
-    text. The macOS `up` and `down` keep their behavior.
+    `Local\<id>` holds the lab processes, because Windows gives no read of the environment of another process. The command
+    `up` makes and joins the job before it starts any other process, and records the window process. The watcher
+    `scripts/lab/watch.ts` holds the job name until `down`. The command `down` ends the job, checks that it holds no process, and
+    checks that the real core and window hold no lab text. It also compares the real state with the state at `up`. The
+    forms of the lab and its guards on each platform are in ADR-0184.
 
 ## Alternatives considered
 

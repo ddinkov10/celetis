@@ -408,16 +408,21 @@ maintainer's window and core. It is no job of the gate.
 ### The use of the lab
 
 A check that uses the Herdr app or the hc core runs in a lab of `scripts/herdr-lab.ts`, never in
-the maintainer's window or core. Such a check needs no consent and no human act.
+the maintainer's window or core. Such a check needs no consent and no human act. `AGENTS.md`, "Host
+checks", gives the rule for a check with a fixture.
 
-- The lab runs on macOS, Linux, and Windows. On Linux, it uses the real `hc` that
-  `scripts/install-tools.ts --herdr-core` installs (put its `bin` folder on `PATH` before `up`)
-  and the fake Herdr app `scripts/fake-herdr-app.ts`. A Linux check that starts a host tab uses the
-  fixture `HOME` and the control tab of ADR-0142, "The scope of a Linux pass".
+- The lab runs on macOS, Linux, and Windows. On Linux, it uses the fake Herdr app `scripts/fake-herdr-app.ts` and the
+  real `hc`. `scripts/install-tools.ts --herdr-core` installs that `hc` into a folder of its own ("The platforms"). Put
+  its `bin` folder on `PATH` before `up`. The lab makes the fixture `HOME` and the
+  control tab of ADR-0142, "The scope of a Linux pass", itself, so a check makes neither.
 - One lab serves one Verify run. The setup runs `up` once and records the lab id. Each scenario
   runs its commands through `run <id> <command>…`: the entry of the checkout, a board script, and
   each `hc` and `herdr-app` read. The phase ends with `down <id>`. Run the script with the bun
   flags of the verify gate command.
+- A session that edits its own lane during a lab ends the lab with `down` before the edit. The command `down` compares
+  the checkout of the caller with its state at `up` ("The guards", "The real-state record").
+- The fixture folder exists before `up`, and so do the fakes of each `--bin` folder, as plain files.
+  A check makes its fixture repositories after `up`, through `run` and `seed`.
 - A check of the daemon, a run, or the board takes its issues from a fake `gh` first on `PATH`.
   That `gh` answers `gh api` from local files, for a local fixture repository with no remote, so
   the check needs no GitHub repository, no real issue, and no human step.
@@ -431,19 +436,168 @@ the list of that record holds at Verify for one session on a connected Mac or Wi
 report of a Linux lab check names the platform, `hc` 0.1.19, and the fake app, and a Linux-only
 failure is a finding of the engine on Linux.
 
+### The forms
+
+```text
+herdr-lab.ts up --fixture <folder> [--bin <folder>]... [--env <key>=<value>]... [--host claude] [--no-herdr]
+herdr-lab.ts run <id> [--cwd <folder>] <command> [<argument>...]
+herdr-lab.ts seed <id> <repository>
+herdr-lab.ts clean <id>
+herdr-lab.ts down <id>
+```
+
+- `up` makes the lab. The first line of stdout is the id. The next line is one JSON line with `id`, `root`,
+  `fixture`, `home`, `port`, `light`, `socket`, `appPid`, `hc`, `herdrApp`, and `control`. The field `control` holds the `HOME`,
+  the key names, and the resolved path of each name of the control proof.
+- `--fixture` is required. It and each `--bin` are native absolute paths. The flag `--bin` defaults to
+  `<fixture>/bin`, which `up` makes when it is missing. The flag `--env <key>=<value>` adds one pair to the lab
+  environment. The flag `--host claude` allows the real `claude`. The flag `--no-herdr` makes a light lab.
+- A light lab has no core, no window, and no tab. Its JSON line has `"light":true` and null `socket`, `appPid`, `hc`,
+  and `herdrApp`. `seed` and `clean` are refused. The environment, the control proof, the folder guard, the watcher,
+  and the real-state record apply as in a full lab.
+- `run` runs the command in the lab environment, in the fixture or in the `--cwd` folder. It forwards `SIGHUP`,
+  `SIGINT`, and `SIGTERM`. `--cwd` is read only right after the id.
+- `seed` opens a shell tab in a repository of the fixture and keeps it until `down`. It prints the terminal id. The
+  control tab is the first seed.
+- `clean` closes each terminal that is not a seed, and prints each id.
+- `down` stops the processes of the lab, reads the real state, and removes the root.
+
+| Form | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| `up` | The lab is ready | `up` failed, and the lab is removed | A refusal |
+| `seed`, `clean` | Done | The tab or the close failed | A refusal, or no lab |
+| `down` | The lab is removed with no violation, or no lab exists | A violation, a change of the real state, or a kept root | A refusal |
+
+`run` exits with the status of its command, or with 128+n after signal n. It exits 127 when the command cannot start
+(`herdr-lab: cannot run <command>: ...`), and 2 for a refusal or a missing lab. A wrong form prints the usage line and
+exits 2.
+
+The refusals of `up` print `herdr-lab: refused: <reason>` and exit 2. Each reason is one of these:
+
+- `<option>: not an option of up`, `<option> needs a value`, and `--fixture is required`.
+- `--fixture|--bin <path>: not a native absolute path`.
+- `--env <text>: not <key>=<value>` and `--env <key>: a fixed key of the lab`.
+- `--host <value>: only claude`.
+- `--fixture <path>: not a folder`, `--fixture <path>: inside the Git work tree <top>`, and `--bin <path>: not a folder`.
+- `PATH folder <folder> holds the real <name>`, for a folder of `PATH` that holds a real `claude`, `codex`,
+  `opencode`, `celetis`, or `gh`.
+- `HC_SESSION already names a lab`, and `hc and herdr-app must be on PATH` (Linux needs only `hc`).
+
+`up` fails with exit 1 when it cannot make the root (`herdr-lab: cannot make <root>: ...`), when it cannot read the
+real state, and when the control proof fails. It prints `herdr-lab: up failed: <reason>`.
+
+The commands `run`, `seed`, `clean`, and `down` refuse an id that is no lab id (`herdr-lab: refused lab id "<value>"`)
+and a root that is not private (`herdr-lab: refused: <root> is not a private folder of this user`). When `HC_SESSION`
+already names a lab, `down` also refuses. For a missing lab, `run`, `seed`, and `clean` also exit 2 with
+`herdr-lab: no lab <id>`. They also exit 2 with `herdr-lab: refused: no readable lab record in <root>`, and, on Windows,
+with `herdr-lab: no lab job Local\<id>` when the job is gone. In a light lab, `seed` and `clean` print
+`herdr-lab: refused: a light lab has no terminal`. A failed `seed` prints `herdr-lab: seed failed: tab.ts: exit <n>: ...`. A failed `clean` prints
+`herdr-lab: clean failed: ...`.
+
+### The guards
+
+**The environment.** The lab builds the environment of the lab core, the window, each tab, and each `run` from
+three parts. They are the allowlist of the platform (`scripts/lab/environment.ts`), the `--env` pairs, and the fixed
+values. The lab copies no other variable of its caller. A Windows tab is the exception ("The platforms"). The fixed
+values include these:
+
+- `HOME` is `<fixture>/home`. On Windows, `USERPROFILE`, `HOMEDRIVE`, and `HOMEPATH` come from it. On macOS and Linux,
+  `ZDOTDIR` is the same folder. With `--host claude` on macOS, `HOME` is the real `HOME` instead, and `ZDOTDIR` stays
+  `<fixture>/home`.
+- `PATH` holds `<root>/bin` (Linux), each `--bin` folder, the folders of Bun and `git`, and the system folders. With
+  `--host claude`, it holds the folder of the real `claude`. Outside a light lab, it holds the folder of `hc`, and on
+  macOS and Windows the folder of `herdr-app`.
+- `GIT_CEILING_DIRECTORIES`, `GIT_CONFIG_NOSYSTEM`, `GIT_TERMINAL_PROMPT`, `GCM_INTERACTIVE`, `GIT_ASKPASS`,
+  `SSH_ASKPASS_REQUIRE`, `DISABLE_UPDATES`, `BUN_RUNTIME_TRANSPILER_CACHE_PATH`, and `DO_NOT_TRACK`.
+- The cache folders of Bun and npm and the temporary folder, under the root.
+- `HC_SESSION`, `XDG_STATE_HOME` and `XDG_RUNTIME_DIR` (not on Windows), `HERDR_APP_HOME`, and `CELETIS_LAB_PORT`. The
+  port is a free port of `127.0.0.1` that `up` finds. A check writes it as `board.port` of its fixture.
+- `CLAUDE_CONFIG_DIR` (`--host claude` only) is the one of the caller, or `<real home>/.claude`. The real `claude` takes
+  its sign-in from this folder, and writes its `.claude.json` there. On macOS, the lab keeps the real `HOME`, and sets
+  `CLAUDE_CONFIG_DIR` only when the caller sets it. This is because the Keychain entry of the sign-in follows both values. With no
+  `CLAUDE_CONFIG_DIR`, the real `claude` writes `~/.claude.json`.
+
+`up` writes the fixture `HOME`. It holds `.gitconfig` with the user `Celetis lab`. On macOS and Linux, it also holds
+`.bash_profile`, `.profile`, `.zprofile`, and `.zshrc`. Each of them puts `<root>/bin` (Linux) and each `--bin` folder
+first on `PATH`.
+
+**The control proof.** Before the first launch, `up` starts a control process in `<root>/control`, as a session tab
+starts. A full lab uses a tab, and a light lab uses a child process. The process reports `HOME` and the resolved path of
+each host name and of each program of each `--bin` folder. Then `up` accepts the answer when `HOME` is the `HOME` of the
+lab environment ("The environment") and each name resolves by this rule. A name that a `--bin` folder holds resolves into a `--bin` folder that holds it.
+Each other host name resolves into a `--bin` folder or does not resolve. `claude` with `--host claude` and no fake
+`claude` can resolve anywhere. A wrong answer prints one of these lines, then `herdr-lab: up failed: the control proof failed`, and removes the lab:
+
+- `herdr-lab: control: HOME is <value>, not <home>` (also `USERPROFILE` on Windows).
+- `herdr-lab: control: <name> resolves to <path>, not into a --bin folder`.
+- `herdr-lab: control: <name> does not resolve into a --bin folder`.
+
+**The folder guard.** `run` refuses a `--cwd` folder that is not under the fixture or the root. It prints
+`herdr-lab: refused: --cwd <folder>: not under <fixture> or <root>` and exits 2. `seed` refuses a repository that is not
+under the fixture (`herdr-lab: refused: <repository>: not under <fixture>`).
+
+**The watcher.** `up` starts `scripts/lab/watch.ts` after it makes the lab, in a light lab too. It checks each 500
+milliseconds. It stops a lab process that runs a real host program that `up` recorded, with its process tree. It also
+notes a seed terminal that ended. Each finding is a line of `<root>/violations`:
+
+- `<time> real program <name> <path> pid <pid> in <folder>` (on Windows, `<folder>` is `an unknown folder`).
+- `<time> seed terminal <id> ended`.
+
+After a violation, `run` prints `herdr-lab: refused: the lab has a violation` with each line, and exits 2. A read that
+fails kills nothing and records nothing. The command `down` ends the watcher before it stops the core, because a call of `hc get` can
+start a new core when none answers. The watcher has these limits:
+
+- On Windows, it reads the image path of a process and matches only a recorded path that ends in `.exe`. The real
+  `celetis` is a `.cmd` shim that runs `bun.exe`, so the watcher does not see it. The control proof and the installation
+  record of `down` cover it.
+- On macOS, `ps e` shows no environment for an Apple platform binary (ADR-0142), so the watcher cannot see a lab `zsh`
+  or `bash`. A real host program is not such a binary.
+- On macOS and Linux, a script path with a space in the arguments is not resolved. The path of the executable is still
+  compared.
+- On Windows, a violation line names `an unknown folder`, because Windows gives no read of the folder of another
+  process.
+
+**The real-state record.** `up` reads the real state after it checks the fixture, and before it starts a lab process.
+The state has these parts:
+
+- The checkout of the caller: top, ref, `HEAD`, `status`, the branches, and a digest of the local config. The config can hold a credential, so the record never keeps its text.
+- The installation of Celetis: `current` and the version folders.
+- The version of the real `claude`.
+- With `--host claude`, the `projects` keys of the `.claude.json` that the lab `claude` writes.
+
+A read that fails stops `up` with `herdr-lab: up failed: real state: <what>: cannot read: <reason>`.
+
+`down` reads the state again after it stops the lab. It prints each violation line and each change to stderr as
+`herdr-lab: violation: <line>`, and exits 1. A change line is `real state: <what> changed: <before> -> <after>`. A new
+trust key under the fixture prints `herdr-lab: report: trust key <key>` and is no violation. Any other new or removed
+trust key is a change. A lab with no record prints `herdr-lab: no record of the real state`. The compare covers the whole
+life of the lab. A change from outside the lab also makes `down` exit 1. Examples are a commit of the maintainer in that
+checkout, an update of `claude`, and a trust key of another real session.
+
 ### The platforms
 
 The lab runs on macOS, Linux, and Windows. On Windows, the root is `%TEMP%\<id>`, and the lab core keeps its
 state in `%LOCALAPPDATA%\herdr-core\<id>`. `up` sets a protected access list on the root (the current
 user, SYSTEM, and the administrators, with no inherited entry), and `down` exits 2 with `refused` for
 a root that another user owns or can reach. Windows gives no read of the environment of another
-process, so a named job `Local\<id>` holds the lab processes. `up` joins the job before it starts
-the core and the window, and records the window process in `app.json` of the root. A keeper
-process in the job holds the job name until `down`, because the name ends with its last handle,
-also while members run. `run` joins the job before it starts its command. The lab core and the
-window get the full environment of the caller with the lab keys; macOS gives the window only the
-lab keys, `PATH`, and the telemetry opt-out. `down` stops the lab core, ends the job and the
-recorded window, and deletes the core state and the root only after the job holds no process.
+process, so a named job `Local\<id>` holds the lab processes. The command `up` makes the job and
+joins it before it starts any other process. Then it starts the core and the window, and records the window
+process in `app.json` of the root. The watcher holds the job name until `down`, because the name
+ends with its last handle, also while members run. Before it starts its command, `run` joins
+the job. The lab core and the window get the lab environment ("The guards", "The environment"). The command `down` stops the
+lab core, and ends the job and the recorded window. It deletes the core state and the root only after the
+job holds no process.
+
+On Windows, a tab of the lab keeps the variables of the user profile, also the real `TEMP`, `TMP`,
+`HOMEDRIVE`, and `HOMEPATH`. The hc server gives a tab its own environment. The engine gives
+each Windows tab the `PATH`, `HOME`, and `USERPROFILE` of its daemon. The lab sets the lab keys
+that the profile does not define. The allowlist of "The guards", "The environment" applies to `run` processes, a
+light lab, and the tabs of macOS and Linux. The control answer in the JSON line of `up` lists the
+keys of the control tab. The maintainer accepted this limit on 2026-12-07
+([ADR-0184](../docs/adr/0184-the-herdr-lab-is-hermetic-and-a-windows-tab-gets-the-path-and-the-homes-of-the-daemon.md)).
+
+On macOS, the lab opens the window with `open -n -g`. The window gets only the keys `HC_SESSION`, `XDG_STATE_HOME`,
+`XDG_RUNTIME_DIR`, `HERDR_APP_HOME`, `PATH`, `DO_NOT_TRACK`, and `HERDR_TELEMETRY` that the lab environment holds.
 
 A Windows `down` keeps the root, names each cause, and exits 1 in these cases: a bad `app.json`; a
 lab job that cannot be opened when no earlier `down` saw it empty; a member of the lab job that
@@ -452,8 +606,8 @@ runs or cannot be read; a core that still answers; a real core or window that ho
 an unset `LOCALAPPDATA`. In each case, `down` still stops the lab core and ends what it can find.
 Most causes clear when the cause ends and `down` runs again. Two need a manual remedy. A bad
 `app.json` hides a window outside the job: confirm that no lab window is open, then delete the root
-by hand. When the job cannot be opened and no `down` saw it empty (the keeper ended early), no read
-finds the other lab processes, because the job name is gone and Windows gives no read of the
+by hand. When the job cannot be opened and no `down` saw it empty (the watcher ended early), no read
+finds the other lab processes. This is because the job name is gone, and Windows gives no read of the
 environment of another process. Restart Windows, or accept the risk, then delete the root by hand.
 
 On Linux, the lab runs the real `hc` and a fake Herdr app
@@ -461,15 +615,16 @@ On Linux, the lab runs the real `hc` and a fake Herdr app
 prove). Install `hc` into a private folder, and put its `bin` folder first on `PATH`:
 
 ```sh
-bun --no-env-file --no-install --config=/dev/null --no-macros scripts/install-tools.ts /absolute/private-tools --herdr-core
+bun --no-env-file --no-install --config=/dev/null --no-macros scripts/install-tools.ts /absolute/private-hc --herdr-core
 ```
 
-An install replaces the whole folder, so pass `--claude --herdr-core` together when one folder serves both.
+Keep this folder apart from the folder of `--claude`. The lab `PATH` holds the folder of `hc`. Without `--host claude`,
+`up` refuses a `PATH` folder that holds the real `claude` (`PATH folder <folder> holds the real claude`).
 
 Then run the lab with the same Bun flags:
 
 ```sh
-bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.ts up
+bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.ts up --fixture /absolute/fixture
 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.ts run <id> herdr-app ls
 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.ts down <id>
 ```
@@ -489,6 +644,6 @@ with `unsupported`. Outside a lab (`HC_SESSION` is not a lab id, or `HERDR_APP_H
 exits 2 with `refused`, and the fake reads and writes nothing.
 
 A tab runs `$SHELL -lic`, which is `bash -lic` when `$SHELL` is `/bin/bash`, and a login file can put another `claude`
-before `<root>/bin`. A check that starts a host tab gives the lab a fixture `HOME` with a `~/.bash_profile` that puts
-`<root>/bin` and the fixture `bin` first on `PATH`, and reads `command -v` for each name in a control tab before the
-first launch.
+before `<root>/bin`. The lab makes the fixture `HOME` with a `~/.bash_profile` that puts `<root>/bin` and each `--bin`
+folder first on `PATH`. Before the first launch, the control proof resolves each name in a control tab that starts
+as a session tab starts.

@@ -9,7 +9,7 @@
     "process"
   ],
   "date": "2026-11-08",
-  "status": "active",
+  "status": "superseded",
   "source": "Task 4 of ddinkov10/celetis#266 (lab case (f) of starts-lab.ts)",
   "incidents": [
     {
@@ -51,8 +51,29 @@
         "state": "proposed",
         "detail": "Proposed in the incident, not authorized: scripts/herdr-lab.ts could give each lab a free board port. It needs a separate authorization and check."
       }
+    },
+    {
+      "id": "2ddb589e-4c3c-4765-bc37-f7f54d19c741",
+      "requestDigest": "03470af4cefda81e64d45014275eb74a3ccf554766e848344aeacac8c36b8171",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "agent review: retirement of lab lessons in the lane of #458; claude child sonnet/medium\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.",
+      "related": [
+        "start-a-herdr-lab-from-an-environment-with-no-session-variables",
+        "keep-the-seed-terminal-of-a-lab-space-until-the-lab-ends",
+        "run-each-fixture-engine-command-from-the-fixture-checkout",
+        "run-each-fixture-git-command-against-the-fixture-by-path",
+        "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "confirm-the-listener-of-a-retained-fixture-port",
+        "give-a-fixture-login-shell-the-job-control-of-the-real-tab-shell"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up: the guard of the lab holds the rule."
+      }
     }
-  ]
+  ],
+  "reason": "Replaced by `CELETIS_LAB_PORT` and the exit 6 of `daemon start`: `freePort` in `scripts/lab/environment.ts` finds a port of 127.0.0.1 that is free at `up`, `labEnvironment` sets `CELETIS_LAB_PORT`, and the JSON line of `up` prints it, for a check to write as `board.port`. `startBoard` in `engine/board/start.ts` ends the daemon with exit 6 (\"board: cannot listen on 127.0.0.1:<port>: the port is in use\") when a port that `PORT` names exactly is in use. With `board.port` alone, a port in use makes the board take the next free port, and `daemon start` prints the board URL with the port that it bound. This retirement rests on the Windows evidence of the build of #458 (ADR-0181 of this repository). macOS is checked in the Mac session of the Verify phase of #458 (V12), and Linux is not checked."
 }
 ---
 # Confirm the listener of a retained fixture port

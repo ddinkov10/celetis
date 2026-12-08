@@ -41,10 +41,13 @@ existing hosts. When a check lacks access, report the specific limitation and co
 independent checks.
 
 A check that uses the Herdr app or the hc core runs in a lab of `scripts/herdr-lab.ts`, never in
-the maintainer's window or core, and needs no consent and no human act. A check of the daemon, a
-run, or the board takes its issues from a fake `gh` first on `PATH`. Before you plan or run such
-a check, read `scripts/README.md`, "The use of the lab": it gives the steps of a lab, the fake
-`gh`, the Herdr proof of a change, and what a Linux lab check proves.
+the maintainer's window or core, and needs no consent and no human act. Run each engine command,
+fixture Git command, and fixture host session in a lab, through `run`. A check with no terminal
+uses `up --no-herdr`. A check of the daemon, a run, or the board takes its issues from a fake `gh`
+first on `PATH`. Before you plan or run such a check, read `scripts/README.md`, "The use of the
+lab". It gives the steps of a lab, the fake `gh`, the Herdr proof of a change, and what a Linux lab
+check proves. Its sections "The forms" and "The guards" give the commands and the guards of the
+lab.
 
 ## Verify gate
 

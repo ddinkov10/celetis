@@ -9,7 +9,7 @@
     "platform-quirk"
   ],
   "date": "2026-11-10",
-  "status": "active",
+  "status": "superseded",
   "source": "The implementer of Task 2 of #252 (child t2-impl of the implement session on Claude Code), report of 2026-11-10",
   "incidents": [
     {
@@ -51,8 +51,29 @@
         "state": "proposed",
         "detail": "Compare a reused terminal fixture’s process group and job-control behavior with the real login shell in the fixture topology review. A shared fixture change or an instruction edit needs separate authorization."
       }
+    },
+    {
+      "id": "2ddb589e-4c3c-4765-bc37-f7f54d19c741",
+      "requestDigest": "03470af4cefda81e64d45014275eb74a3ccf554766e848344aeacac8c36b8171",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "agent review: retirement of lab lessons in the lane of #458; claude child sonnet/medium\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.",
+      "related": [
+        "start-a-herdr-lab-from-an-environment-with-no-session-variables",
+        "keep-the-seed-terminal-of-a-lab-space-until-the-lab-ends",
+        "run-each-fixture-engine-command-from-the-fixture-checkout",
+        "run-each-fixture-git-command-against-the-fixture-by-path",
+        "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "confirm-the-listener-of-a-retained-fixture-port",
+        "give-a-fixture-login-shell-the-job-control-of-the-real-tab-shell"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up: the guard of the lab holds the rule."
+      }
     }
-  ]
+  ],
+  "reason": "Replaced by the real login shell with the fixture profiles, and no fixture `SHELL`: `labEnvironment` in `scripts/lab/environment.ts` sets no `SHELL` and passes the `SHELL` of the caller through its allowlist on macOS and Linux, `makeFixtureHome` writes `.bash_profile`, `.profile`, `.zprofile`, and `.zshrc` in the fixture `HOME` on macOS and Linux, and the control proof of `up` starts as a session tab starts (`tab.ts` through `openTab`). On Windows the lab sets no `SHELL` and writes no profile. This retirement rests on the Windows evidence of the build of #458 (ADR-0181 of this repository). macOS is checked in the Mac session of the Verify phase of #458 (V12), and Linux is not checked."
 }
 ---
 # Give a fixture login shell the job control of the real tab shell

@@ -10,7 +10,7 @@
     "recurring"
   ],
   "date": "2026-12-03",
-  "status": "active",
+  "status": "superseded",
   "source": "The verify session of #435 on Claude Code, Verify run 1 of the lab scenarios V2-V18 (child report of 2026-12-03)\n\nThe verify session of #423 on Claude Code, Verify phase, 2026-12-01\n\nThe implement session of #333 on Claude Code, Verify phase, 2026-11-20",
   "incidents": [
     {
@@ -139,8 +139,29 @@
         "state": "proposed",
         "detail": "A probe helper of a lab check, or scripts/herdr-lab.ts run, that refuses a celetis command whose working folder is not under the fixture root needs a separately authorized change; it would refuse the #435 incident."
       }
+    },
+    {
+      "id": "2ddb589e-4c3c-4765-bc37-f7f54d19c741",
+      "requestDigest": "03470af4cefda81e64d45014275eb74a3ccf554766e848344aeacac8c36b8171",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "agent review: retirement of lab lessons in the lane of #458; claude child sonnet/medium\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.",
+      "related": [
+        "start-a-herdr-lab-from-an-environment-with-no-session-variables",
+        "keep-the-seed-terminal-of-a-lab-space-until-the-lab-ends",
+        "run-each-fixture-engine-command-from-the-fixture-checkout",
+        "run-each-fixture-git-command-against-the-fixture-by-path",
+        "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "confirm-the-listener-of-a-retained-fixture-port",
+        "give-a-fixture-login-shell-the-job-control-of-the-real-tab-shell"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up: the guard of the lab holds the rule."
+      }
     }
-  ]
+  ],
+  "reason": "Replaced by the `run` folder guard, the `AGENTS.md` rule, and the checkout record: `runIn` in `scripts/herdr-lab.ts` starts each command in the fixture, and `cwdRefusal` refuses a `--cwd` folder outside the fixture and the lab root with exit 2, so the folder no longer comes from a `cd` of an earlier item of a shell list. `AGENTS.md`, \"Host checks\", says to run each engine command, fixture Git command, and fixture host session in a lab, through `run`. `readRealState` in `scripts/lab/real-state.ts` records the real checkout of the caller and the installation of Celetis at `up`, and `down` exits 1 after a change. The record does not read the PID of the real daemon (the spec of #458 excludes it). This retirement rests on the Windows evidence of the build of #458 (ADR-0181 of this repository). macOS is checked in the Mac session of the Verify phase of #458 (V12), and Linux is not checked."
 }
 ---
 # Run each fixture engine command from the fixture checkout

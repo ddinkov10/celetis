@@ -9,7 +9,7 @@
     "test"
   ],
   "date": "2026-11-22",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of #335 on Claude Code (Windows), 2026-11-21 and 2026-11-22: a coordinator re-run of a reviewer probe, and a Verify child of V3",
   "incidents": [
     {
@@ -69,8 +69,29 @@
         "state": "proposed",
         "detail": "A check of each Verify child brief or of the lab wrapper that compares symbolic-ref HEAD, rev-parse HEAD, status --porcelain, and config --local --get-regexp user of each project checkout before and after the run. It needs separate authorization."
       }
+    },
+    {
+      "id": "2ddb589e-4c3c-4765-bc37-f7f54d19c741",
+      "requestDigest": "03470af4cefda81e64d45014275eb74a3ccf554766e848344aeacac8c36b8171",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "agent review: retirement of lab lessons in the lane of #458; claude child sonnet/medium\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.",
+      "related": [
+        "start-a-herdr-lab-from-an-environment-with-no-session-variables",
+        "keep-the-seed-terminal-of-a-lab-space-until-the-lab-ends",
+        "run-each-fixture-engine-command-from-the-fixture-checkout",
+        "run-each-fixture-git-command-against-the-fixture-by-path",
+        "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "confirm-the-listener-of-a-retained-fixture-port",
+        "give-a-fixture-login-shell-the-job-control-of-the-real-tab-shell"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up: the guard of the lab holds the rule."
+      }
     }
-  ]
+  ],
+  "reason": "Replaced by `GIT_CEILING_DIRECTORIES`, the `run` folder guard, and the checkout record: `labEnvironment` in `scripts/lab/environment.ts` sets `GIT_CEILING_DIRECTORIES` to the parent of the fixture, so a Git command of the lab does not climb out of it, `checkFixture` refuses a fixture inside a Git work tree, `runIn` in `scripts/herdr-lab.ts` starts each command in the fixture or in a `--cwd` folder under it, and `readRealState` in `scripts/lab/real-state.ts` records the top, ref, HEAD, status, branches, and local config of the real checkout that `down` compares (exit 1 after a change). `AGENTS.md`, \"Host checks\", says to run each fixture Git command in a lab, through `run`. This retirement rests on the Windows evidence of the build of #458 (ADR-0181 of this repository). macOS is checked in the Mac session of the Verify phase of #458 (V12), and Linux is not checked."
 }
 ---
 # Run each fixture git command against the fixture by path

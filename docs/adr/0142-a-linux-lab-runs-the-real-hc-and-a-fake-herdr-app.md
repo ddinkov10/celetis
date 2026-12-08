@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -21,7 +21,7 @@
   recorded facts about `space.rename` and `pane.focus` on the real app (probes 1 and 2).
 - [Native Windows is a support target again](0107-native-windows-is-a-support-target-again.md): the Windows lines of
   `scripts/herdr-lab.ts`, which this record leaves as they are.
-- `scripts/herdr-lab.ts` (`upLinux`, `labEnv`), `scripts/fake-herdr-app.ts`, `scripts/install-tools.ts`
+- `scripts/herdr-lab.ts` (`upLinux`, `labEnvironment`), `scripts/fake-herdr-app.ts`, `scripts/install-tools.ts`
   (`--herdr-core`), and `engine/lib/terminal/terminal.ts` (`readSpaces`, `startTab`).
 - The release manifest of herdr-core 0.1.19: https://releases.herdr.dev/core/0.1.19/manifest.json
 
@@ -80,10 +80,11 @@ the input, the wait, and the screen of a session come from `hc`.
 
 **The Linux lab.** `scripts/install-tools.ts DESTINATION --herdr-core` installs the pinned `hc` on Linux, after a
 check of the archive hash, next to `actionlint`; macOS and Windows refuse the flag, because the Herdr app supplies `hc`
-there. On Linux, `herdr-lab.ts up` makes the root `/tmp/<id>` with `state`, `run`, `app`, and `bin`, starts a real lab
-core, and writes a launcher `<root>/bin/herdr-app` that runs `scripts/fake-herdr-app.ts`. `<root>/bin` is first on the
-`PATH` of the lab core and of `run`, so the daemon, the board, and each tab resolve `herdr-app` to the fake. `up`,
-`run`, and `down` keep their interface. `down` is the POSIX `down`. The fake keeps no process, and keeps its names and
+there. On Linux, `herdr-lab.ts up` makes the root `/tmp/<id>` with `state`, `run`, `app`, and `bin`, and starts a real
+lab core. It also writes a launcher `<root>/bin/herdr-app` that runs `scripts/fake-herdr-app.ts`. The folder `<root>/bin`
+is first on the `PATH` of the lab core and of `run`. Thus the daemon, the board, and each tab resolve `herdr-app` to the
+fake. The forms
+of `up`, `run`, and `down` are in ADR-0184. `down` is the POSIX `down`. The fake keeps no process, and keeps its names and
 its focus in `$HERDR_APP_HOME/celetis-fake-app/`, a folder that no file of the real app uses, because both share
 `HERDR_APP_HOME` in a macOS lab. The fake runs only in a lab: it exits 2 and answers nothing when `HC_SESSION` is not
 `celetis-lab-<6 hex>` or `HERDR_APP_HOME` is not `/tmp/<that id>/app`.
@@ -126,7 +127,7 @@ focus is a Herdr app check.
   (ADR-0029). The evidence comment holds their text and their output. On macOS, the probe runs the fake by its path in
   the checkout, with the lab environment.
 
-**The fidelity check.** Once per session of items 1 to 3, in one real lab on macOS (`herdr-lab.ts up`, then `run`),
+**The fidelity check.** Once per session of items 1 to 3, in one real lab on macOS (`herdr-lab.ts up --fixture <folder>`, then `run`),
 with the Herdr app 0.1.18 over `hc` 0.1.22:
 
 - Start terminals with `hc run --bg` and the labels `herdr.space=<id>` and `celetis.link=<name>`: two in one new space
@@ -207,9 +208,9 @@ does not fail where the real app answers.
 
 **The scope of a Linux pass.** A Linux pass does not prove macOS: the engine path differs where `hc` or `bash` differs,
 for example in the login files of `bash -lic`. A Linux-only failure is a real finding of the engine on Linux, and the
-report says so. A report of a Linux lab check names the platform, `hc` 0.1.19, and the fake app. A Linux check that
-starts a host tab follows the build facts above: a fixture `HOME` with the `~/.bash_profile` that puts `<root>/bin`
-and the fixture `bin` first, a control tab that reads one `command -v` for each name before the first launch, and a
+report says so. A report of a Linux lab check names the platform, `hc` 0.1.19, and the fake app. The lab makes the
+fixture `HOME` with the `~/.bash_profile` that puts `<root>/bin` and the fixture `bin` first (ADR-0184). The lab also
+makes the control tab, which reads one `command -v` for each name before the first launch. A Linux check that starts a host tab adds a
 bounded read of `foreground`.
 
 **The documented Herdr app is 0.1.18.** The documents and the install line of `requireTerminals` say 0.1.18.
@@ -254,9 +255,9 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - The answers that the list marks as limits or as unverified assumptions are not shown to equal the real app, and no
   Linux check proves an outcome that rests on one.
 - A Linux lab needs `hc` on `PATH` and the host `releases.herdr.dev` for the install, and needs no real `herdr-app`.
-- The macOS `up` and the Windows `upWindows` of `scripts/herdr-lab.ts` keep their lines. The Linux additions are
-  `upLinux`, its helper `quoted`, the Linux `PATH` in `labEnv`, and the dispatch in `main`. The macOS `up` changes only the text of its
-  refusal for another platform. The Mac session of #390 runs `up`, one daemon step, and `down` on macOS to prove the
+- This record added `upLinux`, its helper `quoted`, the Linux `PATH` in `labEnvironment`, and the dispatch in `main` to
+  `scripts/herdr-lab.ts`. The macOS `up` and the Windows `upWindows` then kept their lines, and ADR-0184 changes each of
+  them. The Mac session of #390 runs `up`, one daemon step, and `down` on macOS to prove the
   macOS result.
 
 ## Reconsider when

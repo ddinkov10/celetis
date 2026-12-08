@@ -9,7 +9,7 @@
     "process"
   ],
   "date": "2026-11-29",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of #317 on Claude Code, Verify V2 child, 2026-11-29",
   "incidents": [
     {
@@ -49,8 +49,29 @@
         "state": "proposed",
         "detail": "labEnv of scripts/herdr-lab.ts removes each CELETIS_*, CLAUDE*, CODEX_*, and OPENCODE_* variable of the caller, and a check confirms it in a control tab. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "2ddb589e-4c3c-4765-bc37-f7f54d19c741",
+      "requestDigest": "03470af4cefda81e64d45014275eb74a3ccf554766e848344aeacac8c36b8171",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "agent review: retirement of lab lessons in the lane of #458; claude child sonnet/medium\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.",
+      "related": [
+        "start-a-herdr-lab-from-an-environment-with-no-session-variables",
+        "keep-the-seed-terminal-of-a-lab-space-until-the-lab-ends",
+        "run-each-fixture-engine-command-from-the-fixture-checkout",
+        "run-each-fixture-git-command-against-the-fixture-by-path",
+        "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "confirm-the-listener-of-a-retained-fixture-port",
+        "give-a-fixture-login-shell-the-job-control-of-the-real-tab-shell"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up: the guard of the lab holds the rule."
+      }
     }
-  ]
+  ],
+  "reason": "Replaced by the allowlist environment of the lab: `labEnvironment` in `scripts/lab/environment.ts` copies only the variables of its allowlist from the caller, so no CELETIS_*, CLAUDE*, CODEX_*, OPENCODE_*, or HC_* variable of the calling session reaches a lab process, and `parseUp` refuses an `--env` pair of a fixed key. The control proof of `up` (`judgeControl` in `scripts/lab/control.ts`) reads `HOME` and the resolution of each host name before the first launch. This retirement rests on the Windows evidence of the build of #458 (ADR-0181 of this repository). macOS is checked in the Mac session of the Verify phase of #458 (V12), and Linux is not checked."
 }
 ---
 # Start a Herdr lab from an environment with no session variables

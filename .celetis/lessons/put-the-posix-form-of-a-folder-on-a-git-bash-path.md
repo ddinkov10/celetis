@@ -10,7 +10,7 @@
     "recurring"
   ],
   "date": "2026-11-22",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of #319 on Claude Code, Task 4 implementer report, 2026-11-29\n\nThe implement session of #368 on Claude Code, Verify phase, key check renewal child (verify-keys-report.md), 2026-11-25\n\nThe build of #359, Task 3: the report of the implementer child and the dispatch brief of the controller.\n\nThe implement session of #358 on Claude Code, Verify phase (verify-a and verify-c runs), 2026-11-22",
   "incidents": [
     {
@@ -160,8 +160,29 @@
         "state": "not-needed",
         "detail": "No structural follow-up beyond the one that the lesson body names as proposed; this review changes lesson data only."
       }
+    },
+    {
+      "id": "2ddb589e-4c3c-4765-bc37-f7f54d19c741",
+      "requestDigest": "03470af4cefda81e64d45014275eb74a3ccf554766e848344aeacac8c36b8171",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "agent review: retirement of lab lessons in the lane of #458; claude child sonnet/medium\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.\n\nThe approved spec of #458 (The lessons) retires these seven lessons, because a guard of the hermetic lab does what each rule asks. The reason of each document names its guard.",
+      "related": [
+        "start-a-herdr-lab-from-an-environment-with-no-session-variables",
+        "keep-the-seed-terminal-of-a-lab-space-until-the-lab-ends",
+        "run-each-fixture-engine-command-from-the-fixture-checkout",
+        "run-each-fixture-git-command-against-the-fixture-by-path",
+        "put-the-posix-form-of-a-folder-on-a-git-bash-path",
+        "confirm-the-listener-of-a-retained-fixture-port",
+        "give-a-fixture-login-shell-the-job-control-of-the-real-tab-shell"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up: the guard of the lab holds the rule."
+      }
     }
-  ]
+  ],
+  "reason": "Replaced by the `PATH` that the lab writes and by the control tab: `labPath` and `labEnvironment` in `scripts/lab/environment.ts` build each `PATH` entry from a native absolute `--bin` folder (`parseUp` refuses another form) and join it with the delimiter of the platform, so a check writes no `PATH` by hand. `pathRefusal` refuses a `PATH` folder that holds a real host program, and the control proof of `up` (`judgeControl` in `scripts/lab/control.ts`) refuses a lab whose host names do not resolve into a `--bin` folder before the first launch. This retirement rests on the Windows evidence of the build of #458 (ADR-0181 of this repository). macOS is checked in the Mac session of the Verify phase of #458 (V12), and Linux is not checked."
 }
 ---
 # Put the POSIX form of a folder on a Git Bash PATH

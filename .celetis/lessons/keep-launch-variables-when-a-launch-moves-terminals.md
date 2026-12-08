@@ -14,7 +14,7 @@
     "config"
   ],
   "date": "2026-12-03",
-  "status": "active",
+  "status": "superseded",
   "source": "The verify session of #435 on Claude Code, Verify run 1 of the lab scenarios V2-V18 (child report of 2026-12-03)\n\nVerify phase of #419 (lane bugfix/419, commit 9f4bdd4), 2026-12-02\n\nThe implement session of #363 on Claude Code, Task 1 implementer (lab run cases of run-probe.ts), 2026-11-21\n\nimplement #340, Verify V4 (lab of scripts/herdr-lab.ts), session 1ea3f530\n\nThe implement session of #288 on Claude Code, Verify V4 (a real Codex coordinator from the page), 2026-11-13\n\nVerify phase of ddinkov10/celetis#269 (implement step), V3 renewal attempt 2, verifier child report\n\nVerify phase of ddinkov10/celetis#276 (first V5 attempt), reported by the verification child\n\nTask 1 of ddinkov10/celetis#141 (implement session, child t1-impl); recorded by the coordinator\n\nFinal review of ddinkov10/celetis#271 (implement step, Claude Code)\n\nTask 3 review of ddinkov10/celetis#232",
   "incidents": [
     {
@@ -403,8 +403,25 @@
         "state": "proposed",
         "detail": "On Windows, scripts/herdr-lab.ts refuses a first run that starts the daemon until a control tab has printed command -v claude under the fixture; this needs a separately authorized change (owner: the maintainer of scripts/herdr-lab.ts)."
       }
+    },
+    {
+      "id": "6ced2fd1-0ccd-4d96-9d2c-f95c1c104f2c",
+      "requestDigest": "443d0bac11c700b03adb22b3891dc88f62b34ceeec0df2b025edb1bac16c2bf1",
+      "date": "2026-12-07",
+      "decision": "supersede",
+      "source": "agent review: retirement of lab lessons in the lane of #458; claude child sonnet/medium\n\nThe approved spec of #458 (The lessons) narrows keep-launch-variables-when-a-launch-moves-terminals to the rule for product code that starts a process through another launcher: set the environment of the started process explicitly, keep the ADR-0024 Bun variables, and read the environment in the started process. The lab parts moved into the guards of the lab.\n\nThe approved spec of #458 (The lessons) narrows keep-launch-variables-when-a-launch-moves-terminals to the rule for product code that starts a process through another launcher: set the environment of the started process explicitly, keep the ADR-0024 Bun variables, and read the environment in the started process. The lab parts moved into the guards of the lab.",
+      "related": [
+        "keep-launch-variables-when-a-launch-moves-terminals",
+        "set-the-environment-of-a-process-that-another-launcher-starts"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The lab guards hold the lab parts of the rule. The structural follow-ups that the incidents propose are not needed for the narrowed rule."
+      }
     }
-  ]
+  ],
+  "replacement": "set-the-environment-of-a-process-that-another-launcher-starts",
+  "reason": "Narrowed to the rule for product code that starts a process through another launcher. The lab parts of the rule (the lab environment, the seed tab, the control tab, the Windows env pairs, the real-host HOME, and the brief that carries the text) moved into the guards of the hermetic lab of `scripts/herdr-lab.ts`: `labEnvironment` and the control proof in `scripts/lab/environment.ts` and `scripts/lab/control.ts`, `seed` and `clean` and the watcher in `scripts/herdr-lab.ts` and `scripts/lab/watch.ts`, and `AGENTS.md`, \"Host checks\". The replacement keeps every incident and review. This retirement rests on the Windows evidence of the build of #458 (ADR-0181 of this repository). macOS is checked in the Mac session of the Verify phase of #458 (V12), and Linux is not checked."
 }
 ---
 # Set the environment of a process that another launcher starts, and read it in that process

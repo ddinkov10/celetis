@@ -145,12 +145,19 @@ const programArgv = (argv: string[]): string[] | null => {
 
 // hc gives a tab the environment of its server, not of the caller.
 function tabArgv({ argv, env, keepShell }: OpenTab & { argv: string[] }): string[] {
-  const pairs = Object.entries(env);
-  if (process.platform === 'win32')
+  if (process.platform === 'win32') {
+    const caller = childEnv(process.env);
+    const inherited = ['PATH', 'HOME', 'USERPROFILE'].flatMap((name) => {
+      const value = caller[name];
+      return value === undefined ? [] : [[name, value]];
+    });
+    const pairs = [...inherited, ...Object.entries(env)];
     return [
       process.execPath,
       ...bunArgs('-e', [tabWrapper, keepShell ? 'keep' : 'close', String(pairs.length), ...pairs.flat(), ...argv]),
     ];
+  }
+  const pairs = Object.entries(env);
   const shell = process.env.SHELL || '/bin/sh';
   const script = keepShell ? '"$@"; exec "$0" -li' : '"$@" || exec "$0" -li';
   const variables = pairs.length ? ['env', ...pairs.map(([key, value]) => `${key}=${value}`)] : [];
