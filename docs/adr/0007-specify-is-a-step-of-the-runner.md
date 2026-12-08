@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0013. Each issue number of this record is 
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
@@ -102,7 +102,7 @@ started `claude` directly for a `specify` card (ADR-0003), with no script and no
 - With `plan` as `auto` on a machine, the script goes on from `specify` to `/plan #<n>` in the same
   tab.
 - With `specify` as `auto` on a machine, the automatic runner opens a design session for the lowest
-  feature with no spec and waits there, one issue at a time.
+  feature with no spec and waits there. The start takes a free slot of the maximum of agents (ADR-0182).
 - `/exit` goes into a pane that the maintainer uses. Text that the maintainer types at that moment
   goes into the same line. This is more probable than in a step that the maintainer does not attend.
 - A turn that moves the line and then asks loses its later acts. The skills cover the three known

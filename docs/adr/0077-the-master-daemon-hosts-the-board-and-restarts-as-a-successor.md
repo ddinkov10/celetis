@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-08
 
 ## Related
 
@@ -12,7 +12,7 @@
 - [The decision of the maintainer of 2026-11-07](https://github.com/ddinkov10/celetis/issues/250#issuecomment-6708237891):
   a stop after the restart claim cancels the successor.
 - [The decision of the maintainer of 2026-11-07](https://github.com/ddinkov10/celetis/issues/250#issuecomment-6712021880):
-  after a restart, the carried auto mode takes one issue at a time.
+  after a restart, the carried auto mode takes no issue until each taken-over auto run ends.
 - [The decision of the maintainer of 2026-11-07](https://github.com/ddinkov10/celetis/issues/250#issuecomment-6712255577):
   a failed taken-over auto run stops the carried auto mode.
 - [Epic #240](https://github.com/ddinkov10/celetis/issues/240): one master daemon controls all the
@@ -92,8 +92,8 @@ claimed first, the stop waits for its start and stops it as a running daemon.
 **Auto mode carries over a restart.** When auto mode is `on` at the claim, the successor gets
 `--auto {"selection":…}` of the loop (ADR-0101) and makes that `POST /auto` with `on: true` after
 its identity file. A refusal goes to the log once, and auto mode stays off. The new loop takes its
-first issue only after each auto run that the successor took over ends, so auto mode takes one
-issue at a time across a restart (the decision of the maintainer of 2026-11-07). When one of those
+first issue only after each taken-over auto run ends (the decision of the maintainer of 2026-11-07). So the
+runs of auto mode never exceed the maximum of agents across a restart (ADR-0182). When one of those
 runs ends with a nonzero code, the loop ends and auto mode is `off`, as after an issue run of the
 loop itself (the second decision of the maintainer of 2026-11-07). A normal start and a start
 after a crash keep auto mode off, and an auto on after a normal start does not wait.

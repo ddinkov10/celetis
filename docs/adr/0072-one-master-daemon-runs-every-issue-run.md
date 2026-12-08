@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
@@ -60,8 +60,7 @@ end-to-end cycle of the factory."
   daemon uses no token. The state folder `<git common dir>/celetis-flow/daemon/` (0700) holds the
   identity file `daemon.json` (0600), which a client reads to find the daemon.
 - **One run engine.** Each request makes one run of `engine/lib/run-engine.ts` with its own lock
-  owner, so the issue locks, the `queue` lock, and the `runner` lock keep one owner across the
-  daemon and a second daemon. Each request carries its own host selection; the
+  owner. So the issue locks and the lock `auto` keep one owner, also across a second daemon. Each request carries its own host selection; the
   environment of the daemon never selects a host.
 - **The runner commands and the board presses are clients of the daemon** (ADR-0073, ADR-0076).
 - **When a daemon runs, it runs each landing** in its own process, with the lock ref `land-<n>`
@@ -81,7 +80,7 @@ end-to-end cycle of the factory."
 ## Alternatives considered
 
 - **A file inbox.** A client writes a request file, and the daemon polls the folder and writes a
-  reply file and a status file. It matches the queue launch token and the Retry record and has no
+  reply file and a status file. It matches the launch token of a queue entry and the Retry record and has no
   path limit. It gives no direct answer, needs a poll for each reply and a cleanup of stale request
   files, and is slower. Not picked.
 - **The board model.** The daemon runs in a hidden hc terminal and serves TCP on 127.0.0.1 with a

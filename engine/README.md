@@ -262,8 +262,8 @@ landing](../plugins/celetis/docs/workflow.md#a-landing)). It serves requests ove
 socket, and the board on a loopback port ([The board](board/README.md#start)). Its process is
 `engine/daemon.ts --daemon` (a successor adds `--after <pid> <start>`, "The restart"); the lock,
 step-end, and recovery checks accept only such a process as the daemon. Nothing starts a daemon by
-itself. The shared locks keep one owner for each issue, for the queue, and for auto mode, also
-across a second daemon.
+itself. The shared locks keep one owner for each issue and for auto mode, also across a second
+daemon.
 
 **The commands.** The row of `daemon` in [The commands](../plugins/celetis/docs/commands.md) gives
 each form, its lines, and its exit codes. A daemon is running only when the identity file
@@ -439,9 +439,9 @@ record that the daemon cannot read stays and gets the same read at the next star
 has one `run.refused` entry in the lifecycle log. The daemon closes no tab of a refused record and
 does not touch its start folder (`engine/lib/daemon/server.ts` holds the lines).
 
-For each other record, the daemon adopts the issue lock with a new lock owner and the session
-identity of the recorded barrier, else of the `pid` file of the start folder; a queue run adopts the
-`queue` lock first. The adoption takes a free lock, and a lock whose owner record names no daemon or
+For each other record, the daemon adopts the issue lock with a new lock owner. It takes the session
+identity of the recorded barrier, else of the `pid` file of the start folder. A queue run of an older engine adopts
+the `queue` lock first. The adoption takes a free lock, and a lock whose owner record names no daemon or
 a gone daemon (a definite read), with no live session or with the recorded session. Another live
 owner ends the run with a line that names its PID; its record goes, and the queue record, the
 recovery record, and the tabs stay. An unknown process read keeps the record and the lock (the state

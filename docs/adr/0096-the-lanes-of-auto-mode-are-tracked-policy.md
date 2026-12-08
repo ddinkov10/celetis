@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
@@ -12,7 +12,7 @@
   the spec, and "V<k>" names a scenario of the Verify phase of that plan. The runtime report of the build, a comment
   of the same issue, holds the result of each scenario.
 - [ADR-0002](0002-loop-script-and-mod-run-the-agent-flow.md): with no number, the runner runs the `auto` steps,
-  one issue at a time. Point 2 of the Decision limits auto mode to the lanes of the list.
+  and takes each free slot of the maximum of agents (ADR-0182). Point 2 of the Decision limits auto mode to the lanes of the list.
 - [ADR-0069](0069-step-agent-preference-is-tracked-policy.md): `agents` is tracked policy of the same file, read
   from the main checkout "as `gates` is". This record follows it.
 - [ADR-0015](0015-one-repository-yaml-config.md): its Decision lists the root fields of the schema at its date, and
