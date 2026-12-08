@@ -7,7 +7,7 @@
     "process"
   ],
   "date": "2026-11-29",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of #409 on Claude Code, the verify-4 task review, 2026-11-29",
   "incidents": [
     {
@@ -42,8 +42,27 @@
         "state": "proposed",
         "detail": "A structural check before the spawn, for example an engine act that writes the child prompt with the returned line as its first line, so that no session builds the line by text edits. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "8002b5c0-f327-4a5c-b771-b717ef95cdb1",
+      "requestDigest": "31e6191f48be7bd7dd9c98f92036d6c0876f18985e9621783c16291076eccfb2",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "maintainer request: the approved spec of #459 (https://github.com/ddinkov10/celetis/issues/459), Design 15\n\nthe engine enforces the rule on Claude Code and OpenCode (ADR-0185), and this repository runs no Codex task loop (ADR-0146).",
+      "related": [
+        "build-each-dispatch-prompt-from-its-returned-line",
+        "take-the-spawn-pair-from-each-returned-dispatch",
+        "copy-the-native-model-into-a-dispatch-report",
+        "report-the-exact-arguments-of-a-dispatched-call",
+        "give-each-probe-dispatch-run-its-own-session-id"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The engine enforces each rule on Claude Code and OpenCode; no follow-up."
+      }
     }
-  ]
+  ],
+  "reason": "the engine enforces the rule on Claude Code and OpenCode (ADR-0185), and this repository runs no Codex task loop (ADR-0146)."
 }
 ---
 # Build each dispatch prompt from its returned line

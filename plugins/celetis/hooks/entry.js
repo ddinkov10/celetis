@@ -12260,7 +12260,8 @@ var dispatchForms = [
     names: { "findings|blocked": "outcome" }
   }),
   form("dispatch close <n> <task>", [], changes),
-  form("dispatch show", [], changes)
+  form("dispatch show", [], changes),
+  form("dispatch hook before|after", [], { ...changes, names: { "before|after": "event" } })
 ];
 var launcherClasses = ["internal", "usage", "prerequisite", "blocked"];
 var entry = (command, agent, forms, description, own = ["done"], internal, sessionBound) => ({
@@ -12495,7 +12496,7 @@ var commands = [
       purpose: "Reads the score and the model choice that the six digits of a task give."
     })
   ], "Resolves the six digits. `--json` gives the score of the selected host and the host pair. With a Codex or OpenCode profile, it selects the profile by live runtime identity and needs `--runtime-models`; with no Codex profile, `dispatch.model` is null. With an OpenCode profile, it applies the nearest level variant of the slot model; OpenCode needs a profile"),
-  entry("dispatch", true, dispatchForms, `Acts: ${dispatchForms.map(({ words }) => `\`${words[1]}\``).join(", ")}. The task loop applies each returned pair and reports exact native arguments/results. Evidence is agent-reported, not independently checked. Records: \`/tmp/celetis-<uid>/dispatch/<host>-<session>.json\` on macOS and Linux; \`<os.tmpdir()>/celetis/dispatch/<host>-<session>.json\` on Windows. It exits ${exits.done} for a ready, reported, or closed result (also \`show\`), ${exits.usage} for bad usage or an invalid \`.celetis.yaml\`, ${exits.prerequisite} for a refusal or a busy dispatch lock, ${exits.blocked} for a setup failure, and ${exits.stop} when the engine stops the task`, ["done", "stop"], undefined, true),
+  entry("dispatch", true, dispatchForms, `Acts: ${dispatchForms.map(({ words }) => `\`${words[1]}\``).join(", ")}. The task loop applies each returned pair. On Claude Code and OpenCode, the host hook gives each \`Agent\`, \`SendMessage\`, or \`subagent\` call to \`hook before\`, and its result to \`hook after\`. The engine refuses a wrong task-loop call before it runs, and records each execution (\`host-observed\`). On Codex, \`report\` records it (\`agent-reported\`). Records: \`/tmp/celetis-<uid>/dispatch/<host>-<session>.json\` on macOS and Linux; \`<os.tmpdir()>/celetis/dispatch/<host>-<session>.json\` on Windows. It exits ${exits.done} for a ready, reported, or closed result (also \`show\`), ${exits.usage} for bad usage or an invalid \`.celetis.yaml\`, ${exits.prerequisite} for a refusal or a busy dispatch lock, ${exits.blocked} for a setup failure, and ${exits.stop} when the engine stops the task. The act \`hook\` reads one hook input as JSON from stdin. The form \`before\` exits ${exits.done} and prints one refusal line for a refused call. An engine error of a call that names a dispatch is also a refused call. The form \`after\` exits ${exits.done} when it records or ignores the result. It exits ${exits.blocked} for an invalid input of a call that names a dispatch. It also exits ${exits.blocked} for a failure of the record step, also an engine error in that step. Both exit ${exits.internal} for an internal error outside the record step and ${exits.usage} for bad usage. The plugin hook turns each nonzero exit into 1, because Claude Code reads ${exits.usage} as a refusal of the call`, ["done", "stop"], undefined, true),
   entry("install", false, [form("install")], 'Installs the engine from the release package or the clean branch checkout that it runs from ("First install"); takes no arguments'),
   entry("setup", true, [
     form("setup check", [], {

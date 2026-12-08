@@ -24,7 +24,9 @@ a setup stop.
 In the task loop, after each call, run
 `celetis --agent codex dispatch report <dispatch-id> <report-file>`. The evidence is
 agent-reported. The engine validates the report; it does not intercept or independently check the
-native call. Save exact arguments and the complete native result. A spawn report has this shape:
+native call. Save exact arguments and the complete native result. Report only `call` and `outcome`; the
+engine binds the report to the active host/session record. Keep the settings that the host reports in
+`outcome`, apart from the requested arguments in `call`. A spawn report has this shape:
 
 ```json
 {
@@ -55,3 +57,9 @@ leave model and effort null when the host does not report them. Requested effort
 effort evidence. If follow-up is absent, report `call: null` and
 `outcome: {"result":"unsupported","error":"<exact limitation>"}`, then stop. Keep the recorded
 child.
+
+An acknowledgment with `status: "reported"` issues no child. Report `failed` with
+`noWorkerStarted: true` only when the tool failure establishes that no worker started. Report an
+uncertain error or a missing identity as `incomplete`. After an accepted `failed` report, run `next`
+again to retry. A mismatch makes `dispatch report <dispatch-id> <report-file>` exit 3 with the repair line. An issued call with no
+report stops each later act with exit 6.

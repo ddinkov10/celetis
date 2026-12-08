@@ -1,8 +1,8 @@
-# The engine owns attempts and records agent-reported execution
+# The engine owns attempts and records the execution of each dispatch
 
 ## Date
 
-2026-12-05
+2026-12-07
 
 ## Related
 
@@ -31,16 +31,16 @@ new report protocol. The new build starts from the completed scorer, storage, an
 worker identities, and task order. Counts belong to a host session; a repeated task cannot reset
 them. GitHub remains workflow state and `engine/lib/workflow.ts` remains pure.
 
-**Execution is agent-reported.** After each engine-issued native call, the agent submits
-`dispatch report <dispatch-id> <report-file>` with exactly its `call` (the exact tool arguments and
+**Execution is recorded by the host hook on Claude Code and OpenCode (ADR-0185), and agent-reported on Codex.** On Codex, after each engine-issued native call, the agent submits
+`dispatch report <dispatch-id> <report-file>`. The report holds exactly its `call` (the exact tool arguments and
 the raw native result) and its `outcome`. The engine-owned record keeps the host and session
 identity once, and the report does not repeat it (ADR-0049). Every execution has
-`provenance: "agent-reported"`. The engine checks the report against the issued action and stores
+`provenance: "agent-reported"`. On Claude Code and OpenCode the provenance is `host-observed`, and `dispatch report` exits 3. The engine checks the report against the issued action and stores
 it immutably. A first mismatch of a task and role is a refusal (exit 3) with one repair act. A
 mismatch of a repair stops for setup (exit 6) (ADR-0176).
-It cannot undo a worker that has started, intercept a native call, or prove a consistent false
+On Codex it cannot undo a worker that has started, intercept a native call, or prove a consistent false
 report true. No synthetic allowed check or native event is retained. Independent enforcement
-belongs to #151. Remove the dispatch-specific native handlers and Codex hook declaration;
+belongs to #151, and ADR-0185 builds it for Claude Code and OpenCode. On Codex, remove the dispatch-specific native handlers and the hook declaration;
 preserve native entry, custom text, permission rules, and denied-read behavior.
 
 Both hosts require a usable returned worker identity. A stable task name is sufficient when the
@@ -55,18 +55,18 @@ round, and the level of the mismatched dispatch, and its action is `replace` or 
 `resume` (ADR-0176).
 An uncertain error or missing identity is incomplete and cannot later become a retryable failure.
 An unknown ID, replay, wrong session, or malformed report cannot replace earlier evidence.
-Pending reports stop later task acts. An unsupported-operation report stops dependent work. A
+On Codex, pending reports stop later task acts. On Claude Code and OpenCode, a sent dispatch with no execution stops them, and an unsent dispatch blocks nothing (ADR-0185). An unsupported-operation report stops dependent work. A
 repairable mismatch refuses each act except `next` for the same issue, task, and role (ADR-0176).
 
 **Native tools remain the agent's duty.** Use isolated child starts and actual model/effort
 controls; omit a null Codex model. Keep the parent settings. Apply the issued CAP line first.
 Same-pair repairs and scoped re-reviews retain the child with `SendMessage` on Claude or
 `collaboration.followup_task` on Codex, when the active schema supports them. A missing operation
-is reported with `call: null` and outcome `unsupported`; keep the child and stop. When the pair of a
+is reported on Codex with `call: null` and outcome `unsupported`; keep the child and stop. On Claude Code and OpenCode the session stops for setup with no report. When the pair of a
 recorded child changes, `dispatch` issues a replacement child at the required pair, with the same
 task, counters, and saved work, because neither observed follow-up supports pair controls
 (ADR-0053).
-Calls outside the Celetis task loop need no report and are neither intercepted nor recorded.
+Calls outside the Celetis task loop need no report and are not recorded. On Claude Code and OpenCode the hook sees them and passes those that name no dispatch (ADR-0185). The exception is a `celetis:worker` spawn on Claude Code with no CAP line as its first prompt line: the hook refuses it.
 
 **Task order needs fresh reports.** A normal reviewer requires a fresh gate pass after the latest
 successfully reported implementer and every adverse result. Initial `final` needs no implementer.
@@ -99,7 +99,7 @@ These checkout results do not prove an installed-package update or independent n
 
 ## Alternatives considered
 
-- Keep native hook enforcement as a prerequisite: this blocks both-host bookkeeping on an unproved Codex route.
+- Keep native hook enforcement as a prerequisite: this blocks both-host bookkeeping on an unproved Codex route. ADR-0185 builds the hooks for Claude Code and OpenCode only.
 - Let the engine start headless workers: this replaces the native in-session children and exceeds this scope.
 - Keep hook and report modes: this adds a second protocol without improving the revised guarantee.
 - Accept warnings after mismatches: this loses identity and evidence. A first mismatch gets one
@@ -108,13 +108,14 @@ These checkout results do not prove an installed-package update or independent n
 ## Consequences
 
 The engine owns deterministic bookkeeping, while agents still own native calls and accurate reports.
-A consistent false report can pass. The report provenance makes that limit explicit. Ordinary child
-tools can use the same bookkeeping on both hosts without new hook trust. A new host session starts
+On Codex, a consistent false report can pass, and the report provenance makes that limit explicit. On Claude Code and OpenCode the
+host hook records the execution, and a consistent false report cannot exist (ADR-0185). Ordinary child
+tools on Codex use the same bookkeeping with no new hook trust; Claude Code and OpenCode run the plugin hooks instead. A new host session starts
 a fresh count. Missing host capabilities remain explicit stops, not replacement permissions.
 
 ## Reconsider when
 
-- A supported native interception route is proved for #151.
+- A supported native interception route is proved for #151. Met on Claude Code and OpenCode (ADR-0185); open for Codex.
 - A follow-up tool can apply the required changed pair to the same child.
 - A host supplies additional trustworthy applied-setting evidence.
 

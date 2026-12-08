@@ -39,7 +39,7 @@ Keep the schema and accepted no-worker retry rules. A retry retains its issued a
 identity; a changed binding cannot turn a failed resume into an unrecorded substitute. A valid
 failed replacement can retry even when the freshly resolved pair matches the earlier child.
 Pending, incomplete, and unsupported executions, and a mismatch of a repair, still stop dependent
-work. A first mismatch leaves the one act `next` for its task and role, and its repair issues
+work. On Claude Code and OpenCode a dispatch that no call sent is not pending, and an unsupported execution does not exist (ADR-0185). A first mismatch leaves the one act `next` for its task and role, and its repair issues
 `replace` or `spawn` with no child to resume (ADR-0176).
 
 ## Alternatives considered
@@ -56,10 +56,10 @@ work. A first mismatch leaves the one act `next` for its task and role, and its 
 
 Gate escalation can progress without a same-child effort override. Same-pair work retains its
 child. Replacement loses the old child's conversational memory, so its brief must carry the
-saved task context. Agents still apply native settings and report actual results; this adds no
-independent native enforcement. Unsupported starts still stop setup.
+saved task context. On Codex, agents still apply native settings and report actual results; this adds no
+independent native enforcement. On Claude Code and OpenCode the hook refuses a call with another pair (ADR-0185). Unsupported starts still stop setup.
 
 ## Reconsider when
 
 - Supported follow-up operations can apply changed pairs to the same worker.
-- Native execution evidence replaces agent-reported calls.
+- Native execution evidence replaces agent-reported calls. Met on Claude Code and OpenCode (ADR-0185); open for Codex.

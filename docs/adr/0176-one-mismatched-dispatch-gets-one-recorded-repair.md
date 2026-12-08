@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -73,6 +73,9 @@ The record stays schema 3 with no new field. The attempt counter, the fix-round 
    decision. Assist asks for it and names the fact of the hold. The answer or order of the maintainer to clear the hold is the
    allow. Assist then runs `issue <n> assisted <file>`, and its report says that the next run starts the fresh session.
    `plugins/celetis/docs/capability.md` states the repair, the new exit 3, and the voided `mismatch`.
+9. **The hosts with a hook.** On Claude Code and OpenCode the hook refuses a wrong call before it runs (ADR-0185), so a first mismatch of a call
+   cannot occur there. The repair stays for a mismatch that only the native result shows, for example a worker ID that the record
+   already holds. Decisions 2 to 8 apply to such a mismatch and to Codex.
 
 ## Constitution
 

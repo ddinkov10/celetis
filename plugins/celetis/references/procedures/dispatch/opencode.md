@@ -10,8 +10,8 @@ of the child. In the task loop, the engine returns a replacement for a changed p
 loop, keep the setup stop of `<plugin>/references/procedures/dispatch/dispatch.md`, "One child". Keep the parent settings.
 
 A subagent always runs in the background. The call returns a text that names the child, and the
-session gets a `<background-result kind="subagent">` message each time the child goes idle. That
-text is the outcome `started`. Report the call at once. Then wait for the message
+session gets a `<background-result kind="subagent">` message each time the child goes idle. The hook
+records that text as the outcome `started`. Then wait for the message
 that holds the return of the child, such as `DONE` or `BLOCKED`, before the next act
 that uses that return: `gate`, `review`, or `close`. Before a repair of a mismatch, wait for the
 `<background-result kind="subagent">` message of the worker of the mismatched call.
@@ -42,38 +42,10 @@ When a refusal line says `needs a readable --runtime-models FILE`, write the fil
 command again. Each other refusal of the OpenCode profile or the pair is a setup stop. Do not
 lower the pair or substitute another pair.
 
-In the task loop, after each call, run
-`celetis --agent opencode dispatch report <dispatch-id> <report-file>`. The evidence is
-agent-reported. Save the exact arguments and the exact text that the tool returned as `result`:
-never an object that you build from the example. Set `outcome.child` to the ID after `sessionID: `
-in that text. The text names no model and no effort, so `outcome.model` and `outcome.effort` are
-null. A spawn report has this shape:
-
-```json
-{
-  "call": {
-    "tool": "subagent",
-    "arguments": {"agent": "general", "description": "Task 1 implementer", "prompt": "<issued CAP line, with its [dispatch <id>] suffix>\nCAP reason: <task evidence>\nReply OK.", "model": "p/m#medium"},
-    "result": "The subagent is working in the background (sessionID: ses_0123456789abcdefghijklmnop). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
-  },
-  "outcome": {"result": "started", "child": "ses_0123456789abcdefghijklmnop", "model": null, "effort": null}
-}
-```
-
-For a same-pair resume, retain that child and report the exact follow-up arguments and result:
-
-```json
-{
-  "call": {
-    "tool": "subagent",
-    "arguments": {"agent": "general", "description": "Task 1 implementer", "prompt": "<issued CAP line, with its [dispatch <id>] suffix>\nCAP reason: <task evidence>\nContinue.", "sessionID": "ses_0123456789abcdefghijklmnop"},
-    "result": "The subagent is working in the background (sessionID: ses_0123456789abcdefghijklmnop). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
-  },
-  "outcome": {"result": "started", "child": "ses_0123456789abcdefghijklmnop", "model": null, "effort": null}
-}
-```
-
-Replace the example values with the actual call and result. If the active surface lacks the
-follow-up of `subagent` with `sessionID`, report `call: null` and
-`outcome: {"result":"unsupported","error":"<exact limitation>"}`, then stop. Keep the recorded
-child.
+In the task loop, a tool hook of the plugin runs `dispatch hook before` before each `subagent` call. It
+runs `dispatch hook after` after the result or the failure. Write no report, and run no act for the
+record. The hook records the child from the `sessionID` of the returned text. It records a failed call
+that started no worker as `failed`. It records an uncertain result or a missing identity as
+`incomplete`, and a difference that only the result shows as a mismatch. A refused call throws, so the tool returns an
+error with the reason line that starts with `dispatch:`. A missing follow-up tool is a setup stop by
+`<plugin>/references/procedures/stop/step-session.md`. Report no `unsupported` outcome.

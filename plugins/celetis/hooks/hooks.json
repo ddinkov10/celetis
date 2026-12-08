@@ -1,1 +1,38 @@
-{ "modules": ["./entry.js"] }
+{
+  "modules": ["./entry.js"],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "celetis --agent claude dispatch hook before || exit 1"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "celetis --agent claude dispatch hook after || exit 1"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Agent|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "celetis --agent claude dispatch hook after || exit 1"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -121,10 +121,14 @@ uses `capscore` (ADR-0040). The builder check of `specify` keeps its own rules.
 The private session record is `/tmp/celetis-<uid>/dispatch/<host>-<session>.json` on macOS and Linux,
 or `<os.tmpdir()>/celetis/dispatch/<host>-<session>.json` on Windows. It uses private directories,
 mode-0600 record and lock files, a lock, and atomic replacement. Its key is the host and
-`CLAUDE_CODE_SESSION_ID`, `CODEX_SESSION_ID`, or `OPENCODE_SESSION_ID`. A new session starts at attempt 1.
-GitHub remains workflow state; this file is local execution evidence. Record schema 3 stores host/session only
-at the record root, and the `issue` of each task and dispatch is the issue key as a JSON string
-(`"12"`). An ordinary open converts a supported schema-1 or schema-2 record under the record lock.
+`CLAUDE_CODE_SESSION_ID`, `CODEX_SESSION_ID`, or `OPENCODE_SESSION_ID`. On Claude Code and OpenCode, the
+host hook takes the key from the session ID of its own input. That ID equals the value in the shell. A new
+session starts at attempt 1.
+GitHub remains workflow state; this file is local execution evidence. Record schema 4 stores host/session only
+at the record root. The `issue` of each task and dispatch is the issue key as a JSON string
+(`"12"`). Each dispatch has a `sent` mark, `{call, time}` or null, and each execution has a `provenance`.
+An ordinary open converts a supported schema-1, schema-2, or schema-3 record under the record lock. Each
+dispatch that has an execution gets a `sent` mark with a null call.
 A schema-1 record first converts in memory as it did to schema 2: each report must match the
 record and active host/session. The conversion then writes each issue number as its key, retains
 all history, and retains an exact source archive before replacement. Invalid, unsupported,
@@ -138,7 +142,8 @@ says when to use each act):
 | Act and arguments | Result |
 | --- | --- |
 | `next <n> <task> implementer\|reviewer J V B N S X --bias N` | Issue the next action and resolved pair. |
-| `report <dispatch-id> <report-file>` | Validate and save one immutable agent-reported execution. |
+| `hook before\|after` | Claude Code and OpenCode: check a call before it runs, then record its execution. The host hook runs it, never the session. |
+| `report <dispatch-id> <report-file>` | Codex: validate and save one immutable agent-reported execution. Exit 3 on Claude Code and OpenCode. |
 | `gate <n> <task> pass\|fail <gate> <report>` | Record the gate; pass issues the reviewer, fail issues a repair or stops. |
 | `review <n> <task> findings\|blocked` | Record findings or an implementer's `BLOCKED`, then issue a fix or stop. |
 | `close <n> <task>` | Close with current successful implementer, gate, and reviewer evidence. Initial `final` needs only its reviewer. |
@@ -148,7 +153,7 @@ The task ID is its plan number, `final`, `verify-<k>`, or `land-<k>`. A delibera
 a new ID. Repeating the same task cannot reset its count. `next` takes published digits and
 bias (`+bN`; absent means `--bias 0`). The reviewer uses the same
 score with the engine's reviewer floors. Only `next`, `gate`, and `review` accept scoring flags
-and resolve fresh bindings. `report`, `show`, and `close` validate configuration and saved records but
+and resolve fresh bindings. The acts `report`, `show`, `close`, and `hook` validate configuration and saved records but
 need no fresh runtime allowlist.
 
 On `status: "ready"`, schema-1 JSON includes `line`, `pair`, `action`, `child`, and `dispatch`.
@@ -156,16 +161,47 @@ A changed model, effort, or runtime issues `replace`,
 because the observed follow-up tools cannot change the pair.
 Replacement preserves the task, counters, saved work, and earlier execution and failure evidence.
 
-The [Claude Code](../references/procedures/dispatch/claude.md#claude-code), [Codex](../references/procedures/dispatch/codex.md#codex), and
-[OpenCode](../references/procedures/dispatch/opencode.md#opencode) examples show the report shape.
-Every saved execution has `provenance: "agent-reported"`. The
-engine binds the report to the active host/session record and checks its settings, CAP line,
-action, and worker identity against the issued action. It does not intercept the call or
-independently prove that a consistent report is true. A mismatch after execution cannot undo a
-worker. Independent native enforcement belongs to
-[issue #151](https://github.com/ddinkov10/celetis/issues/151).
+An execution has one of two provenances. On Claude Code and OpenCode it is `host-observed`. The host hook
+gives each `Agent`, `SendMessage`, or `subagent` call to `hook before`, and its result or failure to
+`hook after`. On Codex it is `agent-reported`: the session saves a report. The engine checks the report against the
+issued action, but cannot prove that a consistent report is true ([the Codex example](../references/procedures/dispatch/codex.md#codex) shows its shape).
 
-An execution report has exactly `call` and `outcome`. The command selects the host/session from
+`hook before` reads a call whose first line ends with `[dispatch <id>]`. It refuses the call before a worker
+starts, with one reason line, in each of these cases:
+
+- The dispatch is unknown, voided, or already sent.
+- The session has no record, or the call comes from inside a child.
+- The call differs from the issued dispatch in its first line, tool, isolation, pair, agent type, or
+  follow-up address.
+
+Otherwise it marks the dispatch as sent, under the record lock. The same hook refuses a `celetis:worker`
+spawn that has no CAP line first. Each other call passes with no record. An engine error for a call that
+names a dispatch is a refusal. Claude Code shows the reason as `dispatch: <reason>`, and OpenCode throws
+it as a tool error.
+
+`hook after` writes the execution of the marked dispatch. The child, the model, and the effort come from the
+native result, never from the session. A failed call that started no worker is `failed`. A call with no
+worker identity is `incomplete`. A difference that only the result shows is a `mismatch`, with the one
+repair below. A call that the hook did not mark gets no record.
+
+On Claude Code and OpenCode, `dispatch report` exits 3 with `on <host> the host hook records the
+execution; send the call, and the hook records it`, and changes nothing.
+
+A dispatch that no call marked as sent blocks no act. The act `next` with the same task, role, attempt, round,
+and score returns the latest unsent dispatch again, with the same ID and line. This holds also for a
+reviewer that a gate pass issued, until an implementer dispatch starts with no gate pass after it. A changed score voids it. A voided unsent dispatch changes no attempt, round, or level, and
+the trail does not show it. A dispatch marked as sent with no execution stops each later act with exit 6 on
+Claude Code and OpenCode. The call can be in flight, or the session can end in the call. On Codex, an
+issued dispatch with no report stops each later act.
+
+Each hook command of the Claude Code plugin ends in `|| exit 1`, because Claude Code reads exit 2 as a
+refusal. An engine failure, or an engine with no act `hook`, lets the call run. With no `celetis` on
+`PATH`, the call also runs unchecked and unrecorded; its dispatch stays unsent, and the gate refuses
+the task. Each `Agent` or `SendMessage` call of Claude Code, and each `subagent` call of OpenCode, runs the
+engine twice, about 0.4 s each. This holds also for a call that names no dispatch. The OpenCode hook is in the plugin file
+that setup writes; a project gets it when its maintainer runs setup again.
+
+On Codex, an execution report has exactly `call` and `outcome`. The command selects the host/session from
 the host argument and validated environment; the agent supplies no copy. A non-null `call` has
 `tool`, `arguments` (a JSON object), and `result` (any JSON value). Its outcome is one of:
 
@@ -179,19 +215,19 @@ the host argument and validated environment; the agent supplies no copy. A non-n
   become a retryable failure.
 - `{"result":"unsupported","error":"<actual missing operation>"}` with `call: null`.
 
-`report` acknowledges a matching start or known failure with `status: "reported"`, `dispatch`,
+On Codex, `report` acknowledges a matching start or known failure with `status: "reported"`, `dispatch`,
 and `result`; it issues no child. Incomplete results, unsupported operations, and mismatches of a
 repair save their evidence first and return setup exit 6. A first mismatch saves its evidence and
-returns exit 3 with `dispatch <id>: <reason>; run dispatch next <n> <task> <role> to repair it with a fresh child`.
+returns exit 3 (on Claude Code and OpenCode, from the next act) with `dispatch <id>: <reason>; run dispatch next <n> <task> <role> to repair it with a fresh child`.
 Each other `next`, `gate`, `review`, and `close` of the session refuses with that line and no change. That `next` voids the
 mismatched dispatch and issues one fresh `spawn` or `replace` at its attempt, round, and level,
 with the pair of the score that `next` gives. A mismatch of that repair, or of a failure retry of
-it, is a setup stop. An issued call with no report stops later task acts
+it, is a setup stop. On Codex, an issued call with no report stops later task acts
 and names `dispatch report <id> <report-file>`. Unknown/replayed IDs refuse with exit 3 without
 changing evidence. A dispatch from another host/session is unknown in the active record and
 returns exit 3 without changes. A missing or invalid host session returns setup exit 6; an invalid `.celetis.yaml` returns exit 2 with the setup status.
 Malformed reports return usage exit 2 without changes. No report can replace earlier execution
-evidence. Calls outside the task loop need no report and are neither intercepted nor recorded.
+evidence. Calls outside the task loop get no record.
 
 The gate pass already issues the reviewer. A later implementer call or adverse gate/review result makes earlier evidence stale. Failed,
 pending, mismatched, incomplete, or unsupported calls cannot close a normal or `final` task.
@@ -383,7 +419,7 @@ Existing plan CAP lines remain historical records
 ([the child dispatch](../references/procedures/dispatch/dispatch.md#one-child) says how to reuse them). The scorer
 returns the binding; the dispatch controller owns creation, identity, and execution records.
 
-The agent-reported child identity, pair-change replacement, and execution reports of `dispatch`
+The child identity, pair-change replacement, and execution records of `dispatch`
 are defined in [Dispatch records](#dispatch-records).
 
 ## OpenCode model profiles

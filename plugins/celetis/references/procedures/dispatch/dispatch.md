@@ -6,10 +6,10 @@ the task loop of a build takes each dispatch from the engine.
 ## Contents
 
 - **One child:** the score, the pair, the CAP line, the identity, and the brief of each child.
-- **The task loop:** the acts of `dispatch`, a ready dispatch, the execution report, the retry,
-  the exits, and the gate of each task, in `<plugin>/references/procedures/dispatch/task-loop.md`.
-- **The part of each host:** the spawn, the resume, the identity, and the report shapes of each
-  host, in `<plugin>/references/procedures/dispatch/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`. Both parts above
+- **The task loop:** the acts of `dispatch`, a ready dispatch, the check of each call, the retry,
+  the exits, and the task gate, in `<plugin>/references/procedures/dispatch/task-loop.md`.
+- **The part of each host:** the spawn, the resume, the identity, and the hook or the report
+  shapes, in `<plugin>/references/procedures/dispatch/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`. Both parts above
   use them.
 
 ## One child
@@ -58,5 +58,4 @@ Each child that a step starts, in the task loop or outside it:
 
 A missing identity or an uncertain result stops the work that depends on the child. A setup stop
 needs the reported host setup before that work goes on: do not do that work in the main session.
-A call outside the task loop needs no execution report, and the engine does not intercept or
-record it.
+A call outside the task loop needs no execution report and gets no record.

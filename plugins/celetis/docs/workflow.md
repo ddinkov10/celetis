@@ -717,7 +717,7 @@ gap. An observed version is no minimum version.
   personal rule in the user configuration. Evidence: in the history of `workflow.md` before #265,
   at `81c126e`.
 - **Dispatch report flow (#104).** PASS. Hosts: Claude Code 2.1.311, Codex CLI 0.164.0. Open:
-  independent native enforcement ([#151](https://github.com/ddinkov10/celetis/issues/151));
+  independent native enforcement of a Codex call;
   changed-pair same-child repair (unsupported by the observed follow-up tools); live Windows lock
   execution; an installed-package update. Evidence:
   [#104](https://github.com/ddinkov10/celetis/issues/104).

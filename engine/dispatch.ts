@@ -2,14 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { readBinding } from './lib/capability/binding.ts';
+import { parseHookInput } from './lib/capability/call.ts';
 import { bindingMode, resolvePair, ScoreError } from './lib/capability/capability.ts';
 import {
+  admitCall,
   type Context,
   closeTask,
   convertDispatchRecord,
+  DispatchError,
   type DispatchRecord,
   type ExecutionReport,
   emptyRecord,
+  mentionsDispatch,
+  namedDispatch,
+  observeCall,
+  observes,
   type Result,
   type Role,
   reportExecution,
@@ -23,6 +30,7 @@ import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import type { Host } from './lib/config/core.ts';
 import { type ExitCode, exits, updateHint, usageLine } from './lib/contract/contract.ts';
+import { selectHost } from './lib/host/host.ts';
 import { hostAdapter, requireCan } from './lib/host/hosts.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { isSessionId } from './lib/state/fields.ts';
@@ -122,7 +130,7 @@ async function withRecord<T>(
   let sourceSchema: unknown;
   const failure = (error: unknown) =>
     new SetupError(
-      `${file}: ${sourceSchema === undefined ? 'target schema 3' : `schema ${String(sourceSchema)} to 3`}: ${message(error)}`,
+      `${file}: ${sourceSchema === undefined ? 'target schema 4' : `schema ${String(sourceSchema)} to 4`}: ${message(error)}`,
       error instanceof SetupError ? error.code : (stateOutcome(error)?.code ?? exits.blocked),
     );
   const read = async () => {
@@ -132,10 +140,10 @@ async function withRecord<T>(
     const value = source.value;
     if (value !== null && typeof value === 'object' && !Array.isArray(value))
       sourceSchema = (value as Record<string, unknown>).schema;
-    if (sourceSchema === 1 || sourceSchema === 2)
+    if (sourceSchema === 1 || sourceSchema === 2 || sourceSchema === 3)
       return { source, schema: sourceSchema, record: convertDispatchRecord(value, host, session, sourceSchema) };
-    if (sourceSchema !== undefined && sourceSchema !== 3) throw new SetupError('unsupported schema');
-    return { source, schema: 3, record: validateRecord(value, host, session) };
+    if (sourceSchema !== undefined && sourceSchema !== 4) throw new SetupError('unsupported schema');
+    return { source, schema: 4, record: validateRecord(value, host, session) };
   };
   try {
     folders();
@@ -144,7 +152,7 @@ async function withRecord<T>(
       lock,
       async () => {
         const current = await read();
-        if (current && current.schema !== 3)
+        if (current && current.schema !== 4)
           await commitMigration(current.source, current.schema, `${JSON.stringify(current.record)}\n`);
         const record = current?.record ?? null;
         const result = await act(record);
@@ -164,6 +172,86 @@ async function withRecord<T>(
   } catch (error) {
     if (error instanceof ScoreError) throw error;
     throw failure(error);
+  }
+}
+const hookLimit = 16 * 1024 * 1024;
+async function hookInput(): Promise<string> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of Bun.stdin.stream()) {
+    chunks.push(chunk);
+    size += chunk.byteLength;
+    if (size > hookLimit) break;
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+async function hook(host: Host, event: 'before' | 'after'): Promise<ExitCode> {
+  const text = await hookInput();
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {}
+  const parsed = parseHookInput(host, event, value);
+  const names = parsed
+    ? namedDispatch(host, parsed.call) !== null
+    : mentionsDispatch.test(value === undefined ? text : JSON.stringify(value));
+  const context: Context = { id: randomUUID, now: () => new Date().toISOString(), resolve: () => null };
+  const record = async <T>(
+    call: { session: string },
+    act: (record: DispatchRecord | null) => { record: DispatchRecord | null; result: T },
+  ): Promise<T> => {
+    if (!isSessionId(host, call.session)) throw new SetupError('the hook input has no valid session ID');
+    return withRecord(host, call.session, async (saved) => {
+      const changed = act(saved);
+      return {
+        value: changed.result,
+        ...(changed.record === saved || !changed.record ? {} : { record: changed.record }),
+      };
+    });
+  };
+  if (event === 'before') {
+    const deny = (reason: string): ExitCode => {
+      const line = `dispatch: ${reason}`;
+      console.log(
+        JSON.stringify(
+          host === 'claude'
+            ? {
+                hookSpecificOutput: {
+                  hookEventName: 'PreToolUse',
+                  permissionDecision: 'deny',
+                  permissionDecisionReason: line,
+                },
+              }
+            : { deny: line },
+        ),
+      );
+      return exits.done;
+    };
+    try {
+      if (!parsed) return names ? deny('the hook input is invalid') : exits.done;
+      const call = parsed.call;
+      const result = names
+        ? await record(call, (saved) => admitCall(host, saved, call, context))
+        : admitCall(host, null, call, context).result;
+      return result.status === 'denied' ? deny(result.reason) : exits.done;
+    } catch (error) {
+      if (!(error instanceof SetupError || error instanceof DispatchError)) markDefect(error);
+      return names ? deny(message(error)) : exits.done;
+    }
+  }
+  try {
+    if (!parsed?.result) {
+      if (names) throw new SetupError('the hook input is invalid');
+      return exits.done;
+    }
+    if (!names) return exits.done;
+    const { call, result } = parsed;
+    await record(call, (saved) => (saved ? observeCall(saved, call, result, context) : { record: null, result: null }));
+    return exits.done;
+  } catch (error) {
+    if (!(error instanceof SetupError || error instanceof DispatchError)) throw error;
+    console.error(`dispatch: setup: ${message(error)}`);
+    return exits.blocked;
   }
 }
 const statusClasses = { refused: exits.prerequisite, stop: exits.stop, setup: exits.blocked } as const;
@@ -199,6 +287,15 @@ export async function main(argv: string[]): Promise<ExitCode> {
   let input: Input | undefined;
   try {
     const selected = commandInput(argv);
+    if (selected.args[0] === 'hook') {
+      const [, event, ...rest] = selected.args;
+      if ((event !== 'before' && event !== 'after') || rest.length) throw new UsageError(usageLine('dispatch'));
+      const chosen = selected.explicit ?? process.env.CELETIS_AGENT;
+      if (chosen === undefined) throw new UsageError('hook needs --agent');
+      const host = selectHost(chosen);
+      if (!observes(host)) throw new UsageError(`${host} has no host hook`);
+      return await hook(host, event);
+    }
     const parsed = parse(selected.args);
     input = parsed.input;
     let report: ExecutionReport | undefined;

@@ -8,7 +8,7 @@
     "test"
   ],
   "date": "2026-11-09",
-  "status": "active",
+  "status": "superseded",
   "source": "Task 5 of ddinkov10/celetis#267 (implement step, subagent flow)",
   "incidents": [
     {
@@ -44,8 +44,27 @@
         "state": "proposed",
         "detail": "Structural follow-up named in the Fix, which needs separate authorization: the engine refuses a dispatch act for an issue other than the issue of the existing tasks of the record, or records it with a marker that a coordinator can clear; its check is a probe that runs dispatch next for another issue in a record of a running build and observes the refusal."
       }
+    },
+    {
+      "id": "8002b5c0-f327-4a5c-b771-b717ef95cdb1",
+      "requestDigest": "31e6191f48be7bd7dd9c98f92036d6c0876f18985e9621783c16291076eccfb2",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "maintainer request: the approved spec of #459 (https://github.com/ddinkov10/celetis/issues/459), Design 15\n\nthe engine enforces the rule on Claude Code and OpenCode (ADR-0185), and this repository runs no Codex task loop (ADR-0146).",
+      "related": [
+        "build-each-dispatch-prompt-from-its-returned-line",
+        "take-the-spawn-pair-from-each-returned-dispatch",
+        "copy-the-native-model-into-a-dispatch-report",
+        "report-the-exact-arguments-of-a-dispatched-call",
+        "give-each-probe-dispatch-run-its-own-session-id"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The engine enforces each rule on Claude Code and OpenCode; no follow-up."
+      }
     }
-  ]
+  ],
+  "reason": "the engine enforces the rule on Claude Code and OpenCode (ADR-0185), and this repository runs no Codex task loop (ADR-0146)."
 }
 ---
 # Give each probe run of a dispatch act its own session ID

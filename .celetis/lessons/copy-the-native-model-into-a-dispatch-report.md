@@ -8,7 +8,7 @@
     "recurring"
   ],
   "date": "2026-11-22",
-  "status": "active",
+  "status": "superseded",
   "source": "The implement session of issue #360, the dispatch report of Task 1",
   "incidents": [
     {
@@ -67,8 +67,27 @@
         "state": "proposed",
         "detail": "An engine helper that builds the dispatch execution report from a saved prompt file and the native result, so that outcome.model and outcome.effort come from the result fields that nativeFields of engine/lib/capability/dispatch-record.ts reads. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "8002b5c0-f327-4a5c-b771-b717ef95cdb1",
+      "requestDigest": "31e6191f48be7bd7dd9c98f92036d6c0876f18985e9621783c16291076eccfb2",
+      "date": "2026-12-07",
+      "decision": "retire",
+      "source": "maintainer request: the approved spec of #459 (https://github.com/ddinkov10/celetis/issues/459), Design 15\n\nthe engine enforces the rule on Claude Code and OpenCode (ADR-0185), and this repository runs no Codex task loop (ADR-0146).",
+      "related": [
+        "build-each-dispatch-prompt-from-its-returned-line",
+        "take-the-spawn-pair-from-each-returned-dispatch",
+        "copy-the-native-model-into-a-dispatch-report",
+        "report-the-exact-arguments-of-a-dispatched-call",
+        "give-each-probe-dispatch-run-its-own-session-id"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The engine enforces each rule on Claude Code and OpenCode; no follow-up."
+      }
     }
-  ]
+  ],
+  "reason": "the engine enforces the rule on Claude Code and OpenCode (ADR-0185), and this repository runs no Codex task loop (ADR-0146)."
 }
 ---
 # Copy the native model of a spawn into its dispatch report

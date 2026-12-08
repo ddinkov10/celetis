@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -27,7 +27,7 @@ the host and session before an act can mutate it.
 
 ## Decision
 
-An execution report contains exactly `call` and `outcome`. Keep host/session identity once,
+On Codex, an execution report contains exactly `call` and `outcome`. On Claude Code and OpenCode there is no report: the host hook records the execution (ADR-0185). Keep host/session identity once,
 in the engine-owned record. The active command selects that record; its dispatch ID must exist
 there. Preserve the exact report, provenance, action checks, counters, and immutable evidence.
 
@@ -47,16 +47,16 @@ schema 1.
 
 ## Consequences
 
-Agents cannot invent a current session field in valid report input. Cross-session and cross-host
+On Codex, agents cannot invent a current session field in valid report input. Cross-session and cross-host
 dispatch IDs refuse as unknown in the selected record. Missing or invalid environment identity
 still stops setup. Native mismatches still save their evidence. A mismatch of a repair, and a first
 mismatch until its repair is issued, stop dependent work (ADR-0176).
 
-The engine still validates agent-reported calls; this does not add independent native enforcement or
+On Codex the engine still validates agent-reported calls; this does not add independent native enforcement or
 prevent a consistently false report. The guarantees still depend on the actual host environment
 reaching the command.
 
 ## Reconsider when
 
-- A supported host supplies independently verified execution events that replace agent reports.
+- A supported host supplies independently verified execution events that replace agent reports. Met on Claude Code and OpenCode (ADR-0185); open for Codex.
 - A dispatch must intentionally move between host sessions, with a defined authority transfer.

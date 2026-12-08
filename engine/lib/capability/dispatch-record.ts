@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Host } from '../config/core.ts';
-import type { DispatchStatus } from '../contract/contract.ts';
+import { capPrefix, type DispatchStatus } from '../contract/contract.ts';
 import { isHost } from '../host/names.ts';
 import { code, count, issueKey, lowerUuid } from '../state/schemas.ts';
 import { type IssueKey, isKey, parseKey } from '../tracker/key.ts';
@@ -8,7 +8,7 @@ import { isLevel, type Level } from '../workflow/effort.ts';
 import { type Pair, pairText, ScoreError, scoreLabel } from './capability.ts';
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
-type Schema = 1 | 2 | 3;
+type Schema = 1 | 2 | 3 | 4;
 const taskId = /^(?:[1-9]\d*|final|verify-[1-9]\d*|land-[1-9]\d*)$/;
 const isText = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && !value.includes('\0');
@@ -114,9 +114,9 @@ const call = z.custom<z.output<typeof nativeCall> | null>();
 export const executionReport = plain({ call, outcome }).superRefine(callRule);
 const historicalReport = plain({ host: z.custom<Host>(isHost), session: text, call, outcome }).superRefine(callRule);
 
-const executionSchema = <T extends z.ZodType>(report: T) =>
+const executionSchema = <T extends z.ZodType, P extends z.ZodType>(report: T, provenance: P) =>
   plain({
-    provenance: z.literal('agent-reported'),
+    provenance,
     report,
     result: z.enum(['started', 'failed', 'incomplete', 'mismatch', 'unsupported']),
     reason: nullableText,
@@ -128,30 +128,65 @@ const executionSchema = <T extends z.ZodType>(report: T) =>
         : execution.reason !== null,
     { path: ['reason'] },
   );
-const dispatchSchema = <I extends z.ZodType, T extends z.ZodType>(issue: I, report: T) =>
-  plain({
-    id: lowerUuid,
-    issue,
-    task: z.custom<string>(isTask),
-    role,
-    action,
-    child: nullableText,
-    attempt: range(1, 3),
-    round: range(0, 5),
-    level: range(1, 3),
-    pair,
-    line: text,
-    issued: text,
-    execution: executionSchema(report).nullable(),
-    voided: z.boolean(),
-  }).superRefine((dispatch, ctx) => {
+const issued = (dispatch: { sent?: unknown; execution: unknown }) =>
+  dispatch.sent === null && dispatch.execution === null;
+const voidedIssued = (dispatch: { voided: boolean; sent?: unknown; execution: unknown }) =>
+  dispatch.voided && issued(dispatch);
+const dispatchFields = <I extends z.ZodType, T extends z.ZodType, P extends z.ZodType>(
+  issue: I,
+  report: T,
+  provenance: P,
+) => ({
+  id: lowerUuid,
+  issue,
+  task: z.custom<string>(isTask),
+  role,
+  action,
+  child: nullableText,
+  attempt: range(1, 3),
+  round: range(0, 5),
+  level: range(1, 3),
+  pair,
+  line: text,
+  issued: text,
+  execution: executionSchema(report, provenance).nullable(),
+  voided: z.boolean(),
+});
+const dispatchRules =
+  (current: boolean) =>
+  (
+    dispatch: {
+      id: string;
+      role: string;
+      action: string;
+      child: string | null;
+      pair: { reviewer: boolean };
+      line: string;
+      execution: { provenance: string; result: string } | null;
+      voided: boolean;
+      sent?: unknown;
+    },
+    ctx: z.core.$RefinementCtx,
+  ) => {
     const fail = (...path: string[]) => ctx.addIssue({ code: 'custom', path });
     if (dispatch.action !== 'resume' && dispatch.child !== null) fail('child');
     if (dispatch.pair.reviewer !== (dispatch.role === 'reviewer')) fail('pair', 'reviewer');
     if (dispatchIdOf(dispatch.line) !== dispatch.id || dispatch.line.includes('\n')) fail('line');
-    if (dispatch.voided && dispatch.execution?.result !== 'failed' && dispatch.execution?.result !== 'mismatch')
+    if (
+      dispatch.voided &&
+      dispatch.execution?.result !== 'failed' &&
+      dispatch.execution?.result !== 'mismatch' &&
+      !(current && issued(dispatch))
+    )
       fail('voided');
-  });
+    if (dispatch.execution?.provenance === 'host-observed' && dispatch.sent === null) fail('sent');
+  };
+const dispatchSchema = plain({
+  ...dispatchFields(issueKey, executionReport, z.enum(['agent-reported', 'host-observed'])),
+  sent: plain({ call: nullableText, time: text }).nullable(),
+}).superRefine(dispatchRules(true));
+const historicalDispatch = <I extends z.ZodType, T extends z.ZodType>(issue: I, report: T) =>
+  plain(dispatchFields(issue, report, z.literal('agent-reported'))).superRefine(dispatchRules(false));
 const taskSchema = <I extends z.ZodType>(issue: I) =>
   plain({
     issue,
@@ -162,7 +197,7 @@ const taskSchema = <I extends z.ZodType>(issue: I) =>
     closed: z.boolean(),
     entries: z.array(entry).refine((entries) => entries[0]?.kind === 'score', { path: [0] }),
   });
-const recordSchema = <V extends Schema, I extends z.ZodType, T extends z.ZodType>(version: V, issue: I, report: T) =>
+const recordSchema = <V extends Schema, I extends z.ZodType, D extends z.ZodType>(version: V, issue: I, dispatch: D) =>
   plain({
     schema: z.literal(version),
     host: z.custom<Host>(isHost),
@@ -175,10 +210,14 @@ const recordSchema = <V extends Schema, I extends z.ZodType, T extends z.ZodType
         keys.add(key);
       }
     }),
-    dispatches: z.array(dispatchSchema(issue, report)),
+    dispatches: z.array(dispatch),
   });
-export const dispatchRecord = recordSchema(3, issueKey, executionReport);
-const historicalRecords = { 1: recordSchema(1, count, historicalReport), 2: recordSchema(2, count, executionReport) };
+export const dispatchRecord = recordSchema(4, issueKey, dispatchSchema);
+const historicalRecords = {
+  1: recordSchema(1, count, historicalDispatch(count, historicalReport)),
+  2: recordSchema(2, count, historicalDispatch(count, executionReport)),
+  3: recordSchema(3, issueKey, historicalDispatch(issueKey, executionReport)),
+};
 
 export type Role = z.output<typeof role>;
 export type Action = z.output<typeof action>;
@@ -276,12 +315,12 @@ function walkReports(value: unknown): void {
 export function emptyRecord(host: Host, session: string): DispatchRecord {
   need(isHost(host), 'host');
   need(isText(session), 'session');
-  return { schema: 3, host, session, tasks: [], dispatches: [] };
+  return { schema: 4, host, session, tasks: [], dispatches: [] };
 }
 function recordValue(value: unknown, host: Host, session: string, schema: Schema): DispatchRecord {
   const historical = schema === 1;
   walkReports(value);
-  const typed = check(schema === 3 ? dispatchRecord : historicalRecords[schema], value, '') as DispatchRecord;
+  const typed = check(schema === 4 ? dispatchRecord : historicalRecords[schema], value, '') as DispatchRecord;
   need(typed.host === host, 'host');
   need(typed.session === session, 'session');
   const keys = new Set(typed.tasks.map((task) => `${task.issue}:${task.task}`));
@@ -356,6 +395,7 @@ function recordValue(value: unknown, host: Host, session: string, schema: Schema
         score && dispatch.line === lineOf(score, dispatch.pair, dispatch.level, dispatch.id),
         `${dispatchPath}.line`,
       );
+      if (voidedIssued(dispatch)) continue;
       previous.set(dispatch.role, dispatch);
       latest = dispatch;
     }
@@ -373,31 +413,33 @@ function recordValue(value: unknown, host: Host, session: string, schema: Schema
   return structuredClone(value as DispatchRecord);
 }
 export function validateRecord(value: unknown, host: Host, session: string): DispatchRecord {
-  return recordValue(value, host, session, 3);
+  return recordValue(value, host, session, 4);
 }
-export function convertDispatchRecord(value: unknown, host: Host, session: string, schema: 1 | 2): DispatchRecord {
+export function convertDispatchRecord(value: unknown, host: Host, session: string, schema: 1 | 2 | 3): DispatchRecord {
   const record = recordValue(value, host, session, schema);
   const key = (issue: unknown, path: string) => {
     const parsed = parseKey(String(issue));
     need(parsed !== null, path);
     return parsed;
   };
-  for (const [index, task] of record.tasks.entries()) task.issue = key(task.issue, `tasks[${index}].issue`);
+  if (schema !== 3)
+    for (const [index, task] of record.tasks.entries()) task.issue = key(task.issue, `tasks[${index}].issue`);
   for (const [index, dispatch] of record.dispatches.entries()) {
-    dispatch.issue = key(dispatch.issue, `dispatches[${index}].issue`);
+    if (schema !== 3) dispatch.issue = key(dispatch.issue, `dispatches[${index}].issue`);
+    dispatch.sent = dispatch.execution ? { call: null, time: dispatch.execution.time } : null;
     if (!dispatch.execution || schema !== 1) continue;
     const { call, outcome } = dispatch.execution.report;
     dispatch.execution.report = { call, outcome };
   }
-  record.schema = 3;
+  record.schema = 4;
   return validateRecord(record, host, session);
 }
+const dispatchTag = String.raw`\[dispatch ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]`;
+const capLine = new RegExp(`^CAP: .* ${dispatchTag}$`);
+const namedLine = new RegExp(`${dispatchTag}$`, 'i');
+export const mentionsDispatch = new RegExp(dispatchTag, 'i');
 export function dispatchIdOf(text: string): string | null {
-  return (
-    /^CAP: .* \[dispatch ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]$/.exec(
-      text.split('\n', 1)[0] ?? '',
-    )?.[1] ?? null
-  );
+  return capLine.exec(text.split('\n', 1)[0] ?? '')?.[1] ?? null;
 }
 
 function taskOf(record: DispatchRecord, key: Key): Task | undefined {
@@ -439,24 +481,19 @@ function childOf(record: DispatchRecord, key: Key, role: Role): Dispatch | undef
     (dispatch) => (dispatch.action === 'spawn' || dispatch.action === 'replace') && started(dispatch),
   );
 }
+function sameScore(left: Score, right: Score): boolean {
+  return left.bias === right.bias && left.digits.every((digit, index) => digit === right.digits[index]);
+}
 function samePair(left: Pair, right: Pair): boolean {
   return left.model === right.model && left.effort === right.effort && left.runtime === right.runtime;
 }
 function trailOf(record: DispatchRecord, task: Task): unknown[] {
-  return task.entries.map((entry) => {
-    if (entry.kind !== 'dispatch') return structuredClone(entry);
+  return task.entries.flatMap<unknown>((entry) => {
+    if (entry.kind !== 'dispatch') return [structuredClone(entry)];
     const dispatch = record.dispatches.find((dispatch) => dispatch.id === entry.id) as Dispatch;
+    if (voidedIssued(dispatch)) return [];
     const { id, role, action, attempt, round, line, execution } = dispatch;
-    return {
-      kind: 'dispatch',
-      id,
-      role,
-      action,
-      attempt,
-      round,
-      line,
-      execution: execution?.result ?? null,
-    };
+    return [{ kind: 'dispatch', id, role, action, attempt, round, line, execution: execution?.result ?? null }];
   });
 }
 function refused(record: DispatchRecord, key: Key, reason: string, status: Refusal = 'refused'): Result {
@@ -466,6 +503,7 @@ function refused(record: DispatchRecord, key: Key, reason: string, status: Refus
 function mismatchRepair(record: DispatchRecord, dispatch: Dispatch): boolean {
   const earlier = dispatchesOf(record, dispatch, dispatch.role);
   for (const prior of earlier.slice(0, earlier.indexOf(dispatch)).reverse()) {
+    if (voidedIssued(prior)) continue;
     if (!prior.voided) return false;
     if (prior.execution?.result === 'mismatch') return true;
   }
@@ -486,9 +524,10 @@ function guard(record: DispatchRecord, key: Key, role?: Role): Result | null {
   const pending = record.dispatches.find(
     (dispatch) =>
       !dispatch.voided &&
-      (dispatch.execution === null ||
-        ['incomplete', 'unsupported'].includes(dispatch.execution.result) ||
-        (dispatch.execution.result === 'mismatch' && !repairable(record, dispatch))),
+      (dispatch.execution === null
+        ? dispatch.sent !== null || !observes(record.host)
+        : ['incomplete', 'unsupported'].includes(dispatch.execution.result) ||
+          (dispatch.execution.result === 'mismatch' && !repairable(record, dispatch))),
   );
   if (pending)
     return refused(
@@ -497,7 +536,10 @@ function guard(record: DispatchRecord, key: Key, role?: Role): Result | null {
       'dispatch ' +
         pending.id +
         ': ' +
-        (pending.execution?.reason ?? `missing execution report; run dispatch report ${pending.id} <report-file>`),
+        (pending.execution?.reason ??
+          (pending.sent
+            ? 'its call is sent with no execution'
+            : `missing execution report; run dispatch report ${pending.id} <report-file>`)),
       'setup',
     );
   const mismatched = record.dispatches.find((dispatch) => repairable(record, dispatch));
@@ -506,8 +548,8 @@ function guard(record: DispatchRecord, key: Key, role?: Role): Result | null {
   if (task?.closed) return refused(record, key, 'the task is closed');
   return null;
 }
-function latestScore(task: Task): Score {
-  const entry = task.entries.findLast((entry) => entry.kind === 'score');
+function latestScore(task: Task, before = task.entries.length): Score {
+  const entry = task.entries.slice(0, before).findLast((entry) => entry.kind === 'score');
   if (entry?.kind !== 'score') throw new DispatchError('invalid task.entries: missing score');
   return { digits: [...entry.digits], bias: entry.bias };
 }
@@ -526,7 +568,7 @@ function adverseEntry(task: Task): number {
   );
 }
 function reviewerAllowed(record: DispatchRecord, task: Task): boolean {
-  const implementers = dispatchesOf(record, task, 'implementer');
+  const implementers = dispatchesOf(record, task, 'implementer').filter((dispatch) => !issued(dispatch));
   if (implementers.length === 0) return task.task === 'final' && adverseEntry(task) < 0;
   const implementer = implementers.at(-1);
   return started(implementer) && freshGate(task, implementer) >= 0;
@@ -539,7 +581,7 @@ function validateHistory(record: DispatchRecord, task: Task, historical: boolean
   let reviews = 0;
   for (const entry of task.entries) {
     need(!terminal, 'task.entries after terminal stop');
-    const latest = history.dispatches.at(-1);
+    const latest = history.dispatches.filter((dispatch) => !issued(dispatch)).at(-1);
     if (entry.kind === 'gate' || entry.kind === 'review') {
       need(started(latest), 'task.entries execution');
       need(
@@ -552,7 +594,9 @@ function validateHistory(record: DispatchRecord, task: Task, historical: boolean
     if (entry.kind === 'dispatch') {
       const dispatch = record.dispatches.find((dispatch) => dispatch.id === entry.id) as Dispatch;
       const child = childOf(history, task, dispatch.role);
-      const previous = dispatchesOf(history, task, dispatch.role).at(-1);
+      const previous = dispatchesOf(history, task, dispatch.role)
+        .filter((dispatch) => !voidedIssued(dispatch))
+        .at(-1);
       if (dispatch.role === 'reviewer') need(reviewerAllowed(history, prefix), 'dispatch.reviewer gate');
       if (dispatch.action === 'resume') {
         need(child && dispatch.child === workerOf(child), 'dispatch.child');
@@ -585,15 +629,17 @@ function issueDispatch(
   action?: Action,
   repair = false,
 ): Result {
-  const previous = dispatchesOf(record, task, role).at(-1);
+  const stale = dispatchesOf(record, task, role).filter((dispatch) => !dispatch.voided && issued(dispatch));
+  const settled = (dispatch: Dispatch) => !issued(dispatch) || (!dispatch.voided && dispatch.role !== role);
+  const previous = dispatchesOf(record, task, role).filter(settled).at(-1);
   const retry =
     repair &&
     previous &&
-    previous === dispatchesOf(record, task).at(-1) &&
+    previous === dispatchesOf(record, task).filter(settled).at(-1) &&
     previous.attempt === task.attempt &&
     previous.round === task.round &&
-    !previous.voided &&
-    (previous.execution?.result === 'failed' || repairable(record, previous))
+    (previous.execution?.result === 'failed' ||
+      (previous.execution?.result === 'mismatch' && !mismatchRepair(record, previous)))
       ? previous
       : undefined;
   const fresh = retry?.execution?.result === 'mismatch';
@@ -638,11 +684,13 @@ function issueDispatch(
     issued: context.now(),
     execution: null,
     voided: false,
+    sent: null,
   };
-  if (retry) retry.voided = true;
+  const voided = retry && !retry.voided ? [...stale, retry] : stale;
+  for (const prior of voided) prior.voided = true;
   record.dispatches.push(dispatch);
   task.entries.push({ kind: 'dispatch', id });
-  return { status: 'ready', dispatch, voided: retry ? [retry.id] : [] };
+  return { status: 'ready', dispatch, voided: voided.map((prior) => prior.id) };
 }
 
 export function requestNext(
@@ -660,12 +708,26 @@ export function requestNext(
     task = { issue: input.issue, task: input.task, attempt: 1, round: 0, escalated: false, closed: false, entries: [] };
     record.tasks.push(task);
   }
-  const previous = task.entries.findLast((entry) => entry.kind === 'score');
+  const latest = dispatchesOf(record, task, input.role)
+    .filter((dispatch) => !voidedIssued(dispatch))
+    .at(-1);
   if (
-    previous?.kind !== 'score' ||
-    previous.bias !== input.score.bias ||
-    previous.digits.some((digit, index) => digit !== input.score.digits[index])
+    latest &&
+    issued(latest) &&
+    latest.attempt === task.attempt &&
+    latest.round === task.round &&
+    (input.role === 'implementer' || reviewerAllowed(record, task)) &&
+    sameScore(
+      latestScore(
+        task,
+        task.entries.findIndex((entry) => entry.kind === 'dispatch' && entry.id === latest.id),
+      ),
+      input.score,
+    )
   )
+    return { record, result: { status: 'ready', dispatch: latest, voided: [] } };
+  const previous = task.entries.findLast((entry) => entry.kind === 'score');
+  if (previous?.kind !== 'score' || !sameScore(previous, input.score))
     task.entries.push({ kind: 'score', digits: [...input.score.digits], bias: input.score.bias, time: context.now() });
   if (input.role === 'reviewer' && !reviewerAllowed(record, task))
     return {
@@ -686,11 +748,22 @@ export function reportGate(
   need(isText(input.name), 'name');
   need(isText(input.report), 'report');
   const task = taskOf(record, input);
-  const latest = dispatchesOf(record, input).at(-1);
+  const latest = dispatchesOf(record, input)
+    .filter((dispatch) => !issued(dispatch))
+    .at(-1);
   if (!task || !started(latest) || latest.role !== 'implementer')
     return {
       record,
       result: refused(record, input, 'a gate needs the latest dispatch to be a started implementer dispatch'),
+    };
+  if (latest.attempt !== task.attempt || latest.round !== task.round)
+    return {
+      record,
+      result: refused(
+        record,
+        task,
+        `a gate needs a started implementer dispatch of attempt ${task.attempt} round ${task.round}`,
+      ),
     };
   if (task.attempt >= 4)
     return { record, result: refused(record, task, 'attempt 4: escalate with the failure trail', 'stop') };
@@ -718,7 +791,9 @@ export function reportReview(
   if (blocked) return { record, result: blocked };
   need(input.result === 'findings' || input.result === 'blocked', 'result');
   const task = taskOf(record, input);
-  const latest = dispatchesOf(record, input).at(-1);
+  const latest = dispatchesOf(record, input)
+    .filter((dispatch) => !issued(dispatch))
+    .at(-1);
   if (!task || !started(latest) || latest.role !== (input.result === 'findings' ? 'reviewer' : 'implementer'))
     return {
       record,
@@ -760,7 +835,9 @@ export function closeTask(
   return { record, result: { status: 'closed', issue: task.issue, task: task.task } };
 }
 function closeReason(record: DispatchRecord, task: Task): string | null {
-  const implementer = dispatchesOf(record, task, 'implementer').at(-1);
+  const implementer = dispatchesOf(record, task, 'implementer')
+    .filter((dispatch) => !issued(dispatch))
+    .at(-1);
   if (task.task !== 'final' && !childOf(record, task, 'implementer'))
     return 'the task needs a recorded implementer child';
   let after = adverseEntry(task);
@@ -769,7 +846,9 @@ function closeReason(record: DispatchRecord, task: Task): string | null {
     after = freshGate(task, implementer);
     if (after < 0) return 'the task needs a gate pass after the latest implementer dispatch';
   }
-  const reviewer = dispatchesOf(record, task, 'reviewer').at(-1);
+  const reviewer = dispatchesOf(record, task, 'reviewer')
+    .filter((dispatch) => !issued(dispatch))
+    .at(-1);
   const reviewIndex = task.entries.findIndex((entry) => entry.kind === 'dispatch' && entry.id === reviewer?.id);
   if (!started(reviewer) || reviewIndex <= after)
     return 'the task needs a started reviewer dispatch after the gate pass';
@@ -788,6 +867,8 @@ type Surface = Readonly<{
   launch: Readonly<{ prefix: string; child: RegExp }> | null;
   nativeChild: boolean;
   names: boolean;
+  observed: boolean;
+  worker: Readonly<{ key: string; type: string; reserved: boolean }> | null;
 }>;
 const pairControls =
   (effortKey: string) =>
@@ -813,6 +894,8 @@ const surfaces: Readonly<Record<Host, Surface>> = {
     model: pairControls('effort'),
     ...agentIdentity,
     names: true,
+    observed: true,
+    worker: { key: 'subagent_type', type: 'celetis:worker', reserved: true },
   },
   codex: {
     spawn: 'collaboration.spawn_agent',
@@ -823,6 +906,8 @@ const surfaces: Readonly<Record<Host, Surface>> = {
     model: pairControls('reasoning_effort'),
     ...agentIdentity,
     names: false,
+    observed: false,
+    worker: null,
   },
   opencode: {
     spawn: 'subagent',
@@ -842,8 +927,13 @@ const surfaces: Readonly<Record<Host, Surface>> = {
     },
     nativeChild: true,
     names: false,
+    observed: true,
+    worker: { key: 'agent', type: 'general', reserved: false },
   },
 };
+export function observes(host: Host): boolean {
+  return surfaces[host].observed;
+}
 function nativeFields(
   value: JsonValue,
   surface: Surface,
@@ -882,6 +972,32 @@ function nativeFields(
   else text(value);
   return fields;
 }
+function callMismatch(
+  record: DispatchRecord,
+  dispatch: Dispatch,
+  call: { tool: string; arguments: Arguments },
+  historical = false,
+): string | null {
+  const args = call.arguments;
+  const resume = dispatch.action === 'resume';
+  const surface = surfaces[record.host];
+  const tool = resume ? surface.resume : surface.spawn;
+  if (call.tool !== tool) return `the ${dispatch.action} action needs ${tool}`;
+  const prompt = args[resume ? surface.prompt.resume : surface.prompt.spawn];
+  if (typeof prompt !== 'string' || prompt.split('\n', 1)[0] !== dispatch.line)
+    return 'the first message line must equal the issued CAP line';
+  if (resume) {
+    if (
+      historical ? args[surface.address] !== dispatch.child : !followupAddress(record, dispatch, args[surface.address])
+    )
+      return `the follow-up needs recorded child ${dispatch.child}`;
+    for (const key of ['model', 'effort', 'reasoning_effort', 'fork_turns', 'fork'])
+      if (Object.hasOwn(args, key)) return `the follow-up tool has no ${key} control`;
+    return null;
+  }
+  if (!surface.isolated(args)) return 'the spawn must use an isolated child';
+  return surface.model(args, dispatch.pair);
+}
 function executionResult(
   record: DispatchRecord,
   dispatch: Dispatch,
@@ -892,26 +1008,10 @@ function executionResult(
   const mismatch = (reason: string) => ({ result: 'mismatch' as const, reason });
   if (outcome.result === 'unsupported') return { result: 'unsupported', reason: outcome.error };
   const call = report.call as NativeCall;
-  const args = call.arguments;
+  const callReason = callMismatch(record, dispatch, call, historical);
+  if (callReason) return mismatch(callReason);
   const resume = dispatch.action === 'resume';
   const surface = surfaces[record.host];
-  const tool = resume ? surface.resume : surface.spawn;
-  if (call.tool !== tool) return mismatch(`the ${dispatch.action} action needs ${tool}`);
-  const prompt = args[resume ? surface.prompt.resume : surface.prompt.spawn];
-  if (typeof prompt !== 'string' || prompt.split('\n', 1)[0] !== dispatch.line)
-    return mismatch('the first message line must equal the issued CAP line');
-  if (resume) {
-    if (
-      historical ? args[surface.address] !== dispatch.child : !followupAddress(record, dispatch, args[surface.address])
-    )
-      return mismatch(`the follow-up needs recorded child ${dispatch.child}`);
-    for (const key of ['model', 'effort', 'reasoning_effort', 'fork_turns', 'fork'])
-      if (Object.hasOwn(args, key)) return mismatch(`the follow-up tool has no ${key} control`);
-  } else {
-    if (!surface.isolated(args)) return mismatch('the spawn must use an isolated child');
-    const model = surface.model(args, dispatch.pair);
-    if (model) return mismatch(model);
-  }
   const native = nativeFields(call.result as JsonValue, surface);
   if (outcome.result === 'failed') {
     if (native.child.some(isChildId)) return mismatch('the result names a worker despite noWorkerStarted');
@@ -939,15 +1039,132 @@ function executionResult(
     return mismatch(`a spawn cannot reuse recorded worker ${outcome.child}`);
   return { result: 'started', reason: null };
 }
+export type HostCall = {
+  session: string;
+  call: string;
+  tool: string;
+  arguments: Arguments;
+  fromChild: boolean;
+};
+export type HostResult = { ok: true; result: JsonValue } | { ok: false; error: string };
+export type Admission =
+  | { status: 'pass' }
+  | { status: 'marked'; dispatch: string }
+  | { status: 'denied'; reason: string };
+export type Observation =
+  | { status: 'ignored' }
+  | { status: 'recorded'; dispatch: string; result: Execution['result']; reason: string | null };
+
+function firstLine(host: Host, call: Pick<HostCall, 'tool' | 'arguments'>): string | null {
+  const surface = surfaces[host];
+  const key =
+    call.tool === surface.spawn ? surface.prompt.spawn : call.tool === surface.resume ? surface.prompt.resume : null;
+  const prompt = key === null ? undefined : call.arguments[key];
+  return typeof prompt === 'string' ? (prompt.split('\n', 1)[0] as string) : null;
+}
+export function namedDispatch(host: Host, call: Pick<HostCall, 'tool' | 'arguments'>): string | null {
+  const id = namedLine.exec(firstLine(host, call)?.trimEnd() ?? '')?.[1];
+  return id?.toLowerCase() ?? null;
+}
+export function admitCall(
+  host: Host,
+  record: DispatchRecord | null,
+  call: HostCall,
+  context: Context,
+): { record: DispatchRecord | null; result: Admission } {
+  const deny = (reason: string) => ({ record, result: { status: 'denied' as const, reason } });
+  const worker = surfaces[host].worker;
+  if (
+    worker?.reserved &&
+    call.tool === surfaces[host].spawn &&
+    call.arguments[worker.key] === worker.type &&
+    !firstLine(host, call)?.startsWith(`${capPrefix} `)
+  )
+    return deny(`a ${worker.type} spawn needs a CAP line as the first prompt line`);
+  const id = namedDispatch(host, call);
+  if (id === null) return { record, result: { status: 'pass' } };
+  if (call.fromChild)
+    return deny('the call comes from inside a child; only the coordinator sends a task-loop dispatch');
+  if (record === null)
+    return deny(`dispatch ${id}: the session has no dispatch record; only the coordinator sends a task-loop dispatch`);
+  need(record.host === host, 'host');
+  need(record.session === call.session, 'session');
+  need(isText(call.call), 'call');
+  const dispatch = record.dispatches.find((dispatch) => dispatch.id === id);
+  if (!dispatch) return deny(`unknown dispatch ${id}`);
+  if (dispatch.voided) return deny(`dispatch ${id} is voided`);
+  const repeat = dispatch.sent?.call === call.call;
+  if (!repeat && !issued(dispatch)) return deny(`dispatch ${id} is already sent`);
+  if (!repeat && record.dispatches.some((prior) => prior.sent?.call === call.call))
+    return deny(`call ${call.call} already marked another dispatch`);
+  const reason = callMismatch(record, dispatch, call);
+  if (reason) return deny(`dispatch ${id}: ${reason}`);
+  if (dispatch.action !== 'resume' && worker && call.arguments[worker.key] !== worker.type)
+    return deny(`dispatch ${id}: the spawn agent type must be ${worker.type}`);
+  if (repeat) return { record, result: { status: 'marked', dispatch: id } };
+  record = structuredClone(record);
+  const marked = record.dispatches.find((dispatch) => dispatch.id === id) as Dispatch;
+  marked.sent = { call: call.call, time: context.now() };
+  return { record, result: { status: 'marked', dispatch: id } };
+}
+export function observeCall(
+  record: DispatchRecord,
+  call: HostCall,
+  result: HostResult,
+  context: Context,
+): { record: DispatchRecord; result: Observation } {
+  const found = record.dispatches.find((dispatch) => dispatch.sent?.call === call.call);
+  if (!found) return { record, result: { status: 'ignored' } };
+  need(record.session === call.session, 'session');
+  if (found.execution === null) {
+    const native = result.ok ? nativeFields(result.result, surfaces[record.host]) : null;
+    const child = native?.child[0];
+    const model = native?.model[0];
+    const effort = native?.effort[0];
+    const report = validateExecutionReport({
+      call: { tool: call.tool, arguments: call.arguments, result: result.ok ? result.result : null },
+      outcome: result.ok
+        ? {
+            result: 'started',
+            child: typeof child === 'string' ? child : null,
+            model: isText(model) ? model : null,
+            effort: isLevel(effort) ? effort : null,
+          }
+        : { result: 'failed', noWorkerStarted: true, error: result.error },
+    });
+    record = structuredClone(record);
+    const dispatch = record.dispatches.find((dispatch) => dispatch.id === found.id) as Dispatch;
+    dispatch.execution = {
+      provenance: 'host-observed',
+      report,
+      ...executionResult(record, dispatch, report),
+      time: context.now(),
+    };
+  }
+  const execution = record.dispatches.find((dispatch) => dispatch.id === found.id)?.execution as Execution;
+  return {
+    record,
+    result: { status: 'recorded', dispatch: found.id, result: execution.result, reason: execution.reason },
+  };
+}
 export function reportExecution(
   record: DispatchRecord,
   input: { dispatch: string; report: ExecutionReport },
   context: Context,
 ): { record: DispatchRecord; result: Result } {
-  const report = validateExecutionReport(input.report);
   record = structuredClone(record);
   const dispatch = record.dispatches.find((dispatch) => dispatch.id === input.dispatch);
   const key = dispatch ?? { issue: '1' as IssueKey, task: 'final' };
+  if (observes(record.host))
+    return {
+      record,
+      result: refused(
+        record,
+        key,
+        `on ${record.host} the host hook records the execution; send the call, and the hook records it`,
+      ),
+    };
+  const report = validateExecutionReport(input.report);
   if (!dispatch) return { record, result: refused(record, key, `unknown dispatch ${input.dispatch}`) };
   if (dispatch.execution !== null || dispatch.voided)
     return { record, result: refused(record, dispatch, `dispatch ${dispatch.id} already has execution evidence`) };
