@@ -302,9 +302,12 @@ function Item({ item, onToggle }: { item: LogItem; onToggle: OnToggle }) {
       );
     case 'empty':
       return (
-        <li className="my-auto py-12 text-center">
-          <p className="m-0 font-semibold">{item.title}</p>
-          <p className="m-0 mt-1 text-[0.78125rem] text-muted-foreground">{item.text}</p>
+        <li className="my-auto flex flex-col items-center px-6 py-12 text-center">
+          <span className="grid size-10 place-items-center rounded-lg border border-border bg-card text-muted-foreground shadow-raise [&_.icon]:size-[18px]">
+            <Icon name="message" />
+          </span>
+          <h2 className="m-0 mt-4 text-sm leading-[1.38] font-semibold tracking-[-0.01em] text-foreground">{item.title}</h2>
+          <p className="m-0 mt-1.5 max-w-[42ch] text-[0.78125rem] leading-[1.5] text-pretty text-muted-foreground">{item.text}</p>
         </li>
       );
   }
