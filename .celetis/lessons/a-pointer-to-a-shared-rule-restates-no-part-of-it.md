@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "a-pointer-to-a-shared-rule-restates-no-part-of-it",
-  "description": "References to another section restated part of it: a fix-brief paraphrase of a shared rule dropped its exception, and a record rule named a three-cause state by one cause, so a Codex session with the skill and a failed npx skipped the one line",
+  "description": "References to another section restated part of it: a fix-brief paraphrase of a shared rule dropped its exception, a record rule named a three-cause state by one cause, and two pointers of #461 added clauses that the named rule already stated",
   "tags": [
     "process",
     "refix",
@@ -11,8 +11,54 @@
   ],
   "date": "2026-11-09",
   "status": "active",
-  "source": "Implement session of #338 (ddinkov10/celetis), Verify scenario V6 on Codex CLI 0.167.0 (gpt-6-luna).\n\nTask 6 of ddinkov10/celetis#264, fix rounds 1 and 2 (implement step session)",
+  "source": "The implement session of #461 on Claude Code, task audits of Tasks 2 and 3, 2026-12-07\n\nImplement session of #338 (ddinkov10/celetis), Verify scenario V6 on Codex CLI 0.167.0 (gpt-6-luna).\n\nTask 6 of ddinkov10/celetis#264, fix rounds 1 and 2 (implement step session)",
   "incidents": [
+    {
+      "id": "4bd3e3ee-b354-4519-8efc-d53083997ccb",
+      "date": "2026-12-07",
+      "action": "Task 2 of #461 wrote in plugins/celetis/skills/plan/SKILL.md a run-count sentence that cites the principle and then adds 'each on each used host (runtime-verification, Used hosts)'.",
+      "expected": "A pointer to a shared rule restates no part of it.",
+      "observed": "The fresh task reviewer found that the clause restates rule 4 of the principle and its Check; commit fc8e67a cut it.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "\"each on each used host (runtime-verification, Used hosts)\" restates principle rule 4 and its Check and is absent from the spec sentence -> cut",
+        "reference": "fix commit fc8e67a on the lane of #461"
+      },
+      "inference": "Inferred: the author added the clause for clarity at write time and did not compare it with the rule that the pointer names.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "4e887e1",
+      "brief": ".superpowers/sdd/461/task-2-brief.md of the lane of #461, line 20, lists a-pointer-to-a-shared-rule-restates-no-part-of-it",
+      "lesson": {
+        "name": "a-pointer-to-a-shared-rule-restates-no-part-of-it",
+        "revision": "b8c578e0c6ea418293c015fdd4378f34cf9854eb",
+        "digest": "7be76a0f6608ddbe51b82029bab5a7f2c8bcb9c9c1f1c918bd9bf143fe63f9a4"
+      }
+    },
+    {
+      "id": "0566d134-f46e-4f48-b804-f37ca42e2391",
+      "date": "2026-12-07",
+      "action": "Task 3 of #461 wrote in plugins/celetis/skills/verify/SKILL.md a pointer to runtime-verification.md, 'Evidence lifetime', followed by 'with its inputs and its commit'.",
+      "expected": "A pointer to a shared rule restates no part of it.",
+      "observed": "The fresh task reviewer found that the clause restates the first sentence of 'Evidence lifetime'; commit 8baa656 cut it.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "drop \"with its inputs and its commit\" after the Evidence lifetime pointer in verify (restates its first sentence)",
+        "reference": "fix commit 8baa656 on the lane of #461"
+      },
+      "inference": "Inferred: the same write-time habit as the Task 2 incident; the brief held the lesson.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "bc07282",
+      "brief": ".superpowers/sdd/461/task-3-brief.md of the lane of #461 lists the lesson",
+      "lesson": {
+        "name": "a-pointer-to-a-shared-rule-restates-no-part-of-it",
+        "revision": "b8c578e0c6ea418293c015fdd4378f34cf9854eb",
+        "digest": "7be76a0f6608ddbe51b82029bab5a7f2c8bcb9c9c1f1c918bd9bf143fe63f9a4"
+      }
+    },
     {
       "id": "4ab9e1c4-d6c7-4abc-bd99-5b3247857bb4",
       "date": "2026-11-18",
@@ -60,7 +106,7 @@
       }
     }
   ],
-  "recurrences": 1,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "30f8d23d-b67c-4a9d-a718-10e790b40269",
@@ -104,6 +150,21 @@
         "state": "not-needed",
         "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
       }
+    },
+    {
+      "id": "10670880-7e2f-42c2-9d23-0a6daeb526f8",
+      "requestDigest": "2b1383f60013347be09608e364c029662321c277a32df5d7b1349b9e35162bba",
+      "date": "2026-12-08",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #464; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule). The proposal has observed tool-output evidence: two fresh task reviews of #461 found a clause after a pointer that restated the cited rule, and fix commits fc8e67a and 8baa656 cut each one. Both incidents name a-pointer-to-a-shared-rule-restates-no-part-of-it as the lesson in the brief, with the diagnosis not-followed, and the proposed rule (cut each clause after a pointer that the cited section states) is the rule of that active lesson. The survivor keeps the name, the tags, and the prior reviews of the active lesson and the union of the four incidents; its Action adds the act at write time from the proposal (open the cited section before the commit). The tags agent-text and review of the proposal are not in the tag vocabulary, so the survivor keeps its own tags. The inferred cause stays labeled. The merged rule widens no permission, weakens no check, and agrees with the AGENTS.md placement rule that a citer leaves the rule body in its file.",
+      "related": [
+        "read-each-new-pointer-sentence-against-the-rule-it-names",
+        "a-pointer-to-a-shared-rule-restates-no-part-of-it"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "Neither input proposes a structural check: whether a clause after a pointer restates the cited rule or narrows it for one caller is a judgment of meaning that the gate cannot decide."
+      }
     }
   ]
 }
@@ -116,19 +177,23 @@ In Task 6 of #264, a coordinator fix brief asked for a pointer from `step-prompt
 
 In Task 1 of #338, the new module `web-guidance.md` defined "Unavailable" with three causes (the skill is missing, its launch fails, or npx fails). Its section "The record" referred to that state as "With no skill, it holds the one line of \"Unavailable\"". In Verify V6 on Codex, the skill was present and npx failed with no network; the session recorded the searched topics and the errors, with no fixed line. Fix 44c33b5 changed both record bullets to "When the skill is unavailable".
 
+In the build of #461, the briefs of Tasks 2 and 3 held this lesson. Twice the author wrote a pointer and then a clause that restated part of the named rule: "each on each used host (runtime-verification, Used hosts)" after the principle in `plugins/celetis/skills/plan/SKILL.md` (Task 2), and "with its inputs and its commit" after the pointer to "Evidence lifetime" in `plugins/celetis/skills/verify/SKILL.md` (Task 3). Each time a fresh task reviewer found the clause, and a fix commit cut it (fc8e67a, 8baa656).
+
 ## Root cause
 
 Inferred: the coordinator wrote a summary of the rule to make the brief clear, and the summary covered only the case in view. The lesson about shared rules and their required callers was in the task brief, but the coordinator did not apply it to its own brief text. Uncertain: the fixer could also have compared the paraphrase with the cited section.
 
 Inferred for #338: the referring section restated the trigger of a defined state by its most common cause. A Claude reader on the base text still inferred the full state; a Codex reader followed the words. This lesson was not in the lesson set of the task; whether it would have prevented the restatement is uncertain.
 
+Inferred for #461: the author added the clause at write time for clarity and did not open the named section to compare it. The rule stated the outcome but no act at write time. Uncertain: a fresh reviewer can stay the only reliable catch.
+
 ## Fix
 
-Proposed prevention, as text: a brief or an edit that adds a pointer to a shared rule or to a defined state asks for the pointer alone, or names the state. When words follow the pointer, compare them with each case of the cited section first. No structural check is proposed: whether words after a pointer restate a rule, or whether a phrase matches a defined state, is a judgment of meaning, which the gate cannot decide. A reading case for each cause of a referred state is the check.
+Proposed prevention, as text: a brief or an edit that adds a pointer to a shared rule or to a defined state asks for the pointer alone, or names the state. When words follow the pointer, compare them with each case of the cited section first. No structural check is proposed: whether words after a pointer restate a rule, or whether a phrase matches a defined state, is a judgment of meaning, which the gate cannot decide. A reading case for each cause of a referred state is the check. After #461, the rule also names the act at write time: before the commit, open the cited section and compare each clause after the pointer with it.
 
 ## Rule
 
-Applies when a brief, a ruling, or an edit adds a pointer to a section that holds a shared rule, or refers from one section to a state or a case that another section defines with several causes. Action: write the pointer alone (the path and the section name), or name the defined state and cite its section; never restate the rule or the state by one of its cases or causes; when the text must say more, list each case of the cited section, its exceptions included. Check: every word after the pointer maps to a case of the cited section, no case of the section is contradicted for a caller that relies on it, and for a referred state a reading case under the principle `scale-reading-checks-to-the-change`, with each cause as the only input, gives the act of the referring rule.
+Applies when a brief, a ruling, or an edit adds a pointer to a section that holds a shared rule, or refers from one section to a state or a case that another section defines with several causes. Action: before the commit, open the cited section, and cut each clause after the pointer that states a condition, an act, or a scope of that section; write the pointer alone (the path and the section name), or name the defined state and cite its section; never restate the rule or the state by one of its cases or causes; when the text must say more, list each case of the cited section, its exceptions included. Check: every word after the pointer maps to a case of the cited section, no case of the section is contradicted for a caller that relies on it, and for a referred state a reading case under the principle `scale-reading-checks-to-the-change`, with each cause as the only input, gives the act of the referring rule.
 
 ## Related lessons
 

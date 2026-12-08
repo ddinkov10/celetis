@@ -5,3 +5,4 @@ docs/superpowers/
 .superpowers/
 node_modules/
 .celetis/lessons/_pending/
+plugins/celetis/tsconfig.json
