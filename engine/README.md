@@ -81,6 +81,8 @@ count and the line. A session works from the admission through its open, while i
 `working`, during its step-end check, and while its run is `stopping`. A run that a successor daemon
 takes over with a session holds its slot until the daemon reads that session.
 The line admits no start during the takeover, and one admission runs at its end.
+A slot ask of an auto run that comes during the takeover gets its answer at that admission.
+A count that fails prints one line, and the daemon continues.
 A session that is not `working` for 15 seconds waits for you and holds no slot (`classify` of
 `engine/lib/slot/slot.ts`). A run in `quota-wait`, an assist session, and an intake session hold
 no slot. A start with no free slot goes into the state `slot-wait`. Its answer adds
@@ -125,6 +127,7 @@ but starts no `manual` step. It does not wait for that run: it picks again at on
 keeper has a free slot ("The maximum of agents"). With no free slot it asks again
 each 5 seconds. A run of auto mode asks the keeper for a slot and never joins the line. When a Run
 press or a queue run waits in the line, the run ends with `no slot is free` and nothing started.
+That end has the exit code 0.
 Auto mode then asks again after 5 seconds. When no issue can start, when the issue started no
 session, or when the resolver cannot read the open issues or the `set-aside` file, it waits 60
 seconds. It prints one line for the whole wait when no issue can start or a read fails, and no line
@@ -359,6 +362,7 @@ started to end: then auto on waits until the loop released `auto`, and starts a 
 auto on or auto off in that wait wins: the waiting auto on answers 200 and starts no loop. An issue
 run that ends with a nonzero code ends the loop, and the status then says `off`. The other runs of
 the loop continue to their end. A run that ends with `no slot is free` is no such failure.
+This holds also for an auto run that a successor daemon took over.
 
 **The locks of a run.** Each run has its own lock owner. A run that ends while its session lives
 (for example after a quota recovery that cannot prove that the session stopped) leaves each lock

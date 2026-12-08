@@ -118,14 +118,15 @@ export function createSlots(options: {
   };
 
   const pass = async () => {
-    const asked = asks;
+    const open = !closed();
+    const asked = open ? asks : [];
     const read = readers;
-    asks = [];
+    if (open) asks = [];
     readers = [];
     try {
       readMax();
       working = await count();
-      const room = closed() ? null : max;
+      const room = open ? max : null;
       if (room !== null) {
         for (const id of admit(working, [...line.values()], room)) {
           const resolve = waiting.get(id);
@@ -162,6 +163,8 @@ export function createSlots(options: {
           again = false;
           await pass();
         } while (again);
+      } catch (failure) {
+        console.error(`daemon: the line for a free slot cannot count the working agents: ${String(failure)}`);
       } finally {
         busy = false;
         schedule();
@@ -235,7 +238,7 @@ export function createSlots(options: {
         nudge();
       });
     },
-    free: () => passed().then(() => max !== null && line.size === 0 && working < max),
+    free: () => passed().then(() => !closed() && max !== null && line.size === 0 && working < max),
     nudge,
     view,
     fresh: () => passed().then(view),

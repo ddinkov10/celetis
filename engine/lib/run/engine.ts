@@ -359,7 +359,7 @@ export function autoLoop(
     );
     const ended = run.settled.then(
       ({ end, started }) => {
-        if (end.code !== exits.done && !refused) failure ??= end.code;
+        if (end.code !== exits.done) failure ??= end.code;
         else if (!refused && !started) quietUntil = performance.now() + 60_000;
         answer(false);
       },

@@ -57,6 +57,7 @@ A limit needs three things that the serial design did not have:
    through its open. It holds the slot while its status is `working`. It holds it during its step-end check, and
    while its run is `stopping`. A run that a successor daemon takes over with a session holds its slot until the
    daemon reads that session. The successor takes over such a run before each run of the line.
+   A slot ask of an auto run that comes during the takeover gets its answer at the end of the takeover.
    The line admits no start until the takeover ends.
    `classify` of `engine/lib/slot/slot.ts` returns `works` or `waits-for-you`. A session that is not `working` for
    15 seconds waits for you and holds no slot. A run in `quota-wait`, an assist session, and an intake session
@@ -74,7 +75,8 @@ A limit needs three things that the serial design did not have:
    and `daemon status` shows the error. The status object gains `slots: { working, max, error, line }`.
 5. **Auto mode takes each free slot.** It keeps its lock `auto` and its loop. It picks again at once while a slot is
    free. It asks again every 5 seconds when none is. It asks the keeper for a slot and never joins the line. Its
-   run reserves the slot at its own slot wait. A run that ends with `no slot is free` is no failure. The 60-second
+   run reserves the slot at its own slot wait. A run that ends with `no slot is free` ends with the exit code 0
+   and is no failure, also after a takeover. The 60-second
    back-off stays for the case that no issue can start. A nonzero end of one run ends the loop, and the other runs
    continue. Across a restart the new loop waits for each auto run that the successor took over.
 6. **The queue starts one run for each queued issue.** Each started queue issue is its own run of kind `queue`

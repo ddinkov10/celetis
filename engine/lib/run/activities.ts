@@ -1649,13 +1649,13 @@ async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['
     io.admit({ ok: true, waits: { working, max } });
   };
   const stop = AbortSignal.any([io.quit.signal, io.halt.signal]);
-  const left = (reason = 'the run left the line for a free slot') => {
+  const left = (reason = 'the run left the line for a free slot', code: ExitCode = exits.prerequisite) => {
     slots.leave(id);
     stopped();
-    return new HostError(`#${issue}: Stop: ${reason}; nothing started`, exits.prerequisite);
+    return new HostError(`#${issue}: Stop: ${reason}; nothing started`, code);
   };
   if (kind === 'auto') {
-    if (!(await slots.reserve(id))) throw left('no slot is free');
+    if (!(await slots.reserve(id))) throw left('no slot is free', exits.done);
     if (stop.aborted) throw left();
     io.mark('starting');
     return { kind: 'slot-taken' };
