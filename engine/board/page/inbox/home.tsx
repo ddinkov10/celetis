@@ -159,7 +159,7 @@ export function Curve({
   const curve = curveOf(board.trends.live.needs, now, looked);
   if (!curve)
     return (
-      <p className="m-0 text-[0.78125rem] text-muted-foreground">
+      <p className="m-0 text-[0.78125rem] text-pretty text-muted-foreground">
         Too few samples yet for the curve of the last 24 hours.
       </p>
     );

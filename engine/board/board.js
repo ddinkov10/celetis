@@ -58712,7 +58712,7 @@ function Curve({
   const curve = curveOf(board.trends.live.needs, now, looked);
   if (!curve)
     return /* @__PURE__ */ jsx_runtime40.jsx("p", {
-      className: "m-0 text-[0.78125rem] text-muted-foreground",
+      className: "m-0 text-[0.78125rem] text-pretty text-muted-foreground",
       children: "Too few samples yet for the curve of the last 24 hours."
     });
   return /* @__PURE__ */ jsx_runtime40.jsxs("figure", {
