@@ -1638,8 +1638,8 @@ async function quotaWait(at: StateOf<'quota-wait'>, io: Io): Promise<EventOf<Own
 async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['slot-wait']>> {
   const { slots, id, stopped } = io;
   const issue = at.scope === 'issue' ? at.issue.number : at.number;
-  await io.note({ line: at.scope === 'issue' ? at.line : { ...at.line, step: at.step } });
   io.mark('slot-wait');
+  await io.note({ line: at.scope === 'issue' ? at.line : { ...at.line, step: at.step } });
   const { kind } = io.input;
   const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
   const step = at.scope === 'issue' ? at.resolution.next.step : at.step;
