@@ -1178,7 +1178,7 @@ function TodayModule() {
   }).createMachine({
     id: 'today',
     initial: 'off',
-    context: { remote: 1, copy: 1, daemon: 0, seen: 0, offer: 0, target: 0, landing: false, missed: null, downgraded: null },
+    context: { remote: 1, copy: 1, daemon: 0, seen: 0, offer: 0, target: 0, landing: false, missed: null, downgraded: null, asking: 0 },
     // The remote trunk moves by a landing of another checkout; no code of this checkout reads it.
     on: { REMOTE_TRUNK_MOVED: { actions: assign({ remote: ({ context }) => context.remote + 1 }) } },
     states: {
@@ -1193,6 +1193,8 @@ function TodayModule() {
               missed: context.copy !== context.remote ? 'the daemon started on commit ' + context.copy + ' while the remote trunk was at commit ' + context.remote : null,
             })),
           },
+          // engine/lib/source/source.ts:67
+          START_REQUESTED_NO_TERMINAL: { target: 'serving', actions: assign(({ context }) => ({ daemon: context.copy, missed: null })) },
           // engine/lib/source/source.ts:67
           START_REQUESTED_OFFLINE: { target: 'serving', actions: assign(({ context }) => ({ daemon: context.copy, missed: null })) },
         },
@@ -1243,27 +1245,39 @@ function TodayModule() {
 function ProposedModule() {
   const { setup, assign } = XState;
   const landed = assign(({ context }) => ({ landing: false, remote: context.remote + 1, target: context.remote + 1 }));
-  const stopped = assign({ daemon: 0, landing: false });
+  const stopped = assign({ daemon: 0, landing: false, asking: 0 });
   const machine = setup({
     guards: {
       noLanding: ({ context }) => !context.landing,
       landingRuns: ({ context }) => context.landing,
       atTip: ({ context }) => context.daemon === context.remote,
+      behindTip: ({ context }) => context.daemon !== context.remote,
+      copyAtTip: ({ context }) => context.copy === context.remote,
+      asked: ({ context }) => context.asking > 0,
+      askedAndNoLanding: ({ context }) => context.asking > 0 && !context.landing,
     },
   }).createMachine({
     id: 'proposed',
     initial: 'off',
-    context: { remote: 1, copy: 1, daemon: 0, seen: 0, offer: 0, target: 0, landing: false, missed: null, downgraded: null },
+    context: { remote: 1, copy: 1, daemon: 0, seen: 0, offer: 0, target: 0, landing: false, missed: null, downgraded: null, asking: 0 },
     on: { REMOTE_TRUNK_MOVED: { actions: assign({ remote: ({ context }) => context.remote + 1 }) } },
     states: {
       off: {
         meta: { stage: 'No daemon runs', kind: 'idle' },
         on: {
-          START_REQUESTED: {
-            target: 'serving',
-            actions: assign(({ context }) => ({ daemon: context.remote, copy: context.remote, missed: null })),
-          },
+          START_REQUESTED: [
+            { guard: 'copyAtTip', target: 'serving', actions: assign(({ context }) => ({ daemon: context.copy, missed: null })) },
+            { target: 'askingStart' },
+          ],
+          START_REQUESTED_NO_TERMINAL: { target: 'serving', actions: assign(({ context }) => ({ daemon: context.copy, missed: null })) },
           START_REQUESTED_OFFLINE: { target: 'serving', actions: assign(({ context }) => ({ daemon: context.copy, missed: null })) },
+        },
+      },
+      askingStart: {
+        meta: { stage: 'The terminal asks to move to the remote tip', kind: 'you' },
+        on: {
+          MOVE_CONFIRMED: { target: 'serving', actions: assign(({ context }) => ({ daemon: context.remote, copy: context.remote, missed: null })) },
+          MOVE_DECLINED: { target: 'serving', actions: assign(({ context }) => ({ daemon: context.copy, missed: null })) },
         },
       },
       serving: {
@@ -1274,6 +1288,9 @@ function ProposedModule() {
             { target: '.available', actions: assign(({ context }) => ({ seen: context.remote, offer: context.remote })) },
           ],
           CHECK_FAILED_OFFLINE: { target: '.checkFailed', actions: assign({ offer: 0 }) },
+          START_REQUESTED: { guard: 'behindTip', actions: assign(({ context }) => ({ asking: context.remote })) },
+          MOVE_CONFIRMED: { guard: 'askedAndNoLanding', target: '#proposed.staging', actions: assign(({ context }) => ({ target: context.asking, asking: 0, offer: 0 })) },
+          MOVE_DECLINED: { guard: 'asked', actions: assign({ asking: 0 }) },
           LANDING_STARTED: { guard: 'noLanding', actions: assign({ landing: true }) },
           LANDING_ENDED: { guard: 'landingRuns', target: 'restarting', actions: landed },
           DAEMON_STOPPED: { target: 'off', actions: stopped },
@@ -1335,10 +1352,14 @@ function shared() {
     : s.matches({ serving: 'available' }) ? 'Update available: commit ' + s.context.offer
     : s.matches({ serving: 'checkFailed' }) ? 'Update check failed'
     : s.matches('restarting') ? 'Restarting…'
+    : s.matches('askingStart') ? 'no board'
     : 'Update in progress';
   const events = [
     ['REMOTE_TRUNK_MOVED', 'Another checkout lands a commit on the remote trunk'],
-    ['START_REQUESTED', 'The maintainer runs celetis daemon start, and the remote can be read'],
+    ['START_REQUESTED', 'The maintainer runs celetis daemon start in a terminal, and the remote can be read'],
+    ['START_REQUESTED_NO_TERMINAL', 'An agent runs celetis daemon start with no terminal, and the remote can be read'],
+    ['MOVE_CONFIRMED', 'The maintainer presses Enter at the question of the terminal'],
+    ['MOVE_DECLINED', 'The maintainer answers n at the question of the terminal'],
     ['START_REQUESTED_OFFLINE', 'The maintainer runs celetis daemon start, and the remote cannot be read'],
     ['CHECK_RAN', 'The board checks for updates, and the remote can be read'],
     ['CHECK_FAILED_OFFLINE', 'The board checks for updates, and the remote cannot be read'],
@@ -1353,11 +1374,19 @@ function shared() {
     noLanding: 'only when no landing runs',
     landingRuns: 'only when a landing runs',
     atTip: 'when the daemon runs the remote trunk tip',
+    behindTip: 'when the daemon runs an older commit than the remote trunk tip',
+    copyAtTip: 'when the kept trunk copy is the remote trunk tip',
+    asked: 'only after the terminal asked',
+    askedAndNoLanding: 'only after the terminal asked, and when no landing runs',
   };
   const guardReasons = {
     noLanding: 'a landing runs now',
     landingRuns: 'no landing runs',
     atTip: 'the daemon runs an older commit than the remote trunk tip',
+    behindTip: 'the daemon runs the remote trunk tip',
+    copyAtTip: 'the kept trunk copy is older than the remote trunk tip',
+    asked: 'the terminal asked nothing',
+    askedAndNoLanding: 'the terminal asked nothing, or a landing runs now',
   };
   const rules = [
     {
@@ -1365,7 +1394,7 @@ function shared() {
       text: 'The board says Up to date only when the daemon runs the trunk tip that the last check read.',
       check: (s) => (s.matches({ serving: 'upToDate' }) && s.context.daemon !== s.context.seen ? 'the daemon runs commit ' + s.context.daemon + ', and the check read commit ' + s.context.seen : null),
     },
-    { id: 'start-on-tip', text: 'A daemon start that can read the remote trunk starts on its tip.', check: (s) => s.context.missed },
+    { id: 'terminal-start-on-tip', text: 'After a daemon start in a terminal that can read the remote trunk, the daemon runs its tip, unless the maintainer declined the move.', check: (s) => s.context.missed },
     { id: 'no-downgrade', text: 'The daemon never moves to an older commit than the one that it runs.', check: (s) => s.context.downgraded },
     {
       id: 'landing-first',
@@ -1380,8 +1409,9 @@ function shared() {
     { id: 'copy', label: 'The kept trunk copy', value: (s) => commit(s.context.copy) },
     { id: 'seen', label: 'The tip that the last check read', value: (s) => commit(s.context.seen), check: true },
     { id: 'landing', label: 'A landing runs', value: (s) => s.context.landing },
+    { id: 'asking', label: 'The terminal asks to move to', value: (s) => (s.matches('askingStart') ? commit(s.context.remote) : commit(s.context.asking)) },
   ];
-  const pathKey = (s) => JSON.stringify([s.value, Math.min(s.context.remote, 4), s.context.copy, s.context.daemon, s.context.seen, s.context.offer, s.context.target, s.context.landing, !!s.context.missed, !!s.context.downgraded]);
+  const pathKey = (s) => JSON.stringify([s.value, Math.min(s.context.remote, 4), s.context.copy, s.context.daemon, s.context.seen, s.context.offer, s.context.target, s.context.landing, s.context.asking, !!s.context.missed, !!s.context.downgraded]);
   return { events, guardText, guardReasons, rules, fields, pathKey };
 }
 </script>
@@ -1395,7 +1425,7 @@ const FLOWS = [
 ];
 const DEMO = {
   title: 'How the daemon of the Celetis source follows the remote trunk',
-  subtitle: 'The CLI start and the update control of the board, when the remote trunk moves by a path other than a landing in this daemon. Pick a scenario, or click a step on the diagram.',
+  subtitle: 'The CLI start, which asks in a terminal, and the update control of the board, when the remote trunk moves by a path other than a landing in this daemon. Pick a scenario, or click a step on the diagram.',
   freeStory: 'Start with no daemon. Commit 1 is the remote trunk tip and the kept trunk copy. Click any step that the flow allows now.',
   groups: { serving: ['The daemon serves', 'Serving'] },
   scenarios: [
@@ -1403,8 +1433,20 @@ const DEMO = {
       story: 'The remote trunk moves while the daemon runs. The board offers the tip, and the maintainer clicks to move to it.',
       actions: ['start-requested', 'remote-trunk-moved', 'check-ran', 'update-clicked', 'copy-installed', 'successor-took-over'] },
     { key: 'start-after-move', tab: 'Start after a move', kind: 'edge',
-      story: 'The remote trunk moved while no daemon ran. The maintainer starts the daemon from the terminal.',
-      actions: ['remote-trunk-moved', 'start-requested', 'check-ran'] },
+      story: 'The remote trunk moved while no daemon ran. The maintainer starts the daemon from the terminal and presses Enter at the question.',
+      actions: ['remote-trunk-moved', 'start-requested', 'move-confirmed', 'check-ran'] },
+    { key: 'start-declined', tab: 'Start declined', kind: 'edge',
+      story: 'The remote trunk moved while no daemon ran. The maintainer starts the daemon and answers n at the question.',
+      actions: ['remote-trunk-moved', 'start-requested', 'move-declined', 'check-ran'] },
+    { key: 'start-by-agent', tab: 'Start by an agent', kind: 'edge',
+      story: 'The remote trunk moved while no daemon ran. An agent starts the daemon with no terminal.',
+      actions: ['remote-trunk-moved', 'start-requested-no-terminal', 'check-ran'] },
+    { key: 'start-while-running', tab: 'Start while a daemon runs', kind: 'edge',
+      story: 'A daemon runs, and the remote trunk moves. The maintainer runs celetis daemon start in a terminal and presses Enter.',
+      actions: ['start-requested', 'remote-trunk-moved', 'start-requested', 'move-confirmed', 'copy-installed', 'successor-took-over'] },
+    { key: 'enter-during-landing', tab: 'Enter during a landing', kind: 'concurrency',
+      story: 'A daemon runs an older commit, and a landing runs in it when the maintainer presses Enter at the question of the terminal.',
+      actions: ['start-requested', 'remote-trunk-moved', 'landing-started', 'start-requested', 'move-confirmed', 'landing-ended'] },
     { key: 'start-offline', tab: 'Start offline', kind: 'edge',
       story: 'The remote trunk moved, and the start cannot read the remote. The later check can.',
       actions: ['remote-trunk-moved', 'start-requested-offline', 'check-ran'] },
@@ -1424,8 +1466,8 @@ const DEMO = {
       story: 'The maintainer clicks Update and restart twice.',
       actions: ['start-requested', 'remote-trunk-moved', 'check-ran', 'update-clicked', 'update-clicked'] },
     { key: 'stop-during-install', tab: 'Stop during the install', kind: 'lifecycle',
-      story: 'The maintainer stops the daemon while the copy of the offer installs, and then starts it again.',
-      actions: ['start-requested', 'remote-trunk-moved', 'check-ran', 'update-clicked', 'daemon-stopped', 'start-requested'] },
+      story: 'The maintainer stops the daemon while the copy of the offer installs, and then starts it again in a terminal and presses Enter.',
+      actions: ['start-requested', 'remote-trunk-moved', 'check-ran', 'update-clicked', 'daemon-stopped', 'start-requested', 'move-confirmed'] },
     { key: 'click-with-no-offer', tab: 'Click with no offer', kind: 'illegal',
       story: 'The daemon runs the tip, and someone sends Update and restart with no offer.',
       actions: ['start-requested', 'check-ran', 'update-clicked'] },
