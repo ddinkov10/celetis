@@ -29,7 +29,8 @@ export function createQueueStarter(io: StarterIo): QueueStarter {
   const waited = new Set<string>();
   let restartDue = false;
   let chain: Promise<void> = Promise.resolve();
-  const queueRuns = () => io.runs().filter((handle) => handle.input.kind === 'queue');
+  const queueRuns = () =>
+    io.runs().filter((handle) => handle.input.kind === 'queue' && handle.view().state !== 'finished');
   const owned = (number: IssueKey) =>
     launched.has(number) || queueRuns().some((handle) => handle.view().issue === number);
   const left = () => {
