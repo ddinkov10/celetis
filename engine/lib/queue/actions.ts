@@ -48,14 +48,15 @@ const withEntry = (record: QueueRecord, number: IssueKey, change: Partial<QueueE
   ...record,
   entries: record.entries.map((entry) => (entry.number === number ? { ...entry, ...change } : entry)),
 });
-const starting = (): Partial<QueueEntry> => ({
-  state: 'starting',
-  activeHost: null,
-  waitId: null,
-  reason: null,
-  act: null,
-  launch: { token: randomUUID() },
-});
+const starting = () =>
+  ({
+    state: 'starting',
+    activeHost: null,
+    waitId: null,
+    reason: null,
+    act: null,
+    launch: { token: randomUUID() },
+  }) satisfies Partial<QueueEntry>;
 
 async function receipt(operation: Operation, record: QueueRecord, wake: boolean): Promise<QueueReceipt> {
   const read = await readQueueView(operation);
@@ -229,7 +230,7 @@ export async function startQueue(
         if (!(await free(number))) continue;
         const change = starting();
         next = withEntry(next, number, change);
-        starts.push({ number, token: (change.launch as { token: string }).token });
+        starts.push({ number, token: change.launch.token });
       }
       const fresh = options.admit ? current.numbers.find((number) => !entryOf(current, number)) : undefined;
       if (fresh !== undefined && (await free(fresh))) {
@@ -244,10 +245,10 @@ export async function startQueue(
               last: null,
               request: null,
               ...change,
-            } as QueueEntry,
+            } satisfies QueueEntry,
           ],
         };
-        starts.push({ number: fresh, token: (change.launch as { token: string }).token });
+        starts.push({ number: fresh, token: change.launch.token });
       }
       return starts.length ? next : current;
     },
