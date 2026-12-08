@@ -22,8 +22,8 @@ export const ICONS: Record<string, [string, Record<string, string | number>][]> 
   ],
   'col-needs': [ring(), ['circle', { cx: 8, cy: 8, r: 2.6, class: 'fill core' }]],
   'col-running': [ring({ class: 'track' }), ['path', { d: 'M8 4.6a3.4 3.4 0 0 1 0 6.8Z', class: 'fill' }]],
-  'col-idle': [ring({ 'stroke-dasharray': '2.6 2.2' })],
-  nolane: [['circle', { cx: 8, cy: 8, r: 5.5, 'stroke-dasharray': '2.3 2' }]],
+  'col-idle': [ring({ strokeDasharray: '2.6 2.2' })],
+  nolane: [['circle', { cx: 8, cy: 8, r: 5.5, strokeDasharray: '2.3 2' }]],
   clear: [ring(), ['path', { d: 'm5.4 8.1 1.8 1.8 3.5-3.7' }]],
   bug: [
     [
@@ -95,7 +95,7 @@ export const ICONS: Record<string, [string, Record<string, string | number>][]> 
     ['circle', { cx: 8, cy: 8, r: 5.75 }],
     ['circle', { cx: 8, cy: 8, r: 2.25, class: 'fill' }],
   ],
-  pending: [['circle', { cx: 8, cy: 8, r: 5.75, 'stroke-dasharray': '2.4 2.1' }]],
+  pending: [['circle', { cx: 8, cy: 8, r: 5.75, strokeDasharray: '2.4 2.1' }]],
   diff: [
     ['rect', { x: 2.25, y: 2.25, width: 11.5, height: 11.5, rx: 2.5 }],
     ['path', { d: 'M8 4.75v4M6 6.75h4M6 11h4' }],

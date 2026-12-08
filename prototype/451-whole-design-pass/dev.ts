@@ -1,23 +1,18 @@
-import { readFileSync, watch, writeFileSync } from 'node:fs';
 import page from './dev.html';
 
 const DEV = `${import.meta.dir}/dev`;
-const sync = () => {
-  const raw = readFileSync(`${DEV}/raw.css`, 'utf8');
-  writeFileSync(`${DEV}/app.css`, raw.replaceAll('url(/fonts/', 'url(../../../engine/board/fonts/'));
-};
-sync();
-watch(DEV, (_, name) => name === 'raw.css' && sync());
-
 const BOARD = Number(process.env.PROTO_PORT ?? 4451);
 const PORT = Number(process.env.DEV_PORT ?? 4452);
 const board = `127.0.0.1:${BOARD}`;
-
 const server = Bun.serve({
   hostname: '127.0.0.1',
   port: PORT,
   development: { hmr: true, console: true },
-  routes: { '/': page },
+  routes: {
+    '/': page,
+    '/proto/1.css': () => new Response(Bun.file(`${DEV}/raw.css`)),
+    '/proto/0.css': () => new Response(Bun.file(`${DEV}/today.css`)),
+  },
   async fetch(request) {
     const url = new URL(request.url);
     const headers = new Headers(request.headers);
