@@ -25,6 +25,7 @@ import {
   type LabOptions,
   type LabRecord,
   labEnvironment,
+  linkPrograms,
   makeFixtureHome,
   parseUp,
   pathRefusal,
@@ -411,7 +412,8 @@ async function up(options: LabOptions): Promise<number> {
   }
   console.log(id);
   try {
-    await furnish(record, ['state', 'run', 'app']);
+    await furnish(record, ['state', 'run', 'app', 'bin']);
+    await linkPrograms(process.env, record);
     const env = labEnvironment(process.env, record);
     await watch(id, env);
     if (options.light || !hc || !app) {
@@ -482,6 +484,7 @@ async function upLinux(options: LabOptions): Promise<number> {
   console.log(id);
   try {
     await furnish(record, ['state', 'run', 'app', 'bin']);
+    await linkPrograms(process.env, record);
     const env = labEnvironment(process.env, record);
     await watch(id, env);
     if (options.light || !hc) {

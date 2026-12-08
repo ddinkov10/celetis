@@ -1,4 +1,4 @@
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
@@ -211,22 +211,38 @@ function claudeFolder(caller: NodeJS.ProcessEnv): string | null {
   return path ? dirname(path) : null;
 }
 
+export async function linkPrograms(caller: NodeJS.ProcessEnv, record: LabRecord): Promise<void> {
+  if (windows) return;
+  const which = finder(caller);
+  const targets: [string, string | null][] = [
+    ['bun', process.execPath],
+    ['git', which('git')],
+    ['hc', record.light ? null : which('hc')],
+    ['herdr-app', record.light || linux ? null : which('herdr-app')],
+    ['claude', record.host === 'claude' ? which('claude') : null],
+  ];
+  for (const [name, target] of targets)
+    if (target && !record.bins.some((bin) => Bun.which(name, { PATH: bin })))
+      await symlink(target, join(record.root, 'bin', name));
+}
+
 function labPath(caller: NodeJS.ProcessEnv, record: LabRecord): string[] {
   const which = finder(caller);
   const folderOf = (name: string) => {
     const path = which(name);
     return path ? dirname(path) : null;
   };
-  const folders = [
-    ...(linux ? [join(record.root, 'bin')] : []),
-    ...record.bins,
-    record.host === 'claude' ? claudeFolder(caller) : null,
-    record.light ? null : folderOf('hc'),
-    record.light || linux ? null : folderOf('herdr-app'),
-    dirname(process.execPath),
-    folderOf('git'),
-    ...systemFolders(caller),
-  ];
+  const folders = windows
+    ? [
+        ...record.bins,
+        record.host === 'claude' ? claudeFolder(caller) : null,
+        record.light ? null : folderOf('hc'),
+        record.light ? null : folderOf('herdr-app'),
+        dirname(process.execPath),
+        folderOf('git'),
+        ...systemFolders(caller),
+      ]
+    : [join(record.root, 'bin'), ...record.bins, ...systemFolders(caller)];
   const path: string[] = [];
   for (const folder of folders)
     if (folder !== null && !path.some((kept) => sameFolder(kept, folder))) path.push(folder);
@@ -318,7 +334,7 @@ export async function makeFixtureHome(record: LabRecord): Promise<void> {
   await mkdir(record.home, { recursive: true, mode: 0o700 });
   await writeFile(join(record.home, '.gitconfig'), '[user]\n\tname = Celetis lab\n\temail = lab@celetis.invalid\n');
   if (windows) return;
-  const first = [...(linux ? [join(record.root, 'bin')] : []), ...record.bins].map(quoted).join(':');
+  const first = [join(record.root, 'bin'), ...record.bins].map(quoted).join(':');
   for (const name of ['.bash_profile', '.profile', '.zprofile', '.zshrc'])
     await writeFile(join(record.home, name), `export PATH=${first}:"$PATH"\n`);
 }

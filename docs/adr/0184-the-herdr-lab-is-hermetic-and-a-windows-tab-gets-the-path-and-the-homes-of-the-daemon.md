@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-07
+2026-12-08
 
 ## Related
 
@@ -12,6 +12,9 @@
   ADR-0142 (the Mac session at Verify, V12) after the answer "1" of the maintainer on 2026-12-06.
 - [The decision of the maintainer on the Windows tab](https://github.com/ddinkov10/celetis/issues/458#issuecomment-7488613013):
   answer "1" on 2026-12-07.
+- [Issue #463](https://github.com/ddinkov10/celetis/issues/463): the `## Root cause` comment. A folder of each needed
+  program on `PATH` brought the real host programs of a shared folder. It also missed a Bun whose file has another
+  name. The maintainer chose links on macOS and Linux on 2026-12-08.
 - [Native Windows is a support target again](0107-native-windows-is-a-support-target-again.md): item 10 holds the
   Windows lab and its job keeper.
 - [A Linux lab runs the real hc and a fake Herdr app](0142-a-linux-lab-runs-the-real-hc-and-a-fake-herdr-app.md): the
@@ -69,17 +72,27 @@ values include these:
   `<fixture>/home` (decision 2a).
 - `up` writes a Git config with a fixture name and email in the fixture `HOME`. On macOS and Linux it also writes the
   profiles `.bash_profile`, `.profile`, `.zprofile`, and `.zshrc`, which put the lab folders first on `PATH`.
-- `PATH` holds `<root>/bin` (Linux), each `--bin` folder, the folders of Bun and `git`, and the system folders. It
-  also holds the folder of `hc`, and on macOS and Windows the folder of `herdr-app`. A light lab holds neither. With
-  `--host claude`, it holds the folder of the real `claude`.
+- On macOS and Linux, `PATH` holds `<root>/bin`, each `--bin` folder, and the system folders. It holds no other
+  folder of the caller. The folder `<root>/bin` holds a link for each program that the lab needs. The link `bun`
+  points to the Bun that runs `up`. The links `git`, `hc`, `herdr-app` (macOS), and `claude` (`--host claude`) point
+  to the paths that the caller `PATH` resolves. A light lab links neither `hc` nor `herdr-app`. A name gets no link
+  when a `--bin` folder holds it, or when the caller `PATH` does not resolve it. In a full lab on Linux, the file
+  `<root>/bin/herdr-app` is the fake launcher of ADR-0142. The reason is that a shared folder of the caller can also
+  hold real host programs, for example `~/.local/bin` and `/opt/homebrew/bin`. Also, the file of a Bun can have
+  another name than `bun` (#463).
+- On Windows, `PATH` holds each `--bin` folder, the folders of Bun and `git`, and the system folders. It also holds
+  the folders of `hc` and `herdr-app`, except in a light lab. With `--host claude`, it holds the folder of the real
+  `claude`.
 - `GIT_CEILING_DIRECTORIES`, `GIT_CONFIG_NOSYSTEM`, `GIT_TERMINAL_PROMPT`, `GCM_INTERACTIVE`, `DISABLE_UPDATES`, the
   cache folders of Bun and npm, the temporary folder, and `CELETIS_LAB_PORT`. The value of `CELETIS_LAB_PORT` is a
   port that was free at `up`.
 - With `--host claude`, `CLAUDE_CONFIG_DIR` is the folder of the caller, or `<real home>/.claude`. The real `claude`
   takes its sign-in from it. On macOS, the lab sets it only when the caller sets it (decision 2a).
 
-`up` refuses a `PATH` folder that holds a real host program (`claude`, `codex`, `opencode`, `celetis`, or `gh`). It
-also refuses a fixture inside a Git work tree. It refuses a fixture or `--bin` path that is not a native absolute path.
+`up` refuses a `PATH` folder that holds a real host program (`claude`, `codex`, `opencode`, `celetis`, or `gh`). On
+macOS and Linux, the check reaches only the system folders. There, `<root>/bin` does not exist yet at this check, and
+each `--bin` folder is allowed. It also refuses a fixture inside a Git work tree. It refuses a fixture or `--bin` path
+that is not a native absolute path.
 
 **The control proof.** Before the first launch, `up` runs a control process that starts as a session tab starts. It
 reports `HOME` and the resolution of each host name and of each program of each `--bin` folder. Then `up` accepts the
@@ -158,7 +171,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 3 Verified landing: a lab result is the runtime evidence of a Verify phase. The guards keep a result that a
   real program or a real checkout made out of that evidence.
-- Serves: 2 Autonomous steps: a lab mistake no longer ends a Verify child in a block or a rerun of host sessions.
+- Serves: 2 Autonomous steps: a lab mistake no longer ends a Verify child in a block or a rerun of host sessions. A
+  Mac with the usual installers needs no `PATH` that a person makes by hand.
 - Tension: 3 Verified landing: a Windows tab keeps the variables of the user profile. Its evidence is less hermetic
   than the evidence of a `run` process. The spec excludes a Windows product change other than W1, so a full fix is
   out of scope. The maintainer accepted the limit, and goal 2 wins.
@@ -177,6 +191,13 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   A fallback set stays for a platform that fails.
 - **The job keeper of ADR-0107.** A process that holds the job name and nothing else. Dropped: the watcher holds the
   job and also checks it.
+- **A folder of each needed program on `PATH`.** The first version of this record put the folders of Bun, `git`,
+  and `hc` on `PATH`, and with `--host claude` the folder of the real `claude`. On macOS and Windows, it also put the
+  folder of `herdr-app` there. Dropped on macOS and Linux (#463), because the folder guard refused `up` with the usual
+  installers. There, the folder `~/.local/bin` holds `hc`, `herdr-app`, the real `claude`, and `celetis`. The folder
+  `/opt/homebrew/bin` holds `git`, `gh`, `codex`, and `opencode`. The folder of a Homebrew npm Bun holds only
+  `bun.exe`, so `bun` did not resolve. Kept on Windows by the decision of the maintainer. A
+  Windows link needs another mechanism, and only a session on a Windows machine can check it.
 - **A sandbox of the operating system.** Rejected: the guards stop the recorded mistakes. They are no security boundary
   against a hostile program.
 - **A fix of the Windows tab for each profile variable.** Rejected by the maintainer: it needs a Windows product change
@@ -206,3 +227,4 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - A host program starts in a lab through a path that the watcher cannot see, for example the `.cmd` shim of `celetis`.
 - A change of hc makes a tab take the environment of its caller. W1 is then not needed.
 - The engine gets a check of a Windows tab environment that needs no further product change.
+- A session on a Windows machine can check a link mechanism for the Windows lab `PATH`.

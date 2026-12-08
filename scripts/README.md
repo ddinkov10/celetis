@@ -480,7 +480,8 @@ The refusals of `up` print `herdr-lab: refused: <reason>` and exit 2. Each reaso
 - `--host <value>: only claude`.
 - `--fixture <path>: not a folder`, `--fixture <path>: inside the Git work tree <top>`, and `--bin <path>: not a folder`.
 - `PATH folder <folder> holds the real <name>`, for a folder of `PATH` that holds a real `claude`, `codex`,
-  `opencode`, `celetis`, or `gh`.
+  `opencode`, `celetis`, or `gh`. On macOS and Linux, only a system folder can give this refusal. There, the folder
+  `<root>/bin` does not exist yet at this check, and the `--bin` folders are allowed.
 - `HC_SESSION already names a lab`, and `hc and herdr-app must be on PATH` (Linux needs only `hc`).
 
 `up` fails with exit 1 when it cannot make the root (`herdr-lab: cannot make <root>: ...`), when it cannot read the
@@ -504,9 +505,14 @@ values include these:
 - `HOME` is `<fixture>/home`. On Windows, `USERPROFILE`, `HOMEDRIVE`, and `HOMEPATH` come from it. On macOS and Linux,
   `ZDOTDIR` is the same folder. With `--host claude` on macOS, `HOME` is the real `HOME` instead, and `ZDOTDIR` stays
   `<fixture>/home`.
-- `PATH` holds `<root>/bin` (Linux), each `--bin` folder, the folders of Bun and `git`, and the system folders. With
-  `--host claude`, it holds the folder of the real `claude`. Outside a light lab, it holds the folder of `hc`, and on
-  macOS and Windows the folder of `herdr-app`.
+- On macOS and Linux, `PATH` holds `<root>/bin`, each `--bin` folder, and the system folders. The command `up`
+  puts a link in `<root>/bin` for each program that the lab needs. These are `bun` (the Bun that runs `up`), `git`,
+  and with `--host claude` the real `claude`. Outside a light lab, it also links `hc`, and on macOS `herdr-app`. Each
+  other link points to the path that the caller `PATH` resolves. A name gets no link when a `--bin` folder holds it, or
+  when the caller `PATH` does not resolve it. Thus a fake of a `--bin` folder wins.
+- On Windows, `PATH` holds each `--bin` folder, the folders of Bun and `git`, and the system folders. With
+  `--host claude`, it holds the folder of the real `claude`. Outside a light lab, it holds the folders of `hc` and
+  `herdr-app`.
 - `GIT_CEILING_DIRECTORIES`, `GIT_CONFIG_NOSYSTEM`, `GIT_TERMINAL_PROMPT`, `GCM_INTERACTIVE`, `GIT_ASKPASS`,
   `SSH_ASKPASS_REQUIRE`, `DISABLE_UPDATES`, `BUN_RUNTIME_TRANSPILER_CACHE_PATH`, and `DO_NOT_TRACK`.
 - The cache folders of Bun and npm and the temporary folder, under the root.
@@ -518,8 +524,8 @@ values include these:
   `CLAUDE_CONFIG_DIR`, the real `claude` writes `~/.claude.json`.
 
 `up` writes the fixture `HOME`. It holds `.gitconfig` with the user `Celetis lab`. On macOS and Linux, it also holds
-`.bash_profile`, `.profile`, `.zprofile`, and `.zshrc`. Each of them puts `<root>/bin` (Linux) and each `--bin` folder
-first on `PATH`.
+`.bash_profile`, `.profile`, `.zprofile`, and `.zshrc`. Each of them puts `<root>/bin` and each `--bin` folder first on
+`PATH`.
 
 **The control proof.** Before the first launch, `up` starts a control process in `<root>/control`, as a session tab
 starts. A full lab uses a tab, and a light lab uses a child process. The process reports `HOME` and the resolved path of
@@ -618,8 +624,7 @@ prove). Install `hc` into a private folder, and put its `bin` folder first on `P
 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/install-tools.ts /absolute/private-hc --herdr-core
 ```
 
-Keep this folder apart from the folder of `--claude`. The lab `PATH` holds the folder of `hc`. Without `--host claude`,
-`up` refuses a `PATH` folder that holds the real `claude` (`PATH folder <folder> holds the real claude`).
+Outside a light lab, the lab `PATH` holds a link to `hc` in `<root>/bin`, not the folder of `hc`.
 
 Then run the lab with the same Bun flags:
 
@@ -629,8 +634,8 @@ bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.
 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/herdr-lab.ts down <id>
 ```
 
-The root is `/tmp/<id>` with `state`, `run`, and `app` as on macOS, plus `bin`. `up` exits 2 with `refused` when `hc` is
-not on `PATH`, and it needs no real `herdr-app`. In place of the window, it writes the launcher
+The root is `/tmp/<id>` with `state`, `run`, `app`, and `bin`, as on macOS. On Linux, `up` exits 2 with `refused`
+when `hc` is not on `PATH`, and it needs no real `herdr-app`. In place of the window, it writes the launcher
 `<root>/bin/herdr-app`, which runs `scripts/fake-herdr-app.ts` of the checkout that ran `up`. `<root>/bin` is first
 on the `PATH` of the lab core and of `run`, so each program of the lab and each tab resolves `herdr-app` to the fake.
 The JSON line of `up` has `"appPid":null` and the version line of the fake, `herdr-app 0.1.18 (celetis fake)`.
