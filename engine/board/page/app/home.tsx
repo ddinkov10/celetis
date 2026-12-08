@@ -48,6 +48,12 @@ export function Home() {
   const isAgents = tab === 'all' || tab === 'running';
   const isInbox = tab !== 'running';
   const shown = tab === 'all' ? rows.filter((row) => row.kind !== 'done') : rows.filter((row) => row.kind === tab);
+  const seeNeeds = () => {
+    flushSync(() => setTab((was) => (was === 'needs' || was === 'all' ? was : 'all')));
+    const title = root.current?.querySelector<HTMLElement>('#inbox-title');
+    title?.focus();
+    title?.scrollIntoView({ block: 'nearest' });
+  };
   const lookedAt = looked === null ? null : new Date(looked).toISOString();
   const focusIn = (event: FocusEvent<HTMLElement>) => {
     const node = rowOf(event);
@@ -162,7 +168,7 @@ export function Home() {
               isAgents && isInbox && 'wide:grid-cols-2',
             )}
           >
-            {isAgents && <AgentsPanel board={board} now={now} />}
+            {isAgents && <AgentsPanel board={board} now={now} onSeeNeeds={seeNeeds} />}
             {isInbox && (
               <InboxPanel
                 board={board}

@@ -199,6 +199,7 @@ const render = () => {
     next.queue,
     next.coordinator.state,
     next.daemon.auto,
+    next.slots,
     next.terminal.ok,
     next.trends,
     inboxStore.version(),

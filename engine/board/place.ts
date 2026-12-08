@@ -26,6 +26,7 @@ import { daemonScript } from '../lib/process/identity.ts';
 import { bunArgs } from '../lib/process/process.ts';
 import { queueView as queueOf } from '../lib/queue/queue.ts';
 import type { QueueView } from '../lib/queue/types.ts';
+import { classify, reasonOf } from '../lib/slot/slot.ts';
 import { stateOutcome } from '../lib/state/state.ts';
 import { type Exec, LINK, listTerminals, readScreen, terminalState } from '../lib/terminal/terminal.ts';
 import type { Terminal, TerminalStatus } from '../lib/terminal/types.ts';
@@ -84,7 +85,7 @@ const QUOTA_ORPHAN = 'The run of this step stopped during a usage-limit recovery
 export const stepsOf = (flow: Flow | null | undefined): Set<string> => new Set(Object.keys(flow?.steps ?? {}));
 
 export const sessionsOf = (terminals: Terminal[], isHere: (path: string) => boolean, steps: Set<string>): Session[] =>
-  terminals.flatMap(({ id, host, status, turn, labels, cwd, foreground, tab }) => {
+  terminals.flatMap(({ id, host, status, statusMs, turn, labels, cwd, foreground, tab }) => {
     const link = labels[LINK] ?? '';
     const words = foreground ?? [];
     const executable = basename(words[0] ?? '').replace(/\.exe$/, '');
@@ -103,6 +104,7 @@ export const sessionsOf = (terminals: Terminal[], isHere: (path: string) => bool
         sessionId: id,
         agent: host,
         status,
+        statusMs,
         turn,
         stepEnd: null,
         issue: label ? label.key : null,
@@ -244,6 +246,7 @@ const placeSession = (
   issue: IssueRow | undefined,
   runs: readonly RunRow[],
   landings: readonly LandingRow[],
+  now: number,
 ): [Column, Card] => {
   const status = STATUSES[session.status];
   const row = runs.find((each) => each.issue === session.issue && each.terminal === session.sessionId);
@@ -258,7 +261,9 @@ const placeSession = (
         ? (['needs', 'failed', null] as const)
         : status[2] === 'turn' && (session.stepEnd === 'checking' || session.stepEnd === 'exiting')
           ? (['running', 'checks-step', null] as const)
-          : status;
+          : row && classify(session.status, false, session.statusMs, now) === 'works'
+            ? (['running', 'works', null] as const)
+            : status;
   return [
     session.issue === null ? 'human' : column,
     {
@@ -321,6 +326,7 @@ export const place = ({
   quota = new Map(),
   runs = [],
   landings = [],
+  now = Date.now(),
 }: {
   sessions: Session[];
   board: Pick<Document, 'flow' | 'issues'> | null;
@@ -329,6 +335,7 @@ export const place = ({
   quota?: ReadonlyMap<IssueKey, QuotaState>;
   runs?: readonly RunRow[];
   landings?: readonly LandingRow[];
+  now?: number;
 }): Placement => {
   const columns: Columns = { needs: [], waiting: [], running: [], idle: [], human: [] };
   const issues = board?.issues ?? [];
@@ -336,7 +343,7 @@ export const place = ({
   const busy = new Set(sessions.map((session) => session.issue));
   const placed = [
     ...sessions.map((session) =>
-      placeSession(session, session.issue === null ? undefined : byNumber.get(session.issue), runs, landings),
+      placeSession(session, session.issue === null ? undefined : byNumber.get(session.issue), runs, landings, now),
     ),
     ...issues
       .filter((issue) => !busy.has(issue.number))
@@ -620,6 +627,7 @@ export const createPlacement = ({
       quota: agentState?.quota,
       runs: daemon.runs,
       landings: daemon.landings,
+      now: now(),
     });
     const cards = Object.values(placed.columns).flat();
     const ids = new Map(cards.flatMap((card) => (card.sessionId ? [[card.sessionId, card.number] as const] : [])));
@@ -646,6 +654,10 @@ export const createPlacement = ({
       tracker: reads.document?.tracker ?? null,
       grammar: kind,
       daemon: daemonView(daemon),
+      slots: {
+        ...daemon.slots,
+        line: daemon.slots.line.map((waiter) => ({ ...waiter, reason: reasonOf[waiter.why] })),
+      },
       agents: reads.document?.agents ?? null,
       registry,
       picker: agentState && {

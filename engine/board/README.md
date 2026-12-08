@@ -339,6 +339,11 @@ of human sessions above the columns, and a landed-history panel. `place` of `eng
 holds the rules of this section. The groups, the order, and the labels of the page are in
 `engine/board/view.ts` and `engine/board/page/board/`.
 
+**The slots.** A step session has a run row. It stays in Running while `classify` of
+`engine/lib/slot/slot.ts` gives `works`. The host status can be idle, done, or error for less than
+15 seconds. A session with no step (Assist or Intake) holds no slot. `place` adds the line of the
+daemon to the board as `slots`. Each start has its `reasonOf` text.
+
 **The sessions.** A session is a live terminal of herdr-core with all of these facts:
 
 - Its folder is the main checkout folder itself, or a lane worktree or a folder in it: the folder of
@@ -903,13 +908,26 @@ A person acts on the keys and the errors below.
 **The layout.** The page is one shell with five areas, Home, Board, Coordinator, Control, and
 Throughput. Below 720 px the sidebar is a top bar and a bottom bar holds the areas.
 
-- Home is the Inbox: the panel Agents (the running and the waiting sessions, with the facts of the
-  system) beside the panel of the Inbox rows (Needs you, Failed, Done). Done on a row, and Got it on
+- Home is the Inbox. The panel Agents shows the sessions that hold a slot, the starts that wait, and
+  the facts of the system. It sits beside the panel of the Inbox rows (Needs you, Failed, Done). Done on a row, and Got it on
   all rows, hand the rows over and give an Undo toast of 10 seconds. The tabs filter the panels. The
   details of an issue open with the bar `Inbox · i of n`, with Next and Done, next. The sheet opens over
   Board. When a Home row opens it, its close returns to Home; a link or any other area closes to Board. The announcement of the
   Undo toast holds only its visible text and ends with `Actions available.`, and a separate polite
   status line announces each change of the count of Home.
+- The header of the panel Agents shows the meter and the text `<working> of <max> work`. The text
+  turns to the Needs-you color when `working` is more than `max`. With no `max`, it shows
+  `<working> work` and no meter. The button `Max <max>` opens a popover that names `maxAgents` of
+  `.celetis.yaml` and has no number control.
+- The list of the panel holds each step session that holds a slot, and each working Assist or Intake
+  session with the status `Holds no slot`. A step session that waits for you shows in Needs you. It
+  leaves the list 15 seconds after its status turns to idle, done, or error.
+- The line `<n> session waits for you and holds no slot · See Needs you` shows only while a step
+  session waits. The button sets the Inbox filter to All, and moves the focus to the title of the
+  Inbox. When the line goes, the focus moves to the title of the panel.
+- The list `Waits for a free slot · <n>` shows the starts of the daemon in line order, with the
+  step, the reason, and the age. The first row has the badge `Starts next`; each other row has `Waits`.
+  A change of the count, of `max`, or of the line announces through the polite status line.
 - Throughput holds the two delivery tiles, Landed per week and Intent to landing.
 - Board has the tabs Agents (Needs you, Running, and Idle, with the strip Human sessions above),
   Pipeline (one column for each item of `flow.stages`, and the strip Not in a step for an issue whose

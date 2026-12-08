@@ -15985,6 +15985,14 @@ var POPUP_CLOSED_HOOK = {
 var ANCHOR_HIDDEN_HOOK = {
   [anchorHidden]: ""
 };
+var triggerOpenStateMapping = {
+  open(value) {
+    if (value) {
+      return TRIGGER_HOOK;
+    }
+    return null;
+  }
+};
 var pressableTriggerOpenStateMapping = {
   open(value) {
     if (value) {
@@ -26267,6 +26275,11 @@ function useToastRootContext() {
 
 // engine/node_modules/@base-ui/react/utils/useSwipeDismiss.mjs
 var React62 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/utils/clamp.mjs
+function clamp2(val, min = Number.MIN_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER) {
+  return Math.max(min, Math.min(val, max));
+}
 
 // engine/node_modules/@base-ui/react/utils/scrollable.mjs
 function isScrollableY(element, allowOverflowIntent = false) {
@@ -49583,6 +49596,7 @@ var render3 = () => {
     next.queue,
     next.coordinator.state,
     next.daemon.auto,
+    next.slots,
     next.terminal.ok,
     next.trends,
     inboxStore.version(),
@@ -55083,7 +55097,7 @@ var PANEL_OPEN_HOOK = {
 var PANEL_CLOSED_HOOK = {
   [closed4]: ""
 };
-var triggerOpenStateMapping = {
+var triggerOpenStateMapping2 = {
   open(value) {
     if (value) {
       return {
@@ -55156,7 +55170,7 @@ if (false)
 var React138 = __toESM(require_react(), 1);
 "use client";
 var stateAttributesMapping2 = {
-  ...triggerOpenStateMapping,
+  ...triggerOpenStateMapping2,
   ...transitionStatusMapping
 };
 var CollapsibleTrigger = /* @__PURE__ */ React138.forwardRef(function CollapsibleTrigger(componentProps, forwardedRef) {
@@ -57668,6 +57682,827 @@ var facts = (board) => {
   ];
 };
 
+// engine/node_modules/@base-ui/react/meter/root/MeterRoot.mjs
+var React144 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/utils/formatNumber.mjs
+var cache = new Map;
+function getFormatter(locale, options) {
+  const optionsString = JSON.stringify({
+    locale: stringifyLocale(locale),
+    options
+  });
+  const cachedFormatter = cache.get(optionsString);
+  if (cachedFormatter) {
+    return cachedFormatter;
+  }
+  const formatter = new Intl.NumberFormat(locale, options);
+  cache.set(optionsString, formatter);
+  return formatter;
+}
+function formatNumber(value, locale, options) {
+  if (value == null) {
+    return "";
+  }
+  return getFormatter(locale, options).format(value);
+}
+
+// engine/node_modules/@base-ui/react/meter/root/MeterRootContext.mjs
+var React143 = __toESM(require_react(), 1);
+"use client";
+var MeterRootContext = /* @__PURE__ */ React143.createContext(undefined);
+if (false)
+  ;
+function useMeterRootContext() {
+  const context = React143.useContext(MeterRootContext);
+  if (context === undefined) {
+    throw new Error(formatErrorMessage_default(38));
+  }
+  return context;
+}
+
+// engine/node_modules/@base-ui/react/utils/valueToPercent.mjs
+function valueToPercent(value, min, max) {
+  return (value - min) * 100 / (max - min);
+}
+
+// engine/node_modules/@base-ui/react/meter/root/MeterRoot.mjs
+var import_jsx_runtime40 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var MeterRoot = /* @__PURE__ */ React144.forwardRef(function MeterRoot(componentProps, forwardedRef) {
+  const {
+    format,
+    getAriaValueText,
+    locale,
+    max = 100,
+    min = 0,
+    value: valueProp,
+    render,
+    className,
+    children,
+    style,
+    ...elementProps
+  } = componentProps;
+  const [labelId, setLabelId] = React144.useState();
+  const rawPercentage = valueToPercent(valueProp, min, max);
+  const percentageValue = clamp2(Number.isNaN(rawPercentage) ? 0 : rawPercentage, 0, 100);
+  const clampedValue = clamp2(Number.isNaN(valueProp) ? min : valueProp, min, max);
+  const formattedValue = format ? formatNumber(clampedValue, locale, format) : formatNumber(percentageValue / 100, locale, {
+    style: "percent"
+  });
+  let ariaValuetext = formattedValue;
+  if (getAriaValueText) {
+    ariaValuetext = getAriaValueText(formattedValue, valueProp);
+  }
+  const defaultProps = {
+    "aria-labelledby": labelId,
+    "aria-valuemax": max,
+    "aria-valuemin": min,
+    "aria-valuenow": clampedValue,
+    "aria-valuetext": ariaValuetext,
+    role: "meter",
+    children: /* @__PURE__ */ import_jsx_runtime40.jsxs(React144.Fragment, {
+      children: [children, /* @__PURE__ */ import_jsx_runtime40.jsx("span", {
+        role: "presentation",
+        style: visuallyHidden,
+        children: "x"
+      })]
+    })
+  };
+  const contextValue = React144.useMemo(() => ({
+    formattedValue,
+    percentageValue,
+    setLabelId,
+    value: valueProp
+  }), [formattedValue, percentageValue, setLabelId, valueProp]);
+  const element = useRenderElement("div", componentProps, {
+    ref: forwardedRef,
+    props: [defaultProps, elementProps]
+  });
+  return /* @__PURE__ */ import_jsx_runtime40.jsx(MeterRootContext.Provider, {
+    value: contextValue,
+    children: element
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/meter/track/MeterTrack.mjs
+var React145 = __toESM(require_react(), 1);
+"use client";
+var MeterTrack = /* @__PURE__ */ React145.forwardRef(function MeterTrack(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    ...elementProps
+  } = componentProps;
+  return useRenderElement("div", componentProps, {
+    ref: forwardedRef,
+    props: elementProps
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/meter/indicator/MeterIndicator.mjs
+var React146 = __toESM(require_react(), 1);
+"use client";
+var MeterIndicator = /* @__PURE__ */ React146.forwardRef(function MeterIndicator(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    ...elementProps
+  } = componentProps;
+  const {
+    percentageValue
+  } = useMeterRootContext();
+  return useRenderElement("div", componentProps, {
+    ref: forwardedRef,
+    props: [{
+      style: {
+        insetInlineStart: 0,
+        height: "inherit",
+        width: `${percentageValue}%`
+      }
+    }, elementProps]
+  });
+});
+if (false)
+  ;
+// engine/board/page/ui/meter.tsx
+var jsx_runtime38 = __toESM(require_jsx_runtime());
+function Meter({
+  className,
+  indicatorClassName,
+  ...props
+}) {
+  return /* @__PURE__ */ jsx_runtime38.jsx(MeterRoot, {
+    "data-slot": "meter",
+    ...props,
+    children: /* @__PURE__ */ jsx_runtime38.jsx(MeterTrack, {
+      "data-slot": "meter-track",
+      className: cn("block h-1.5 w-12 overflow-hidden rounded-full bg-border", className),
+      children: /* @__PURE__ */ jsx_runtime38.jsx(MeterIndicator, {
+        "data-slot": "meter-indicator",
+        className: cn("block h-full rounded-full bg-working", indicatorClassName)
+      })
+    })
+  });
+}
+
+// engine/node_modules/@base-ui/react/popover/root/PopoverRoot.mjs
+var React149 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/popover/root/PopoverRootContext.mjs
+var React147 = __toESM(require_react(), 1);
+"use client";
+var PopoverRootContext = /* @__PURE__ */ React147.createContext(undefined);
+if (false)
+  ;
+function usePopoverRootContext(optional) {
+  const context = React147.useContext(PopoverRootContext);
+  if (context === undefined && !optional) {
+    throw new Error(formatErrorMessage_default(47));
+  }
+  return context;
+}
+
+// engine/node_modules/@base-ui/react/popover/store/PopoverStore.mjs
+var React148 = __toESM(require_react(), 1);
+var ReactDOM11 = __toESM(require_react_dom(), 1);
+"use client";
+var selectors6 = {
+  ...popupStoreSelectors,
+  disabled: (state) => state.disabled,
+  instantType: (state) => state.instantType === "trigger-change" && !popupStoreSelectors.open(state) ? undefined : state.instantType,
+  openMethod: (state) => state.openMethod,
+  openChangeReason: (state) => state.openChangeReason,
+  isPressOpenedByTrigger: (state, triggerId) => state.openChangeReason === triggerPress && popupStoreSelectors.isOpenedByTrigger(state, triggerId),
+  isTouchPressOpen: (state, openOnHover) => openOnHover && state.openMethod === "touch" && state.openChangeReason === triggerPress,
+  hasTriggerFocusGuards: (state, triggerId) => popupStoreSelectors.isOpenedByTrigger(state, triggerId) && !state.focusManagerModal,
+  modal: (state) => state.modal,
+  titleElementId: (state) => state.titleElementId,
+  descriptionElementId: (state) => state.descriptionElementId,
+  openOnHover: (state) => state.openOnHover,
+  closeDelay: (state) => state.closeDelay,
+  adaptiveOrigin: (state) => state.adaptiveOrigin
+};
+
+class PopoverStore extends ReactStore {
+  constructor(initialState, floatingId, nested) {
+    const triggerElements = new PopupTriggerMap;
+    super(createInitialState3(initialState, triggerElements, floatingId, nested), createInitialContext3(triggerElements), selectors6);
+  }
+  setOpen = (nextOpen, eventDetails) => {
+    const isHover = eventDetails.reason === triggerHover;
+    const isKeyboardClick = eventDetails.reason === triggerPress && eventDetails.event.detail === 0;
+    const isDismissClose = !nextOpen && (eventDetails.reason === escapeKey || eventDetails.reason == null);
+    const shouldPreventUnmountOnClose = attachPreventUnmountOnClose(eventDetails);
+    const activeTriggerId = this.select("activeTriggerId");
+    if (!nextOpen && eventDetails.reason === closePress && eventDetails.trigger == null && activeTriggerId != null) {
+      eventDetails.trigger = this.context.triggerElements.getById(activeTriggerId) ?? this.select("activeTriggerElement") ?? undefined;
+    }
+    this.context.onOpenChange?.(nextOpen, eventDetails);
+    if (eventDetails.isCanceled) {
+      return;
+    }
+    this.state.floatingRootContext.dispatchOpenChange(nextOpen, eventDetails);
+    const changeState = () => {
+      const popupOpenState = createPopupOpenState(this.state, nextOpen, eventDetails.trigger, shouldPreventUnmountOnClose());
+      popupOpenState.openChangeReason = eventDetails.reason;
+      this.update(popupOpenState);
+    };
+    if (isHover) {
+      this.context.stickIfOpen = true;
+      this.context.stickIfOpenTimeout.start(PATIENT_CLICK_THRESHOLD, () => {
+        this.context.stickIfOpen = false;
+      });
+      ReactDOM11.flushSync(changeState);
+    } else {
+      changeState();
+    }
+    let instantType;
+    if (isKeyboardClick) {
+      instantType = "click";
+    } else if (isDismissClose) {
+      instantType = "dismiss";
+    } else if (eventDetails.reason === focusOut) {
+      instantType = "focus";
+    }
+    this.set("instantType", instantType);
+  };
+}
+function createInitialState3(initialState, triggerElements, floatingId, nested = false) {
+  const state = {
+    ...createInitialPopupStoreState(triggerElements, floatingId, nested),
+    disabled: false,
+    modal: false,
+    focusManagerModal: false,
+    instantType: undefined,
+    openMethod: null,
+    openChangeReason: null,
+    titleElementId: undefined,
+    descriptionElementId: undefined,
+    openOnHover: false,
+    closeDelay: 0,
+    adaptiveOrigin: undefined,
+    ...initialState
+  };
+  if (state.open && initialState?.mounted === undefined) {
+    state.mounted = true;
+  }
+  return state;
+}
+function createInitialContext3(triggerElements) {
+  return {
+    popupRef: /* @__PURE__ */ React148.createRef(),
+    onOpenChange: undefined,
+    onOpenChangeComplete: undefined,
+    triggerFocusTargetRef: /* @__PURE__ */ React148.createRef(),
+    beforeTriggerFocusGuardRef: /* @__PURE__ */ React148.createRef(),
+    beforeContentFocusGuardRef: /* @__PURE__ */ React148.createRef(),
+    stickIfOpenTimeout: new Timeout,
+    stickIfOpen: true,
+    triggerElements
+  };
+}
+
+// engine/node_modules/@base-ui/react/popover/root/PopoverRoot.mjs
+var import_jsx_runtime41 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var PopoverRootComponent = fastComponent(function PopoverRootComponent({
+  props
+}) {
+  const {
+    children,
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    onOpenChangeComplete,
+    modal = false,
+    handle,
+    triggerId: triggerIdProp,
+    defaultTriggerId: defaultTriggerIdProp = null
+  } = props;
+  const store = usePopoverRootStore(handle, {
+    modal,
+    open: defaultOpen,
+    openProp,
+    activeTriggerId: defaultTriggerIdProp,
+    triggerIdProp
+  });
+  store.useControlledProp("openProp", openProp);
+  store.useControlledProp("triggerIdProp", triggerIdProp);
+  const open = store.useState("open");
+  const mounted = store.useState("mounted");
+  const payload = store.useState("payload");
+  store.useContextCallback("onOpenChange", onOpenChange);
+  store.useContextCallback("onOpenChangeComplete", onOpenChangeComplete);
+  usePopupRootSync(store, open);
+  useImplicitActiveTrigger(store);
+  const {
+    forceUnmount
+  } = useOpenStateTransitions(open, store, () => {
+    store.context.stickIfOpen = true;
+    store.set("openChangeReason", null);
+  });
+  store.useSyncedValues({
+    modal
+  });
+  React149.useEffect(() => {
+    if (!open) {
+      store.context.stickIfOpenTimeout.clear();
+    }
+  }, [store, open]);
+  React149.useImperativeHandle(props.actionsRef, () => ({
+    unmount: forceUnmount,
+    close: () => store.setOpen(false, createChangeEventDetails(imperativeAction))
+  }), [forceUnmount, store]);
+  const shouldRenderInteractions = open || mounted || handle != null;
+  return /* @__PURE__ */ import_jsx_runtime41.jsxs(PopoverRootContext.Provider, {
+    value: store,
+    children: [handle && /* @__PURE__ */ import_jsx_runtime41.jsx(PopupHandleAttachment, {
+      handle,
+      store
+    }), shouldRenderInteractions && /* @__PURE__ */ import_jsx_runtime41.jsx(PopoverInteractions, {
+      store,
+      modal
+    }), typeof children === "function" ? children({
+      payload
+    }) : children]
+  });
+});
+if (false)
+  ;
+function PopoverRoot(props) {
+  if (usePopoverRootContext(true)) {
+    return /* @__PURE__ */ import_jsx_runtime41.jsx(PopoverRootComponent, {
+      props
+    });
+  }
+  return /* @__PURE__ */ import_jsx_runtime41.jsx(FloatingTree, {
+    children: /* @__PURE__ */ import_jsx_runtime41.jsx(PopoverRootComponent, {
+      props
+    })
+  });
+}
+function usePopoverRootStore(handle, initialState) {
+  const store = usePopupRootStore((floatingId, nested) => new PopoverStore(initialState, floatingId, nested));
+  React149.useEffect(() => store.context.stickIfOpenTimeout.disposeEffect(), [store]);
+  return store;
+}
+function PopoverInteractions({
+  store,
+  modal
+}) {
+  const floatingRootContext = store.useState("floatingRootContext");
+  const dismiss = useDismiss(floatingRootContext, {
+    outsidePressEvent: {
+      mouse: modal === "trap-focus" ? "sloppy" : "intentional",
+      touch: "sloppy"
+    }
+  });
+  const triggerProps = dismiss.reference;
+  const popupProps = dismiss.floating;
+  usePopupInteractionProps(store, {
+    activeTriggerProps: triggerProps,
+    inactiveTriggerProps: triggerProps,
+    popupProps
+  });
+  return null;
+}
+// engine/node_modules/@base-ui/react/popover/trigger/PopoverTrigger.mjs
+var React150 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/popover/utils/constants.mjs
+var OPEN_DELAY = 300;
+
+// engine/node_modules/@base-ui/react/popover/trigger/PopoverTrigger.mjs
+var import_jsx_runtime42 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var PopoverTrigger = fastComponentRef(function PopoverTrigger(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    disabled = false,
+    nativeButton = true,
+    handle,
+    payload,
+    openOnHover = false,
+    delay = OPEN_DELAY,
+    closeDelay = 0,
+    id: idProp,
+    ...elementProps
+  } = componentProps;
+  const rootStore = usePopoverRootContext(true);
+  const handleStore = usePopupHandleStore(handle);
+  const store = handleStore ?? rootStore;
+  if (!store) {
+    throw new Error(formatErrorMessage_default(74));
+  }
+  const thisTriggerId = useBaseUiId(idProp);
+  const isTriggerActive = store.useState("isTriggerActive", thisTriggerId);
+  const floatingContext = store.useState("floatingRootContext");
+  const isOpenedByThisTrigger = store.useState("isOpenedByTrigger", thisTriggerId);
+  const popupId = store.useState("triggerPopupId", thisTriggerId);
+  const triggerElementRef = React150.useRef(null);
+  const {
+    registerTrigger,
+    isMountedByThisTrigger
+  } = useTriggerDataForwarding(thisTriggerId, triggerElementRef, store, {
+    payload,
+    disabled,
+    openOnHover,
+    closeDelay
+  });
+  const isPressOpenedByThisTrigger = store.useState("isPressOpenedByTrigger", thisTriggerId);
+  const isTouchPressOpen = store.useState("isTouchPressOpen", openOnHover);
+  const hasFocusGuards = store.useState("hasTriggerFocusGuards", thisTriggerId);
+  const hoverProps = useHoverReferenceInteraction(floatingContext, {
+    enabled: !disabled && openOnHover && !isTouchPressOpen,
+    mouseOnly: true,
+    move: false,
+    handleClose: safePolygon(),
+    restMs: delay,
+    delay: {
+      close: closeDelay
+    },
+    triggerElementRef,
+    isActiveTrigger: isTriggerActive,
+    isClosing: () => store.select("transitionStatus") === "ending"
+  });
+  const getStickIfOpen = useStableCallback(() => store.context.stickIfOpen);
+  const click = useClick(floatingContext, {
+    stickIfOpen: getStickIfOpen
+  });
+  const interactionTypeProps = useOpenMethodTriggerProps(() => store.select("open"), (interactionType) => {
+    store.set("openMethod", interactionType);
+  });
+  const rootTriggerProps = store.useState("triggerProps", isMountedByThisTrigger);
+  const {
+    getButtonProps,
+    buttonRef
+  } = useButton({
+    disabled,
+    native: nativeButton
+  });
+  const stateAttributesMapping = {
+    open(value) {
+      if (isPressOpenedByThisTrigger) {
+        return pressableTriggerOpenStateMapping.open(value);
+      }
+      return triggerOpenStateMapping.open(value);
+    }
+  };
+  const {
+    handlePreFocusGuardFocus,
+    handleFocusTargetFocus
+  } = useTriggerFocusGuards(store, triggerElementRef);
+  const state = {
+    disabled,
+    open: isOpenedByThisTrigger
+  };
+  const element = useRenderElement("button", componentProps, {
+    state,
+    ref: [buttonRef, forwardedRef, registerTrigger, triggerElementRef],
+    props: [click.reference, hoverProps, rootTriggerProps, interactionTypeProps, {
+      [CLICK_TRIGGER_IDENTIFIER]: "",
+      id: thisTriggerId,
+      "aria-haspopup": "dialog",
+      "aria-expanded": isOpenedByThisTrigger,
+      "aria-controls": popupId
+    }, elementProps, getButtonProps],
+    stateAttributesMapping
+  });
+  const keyedElement = /* @__PURE__ */ import_jsx_runtime42.jsx(React150.Fragment, {
+    children: element
+  }, thisTriggerId);
+  if (hasFocusGuards) {
+    return /* @__PURE__ */ import_jsx_runtime42.jsxs(React150.Fragment, {
+      children: [/* @__PURE__ */ import_jsx_runtime42.jsx(FocusGuard, {
+        ref: store.context.beforeTriggerFocusGuardRef,
+        onFocus: handlePreFocusGuardFocus
+      }), keyedElement, /* @__PURE__ */ import_jsx_runtime42.jsx(FocusGuard, {
+        ref: store.context.triggerFocusTargetRef,
+        onFocus: handleFocusTargetFocus
+      })]
+    });
+  }
+  return keyedElement;
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/popover/portal/PopoverPortal.mjs
+var React152 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/popover/portal/PopoverPortalContext.mjs
+var React151 = __toESM(require_react(), 1);
+"use client";
+var PopoverPortalContext = /* @__PURE__ */ React151.createContext(undefined);
+if (false)
+  ;
+function usePopoverPortalContext() {
+  const value = React151.useContext(PopoverPortalContext);
+  if (value === undefined) {
+    throw new Error(formatErrorMessage_default(45));
+  }
+  return value;
+}
+
+// engine/node_modules/@base-ui/react/popover/portal/PopoverPortal.mjs
+var import_jsx_runtime43 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var PopoverPortal = /* @__PURE__ */ React152.forwardRef(function PopoverPortal(props, forwardedRef) {
+  const {
+    keepMounted = false,
+    ...portalProps
+  } = props;
+  const store = usePopoverRootContext();
+  const mounted = store.useState("mounted");
+  const shouldRender = mounted || keepMounted;
+  if (!shouldRender) {
+    return null;
+  }
+  return /* @__PURE__ */ import_jsx_runtime43.jsx(PopoverPortalContext.Provider, {
+    value: keepMounted,
+    children: /* @__PURE__ */ import_jsx_runtime43.jsx(FloatingPortal, {
+      ref: forwardedRef,
+      ...portalProps
+    })
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/popover/positioner/PopoverPositioner.mjs
+var React154 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/popover/positioner/PopoverPositionerContext.mjs
+var React153 = __toESM(require_react(), 1);
+"use client";
+var PopoverPositionerContext = /* @__PURE__ */ React153.createContext(undefined);
+if (false)
+  ;
+function usePopoverPositionerContext() {
+  const context = React153.useContext(PopoverPositionerContext);
+  if (!context) {
+    throw new Error(formatErrorMessage_default(46));
+  }
+  return context;
+}
+
+// engine/node_modules/@base-ui/react/popover/positioner/PopoverPositioner.mjs
+var import_jsx_runtime44 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var PopoverPositioner = /* @__PURE__ */ React154.forwardRef(function PopoverPositioner(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    anchor,
+    positionMethod,
+    side,
+    align,
+    sideOffset,
+    alignOffset,
+    collisionBoundary = "clipping-ancestors",
+    collisionPadding,
+    arrowPadding,
+    sticky,
+    disableAnchorTracking = false,
+    collisionAvoidance = POPUP_COLLISION_AVOIDANCE,
+    ...elementProps
+  } = componentProps;
+  const store = usePopoverRootContext();
+  const keepMounted = usePopoverPortalContext();
+  const nodeId = useFloatingNodeId();
+  const floatingRootContext = store.useState("floatingRootContext");
+  const mounted = store.useState("mounted");
+  const open = store.useState("open");
+  const openReason = store.useState("openChangeReason");
+  const triggerElement = store.useState("activeTriggerElement");
+  const modal = store.useState("modal");
+  const openMethod = store.useState("openMethod");
+  const positionerElement = store.useState("positionerElement");
+  const instantType = store.useState("instantType");
+  const transitionStatus = store.useState("transitionStatus");
+  const adaptiveOrigin = store.useState("adaptiveOrigin");
+  const positioning = useAnchorPositioning({
+    anchor,
+    floatingRootContext,
+    positionMethod,
+    mounted,
+    side,
+    sideOffset,
+    align,
+    alignOffset,
+    arrowPadding,
+    collisionBoundary,
+    collisionPadding,
+    sticky,
+    disableAnchorTracking,
+    keepMounted,
+    nodeId,
+    collisionAvoidance,
+    adaptiveOrigin
+  });
+  const domReference = floatingRootContext.useState("domReferenceElement");
+  useTriggerSwitchTransition({
+    store,
+    domReference,
+    positionerElement,
+    open
+  });
+  const trueModalNonHover = modal === true && openReason !== triggerHover;
+  useAnchoredPopupScrollLock(open && trueModalNonHover, openMethod === "touch", positionerElement, triggerElement);
+  const setPositionerElement = store.useStateSetter("positionerElement");
+  const state = {
+    open,
+    side: positioning.side,
+    align: positioning.align,
+    anchorHidden: positioning.anchorHidden,
+    instant: instantType
+  };
+  const element = usePositioner(componentProps, state, {
+    styles: positioning.positionerStyles,
+    transitionStatus,
+    props: elementProps,
+    refs: [forwardedRef, setPositionerElement],
+    hidden: !mounted,
+    inert: !open
+  });
+  return /* @__PURE__ */ import_jsx_runtime44.jsxs(PopoverPositionerContext.Provider, {
+    value: positioning,
+    children: [mounted && trueModalNonHover && /* @__PURE__ */ import_jsx_runtime44.jsx(InternalBackdrop, {
+      inert: inertValue(!open),
+      cutout: triggerElement
+    }), /* @__PURE__ */ import_jsx_runtime44.jsx(FloatingNode, {
+      id: nodeId,
+      children: element
+    })]
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/popover/popup/PopoverPopup.mjs
+var React156 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/utils/closePart.mjs
+var React155 = __toESM(require_react(), 1);
+"use client";
+var ClosePartContext = /* @__PURE__ */ React155.createContext(undefined);
+if (false)
+  ;
+function useClosePartCount() {
+  const [closePartCount, setClosePartCount] = React155.useState(0);
+  const register = useStableCallback(() => {
+    setClosePartCount((count) => count + 1);
+    return () => {
+      setClosePartCount((count) => Math.max(0, count - 1));
+    };
+  });
+  const context = React155.useMemo(() => ({
+    register
+  }), [register]);
+  return {
+    context,
+    hasClosePart: closePartCount > 0
+  };
+}
+
+// engine/node_modules/@base-ui/react/popover/popup/PopoverPopup.mjs
+var import_jsx_runtime45 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var PopoverPopup = /* @__PURE__ */ React156.forwardRef(function PopoverPopup(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    initialFocus,
+    finalFocus,
+    ...elementProps
+  } = componentProps;
+  const store = usePopoverRootContext();
+  const positioner = usePopoverPositionerContext();
+  const insideToolbar = useToolbarRootContext(true) != null;
+  const {
+    context: closePartContext,
+    hasClosePart
+  } = useClosePartCount();
+  const open = store.useState("open");
+  const openMethod = store.useState("openMethod");
+  const instantType = store.useState("instantType");
+  const transitionStatus = store.useState("transitionStatus");
+  const popupProps = store.useState("popupProps");
+  const titleId = store.useState("titleElementId");
+  const descriptionId = store.useState("descriptionElementId");
+  const modal = store.useState("modal");
+  const mounted = store.useState("mounted");
+  const openReason = store.useState("openChangeReason");
+  const activeTriggerElement = store.useState("activeTriggerElement");
+  const floatingContext = store.useState("floatingRootContext");
+  const floatingId = floatingContext.useState("floatingId");
+  const disabled = store.useState("disabled");
+  const openOnHover = store.useState("openOnHover");
+  const closeDelay = store.useState("closeDelay");
+  useOpenChangeComplete({
+    open,
+    ref: store.context.popupRef,
+    onComplete() {
+      if (open) {
+        store.context.onOpenChangeComplete?.(true);
+      }
+    }
+  });
+  useHoverFloatingInteraction(floatingContext, {
+    enabled: openOnHover && !disabled,
+    closeDelay
+  });
+  const resolvedInitialFocus = initialFocus === undefined ? createDefaultInitialFocus(store.context.popupRef) : initialFocus;
+  const focusManagerModal = modal !== false && hasClosePart;
+  store.useSyncedValue("focusManagerModal", focusManagerModal);
+  const setPopupElement = store.useStateSetter("popupElement");
+  const state = {
+    open,
+    side: positioner.side,
+    align: positioner.align,
+    instant: instantType,
+    transitionStatus
+  };
+  const element = useRenderElement("div", componentProps, {
+    state,
+    ref: [forwardedRef, store.context.popupRef, setPopupElement],
+    props: [popupProps, {
+      id: floatingId,
+      role: "dialog",
+      ...FOCUSABLE_POPUP_PROPS,
+      "aria-labelledby": titleId,
+      "aria-describedby": descriptionId,
+      onKeyDown(event) {
+        if (insideToolbar && COMPOSITE_KEYS.has(event.key)) {
+          event.stopPropagation();
+        }
+      }
+    }, getDisabledMountTransitionStyles(transitionStatus), elementProps],
+    stateAttributesMapping: popupTransitionStateMapping
+  });
+  return /* @__PURE__ */ import_jsx_runtime45.jsx(FloatingFocusManager, {
+    context: floatingContext,
+    openInteractionType: openMethod,
+    modal: focusManagerModal,
+    disabled: !mounted || openReason === triggerHover,
+    initialFocus: resolvedInitialFocus,
+    returnFocus: finalFocus,
+    restoreFocus: "popup",
+    getInsideElements: () => [store.context.beforeTriggerFocusGuardRef.current],
+    previousFocusableElement: isHTMLElement(activeTriggerElement) ? activeTriggerElement : undefined,
+    nextFocusableElement: store.context.triggerFocusTargetRef,
+    beforeContentFocusGuardRef: store.context.beforeContentFocusGuardRef,
+    children: /* @__PURE__ */ import_jsx_runtime45.jsx(ClosePartContext.Provider, {
+      value: closePartContext,
+      children: element
+    })
+  });
+});
+if (false)
+  ;
+// engine/board/page/ui/popover.tsx
+var jsx_runtime39 = __toESM(require_jsx_runtime());
+function Popover(props) {
+  return /* @__PURE__ */ jsx_runtime39.jsx(PopoverRoot, {
+    "data-slot": "popover",
+    ...props
+  });
+}
+function PopoverTrigger2(props) {
+  return /* @__PURE__ */ jsx_runtime39.jsx(PopoverTrigger, {
+    "data-slot": "popover-trigger",
+    ...props
+  });
+}
+function PopoverContent({
+  align = "end",
+  side = "bottom",
+  sideOffset = 6,
+  className,
+  ...props
+}) {
+  return /* @__PURE__ */ jsx_runtime39.jsx(PopoverPortal, {
+    children: /* @__PURE__ */ jsx_runtime39.jsx(PopoverPositioner, {
+      className: "isolate z-50 outline-none",
+      align,
+      side,
+      sideOffset,
+      collisionPadding: 12,
+      children: /* @__PURE__ */ jsx_runtime39.jsx(PopoverPopup, {
+        "data-slot": "popover-content",
+        className: cn("w-64 max-w-[calc(100vw-24px)] rounded-xl border border-border bg-popover p-3 text-xs text-pretty text-muted-foreground shadow-float outline-none", className),
+        ...props
+      })
+    })
+  });
+}
+
 // engine/board/page/inbox/curve.ts
 var W = 1000;
 var H = 120;
@@ -57734,7 +58569,7 @@ var curveOf = (series, now, looked) => {
 };
 
 // engine/board/page/inbox/home.tsx
-var jsx_runtime38 = __toESM(require_jsx_runtime());
+var jsx_runtime40 = __toESM(require_jsx_runtime());
 var PANEL = "flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel";
 var HEAD3 = "flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4";
 var NAME = "m-0 min-w-0 flex-1 text-[0.84375rem] leading-[1.125rem] font-semibold tracking-[-0.01em] text-foreground";
@@ -57751,57 +58586,57 @@ var LABEL2 = { running: "Running", needs: "Needs you", failed: "Failed", done: "
 var WORD = { needs: "Needs you", failed: "Failed", done: "Done" };
 var DOT3 = { needs: "bg-needs", failed: "bg-destructive", done: "bg-ready" };
 function Item3({ itemKey, title, meta, badge, status, tone, time, isUnread, open, done }) {
-  return /* @__PURE__ */ jsx_runtime38.jsxs("li", {
+  return /* @__PURE__ */ jsx_runtime40.jsxs("li", {
     className: "rounded-xl border border-border bg-card shadow-raise",
     "data-key": itemKey,
     children: [
-      /* @__PURE__ */ jsx_runtime38.jsxs("button", {
+      /* @__PURE__ */ jsx_runtime40.jsxs("button", {
         type: "button",
         className: cn("flex w-full flex-col gap-0.5 rounded-xl border-0 bg-transparent p-[10px_12px_6px] text-start", FOCUS),
         onClick: open,
         children: [
-          /* @__PURE__ */ jsx_runtime38.jsxs("span", {
+          /* @__PURE__ */ jsx_runtime40.jsxs("span", {
             className: "flex w-full items-start gap-2",
             children: [
-              /* @__PURE__ */ jsx_runtime38.jsxs("span", {
+              /* @__PURE__ */ jsx_runtime40.jsxs("span", {
                 className: cn("min-w-0 flex-1 text-[0.8125rem] leading-[1.35] wrap-anywhere", isUnread === false ? "font-normal text-muted-foreground" : "font-medium text-foreground"),
                 children: [
                   title,
-                  isUnread && /* @__PURE__ */ jsx_runtime38.jsx("span", {
+                  isUnread && /* @__PURE__ */ jsx_runtime40.jsx("span", {
                     className: "ml-1.5 inline-block size-1.5 rounded-full bg-working align-[2px]",
                     "aria-label": "Unread",
                     role: "img"
                   })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime38.jsx(Badge, {
+              /* @__PURE__ */ jsx_runtime40.jsx(Badge, {
                 variant: "outline",
                 className: cn("font-medium", BADGE[badge]),
                 children: LABEL2[badge]
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime38.jsx("span", {
+          /* @__PURE__ */ jsx_runtime40.jsx("span", {
             className: "text-xs text-muted-foreground wrap-anywhere",
             children: meta
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime38.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime40.jsxs("div", {
         className: "flex min-h-8 items-center gap-2 pr-1.5 pb-1.5 pl-3 text-xs phone:min-h-11",
         children: [
-          /* @__PURE__ */ jsx_runtime38.jsxs("span", {
+          /* @__PURE__ */ jsx_runtime40.jsxs("span", {
             className: cn("min-w-0 flex-1", tone),
             children: [
               status,
               " · ",
-              /* @__PURE__ */ jsx_runtime38.jsx("span", {
+              /* @__PURE__ */ jsx_runtime40.jsx("span", {
                 className: "font-mono",
                 children: time
               })
             ]
           }),
-          done && /* @__PURE__ */ jsx_runtime38.jsx(Button2, {
+          done && /* @__PURE__ */ jsx_runtime40.jsx(Button2, {
             variant: "ghost",
             className: "h-6 min-w-6 px-2 phone:h-11 phone:min-w-11",
             "aria-label": `Done: ${title}`,
@@ -57827,7 +58662,7 @@ function RowItem({ row, board, now }) {
   const title = card?.title ?? landed?.title ?? `#${row.number}`;
   const detail = row.kind === "needs" ? (card && (stateLabel(card) ?? card.reason)) ?? "Waits for your step" : row.kind === "failed" ? card?.failure?.label ?? (card && stateLabel(card)) ?? "The run failed" : row.ended ? `${row.ended.step} ended${row.ended.next ? ` · next ${row.ended.next}` : ""}` : `Landed on ${board.history?.trunk ?? "main"}${landed ? ` · ${landed.sha.slice(0, 7)}` : ""}`;
   const at = new Date(row.at).toISOString();
-  return /* @__PURE__ */ jsx_runtime38.jsx(Item3, {
+  return /* @__PURE__ */ jsx_runtime40.jsx(Item3, {
     itemKey: keyOf({ number: row.number, sessionId: null }),
     title,
     meta: `#${row.number} · ${detail}`,
@@ -57848,21 +58683,21 @@ function Curve({
 }) {
   const curve = curveOf(board.trends.live.needs, now, looked);
   if (!curve)
-    return /* @__PURE__ */ jsx_runtime38.jsx("p", {
+    return /* @__PURE__ */ jsx_runtime40.jsx("p", {
       className: "m-0 text-[0.78125rem] text-muted-foreground",
       children: "Too few samples yet for the curve of the last 24 hours."
     });
-  return /* @__PURE__ */ jsx_runtime38.jsxs("figure", {
+  return /* @__PURE__ */ jsx_runtime40.jsxs("figure", {
     className: "m-0",
     "aria-hidden": "true",
     children: [
-      /* @__PURE__ */ jsx_runtime38.jsxs("svg", {
+      /* @__PURE__ */ jsx_runtime40.jsxs("svg", {
         className: "block h-[120px] w-full overflow-visible phone:h-16",
         viewBox: `0 0 ${W} ${H}`,
         preserveAspectRatio: "none",
         "aria-hidden": "true",
         children: [
-          [0.25, 0.5, 0.75].map((at) => /* @__PURE__ */ jsx_runtime38.jsx("line", {
+          [0.25, 0.5, 0.75].map((at) => /* @__PURE__ */ jsx_runtime40.jsx("line", {
             x1: "0",
             x2: W,
             y1: H * at,
@@ -57870,11 +58705,11 @@ function Curve({
             className: "stroke-border",
             vectorEffect: "non-scaling-stroke"
           }, at)),
-          /* @__PURE__ */ jsx_runtime38.jsx("path", {
+          /* @__PURE__ */ jsx_runtime40.jsx("path", {
             d: curve.area,
             className: "fill-[color-mix(in_srgb,var(--fg)_5%,transparent)]"
           }),
-          curve.looked !== null && /* @__PURE__ */ jsx_runtime38.jsx("line", {
+          curve.looked !== null && /* @__PURE__ */ jsx_runtime40.jsx("line", {
             x1: curve.looked,
             x2: curve.looked,
             y1: "0",
@@ -57882,30 +58717,30 @@ function Curve({
             className: "stroke-border-strong [stroke-dasharray:3_3]",
             vectorEffect: "non-scaling-stroke"
           }),
-          /* @__PURE__ */ jsx_runtime38.jsx("path", {
+          /* @__PURE__ */ jsx_runtime40.jsx("path", {
             d: curve.line,
             className: "fill-none stroke-muted-foreground stroke-[1.5]",
             vectorEffect: "non-scaling-stroke"
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime38.jsx("div", {
+      /* @__PURE__ */ jsx_runtime40.jsx("div", {
         className: "relative -mt-[120px] h-[120px] phone:-mt-16 phone:h-16",
         children: rows.map((row) => {
           const dot = curve.dot(row.at);
-          return dot && /* @__PURE__ */ jsx_runtime38.jsx("span", {
+          return dot && /* @__PURE__ */ jsx_runtime40.jsx("span", {
             className: cn("absolute size-[7px] -translate-1/2 rounded-full ring-2 ring-card", DOT3[row.kind]),
             style: { left: `${dot.left * 100}%`, top: `${dot.top * 100}%` }
           }, row.number);
         })
       }),
-      /* @__PURE__ */ jsx_runtime38.jsxs("figcaption", {
+      /* @__PURE__ */ jsx_runtime40.jsxs("figcaption", {
         className: "mt-1.5 flex justify-between text-[0.6875rem] text-muted-foreground",
         children: [
-          /* @__PURE__ */ jsx_runtime38.jsx("span", {
+          /* @__PURE__ */ jsx_runtime40.jsx("span", {
             children: clock(new Date(curve.start).toISOString())
           }),
-          /* @__PURE__ */ jsx_runtime38.jsx("span", {
+          /* @__PURE__ */ jsx_runtime40.jsx("span", {
             children: clock(new Date(now).toISOString())
           })
         ]
@@ -57913,56 +58748,204 @@ function Curve({
     ]
   });
 }
-function AgentsPanel({ board, now }) {
-  const sessions = [
-    ...board.columns.running.map((card) => ({ card, state: "running" })),
-    ...board.columns.needs.map((card) => ({
-      card,
-      state: card.failure || card.state === "failed" || card.state === "no-progress" ? "failed" : "needs"
-    }))
-  ].filter(({ card }) => card.number !== null);
-  return /* @__PURE__ */ jsx_runtime38.jsxs("section", {
+var plural = (n, one, many) => n === 1 ? one : many;
+function AgentsPanel({ board, now, onSeeNeeds }) {
+  const { working, max, line } = board.slots;
+  const listed = board.columns.running.filter((card) => card.number !== null);
+  const waiting = board.columns.needs.filter((card) => card.number !== null && card.step !== null && card.state === "waits").length;
+  const over = max !== null && working > max;
+  const count = max === null ? `${working} work` : `${working} of ${max} work`;
+  const lineRef = import_react38.useRef(null);
+  const hadFocus = import_react38.useRef(false);
+  const seen = import_react38.useRef(null);
+  hadFocus.current = document.activeElement === lineRef.current && lineRef.current !== null;
+  import_react38.useLayoutEffect(() => {
+    if (waiting === 0 && hadFocus.current)
+      document.getElementById("inbox-agents-title")?.focus();
+  }, [waiting]);
+  import_react38.useEffect(() => {
+    const key = `${working}|${max}|${waiting}|${line.length}`;
+    if (seen.current !== null && seen.current !== key) {
+      announce([
+        `${count}.`,
+        waiting > 0 ? `${waiting} ${plural(waiting, "session waits", "sessions wait")} for you.` : "",
+        line.length > 0 ? `${line.length} ${plural(line.length, "start waits", "starts wait")} for a free slot.` : ""
+      ].filter(Boolean).join(" "));
+    }
+    seen.current = key;
+  }, [working, max, waiting, line.length, count]);
+  return /* @__PURE__ */ jsx_runtime40.jsxs("section", {
     className: PANEL,
     "aria-labelledby": "inbox-agents-title",
     children: [
-      /* @__PURE__ */ jsx_runtime38.jsxs("header", {
+      /* @__PURE__ */ jsx_runtime40.jsxs("header", {
         className: HEAD3,
         children: [
-          /* @__PURE__ */ jsx_runtime38.jsx("span", {
+          /* @__PURE__ */ jsx_runtime40.jsx("span", {
             className: "grid size-[18px] flex-none place-items-center text-working",
-            children: /* @__PURE__ */ jsx_runtime38.jsx(Icon, {
+            children: /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
               name: "col-running"
             })
           }),
-          /* @__PURE__ */ jsx_runtime38.jsx("h3", {
+          /* @__PURE__ */ jsx_runtime40.jsx("h3", {
             className: NAME,
             id: "inbox-agents-title",
+            tabIndex: -1,
             children: "Agents"
           }),
-          /* @__PURE__ */ jsx_runtime38.jsx(Badge, {
-            variant: "column",
-            children: sessions.length
+          max !== null && /* @__PURE__ */ jsx_runtime40.jsx(Meter, {
+            "aria-label": "Agents that work",
+            value: Math.min(working, max),
+            max,
+            getAriaValueText: () => `${working} of ${max} agents work`
+          }),
+          /* @__PURE__ */ jsx_runtime40.jsxs("span", {
+            className: cn("text-xs text-muted-foreground", over && "text-needs"),
+            children: [
+              /* @__PURE__ */ jsx_runtime40.jsx("b", {
+                className: cn("font-medium", over ? "text-needs" : "text-foreground"),
+                children: working
+              }),
+              max === null ? " work" : ` of ${max} work`
+            ]
+          }),
+          max !== null && /* @__PURE__ */ jsx_runtime40.jsxs(Popover, {
+            children: [
+              /* @__PURE__ */ jsx_runtime40.jsxs(PopoverTrigger2, {
+                render: /* @__PURE__ */ jsx_runtime40.jsx(Button2, {
+                  variant: "ghost",
+                  className: "h-6 px-2 phone:h-11 phone:min-w-11"
+                }),
+                children: [
+                  "Max ",
+                  max
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime40.jsx(PopoverContent, {
+                children: /* @__PURE__ */ jsx_runtime40.jsxs("p", {
+                  className: "m-0",
+                  children: [
+                    max,
+                    " agents at the same time for this repository. Set by ",
+                    /* @__PURE__ */ jsx_runtime40.jsx("code", {
+                      className: "font-mono",
+                      children: "maxAgents"
+                    }),
+                    " ",
+                    "in ",
+                    /* @__PURE__ */ jsx_runtime40.jsx("code", {
+                      className: "font-mono",
+                      children: ".celetis.yaml"
+                    }),
+                    ". A session that waits for you holds no slot."
+                  ]
+                })
+              })
+            ]
           })
         ]
       }),
-      sessions.length > 0 ? /* @__PURE__ */ jsx_runtime38.jsx("ul", {
+      waiting > 0 && /* @__PURE__ */ jsx_runtime40.jsxs("button", {
+        type: "button",
+        ref: lineRef,
+        className: cn("mx-2.5 mb-2 flex min-h-8 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-start text-xs text-muted-foreground hover:text-foreground phone:min-h-11", FOCUS),
+        onClick: onSeeNeeds,
+        children: [
+          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+            "aria-hidden": "true",
+            children: "◌"
+          }),
+          /* @__PURE__ */ jsx_runtime40.jsxs("span", {
+            children: [
+              waiting,
+              " ",
+              plural(waiting, "session waits", "sessions wait"),
+              " for you and ",
+              plural(waiting, "holds", "hold"),
+              " ",
+              "no slot ",
+              /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                "aria-hidden": "true",
+                children: "·"
+              }),
+              " See Needs you"
+            ]
+          })
+        ]
+      }),
+      listed.length > 0 ? /* @__PURE__ */ jsx_runtime40.jsx("ul", {
         className: LIST2,
         "data-list": "agents",
-        children: sessions.map(({ card, state }) => /* @__PURE__ */ jsx_runtime38.jsx(Item3, {
+        children: listed.map((card) => /* @__PURE__ */ jsx_runtime40.jsx(Item3, {
           itemKey: keyOf(card),
           title: card.title,
           meta: [`#${card.number}`, card.step, agentOf(card, board.registry)?.name].filter(Boolean).join(" · "),
-          badge: state,
-          status: state === "running" ? card.diff ? diffText(card.diff) : "No changes yet" : state === "failed" ? "Stopped" : "Waits for you",
+          badge: "running",
+          status: card.step === null ? "Holds no slot" : card.diff ? diffText(card.diff) : "No changes yet",
           tone: "text-muted-foreground",
           time: age(card.since, now, true),
           open: () => openDetails(keyOf(card))
         }, keyOf(card)))
-      }) : /* @__PURE__ */ jsx_runtime38.jsx("p", {
+      }) : /* @__PURE__ */ jsx_runtime40.jsx("p", {
         className: NOTE5,
         children: "No agent works now."
       }),
-      /* @__PURE__ */ jsx_runtime38.jsx("p", {
+      line.length > 0 && /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
+        children: [
+          /* @__PURE__ */ jsx_runtime40.jsxs("h4", {
+            className: "m-0 px-4 pt-1 pb-2 text-xs font-medium text-muted-foreground",
+            children: [
+              "Waits for a free slot · ",
+              line.length
+            ]
+          }),
+          /* @__PURE__ */ jsx_runtime40.jsx("ol", {
+            className: cn(LIST2, "min-h-[4.75rem]"),
+            "data-list": "waits",
+            children: line.map((waiter, index) => {
+              const card = [...board.columns.waiting, ...board.columns.idle, ...board.columns.needs].find((each) => each.number === waiter.issue);
+              return /* @__PURE__ */ jsx_runtime40.jsxs("li", {
+                className: "flex items-start gap-2 rounded-xl border border-border bg-card p-[10px_12px] shadow-raise",
+                "data-key": waiter.id,
+                children: [
+                  /* @__PURE__ */ jsx_runtime40.jsxs("span", {
+                    className: "flex min-w-0 flex-1 flex-col gap-0.5",
+                    children: [
+                      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                        className: "text-[0.8125rem] leading-[1.35] font-medium text-foreground wrap-anywhere",
+                        children: card?.title ?? `#${waiter.issue}`
+                      }),
+                      /* @__PURE__ */ jsx_runtime40.jsxs("span", {
+                        className: "text-xs text-muted-foreground wrap-anywhere",
+                        children: [
+                          "#",
+                          waiter.issue,
+                          " · ",
+                          waiter.step,
+                          " · ",
+                          waiter.reason,
+                          " ·",
+                          " ",
+                          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+                            className: "font-mono",
+                            children: age(new Date(waiter.at).toISOString(), now, true)
+                          })
+                        ]
+                      })
+                    ]
+                  }),
+                  /* @__PURE__ */ jsx_runtime40.jsx(Badge, {
+                    variant: "outline",
+                    className: "font-medium",
+                    children: index === 0 ? "Starts next" : "Waits"
+                  })
+                ]
+              }, waiter.id);
+            })
+          })
+        ]
+      }),
+      /* @__PURE__ */ jsx_runtime40.jsx("p", {
         className: "m-0 mt-auto px-4 pt-1 pb-3 text-xs text-pretty text-muted-foreground",
         children: facts(board).map(([name, value]) => `${name} ${value}`).join(" · ")
       })
@@ -57984,47 +58967,47 @@ function InboxPanel({
     if (!isDoneOpen)
       doneList.current?.querySelector("button")?.focus();
   };
-  const item = (row) => /* @__PURE__ */ jsx_runtime38.jsx(RowItem, {
+  const item = (row) => /* @__PURE__ */ jsx_runtime40.jsx(RowItem, {
     row,
     board,
     now
   }, row.number);
-  return /* @__PURE__ */ jsx_runtime38.jsxs("section", {
+  return /* @__PURE__ */ jsx_runtime40.jsxs("section", {
     className: cn(PANEL, "phone:-order-1"),
     "aria-labelledby": "inbox-title",
     children: [
-      /* @__PURE__ */ jsx_runtime38.jsxs("header", {
+      /* @__PURE__ */ jsx_runtime40.jsxs("header", {
         className: HEAD3,
         children: [
-          /* @__PURE__ */ jsx_runtime38.jsx("span", {
+          /* @__PURE__ */ jsx_runtime40.jsx("span", {
             className: "grid size-[18px] flex-none place-items-center text-needs",
-            children: /* @__PURE__ */ jsx_runtime38.jsx(Icon, {
+            children: /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
               name: "col-needs"
             })
           }),
-          /* @__PURE__ */ jsx_runtime38.jsx("h3", {
+          /* @__PURE__ */ jsx_runtime40.jsx("h3", {
             className: NAME,
             id: "inbox-title",
             tabIndex: -1,
             children: kind === "all" ? "Needs you" : WORD[kind]
           }),
-          /* @__PURE__ */ jsx_runtime38.jsx(Badge, {
+          /* @__PURE__ */ jsx_runtime40.jsx(Badge, {
             variant: "column",
             children: shown.length
           })
         ]
       }),
-      shown.length > 0 ? /* @__PURE__ */ jsx_runtime38.jsx("ul", {
+      shown.length > 0 ? /* @__PURE__ */ jsx_runtime40.jsx("ul", {
         className: LIST2,
         "data-list": "inbox",
         children: shown.map(item)
-      }) : /* @__PURE__ */ jsx_runtime38.jsx("p", {
+      }) : /* @__PURE__ */ jsx_runtime40.jsx("p", {
         className: NOTE5,
         children: kind === "done" ? "Nothing finished since you looked." : "Nothing waits for you."
       }),
-      done.length > 0 && /* @__PURE__ */ jsx_runtime38.jsxs(jsx_runtime38.Fragment, {
+      done.length > 0 && /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
         children: [
-          /* @__PURE__ */ jsx_runtime38.jsxs("button", {
+          /* @__PURE__ */ jsx_runtime40.jsxs("button", {
             type: "button",
             id: "inbox-fold",
             "aria-expanded": isDoneOpen,
@@ -58037,7 +59020,7 @@ function InboxPanel({
               isDoneOpen ? "Hide" : "Show"
             ]
           }),
-          isDoneOpen && /* @__PURE__ */ jsx_runtime38.jsx("ul", {
+          isDoneOpen && /* @__PURE__ */ jsx_runtime40.jsx("ul", {
             className: LIST2,
             "data-list": "done",
             ref: doneList,
@@ -58050,7 +59033,7 @@ function InboxPanel({
 }
 
 // engine/board/page/app/home.tsx
-var jsx_runtime39 = __toESM(require_jsx_runtime());
+var jsx_runtime41 = __toESM(require_jsx_runtime());
 var TABS2 = ["all", "running", "needs", "failed", "done"];
 var COUNTS = [
   ["done", "✓", "done"],
@@ -58082,6 +59065,12 @@ function Home() {
   const isAgents = tab === "all" || tab === "running";
   const isInbox = tab !== "running";
   const shown = tab === "all" ? rows.filter((row) => row.kind !== "done") : rows.filter((row) => row.kind === tab);
+  const seeNeeds = () => {
+    import_react_dom9.flushSync(() => setTab((was) => was === "needs" || was === "all" ? was : "all"));
+    const title = root.current?.querySelector("#inbox-title");
+    title?.focus();
+    title?.scrollIntoView({ block: "nearest" });
+  };
   const lookedAt = looked === null ? null : new Date(looked).toISOString();
   const focusIn = (event) => {
     const node = rowOf(event);
@@ -58117,7 +59106,7 @@ function Home() {
     const row = mine.find((each) => each.dataset.key === was.key) ?? mine[Math.min(was.index, mine.length - 1)];
     (row?.querySelector("button") ?? home.querySelector("#inbox-title") ?? document.getElementById("work"))?.focus();
   });
-  return /* @__PURE__ */ jsx_runtime39.jsxs("section", {
+  return /* @__PURE__ */ jsx_runtime41.jsxs("section", {
     className: cn(AREA_SCREEN, "flex flex-col place-items-stretch gap-3 overflow-auto p-5 scroll-pb-24 phone:scroll-pb-[calc(var(--dock)+88px)] phone:p-3"),
     id: "area-home",
     "aria-labelledby": "area-home-title",
@@ -58125,24 +59114,24 @@ function Home() {
     onFocus: focusIn,
     onBlur: focusOut,
     children: [
-      /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime41.jsxs("div", {
         className: "flex flex-none flex-wrap items-center justify-between gap-3",
         children: [
-          /* @__PURE__ */ jsx_runtime39.jsx("h2", {
+          /* @__PURE__ */ jsx_runtime41.jsx("h2", {
             className: "text-sm leading-[1.38] font-semibold tracking-[-0.012em] text-foreground",
             id: "area-home-title",
             children: "Home"
           }),
-          /* @__PURE__ */ jsx_runtime39.jsx(Tabs, {
+          /* @__PURE__ */ jsx_runtime41.jsx(Tabs, {
             value: tab,
             onValueChange: (value) => setTab(value),
-            children: /* @__PURE__ */ jsx_runtime39.jsx(TabsList2, {
+            children: /* @__PURE__ */ jsx_runtime41.jsx(TabsList2, {
               "aria-label": "Show",
-              children: TABS2.map((each) => /* @__PURE__ */ jsx_runtime39.jsxs(TabsTrigger, {
+              children: TABS2.map((each) => /* @__PURE__ */ jsx_runtime41.jsxs(TabsTrigger, {
                 value: each,
                 children: [
                   each === "all" ? "All" : each === "running" ? "Running" : WORD[each],
-                  /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                  /* @__PURE__ */ jsx_runtime41.jsx("span", {
                     className: "text-[0.6875rem] text-muted-foreground tabular-nums",
                     children: each === "all" ? rows.length + running : each === "running" ? running : count(each)
                   })
@@ -58152,27 +59141,27 @@ function Home() {
           })
         ]
       }),
-      board && /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
+      board && /* @__PURE__ */ jsx_runtime41.jsxs(jsx_runtime41.Fragment, {
         children: [
-          /* @__PURE__ */ jsx_runtime39.jsxs("section", {
+          /* @__PURE__ */ jsx_runtime41.jsxs("section", {
             className: cn(PANEL, "flex-none"),
             "aria-labelledby": "inbox-since-title",
             children: [
-              /* @__PURE__ */ jsx_runtime39.jsxs("header", {
+              /* @__PURE__ */ jsx_runtime41.jsxs("header", {
                 className: cn(HEAD3, "flex-wrap gap-y-1 py-2"),
                 children: [
-                  /* @__PURE__ */ jsx_runtime39.jsxs("h3", {
+                  /* @__PURE__ */ jsx_runtime41.jsxs("h3", {
                     className: cn(NAME, "phone:basis-full"),
                     id: "inbox-since-title",
                     children: [
                       "Since you looked",
                       " ",
-                      lookedAt && /* @__PURE__ */ jsx_runtime39.jsxs("span", {
+                      lookedAt && /* @__PURE__ */ jsx_runtime41.jsxs("span", {
                         className: "ml-1 text-xs font-normal whitespace-nowrap text-muted-foreground",
                         children: [
                           clock(lookedAt),
                           " · ",
-                          /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                          /* @__PURE__ */ jsx_runtime41.jsx("span", {
                             className: "font-mono",
                             children: age(lookedAt, now)
                           })
@@ -58180,16 +59169,16 @@ function Home() {
                       })
                     ]
                   }),
-                  /* @__PURE__ */ jsx_runtime39.jsx("p", {
+                  /* @__PURE__ */ jsx_runtime41.jsx("p", {
                     className: "m-0 flex items-center gap-3.5 text-xs text-muted-foreground",
-                    children: COUNTS.map(([kind, mark, word]) => /* @__PURE__ */ jsx_runtime39.jsxs("span", {
+                    children: COUNTS.map(([kind, mark, word]) => /* @__PURE__ */ jsx_runtime41.jsxs("span", {
                       className: "inline-flex items-center gap-1",
                       children: [
-                        /* @__PURE__ */ jsx_runtime39.jsx("span", {
+                        /* @__PURE__ */ jsx_runtime41.jsx("span", {
                           "aria-hidden": "true",
                           children: mark
                         }),
-                        /* @__PURE__ */ jsx_runtime39.jsx("b", {
+                        /* @__PURE__ */ jsx_runtime41.jsx("b", {
                           className: "font-medium text-foreground tabular-nums",
                           children: count(kind)
                         }),
@@ -58198,7 +59187,7 @@ function Home() {
                       ]
                     }, kind))
                   }),
-                  /* @__PURE__ */ jsx_runtime39.jsx(Button2, {
+                  /* @__PURE__ */ jsx_runtime41.jsx(Button2, {
                     variant: "ghost",
                     className: "h-6 px-2 phone:h-11 phone:min-w-11",
                     disabled: rows.length === 0,
@@ -58214,9 +59203,9 @@ function Home() {
                   })
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime39.jsx("div", {
+              /* @__PURE__ */ jsx_runtime41.jsx("div", {
                 className: "mx-2.5 mb-2.5 rounded-xl border border-border bg-card p-[12px_14px_8px] shadow-raise",
-                children: /* @__PURE__ */ jsx_runtime39.jsx(Curve, {
+                children: /* @__PURE__ */ jsx_runtime41.jsx(Curve, {
                   board,
                   rows,
                   now,
@@ -58225,14 +59214,15 @@ function Home() {
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime39.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime41.jsxs("div", {
             className: cn("grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 phone:flex-none", isAgents && isInbox && "wide:grid-cols-2"),
             children: [
-              isAgents && /* @__PURE__ */ jsx_runtime39.jsx(AgentsPanel, {
+              isAgents && /* @__PURE__ */ jsx_runtime41.jsx(AgentsPanel, {
                 board,
-                now
+                now,
+                onSeeNeeds: seeNeeds
               }),
-              isInbox && /* @__PURE__ */ jsx_runtime39.jsx(InboxPanel, {
+              isInbox && /* @__PURE__ */ jsx_runtime41.jsx(InboxPanel, {
                 board,
                 rows,
                 shown,
@@ -58248,7 +59238,7 @@ function Home() {
 }
 
 // engine/board/page/app/shell.tsx
-var jsx_runtime40 = __toESM(require_jsx_runtime());
+var jsx_runtime42 = __toESM(require_jsx_runtime());
 var SKIP2 = "absolute -top-[60px] left-2 z-[200] inline-flex min-h-8 items-center rounded-lg border border-border-strong bg-card px-3 text-[0.78125rem] leading-none font-medium text-foreground focus:top-2 focus:shadow-float phone:min-h-11";
 var BANNER = "banner m-0 flex items-center gap-2.5 rounded-xl border border-border-strong bg-secondary px-3.5 py-[9px] text-[0.78125rem] text-foreground [overflow-wrap:anywhere] before:size-[7px] before:flex-none before:rounded-full before:bg-muted-foreground before:content-['']";
 var WARN = "border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] before:bg-caution";
@@ -58276,10 +59266,10 @@ var useControlMark = () => {
 };
 function Intake({ inBar }) {
   const { reason, pending } = useShellStore((state) => state.inputs.intake);
-  return /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime42.jsxs("div", {
     className: cn("flex flex-none gap-1.5", inBar ? "relative items-center justify-center" : "flex-col items-stretch"),
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsxs(Button2, {
+      /* @__PURE__ */ jsx_runtime42.jsxs(Button2, {
         variant: "outline",
         id: "intake",
         "aria-describedby": "intake-reason",
@@ -58289,16 +59279,16 @@ function Intake({ inBar }) {
         onClick: () => shellStore.handlers().intake(),
         className: inBar ? "h-12 w-[calc(100%-8px)] flex-col rounded-xl gap-1 border-border-strong bg-accent p-0 text-[0.6875rem] leading-none text-foreground aria-disabled:border-border aria-disabled:bg-transparent aria-disabled:text-muted-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[3px]" : "h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1]",
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+          /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
             name: "spark"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+          /* @__PURE__ */ jsx_runtime42.jsx("span", {
             className: "label",
             children: pending ? "Opening…" : "New intake"
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+      /* @__PURE__ */ jsx_runtime42.jsx("span", {
         id: "intake-reason",
         className: cn("text-xs text-card-foreground [overflow-wrap:anywhere]", inBar ? "pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-sm border border-border bg-card px-2 py-1" : "px-2.5 rail:p-0 rail:text-center rail:text-[0.6875rem]"),
         hidden: pending || reason === null,
@@ -58311,22 +59301,22 @@ function SkipLinks() {
   const { area, details } = useShellStore((state) => state.shell);
   const isBoard = area === "board";
   const isDetails = isBoard && details !== null;
-  return /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+  return /* @__PURE__ */ jsx_runtime42.jsxs("div", {
     className: "contents",
     id: "skips",
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsx("a", {
+      /* @__PURE__ */ jsx_runtime42.jsx("a", {
         className: SKIP2,
         href: "#side",
         children: "Skip to the sidebar"
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx("a", {
+      /* @__PURE__ */ jsx_runtime42.jsx("a", {
         className: SKIP2,
         id: "skip-center",
         href: isDetails ? "#panel" : `#area-${area}`,
         children: isDetails ? "Skip to the details" : "Skip to the work area"
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx("a", {
+      /* @__PURE__ */ jsx_runtime42.jsx("a", {
         className: SKIP2,
         id: "skip-pane",
         href: "#pane",
@@ -58341,21 +59331,21 @@ function Destination({ area, mark, children }) {
   const badges = useShellStore((state) => state.inputs.badges);
   const badge = BADGES[area];
   const count = badge ? badges[badge.count] : 0;
-  return /* @__PURE__ */ jsx_runtime40.jsxs(SidebarMenuButton, {
+  return /* @__PURE__ */ jsx_runtime42.jsxs(SidebarMenuButton, {
     "data-area": area,
     "aria-current": current3(isCurrent),
     ...mark ?? { "aria-label": badge ? needLabel(AREA_NAMES[area], count) : undefined },
     className: cn(area === "control" && 'data-mark:after:absolute data-mark:after:top-1/2 data-mark:after:right-2.5 data-mark:after:-mt-1 data-mark:after:size-2 data-mark:after:rounded-full data-mark:after:bg-needs data-mark:after:content-[""] data-[mark=fail]:after:bg-caution rail:data-mark:after:top-1 rail:data-mark:after:right-auto rail:data-mark:after:left-[calc(50%+6px)] rail:data-mark:after:mt-0'),
     onClick: () => shellStore.handlers().go(area),
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+      /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
         name: AREA_ICONS[area]
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx("span", {
+      /* @__PURE__ */ jsx_runtime42.jsx("span", {
         className: "label min-w-0 flex-1 rail:flex-none",
         children: AREA_NAMES[area]
       }),
-      badge && /* @__PURE__ */ jsx_runtime40.jsx(Badge, {
+      badge && /* @__PURE__ */ jsx_runtime42.jsx(Badge, {
         variant: "count",
         id: badge.id,
         className: "rail:absolute rail:top-[3px] rail:left-[calc(50%+4px)]",
@@ -58367,7 +59357,7 @@ function Destination({ area, mark, children }) {
   });
 }
 function ControlDestination() {
-  return /* @__PURE__ */ jsx_runtime40.jsx(Destination, {
+  return /* @__PURE__ */ jsx_runtime42.jsx(Destination, {
     area: "control",
     mark: useControlMark()
   });
@@ -58375,7 +59365,7 @@ function ControlDestination() {
 var NEW_TEXT = "size-[7px] flex-none rounded-[50%] bg-foreground shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]";
 function CoordinatorDestination() {
   const mirror = useCoordinator((state) => state.mirror);
-  return /* @__PURE__ */ jsx_runtime40.jsxs(Destination, {
+  return /* @__PURE__ */ jsx_runtime42.jsxs(Destination, {
     area: "coordinator",
     mark: {
       "aria-label": mirror.label,
@@ -58385,12 +59375,12 @@ function CoordinatorDestination() {
       "data-new": mirror.unseen ? "" : undefined
     },
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsx(ChatMark, {
+      /* @__PURE__ */ jsx_runtime42.jsx(ChatMark, {
         state: mirror.state,
         stale: mirror.stale,
         className: "rail:absolute rail:top-1.5 rail:left-[calc(50%+7px)]"
       }),
-      mirror.unseen && /* @__PURE__ */ jsx_runtime40.jsx("i", {
+      mirror.unseen && /* @__PURE__ */ jsx_runtime42.jsx("i", {
         className: cn(NEW_TEXT, "rail:absolute rail:top-1.5 rail:left-[calc(50%+18px)]"),
         "aria-hidden": "true"
       })
@@ -58401,24 +59391,24 @@ function Sidebar2() {
   const { data } = useQuery(viewOptions);
   const isPhone = useShellStore((state) => state.isPhone);
   const hints = useShellStore((state) => state.inputs.hints);
-  return /* @__PURE__ */ jsx_runtime40.jsxs(Sidebar, {
+  return /* @__PURE__ */ jsx_runtime42.jsxs(Sidebar, {
     id: "side",
     "aria-label": "Agent board",
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsxs(SidebarHeader, {
+      /* @__PURE__ */ jsx_runtime42.jsxs(SidebarHeader, {
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+          /* @__PURE__ */ jsx_runtime42.jsx("span", {
             className: "grid size-[26px] flex-none place-items-center rounded-lg bg-foreground text-background [&_.icon]:size-3.5",
             id: "logo",
-            children: /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+            children: /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
               name: "logo"
             })
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("h1", {
+          /* @__PURE__ */ jsx_runtime42.jsx("h1", {
             className: "sr-only",
             children: "Agent board"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+          /* @__PURE__ */ jsx_runtime42.jsx("span", {
             className: "min-w-0 truncate text-sm leading-none font-semibold tracking-[-0.012em] text-foreground rail:max-w-full rail:text-[0.6875rem] rail:font-medium rail:text-card-foreground",
             id: "repo",
             title: data?.repo,
@@ -58426,10 +59416,10 @@ function Sidebar2() {
           })
         ]
       }),
-      !isPhone && /* @__PURE__ */ jsx_runtime40.jsx(Intake, {
+      !isPhone && /* @__PURE__ */ jsx_runtime42.jsx(Intake, {
         inBar: false
       }),
-      /* @__PURE__ */ jsx_runtime40.jsxs(Button2, {
+      /* @__PURE__ */ jsx_runtime42.jsxs(Button2, {
         variant: "outline",
         id: "find",
         onClick: openPalette,
@@ -58437,37 +59427,37 @@ function Sidebar2() {
         "aria-keyshortcuts": "Control+K Meta+K /",
         className: "h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground hover:bg-secondary hover:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5",
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+          /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
             name: "search"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+          /* @__PURE__ */ jsx_runtime42.jsx("span", {
             className: "min-w-0 flex-1 truncate rail:flex-none rail:text-card-foreground phone:hidden",
             children: "Search"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx(Kbd, {
+          /* @__PURE__ */ jsx_runtime42.jsx(Kbd, {
             className: "rail:hidden phone:hidden",
             children: FIND_KEY
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx(SidebarMenu, {
+      /* @__PURE__ */ jsx_runtime42.jsx(SidebarMenu, {
         id: "dests",
-        children: AREAS.map((area) => /* @__PURE__ */ jsx_runtime40.jsx(SidebarMenuItem, {
-          children: area === "control" ? /* @__PURE__ */ jsx_runtime40.jsx(ControlDestination, {}) : area === "coordinator" ? /* @__PURE__ */ jsx_runtime40.jsx(CoordinatorDestination, {}) : /* @__PURE__ */ jsx_runtime40.jsx(Destination, {
+        children: AREAS.map((area) => /* @__PURE__ */ jsx_runtime42.jsx(SidebarMenuItem, {
+          children: area === "control" ? /* @__PURE__ */ jsx_runtime42.jsx(ControlDestination, {}) : area === "coordinator" ? /* @__PURE__ */ jsx_runtime42.jsx(CoordinatorDestination, {}) : /* @__PURE__ */ jsx_runtime42.jsx(Destination, {
             area
           })
         }, area))
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx(SidebarFooter, {
+      /* @__PURE__ */ jsx_runtime42.jsx(SidebarFooter, {
         id: "side-foot",
-        children: /* @__PURE__ */ jsx_runtime40.jsx("span", {
+        children: /* @__PURE__ */ jsx_runtime42.jsx("span", {
           className: "mb-1.5 flex flex-wrap gap-x-2.5 gap-y-1.5 border-b border-border px-2 pb-2",
           id: "hints",
           "aria-hidden": "true",
-          children: hints.map((pair) => /* @__PURE__ */ jsx_runtime40.jsxs("span", {
+          children: hints.map((pair) => /* @__PURE__ */ jsx_runtime42.jsxs("span", {
             className: "inline-flex items-center gap-1.5",
             children: [
-              pair.slice(0, -1).map((key) => /* @__PURE__ */ jsx_runtime40.jsx(Kbd, {
+              pair.slice(0, -1).map((key) => /* @__PURE__ */ jsx_runtime42.jsx(Kbd, {
                 className: "min-h-[18px] min-w-[18px] px-1",
                 children: key
               }, key)),
@@ -58481,7 +59471,7 @@ function Sidebar2() {
 }
 function AreaBox({ area, children }) {
   const isShown = useShellStore((state) => state.shell.area === area);
-  return /* @__PURE__ */ jsx_runtime40.jsx("div", {
+  return /* @__PURE__ */ jsx_runtime42.jsx("div", {
     className: isShown ? "contents" : undefined,
     hidden: !isShown,
     children
@@ -58490,24 +59480,24 @@ function AreaBox({ area, children }) {
 function Work() {
   const { data, isError } = useQuery(viewOptions);
   const area = useShellStore((state) => state.shell.area);
-  return /* @__PURE__ */ jsx_runtime40.jsxs("main", {
+  return /* @__PURE__ */ jsx_runtime42.jsxs("main", {
     className: "col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col gap-3 px-4 pt-3 pb-3.5 focus:[outline:none] phone:col-start-1 phone:row-start-2 phone:px-3 phone:pb-[calc(12px+var(--dock))]",
     id: "work",
     tabIndex: -1,
     "aria-label": "Work area",
     "data-area": area,
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsxs("div", {
+      /* @__PURE__ */ jsx_runtime42.jsxs("div", {
         className: "flex-none not-has-[.banner:not([hidden])]:hidden",
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsx("p", {
+          /* @__PURE__ */ jsx_runtime42.jsx("p", {
             className: cn(BANNER, WARN),
             id: "dirty",
             role: "alert",
             hidden: !data?.noRun,
             children: data?.noRun
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("p", {
+          /* @__PURE__ */ jsx_runtime42.jsx("p", {
             className: BANNER,
             id: "stale",
             role: "alert",
@@ -58516,35 +59506,35 @@ function Work() {
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx(AreaBox, {
+      /* @__PURE__ */ jsx_runtime42.jsx(AreaBox, {
         area: "home",
-        children: /* @__PURE__ */ jsx_runtime40.jsx(Home, {})
+        children: /* @__PURE__ */ jsx_runtime42.jsx(Home, {})
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx(AreaBox, {
+      /* @__PURE__ */ jsx_runtime42.jsx(AreaBox, {
         area: "control",
-        children: /* @__PURE__ */ jsx_runtime40.jsx(Control, {})
+        children: /* @__PURE__ */ jsx_runtime42.jsx(Control, {})
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx(AreaBox, {
+      /* @__PURE__ */ jsx_runtime42.jsx(AreaBox, {
         area: "throughput",
-        children: /* @__PURE__ */ jsx_runtime40.jsx(Throughput, {})
+        children: /* @__PURE__ */ jsx_runtime42.jsx(Throughput, {})
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx(AreaBox, {
+      /* @__PURE__ */ jsx_runtime42.jsx(AreaBox, {
         area: "board",
-        children: /* @__PURE__ */ jsx_runtime40.jsx(BoardArea, {})
+        children: /* @__PURE__ */ jsx_runtime42.jsx(BoardArea, {})
       }),
-      /* @__PURE__ */ jsx_runtime40.jsx(AreaBox, {
+      /* @__PURE__ */ jsx_runtime42.jsx(AreaBox, {
         area: "coordinator",
-        children: /* @__PURE__ */ jsx_runtime40.jsx("div", {
+        children: /* @__PURE__ */ jsx_runtime42.jsx("div", {
           className: "flex min-h-0 flex-1 flex-col [&>.coordinator]:flex-1",
           id: "area-coordinator",
-          children: /* @__PURE__ */ jsx_runtime40.jsx(CoordinatorPanel, {})
+          children: /* @__PURE__ */ jsx_runtime42.jsx(CoordinatorPanel, {})
         })
       })
     ]
   });
 }
 function DockItem({ className, ...props }) {
-  return /* @__PURE__ */ jsx_runtime40.jsx(Button2, {
+  return /* @__PURE__ */ jsx_runtime42.jsx(Button2, {
     variant: "ghost",
     className: cn("relative h-14 flex-col gap-1 rounded-xl border-0 p-0 transition-all duration-0 hover:bg-transparent text-[0.6875rem] leading-none text-muted-foreground aria-[current=page]:text-foreground aria-expanded:text-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[5px] aria-[current=page]:[&_.icon]:bg-accent aria-expanded:[&_.icon]:bg-accent", className),
     ...props
@@ -58564,26 +59554,26 @@ function BottomBar() {
   const board = useShellStore((state) => state.inputs.badges.board);
   const moreOpen = useShellStore((state) => state.inputs.moreOpen);
   const mark = useControlMark();
-  return /* @__PURE__ */ jsx_runtime40.jsxs("nav", {
+  return /* @__PURE__ */ jsx_runtime42.jsxs("nav", {
     id: "bar",
     "aria-label": "Panes",
     className: "fixed inset-x-0 bottom-0 z-[7] hidden h-[var(--dock)] grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.25fr)_repeat(2,minmax(0,1fr))] items-center border-t border-border bg-background px-2 py-1.5 [anchor-name:--bar] phone:grid",
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsxs(DockItem, {
+      /* @__PURE__ */ jsx_runtime42.jsxs(DockItem, {
         id: "pb-home",
         "aria-current": current3(isPhone && shell.area === "home"),
         onClick: () => shellStore.handlers().go("home"),
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+          /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
             name: "home"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+          /* @__PURE__ */ jsx_runtime42.jsx("span", {
             className: "label",
             children: "Home"
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime40.jsxs(DockItem, {
+      /* @__PURE__ */ jsx_runtime42.jsxs(DockItem, {
         className: "min-h-11",
         id: "pb-coordinator",
         "data-state": chat.state,
@@ -58594,34 +59584,34 @@ function BottomBar() {
         "aria-current": current3(isPhone && shell.area === "coordinator"),
         onClick: () => shellStore.handlers().go("coordinator"),
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+          /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
             name: "message"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+          /* @__PURE__ */ jsx_runtime42.jsx("span", {
             className: "label",
             children: "Coordinator"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx(ChatMark, {
+          /* @__PURE__ */ jsx_runtime42.jsx(ChatMark, {
             state: chat.state,
             stale: chat.stale,
             className: "absolute top-1.5 left-[calc(50%+9px)]"
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime40.jsxs(DockItem, {
+      /* @__PURE__ */ jsx_runtime42.jsxs(DockItem, {
         id: "pb-board",
         "aria-label": needLabel("Board", board),
         "aria-current": current3(isPhone && shell.area === "board"),
         onClick: () => shellStore.handlers().go("board"),
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+          /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
             name: "board"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+          /* @__PURE__ */ jsx_runtime42.jsx("span", {
             className: "label",
             children: "Board"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx(Badge, {
+          /* @__PURE__ */ jsx_runtime42.jsx(Badge, {
             variant: "count",
             className: "absolute top-0.5 left-[calc(50%+6px)]",
             id: "now-badge",
@@ -58630,48 +59620,48 @@ function BottomBar() {
           })
         ]
       }),
-      isPhone && /* @__PURE__ */ jsx_runtime40.jsx(Intake, {
+      isPhone && /* @__PURE__ */ jsx_runtime42.jsx(Intake, {
         inBar: true
       }),
-      /* @__PURE__ */ jsx_runtime40.jsxs(DockItem, {
+      /* @__PURE__ */ jsx_runtime42.jsxs(DockItem, {
         id: "pb-control",
         className: "data-mark:after:absolute data-mark:after:top-1.5 data-mark:after:left-[calc(50%+8px)] data-mark:after:size-2 data-mark:after:rounded-full data-mark:after:bg-needs data-mark:after:content-[''] data-[mark=fail]:after:bg-caution",
         "aria-current": current3(isPhone && shell.area === "control"),
         ...mark,
         onClick: () => shellStore.handlers().go("control"),
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+          /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
             name: "sliders"
           }),
-          /* @__PURE__ */ jsx_runtime40.jsx("span", {
+          /* @__PURE__ */ jsx_runtime42.jsx("span", {
             className: "label",
             children: "Control"
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime40.jsxs(DropdownMenu, {
+      /* @__PURE__ */ jsx_runtime42.jsxs(DropdownMenu, {
         modal: false,
         open: moreOpen,
         onOpenChange: (isOpen) => shellStore.setInputs({ moreOpen: isOpen }),
         children: [
-          /* @__PURE__ */ jsx_runtime40.jsxs(DropdownMenuTrigger, {
-            render: /* @__PURE__ */ jsx_runtime40.jsx(DockItem, {
+          /* @__PURE__ */ jsx_runtime42.jsxs(DropdownMenuTrigger, {
+            render: /* @__PURE__ */ jsx_runtime42.jsx(DockItem, {
               id: "board-more",
               "aria-label": "More board actions",
               "aria-current": current3(isPhone && shell.area === "throughput"),
               title: "More board actions"
             }),
             children: [
-              /* @__PURE__ */ jsx_runtime40.jsx(Icon, {
+              /* @__PURE__ */ jsx_runtime42.jsx(Icon, {
                 name: "dots"
               }),
-              /* @__PURE__ */ jsx_runtime40.jsx("span", {
+              /* @__PURE__ */ jsx_runtime42.jsx("span", {
                 className: "label",
                 children: "More"
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime40.jsxs(DropdownMenuContent, {
+          /* @__PURE__ */ jsx_runtime42.jsxs(DropdownMenuContent, {
             "aria-label": "Board actions",
             "data-more-menu": "",
             side: "top",
@@ -58681,12 +59671,12 @@ function BottomBar() {
                 event.preventBaseUIHandler();
             },
             children: [
-              /* @__PURE__ */ jsx_runtime40.jsx(FirstFocus, {}),
-              /* @__PURE__ */ jsx_runtime40.jsx(ViewBoundary, {
+              /* @__PURE__ */ jsx_runtime42.jsx(FirstFocus, {}),
+              /* @__PURE__ */ jsx_runtime42.jsx(ViewBoundary, {
                 snapshot: shell,
                 fallback: null,
                 onFail: closeMore,
-                children: /* @__PURE__ */ jsx_runtime40.jsx(Entries, {
+                children: /* @__PURE__ */ jsx_runtime42.jsx(Entries, {
                   list: phoneMenu,
                   close: closeMore
                 })
@@ -58699,21 +59689,21 @@ function BottomBar() {
   });
 }
 function Shell() {
-  return /* @__PURE__ */ jsx_runtime40.jsxs(jsx_runtime40.Fragment, {
+  return /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
     children: [
-      /* @__PURE__ */ jsx_runtime40.jsx(SkipLinks, {}),
-      /* @__PURE__ */ jsx_runtime40.jsx(Sidebar2, {}),
-      /* @__PURE__ */ jsx_runtime40.jsx(Work, {}),
-      /* @__PURE__ */ jsx_runtime40.jsx(BottomBar, {})
+      /* @__PURE__ */ jsx_runtime42.jsx(SkipLinks, {}),
+      /* @__PURE__ */ jsx_runtime42.jsx(Sidebar2, {}),
+      /* @__PURE__ */ jsx_runtime42.jsx(Work, {}),
+      /* @__PURE__ */ jsx_runtime42.jsx(BottomBar, {})
     ]
   });
 }
 
 // engine/board/page/app/app.tsx
-var jsx_runtime41 = __toESM(require_jsx_runtime());
+var jsx_runtime43 = __toESM(require_jsx_runtime());
 var Announcer = import_react40.memo(() => {
   const text = import_react40.useSyncExternalStore(announcement.subscribe, announcement.get);
-  return /* @__PURE__ */ jsx_runtime41.jsx("p", {
+  return /* @__PURE__ */ jsx_runtime43.jsx("p", {
     className: "sr-only",
     id: "announce",
     "aria-live": "polite",
@@ -58722,7 +59712,7 @@ var Announcer = import_react40.memo(() => {
 });
 var CountAnnouncer = import_react40.memo(() => {
   const count = useShellStore((state) => state.inputs.badges.home);
-  return /* @__PURE__ */ jsx_runtime41.jsxs("p", {
+  return /* @__PURE__ */ jsx_runtime43.jsxs("p", {
     className: "sr-only",
     id: "announce-count",
     "aria-live": "polite",
@@ -58735,25 +59725,25 @@ var CountAnnouncer = import_react40.memo(() => {
 function App() {
   useGlobalKeys();
   import_react40.useEffect(() => queueMicrotask(startRead), []);
-  return /* @__PURE__ */ jsx_runtime41.jsx(CSPProvider, {
+  return /* @__PURE__ */ jsx_runtime43.jsx(CSPProvider, {
     disableStyleElements: true,
-    children: /* @__PURE__ */ jsx_runtime41.jsxs(QueryClientProvider, {
+    children: /* @__PURE__ */ jsx_runtime43.jsxs(QueryClientProvider, {
       client: queryClient,
       children: [
-        /* @__PURE__ */ jsx_runtime41.jsx(Shell, {}),
-        /* @__PURE__ */ jsx_runtime41.jsx(Announcer, {}),
-        /* @__PURE__ */ jsx_runtime41.jsx(CountAnnouncer, {}),
-        /* @__PURE__ */ jsx_runtime41.jsx(UpdateDialog, {}),
-        /* @__PURE__ */ jsx_runtime41.jsx(StopDialog, {}),
-        /* @__PURE__ */ jsx_runtime41.jsx(Palette, {}),
-        /* @__PURE__ */ jsx_runtime41.jsx(Shortcuts, {}),
-        /* @__PURE__ */ jsx_runtime41.jsx(Toaster, {})
+        /* @__PURE__ */ jsx_runtime43.jsx(Shell, {}),
+        /* @__PURE__ */ jsx_runtime43.jsx(Announcer, {}),
+        /* @__PURE__ */ jsx_runtime43.jsx(CountAnnouncer, {}),
+        /* @__PURE__ */ jsx_runtime43.jsx(UpdateDialog, {}),
+        /* @__PURE__ */ jsx_runtime43.jsx(StopDialog, {}),
+        /* @__PURE__ */ jsx_runtime43.jsx(Palette, {}),
+        /* @__PURE__ */ jsx_runtime43.jsx(Shortcuts, {}),
+        /* @__PURE__ */ jsx_runtime43.jsx(Toaster, {})
       ]
     })
   });
 }
 
 // engine/board/page/main.tsx
-var jsx_runtime42 = __toESM(require_jsx_runtime());
+var jsx_runtime44 = __toESM(require_jsx_runtime());
 var root5 = import_client.createRoot(document.body);
-import_react_dom10.flushSync(() => root5.render(/* @__PURE__ */ jsx_runtime42.jsx(App, {})));
+import_react_dom10.flushSync(() => root5.render(/* @__PURE__ */ jsx_runtime44.jsx(App, {})));
