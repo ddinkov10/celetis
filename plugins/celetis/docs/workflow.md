@@ -95,7 +95,10 @@ start first. `celetis daemon status` shows the count and each start in the line.
 Auto mode of the daemon starts the steps whose gate is `auto`, in the lanes that `autoLanes` names,
 where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on with
 `celetis --agent <host> daemon auto on` and off with `celetis daemon auto off`, at any time. With
-the default gates no step is `auto`, so auto mode starts nothing.
+the default gates no step is `auto`, so auto mode starts nothing. Auto mode starts a run in each
+free slot, up to `maxAgents`, and does not wait for a run to end. A Run press or a queue run in the
+line goes before it. When a failure ends one run, auto mode starts no more runs, and the other runs
+continue.
 
 `celetis --agent <host> run resume <n>` reopens the saved session of a step
 ([Sessions](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#sessions)). It refuses with code 3

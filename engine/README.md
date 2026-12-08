@@ -114,8 +114,12 @@ that auto mode takes, have no skip check, so a start with the number overrides a
 `auto`, whose lane is in `autoLanes` of the main `.celetis.yaml` (all lanes when it is absent; a Run
 with no lane counts as `triage`), whose step has no row in the `no-progress` file, whose number is
 not in the `set-aside` file, and whose lock is free. It runs that issue as a start with one number,
-but starts no `manual` step, and then picks again. When no issue can start, when the issue started
-no session, or when the resolver cannot read the open issues or the `set-aside` file, it waits 60
+but starts no `manual` step. It does not wait for that run: it picks again at once, as long as the
+keeper has a free slot ("The maximum of agents"). With no free slot it asks again
+each 5 seconds. A run of auto mode asks the keeper for a slot and never joins the line. When a Run
+press or a queue run waits in the line, the run ends with `no slot is free` and nothing started.
+Auto mode then picks again. When no issue can start, when the issue started no
+session, or when the resolver cannot read the open issues or the `set-aside` file, it waits 60
 seconds. It prints one line for the whole wait when no issue can start or a read fails, and no line
 when the issue started no session. `celetis --agent <host> next-step --open` shows why an open issue
 does not start. [The master daemon](#the-master-daemon), "The requests", gives auto off.
@@ -339,13 +343,14 @@ run and an assist run end with the refusal code. When a stop begins before the a
 queue wake that the run claimed before the stop leaves the queue record `running` with no owner, and
 a deliberate Try again starts it.
 
-Auto on starts the loop of auto mode, which takes one issue at a time and holds the lock `auto`; a
-lock of another daemon refuses it. Auto off stops new picks: the issue run that the loop took
-continues to its end, the loop then releases `auto`, and the status says `stopping` until then. An
+Auto on starts the loop of auto mode, which takes each free slot and holds the lock `auto`; a
+lock of another daemon refuses it. Auto off stops new picks. Each issue run that the loop took
+continues to its end. The loop then releases `auto`, and the status says `stopping` until then. An
 auto on while the loop is `stopping` turns the same loop on again, unless the loop has already
 started to end: then auto on waits until the loop released `auto`, and starts a new loop. A later
 auto on or auto off in that wait wins: the waiting auto on answers 200 and starts no loop. An issue
-run that ends with a nonzero code ends the loop, and the status then says `off`.
+run that ends with a nonzero code ends the loop, and the status then says `off`. The other runs of
+the loop continue to their end. A run that ends with `no slot is free` is no such failure.
 
 **The locks of a run.** Each run has its own lock owner. A run that ends while its session lives
 (for example after a quota recovery that cannot prove that the session stopped) leaves each lock
@@ -510,8 +515,8 @@ landed revision after a landing
 6. Auto mode. The successor makes `POST /auto` with `on: true` after its identity file, with the
    selection of the old loop; a refusal goes to the log once, and auto mode stays off. Auto mode
    that was `off` or `stopping` at the claim stays off. The new loop takes its first issue only
-   after each taken-over run of auto mode ends, so auto mode takes one issue at a time across a
-   restart.
+   after each taken-over run of auto mode ends. So the runs of auto mode never exceed the maximum
+   of agents across a restart.
 
 In a Celetis source repository, a landing can also restart the daemon. After a landing ends with its
 change on the trunk, the landing fetches the trunk and installs the trunk copy at the fetched

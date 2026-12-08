@@ -1,5 +1,11 @@
 import { HostError } from '../command/errors.ts';
-import { createOperation, type HostSelection, locateCheckouts, type Operation } from '../command/operation.ts';
+import {
+  type CheckoutIdentity,
+  createOperation,
+  type HostSelection,
+  locateCheckouts,
+  type Operation,
+} from '../command/operation.ts';
 import type { Config, Host } from '../config/core.ts';
 import { sourcePlugin } from '../contract/check.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
@@ -269,6 +275,8 @@ function begin(place: Place, input: RunInput, options: Started): { handle: RunHa
   return { handle, settled: ended };
 }
 
+const SLOT_RETRY_MS = 5_000;
+
 export function autoLoop(
   place: Place,
   input: { selection: HostSelection },
@@ -304,6 +312,61 @@ export function autoLoop(
   });
   const running = () => !signal.aborted && options.active();
   const tabs: Tabs = { finished: '' };
+  const live = new Set<Promise<void>>();
+  let failure: ExitCode | null = null;
+  let crash: { error: unknown } | null = null;
+  const drain = async () => {
+    while (live.size) await Promise.allSettled([...live]);
+  };
+  const pause = async (ms: number) => {
+    const until = performance.now() + ms;
+    while (running() && failure === null && crash === null && performance.now() < until) await Bun.sleep(50);
+  };
+  const pickRun = (number: IssueKey, checkout: CheckoutIdentity): Promise<boolean> => {
+    let answer: (taken: boolean) => void = () => {};
+    const answered = new Promise<boolean>((done) => {
+      answer = done;
+    });
+    let refused = false;
+    const slots: Slots = {
+      ...options.slots,
+      async reserve(id) {
+        const taken = await options.slots.reserve(id);
+        refused = !taken;
+        answer(taken);
+        return taken;
+      },
+    };
+    const run = options.launch(() =>
+      begin(
+        place,
+        { kind: 'auto', number, selection: input.selection },
+        {
+          hooks: { removed: hooks.removed, fatal: hooks.fatal },
+          locks: createLockOwner(main),
+          filter: { said: '', repeat: true },
+          checkout,
+          tabs,
+          journal: options.journal,
+          lifecycle: options.lifecycle,
+          slots,
+        },
+      ),
+    );
+    const ended = run.settled.then(
+      ({ end }) => {
+        if (end.code !== exits.done && !refused) failure ??= end.code;
+        answer(false);
+      },
+      (error: unknown) => {
+        crash ??= { error };
+        answer(false);
+      },
+    );
+    live.add(ended);
+    void ended.finally(() => live.delete(ended));
+    return answered;
+  };
   const loop = async (): Promise<ExitCode> => {
     try {
       const checkout = await locateCheckouts(process.cwd());
@@ -319,11 +382,18 @@ export function autoLoop(
         if (code) return code;
         initial = undefined;
       }
-      while (running()) {
+      while (running() && failure === null && crash === null) {
         if (await versionFolderGone(root)) {
           hooks.removed();
           await aborted;
           return exits.done;
+        }
+        if (failure !== null || crash !== null) break;
+        options.slots.nudge();
+        if (!options.slots.free()) {
+          say('no free slot; auto mode asks again each 5 seconds');
+          await pause(SLOT_RETRY_MS);
+          continue;
         }
         const current = initial ?? (await fresh());
         initial = undefined;
@@ -364,36 +434,17 @@ export function autoLoop(
           if (pick !== null) {
             // No await may come between this check and `launch`, or a signal can miss the run.
             if (!running()) break;
-            const start = () =>
-              begin(
-                place,
-                { kind: 'auto', number: pick, selection: input.selection },
-                {
-                  hooks: { removed: hooks.removed, fatal: hooks.fatal },
-                  locks: createLockOwner(main),
-                  filter: { said: '', repeat: true },
-                  checkout,
-                  tabs,
-                  journal: options.journal,
-                  lifecycle: options.lifecycle,
-                  slots: options.slots,
-                },
-              );
-            const run = options.launch(start);
-            const result = await run.settled;
-            if (result.end.code !== exits.done) return result.end.code;
-            started = result.started;
+            started = await pickRun(pick, checkout);
           } else say('no auto step can start; auto mode asks again each 60 seconds');
         } else {
           const line = `stop cannot read the open issues from ${services(config, main).tracker.name}`;
           if (say(line)) recordEvent({ name: 'issues-read', message: `daemon: ${line}` });
         }
-        if (!started) {
-          const until = performance.now() + 60_000;
-          while (running() && performance.now() < until) await Bun.sleep(50);
-        }
+        if (!started) await pause(60_000);
       }
-      return exits.done;
+      await drain();
+      if (crash !== null) throw crash.error;
+      return failure ?? exits.done;
     } catch (error) {
       if (error instanceof HostError) {
         if (error.message) console.error(error.message);
@@ -402,6 +453,7 @@ export function autoLoop(
       }
       throw error;
     } finally {
+      await drain();
       options.leaving?.();
       const id = tabs.finished;
       tabs.finished = '';

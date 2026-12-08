@@ -168,8 +168,10 @@ of these tests:
 - The lock of the issue is free.
 
 The loop then does the same work on that issue as a numbered start. It starts no `manual` step, and
-then it asks again. When nothing can start, it waits 60 seconds. The loop takes one issue at a time
-and holds the lock `auto`
+then it asks again at once, while the keeper has a free slot. With no free slot, it asks again each 5
+seconds. A run of auto mode asks the keeper for a slot and never joins the line. A Run press or a
+queue run that waits in the line always goes first. When nothing can start, the loop waits 60
+seconds. The loop takes each free slot and holds the lock `auto`
 ([The start of a step](../../engine/README.md#the-start-of-a-step), "Auto mode";
 [The master daemon](../../engine/README.md#the-master-daemon), "The requests").
 
@@ -188,9 +190,10 @@ Auto mode also has these rules:
 - Auto mode is off at each start of the daemon, also after a crash. Only a restart that carries it
   turns it on again ([ADR-0077](../adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md),
   "Decision").
-- Auto off stops new picks. The issue run that the loop took continues to its end. The status says
+- Auto off stops new picks. Each issue run that the loop took continues to its end. The status says
   `stopping` until then.
-- An issue run that ends with a nonzero code ends the loop, and auto mode goes off.
+- An issue run that ends with a nonzero code ends the loop, and auto mode goes off. The other runs
+  of the loop continue to their end.
 
 ## How the queue runs
 
