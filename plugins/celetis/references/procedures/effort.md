@@ -82,5 +82,4 @@ The newest decision for a step replaces each earlier one.
 Run the command in the same turn as the act that moves the line of the citing skill, before that
 act: `triage` before `issue <n> route`, `specify` before `issue <n> spec`, `bug` before
 `issue <n> root-cause`, `plan` before `issue <n> plan`, and `implement` before `issue <n> built`.
-In a step session, the completion watcher can end the session at its first idle moment after that act, so a decision after it can be
-lost (`<plugin>/references/procedures/stop.md`, "The act that moves the line").
+In a step session, the completion watcher can end the session at its first idle moment after that act. Because of this, a decision after that act can be lost (`<plugin>/references/procedures/stop/act-that-moves-the-line.md`).

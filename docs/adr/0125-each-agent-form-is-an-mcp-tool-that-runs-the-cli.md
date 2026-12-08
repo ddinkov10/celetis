@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -106,8 +106,8 @@ of the CLI in a child process. This is approach A of the spec, and the maintaine
    covered forms with one name make one tool. The parameters come from the placeholders, the enum words, and the flags
    of the forms. The contract declares the names of the placeholders that are not words, and the flags that repeat. Each
    tool has the required parameter `checkout`, the absolute path of an existing folder, because the server cannot know
-   the lane worktree that a session enters after its start. The descriptions come from the prose of the contract, the
-   `purpose` or else the `help` summary of a form, which the digest does not cover (ADR-0130).
+   the lane worktree that a session enters after its start. The description of a tool is the text of its own forms, then the description of the entry that owns them (ADR-0183). The text of a form is its `purpose`, or else the `help` summary of the form.
+   The digest does not cover this prose (ADR-0130).
 3. **Not covered.** `intake`, `assist`, and `visual` start a host session in the terminal of the caller. `update`,
    `install`, `agents`, `root`, and `mcp` have `agent: false` in the contract, so they get no tool, and the agent text
    that runs `agents read` or `update check` keeps the shell command. `update` is also under the hard limit "No agent

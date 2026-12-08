@@ -5,12 +5,12 @@ argument-hint: [what you want to achieve]
 disable-model-invocation: true
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 If entry stops, report only the exact block and the required repair or access setup. End the turn without goal advice, including conditional commands.
 
 After the entry succeeds, match the goal, which is the invocation input, to a row. Give the selected host's skill prompt or command and one line on why it fits.
-When the advice quotes `board.port` or `gates`, get the value at that point from the reader CLI of the entry contract, run on the main checkout.
+When the advice quotes `board.port` or `gates`, get the value at that point from the reader CLI (`<plugin>/references/procedures/reader-cli.md`), run on the main checkout.
 Write each launcher recommendation as `celetis --agent claude <command>` or `celetis --agent codex <command>` for the running host, including commands for the person's terminal.
 Execute no recommended action and invoke no other skill.
 
@@ -36,7 +36,7 @@ Execute no recommended action and invoke no other skill.
 | see each agent session and each issue's next step, and start a step | the board: the master daemon serves it; open the URL that `celetis daemon start` or `celetis daemon status` prints, `http://127.0.0.1:<port>`, with `board.port` in `.celetis.yaml` (`<plugin>/docs/workflow.md`, "The board") |
 | run the next step of an issue in a fresh session, in your own terminal | start the daemon once with `celetis daemon start`; then `celetis --agent <host> run <n>` asks it for the next step of the issue and returns at once. Each gate is `manual` by default, so the run does one step and ends. Read its progress with `celetis daemon status`. Auto mode is `celetis daemon auto on`; it runs only the steps that `gates` in `.celetis.yaml` makes `auto` for their lane (`gates.<lane>: auto`, or `auto` for the step in the mapping of the lane), so with the defaults it starts nothing (`<plugin>/docs/workflow.md`, "Start the script") |
 | see an issue's next step without running it | `celetis --agent <host> next-step <#>`; `celetis --agent <host> next-step --open` lists each open issue |
-| open the session of a step again to diagnose it | the selected host's session-recovery command of the entry contract, using the recorded session identity |
+| open the session of a step again to diagnose it | the selected host's session-recovery command of `<plugin>/references/procedures/entry/<host>.md`, using the recorded session identity |
 | land a change whose landing stopped (`## Landing refused`) | the landing step again, `/celetis:verify <#>` or `/celetis:chore <#>`: it lands the change and does not build it again |
 | keep a built change on its branch until you land or discard it | set `holdLanding: true` in `.celetis.yaml`, or hold one `feature` or `bug` issue with `celetis --agent <host> issue <n> hold`; then press Land or Discard on its card in the board (`<plugin>/docs/workflow.md`, "A held change") |
 | record a decision or a lesson | `/celetis:record-architecture-decisions`, `/celetis:lesson` |

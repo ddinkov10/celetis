@@ -4,6 +4,13 @@ The lesson file in the task checkout is the authority for its rule. A line in a 
 reference to that file. A copy in a brief is a versioned lead to that file, never another rule
 store.
 
+## Contents
+
+- The finding
+- Authoring
+- Refresh
+- Delivery
+
 ## The finding
 
 1. Run `celetis --agent <host> lesson-store index <page>` for page 1. Then run it for each next
@@ -77,12 +84,10 @@ brief until its next boundary.
 
 A nonzero exit of a read, except the exit 2 of `lesson-store index --since`, or a `missing` entry,
 is a context problem. Before that task or repair starts, stop by
-`<plugin>/references/procedures/stop.md` with the path and cause.
+`<plugin>/references/procedures/stop/stop.md` with the path and cause.
 
 When a carried rule requires work outside the approved task or repair scope, or contradicts it,
-keep the approved scope. Before that task or repair starts, stop by
-`<plugin>/references/procedures/stop.md` with a resolution request that names the lesson path, its
-digest, and the conflicting part of the scope.
+keep the approved scope. Before that task or repair starts, stop by `<plugin>/references/procedures/stop/stop.md` with a resolution request. The request names the lesson path, its digest, and the conflicting part of the scope.
 
 ## Delivery
 

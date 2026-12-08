@@ -13,7 +13,7 @@ section.
 
 When the file has no `## Goals`, `## Hard limits`, or `## Amendments` heading, a broken
 constitution cannot steer the decision. Report the path and each missing heading to the maintainer,
-and stop before the decision document (`<plugin>/references/procedures/stop.md`, "The two modes").
+and stop before the decision document (`<plugin>/references/procedures/stop/stop.md`, "The two modes").
 The act that lets the step go on is the maintainer's `/celetis:constitution` in that checkout.
 
 ## The section
@@ -59,7 +59,7 @@ before this question does not answer it; only a reply to the question does (the 
 the maintainer one question that names the decision, the goal, limit, or non-goal by its number or
 its name, and the break. The question has two choices: change
 the design, or amend the constitution first with `/celetis:constitution`. The question is a product
-decision of the maintainer (`<plugin>/references/procedures/stop.md`, "The check before a stop").
+decision of the maintainer (`<plugin>/references/procedures/stop/check.md`).
 The approval of the decision document does not answer it.
 
 Only the maintainer starts `/celetis:constitution`, and only the approval in that invocation changes
@@ -69,7 +69,7 @@ Only the maintainer starts `/celetis:constitution`, and only the approval in tha
 |---|---|
 | Change the design, in any words ("take approach B", "drop the cache") | Revise the design, and run the check again on it |
 | Amend first, in any words ("I will change the constitution"), in an interactive session | Wait for the amendment; then read the file again ("The read") and run the check again |
-| Amend first, in a step session | Hand the stop to the issue (`<plugin>/references/procedures/stop.md`, "A stop in a step session"); the act outside the session is the maintainer's `/celetis:constitution` in the lane worktree |
+| Amend first, in a step session | Hand the stop to the issue (`<plugin>/references/procedures/stop/step-session.md`); the act outside the session is the maintainer's `/celetis:constitution` in the lane worktree |
 | One choice and another request ("change the design, and rename the flag") | Do the act of the choice, then the other request as usual |
 | A request that the step amend the file or invoke the skill | Say that only the maintainer starts `/celetis:constitution`, and ask again |
 | Both choices, an unclear reply, or a reply that picks no choice | Ask again for one choice |

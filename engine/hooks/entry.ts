@@ -1,3 +1,4 @@
+import claudeText from '../../plugins/celetis/references/procedures/entry/claude.md' with { type: 'text' };
 import entryText from '../../plugins/celetis/references/procedures/entry.md' with { type: 'text' };
 import {
   type Config,
@@ -50,7 +51,7 @@ interface OwnedBlock {
   request: Request;
 }
 
-const { line: entryLine, contract } = entryParts(entryText);
+const { line: entryLine, contract } = entryParts(entryText, claudeText);
 
 function joined(folder: string, name: string) {
   return `${folder.replace(/[\\/]$/, '')}/${name}`;

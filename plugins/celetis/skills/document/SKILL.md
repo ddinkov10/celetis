@@ -5,7 +5,7 @@ argument-hint: "[the readers, a topic, or an approved set]"
 disable-model-invocation: true
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 # document
 
@@ -83,7 +83,7 @@ step 3 and ask.
 
 ## The children
 
-Start each child by `<plugin>/references/procedures/dispatch.md`, "One child", with the digits
+Start each child by `<plugin>/references/procedures/dispatch/dispatch.md`, "One child", with the digits
 `1 2 1 1 1 0`, `--bias 0`, and `--attempt 1`. The brief of each child holds:
 
 - the checkout, and the row of the child: the type, the title, the path, the reader, the question,

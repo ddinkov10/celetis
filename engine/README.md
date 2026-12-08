@@ -980,7 +980,7 @@ refusal of the default host, the daemon:
 The retry session gets `CELETIS_RECOVERY`, the attempt ID, in its environment, and `- recovery: yes`
 in its header. A `specify` session has no step text, so its retry gets no header line. `worktree`
 validates the recovery record again ([the lane
-worktree](../plugins/celetis/references/procedures/worktree.md)). A normal end of a session removes
+worktree](../plugins/celetis/references/procedures/worktree/worktree.md)). A normal end of a session removes
 the recovery record. The next step computes its own effective order, so a recovered preferred host
 takes the next step. A preference change or a recovered block does not stop a session that works.
 

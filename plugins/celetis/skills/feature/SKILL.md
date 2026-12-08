@@ -3,7 +3,7 @@ name: feature
 description: Type-axis lane for a feature — new behavior that does not exist yet. Use when the human runs /celetis:feature, or when a request asks for capability the app lacks — as opposed to fixing existing behavior (/celetis:bug), a prod fire (/celetis:hotfix), or a zero-behavior-change edit (/celetis:chore).
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 # /celetis:feature — feature lane
 
@@ -30,7 +30,7 @@ one-screen feature runs the same lane.
      `<plugin>/references/procedures/epic.md`.
    - An epic ends there: the epic definition (`celetis --agent <host> issue <n> epic <file>`, run by
      `<plugin>/references/procedures/epic.md`) moves the line, so the sub-issues and the report come
-     in its turn (`<plugin>/references/procedures/stop.md`, "The act that moves the line"). One
+     in its turn (`<plugin>/references/procedures/stop/act-that-moves-the-line.md`). One
      feature → continue to step 2.
-2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree.md`.
+2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`.
 3. **Invoke `celetis:specify #<n>`** and follow it — it drives the rest of the chain.

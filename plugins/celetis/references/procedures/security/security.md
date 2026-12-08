@@ -7,7 +7,7 @@ issue comment. `plan` and `hotfix` cite it in the text of the task.
 ## The check
 
 Run the check once, at the start of the task. Launch `security-audit` with the request of "The
-review", as the host part below says. The skill is available when the skill list of the session
+review", as `<plugin>/references/procedures/security/<host>.md` says. The skill is available when the skill list of the session
 holds `security-audit` and that launch succeeds. Bind `<security-audit>` to the folder of the
 loaded `SKILL.md`. A name in the list with a failed launch is a failed check: keep the exact error
 in the task report.
@@ -75,20 +75,3 @@ for the task reviewer.
 A new run of the task after an interruption keeps each fix commit that exists. It runs the review
 again from its own start commit, and the post rule above keeps a second comment with the same
 findings off the issue.
-
-## Claude Code
-
-The skill list of the session holds `security-audit`. Invoke it with the Skill tool, with the
-request of "The review" as its arguments. Bind `<security-audit>` to the base directory that the
-launch prints. A refused launch, for example by a deny rule `Skill(security-audit)`, is a failed
-launch.
-
-## Codex
-
-The available skills of the session list `security-audit` with the path of its `SKILL.md`. Read
-that `SKILL.md`: `<security-audit>` is its folder. Then follow it with the request of "The
-review". A failed read is a failed launch.
-
-## OpenCode
-
-The skill list of the session holds `security-audit`. Load it with the `skill` tool by the ID `security-audit`, and follow it with the request of "The review". Bind `<security-audit>` to the base directory that the result of the tool prints. A refused call or a missing skill is a failed launch.

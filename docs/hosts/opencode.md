@@ -235,7 +235,7 @@ The commands `assist`, `intake`, and `visual`, the coordinator session, and the 
   and `explore` add rules of their own (https://opencode.ai/docs/permissions/). An
   `ask` shows an approval request in the tab, and the action waits for the decision of the person
   there. A `deny` rule and a rejected request refuse the action, and the session reports a setup
-  stop (`plugins/celetis/references/procedures/entry.md`, "OpenCode"). A step session keeps
+  stop (`plugins/celetis/references/procedures/entry/opencode.md`). A step session keeps
   `--auto` ("The daemon").
 - **The environment.** `assist`, `intake`, the coordinator session, and the session of `run assist`
   get `OPENCODE_CONFIG_CONTENT` with `skills: ["<plugin root>/skills"]` and no `instructions`: an

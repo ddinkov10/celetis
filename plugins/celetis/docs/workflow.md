@@ -342,7 +342,7 @@ ends at its next idle moment, and a Run press starts that lane.
 ### A landing
 
 Before `land` puts the change on the trunk, the landing curates the lesson queue in
-the lane (`references/procedures/lesson-curation.md`, "Curation at a landing").
+the lane (`references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing").
 
 `land` reads the daemon of the repository once. When a daemon of the same engine revision runs, it
 runs the landing

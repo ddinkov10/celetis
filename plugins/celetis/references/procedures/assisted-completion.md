@@ -70,7 +70,7 @@ With evidence for the full scope of the report and both removals:
    removes, and, when the hold waits for the allow of a fresh step session, that allow and the
    facts of the hold, then end the turn. An answer that allows the removal is also the allow.
    Only an answer of the maintainer that answers that question
-   allows it, by `<plugin>/references/procedures/stop.md`, "The check before a stop". While that
+   allows it, by `<plugin>/references/procedures/stop/check.md`. While that
    question is open, an order of the maintainer to remove that hold is such an answer. With no
    open question, an order gets the question first. A text with `authority: coordinator` never
    allows it. A denial keeps the hold: report the denial, and run no `issue <n> assisted`. After

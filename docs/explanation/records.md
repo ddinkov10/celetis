@@ -131,7 +131,7 @@ that improves itself with no review of each lesson by a person.
 So an agent reviewer now curates the queue. Before `land` puts a change on the trunk, the landing
 step starts one fresh child agent, not the agent that captured the incident. The child decides at
 most the five oldest proposals by the rules of
-[the reviewer rules](../../plugins/celetis/references/procedures/lesson-curation.md#the-reviewer-rules):
+[the reviewer rules](../../plugins/celetis/references/procedures/lesson-curation/lesson-curation.md#the-reviewer-rules):
 approve, edit, merge, supersede, retire, or reject. The new lessons land on the trunk in the same
 squash commit as the change, with the checks of the project. Curation never blocks a landing.
 

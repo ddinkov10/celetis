@@ -7,7 +7,14 @@ copied or adapted from [mattpocock/skills](https://github.com/mattpocock/skills)
 - `skills/writing-for-agents/SKILL-MECHANICS.md`
 - `skills/prototype/SKILL.md`
 - `skills/prototype/LOGIC.md`
-- `references/procedures/ui.md`
+- `references/procedures/ui/ui.md`
+- `references/procedures/ui/look-decision.md`
+- `references/procedures/ui/platform-rows.md`
+- `references/procedures/ui/visual-world.md`
+- `references/procedures/ui/whole-app.md`
+- `references/procedures/ui/captures.md`
+- `references/procedures/ui/direct-run.md`
+- `references/procedures/ui/anti-patterns.md`
 
 ```
 MIT License
@@ -36,7 +43,14 @@ SOFTWARE.
 These files hold text that Emil Kowalski wrote, copied or adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills), which is under the MIT License:
 
 - `skills/prototype/PICKER.md`
-- `references/procedures/ui.md`
+- `references/procedures/ui/ui.md`
+- `references/procedures/ui/look-decision.md`
+- `references/procedures/ui/platform-rows.md`
+- `references/procedures/ui/visual-world.md`
+- `references/procedures/ui/whole-app.md`
+- `references/procedures/ui/captures.md`
+- `references/procedures/ui/direct-run.md`
+- `references/procedures/ui/anti-patterns.md`
 
 ```
 MIT License

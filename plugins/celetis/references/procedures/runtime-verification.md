@@ -104,7 +104,7 @@ its existing authorization.
 A confirmed stale target has no PASS. Correct it only through an already authorized operation,
 reconfirm it, and repeat affected scenarios. An unknown target stays UNVERIFIED with the specific
 missing evidence. Run independent checks, then use the existing stop of the calling skill
-(`<plugin>/references/procedures/stop.md`, "A Verify scenario that cannot run", in a step session).
+(`<plugin>/references/procedures/stop/verify-scenario.md`, in a step session).
 
 ## Evidence lifetime
 

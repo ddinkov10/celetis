@@ -15,6 +15,7 @@ import {
 } from '../engine/lib/contract/contract.ts';
 import { entryParts } from '../engine/lib/contract/entry-text.ts';
 import { hostAdapter } from '../engine/lib/host/hosts.ts';
+import { toolSet } from '../engine/lib/mcp/tools.ts';
 import { bootstrapEntry, bunArgs, engineEntry } from '../engine/lib/process/process.ts';
 
 const root = dirname(import.meta.dir);
@@ -54,7 +55,14 @@ const commandRow = (entry: Entry) => {
   const sources = new Set(entry.forms.flatMap(({ passThrough }) => (passThrough ? [passThrough] : [])));
   const status = [...entry.exits.map((name) => `${codeOf(name)} ${name}`), ...[...sources].map((each) => `or ${each}`)];
   const head = entry.agent ? 'celetis --agent <host> ' : 'celetis ';
-  return [`\`${head}${forms}\``, `${cell(entry.description.replace(/\.$/, ''))}. Exit status: ${status.join(', ')}`];
+  const own =
+    toolSet([entry]).length > 1
+      ? entry.forms.flatMap((each) => (each.purpose ? [`\`${cell(formText(each))}\`: ${cell(each.purpose)}`] : []))
+      : [];
+  return [
+    `\`${head}${forms}\``,
+    [`${cell(entry.description.replace(/\.$/, ''))}.`, ...own, `Exit status: ${status.join(', ')}`].join(' '),
+  ];
 };
 const table = (header: string[], rows: string[][]) => [
   `| ${header.join(' | ')} |`,
@@ -435,7 +443,10 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
     return 2;
   }
   try {
-    entryParts(await readFile(join(root, 'plugins/celetis/references/procedures/entry.md'), 'utf8'));
+    entryParts(
+      await readFile(join(root, 'plugins/celetis/references/procedures/entry.md'), 'utf8'),
+      await readFile(join(root, 'plugins/celetis/references/procedures/entry/claude.md'), 'utf8'),
+    );
   } catch (error) {
     console.error(`build: ${error instanceof Error ? error.message : String(error)}`);
     return 1;

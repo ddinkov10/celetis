@@ -10,9 +10,6 @@
 - The review
 - A conflict
 - Unavailable
-- Claude Code
-- Codex
-- OpenCode
 
 The consult of the skill `modern-web-guidance` when a step writes or decides the UI of a web
 product. `implement` applies it to the build and the review of a task, and `verify` to a Verify
@@ -20,7 +17,7 @@ or landing fix. `specify` and `bug` apply it to their research.
 
 ## When
 
-The product is of the kind web (`<plugin>/references/procedures/ui.md`, "The platform rows"): its
+The product is of the kind web (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows"): its
 `AGENTS.md` names the kind, else the code shows it. The work writes or decides HTML, CSS, or
 client-side JavaScript of that product. A change of only the backend, the tooling, the build
 configuration, or the tests does not qualify. Work that does not qualify does not apply this
@@ -33,9 +30,7 @@ its plugin first (`modern-web-guidance:modern-web-guidance`). Either name is the
 
 ## The consult
 
-Before the work, invoke the skill (the part of the host below), and follow its primary workflow:
-one `search` for each capability or UI pattern of the work, `retrieve` of each matching guide, and
-its compliance check of the code against the retrieved guides. The guides bind the code. The
+Before the work, invoke the skill (`<plugin>/references/procedures/web-guidance/<host>.md`). Then follow its primary workflow. Run one `search` for each capability or UI pattern of the work, and `retrieve` each matching guide. Then run its compliance check of the code against the retrieved guides. The guides bind the code. The
 approved spec, the plan, the principles, and the permission rules of the project rank above a
 guide, and a guide changes none of them ("A conflict").
 
@@ -63,7 +58,7 @@ asks for.
   skill is unavailable ("Unavailable"), its one line is a limit sentence after the finding lines
   (`<plugin>/references/procedures/prior-art.md`, "No tool or no access").
   When the component research runs, a guide that states a behavior of the component is also a line
-  of its `### Required behavior` list (`<plugin>/references/procedures/component-research.md`,
+  of its `### Required behavior` list (`<plugin>/references/procedures/component-research/component-research.md`,
   "The record").
 - **In the build:** one line of the task report starts with `Web guidance:`. It holds each applied
   guide id with its short quote. With no applied guide, it names the searched topics. When the skill
@@ -91,24 +86,10 @@ as a `Ruling:` line of the ledger; in the research, as a finding of the report o
 The skill is unavailable when it is not in the skill list, its launch fails, or a command of its
 workflow fails after the retries that the skill names. A command that the host sandbox blocks first
 takes the approval procedure for a sandbox block of the host
-(`<plugin>/references/procedures/entry.md`, "The contract"). Then print this one line, and go on
+(`<plugin>/references/procedures/entry/<host>.md`). Then print this one line, and go on
 with the work:
 
 `web guidance: modern-web-guidance is not available; <cause>.`
 
 `<cause>` names the missing skill, the error of the launch, or the last error line of the command.
 The line causes no stop and no hold, and changes no PASS. The record holds the line.
-
-## Claude Code
-
-- **The skill.** The skill list of the session holds the name. Invoke it with the Skill tool. A
-  refused launch, for example by a deny rule, is a failed launch.
-
-## Codex
-
-- **The skill.** The available skills of the session list the name with the path of its
-  `SKILL.md`. Read that file, and follow it. A failed read is a failed launch.
-
-## OpenCode
-
-- **The skill.** The skill list of the session holds the name. Load it with the `skill` tool by that ID. A refused call or a missing skill is a failed launch.

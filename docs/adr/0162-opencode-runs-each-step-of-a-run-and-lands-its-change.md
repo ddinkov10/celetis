@@ -2,14 +2,14 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
 - [Issue #315](https://github.com/ddinkov10/celetis/issues/315): the spec (the issue body), and the decision of the maintainer in the plan session of 2026-11-29 that OpenCode runs each step and the landing ([the plan comment](https://github.com/ddinkov10/celetis/issues/315#issuecomment-7255259544)).
 - [ADR-0104](0104-a-host-states-what-it-can-run.md): the host capability. This record changes three values of it.
 - [ADR-0160](0160-setup-wires-opencode-through-owned-items-of-opencode-json.md): the record of #318. It gave OpenCode `setup`, and this record keeps `setup: true`.
-- [ADR-0047](0047-skills-load-shared-procedures-on-demand.md), rule 4: host text lives only in the host parts of procedure modules. The OpenCode parts of the steps follow it.
+- [ADR-0047](0047-skills-load-shared-procedures-on-demand.md), rule 4: host text lives only in the host files of procedure modules (ADR-0183). The OpenCode files of the steps follow it.
 - [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md): one adapter holds each host difference. The change is one value of the OpenCode adapter, and no consumer compares a host with `'opencode'`.
 - [ADR-0145](0145-a-held-issue-waits-only-on-a-tracker-relation-or-a-label.md): the hold of an issue. The landing keeps its one path (`land`), and the hold rules apply to an OpenCode landing as to any other.
 - [ADR-0156](0156-opencode-binds-each-child-by-a-profile-and-the-nearest-variant.md): the record of #316. It gave OpenCode `dispatch`, and this record gives it the steps that use `dispatch`.

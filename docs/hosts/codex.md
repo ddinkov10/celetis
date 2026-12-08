@@ -1,8 +1,7 @@
 # Codex
 
 A maintainer document: how the plugin `celetis` integrates with Codex CLI. No session reads it at
-entry, and no skill or module cites it. Each agent rule of a host operation lives in the module of
-its procedure, under its `Codex` part ("The module index").
+entry, and no skill or module cites it. Each agent rule of a host operation lives in the module of its procedure. It is in the host file `codex.md` of the module folder ("The module index").
 
 ## Skills and the entry
 
@@ -101,7 +100,7 @@ profiles").
 | Host operation | Module and section |
 | --- | --- |
 | Skill entry: the read of `.celetis.yaml` | [entry.md](../../plugins/celetis/references/procedures/entry.md), "Entry without the hook" |
-| Skill invocation and its prompt, the approval procedure for a sandbox block, `issue` with no network, `update check` in `workspace-write`, and session recovery | [entry.md](../../plugins/celetis/references/procedures/entry.md), "The contract", "Codex" |
-| Lane worktree binding of the command cwd and the file paths, the app worktree, and the network of `worktree` | [worktree.md](../../plugins/celetis/references/procedures/worktree.md), "Codex" |
-| The return before `land`, the wait for its exit, and its network | [landing.md](../../plugins/celetis/references/procedures/landing.md), "Codex" |
-| Child spawn and resume (`collaboration.spawn_agent`, `collaboration.followup_task`), `--runtime-models`, and the report shapes | [dispatch.md](../../plugins/celetis/references/procedures/dispatch.md), "Codex" |
+| Skill invocation and its prompt, the approval procedure for a sandbox block, `issue` with no network, `update check` in `workspace-write`, and session recovery | [entry/codex.md](../../plugins/celetis/references/procedures/entry/codex.md); for `update check`, [entry.md](../../plugins/celetis/references/procedures/entry.md), "The contract" |
+| Lane worktree binding of the command cwd and the file paths, the app worktree, and the network of `worktree` | [worktree/codex.md](../../plugins/celetis/references/procedures/worktree/codex.md) |
+| The return before `land`, the wait for its exit, and its network | [landing/codex.md](../../plugins/celetis/references/procedures/landing/codex.md) |
+| Child spawn and resume (`collaboration.spawn_agent`, `collaboration.followup_task`), `--runtime-models`, and the report shapes | [dispatch/codex.md](../../plugins/celetis/references/procedures/dispatch/codex.md) |

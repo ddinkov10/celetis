@@ -55,7 +55,7 @@ change. Only the lines inside its three parts are answers.
   the step lays out no approaches for a pick. The Approaches part names each found pattern, the
   decided one, and the reason: the person's decision.
 - A `### Decided` platform row is that answer of the look decision
-  (`<plugin>/references/procedures/ui.md`, "The look decision"). The prototype and the pick among its
+  (`<plugin>/references/procedures/ui/look-decision.md`, "The look decision"). The prototype and the pick among its
   variants still come, because no variant existed in the chat.
 - A finding of a check that contradicts a `### Decided` line goes into the written text as a
   risk and into the list of the hand-over, for example a found pattern that the research

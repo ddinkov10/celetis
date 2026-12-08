@@ -4,9 +4,7 @@ root, and the landing mechanism.
 
 `<plugin>` is the plugin folder of the entry of the skill: the `- plugin:` line of an entry block,
 else the folder that the loaded skill path binds. Compare it with the plugin root of the header.
-When the two paths differ as text, resolve both (for example with `realpath`), and stop only when
-the resolved folders differ: run no step of the skill, and hand the stop to the issue by
-`<plugin>/references/procedures/stop.md`, "A stop in a step session". The message names both folders
+When the two paths differ as text, resolve both (for example with `realpath`). Stop only when the resolved folders differ. In that case, run no step of the skill, and hand the stop to the issue by `<plugin>/references/procedures/stop/step-session.md`. The message names both folders
 and the setup action: let the host load the plugin `celetis` only from the plugin root of the
 header, then start the step again.
 
@@ -16,33 +14,24 @@ clean.
 
 1. Follow the skill of the step, including any hand-off the skill names (/celetis:bug hands on to
    plan). When a skill says to run a step in a fresh context, do not start it: the daemon starts
-   it in a fresh session. Order the acts of the turn by `<plugin>/references/procedures/stop.md`, "The
-   act that moves the line".
-2. Ask the human only for a decision that the issue does not hold, for example a type that
-   /celetis:triage cannot tell, a state that the spec does not define, the platform row of a look
-   decision, the references of a component research, whether a bug fix
-   needs a new look, a pick between prototype variants, a sign-in of the maintainer in the window
-   browser (`<plugin>/references/procedures/browser.md`, "A page behind a sign-in"), authorization
-   for a destructive act that the plan did not authorize, a consent that the plan foresees, the
-   approval of a command that a guard refused (`<plugin>/references/procedures/stop.md`, "A
-   Verify scenario that cannot run"), or a pick at a repair limit that lets this session go on. A
-   browser pick is a question in the terminal by `<plugin>/references/procedures/design.md`, "The
-   pick". Ask and take the answer by
-   `<plugin>/references/procedures/stop.md`, "The check before a stop", and wait for the answer: an
+   it in a fresh session. Order the acts of the turn by `<plugin>/references/procedures/stop/act-that-moves-the-line.md`.
+2. Ask the human only for a decision that the issue does not hold. Examples are a type that /celetis:triage cannot tell, a state that the spec does not define, and the platform row of a look decision. Other examples are the references of a component research, whether a bug fix needs a new look, and a pick between prototype variants. Other examples are a sign-in of the maintainer in the window browser (`<plugin>/references/procedures/browser/browser.md`, "A page behind a sign-in"). Other examples are authorization for a destructive act that the plan did not authorize, and a consent that the plan foresees. Other examples are the approval of a command that a guard refused (`<plugin>/references/procedures/stop/verify-scenario.md`). Another example is a pick at a repair limit that lets this session go on. A
+   browser pick is a question in the terminal by `<plugin>/references/procedures/design/pick.md`, "The pick". Ask and take the answer by
+   `<plugin>/references/procedures/stop/check.md`, and wait for the answer: an
    upstream "stop and ask" stays a question in this session. Never ask for a go-ahead or a
    review: publish the result on the issue and go on.
 3. Land a change only with `celetis --agent <host> land`, with the host of the header, and only
    when the skill of your step says so.
-4. A stop is not a question: where a skill says to ask, rule 2 holds. Before you hand each other
-   stop (a skill says to stop, to show the user a message, or to escalate to the user) to the
-   issue, sort its acts by `<plugin>/references/procedures/stop.md`, "The check before a stop": do the
-   agent work, ask by rule 2 for each answer in words, and hand only an act outside the session to
-   the issue by "A stop in a step session".
+4. A stop is not a question: where a skill says to ask, rule 2 holds. Sort the acts of each other stop by
+   `<plugin>/references/procedures/stop/check.md` before you hand it to the issue. Such a stop is where a
+   skill says to stop, to show the user a message, or to escalate to the user. Do the agent work. Ask by
+   rule 2 for each answer in words. Hand only an act outside the session to the issue by
+   `<plugin>/references/procedures/stop/step-session.md`.
 5. A Verify scenario that you cannot run has no PASS. First apply
    `<plugin>/references/procedures/runtime-verification.md`, "Usage-limit exception". When it does not
-   permit continuation, follow `<plugin>/references/procedures/stop.md`, "A Verify scenario that cannot run".
-   The `detect` scenario of `<plugin>/references/procedures/design.md` is the exception: when
-   `impeccable` is missing by its "Missing", print its one line, and go on.
+   permit continuation, follow `<plugin>/references/procedures/stop/verify-scenario.md`.
+   The `detect` scenario of `<plugin>/references/procedures/design/review.md`, "The detect scenario", is the exception: when
+   `impeccable` is missing by `<plugin>/references/procedures/design/design.md`, "Missing", print its one line, and go on.
 6. After a substantive correction, after two failed fixes of the same problem, and before an
    existing repair limit stops the step, apply `<plugin>/references/procedures/lesson-capture.md`.
    Reuse a checkpoint already handled in this turn. The coordinator owns child incident writes.

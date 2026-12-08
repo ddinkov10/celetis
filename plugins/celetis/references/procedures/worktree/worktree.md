@@ -37,22 +37,20 @@ names the trunk, the branch, and the checkout. The session resolves the conflict
 integration work, not a task of the plan, and no stop. A skill can name another fix rule for a
 conflict after its final review. In order:
 
-1. Enter the printed checkout (the part of the host below).
+1. Enter the printed checkout (`<plugin>/references/procedures/worktree/<host>.md`).
 2. Read the other side: the trunk commits after the merge base (`git log HEAD..origin/<trunk>`),
    and each issue that their subjects name (`celetis --agent <host> issue <m> view`; exit 3 means
    a pull request, which needs no read; on exit 6 report the `issue: blocked:` line and stop).
 3. Merge `origin/<trunk>` with the subject `Merge origin/<trunk> into <branch> (#<n>)`. Resolve
    each conflict, and keep the behavior of both sides. Resolve a conflict on a path of
-   `.celetis/lessons/` by `<plugin>/references/procedures/lesson-curation.md`, "Lesson conflicts".
+   `.celetis/lessons/` by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Lesson conflicts".
 4. Commit the merge.
 5. Run `celetis --agent <host> worktree <n>` again: it completes the entry and the worktree setup.
    Another exit 4 starts again at step 2.
 6. Run the verify gate of the project, and renew the affected runtime evidence
    (`<plugin>/references/procedures/runtime-verification.md`, "Evidence lifetime").
 
-When the two sides change one behavior in ways that exclude each other, and the spec, the plan,
-and the other issue do not settle the choice, ask a live question with the two behaviors
-(`<plugin>/references/procedures/stop.md`, "The check before a stop", class 2).
+When the two sides change one behavior in mutually exclusive ways, check the spec, the plan, and the other issue. If none of them settles the choice, ask a live question with the two behaviors (`<plugin>/references/procedures/stop/check.md`, class 2).
 
 ## Before a landing or a removal
 
@@ -66,26 +64,3 @@ an epic), run `celetis --agent <host> worktree --remove <n>` from the main check
 worktree, the lane branch, and the issue's local `prototype/<n>-*` branches; their pushed copies
 stay on `origin`. The script refuses → show
 the user its message and keep the worktree.
-
-## Claude Code
-
-The call of `worktree <n>` waits for its result, also when it moves to a background task
-(`<plugin>/references/procedures/entry.md`, "Claude Code"). Enter the exact printed checkout with
-`EnterWorktree`, unless already there. Before a landing or
-a removal, use `ExitWorktree` with keep, then verify the main checkout.
-
-## Codex
-
-Run `worktree <n>` with a 10-minute timeout, and wait for it to exit. Bind the command cwd and
-each file path to the exact printed checkout. A Codex app worktree does
-not replace the lane. `worktree` needs network on each entry: it reads the trunk from the code host
-and fetches it from `origin`. In a sandbox with no network, request one approved retry with the same
-command, arguments, and cwd before reporting a setup stop.
-
-## OpenCode
-
-Run `worktree <n>` in the `shell` tool with `timeout: 600000`, and wait for it to exit. Bind
-`workdir` of each later `shell` call and each file path to the exact printed checkout. The
-OpenCode worktree tools (`worktree_create`, `worktree_list`, `worktree_remove`) do not replace the
-lane. Before a landing or a removal, bind `workdir` and each file path back to the main checkout;
-the lane stays.

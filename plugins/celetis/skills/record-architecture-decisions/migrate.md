@@ -9,7 +9,7 @@ An example is the lane worktree of a `chore` issue. The migration runs only on t
 a read.
 
 A step session, which the daemon started with its step text, changes no file on this input. It
-stops by `<plugin>/references/procedures/stop.md`, "The two modes". Its stop names the interactive
+stops by `<plugin>/references/procedures/stop/stop.md`, "The two modes". Its stop names the interactive
 invocation `/celetis:record-architecture-decisions migrate`.
 
 A product ADR policy in `AGENTS.md`, or the document that it names, wins over the migration. When

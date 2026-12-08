@@ -1,0 +1,60 @@
+## The design review
+
+The review refines the chosen look on the rendered screen and keeps its direction
+("refinement preserves; redesign replaces" of `impeccable`):
+
+1. Run the skill commands `critique`, then `audit` (its native variant on mobile), each by its
+   reference (`<plugin>/references/procedures/design/design.md`, "The check"). The launch of the skill is the item "The check" of `<plugin>/references/procedures/design/<host>.md`. On the web:
+   - Both assessments of `critique` use the background browser, and Assessment B runs after
+     Assessment A has returned. They stay two isolated sub-agents, as for a desktop app in
+     `<impeccable>/reference/critique.md`. Each assessment closes its own tab before it returns,
+     and its tab list counts the tabs of the review session and of its assessments as the
+     session's.
+   - The brief of each assessment names the background browser, in place of the browser choice of
+     `<impeccable>/reference/critique.md`. The brief cites `<plugin>/references/procedures/browser/browser.md` whole, with `<plugin>/references/procedures/browser/<host>.md` of the bound host by its resolved path. The brief also names the row of Assessment A and Assessment B in "The acts", as "The role of a server" of that file says.
+   - The brief of Assessment A names no call: A reads the page as the product serves it.
+   - The brief of Assessment B also cites `<plugin>/references/procedures/design/page-csp.md`, with `<plugin>/references/procedures/design/<host>.md` of the bound host by its resolved path. B follows it: B opens a new tab of the
+     background browser and runs the call before its navigation. On another origin, or on a page
+     that asks for a sign-in, B closes the tab, runs no preflight and no injection, and returns
+     the URL of the tab. B removes the `.playwright-mcp/` files that its tool results
+     name, and its result says that no overlay stays visible.
+   - When B returns a URL or a tool problem, print the one line of `<plugin>/references/procedures/design/design.md`, "Missing" with that cause.
+   - An assessment with no background browser, or with one that is busy, fails, or is not the
+     session's, opens no page. It returns its result from the source, with that outcome and its
+     cause. The review session prints the one line of `<plugin>/references/procedures/design/design.md`, "Missing" for that outcome; the line of a
+     missing background browser comes once.
+   - After Assessment A returns a background browser that is busy, fails, or is not the session's, Assessment B makes no call to that server. In that case, Assessment B does only its parts that need no Playwright browser. In that case, the review prints no line for B. In that case, the line of A is the one line of `<plugin>/references/procedures/design/design.md`, "Missing" for that problem.
+2. Fix the findings with only the refine commands that they name, each a skill command run by its
+   reference, and on a change that renders data of the product (a list, a name, a number, text that a
+   person writes) also `harden` in the first round, though `critique` and `audit` do not name it. The
+   commands are `polish`, `harden`, `clarify`, `adapt`, `layout`, `typeset`, `optimize`, and
+   `onboard`. The commands `bolder`, `quieter`, `distill`, `colorize`, `animate`, `delight`, and
+   `overdrive` change the direction: the review never runs them.
+3. On the web, run `<impeccable>/scripts/impeccable detect --json --viewport <W>x<H> <url>` once at
+   each size of the platform row, and fix its findings.
+
+The review covers the rendered screen in the context of the brief, at each size of the row. On a
+whole-app change, it covers the keys of the inventory in the `## Prototype` record of the spec. On
+the world path, it covers the first screen and the rest state of each other top-level screen of
+the kind, because the change reaches every screen. A child of a whole-app epic reviews the keys of
+its own screens.
+
+Run at most two rounds. The task report keeps each finding that needs a new look, each unfixed
+finding, and the degraded mark of a `critique` that could not start its own subagents. The review
+commits no file that it wrote under `.impeccable/`, for example the report of `critique`. Before
+the task ends, remove each such untracked file, so that `git status --porcelain` shows none of
+them. Only an ignore of "The detect scenario" commits `.impeccable/config.json`.
+
+## The detect scenario
+
+On the web only. On the running page, run
+`<impeccable>/scripts/impeccable detect --json --viewport <W>x<H> <url>` once for each size of the
+platform row:
+
+- Exit 0: evidence of no primary findings, not proof of quality.
+- Exit 2: FAIL. Its fix fixes the finding, or records an ignore with its reason:
+  `<impeccable>/scripts/impeccable ignores add-value <rule> <value> --reason <text>`, and commits
+  the `.impeccable/config.json` that this writes.
+- Exit 1: a target was not scanned, so the scenario has no PASS.
+
+An advisory finding never changes the exit code, so it never fails the scenario.

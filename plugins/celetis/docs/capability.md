@@ -132,7 +132,7 @@ unmappable, unsafe, or unreadable records, and a number that the grammar of the 
 refuse intact before the lock; a busy lock or failed persistence also refuses. See
 [ADR-0070](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0070-automatic-runtime-state-migration.md). The CLI result envelope remains schema 1.
 
-The acts of `dispatch` and the result of each ([the child dispatch](../references/procedures/dispatch.md#the-task-loop)
+The acts of `dispatch` and the result of each ([the child dispatch](../references/procedures/dispatch/task-loop.md#the-task-loop)
 says when to use each act):
 
 | Act and arguments | Result |
@@ -156,8 +156,8 @@ A changed model, effort, or runtime issues `replace`,
 because the observed follow-up tools cannot change the pair.
 Replacement preserves the task, counters, saved work, and earlier execution and failure evidence.
 
-The [Claude Code](../references/procedures/dispatch.md#claude-code), [Codex](../references/procedures/dispatch.md#codex), and
-[OpenCode](../references/procedures/dispatch.md#opencode) examples show the report shape.
+The [Claude Code](../references/procedures/dispatch/claude.md#claude-code), [Codex](../references/procedures/dispatch/codex.md#codex), and
+[OpenCode](../references/procedures/dispatch/opencode.md#opencode) examples show the report shape.
 Every saved execution has `provenance: "agent-reported"`. The
 engine binds the report to the active host/session record and checks its settings, CAP line,
 action, and worker identity against the issued action. It does not intercept the call or
@@ -267,7 +267,7 @@ The scorer selects one of two modes for Codex. The choice is deterministic:
   or an invalid config exits 2.
 
 In the parent-model mode, each child keeps the parent's model, or the model that the Codex config
-sets in `[agents].default_subagent_model` ([Codex dispatch](../references/procedures/dispatch.md#codex)), and
+sets in `[agents].default_subagent_model` ([Codex dispatch](../references/procedures/dispatch/codex.md#codex)), and
 gets the effort of its rank. The scorer names no model ID and reads no runtime file, not even a supplied
 one. The applied effort follows the rules of a profile with four identical slots and a
 rank-1/medium reviewer minimum. `dispatch.model` and `dispatch.runtime` are null, and the human
@@ -380,7 +380,7 @@ celetis --agent codex capscore 1 0 2 1 1 0 --json \
 ```
 
 Existing plan CAP lines remain historical records
-([the child dispatch](../references/procedures/dispatch.md#one-child) says how to reuse them). The scorer
+([the child dispatch](../references/procedures/dispatch/dispatch.md#one-child) says how to reuse them). The scorer
 returns the binding; the dispatch controller owns creation, identity, and execution records.
 
 The agent-reported child identity, pair-change replacement, and execution reports of `dispatch`

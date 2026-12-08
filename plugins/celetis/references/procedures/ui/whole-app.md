@@ -1,0 +1,91 @@
+## The whole app
+
+The whole-app path is the look decision of a change that revises the shell of a web app, or the
+arrangement of its screens as a whole: the navigation, the regions, and the layout of each
+screen. The visual world of `DESIGN.md` (the color, the type, and the components) stays. A change
+of the visual world takes the column of `<plugin>/references/procedures/ui/visual-world.md`. A change inside one screen
+takes the column of a whole screen or of a smaller change. The session takes the path from the
+issue and the code, and shows it in step 1. `<plugin>/references/procedures/ui/ui.md`, "The procedure" applies, with the changes of this
+section.
+
+**The inventory.** In step 1, the inventory takes the place of the brief. Take it from
+the code and `AGENTS.md`, and ask the maintainer no question about it.
+
+- A **screen** is each route or top-level view of the app.
+- A **structural state** of a screen is its rest state, and each state that changes the
+  arrangement of the screen: an open panel, a drawer, a dialog, a menu, or a second pane.
+- Each screen gets a kebab-case key. Each structural state gets the key `<screen>-<state>`, for
+  example `list-rest` or `list-open-drawer`.
+- The sizes are the sizes of the web row of `<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows".
+
+Step 1 shows the inventory, with the number of its screens, its states, and its captures, in
+place of the brief.
+
+**The diagnosis.** It comes after step 1 and before step 2. It changes no file of the product: a
+fixture stays in the prototype checkout (`<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live"). From the `layout` command of
+`impeccable`, it runs only `<impeccable>/reference/layout.md`, "Two isolated assessments", and
+not its spatial thesis or its "Apply". The fixes come from the skeleton and the build.
+
+1. **The captures.** Make one capture of each structural state of the inventory at each size, of
+   the product as it runs today, by `<plugin>/references/procedures/ui/captures.md`. The live data and the fixtures follow `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live".
+2. **The layout assessment.** For each screen, answer each question of part 1 of "Two isolated
+   assessments" with rendered or source evidence. Answer one more question for the app as a
+   whole: do the shared regions (the navigation, the header, the panels) keep one place and one
+   behavior on each screen and at each size?
+3. **The mechanical scan.** After the assessment, run
+   `<impeccable>/scripts/impeccable detect --json --scope layout --viewport <W>x<H> <url>` once
+   for each screen at each size. Keep its output out of the assessment. A screen with no URL of
+   its own gets no URL scan: run
+   `<impeccable>/scripts/impeccable detect --json --scope layout <files>` once on the source
+   files of its view, and name the screen in the post. A scan that exits 1 did not scan its
+   target: name that screen and size in the post. A clean scan is no proof of a good structure.
+4. **The findings.** Write one line for each finding:
+   `- <grade> · <key> · <size> · <question or rule> · <evidence>`. The grade is `breaks` (a task
+   or a size does not work), `drifts` (two screens solve one need differently), or `minor`.
+5. **The post.** Write the body to a file. Its first line is the diagnosis line of "The post" of
+   `<plugin>/references/procedures/ui/captures.md`. The body holds the commit of the app that the captures show, the inventory with
+   its keys, and the findings. Post the captures as attachments, as "The post" of `<plugin>/references/procedures/ui/captures.md` says. Keep the
+   URL of each comment.
+6. **The hand-over.** In one short message with no question, show the maintainer the number of
+   findings of each grade, the three most important findings, and the link of each diagnosis
+   comment. Then go on to step 2.
+
+**A new entry.** On a new entry of the step, reuse the newest complete diagnosis of the issue
+(each part from 1 to k) when no commit after its commit changes a file of the app. Else make a
+new diagnosis. A new entry posts no second copy of a complete diagnosis.
+
+**The skeleton.**
+
+- Step 2 adds the canonical layouts of the platform and its guidelines to `## Prior art`, as for
+  each look decision.
+- Step 3 runs the structure round on the shell, by
+  `<plugin>/references/procedures/design/pick.md`, "The pick". The findings of the diagnosis go to the
+  round as constraints, next to the lines of `### Required behavior`. The locked card is the one
+  new variant, `1`. Build its structure on the real app: on each screen, in each structural state
+  of the inventory. The skeleton has no variant `0`, because the captures of the diagnosis already
+  show today.
+- In steps 4, 5, and 8, the prototype has no state switch. The real navigation of the app, or a
+  fixture of the prototype, reaches each key of the inventory. The picker has the one item `1`. The
+  check and the captures cover each key at each size, and the captures come after the lock. A
+  capture of the prototype is `1-<key>-<size>.png`.
+- In step 9, the `## Prototype` section also holds the full text of the locked card (its thesis,
+  each line of its `materials`, and its `viewport`), and each key that the prototype covered.
+- The spec says that the build updates only the layout parts of `DESIGN.md` (the shell, the
+  regions, and the breakpoints), to describe the built skeleton. Its visual world stays.
+
+**The record.** The spec, or the body of the epic parent, holds a `## Diagnosis` section before
+`## Prior art`: the link of each diagnosis comment, the inventory with its keys, and the number
+of findings of each grade (`<plugin>/docs/issue-tracker.md`, "What lives on the issue").
+
+**The rollout.** After the lock, the look decision does steps 4 to 10. Then run the scope check
+of `<plugin>/references/procedures/epic.md`, "A whole-app revision". The removal of the lane of
+an epic deletes the local prototype branch (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge"), so
+the children build from the text of the locked card and the capture comments of the parent.
+
+**A child of a whole-app epic.** When the body of the parent holds a `## Prototype` record of a whole-app skeleton, the child takes that skeleton as its look. The child does so by `<plugin>/references/procedures/design/pick.md`, "The pick". In that case, the look decision of the
+child:
+
+- runs step 1 with the part of the inventory on its own screens, and runs no diagnosis;
+- builds the locked skeleton on its own screens in step 3, and makes their captures in step 8;
+- writes, in step 9, a `## Prototype` section that links the record of the parent, names its
+  screens and the keys of their structural states, and links its own capture comments.

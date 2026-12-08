@@ -1,0 +1,47 @@
+## The look decision
+
+A look decision is each change to what a person sees on screen, or to how the screen behaves. It
+includes a change whose look the issue already describes. The **kind** is the platform of the
+product: web, mobile, desktop, or terminal. The **design document** is `DESIGN.md` at the root of
+the product, when it exists. `impeccable` reads and writes the same file.
+
+The **brief** is one sentence that names the context in which each variant renders, for example
+"the empty state of the list" or "the list with typical data". The session takes it from the issue
+and the code, and shows it in step 1. It asks the maintainer no question about the brief. The brief
+is not the brief of `shape`. On the whole-app path, the inventory of `<plugin>/references/procedures/ui/whole-app.md` takes the
+place of the brief. On the world path, the first screen of `<plugin>/references/procedures/ui/visual-world.md` takes the place of
+the brief.
+
+- `specify` follows `<plugin>/references/procedures/ui/ui.md`, "The procedure" for each look decision.
+- Only `specify` takes the column of a visual world (`<plugin>/references/procedures/ui/visual-world.md`).
+- `bug` follows it when the maintainer answers that the fix needs a new look.
+- A `bug` fix that restores a defined look, a regression too, builds no variants. Its evidence is
+  the capture repro (`<plugin>/references/procedures/ui/captures.md`).
+
+## The two paths
+
+| Kind | A visual world | The whole app | A whole screen | A smaller change |
+| --- | --- | --- | --- | --- |
+| Web | `impeccable`: the direction round; hand-built on the ask of the maintainer | `impeccable`: the diagnosis and the structure round on the shell (`<plugin>/references/procedures/ui/whole-app.md`) | `impeccable`: the structure round; hand-built on the ask of the maintainer | `impeccable`: `generate`; hand-built on the ask of the maintainer |
+| Mobile | `impeccable`: the direction round | One look decision for each screen | `impeccable`: the structure round | Hand-built |
+| Desktop | Hand-built world variants | One look decision for each screen | Hand-built | Hand-built |
+| Terminal | Hand-built world variants | One look decision for each screen | Hand-built | Hand-built |
+
+- `<plugin>/references/procedures/design/design.md`, "A whole screen or a smaller change", puts a change in one
+  of the columns.
+- **The ask for hand-built variants.** On the web, a visual world, a whole screen, and a smaller
+  change take the hand-built path only when the maintainer asks for hand-built variants. The ask
+  is a line with the word `hand-built` in the issue, in its newest `## Captured` record, or in a message of the
+  maintainer in the session before step 3 starts. The session asks no question about the path, and
+  step 1 shows the path. The whole web app takes the `impeccable` path, also after an ask: step 1
+  then says that the ask does not apply to the whole app. Mobile has no hand-built form of a
+  visual world.
+- **The `impeccable` path** follows `<plugin>/references/procedures/design/design.md` for its check in step 1, and
+  `<plugin>/references/procedures/design/pick.md` for its pick in step 3. It has one new variant, `1`: the locked card or the accepted variant. The
+  maintainer picks it before the picker, the check, and the captures. A failed `impeccable` check
+  stops the look decision. The hand-built path is never a fallback that the session takes by
+  itself, also not because of the CSP of a page.
+- **The hand-built path** builds 3 new variants by default, 4 at most, and 2 at least, in step 3.
+  The user uses them live, and picks one in step 7. On the web, it runs only "Can the session ask" of `<plugin>/references/procedures/design/design.md` and the tools check of `<plugin>/references/procedures/ui/captures.md`. The hand-built path needs no `PRODUCT.md`, no window browser, and no CSP bypass.
+- On sub-shape A, on both paths, the variant `0` of today comes next to the new variants, and is
+  not counted. The rule is in `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live". The whole-app path has no `0` (`<plugin>/references/procedures/ui/whole-app.md`).

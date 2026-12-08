@@ -48,16 +48,16 @@ details: the requirements, what the engine install makes, and the rules of `cele
   child changes ([Dispatch records](capability.md#dispatch-records)). CLI and desktop
   capabilities can differ.
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
-  the platform row (`references/procedures/ui.md`, "Captures"). A look decision on the `impeccable`
+  the platform row (`references/procedures/ui/captures.md`). A look decision on the `impeccable`
   path (a new visual world of web or mobile, the whole web app, a whole web or mobile screen, or a
   smaller web change) also needs the `impeccable` skill and a `PRODUCT.md` of the product. The
   session checks for both and never installs `impeccable`, which is no plugin dependency. Run
-  `/impeccable init` once for the product (`references/procedures/design.md`, "The check"). A look
+  `/impeccable init` once for the product (`references/procedures/design/design.md`, "The check"). A look
   decision on the `generate` path also needs the window browser, and the host reviews its
-  `browser_run_code_unsafe` call (`references/procedures/design.md`, "The page CSP"). Each browser
+  `browser_run_code_unsafe` call (`references/procedures/design/page-csp.md`). Each browser
   check (a Verify scenario of a web UI, the captures, the component research, the design review)
   needs the background browser. Both browsers are Playwright MCP servers, and the plugin installs
-  and configures neither (`references/procedures/browser.md`, "The two browsers").
+  and configures neither (`references/procedures/browser/browser.md`, "The two browsers").
   The server `playwright` is the background browser, with `--isolated` and `--headless`. The server
   `playwright-window` is the window browser, with `--isolated` and no `--headless`. Each machine
   adds them as [Each machine: Claude Code](../README.md#each-machine-claude-code) and
@@ -66,19 +66,19 @@ details: the requirements, what the engine install makes, and the rules of `cele
   `security-audit`, which you install with
   `npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global`.
   The session checks for it and never installs it. With no skill, the review does not run, and the
-  lane goes on (`references/procedures/security.md`, "The check").
+  lane goes on (`references/procedures/security/security.md`, "The check").
 - For the research of a UI component, optional tools that you install: a code-search tool (for
   example the grep.app MCP server), a web fetch or scrape tool, and the background browser. The
   session uses each one that it has, and records a limit for each missing one
-  (`references/procedures/component-research.md`).
+  (`references/procedures/component-research/component-research.md`).
 - For a lane of a web product, the optional skill `modern-web-guidance`, which you install at user
   scope: `claude plugin marketplace add GoogleChrome/modern-web-guidance` and
   `claude plugin install modern-web-guidance@googlechrome`, or
   `codex plugin marketplace add GoogleChrome/modern-web-guidance` and
   `codex plugin add modern-web-guidance@googlechrome`. The build, the task review, and the research
-  of a web UI consult it (`references/procedures/web-guidance.md`). The session never installs or
+  of a web UI consult it (`references/procedures/web-guidance/web-guidance.md`). The session never installs or
   updates it, and it is no plugin dependency. When the skill is unavailable, for any cause, the step
-  prints one line and goes on (`references/procedures/web-guidance.md`, "Unavailable"). Each consult
+  prints one line and goes on (`references/procedures/web-guidance/web-guidance.md`, "Unavailable"). Each consult
   runs `npx` with network access, and sends anonymous telemetry to Google unless the shell sets
   `DISABLE_TELEMETRY=1`.
 - On macOS, herdr-core 0.1.19 (`hc`) with its running server, and the open window of the Herdr app
@@ -339,7 +339,8 @@ a stop. It exits 0, or 6 when a part has an error.
 
 The rules of an agent for `celetis update check` and `celetis update` are the **Updates.** item of
 [The contract](../references/procedures/entry.md#the-contract): an agent runs the check only on an
-explicit request, and never runs an update or answers its question.
+explicit request, and never runs an update or answers its question. The report of a requested
+check is in [the update module](../references/procedures/updates.md).
 
 The board gives a separate human confirmation. A direct click of a person on **Update and restart**
 approves the exact offer that that board holds, for one attempt. The browser supplies only an opaque

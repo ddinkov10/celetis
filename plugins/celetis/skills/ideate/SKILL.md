@@ -5,7 +5,7 @@ argument-hint: "[a part of the product to focus on]"
 disable-model-invocation: true
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 # ideate
 
@@ -78,7 +78,7 @@ Read `<plugin>/skills/ideate/frames.md` before step 3.
 
 ## The children
 
-Start each child by `<plugin>/references/procedures/dispatch.md`, "One child", with `--bias 0`,
+Start each child by `<plugin>/references/procedures/dispatch/dispatch.md`, "One child", with `--bias 0`,
 `--attempt 1`, and the digits of its role:
 
 | Role | Digits | Task |
@@ -193,8 +193,8 @@ For each picked idea, in the order of the pick:
    - **Done when:** one observable outcome of the idea.
    - **Not now:** what the idea leaves out, or the other survivors of the run.
    - **Source:** `celetis:ideate run of <date> at <commit>, idea <rank>, picked by the maintainer`.
-2. Run `celetis --agent <host> issue create <file>` once, and follow the tracker rule of the entry
-   contract for the URL and for a failure.
+2. Run `celetis --agent <host> issue create <file>` once, and follow
+   `<plugin>/references/procedures/issue-create.md` for the URL and for a failure.
 3. After each URL, add the line `- <rank>. <title> → <URL>` to `## Filed` of the ideation file.
    An idea with no URL stays out of `## Filed`.
 

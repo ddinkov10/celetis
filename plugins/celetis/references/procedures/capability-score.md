@@ -1,8 +1,6 @@
 # The capability score
 
-How a step scores a task for the model and the effort of the child that runs it: the rubric of the
-six digits, the scorecard, who scores and when, and the worked examples. `plan`, `hotfix`,
-`specify`, `implement`, `verify`, and `dispatch.md` cite it. The bands, the floors,
+This module says how a step scores a task for the model and the effort of the child that runs it. It holds the rubric of the six digits, the scorecard, who scores and when, and the worked examples. These skills and modules cite it: `plan`, `hotfix`, `specify`, `implement`, `verify`, and `dispatch/dispatch.md`. The bands, the floors,
 the bias, the escalation, and the schemas stay in [capability.md](../../docs/capability.md).
 
 ## Contents
@@ -76,7 +74,7 @@ old tasks. An absent `+bN` in a published line means bias 0.
 
 For plan headers and children outside the task loop of `implement` and `verify`, generate the
 line with `capscore` (do not hand-compute the tier). The task loop takes its line from `dispatch`
-(`<plugin>/references/procedures/dispatch.md`, "The task loop").
+(`<plugin>/references/procedures/dispatch/task-loop.md`).
 
 ```bash
 celetis --agent <host> capscore J V B N S X [--attempt N] [--bias N]
@@ -89,15 +87,12 @@ will read it:
 
 - **Lane skills** (`bug|hotfix|chore|feature`) — score before any subagent dispatch; the CAP
   line goes in the dispatch prompt.
-- **`implement`** task loop and the fixes of **`verify`** — reuse the task's digits and bias
-  with `dispatch next`, and score each new fix task; send each returned dispatch's `line` first, unchanged. `dispatch` owns gate repairs, review fixes, and task
-  closure on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch.md`, "The task loop").
+- **`implement`** task loop and the fixes of **`verify`** — reuse the task's digits and bias with `dispatch next`. Score each new fix task. Send each returned dispatch's `line` first, unchanged. Here, `dispatch` owns gate repairs, review fixes, and task closure on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch/task-loop.md`).
   On the inline flow, the session builds each task, so the plan's CAP lines are recommendations
   (**Plan headers**); its final reviewer uses `capscore --json`.
-- **Other child spawns**, including the builder check of `specify` — resolve
-  the host binding with `capscore --json` and include its CAP line in the prompt; the actual
+- **Other child spawns**, including the builder check of `specify` — resolve the host binding with `capscore --json`. Include the CAP line of that result in the prompt. The actual
   spawn applies the effort, and the model when `dispatch.model` is not null, through the actual
-  spawn controls of the host (`<plugin>/references/procedures/dispatch.md`, "One child").
+  spawn controls of the host (`<plugin>/references/procedures/dispatch/dispatch.md`, "One child").
 - **Plan headers** — print the CAP rec on session-executed tasks. Note: for a session that a person
   starts, the **session model is the person's choice**; the rubric can only *recommend* there (max is auto-assignable for a spawn, a rec
   for the session). The user may override any rec. A run or board start of a step session gets

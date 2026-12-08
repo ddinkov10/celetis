@@ -18,10 +18,7 @@ Record the maintainer's decision and source before publishing or changing accept
 
 ## A whole-app revision
 
-A revision of the layout of a whole web app (`<plugin>/references/procedures/ui.md`, "The whole
-app") is one feature at the start of the lane, because the split needs the skeleton. After the
-maintainer locks the skeleton and the look decision ends with step 10 of "The procedure" of that
-file, run the scope check again, with the skeleton:
+A revision of the layout of a whole web app (`<plugin>/references/procedures/ui/whole-app.md`) is one feature at the start of the lane. The reason is that the split needs the skeleton. After the maintainer locks the skeleton, step 10 of "The procedure" of `<plugin>/references/procedures/ui/ui.md` ends the look decision. Then run the scope check again, with the skeleton:
 
 - **One change** when the skeleton and all its screens can land as one change: continue the
   step. The design review of the plan covers each key of the inventory.
@@ -43,8 +40,7 @@ file, run the scope check again, with the skeleton:
    "A partial write" for a partial write.
 5. Report the children and acceptance mode, and stop. Each child runs its own feature lane.
 
-The definition publication moves the line (`<plugin>/references/procedures/stop.md`, "The act that
-moves the line"). Only each later act that the citing skill names, and the report, follow it in
+The definition publication moves the line (`<plugin>/references/procedures/stop/act-that-moves-the-line.md`). Only each later act that the citing skill names, and the report, follow it in
 the same turn. This procedure also resolves scope for an existing unresolved epic; it does not
 start a parent run or replace explicit acceptance.
 
@@ -52,7 +48,8 @@ start a parent run or replace explicit acceptance.
 
 Make each child from a one-line intent file whose first line is `# Intent: <title>`. `<child>`
 is the key at the end of the URL that `issue create` prints
-(`<plugin>/references/procedures/entry.md`, "The contract", **Tracker.**). The route sets the lane
+(`<plugin>/references/procedures/entry.md`, "The contract", **Tracker.**). Before and after each
+`issue create`, follow `<plugin>/references/procedures/issue-create.md`. The route sets the lane
 label of the child:
 
 ```bash

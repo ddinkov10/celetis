@@ -4,7 +4,7 @@ description: Writes the wiring of the plugin celetis into a product project. Onl
 disable-model-invocation: true
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 The session holds setup approval; `celetis --agent <host> setup <sub-command>` makes each project change.
 Setup approval does not approve a plugin update. The entry contract owns the read-only update
@@ -35,7 +35,7 @@ A fresh session loads changed skills; an existing session does not reload them a
    - Take the values of `.celetis.yaml` of the main checkout from `config` of the `check` output (step 2), `null` with no file: steps 5, 6, and 12 use them. Run no reader CLI for them.
    - Run `celetis --agent <host> agents read`, show the current local order, and retain its order and version.
    - The selected hosts configure project integration. Preserve an existing valid local preference and the tracked `agents` policy, including when the invocation selects one host. A separate explicit request naming an agent-order or policy change authorizes that different action. The selected order initializes only an absent local preference during `write`. Before completing setup, run `agents read` again: an existing valid preference must have its initial order and version.
-   - Run `celetis --agent <host> update check` once, and read the part of each chosen host that has a part; read no other part: the `engine` part gives no warning in setup.
+   - Run `celetis --agent <host> update check` once, by `<plugin>/references/procedures/updates.md`. Read the part of each chosen host that has a part. Read no other part: the `engine` part gives no warning in setup.
      - OpenCode has no part: read none for it and give no warning for it.
      - An installed part passes.
      - A part with `error` is a warning that quotes its cause.

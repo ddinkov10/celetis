@@ -34,6 +34,7 @@ pin installer.
   are left to `checkCitations`.
 - `checkContract`: each `celetis` form and each exit code of the agent text against
   `engine/lib/contract/contract.ts` (ADR-0079 and ADR-0084).
+- `checkSizes` measures the contract, each module file, each skill and the step text, and each MCP tool description against `scripts/size-limits.json`. The rule is in "The size limits of the agent text" (ADR-0183).
 - `checkImports`: the import rules of `engine/` (ADR-0081 and ADR-0087).
 - `checkGitSpawns`: a tracked `.ts` or `.tsx` file of `engine/`, except `engine/lib/process/git.ts`,
   starts git through that module (ADR-0181). The check refuses a call of `run`, `runProcess`,
@@ -100,13 +101,28 @@ The jobs run in bounded workers. A passing run prints the success line of
 ## The checks of the agent text
 
 `checkCitations` in `scripts/verify.ts` checks the skills, the procedure modules, the principles,
-and the step text: each `<plugin>/<path>` citation names the tracked file `plugins/celetis/<path>`,
-each relative link of a Markdown file in `plugins/celetis/` names a tracked file in that folder,
-each procedure module has two or more citers among the skills and the step text (a citing module
-does not count), each `SKILL.md` holds the entry line of `plugins/celetis/references/procedures/entry.md`
-once, and no skill, module, or principle cites `docs/hosts/`. The gate refuses a TypeScript file
+and the step text. Each `<plugin>/<path>` citation names the tracked file `plugins/celetis/<path>`. Each relative link of a Markdown file in `plugins/celetis/` names a tracked file in that folder. Each `SKILL.md` holds the entry line of `plugins/celetis/references/procedures/entry.md` once. No skill, module, or principle cites `docs/hosts/`. The module rules follow
+(ADR-0047 and ADR-0183). The gate refuses a TypeScript file
 in `plugins/celetis/`: the TypeScript source stays in `engine/` and `scripts/`, and the config of the
 site stays in `website/`.
+
+A module is a single file `procedures/<name>.md`. It can also be a folder `procedures/<name>/` one level deep, with a head file `<name>.md`, part files, and the host files `claude.md`, `codex.md`, and
+`opencode.md`. The entry has the same shape: `entry.md` beside `entry/claude.md`, `entry/codex.md`,
+and `entry/opencode.md`. The gate refuses these cases:
+
+- A citation of a folder, with or without a trailing slash, or of a path that no longer exists.
+- A citation with `<host>` when one of the three host files is not tracked.
+- A single-file module, or a module folder, with fewer than two citer files. The citer files are the `.md` files of the skill folders (each `SKILL.md` and each side file), `step-prompt.md`, and `procedures/entry.md`. A file of the folder itself does not count, and a module that cites another
+  module does not make it a citer.
+- A file of a module folder with no citer. Each file of a folder, the head file too, needs a citer
+  file or a sibling file of the folder that cites it.
+- A `celetis` form in a folder file that no entry of `engine/lib/contract/contract.ts` declares.
+
+The gate does not check that a cited part is the right part: a review decides it. Cite the file of
+the part whose act the sentence names, and the head file when the sentence starts the whole
+procedure. A sentence that hands a file to a child agent also hands the host file of that module.
+The gate expands only the first `<host>` token of a citation, so it refuses a path with two `<host>`
+tokens: write no such path.
 
 The same check reads three more rules. First, when a code span `<plugin>/<path>.md` is followed by
 `, "Name"` (more names follow as `, "Name"`, `and "Name"`, or `, and "Name"`), each name must equal
@@ -181,13 +197,31 @@ imports one. A local build runs `bun install` in `website/` first (ADR-0122).
 `xstate` is a devDependency of the engine that only the build of the logic demo shell reads. Its pin
 stays on version 5.
 
+## The size limits of the agent text
+
+`checkSizes` in `scripts/verify.ts` reads `scripts/size-limits.json`: one limit for each class, in
+words (a run of non-white-space characters). It refuses a missing file, invalid JSON, a missing key, and an extra key. It also refuses a value that is not an object, and a value that is not a positive finite number.
+
+| Class | What it measures | Limit |
+| --- | --- | --- |
+| `contract` | The text that the hook embeds as the contract: "The contract" of `entry.md` and `entry/claude.md` | 1600 |
+| `module` | Each `.md` file under `plugins/celetis/references/procedures/`, `entry.md` and the host files too | 3100 |
+| `skill` | Each `SKILL.md`, and `step-prompt.md` | 5100 |
+| `tool` | The description of each MCP tool that `toolSet` of `engine/lib/mcp/tools.ts` builds | 400 |
+
+Each limit is the largest size when #462 set it plus 10%, rounded up to the next 100. Those sizes
+were 1433 words for the contract, 2795 for `ui/ui.md`, 4618 for the skill `plan`, and 288 for the
+tool `lesson-store_index`. A size over a limit refuses the gate with the name, the count, and the
+class. Cut the text, or move a part to a file of its own. Or raise the limit in `scripts/size-limits.json` in the same change, with a reason in the commit.
+
+The same check refuses a module file of more than 100 lines that has no level-2 heading `## Contents`.
+The principles, `AGENTS.md`, and the documents are not measured. The check `checkSizes` also does not measure another `.md` file of a skill folder. Only `SKILL.md` and `step-prompt.md` are in the `skill` class.
+A file below the largest size of its class can grow up to the limit with no refusal.
+
 ## The build
 
-`scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4: the browser
-assets (also the stylesheet `engine/board/app.css` from `engine/board/page/app.css`), the native
-hook modules, the generated blocks of `plugins/celetis/docs/commands.md` and
-`plugins/celetis/docs/issue-tracker.md` from `engine/lib/contract/contract.ts`, the engine entry `engine/celetis`, the package entry `engine/bootstrap`, and
-`plugins/celetis/hooks/entry.js`, which embeds `plugins/celetis/references/procedures/entry.md`. An edit of
+`scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4. It writes the browser assets (also the stylesheet `engine/board/app.css` from `engine/board/page/app.css`) and the native hook modules. It writes the generated blocks of `plugins/celetis/docs/commands.md` and `plugins/celetis/docs/issue-tracker.md` from `engine/lib/contract/contract.ts`. It writes the engine entry `engine/celetis` and the package entry `engine/bootstrap`. It also writes `plugins/celetis/hooks/entry.js`, which embeds `plugins/celetis/references/procedures/entry.md` and
+`plugins/celetis/references/procedures/entry/claude.md`. An edit of
 that file needs a run of the build. It also writes `plugins/celetis/config-schema.json`, the `configSchema` number
 of `engine/lib/config/core.ts`, which the plugin hook reads. `--check` compares bytes, and modes on
 macOS and Linux, without writes. The build installs nothing. Add the file `engine/<name>.ts` with each new declared command.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -66,34 +66,25 @@ not the goal.
 ## Decision
 
 **Three layers and one placement rule.** Agent text has three layers: the entry, at each skill
-invocation; the skill, `skills/<name>/SKILL.md`; and the module, `references/procedures/<name>.md`
-(ADR-0095), when a step of a skill names it. Text that two or more skills, or a skill and the step
-text, need is a module. Text that one skill needs stays in it. A general engineering principle has
-its own canonical file, also with one or no current callers (ADR-0050). Host-specific text lives
-only in modules, except the body of the Claude Code plugin agent `plugins/celetis/agents/worker.md`,
-which holds no Celetis rule (ADR-0174). A skill never names a host tool. No skill reads another
-skill's `SKILL.md`, so no borrowed reference exists. Engine-enforced policy is not restated.
+invocation; the skill, `skills/<name>/SKILL.md`; and the module (ADR-0095, ADR-0183). A module is `references/procedures/<name>.md` or a folder `references/procedures/<name>/`. It loads when a step of a skill names it.
+Text that two or more skills, or a skill and the step text, need is a module. Text that one skill
+needs stays in it. A general engineering principle has its own canonical file, also with one or no
+current callers (ADR-0050). Host-specific text lives only in the host files of modules (ADR-0183). The exception is the body of the Claude Code plugin agent `plugins/celetis/agents/worker.md`, which holds no Celetis rule (ADR-0174). A skill never names a host tool. No skill reads another skill's
+`SKILL.md`, so no borrowed reference exists. Engine-enforced policy is not restated.
 `custom.<skill>` reaches only its own invocation, and a product fact that two or more skills need
 goes into the product's `AGENTS.md`. The maintainer documents are never read at entry (ADR-0095).
 `AGENTS.md`, "Where agent text lives", holds the rule.
 
-**Modules on demand, one level deep, with host parts inside (Approach A).** Each module holds the
-host-neutral procedure, then a short `Claude Code` and `Codex` part. A session reads a module whole
-when its step comes. A module cites another module only for a branch that some runs take. The target
-is under 100 lines, and a longer module starts with `## Contents`. The lines of the other host load
-too, about 3 to 6 for each module: the criterion "only the selected host's instructions" became
-"only when the step reaches the operation", and the maintainer accepted it. The module `entry.md`
+**Modules on demand, one level deep, with host files (ADR-0183).** A module is one file, or a
+folder with a head file, part files, and the host files `claude.md`, `codex.md`, and `opencode.md`.
+A session reads the file that its step names whole, in one read, when the step comes, and the host
+file of its host. A module cites another module only for a branch that some runs take. A module file
+has a word limit, and a file of more than 100 lines has a `## Contents` list. The module `entry.md`
 owns the entry and the contract of an invocation. The worktree, landing, and dispatch operations
 live in the modules of those procedures. One set of skills, one step text, and the shared procedures
 serve both hosts (ADR-0014).
 
-**Entry is a facts block.** Each skill holds one entry line: bind `<plugin>` from the loaded
-`SKILL.md` path, then read `<plugin>/references/procedures/entry.md` (ADR-0095). On Claude Code, the
-native hook makes its permission-checked `Read` of the Git boundary and of `.celetis.yaml`, parses
-and validates the text with `parseConfigText` and `validateConfig` (the configuration code of the
-engine, bundled into `plugins/celetis/hooks/entry.js`), and puts a block in place of the line: the
-host, the plugin root, the checkout, "The contract" of `entry.md` with its Claude Code part, and the
-custom text. It gives no host manual and no raw YAML. At a stop on a newer `schema`, the hook also
+**Entry is a facts block.** Each skill holds one entry line: bind `<plugin>` from the loaded `SKILL.md` path and `<host>` from the running host. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md` (ADR-0095, ADR-0183). On Claude Code, the native hook makes its permission-checked `Read` of the Git boundary and of `.celetis.yaml`. It parses and validates the text with `parseConfigText` and `validateConfig` (the configuration code of the engine, bundled into `plugins/celetis/hooks/entry.js`). It puts a block in its place: the host, the plugin root, the checkout, "The contract" of `entry.md` with `entry/claude.md`, and the custom text. It gives no host manual and no raw YAML. At a stop on a newer `schema`, the hook also
 reads the install record of Claude Code and `config-schema.json` of an installed copy (ADR-0147).
 `scripts/build.ts` embeds the contract at build time; there is no runtime read of plugin text. A
 stop keeps the form `Celetis entry stopped: <path> <field>: <message>` and the native stop of each
@@ -125,11 +116,8 @@ it needs a fresh compliance check.
 `docs/hosts/codex.md` hold the integration facts and an index of the module of each host
 operation. `docs/hosts/entry.md` is gone, and `docs/hosts/claude.md` became `claude-code.md`.
 
-**The gate checks the citations.** `checkCitations` in `scripts/verify.ts` checks the skills, the
-modules, and the step text: each `<plugin>/<path>` citation and each relative link names a tracked
-file, each module has two or more citers among the skills and the step text (a citing module does
-not count, ADR-0084), each `SKILL.md` holds the entry line once, and no skill or module cites
-`docs/hosts/`. The check is a part of the verify gate, and the rule "no tracked test" of ADR-0029
+**The gate checks the citations.** `checkCitations` in `scripts/verify.ts` checks the skills, the modules, and the step text. Each `<plugin>/<path>` citation and each relative link names a tracked file. Each module has two or more citers among the skills, the step text, and `entry.md`. A module that cites another module does not make it a citer (ADR-0084, ADR-0183). Each `SKILL.md` holds the entry line once. No skill or module cites `docs/hosts/`. The check is a part of the verify
+gate, and the rule "no tracked test" of ADR-0029
 stays.
 
 **The removals.** The removal ledger of the plan of #105 maps each removed instruction to the
@@ -142,8 +130,10 @@ only moved into a module is no removal.
 ## Alternatives considered
 
 - **B. Host-neutral modules, plus one host file for each operation.** Only the text of the
-  selected host loads. Rejected: two reads for each operation, two or three files to edit for each
-  change, and a reference chain two levels deep, which the prior art warns about.
+  selected host loads. Rejected at first: two reads for each operation and two or three files to edit for each change. Also rejected: a reference chain two levels deep, which the prior art warns about. ADR-0183
+  chose it later, because the measured cost of one file for each module was large.
+- **A. One file for each module, with a short part for each host.** It was the decision of this
+  record until ADR-0183, which dropped it for the measured size of the files that a step read whole.
 - **C. The hook inlines the imports when the skill expands.** Rejected: eager loading on Claude
   Code, two delivery paths to keep in step, because Codex still reads the files, and the logic of
   the architecture inside the hook.
@@ -160,8 +150,8 @@ only moved into a module is no removal.
 
 - A change of one shared procedure is an edit of one module. A new skill is its own steps plus
   citations, and the gate refuses a citation of a file that is not tracked.
-- On Claude Code, an entry gives the facts and the contract, not the manuals. Codex reads one entry
-  module and the configuration.
+- On Claude Code, an entry gives the facts and the contract, not the manuals. Codex reads
+  `entry.md`, `entry/codex.md`, and the configuration.
 - `chore` no longer applies `custom.implement`, and `lesson-review` no longer applies
   `custom.lesson`. A product fact that both skills of a pair need goes into the product's
   `AGENTS.md`, for example a landing rule or the lesson tags.
@@ -179,5 +169,5 @@ only moved into a module is no removal.
   the same checkout and permission semantics.
 - Live checks show that a session reads a module in part, reads it before its step, or skips it.
 - Codex gets a lifecycle hook that can make the entry.
-- The host parts of the modules grow beyond a few lines each, or a third host comes.
+- The host files of the modules grow past their limits, or a fourth host comes (ADR-0183).
 - The Codex startup sentence loses first-response compliance.

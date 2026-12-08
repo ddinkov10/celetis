@@ -1,0 +1,159 @@
+# The design skill
+
+How a session uses the design skill `impeccable` at each lane point of a UI change: the check for
+the skill, the stop or the one line when it is missing, the pick of a look on the `impeccable` path
+as a question in the terminal, the direction round of a visual world, the motion pass and the design
+review after the build, the design document after the build, and the `detect` scenario. The skills,
+the UI procedure, and the step text cite it.
+
+## Contents
+
+- **The check:** the skill, `<impeccable>`, the commands and the reference files, the context,
+  and the two browsers of `generate`, in their order.
+- **Missing:** the stop of a look decision with the setup action of each browser, and the one lines
+  of the motion pass, the review, and `detect`.
+- **The lane points:** the command and the result of each lane point, and the research that
+  `shape` and `generate` get.
+- **A whole screen or a smaller change:** which path gives the options, the whole app too.
+- **Can the session ask:** the stop of a session that cannot ask.
+- **The pick:** the structure round and `generate`, each read after the terminal answer, and the direction round of a visual world. It also holds the skeleton round of the whole app, and a child of a whole-app epic. It also holds the terminal question alone or the stop of `generate`. It is in `<plugin>/references/procedures/design/pick.md`.
+- **The page CSP:** the tab with the CSP bypass in the window browser and in the background browser, and the sign-in. It also holds the close of the window browser, its rules, and its stops. It is in `<plugin>/references/procedures/design/page-csp.md`.
+- **The motion pass:** `animate` on the motion of the change, with its captures and its reviewer
+  on the web, before the design review, in `<plugin>/references/procedures/design/motion-pass.md`.
+- **The design review:** the refine pass on the rendered screen after the build, and the Verify scenario `detect` on the web, by exit code. It is in `<plugin>/references/procedures/design/review.md`.
+- **The design document after the build:** `document` on the world path, its answers, its commit,
+  and the hand-written path, in `<plugin>/references/procedures/design/document.md`.
+- **The part of each host:** the check, the question tool, and the stop of a session that cannot ask. It also holds the Playwright tools of each server. It is in `<plugin>/references/procedures/design/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`. The parts above
+  use them.
+
+## The check
+
+Run the check once in a session, before its first lane point. For a look decision on the
+`impeccable` path (a new or replaced visual world of web or mobile, the whole web app, a whole web
+or mobile screen, or a smaller web change), check in this order, before any page, prototype
+checkout, or `shape` question: the skill, the commands and the reference files of the lane point,
+`PRODUCT.md`, "Can the
+session ask", then on the `generate` path the browsers. The first failure is the stop of "Missing".
+
+The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths") runs no check of this section, only "Can the session ask". The same holds on the web, when the maintainer asks for that path.
+
+- **The skill.** Invoke `impeccable` as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says, and bind `<impeccable>` to the folder
+  of its loaded `SKILL.md`. Its CLI is `<impeccable>/scripts/impeccable`. The skill is missing
+  when the skill list of the session does not hold it, or when its launch fails: keep the exact
+  error.
+- **The commands.** This folder is written against `impeccable` 4.13.1. A lane point uses three
+  kinds of command, and a missing one is missing for that lane point:
+  - A skill command (`shape`, `critique`, `audit`, `animate`, the refine commands, `generate`,
+    `document`) runs by its reference, as the `Commands` table of the loaded `SKILL.md` says. It is
+    missing when that table does not list it.
+  - A CLI verb (`context`, `concept-seed`, `serve-question`, `live-generate`, `live-poll`,
+    `live-server`, `detect`, `ignores`) runs as `<impeccable>/scripts/impeccable <verb>`. It is
+    missing only when the CLI answers `Unknown command` for it.
+  - A reference file is missing when `<impeccable>/reference/` does not hold it. This applies to a file that a file of this folder cites as `<impeccable>/reference/<file>` for a lane point, for example `new-work-world.md`.
+    The files of a lane point are the files that its part file cites by path.
+- **The context.** Run `<impeccable>/scripts/impeccable context` once, from the root of the
+  product. A run that fails is a failed launch. Its line `NO_PRODUCT_MD` means that the product
+  has no `PRODUCT.md`.
+- **The browser.** On the `generate` path, read the role of each server as
+  `<plugin>/references/procedures/browser/browser.md`, "The role of a server", says. A browser of either
+  role that the read does not find is the first failure, before any call. The call of `<plugin>/references/procedures/design/page-csp.md` runs once on a new blank tab of the background browser with no error. The result of the call
+  decides, not the tool list. Close that tab after the call. The window browser gets no call here. The read of its role is its check, and its first call comes at the pick (`<plugin>/references/procedures/design/pick.md`, "The pick").
+
+The maintainer owns the installation of `impeccable`. The lane only checks for it. The lane never installs or updates it, and never makes it a dependency of the plugin `celetis`. The lane never runs its `init`, `extract`, or `doctor`. The lane runs `document` only by `<plugin>/references/procedures/design/document.md`.
+
+## Missing
+
+On the `impeccable` path of a look decision, a failed check is a stop (`<plugin>/references/procedures/stop/stop.md`, "The two modes"). The stop comes before any page, prototype checkout, or `shape` question. Its message names the exact cause and one setup action, which ends with "then
+start the step again":
+
+- The skill is not in the list, or its launch failed: install or repair the `impeccable` skill
+  from its own source. The message keeps the exact error of a failed launch.
+- The installed version has no `<command>` or no `<file>`: update `impeccable`.
+- The `context` output or `concept-seed` says `NO_PRODUCT_MD`: run `/impeccable init` once for
+  the product.
+- The read finds no background browser, or the call fails on it: add a Playwright MCP server with
+  `--isolated` and `--headless`.
+- The read finds no window browser, or a call fails on it at the pick: add a Playwright MCP server
+  with `--isolated` and no `--headless`.
+- Either browser is busy, or is not the session's. Then the message names the cause and the page or the busy message of `<plugin>/references/procedures/browser/browser.md`, "The session's own browser", in place of a setup action.
+- The host refused the `browser_run_code_unsafe` call: approve the call in the review of the host,
+  or add a permission rule of the host for it. The plugin recommends no allow rule: the tool is
+  "RCE-equivalent".
+- The session cannot ask: run the look decision of the issue in a session that can ask.
+
+The motion pass, the design review, and the `detect` scenario run with no `PRODUCT.md`. When the
+skill, a command, or a reference file of one of them is missing, print this one line, and go on:
+
+`design: impeccable is not available; <step> does not run.`
+
+`<step>` is `the design review`, `the motion pass`, or `the detect scenario`. The step has no PASS, and it is no hold.
+
+When the background browser of Assessment B is busy, fails, or is not the session's, the host
+refuses its call, or the page is off loopback or asks for a sign-in, print this one line, and the
+review goes on with its CLI scans:
+
+`design: the page CSP blocks the in-page scan; <cause>.`
+
+The design document after the build prints no `design: impeccable is not available` line. When the skill or `document` is missing at build time, it takes the hand-written path of its section of `<plugin>/references/procedures/design/document.md`.
+
+When the background browser of Assessment A is busy, fails, or is not the session's, or the page of
+A asks for a sign-in, print this one line:
+
+`design: Assessment A reads no page; <cause>.`
+
+When no motion of the thesis gets a capture (`<plugin>/references/procedures/design/motion-pass.md`, step 4), print this one line:
+
+`design: the motion pass reads no page; <cause>.`
+
+The pass then checks the "Verify" list of `animate` on the code. Here `<cause>` is the cause. When the cause has a page, `<cause>` is the cause, `: `, and the URL
+of that page. The step has no PASS, and it is no hold.
+
+After a problem of the browser, the review goes on with the parts that need no Playwright browser. The same holds for the parts of Assessment B that need no Playwright browser (`<plugin>/references/procedures/design/review.md`, "The design review"). After a sign-in, the review goes on, and
+Assessment B runs as its brief says.
+
+In the lines of the page CSP and of Assessment A, `<cause>` is the cause that the assessment returns. When it also returns the URL of a
+page or a busy message, `<cause>` is the cause, `: `, and that URL or message.
+
+When the design review has no background browser, print this one line, and the review goes on with
+the parts that need no Playwright browser, also `detect`, which runs its own browser:
+
+`design: the background browser is missing; the assessments of critique open no page.`
+
+## The lane points
+
+| Lane point | Command | Result |
+| --- | --- | --- |
+| The brief of a look decision (`specify`, `bug`) | `shape`, only its discovery questions without the states question, and its brief, with no Phase 2 (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui/look-decision.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
+| The craft floor of a hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | When the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. After the names and the axes are set, read `<impeccable>/reference/craft-floor.md` | The bar of each variant. A terminal variant meets the rule of `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of the craft floor. When the skill is not in the list or its launch fails, no stop: the hand-over says that no craft floor was loaded |
+| A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick") | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |
+| A whole screen, web or mobile | The structure round: `concept-seed --scope surface` and the decision page | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |
+| The diagnosis of the whole app, web (`specify`) | The two assessments of `layout`: the layout assessment, then `detect --json --scope layout` | The diagnosis comment of `<plugin>/references/procedures/ui/whole-app.md`. No "Apply" of `layout` |
+| The skeleton of the whole app, web | The structure round on the shell (`<plugin>/references/procedures/design/pick.md`, "The pick") | The locked card is the pick. A child of a whole-app epic takes the lock of its parent |
+| A smaller web change | `generate` on the element, in the prototype checkout | The accepted variant is the pick |
+| The motion pass after the build tasks, web and mobile | `animate`, and on the web its captures and its motion reviewer (`<plugin>/references/procedures/design/motion-pass.md`) | Motion on the elements of the change, on the lane branch |
+| The design review after the build, web and mobile | `critique`, `audit`, the refine commands, and on the web `detect` (`<plugin>/references/procedures/design/review.md`, "The design review") | Fixes on the lane branch |
+| The design document after the build, on the world path | `document`, scan mode, on web and mobile (`<plugin>/references/procedures/design/document.md`) | `DESIGN.md` and `.impeccable/design.json` on the lane branch |
+| The `detect` scenario of Verify | `detect` | Evidence, web only, by exit code |
+
+At the `shape` and `generate` lane points, give the models and the `(measured)` lines of the
+`## Prior art` section as references, and the lines of its `### Required behavior` list as
+constraints. A measured value is never a target, and the pick stays the maintainer's (`<plugin>/references/procedures/design/pick.md`, "The pick").
+At the structure round of the whole app, the findings of the diagnosis are constraints too.
+
+## A whole screen or a smaller change
+
+The column of a visual world (`<plugin>/references/procedures/ui/visual-world.md`) takes a request for a new or replaced visual world, by its test of a world. The other columns keep the world. The whole-app column (`<plugin>/references/procedures/ui/whole-app.md`) takes a
+change that revises the shell of a web app, or the arrangement of its screens as a whole. The structure round
+runs for a whole page, screen, or flow whose composition is open: a new screen, or an existing
+screen that is redone as a whole. A section, card, step, or element inside an existing screen is
+a smaller change, and `generate` gives its options. Each other change of several screens is one
+look decision for each screen, and so is a whole-app revision of a kind other than web. Step 1 of
+`<plugin>/references/procedures/ui/ui.md` shows the chosen path with the brief or the
+inventory. A smaller change on mobile takes the hand-built path of that procedure: `generate` is
+web only. A web change takes the hand-built path only when the maintainer asks for it
+(`<plugin>/references/procedures/ui/look-decision.md`, "The two paths").
+
+## Can the session ask
+
+The session can ask when the item "Can the session ask" of `<plugin>/references/procedures/design/<host>.md` says so. A session that cannot ask opens no page and takes
+no card or variant. The session stops with the last setup action of "Missing", by `<plugin>/references/procedures/stop/stop.md`, "The two modes". A step session hands the stop to the issue (`<plugin>/references/procedures/stop/step-session.md`). An interactive session shows the stop.

@@ -112,9 +112,9 @@ Agent text has four layers:
 
 | Layer | Home | Loads |
 | --- | --- | --- |
-| Entry | The facts block of the Claude Code hook, or `plugins/celetis/references/procedures/entry.md` | At each skill invocation |
+| Entry | The facts block of the Claude Code hook, or `plugins/celetis/references/procedures/entry.md` with `entry/<host>.md` | At each skill invocation |
 | Skill | `plugins/celetis/skills/<name>/SKILL.md` | When the skill is invoked |
-| Procedure module | `plugins/celetis/references/procedures/<name>.md` | When a step of a skill names it |
+| Procedure module | A file `plugins/celetis/references/procedures/<name>.md`, or a folder `plugins/celetis/references/procedures/<name>/` with a head file `<name>.md`, part files, and the host files `claude.md`, `codex.md`, and `opencode.md` | Each file when a step names that file |
 | Principle | `plugins/celetis/references/principles/<name>.md` | When a step cites it, or when its wrapper skill is invoked |
 
 One placement rule decides the home of each piece of agent text (ADR-0047, with the principle
@@ -125,7 +125,7 @@ exception in [ADR-0050](docs/adr/0050-standalone-engineering-principles-have-can
    restates no trigger.
 2. **Shared procedure.** Text that two or more callers need is a module that they cite.
 3. **Own procedure.** Text that one skill needs stays in its `SKILL.md`, or in its folder.
-4. **Host-specific text** lives only in modules, under a `Claude Code` and a `Codex` part. Skills
+4. **Host-specific text** lives only in modules, in the host files of a module folder. Skills
    and principles never name a host tool. The exceptions are the entry block of the hook and the
    body of the Claude Code plugin agent `plugins/celetis/agents/worker.md`, which holds no Celetis
    rule.
@@ -138,8 +138,8 @@ exception in [ADR-0050](docs/adr/0050-standalone-engineering-principles-have-can
    `scripts/README.md`, because the installed plugin has no `engine/` and no `scripts/`.
 
 A module is self-contained: it cites another module only for a branch that some runs take. No
-skill reads another skill's `SKILL.md`. A module stays under about 100 lines, or starts with a
-`## Contents` list.
+skill reads another skill's `SKILL.md`. A module file over 100 lines has a `## Contents` list. Each contract, module file, skill, and tool description stays under its size limit in
+`scripts/size-limits.json` ([ADR-0183](docs/adr/0183-the-agent-text-loads-by-part-and-host-and-the-gate-limits-its-size.md)).
 
 `checkCitations` and `checkContract` of `scripts/verify.ts` check this text. Before you write or
 change it, read `scripts/README.md`, "The checks of the agent text", for each exact rule and its
@@ -174,8 +174,7 @@ one squash commit on `main` with no PR. The landing is the last act of a change.
 
 A look decision of the board uses these two facts:
 
-- The kind is web, with the default row of `prototype` (`plugins/celetis/references/procedures/ui.md`, "The platform
-  rows").
+- The kind is web, with the default row of `prototype` (`plugins/celetis/references/procedures/ui/platform-rows.md`, "The platform rows").
 - A prototype board with live data starts as `engine/board/README.md`, "Start", says.
 
 ## The engine layout

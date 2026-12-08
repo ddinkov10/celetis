@@ -1,8 +1,7 @@
 # Claude Code
 
 A maintainer document: how the plugin `celetis` integrates with Claude Code. No session reads it
-at entry, and no skill or module cites it. Each agent rule of a host operation lives in the module
-of its procedure, under its `Claude Code` part ("The module index").
+at entry, and no skill or module cites it. Each agent rule of a host operation lives in the module of its procedure. It is in the host file `claude.md` of the module folder ("The module index").
 
 This file is not named `claude.md`: on a case-insensitive file system, for example on macOS,
 Claude Code loaded the earlier file of that name as a nested `CLAUDE.md` memory file when a session
@@ -46,7 +45,9 @@ compares its bytes. The hook runtime has no Node and no DOM: a module that the h
   - checkout: <absolute checkout> | none
   - custom: none | after the contract
 
-  <"The contract" of plugins/celetis/references/procedures/entry.md, with its Claude Code part>
+  <"The contract" of plugins/celetis/references/procedures/entry.md>
+
+  <plugins/celetis/references/procedures/entry/claude.md>
 
   Custom text of celetis:<name>:
   <custom.<name>, when present>
@@ -54,9 +55,9 @@ compares its bytes. The hook runtime has no Node and no DOM: a module that the h
 
   The block holds no host manual and no raw YAML. Custom text comes only after its marker line,
   so it cannot change a facts line. An empty string is `- custom: none`.
-- **The contract** comes from `plugins/celetis/references/procedures/entry.md` at build time: `engine/hooks/entry.ts`
-  imports the file as text, so the bundle holds it. `entryParts` of `engine/lib/contract/entry-text.ts` takes
-  "The entry line" and "The contract" up to its `### Codex` part. The hook, `scripts/build.ts`, and
+- **The contract** comes from `plugins/celetis/references/procedures/entry.md` and
+  `plugins/celetis/references/procedures/entry/claude.md` at build time. The file `engine/hooks/entry.ts` imports both files as text, so the bundle holds them. The function `entryParts` of `engine/lib/contract/entry-text.ts` takes
+  "The entry line" and "The contract" to the end of `entry.md`, then the whole of `entry/claude.md`. The hook, `scripts/build.ts`, and
   `checkCitations` use that one parser, so a missing or renamed heading fails the build and the verify
   gate. There is no runtime read of plugin text: the check of the `custom` keys stats each skill
   file and reads none. The verify gate checks that each `SKILL.md` holds that entry line once
@@ -144,7 +145,7 @@ names its model in `resolvedModel` and has no `effort` field (#367).
 | Host operation | Module and section |
 | --- | --- |
 | Skill entry with no hook: the `Read` of `.celetis.yaml` | [entry.md](../../plugins/celetis/references/procedures/entry.md), "Entry without the hook" |
-| The hook block, skill invocation with the Skill tool, the MCP tool of each form, `.celetis.yaml` after the entry, the sandbox approval procedure, and session recovery | [entry.md](../../plugins/celetis/references/procedures/entry.md), "The contract", "Claude Code" |
-| Lane worktree entry and return: `EnterWorktree`, `ExitWorktree` with keep | [worktree.md](../../plugins/celetis/references/procedures/worktree.md), "Claude Code" |
-| The return before `land`, and the call of the tool of `land` | [landing.md](../../plugins/celetis/references/procedures/landing.md), "Claude Code" |
-| Child spawn and resume (`Agent`, `SendMessage`), and the report shapes | [dispatch.md](../../plugins/celetis/references/procedures/dispatch.md), "Claude Code" |
+| The hook block, skill invocation with the Skill tool, the MCP tool of each form, `.celetis.yaml` after the entry, the sandbox approval procedure, and session recovery | [entry/claude.md](../../plugins/celetis/references/procedures/entry/claude.md) |
+| Lane worktree entry and return: `EnterWorktree`, `ExitWorktree` with keep | [worktree/claude.md](../../plugins/celetis/references/procedures/worktree/claude.md) |
+| The return before `land`, and the call of the tool of `land` | [landing/claude.md](../../plugins/celetis/references/procedures/landing/claude.md) |
+| Child spawn and resume (`Agent`, `SendMessage`), and the report shapes | [dispatch/claude.md](../../plugins/celetis/references/procedures/dispatch/claude.md) |

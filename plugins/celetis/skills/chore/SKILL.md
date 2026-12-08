@@ -3,7 +3,7 @@ name: chore
 description: Type-axis lane for a chore — a change with ZERO behavior change (dependency bump, rename, formatting, doc/config/comment fix, moving code without altering it). Use when the human runs /celetis:chore, or when a request is purely mechanical with no observable behavior delta — as opposed to a bug (behavior ≠ spec → /celetis:bug), new behavior (/celetis:feature), or a prod fire (/celetis:hotfix).
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 # /celetis:chore — chore lane
 
@@ -29,13 +29,13 @@ observable changes, mid-lane or not, the work belongs in `/celetis:bug` or `/cel
 1. **Confirm the zero-behavior-change claim.** Any behavior delta → redirect: misbehaviour → `/celetis:bug`,
    new behavior → `/celetis:feature`. Proceed only if nothing observable changes. Then start the
    issue per `<plugin>/references/procedures/lane-start.md`, "Start the issue", with `chore` as `<lane>`.
-2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree.md`.
+2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`.
    **Re-entry.** When the branch already holds the commit of the chore and the tree is clean, an
    earlier run built the change. In this order:
    - Run `celetis --agent <host> issue <n> state`.
    - Apply `<plugin>/references/procedures/behavior-documentation.md`, "Repairs and re-entry".
    - With `refusal: current`, handle the latest `## Landing refused` comment by
-     `<plugin>/references/procedures/landing.md`, "Re-entry after a refusal", with the fix rule of step 6.
+     `<plugin>/references/procedures/landing/landing.md`, "Re-entry after a refusal", with the fix rule of step 6.
    - Then go to step 4, then step 6.
 
    An `open:` line is an open human step: step 2 of the landing, which step 6 follows, handles it.
@@ -60,6 +60,6 @@ observable changes, mid-lane or not, the work belongs in `/celetis:bug` or `/cel
    `docs`, `refactor` for a rename). Body: one line, what changed and from → to, ending with `#<n>`.
    Before step 6, confirm that the issue's branch holds this commit and that
    `git status --porcelain` in the lane prints nothing.
-6. **Land.** Follow `<plugin>/references/procedures/landing.md` from its step 2, with the commit subject of step 5 as the subject of `celetis --agent <host> land <n> '<subject>'`. A fix for a refusal or for a failure of the full suite stays inside the zero-behavior-change claim, passes the verify gate of the project, and is committed before the next landing. The session makes each such fix itself, as the fix rule of step 4 of the landing: the task loop of a build is for a lane with a plan. Invoking this lane authorizes the commit and the landing.
+6. **Land.** Follow `<plugin>/references/procedures/landing/landing.md` from its step 2, with the commit subject of step 5 as the subject of `celetis --agent <host> land <n> '<subject>'`. A fix for a refusal or for a failure of the full suite stays inside the zero-behavior-change claim, passes the verify gate of the project, and is committed before the next landing. The session makes each such fix itself, as the fix rule of step 4 of the landing: the task loop of a build is for a lane with a plan. Invoking this lane authorizes the commit and the landing.
    Apply `<plugin>/references/procedures/behavior-documentation.md`, "Repairs and re-entry", to each
    fix in the existing session check and report before its gate and commit.

@@ -3,13 +3,11 @@ name: lesson-review
 description: Use when the human requests review of pending lessons or maintenance of a selected active lesson, including promotion, merge, supersession, or retirement.
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 # Review lessons
 
-This is the optional human review. Agent curation at each landing reviews the pending queue
-(`<plugin>/references/procedures/lesson-curation.md`, "Curation at a landing"); here a person audits,
-edits, supersedes, or retires a lesson, or decides a pending proposal. Review grants no
+This is the optional human review. Agent curation at each landing reviews the pending queue (`<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing"). Here a person audits, edits, supersedes, or retires a lesson, or decides a pending proposal. Review grants no
 permission to push or start a run.
 
 ## 1. Select the records
@@ -29,7 +27,7 @@ for the selected record, with its `Check`. Keep a structural follow-up proposed
 until it has separate authorization and proof; explain why judgment-dependent guidance stays
 as text.
 
-Offer the applicable decisions by `<plugin>/references/procedures/lesson-curation.md`, "The reviewer
+Offer the applicable decisions by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "The reviewer
 rules": **approve**, **edit then approve**, **merge**, **supersede**, **retire**, **reject**, or
 **skip**. Use the reviewer's requested decision when already stated;
 otherwise ask and wait.

@@ -213,11 +213,8 @@ such end.
 The hook makes these reads only at a newer-schema stop, and again at each such entry, also when the
 native `Read` answers that the config is unchanged.
 
-Each `SKILL.md` holds one entry line: bind `<plugin>` from the path of the loaded skill, and read
-`<plugin>/references/procedures/entry.md` before any step or answer. On Claude Code, the hook puts its
-facts block in place of that line before the model sees the skill. The block gives the host, the
-plugin root, the checkout, the contract of `references/procedures/entry.md`, and the custom text of the
-skill, with no host manual and no raw YAML. The hook also makes its own permission-checked `Read`
+Each `SKILL.md` holds one entry line. Bind `<plugin>` from the path of the loaded skill and `<host>` to the running host. Read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md` before any step or answer. On Claude Code, the hook puts its
+facts block in place of that line before the model sees the skill. The block gives the host, the plugin root, and the checkout. It gives the contract of `references/procedures/entry.md` with `references/procedures/entry/claude.md`, and the custom text of the skill. It has no host manual and no raw YAML. The hook also makes its own permission-checked `Read`
 of the Git boundary, and it consumes no runtime snapshot (ADR-0013, ADR-0047).
 
 A step that the daemon starts runs in the main checkout; a later skill entered in a lane reads the
@@ -344,8 +341,7 @@ reuse one source and one `Config`. A null config means that projection was not r
 Operations, checkout identities, selection inputs, and nested configuration values are frozen.
 Internal handlers receive them as arguments. They do not rediscover cwd or launch a reader or
 resolver command to obtain configuration. There is no global cache, environment snapshot, or
-generated product snapshot file. The reader CLI remains for skill entry without the hook, for a
-step that needs a value of the file, and for the verify gate of this repository.
+generated product snapshot file. The reader CLI remains for skill entry without the hook and for the verify gate of this repository. It also remains for a step that needs a value of the file (`references/procedures/reader-cli.md`).
 
 | Fresh boundary | Values used within the boundary |
 | --- | --- |

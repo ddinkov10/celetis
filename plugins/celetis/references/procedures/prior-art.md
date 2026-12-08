@@ -52,13 +52,10 @@ For the industry standard, start from the most widely used products whose users 
 problem. They can be a different kind of product than the project, for example a desktop app, an
 editor, or a command-line tool. Read how each one solves the problem.
 
-The research of a look decision (`<plugin>/references/procedures/ui.md`, "The procedure") also reads
-the guidelines of the platform: the Apple Human Interface Guidelines or Material Design for mobile,
-the Apple Human Interface Guidelines or the guidelines of the toolkit for a desktop app, clig.dev
-for a terminal program, and WCAG for the web. Write these findings into the section by "Record".
+The research of a look decision (`<plugin>/references/procedures/ui/ui.md`, "The procedure") also reads the guidelines of the platform. For mobile, it reads the Apple Human Interface Guidelines or Material Design. For a desktop app, it reads the Apple Human Interface Guidelines or the guidelines of the toolkit. For a terminal program, it reads clig.dev. For the web, it reads WCAG. Write these findings into the section by "Record".
 
 When the design or the fix adds or changes a UI component, also follow
-`<plugin>/references/procedures/component-research.md` for each such component. Research of a mechanism
+`<plugin>/references/procedures/component-research/component-research.md` for each such component. Research of a mechanism
 with no UI component, for example a retry or a lock, uses only this document.
 
 ## Sources
@@ -132,9 +129,7 @@ pass can write one more line for a new phrase of the person.
 Before the step writes the section, compare each line with its form. On a finding line, compare
 three parts: the label in parentheses; the version, branch, or date before the label; and the bare
 URL or path at the end of the line. On a `### Terms` line, compare it with one of its three forms,
-and compare the bare URL or path at the end of a term line. A `(measured)` line and a line of the
-`### Required behavior` list of the component research each have their own form
-(`<plugin>/references/procedures/component-research.md`, "The record"): compare them with that form.
+and compare the bare URL or path at the end of a term line. A `(measured)` line and a line of the `### Required behavior` list of the component research each have their own form (`<plugin>/references/procedures/component-research/component-research.md`, "The record"). Compare each line with its form.
 Correct each line that does not match its form.
 
 ## The recommendation

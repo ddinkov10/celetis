@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -64,9 +64,11 @@ The check finds only the declared forms. A copy in other words passes the check.
 The agent text names the command and only the outcome that the agent acts on. The engine does
 the rest, so a sentence leaves the text when the engine does that act.
 
-- Shared text moves into one module. A module has two or more skill citers, or a skill and the
-  step text. A module that one skill needs stays in that skill.
-- `checkCitations` counts only the skills and the step text as citers of a module.
+- Shared text moves into one module. A module has two or more citers among the skills, the step
+  text, and `procedures/entry.md`. A module that one skill needs stays in that skill.
+- `checkCitations` counts only the skills, the step text, and `procedures/entry.md` as citers of a
+  module. A module that cites another module does not make it a citer. A module folder counts as
+  one module, and its own files do not count (ADR-0183).
 - `checkContract` refuses a sentence that states the label effect of an act, and a lane branch
   form. The refusal uses the labels of `labels` and the prefixes of `lanes`. The check does not
   refuse an imperative or a noun form.

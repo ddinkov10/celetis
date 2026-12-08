@@ -3,7 +3,7 @@ name: hotfix
 description: Type-axis lane for a hotfix — production is broken and the fix must ship now. Use when the human runs /celetis:hotfix, or when a request is a prod-down / blocking-regression fire needing immediate ship — as opposed to a normal bug with no fire (/celetis:bug), new behavior (/celetis:feature), or a zero-behavior-change edit (/celetis:chore). Ends by printing a manual ship checklist for you to run.
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 # /celetis:hotfix — production hotfix lane
 
@@ -26,7 +26,7 @@ little time for the lane → the change does not ship tonight.
 1. **Confirm classification.** Fire needing ship-now → continue. No fire → `/celetis:bug`. New behavior →
    `/celetis:feature`. Zero behavior change → `/celetis:chore`. Then start the issue per
    `<plugin>/references/procedures/lane-start.md`, "Start the issue", with `hotfix` as `<lane>`.
-2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree.md`.
+2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`.
 3. **Explore project context.** Read the project context per
    `<plugin>/references/procedures/project-context.md`, then explore per
    `<plugin>/references/procedures/diagnosis.md`, "The explore".
@@ -59,9 +59,8 @@ little time for the lane → the change does not ship tonight.
      - `<plugin>/references/principles/type-system-discipline.md`
      - `<plugin>/references/principles/test-behavior-not-implementation.md`
    - When `boundary-discipline` applies to Task 1, add `### Task 2: Security review`, the review
-     of `<plugin>/references/procedures/security.md`. The task text cites the module by its
-     absolute path and says: when `security-audit` is missing at build time, print the one line of
-     its "Missing", and complete the task with no change and no commit.
+     of `<plugin>/references/procedures/security/security.md`. The task text cites the module and `<plugin>/references/procedures/security/<host>.md` of the bound host by their absolute paths. It says: when `security-audit` is missing at build time, print the one line of
+     its "Missing". Then complete the task with no change and no commit.
    - Apply `<plugin>/references/procedures/capability-score.md`, "The rubric — six dimensions, each 0–2" and "Scorecard format — MANDATORY", to the digits and evidence reason of each task. Emit its CAP line via `celetis --agent <host> capscore J V B N S X` — never hand-computed. It is a recommendation for the session, because `implement` builds a micro-plan inline.
    - Verify phase: the red repro re-run post-fix, plus one error branch of any newly-enabled
      path (widened allow-list / enum / dispatch literal / flag). Read

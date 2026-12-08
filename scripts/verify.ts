@@ -35,7 +35,7 @@ import {
 import { entryParts } from '../engine/lib/contract/entry-text.ts';
 import { hosts } from '../engine/lib/host/names.ts';
 import { scalar, skillInfo } from '../engine/lib/host/opencode/plugin.ts';
-import { checkTools } from '../engine/lib/mcp/tools.ts';
+import { checkTools, toolSet } from '../engine/lib/mcp/tools.ts';
 import { type Job, printJobs, runJobs } from '../engine/lib/process/parallel.ts';
 import { bunArgs, childEnv, run } from '../engine/lib/process/process.ts';
 import { type IssueKey, parseKey } from '../engine/lib/tracker/key.ts';
@@ -99,23 +99,25 @@ export function classify(path: string, source: Buffer): string {
   throw new Error(`verify: no check for ${path}: add a row or an exemption in scripts/verify.ts`);
 }
 
-const pluginCitation = /<plugin>\/([A-Za-z0-9._/-]+)(?![A-Za-z0-9._/<>*{-])/g;
+const pluginCitation = /<plugin>\/((?:[A-Za-z0-9._/-]|<host>)+)(?![A-Za-z0-9._/<>*{-])/g;
 const relativeLink = /\]\(([^)\s]+)\)/g;
 const quotedNames = /^,\s+"([^"]+)"((?:(?:,\s+and|,|\s+and)\s+"[^"]+")*)/;
 
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-function headings(text: string): string[] {
-  const found: string[] = [];
+function leveledHeadings(text: string): { level: number; text: string }[] {
+  const found: { level: number; text: string }[] = [];
   Bun.markdown.render(text, {
     codespan: (code) => `\`${code}\``,
-    heading: (children) => {
-      found.push(collapse(children));
+    heading: (children, { level }) => {
+      found.push({ level, text: collapse(children) });
       return '';
     },
   });
   return found;
 }
+
+const headings = (text: string): string[] => leveledHeadings(text).map((found) => found.text);
 
 function slugs(text: string): Set<string> {
   const seen = new Map<string, number>();
@@ -138,9 +140,83 @@ const agentText = (files: ReadonlyMap<string, string>) =>
   [...files].filter(
     ([path]) =>
       /^plugins\/celetis\/skills\/.+\.md$/.test(path) ||
-      /^plugins\/celetis\/references\/(?:procedures|principles)\/[^/]+\.md$/.test(path) ||
+      /^plugins\/celetis\/references\/principles\/[^/]+\.md$/.test(path) ||
+      /^plugins\/celetis\/references\/procedures\/(?:[^/]+\/)?[^/]+\.md$/.test(path) ||
       path === `${plugin}step-prompt.md`,
   );
+
+export type SizeLimits = Readonly<{ contract: number; module: number; skill: number; tool: number }>;
+
+const sizeClasses = ['contract', 'module', 'skill', 'tool'] as const;
+
+export function readSizeLimits(text: string | undefined): SizeLimits | string[] {
+  const fail = (what: string) => [`verify: size: scripts/size-limits.json: ${what}`];
+  if (text === undefined) return fail('the file is missing');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return fail('the file is not valid JSON');
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return fail('the file is not an object');
+  const record = parsed as Record<string, unknown>;
+  const errors = [
+    ...sizeClasses.flatMap((key) =>
+      !(key in record)
+        ? fail(`${key} is missing`)
+        : typeof record[key] === 'number' && Number.isFinite(record[key]) && record[key] > 0
+          ? []
+          : fail(`${key} is not a positive finite number`),
+    ),
+    ...Object.keys(record)
+      .filter((key) => !(sizeClasses as readonly string[]).includes(key))
+      .flatMap((key) => fail(`${key} is an extra key`)),
+  ];
+  return errors.length ? errors : (record as SizeLimits);
+}
+
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+export function checkSizes(
+  files: ReadonlyMap<string, string>,
+  limits: SizeLimits,
+  entries: readonly Entry[] = commands,
+): string[] {
+  const errors: string[] = [];
+  const check = (name: string, text: string, kind: keyof SizeLimits) => {
+    const count = wordCount(text);
+    if (count > limits[kind])
+      errors.push(
+        `verify: size: ${name}: ${count} words, over the ${kind} limit ${limits[kind]} of scripts/size-limits.json; cut the text, move a part to a file of its own, or raise the limit in that file`,
+      );
+  };
+  const procedures = `${plugin}references/procedures/`;
+  try {
+    check(
+      'the contract',
+      entryParts(files.get(`${procedures}entry.md`) ?? '', files.get(`${procedures}entry/claude.md`) ?? '').contract,
+      'contract',
+    );
+  } catch (error) {
+    errors.push(`verify: size: the contract: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  for (const [file, text] of files) {
+    if (file.startsWith(procedures) && file.endsWith('.md')) {
+      check(file, text, 'module');
+      const lines = text.replace(/\n$/, '').split('\n').length;
+      if (lines > 100 && !leveledHeadings(text).some(({ level, text }) => level === 2 && text === 'Contents'))
+        errors.push(`verify: size: ${file}: ${lines} lines and no ## Contents`);
+    } else if (/^plugins\/celetis\/skills\/[^/]+\/SKILL\.md$/.test(file) || file === `${plugin}step-prompt.md`)
+      check(file, text, 'skill');
+  }
+  for (const tool of toolSet(entries)) check(tool.name, tool.description, 'tool');
+  return errors;
+}
+
+const sizeErrors = (files: ReadonlyMap<string, string>) => {
+  const limits = readSizeLimits(files.get('scripts/size-limits.json'));
+  return Array.isArray(limits) ? limits : checkSizes(files, limits);
+};
 
 export function checkCitations(files: ReadonlyMap<string, string>): string[] {
   const checked = agentText(files);
@@ -160,29 +236,34 @@ export function checkCitations(files: ReadonlyMap<string, string>): string[] {
     const targets = new Set<string>();
     if (agentFiles.has(file))
       for (const match of text.matchAll(pluginCitation)) {
-        const target = (match[1] ?? '').replace(/\.$/, '');
-        const cited = `${plugin}${target}`;
-        targets.add(cited);
-        if (!files.has(cited)) {
-          errors.push(`verify: citation: ${file}: <plugin>/${target} is not a tracked file in ${plugin}`);
-          continue;
-        }
+        const written = (match[1] ?? '').replace(/\.$/, '');
         const end = match.index + match[0].length;
         const quoted =
           text[match.index - 1] === '`' && text[end] === '`' ? quotedNames.exec(text.slice(end + 1)) : null;
         const names = quoted
           ? [quoted[1] ?? '', ...(quoted[2] ?? '').matchAll(/"([^"]+)"/g).map((name) => name[1] ?? '')]
           : [];
-        const where = `${file}: line ${text.slice(0, match.index).split('\n').length}: <plugin>/${target}`;
-        if (names.length === 0 && /^docs\/[^/]+\.md$/.test(target))
-          errors.push(`verify: citation: ${where} needs a quoted section name after the span`);
-        if (!cited.endsWith('.md')) continue;
-        for (const name of names.map(collapse)) {
-          const count = headingsOf(cited).filter((heading) => heading === name).length;
-          if (count !== 1)
-            errors.push(
-              `verify: citation: ${where}, "${name}" ${count === 0 ? 'is not a heading' : `matches ${count} headings`}`,
-            );
+        const line = text.slice(0, match.index).split('\n').length;
+        for (const target of written.includes('<host>')
+          ? hosts.map((host) => written.replace('<host>', host))
+          : [written]) {
+          const cited = `${plugin}${target}`;
+          targets.add(cited);
+          if (!files.has(cited)) {
+            errors.push(`verify: citation: ${file}: <plugin>/${target} is not a tracked file in ${plugin}`);
+            continue;
+          }
+          const where = `${file}: line ${line}: <plugin>/${target}`;
+          if (names.length === 0 && /^docs\/[^/]+\.md$/.test(target))
+            errors.push(`verify: citation: ${where} needs a quoted section name after the span`);
+          if (!cited.endsWith('.md')) continue;
+          for (const name of names.map(collapse)) {
+            const count = headingsOf(cited).filter((heading) => heading === name).length;
+            if (count !== 1)
+              errors.push(
+                `verify: citation: ${where}, "${name}" ${count === 0 ? 'is not a heading' : `matches ${count} headings`}`,
+              );
+          }
         }
       }
     for (const [, link = ''] of text.matchAll(relativeLink)) {
@@ -214,18 +295,43 @@ export function checkCitations(files: ReadonlyMap<string, string>): string[] {
     )
       errors.push(`verify: host reference: ${file} cites docs/hosts/`);
   }
-  for (const [module] of checked) {
-    if (!/^plugins\/celetis\/references\/procedures\/[^/]+\.md$/.test(module)) continue;
-    const citers = checked.filter(
-      ([file]) =>
-        (/^plugins\/celetis\/skills\/.+\.md$/.test(file) || file === `${plugin}step-prompt.md`) &&
-        cited.get(file)?.has(module),
+  const procedures = `${plugin}references/procedures/`;
+  const modules = new Map<string, string[]>();
+  for (const [file] of checked) {
+    if (!file.startsWith(procedures)) continue;
+    const module = file.slice(procedures.length).replace(/(?:\/[^/]+)?\.md$/, '');
+    modules.set(module, [...(modules.get(module) ?? []), file]);
+  }
+  const citerFiles = checked
+    .map(([file]) => file)
+    .filter(
+      (file) =>
+        /^plugins\/celetis\/skills\/.+\.md$/.test(file) ||
+        file === `${plugin}step-prompt.md` ||
+        file === `${procedures}entry.md`,
+    );
+  for (const [module, moduleFiles] of modules) {
+    const citers = citerFiles.filter(
+      (file) => !moduleFiles.includes(file) && moduleFiles.some((target) => cited.get(file)?.has(target)),
     ).length;
-    if (citers < 2) errors.push(`verify: module: ${module} is cited by ${citers} skills or the step text; need 2`);
+    if (citers < 2)
+      errors.push(
+        `verify: module: ${procedures}${module} is cited by ${citers} skills, the step text, or the contract; need 2`,
+      );
+    for (const file of moduleFiles.filter((each) => each.slice(procedures.length).includes('/'))) {
+      const citing = [...citerFiles, ...moduleFiles.filter((other) => other !== file)];
+      if (!citing.some((other) => cited.get(other)?.has(file)))
+        errors.push(
+          `verify: module: ${file} is cited by no skill, the step text, the contract, or a file of its folder`,
+        );
+    }
   }
   let entryLine: string | undefined;
   try {
-    entryLine = entryParts(files.get(`${plugin}references/procedures/entry.md`) ?? '').line;
+    entryLine = entryParts(
+      files.get(`${plugin}references/procedures/entry.md`) ?? '',
+      files.get(`${plugin}references/procedures/entry/claude.md`) ?? '',
+    ).line;
   } catch (error) {
     errors.push(`verify: entry line: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -1547,6 +1653,7 @@ async function execute(argv: string[]): Promise<number> {
       ...checkConfigSchema(texts),
       ...checkDemoShell(texts),
       ...checkTools(commands),
+      ...sizeErrors(texts),
       ...(typeof base === 'string' ? [base] : checkSentences(texts, base)),
     ];
     for (const line of textErrors) console.error(line);

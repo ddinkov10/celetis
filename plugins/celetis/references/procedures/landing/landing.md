@@ -14,8 +14,9 @@ caused (step 4).
   status.
 - **Step 4: a refusal that the change caused:** the fix, then a new landing.
 - **Step 5: the third refusal, or a cause outside the change:** `## Landing refused`, and the stop.
-- **Claude Code**, **Codex**, and **OpenCode:** the return to the main checkout and the run of
-  `land` on each host.
+- **The part of each host:** the return to the main checkout and the run of `land` on each host,
+  in `<plugin>/references/procedures/landing/<host>.md`: `claude.md`, `codex.md`, and
+  `opencode.md`.
 
 ## Re-entry after a refusal
 
@@ -38,7 +39,7 @@ Run `celetis --agent <host> issue <n> state`. Go on to step 2 with `build: built
 `## Before landing` comment after the latest `## Plan` comment records a built change. This step
 posts no build mark. With each other `build:` line, the change is not built: show the user the
 output, and stop. In a step session, hand the stop to the issue by
-`<plugin>/references/procedures/stop.md`, "A stop in a step session".
+`<plugin>/references/procedures/stop/step-session.md`.
 
 ## Step 2: the human precondition
 
@@ -49,8 +50,7 @@ no human act of the landing: use the recorded answer.
 Before creating a new runtime hold, apply `<plugin>/references/procedures/runtime-verification.md`,
 "Usage-limit exception". It preserves existing human holds and all other prerequisites.
 
-Before the file below is written, sort each act by `<plugin>/references/procedures/stop.md`, "The check
-before a stop": do the agent work, and ask each answer in words in the session. The file names only
+Before the file below is written, sort each act by `<plugin>/references/procedures/stop/check.md`: do the agent work, and ask each answer in words in the session. The file names only
 acts outside the session.
 
 When the change needs an act that only a human can do before it reaches the trunk, no such report
@@ -79,9 +79,7 @@ lifetime", and "Usage-limit exception", before continuing. With that procedure s
 
 ## Step 3: the landing
 
-While the change is not on the trunk, each run of this step starts in the lane checkout, before
-the return to the main checkout, with the curation of the lesson queue by
-`<plugin>/references/procedures/lesson-curation.md`, "Curation at a landing". A run after a refusal
+While the change is not on the trunk, each run of this step starts in the lane checkout, before the return to the main checkout. While the change is not on the trunk, each run also starts with the curation of the lesson queue by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing". A run after a refusal
 curates again. An empty queue starts no child, and a curation failure goes into the report: the
 step goes on to `land`. A run of `land <n> '<subject>'` again after the change is on the trunk curates nothing:
 after exit 7, after a landing that stopped once a `land:` line said that the change is on the
@@ -104,8 +102,8 @@ starts from the state that the earlier landing left, so `land <n> '<subject>'` c
 4 (`repair`) at its start, as step 4 says.
 
 Return to the main checkout, keeping the lane, and check that the session is in the main checkout
-(the part of the host below). Run `celetis --agent <host> land <n> '<subject>'`
-there, as the part of the host below says, and go on when it ends: the checks and one re-run of a
+(`<plugin>/references/procedures/landing/<host>.md`). Run `celetis --agent <host> land <n> '<subject>'`
+there, as `<plugin>/references/procedures/landing/<host>.md` says, and go on when it ends: the checks and one re-run of a
 failed check can take 30 minutes.
 Wait for its real exit; a yield or a timeout is not completion. Never start a second landing of
 the same issue while one runs or waits. The subject, `<type>(<area>): <what>`, is the squash subject of the change, without
@@ -135,11 +133,10 @@ The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workf
     it ends, then run the script again. It is no refusal, and step 5 does not count it.
   - `the daemon runs the engine at …` and `this engine at … is not the installed engine …`: a version skew
     of the daemon. The line names the act that ends it. Show the user the line, and stop. In a step session, hand it to the issue with a `## Stopped`
-    comment by `<plugin>/references/procedures/stop.md`, "A stop in a step session".
+    comment by `<plugin>/references/procedures/stop/step-session.md`.
   - `#<n> is not ready to land`: the issue is not ready to land, and the line quotes the line of
     the resolver. Run `celetis --agent <host> issue <n> state`. Each `line:` is a stop: show the
-    user the output, and stop. In a step session, hand it to the issue with a `## Stopped` comment
-    by `<plugin>/references/procedures/stop.md`, "A stop in a step session": the `## Landing refused` comment of step 5 needs a landing step on that line.
+    user the output, and stop. In a step session, hand it to the issue with a `## Stopped` comment by `<plugin>/references/procedures/stop/step-session.md`. A `## Landing refused` comment is not possible here, because that comment of step 5 needs a landing step on that line.
 - **Exit 4** (`repair`) is a refusal that the change caused: step 4.
 - **Exit 5** (`checks`) is a red check or a failed suite. Decide whether the diff caused it: step 4
   when it did, else step 5.
@@ -172,7 +169,7 @@ Status 4 of `land <n> '<subject>'`, or a status 5 that the diff caused, before t
 suite that fails on the diff, a conflict with the trunk, a branch that does not contain the trunk
 head, a trunk head or a lane tip that changed during the landing.
 
-Enter the issue's worktree again (`<plugin>/references/procedures/worktree.md`, "The entry"). Fix the
+Enter the issue's worktree again (`<plugin>/references/procedures/worktree/worktree.md`, "The entry"). Fix the
 cause by the fix rule of the skill that runs the landing and commit. Before going to step 3,
 renew affected runtime confirmation and scenarios per
 `<plugin>/references/procedures/runtime-verification.md`, "Evidence lifetime", then apply its
@@ -180,12 +177,10 @@ renew affected runtime confirmation and scenarios per
 check or a failed suite with `superpowers:systematic-debugging`, and start from the test that
 failed in CI or in the suite. For a stale branch or a moved trunk, the worktree entry brought the
 trunk in: run the verify gate of the project and renew affected runtime evidence as above, then
-go to step 3. On exit 4 of `worktree <n>`, the merge is the fix: resolve it by the fix rule of the skill
-and `<plugin>/references/procedures/worktree.md`, "A conflict with the trunk", then go on as for a moved
-trunk. When `worktree <n>` refuses with another status, show the user its message and stop.
+go to step 3. On exit 4 of `worktree <n>`, the merge is the fix. Resolve it by the fix rule of the skill and `<plugin>/references/procedures/worktree/worktree.md`, "A conflict with the trunk". Then go on as for a moved trunk. When `worktree <n>` refuses with another status, show the user its message and stop.
 
 A refusal whose line names the lessons of the lane (`the lessons of <branch> do not validate`) is
-fixed by `<plugin>/references/procedures/lesson-curation.md`, "Lesson conflicts"; a fix task brief
+fixed by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Lesson conflicts"; a fix task brief
 carries that path.
 
 ## Step 5: the third refusal, or a cause outside the change
@@ -196,7 +191,7 @@ same line, a failed `recover`, or a second exit 128+n): a check that fails on an
 change did not touch, no check that ran, checks that did not finish, a tracker or a code host that does not answer,
 a main checkout on the trunk that is dirty or has commits that the trunk does not have.
 
-Before the stop, apply `<plugin>/references/procedures/stop.md`, "The check before a stop". At the third
+Before the stop, apply `<plugin>/references/procedures/stop/check.md`. At the third
 refusal, a pick between repair options that lets this session go on is a live question with the
 options and the `land:` lines, and the count of refusals stays. Post the `## Landing refused`
 comment only for a stop of class 3; the comment is the verbatim output.
@@ -205,28 +200,3 @@ Write the output of the script to a file in a temporary directory outside the ch
 `celetis --agent <host> issue <n> landing-refused <file>`, which posts it with `## Landing refused`
 as its first line, show the user the output, and stop. Do not pass the output as a quoted
 argument: a message of `gh` can hold a backtick, and the shell runs it inside double quotes.
-
-## Claude Code
-
-Before `land`, use `ExitWorktree` with keep, then verify the main checkout. Call the tool of
-`land` with `checkout` the main checkout (`<plugin>/references/procedures/entry.md`, "Claude Code").
-Wait for its real result, also when the call moves to a background task: the checks can take
-thirty minutes. For step 5, when the result has `saved`, write the file of step 5 from that file.
-
-## Codex
-
-Before `land`, bind the command cwd and each file path back to the main checkout; the lane stays.
-Keep `land` alive until its real exit; it can take thirty minutes. Keep the command session
-identifier to observe completion. `land` needs network: in a sandbox with no network, request one
-approved retry with the same command, arguments, and cwd before you report a setup stop or count
-the exit as a cause outside the change (step 5).
-
-## OpenCode
-
-Before `land`, bind `workdir` and each file path to the main checkout; the lane stays. Run `land`
-in the `shell` tool with `background: true` and no `timeout`. Redirect its stdout and its stderr to
-one file in a temporary directory outside the checkout. Then wait for the completion notification
-(`<background-result kind="shell">`) of that call: the checks can take thirty minutes. Act only on
-the exit code in that notification; a read of partial output is not the exit. The notification
-shortens a large output. So read the `land:` lines from the file of the redirect, and use that file
-as the file of step 5.

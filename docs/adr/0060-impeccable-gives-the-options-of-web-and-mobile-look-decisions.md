@@ -64,11 +64,10 @@ The checks ran on 2026-11-02 with `impeccable` skill 4.8.0 (engine 0.1.18) and C
 
 - **`impeccable` gives the options of a web or mobile look decision.** A whole screen uses its
   structure round, and the locked card is the pick. A smaller web change uses `generate`, and the
-  accepted variant is the pick, so the hand-over has no recommendation. `shape` gives a brief
+  accepted variant is the pick, so the hand-over has no recommendation. The skill `shape` gives a brief
   (ADR-0159), with no concept choice of its own, so each look has one pick point.
-  `references/procedures/design.md` of the plugin holds the procedure, with a `Claude Code` part
-  and a `Codex` part (ADR-0095). `references/procedures/ui.md` of the plugin keeps the rest of the
-  procedure of a look decision.
+  The folder `references/procedures/design/` of the plugin holds the procedure, with the host files `claude.md` and `codex.md` (ADR-0095, ADR-0183). The file `references/procedures/ui.md` of the plugin keeps the rest of the procedure of a look
+  decision.
 - **The session checks for `impeccable` and never installs it.** The skill list of the session
   decides. The lane never installs or updates it, and never runs its `init`,
   `extract`, or `doctor`, and it runs `document` only in the design document task of a world

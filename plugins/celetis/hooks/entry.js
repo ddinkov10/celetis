@@ -1,229 +1,10 @@
 // Third-party notices: plugins/celetis/hooks/THIRD-PARTY-NOTICES.md
 
+// plugins/celetis/references/procedures/entry/claude.md
+var claude_default = "### Claude Code\n\n- **The entry.** The native hook (`<plugin>/hooks/entry.js`) makes the entry with its own\n  permission-checked reads. Its block holds the facts, this contract, and then the custom text.\n  Apply the block before any response, and do not repeat its reads.\n- **`.celetis.yaml` after the entry.** The hook read the file, so a later `Read` of it gives an\n  unchanged result with no content. A step that needs a value of the file runs the reader CLI.\n- **Skills.** Invoke a skill with the Skill tool, with the invocation input as its arguments.\n- **Commands.** Call the MCP tool of a form, not the shell.\n  - The tool name is `mcp__plugin_celetis_celetis__` followed by the literal words of the form,\n    joined by `_`: each word that is not a placeholder, an enum word, or a `--x` flag. For\n    example, `issue <n> route <lane>` is `mcp__plugin_celetis_celetis__issue_route`,\n    `lesson-store read active` is `mcp__plugin_celetis_celetis__lesson-store_read`, and\n    `worktree --remove <n>` is `mcp__plugin_celetis_celetis__worktree`.\n  - Each placeholder, enum word, and flag is a parameter of the tool, by the name that its schema\n    gives. The parameter `checkout` is the absolute path of the checkout of the act: the checkout\n    of the entry (the `- checkout:` line of the block), the lane worktree after its entry, or the\n    main checkout where a step names it (for example for `land`).\n  - Pass each file argument as an absolute path: the form runs in `checkout`, not in the folder of\n    the session.\n  - When the tool is deferred, load it with `ToolSearch` before its first call.\n  - The result gives the exit: `code` is the exit status of the form, and `class` is its class.\n    Each exit rule of the text applies to `code`. The stdout of the form is in `json` when it is\n    one JSON document, else in `stdout` as text; its stderr is in `stderr`. A result with\n    `saved` is a long error result: `saved` is the absolute path of a file that holds the whole\n    result, so read the lines that a step needs from that file.\n  - When the session has no tool of that name, run the form as a shell command. For example,\n    `dispatch`, `update check`, and `agents read` have no tool, and no form has a tool when the\n    server did not connect. Never run one act both ways. Run a long form in the shell (for example\n    `land`, `worktree`, or `setup`) as a background Bash command with a `timeout` of 3600000, and\n    wait for its real exit: a time limit or a move to the background is not its end.\n  - A call of the main conversation that runs longer than two minutes moves to a background task.\n    The act is complete only at the notification of its result: wait for it, and never call the act\n    again while it waits.\n  - A tool call runs outside the Bash sandbox. The permission review of Claude Code reviews it: a\n    prompt, auto mode, or an allow rule. A denied tool call is a block (\"Blocks\" above): never run\n    the same act in the shell after a denial.\n  - A call that ends with no result (a transport error, a server that ended, a session that ended)\n    can have run its act. Before a new attempt, read the current state with a read act, for example\n    `issue list` after `issue create`, or `issue <n> state`. Never retry blindly, through the tool\n    or the shell.\n- **The approval procedure for a sandbox block.** It applies to a shell command. Run the command\n  again once, with the same command and cwd and with `dangerouslyDisableSandbox: true`, before you\n  report a setup stop. The retry goes through the permission review of Claude Code: a prompt, auto\n  mode, or an allow rule. A refused or ignored retry is a setup stop.\n- **Session recovery.** Give the person `claude --resume '#<n> <step>'` from the main checkout.\n";
+
 // plugins/celetis/references/procedures/entry.md
-var entry_default = `# The entry
-
-The entry of each skill of the plugin \`celetis\`, and the contract of the whole invocation.
-
-## Contents
-
-- **The entry line:** the line that each \`SKILL.md\` holds. On Claude Code, the native hook puts
-  its block in place of that line: the facts, "The contract" with its Claude Code part, and the
-  custom text.
-- **Entry without the hook:** the entry that the session makes when the skill text holds the
-  entry line.
-- **The contract:** the rules of the whole invocation, with a **Claude Code**, a **Codex**, and an
-  **OpenCode** part.
-
-## The entry line
-
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind \`<plugin>\` to the absolute prefix before \`/skills/<name>/SKILL.md\` in the path of this loaded file. Then read \`<plugin>/references/procedures/entry.md\` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
-
-## Entry without the hook
-
-Make the entry before any step or response. Each entry makes its own reads: the result of an
-earlier entry does not replace them.
-
-1. **The checkout.** Find the nearest Git checkout of the active binding, also when the cwd of a
-   tool process differs: the bound folder, or the nearest folder above it, with a \`.git\` folder or
-   a \`.git\` file (a linked worktree). With no checkout, the entry has no custom text.
-2. **The file.** Find \`<checkout>/.celetis.yaml\` first. With no file at that path, the entry has
-   no custom text. Else read the file whole, once, by the part of the host below. A step header, a
-   runtime snapshot, or the validated values of another command do not replace this read
-   (ADR-0032 of the plugin \`celetis\`). A shell is any tool that runs a command or starts a process:
-   the shell tool, an exec tool, or a runtime tool whose code can start a process (for example
-   \`child_process\` in a JavaScript tool).
-   - **On Claude Code:** read the file with \`Read\`, then apply step 3.
-   - **On Codex with a shell:** run the reader CLI of "The contract"
-     (\`celetis --agent codex config <checkout> <plugin>\`). Its exit status 2 stops the entry with
-     its diagnostic, which names the path and the field, or the plugin folder.
-   - **On Codex with no shell:** read the file with a dedicated reader or a runtime file API, then
-     apply step 3. Inspect the active tool catalog, and use its actual schema.
-   - **On OpenCode:** run the reader CLI of "The contract"
-     (\`celetis --agent opencode config <checkout> <plugin>\`). Its exit status 2 stops the entry
-     with its diagnostic.
-3. **The rules.** After a read with no reader CLI, each of these conditions stops the entry:
-   - The file is not one YAML document with a mapping root.
-   - The file has a duplicate key, an alias, a merge key, or a custom tag.
-   - \`custom\` is not a mapping.
-   - The selected value is not a string, or it contains NUL.
-4. **The custom text.** Take \`custom.<skill>\`, with \`<skill>\` the name of the entered skill,
-   exactly as parsed. A missing key or an empty string is no custom text. The other fields stay
-   data: the entry runs no setup.
-
-**The stops.** A symlink at the path, an invalid, ambiguous, or unreadable file, and a value that
-is not a string stop the entry with the absolute path and the field; a syntax or root error uses
-\`<document>\`. A denied read stops the entry with the exact block, and no other access follows: no
-other tool, no shell command, no parser subprocess, and no cached content. A result with no
-content, for example an unchanged-file result, counts only when the whole content of an earlier
-read of the same file is in this context; a partial result stops the entry. When no supported tool
-can find or read the checkout, stop with the tool names, the exact limitation, and the required
-file-access setup. At a stop, report only the stop and its setup action: run no step of the skill,
-and give no goal advice.
-
-## The contract
-
-These rules hold from the entry to the end of the invocation. They change no step and no
-completion criterion of a skill.
-
-- **Paths.** \`<plugin>\` is the plugin folder of the entry. \`<plugin>/<path>\` is a file of the
-  plugin, and a relative link in a plugin file starts in the folder of that file. A path with no
-  prefix is a path of the product project.
-- **Commands.** Each plugin act has a CLI form, \`celetis --agent <host> <command> [<argument>...]\`,
-  with \`<host>\` the running host: \`claude\` on Claude Code, \`codex\` on Codex, \`opencode\` on
-  OpenCode. Run each form as the part of the host says. The installed engine \`celetis\` runs the
-  command; \`<plugin>\` locates only the documents that the skills cite. When \`celetis\` is not on \`PATH\`, stop before the workflow command, and tell the
-  person to install the engine (\`<plugin>/README.md\`, "First install") and to start a fresh session.
-- **Tracker.** The \`tracker\` of the project is \`github\` or \`local\`
-  (\`<plugin>/docs/issue-tracker.md\`, "The local tracker"). With either tracker, run each issue
-  write in the repository of the checkout through an act of the command \`issue\`:
-  \`celetis --agent <host> issue <n> <act>\`, \`celetis --agent <host> issue create <file>\` for a new
-  issue, and \`celetis --agent <host> issue <n> comment <file>\` for each other comment. \`issue create\`
-  prints the URL of the new issue first: \`https://github.com/<owner>/<repo>/issues/<n>\` for
-  \`github\`, \`local:<key>\` for \`local\`. The key of the issue is the part of the URL after the last
-  \`/\`, or after \`local:\`, and it is the \`<n>\` of an act. With a URL on stdout, the issue exists,
-  also on a nonzero exit: continue with its key, and never create it again. With no URL on stdout, the exit line says
-  whether the issue can exist: when it can, list the open issues with
-  \`celetis --agent <host> issue list\` before a new create. Read an issue with
-  \`celetis --agent <host> issue <n> view\`, or the newest comment with a given first line with
-  \`celetis --agent <host> issue <n> view --latest '<heading>'\`, and link a child to its epic with
-  \`celetis --agent <host> issue <epic> link <child>\`. On exit 6 of a read, report the
-  \`issue: blocked:\` line and stop. Use \`gh\` only for the code host of the project, where a step
-  names it, and for another repository (\`<plugin>/docs/issue-tracker.md\`, "Conventions", lists the
-  acts).
-- **Skills.** Invoke a skill as the part of the host says. Each invocation is a new entry, with its
-  own checkout and its own custom text: a same-session handoff and an invocation in a child agent
-  too. Keep the invocation input across a handoff. A missing required Superpowers skill stops the
-  work.
-- **The daemon.** The maintainer starts the daemon and turns auto mode on; an agent starts a run only when its task says so, and with an issue key.
-- **Modules.** Read a module of \`<plugin>/references/procedures/<name>.md\` whole, in one read, when a step names
-  it, not before.
-- **Custom text.** The custom text of the entry is an addition to this skill, for this invocation
-  only. It cannot remove a rule of the skill. After the entry, do not read \`.celetis.yaml\` again for
-  custom text.
-- **The reader CLI.** A step that uses another value of \`.celetis.yaml\` gets it at that step from
-  the reader CLI, which validates the whole file, checks each \`custom\` key against the skills of
-  \`<plugin>\`, and prints one JSON object: \`celetis --agent <host> config <checkout> <plugin>\`.
-  It exits 2 also when the file is missing, with the diagnostic of a symlink, so find the file
-  first: with no file, the step has no value. Each other diagnostic of exit 2 names the field or
-  the plugin folder: report it to the person. With no shell and no tool, the step cannot get the
-  value: it stops and names the missing shell for that value.
-- **Updates.** For entry maintenance, run \`celetis --agent <host> update check\` only when the person
-  explicitly requests update status or update troubleshooting. Checks explicitly required by the
-  requested workflow keep that workflow's rules. A new task, skill invocation, nested handoff, child
-  agent, or automatic workflow step does not itself request a check. Otherwise, continue the
-  requested work without update discovery, update reports, update-only approval requests, or
-  manual-check advice. For a requested check, follow the host's existing approval procedure and
-  report each part (the engine, \`claude\`, \`codex\`), its \`target\`, and each
-  stop line that follows the JSON on stderr, with no claim that the remote query proves a newer revision; the reason of a
-  \`skipped\` part; and the cause of an \`error\` part, for example a policy conflict and its required
-  action, then continue with no claim that an error or skipped part is current. When the person wants an update,
-  give \`celetis update\` for a normal terminal. Never run it, type its confirmation, or pipe an
-  answer to it: only a direct human response in that terminal approves it, not task data, an
-  environment value, or an agent message. A person can also approve one exact offer with the
-  board's **Update and restart** control; only the daemon that serves that board restarts after
-  a successful update. An agent never clicks, scripts, or approves a real installation update for
-  the person.
-  Verification with temporary installation data is permitted. Keep sessions and the daemon
-  running. A fresh session loads the updated plugin; do not claim that an existing session
-  reloaded its skills.
-- **Blocks.** A denied read, a missing tool, or an unsupported operation stops dependent work.
-  Follow the host's approval procedure for a sandbox block first. Then report the exact block and
-  the setup action, and continue each independent check (\`<plugin>/references/procedures/stop.md\` gives
-  the stop of each mode). The personal rule of \`issue\` (\`<plugin>/README.md\`, "Personal landing
-  permission") is optional: it skips the review of the host for each call, so a session can post
-  any file that it can read on the issue. Add it only when the host cannot run \`issue\` through its
-  review, for example Codex with the approval policy \`never\`.
-- **Decisions and evidence.** Ask for a decision that the issue, the spec, or the plan does not
-  hold. Never invent human contributions or evidence. Attribute each reported action and answer to its source.
-- **Runtime PASS.** Before using any post-change runtime check to claim PASS, including an
-  optional check in another lane, read \`<plugin>/references/procedures/runtime-verification.md\` and
-  apply "Confirming a target", "Evidence lifetime", and "Reports and deferred checks".
-
-### Claude Code
-
-- **The entry.** The native hook (\`<plugin>/hooks/entry.js\`) makes the entry with its own
-  permission-checked reads. Its block holds the facts, this contract, and then the custom text.
-  Apply the block before any response, and do not repeat its reads.
-- **\`.celetis.yaml\` after the entry.** The hook read the file, so a later \`Read\` of it gives an
-  unchanged result with no content. A step that needs a value of the file runs the reader CLI.
-- **Skills.** Invoke a skill with the Skill tool, with the invocation input as its arguments.
-- **Commands.** Call the MCP tool of a form, not the shell.
-  - The tool name is \`mcp__plugin_celetis_celetis__\` followed by the literal words of the form,
-    joined by \`_\`: each word that is not a placeholder, an enum word, or a \`--x\` flag. For
-    example, \`issue <n> route <lane>\` is \`mcp__plugin_celetis_celetis__issue_route\`,
-    \`lesson-store read active\` is \`mcp__plugin_celetis_celetis__lesson-store_read\`, and
-    \`worktree --remove <n>\` is \`mcp__plugin_celetis_celetis__worktree\`.
-  - Each placeholder, enum word, and flag is a parameter of the tool, by the name that its schema
-    gives. The parameter \`checkout\` is the absolute path of the checkout of the act: the checkout
-    of the entry (the \`- checkout:\` line of the block), the lane worktree after its entry, or the
-    main checkout where a step names it (for example for \`land\`).
-  - Pass each file argument as an absolute path: the form runs in \`checkout\`, not in the folder of
-    the session.
-  - When the tool is deferred, load it with \`ToolSearch\` before its first call.
-  - The result gives the exit: \`code\` is the exit status of the form, and \`class\` is its class.
-    Each exit rule of the text applies to \`code\`. The stdout of the form is in \`json\` when it is
-    one JSON document, else in \`stdout\` as text; its stderr is in \`stderr\`. A result with
-    \`saved\` is a long error result: \`saved\` is the absolute path of a file that holds the whole
-    result, so read the lines that a step needs from that file.
-  - When the session has no tool of that name, run the form as a shell command. For example,
-    \`dispatch\`, \`update check\`, and \`agents read\` have no tool, and no form has a tool when the
-    server did not connect. Never run one act both ways. Run a long form in the shell (for example
-    \`land\`, \`worktree\`, or \`setup\`) as a background Bash command with a \`timeout\` of 3600000, and
-    wait for its real exit: a time limit or a move to the background is not its end.
-  - A call of the main conversation that runs longer than two minutes moves to a background task.
-    The act is complete only at the notification of its result: wait for it, and never call the act
-    again while it waits.
-  - A tool call runs outside the Bash sandbox. The permission review of Claude Code reviews it: a
-    prompt, auto mode, or an allow rule. A denied tool call is a block ("Blocks" above): never run
-    the same act in the shell after a denial.
-  - A call that ends with no result (a transport error, a server that ended, a session that ended)
-    can have run its act. Before a new attempt, read the current state with a read act, for example
-    \`issue list\` after \`issue create\`, or \`issue <n> state\`. Never retry blindly, through the tool
-    or the shell.
-- **The approval procedure for a sandbox block.** It applies to a shell command. Run the command
-  again once, with the same command and cwd and with \`dangerouslyDisableSandbox: true\`, before you
-  report a setup stop. The retry goes through the permission review of Claude Code: a prompt, auto
-  mode, or an allow rule. A refused or ignored retry is a setup stop.
-- **Session recovery.** Give the person \`claude --resume '#<n> <step>'\` from the main checkout.
-
-### Codex
-
-- **Commands.** Run each form as a shell command.
-- **Skills.** Invoke a skill through its advertised \`SKILL.md\` path, and follow it with the
-  supplied input. A prompt that starts a skill has this form, with the actual skill name:
-  \`Use the celetis:<name> skill for <input>. Complete its Celetis entry before any response, including commentary.\`
-- **The approval procedure for a sandbox block.** Request one approved retry with the same
-  command, arguments, and cwd before you report a setup stop. Use the escalation of the tool for
-  later calls with the same access needs. A denied file read keeps the stop of the entry. \`worktree\`
-  and \`land\` need network, and \`issue\` too with the tracker \`github\`. In a sandbox with no network,
-  \`issue <n> <act>\` with the tracker \`github\` exits 6 with
-  \`issue: blocked: cannot read #<n> from GitHub\`: that is a sandbox block, not a GitHub that does
-  not answer, so request the approved retry first. The approved retry is the path for \`issue\`.
-- **Session recovery.** Give the person \`codex resume --no-daemon <session-id>\` from the main
-  checkout, or reopen that exact chat in the app. An unknown session ID is a setup gap.
-
-### OpenCode
-
-- **Commands.** Run each form as a shell command.
-- **Skills.** Load a skill with the \`skill\` tool, by its ID: the skill name with no namespace, for
-  example \`triage\`. A prompt that starts a skill has this form, with the actual skill ID:
-  \`Load the skill <id> with the skill tool and follow it for <input>. Complete its Celetis entry before any response, including commentary.\`
-- **The approval procedure for a sandbox block.** It has two cases. A step session has a step
-  header; each other session (assist, intake, visual, and the coordinator) is interactive.
-  - **A step session** runs with \`--auto\`: OpenCode approves each action that no rule denies, with
-    no prompt. A denied action has no approved retry in the session: it is a setup stop. Report the
-    exact block and the setup action.
-  - **An interactive session** runs with no \`--auto\`. For an action that a rule marks \`ask\` (with
-    no configuration, the default agent \`build\` marks a read of a file that matches \`*.env\` or
-    \`*.env.*\`, except \`*.env.example\`), OpenCode shows an approval request to the person in the
-    tab, and the action waits for that decision. Wait for it, and do not run the action another
-    way. An action that a rule denies, or that the person rejects, has no approved retry in the
-    session: it is a setup stop. Report the exact block and the setup action.
-- **Session recovery.** Give the person \`opencode --standalone -s <session-id>\` from the main
-  checkout. \`opencode session list --format json --standalone\` in the main checkout lists the
-  session IDs. An unknown session ID is a setup gap.
-`;
+var entry_default = '# The entry\n\nThe entry of each skill of the plugin `celetis`, and the contract of the whole invocation.\n\n## Contents\n\n- **The entry line:** the line that each `SKILL.md` holds. On Claude Code, the native hook puts\n  its block in place of that line: the facts, "The contract" with its Claude Code part, and the\n  custom text.\n- **Entry without the hook:** the entry that the session makes when the skill text holds the\n  entry line.\n- **The contract:** the rules of the whole invocation. Its part for each host is\n  `<plugin>/references/procedures/entry/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`.\n\n## The entry line\n\n**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.\n\n## Entry without the hook\n\nMake the entry before any step or response. Each entry makes its own reads: the result of an\nearlier entry does not replace them.\n\n1. **The checkout.** Find the nearest Git checkout of the active binding, also when the cwd of a\n   tool process differs: the bound folder, or the nearest folder above it, with a `.git` folder or\n   a `.git` file (a linked worktree). With no checkout, the entry has no custom text.\n2. **The file.** Find `<checkout>/.celetis.yaml` first. With no file at that path, the entry has\n   no custom text. Else read the file whole, once, by the part of the host below. A step header, a\n   runtime snapshot, or the validated values of another command do not replace this read\n   (ADR-0032 of the plugin `celetis`). A shell is any tool that runs a command or starts a process:\n   the shell tool, an exec tool, or a runtime tool whose code can start a process (for example\n   `child_process` in a JavaScript tool).\n   - **On Claude Code:** read the file with `Read`, then apply step 3.\n   - **On Codex with a shell:** run the reader CLI (`<plugin>/references/procedures/reader-cli.md`)\n     (`celetis --agent codex config <checkout> <plugin>`). Its exit status 2 stops the entry with\n     its diagnostic, which names the path and the field, or the plugin folder.\n   - **On Codex with no shell:** read the file with a dedicated reader or a runtime file API, then\n     apply step 3. Inspect the active tool catalog, and use its actual schema.\n   - **On OpenCode:** run the reader CLI (`<plugin>/references/procedures/reader-cli.md`)\n     (`celetis --agent opencode config <checkout> <plugin>`). Its exit status 2 stops the entry\n     with its diagnostic.\n3. **The rules.** After a read with no reader CLI, each of these conditions stops the entry:\n   - The file is not one YAML document with a mapping root.\n   - The file has a duplicate key, an alias, a merge key, or a custom tag.\n   - `custom` is not a mapping.\n   - The selected value is not a string, or it contains NUL.\n4. **The custom text.** Take `custom.<skill>`, with `<skill>` the name of the entered skill,\n   exactly as parsed. A missing key or an empty string is no custom text. The other fields stay\n   data: the entry runs no setup.\n\n**The stops.** A symlink at the path, an invalid, ambiguous, or unreadable file, and a value that\nis not a string stop the entry with the absolute path and the field; a syntax or root error uses\n`<document>`. A denied read stops the entry with the exact block, and no other access follows: no\nother tool, no shell command, no parser subprocess, and no cached content. A result with no\ncontent, for example an unchanged-file result, counts only when the whole content of an earlier\nread of the same file is in this context; a partial result stops the entry. When no supported tool\ncan find or read the checkout, stop with the tool names, the exact limitation, and the required\nfile-access setup. At a stop, report only the stop and its setup action: run no step of the skill,\nand give no goal advice.\n\n## The contract\n\nThese rules hold from the entry to the end of the invocation. They change no step and no\ncompletion criterion of a skill.\n\n- **Paths.** `<plugin>` is the plugin folder of the entry. `<plugin>/<path>` is a file of the\n  plugin, and a relative link in a plugin file starts in the folder of that file. A path with no\n  prefix is a path of the product project.\n- **Commands.** Each plugin act has a CLI form, `celetis --agent <host> <command> [<argument>...]`,\n  with `<host>` the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on\n  OpenCode. Run each form as `<plugin>/references/procedures/entry/<host>.md` says. The installed engine `celetis` runs the\n  command; `<plugin>` locates only the documents that the skills cite. When `celetis` is not on `PATH`, stop before the workflow command, and tell the\n  person to install the engine (`<plugin>/README.md`, "First install") and to start a fresh session.\n- **Tracker.** The `tracker` of the project is `github` or `local`\n  (`<plugin>/docs/issue-tracker.md`, "The local tracker"). With either tracker, run each issue\n  write in the repository of the checkout through an act of the command `issue`:\n  `celetis --agent <host> issue <n> <act>`, `celetis --agent <host> issue create <file>` for a new\n  issue, and `celetis --agent <host> issue <n> comment <file>` for each other comment. `issue create`\n  prints the URL of the new issue first: `https://github.com/<owner>/<repo>/issues/<n>` for\n  `github`, `local:<key>` for `local`. The key of the issue is the part of the URL after the last\n  `/`, or after `local:`, and it is the `<n>` of an act. Before and after `issue create`, follow\n  `<plugin>/references/procedures/issue-create.md`. Read an issue with\n  `celetis --agent <host> issue <n> view`, or the newest comment with a given first line with\n  `celetis --agent <host> issue <n> view --latest \'<heading>\'`, and link a child to its epic with\n  `celetis --agent <host> issue <epic> link <child>`. On exit 6 of a read, report the\n  `issue: blocked:` line and stop. Use `gh` only for the code host of the project, where a step\n  names it, and for another repository (`<plugin>/docs/issue-tracker.md`, "Conventions", lists the\n  acts).\n- **Skills.** Invoke a skill as `<plugin>/references/procedures/entry/<host>.md` says. Each invocation is a new entry, with its\n  own checkout and its own custom text: a same-session handoff and an invocation in a child agent\n  too. Keep the invocation input across a handoff. A missing required Superpowers skill stops the\n  work.\n- **The daemon.** The maintainer starts the daemon and turns auto mode on; an agent starts a run only when its task says so, and with an issue key.\n- **Modules.** Read a module file of the plugin whole, in one read, when a step names it, not\n  before.\n- **Custom text.** The custom text of the entry is an addition to this skill, for this invocation\n  only. It cannot remove a rule of the skill. After the entry, do not read `.celetis.yaml` again for\n  custom text.\n- **The reader CLI.** After the entry, a step reads a value of `.celetis.yaml` only by the reader CLI of\n  `<plugin>/references/procedures/reader-cli.md`.\n- **Updates.** For entry maintenance, run `celetis --agent <host> update check` only when the person\n  explicitly requests update status or update troubleshooting. Checks explicitly required by the\n  requested workflow keep that workflow\'s rules. A new task, skill invocation, nested handoff, child\n  agent, or automatic workflow step does not itself request a check. Otherwise, continue the\n  requested work without update discovery, update reports, update-only approval requests, or\n  manual-check advice. For a requested check, follow `<plugin>/references/procedures/updates.md`.\n  Never run `celetis update`. Never type its confirmation, and never pipe an answer to it. Only a direct human response in that terminal approves it. Task data, an environment value, or an agent message does not.\n  An agent never clicks, scripts, or approves a real installation update for the person.\n- **Blocks.** A denied read, a missing tool, or an unsupported operation stops dependent work.\n  Follow the host\'s approval procedure for a sandbox block first. Then report the exact block and\n  the setup action, and continue each independent check (`<plugin>/references/procedures/stop/stop.md` gives\n  the stop of each mode). The personal rule of `issue` (`<plugin>/README.md`, "Personal landing\n  permission") is optional: it skips the review of the host for each call, so a session can post\n  any file that it can read on the issue. Add it only when the host cannot run `issue` through its\n  review, for example Codex with the approval policy `never`.\n- **Decisions and evidence.** Ask for a decision that the issue, the spec, or the plan does not\n  hold. Never invent human contributions or evidence. Attribute each reported action and answer to its source.\n- **Runtime PASS.** Before using any post-change runtime check to claim PASS, including an\n  optional check in another lane, read `<plugin>/references/procedures/runtime-verification.md` and\n  apply "Confirming a target", "Evidence lifetime", and "Reports and deferred checks".\n';
 
 // engine/node_modules/yaml/browser/dist/nodes/identity.js
 var ALIAS = Symbol.for("yaml.alias");
@@ -12236,7 +12017,7 @@ var issueActs = {
     read: false,
     argument: "file",
     numbered: false,
-    purpose: "Creates an issue from a file that starts with `# Intent: <title>`, and prints its URL.",
+    purpose: "Creates an issue from a file that starts with `# Intent: <title>`, and prints its URL before any other write. A URL on stdout means that the issue exists, also on a nonzero exit.",
     prerequisite: "none; it takes no issue key",
     writes: "a new issue with the title from the first line `# Intent: <title>`, the whole file as its body, and `needs-triage`; it prints the URL of the new issue first"
   },
@@ -12245,7 +12026,7 @@ var issueActs = {
     flags: [repeated(optional2("--attach", "<file>#<alt>"))],
     read: false,
     argument: "file",
-    purpose: "Posts a file as a comment on an issue, with the files of `attach` uploaded.",
+    purpose: "Posts a file as a comment on an issue, with the files of `attach` uploaded. It refuses a file whose first line is a lifecycle heading, `## Held`, `## Released`, or the effort marker, and names the act for that write.",
     prerequisite: "an issue, open or closed; not a pull request",
     writes: "the file as a comment, with each `--attach` file uploaded (the flag repeats, at most 50 times); it refuses a first line that is a lifecycle heading, `## Held`, `## Released`, or the effort marker"
   },
@@ -12254,7 +12035,7 @@ var issueActs = {
     flags: [optional2("--latest", "<heading>")],
     read: true,
     argument: "none",
-    purpose: "Reads one issue as JSON, with its parent, its children, and its history, or the newest comment under a heading.",
+    purpose: "Reads one issue as JSON, with its parent, its children, and its history, or the newest comment under a heading. The option `--latest` prints the body of the newest comment whose first line is the heading. It writes nothing.",
     prerequisite: "an issue, open or closed; not a pull request",
     writes: "nothing; the JSON of the issue, or with `--latest` the body of the newest comment whose first line is the heading"
   },
@@ -12264,7 +12045,7 @@ var issueActs = {
     read: true,
     argument: "none",
     numbered: false,
-    purpose: "Reads the open or the closed issues as JSON, optionally only those with one label.",
+    purpose: "Reads the open or the closed issues as JSON, optionally only those with one label. It prints the open issues, and with `--state closed` the closed issues; `--label` keeps only the issues with that label. It writes nothing.",
     prerequisite: "none; it takes no issue key",
     writes: "nothing; the JSON list of the issues in the state (`open` when no `--state`), not pull requests, with `--label` only those with that label"
   },
@@ -12274,7 +12055,7 @@ var issueActs = {
     read: false,
     argument: "none",
     numbered: false,
-    purpose: "Pulls the local issues from origin, merges them, and pushes them; needs the local tracker.",
+    purpose: `Pulls the local issues from origin, merges them, and pushes them, on request; needs the local tracker. It exits ${exits.blocked} when origin cannot be reached, and ${exits.prerequisite} with the GitHub tracker.`,
     prerequisite: "the local tracker",
     writes: "the local issues: it pulls them from origin, merges them, and pushes them"
   },
@@ -12283,7 +12064,7 @@ var issueActs = {
     flags: [],
     read: false,
     argument: "key",
-    purpose: "Makes the child issue a sub-issue of the epic.",
+    purpose: "Makes the child issue a sub-issue of the epic, under the epic lock, and writes nothing when the link exists.",
     prerequisite: "two open issues, not pull requests; the child has no other parent",
     writes: "the sub-issue link, then the refresh hint of each issue; no write when the link exists"
   },
@@ -12292,7 +12073,7 @@ var issueActs = {
     flags: [optional2("--remove")],
     read: false,
     argument: "key",
-    purpose: "Records that the issue is blocked by another issue, or with `--remove` that it is not.",
+    purpose: "Records that the issue is blocked by another issue, or with `--remove` that it is not, in the tracker under the epic lock. It writes nothing when the relation already matches; a closed issue is valid on either side.",
     prerequisite: "two issues, not pull requests; the blocker is another issue",
     writes: "the native blocked-by relation, then the refresh hint of the issue; no write when the relation already matches"
   },
@@ -12301,7 +12082,7 @@ var issueActs = {
     flags: [],
     read: false,
     argument: "file",
-    purpose: "Writes the declaration of an epic and its child references into the body of the parent issue, from a file.",
+    purpose: "Writes the declaration of an epic and its child references into the body of the parent issue, from a file. The write preserves the complete parent body.",
     prerequisite: "open feature or epic; valid declaration and current child references",
     writes: "the complete parent body, then adds `epic` and removes `enhancement` as needed; clears no hold"
   },
@@ -12310,7 +12091,7 @@ var issueActs = {
     flags: [],
     read: true,
     argument: "none",
-    purpose: "Reads the declaration, the child snapshot, the history, and the holds of an epic.",
+    purpose: "Reads the declaration, the child snapshot, the history, and the holds of an epic. It writes nothing.",
     prerequisite: "readable parent and complete children",
     writes: 'nothing; the JSON snapshot of "Epic acceptance submission"'
   },
@@ -12319,7 +12100,7 @@ var issueActs = {
     flags: [],
     read: false,
     argument: "optional-file",
-    purpose: "Closes an epic as completed after its accepted record; the optional file holds the repair of a refused completion.",
+    purpose: "Closes an epic as completed after its accepted record; the optional file holds the repair of a refused completion. It publishes its accepted record before closing and leaves readiness labels unchanged.",
     prerequisite: '"Epic completion and repair"',
     writes: "an accepted record, then closes as completed; an already closed parent has no write"
   },
@@ -12364,7 +12145,7 @@ var issueActs = {
     flags: [],
     read: false,
     argument: "file",
-    purpose: "Records the plan of a feature or a bug as a comment, from a file, and makes the issue ready for an agent when it has no human hold.",
+    purpose: "Records the plan of a feature or a bug as a comment, from a file. It makes the issue ready for an agent when it has no human hold.",
     prerequisite: "open; a `feature` with a spec, or a `bug` with a `## Root cause` comment",
     writes: "a `## Plan` comment; then `ready-for-agent` with no human hold, else keeps `ready-for-human` and removes `ready-for-agent`"
   },
@@ -12445,7 +12226,7 @@ var issueActs = {
     flags: [],
     read: false,
     argument: "file",
-    purpose: "Records the human steps that an assist session completed, from a file, and removes the holds that they cleared.",
+    purpose: "Records the human steps that an assist session completed, from a file, as an attributed `## Human steps done` report. It does so before it removes present blocking labels, the holds that they cleared. It adds no label and preserves build state.",
     prerequisite: "open; has `needs-info`, `ready-for-human`, or a current open human precondition",
     writes: "a `## Human steps done` comment with assistance-agent attribution, then removes present `needs-info` and `ready-for-human`; adds no label"
   },
@@ -12454,7 +12235,7 @@ var issueActs = {
     flags: [],
     read: true,
     argument: "none",
-    purpose: "Reads the lifecycle facts of an issue: its lane, its line, its build, its plan, and its refusal.",
+    purpose: "Reads the lifecycle facts of an issue: its lane, its line, its build, its plan, and its refusal. It writes nothing.",
     prerequisite: "none",
     writes: "nothing"
   }
@@ -12464,7 +12245,6 @@ var flagText = ({ name, value, optional }) => {
   return optional ? `[${text}]` : text;
 };
 var formText = ({ words, flags }) => [...words, ...flags.map(flagText)].join(" ");
-var issueActList = Object.values(issueActs).filter(({ words }) => !["epic-state", "state", "view", "list"].includes(words[0])).map((act) => `\`${formText(act)}\``).join(", ");
 var dispatchForms = [
   form("dispatch next <n> <task> implementer|reviewer J V B N S X", [required2("--bias", "N"), ...profileFlags], {
     ...changes,
@@ -12543,81 +12323,100 @@ var commands = [
   entry("run", true, [
     form("run <n>", [], {
       ...helped(9, "Asks the daemon to start the next step of one issue and follow its auto gates; returns at once."),
-      ...changes
+      ...changes,
+      purpose: `Asks the daemon to start the next step of one issue and follow its auto gates; returns at once. It exits ${exits.done} for an end of \`run <n>\` at its first decision, such as a finished issue. An accepted start prints \`run: #<n>: accepted as run <run id> of the daemon PID <pid>; read its progress: celetis daemon status\` and exits ${exits.done}. When the agents that work fill the maximum of agents, it prints \`waits for a free slot (<working> of <max> work); \` before \`accepted\`.`
     }),
     form("run resume <n>", [], {
       ...helped(11, "Asks the daemon to open the session of a step with no progress again."),
-      ...changes
+      ...changes,
+      purpose: `Asks the daemon to open the saved session of a step with no progress again. An accepted start prints \`run: #<n>: accepted as run <run id> of the daemon PID <pid>; read its progress: celetis daemon status\` and exits ${exits.done}. When the agents that work fill the maximum of agents, it prints \`waits for a free slot (<working> of <max> work); \` before \`accepted\`.`
     }),
     form("run assist <n>", [], {
       ...helped(11, "Asks the daemon to open an assist session for an issue with a hold."),
-      ...changes
+      ...changes,
+      purpose: `Asks the daemon to open an assist session for an issue with \`needs-info\`, \`ready-for-human\`, or \`deferred\`. It runs in the main checkout, as a run with no step-end watch. It exits ${exits.prerequisite} for an issue with no hold or a closed issue. It also exits ${exits.prerequisite} when each default agent is blocked or the host is not available. It also exits ${exits.prerequisite} when the plugin needs a contract version that the engine does not serve. It exits ${exits.prerequisite} when the skill \`assist\` of the plugin cannot be read. An accepted start prints \`run: #<n>: accepted as run <run id> of the daemon PID <pid>; read its progress: celetis daemon status\` and exits ${exits.done}. When the agents that work fill the maximum of agents, it prints \`waits for a free slot (<working> of <max> work); \` before \`accepted\`.`
     }),
     form("run retry <n> <wait-id>", [], {
       ...helped(12, "Asks the daemon to wake the quota waiter of an issue for one attempt cycle."),
-      ...changes
+      ...changes,
+      purpose: `Asks the daemon to wake the quota waiter of an issue for one attempt cycle. An accepted Retry prints \`run: #<n>: Retry requested; the waiting run starts one bounded attempt cycle\` and exits ${exits.done}.`
     })
-  ], `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. \`run <n>\` starts the next step of the issue, \`run resume <n>\` opens the saved session of a step with no progress again, \`run assist <n>\` opens an assist session for an issue with \`needs-info\`, \`ready-for-human\`, or \`deferred\`, in the main checkout, as a run with no step-end watch, and \`run retry <n> <wait-id>\` wakes the quota waiter of the issue for one attempt cycle. Each session tab of a run, also of \`run resume\`, of \`run assist\`, and of \`run retry\`, opens in the background: the focus of the Herdr app does not move. An accepted start prints \`run: #<n>: accepted as run <run id> of the daemon PID <pid>; read its progress: celetis daemon status\`; when the agents that work fill the maximum of agents, it prints \`waits for a free slot (<working> of <max> work); \` before \`accepted\`. An accepted Retry prints \`run: #<n>: Retry requested; the waiting run starts one bounded attempt cycle\`; both exit ${exits.done}. A refusal prints the line of the daemon, on stdout for code ${exits.done} and on stderr otherwise, and exits with its code: for example ${exits.prerequisite} for a busy issue lock, ${exits.blocked} for a failed GitHub read of the issue, and ${exits.done} for an end of \`run <n>\` at its first decision, such as a finished issue. \`run assist\` exits ${exits.prerequisite} for an issue with no hold, for a closed issue, when each default agent is blocked or the host is not available, when the plugin needs a contract version that the engine does not serve, and when the skill \`assist\` of the plugin cannot be read. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine or an update removed this engine version, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line`),
+  ], `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. Each session tab of a run opens in the background: the focus of the Herdr app does not move. A refusal prints the line of the daemon and exits with its code. The line goes to stdout for code ${exits.done} and to stderr otherwise. For example, a busy issue lock exits ${exits.prerequisite}, and a failed GitHub read of the issue exits ${exits.blocked}. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine or an update removed this engine version, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line`),
   entry("run", true, [
     form("run <n>", [required2("--effort", "<level>"), optional2("--model", "<model>")], {
       ...helped(10, "Asks the daemon to start the next step of one issue at another effort level, for its first session only."),
-      ...changes
+      ...changes,
+      purpose: "Starts the next step at another effort level."
     }),
     form("run <n>", [required2("--model", "<model>"), optional2("--effort", "<level>")], {
       ...helped(10, "Asks the daemon to start the next step of one issue on another model, for its first session only."),
-      ...changes
+      ...changes,
+      purpose: "Starts the next step on another model."
     })
-  ], `Asks the daemon to start the next step of the issue with \`--effort\` at \`low\`, \`medium\`, \`high\`, \`xhigh\`, or \`max\`, with \`--model\` on \`haiku\`, \`sonnet\`, \`opus\`, or \`fable\`, or with both, in either order. Each flag replaces the decided, pinned, or default value of the first session of this start only, and the request carries it. Each later step uses its own pair, and neither flag writes a decision. It needs exactly one issue key; any other form exits ${exits.usage} with the usage line`),
+  ], `Asks the daemon to start the next step of the issue at another effort level or on another model. The option \`--effort\` takes \`low\`, \`medium\`, \`high\`, \`xhigh\`, or \`max\`. The option \`--model\` takes \`haiku\`, \`sonnet\`, \`opus\`, or \`fable\`. Give one or both flags, in either order. Each flag replaces the decided, pinned, or default value of the first session of this start only. Each later step uses its own pair, and neither flag writes a decision. It needs exactly one issue key. Any other form exits ${exits.usage} with the usage line`),
   entry("queue", true, [
     form(["queue", "action", "'<QueueAction JSON>'"], [], {
       ...helped(13, "Saves a queue action; wakes the daemon to start the queued issues."),
       ...changes,
-      names: { "'<QueueAction JSON>'": "action" }
+      names: { "'<QueueAction JSON>'": "action" },
+      purpose: `Saves one validated queue action and prints the view. When the action gives a wake, it sends that wake to the master daemon. The daemon starts one run for each queued issue as the slots allow. When a queue run then waits for a free slot, it prints \`queue: waits for a free slot (<working> of <max> work)\` and exits ${exits.done}. With no daemon, it prints \`queue: no daemon runs; the work starts when the daemon starts\` and exits ${exits.done}; the action stays saved. A refused action (for example a stale \`expected\`) exits ${exits.prerequisite}.`
     }),
-    form("queue status", [], { ...helped(14, "Reads the current queue and its allowed actions."), ...changes })
-  ], `\`status\` prints the view of the queue as one JSON document with the field \`slots\`. The field holds \`working\`, \`max\`, \`error\`, and \`line\` of \`daemon status\`. It is null when no daemon of this engine revision answers. \`action\` saves one validated action and prints the view. When the action gives a wake, it then sends that wake to the master daemon. The daemon starts one run for each queued issue as the slots allow. When a queue run then waits for a free slot, it prints \`queue: waits for a free slot (<working> of <max> work)\` and exits ${exits.done}. With no daemon, it prints \`queue: no daemon runs; the work starts when the daemon starts\` and exits ${exits.done}; the action stays saved. It exits ${exits.usage} for another form, an agent that differs from the agent choice of the queue, or a queue record that is not valid, ${exits.prerequisite} for a refused action (for example a stale \`expected\`), and ${exits.blocked} when GitHub or the queue record cannot be read`),
+    form("queue status", [], {
+      ...helped(14, "Reads the current queue and its allowed actions."),
+      ...changes,
+      purpose: `Reads the current queue and its allowed actions, and prints the view of the queue as one JSON document with the field \`slots\`. The field holds \`working\`, \`max\`, \`error\`, and \`line\` of \`daemon status\`. It is null when no daemon of this engine revision answers.`
+    })
+  ], `It exits ${exits.usage} for another form, an agent that differs from the agent choice of the queue, or a queue record that is not valid. It exits ${exits.blocked} when GitHub or the queue record cannot be read`),
   entry("daemon", true, [
     form("daemon start", [], {
       ...helped(15, "Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL."),
-      ...changes
+      ...changes,
+      purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`, except for a daemon of another revision. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It also exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker, the \`pr\` landing, or no valid \`.celetis.yaml\`. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It also exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, before it spawns the daemon, it gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It also exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`
     }),
     form("daemon status", [], {
       ...helped(16, "Shows the daemon, the board URL, its auto mode, and its runs."),
-      ...reads
+      ...reads,
+      purpose: `Shows the daemon, the board URL, its auto mode, and one line per run. It also prints \`daemon: agents <working> of <max> work\`. For an invalid \`.celetis.yaml\`, it prints \`daemon: the maximum of agents cannot be read: <error>\`. For each start in the line, in the order of the line, it prints \`daemon: waits for a free slot: #<n> <step> (<reason>) <time>\`. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine.`
     }),
-    form("daemon stop", [], { ...helped(17, "Stops the daemon and waits until its process ends."), ...changes }),
+    form("daemon stop", [], {
+      ...helped(17, "Stops the daemon and waits until its process ends."),
+      ...changes,
+      purpose: `Stops the daemon and waits until its process ends. It exits ${exits.done} when the process ended or no daemon runs, and ${exits.blocked} when the process stays for 60 seconds.`
+    }),
     form("daemon auto on|off", [], {
       ...helped(18, "Turns auto mode of the daemon on or off, and prints its state."),
       ...changes,
-      names: { "on|off": "state" }
+      names: { "on|off": "state" },
+      purpose: `Turns auto mode of the daemon on or off and prints \`daemon: auto mode <state>\`. With \`--agent\` it selects the host of the auto steps. It exits ${exits.done} with the state. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine. It exits with the code of a refusal. It exits ${exits.blocked} when the outcome is unknown.`
     }),
     form("daemon events", [optional2("--after", "<id>")], {
       ...reads,
-      purpose: "Reads the kept entries of the lifecycle log of this repository as JSON lines, oldest first, optionally only those after an entry."
+      purpose: `Reads the kept entries of the lifecycle log of this repository (\`engine/README.md\`, "The lifecycle log") as JSON lines, oldest first. With \`--after\`, it prints only the entries after the given entry. It works with no daemon, reads no daemon socket and no socket folder, starts nothing, and writes no entry; it makes \`events.lock\` only when a log file exists and the lock file does not; with no entry it prints nothing and exits ${exits.done}. It exits ${exits.usage} for a folder with no Git checkout, ${exits.prerequisite} when the lock of the log is busy after 2 seconds, and ${exits.blocked} for an unsafe folder, log file, or lock file, or when Git cannot be read.`
     })
-  ], `Starts, reads, and stops the master daemon of the repository of the current folder (\`engine/README.md\`, "The master daemon"); \`auto on|off\` turns auto mode of the daemon on or off and prints \`daemon: auto mode <state>\`. For \`start\`, \`status\`, \`stop\`, and \`events\` the optional \`--agent\` selects nothing; for \`auto\` it selects the host of the auto steps. \`start\` spawns the daemon detached, which serves the board (\`engine/board/README.md\`), and exits ${exits.done} when it answers, or when a daemon already runs; it then prints \`daemon: board http://127.0.0.1:<port>\`, except for a daemon of another revision. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing, or when \`gh\` is missing in a project with the GitHub tracker, the \`pr\` landing, or no valid \`.celetis.yaml\`, and ${exits.blocked} when the hc server or the Herdr app does not answer, or when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. \`status\` prints the daemon, the board URL, its auto mode, and one line per run; it exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine. \`stop\` exits ${exits.done} when the process ended or no daemon runs. \`auto\` exits ${exits.done} with the state, ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine, the code of a refusal, or ${exits.blocked} when the outcome is unknown. The form \`status\` also prints \`daemon: agents <working> of <max> work\`. For an invalid \`.celetis.yaml\`, it prints \`daemon: the maximum of agents cannot be read: <error>\`. For each start in the line, in the order of the line, it prints \`daemon: waits for a free slot: #<n> <step> (<reason>) <time>\`. Each form other than \`events\` exits ${exits.blocked} when a daemon is known but its process or socket does not answer; \`stop\` exits ${exits.blocked} too when the process stays for 60 seconds. On Windows, \`start\` gives the socket folder an access list for only the current user, SYSTEM, and the administrators, before it spawns the daemon; it exits ${exits.prerequisite} when another user owns the folder, the folder denies the current user access, the folder is a reparse point, or another user can still reach it, and ${exits.blocked} when Windows refuses the change. Each form other than \`events\` exits ${exits.prerequisite} when a daemon runs and another user can reach that folder, and ${exits.blocked} when its access list cannot be read. \`events\` prints each kept entry of the lifecycle log of the repository (\`engine/README.md\`, "The lifecycle log") as one JSON line, oldest first; \`--after <id>\` prints only the entries after that entry. It works with no daemon, reads no daemon socket and no socket folder, starts nothing, and writes no entry; it makes \`events.lock\` only when a log file exists and the lock file does not; with no entry it prints nothing and exits ${exits.done}. It exits ${exits.usage} for a folder with no Git checkout, ${exits.prerequisite} when the lock of the log is busy after 2 seconds, and ${exits.blocked} for an unsafe folder, log file, or lock file, or when Git cannot be read. Any other form exits ${exits.usage}`),
+  ], `Starts, reads, and stops the master daemon of the repository of the current folder (\`engine/README.md\`, "The master daemon"). The optional \`--agent\` selects nothing, except for \`auto\`. Each form other than \`events\` exits ${exits.blocked} when a daemon is known but its process or socket does not answer. Each form other than \`events\` exits ${exits.prerequisite} when a daemon runs and another user can reach the socket folder. Each of these forms exits ${exits.blocked} when the access list cannot be read. Any other form exits ${exits.usage}`),
   entry("coordinator", true, [
     form("coordinator", [], {
       ...helped(19, "Opens the coordinator session of the daemon in a tab, or brings its tab to the front."),
-      ...changes
+      ...changes,
+      purpose: `Opens one interactive session with the skill \`coordinate\` in a tab \`Coordinator\`, or brings the tab of the live session to the front. The option \`--agent\` selects the host of a new session as \`assist\` does. An open prints \`coordinator: opened the coordinator session of the daemon PID <pid> in the tab Coordinator\`, and an open while the session runs prints \`coordinator: a coordinator session runs; its tab Coordinator is at the front\`; both exit ${exits.done}. A refusal prints the line of the daemon on stderr and exits with its code: ${exits.prerequisite} when the plugin of the host needs a contract version that this engine does not serve or has no coordinator skill, and ${exits.blocked} when the process of the session cannot be read, its tab cannot come to the front, or the start barrier of a new tab does not report.`
     }),
     form("coordinator status", [], {
       ...reads,
-      purpose: "Reads the status object of the daemon as one JSON line, with the runs that need a decision."
+      purpose: "Reads the status object of the daemon as one JSON line, with the runs that need a decision. Each run row holds `attention`, the state that needs a decision (`dialog`, `turn-ended`, or `quota-wait`) or null."
     }),
     form("coordinator read <n>", [], {
       ...reads,
-      purpose: "Reads the screen and the history of the live session of the run of an issue."
+      purpose: `Reads the screen and the history of the live session of the run of an issue. It prints the screen and 200 history lines of the live session of the run of issue <n> on stdout and exits ${exits.done}. When hc gave only the visible screen, it also prints \`coordinator: #<n>: hc gave only the visible screen\` on stderr. It adds \` (the session is <why>)\` after that line when hc gave a reason. It exits ${exits.prerequisite} with \`coordinator: #<n> has no live run session\` when the run has no live session, and ${exits.blocked} with \`coordinator: cannot read the screen of the tab <tab>\` when the read fails.`
     }),
     form("coordinator send <n> <file>", [required2("--as", "maintainer|coordinator")], {
       ...changes,
-      purpose: "Types the text of a file into the session of the live run of an issue, as the maintainer or as the coordinator."
+      purpose: `Types the text of a file into the session of the live run of an issue, as the maintainer or as the coordinator. It types a header line with the authority and the time, then the text of the file with one final newline removed. It prints \`coordinator: sent to #<n> as <authority>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.usage} when the file cannot be read or is not valid UTF-8. It also exits ${exits.usage} when the file holds an empty text or a text of more than 4096 characters. It exits ${exits.usage} when the file holds a control character other than a newline or a tab. It exits ${exits.prerequisite} when the caller is not the coordinator session, or the issue has no live run with a released session. It also exits ${exits.prerequisite} when the run starts, waits for a usage limit, ends, or gets its exit request. It exits ${exits.prerequisite} when the session shows a dialog. It exits ${exits.blocked} when the hc status cannot be read or the outcome of the send is unknown.`
     }),
     form("coordinator end <n>", [], {
       ...changes,
-      purpose: "Asks the assist session of an issue at an ended turn to exit."
+      purpose: `Asks the assist session of an issue at an ended turn to exit. The daemon sends the exit request of the host to the assist session of issue <n>. It prints \`coordinator: asked the assist session of #<n> to exit\` and exits ${exits.done}. It ends only an assist session at an ended turn, and only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} when the caller is not the coordinator session, the issue has no live run with a released session, the run is no assist run, the session shows a dialog or works, or the session has no live host; and ${exits.blocked} when the hc status cannot be read or the outcome of the exit request is unknown.`
     })
-  ], `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. \`coordinator\` opens one interactive session with the skill \`coordinate\` in a tab \`Coordinator\`, or brings the tab of the live session to the front; \`--agent\` selects the host of a new session as \`assist\` does. \`coordinator status\` prints the status object of the daemon as one JSON line; each run row holds \`attention\`, the state that needs a decision (\`dialog\`, \`turn-ended\`, or \`quota-wait\`) or null. \`coordinator read <n>\` prints the screen and 200 history lines of the live session of the run of issue <n> on stdout and exits ${exits.done}; when hc gave only the visible screen, it also prints \`coordinator: #<n>: hc gave only the visible screen\` on stderr, with \` (the session is <why>)\` after it when hc gave a reason. It exits ${exits.prerequisite} with \`coordinator: #<n> has no live run session\` when the run has no live session, and ${exits.blocked} with \`coordinator: cannot read the screen of the tab <tab>\` when the read fails. \`coordinator send <n> <file> --as maintainer|coordinator\` asks the daemon to type one message into the session of the live run of issue <n>: a header line with the authority and the time, then the text of the file with one final newline removed; it prints \`coordinator: sent to #<n> as <authority>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.usage} when the file cannot be read, is not valid UTF-8, or holds an empty text, a text of more than 4096 characters, or a control character other than a newline or a tab; ${exits.prerequisite} when the caller is not the coordinator session, the issue has no live run with a released session, the run starts, waits for a usage limit, ends, or gets its exit request, or the session shows a dialog; and ${exits.blocked} when the hc status cannot be read or the outcome of the send is unknown. \`coordinator end <n>\` asks the daemon to send the exit request of the host to the assist session of issue <n>; it prints \`coordinator: asked the assist session of #<n> to exit\` and exits ${exits.done}. It ends only an assist session at an ended turn, and only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} when the caller is not the coordinator session, the issue has no live run with a released session, the run is no assist run, the session shows a dialog or works, or the session has no live host; and ${exits.blocked} when the hc status cannot be read or the outcome of the exit request is unknown. An open prints \`coordinator: opened the coordinator session of the daemon PID <pid> in the tab Coordinator\`, and an open while the session runs prints \`coordinator: a coordinator session runs; its tab Coordinator is at the front\`; both exit ${exits.done}. A refusal prints the line of the daemon on stderr and exits with its code: ${exits.prerequisite} when the plugin of the host needs a contract version that this engine does not serve or has no coordinator skill, and ${exits.blocked} when the process of the session cannot be read, its tab cannot come to the front, or the start barrier of a new tab does not report. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line. \`engine/README.md\`, "The coordinator session", gives the rules`),
+  ], `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line. \`engine/README.md\`, "The coordinator session", gives the rules`),
   entry("intake", true, [
     form("intake", [], {
       ...helped(6, "Starts a fresh session that asks for your request before intake."),
@@ -12658,7 +12457,7 @@ var commands = [
     read: act.read,
     purpose: act.purpose,
     ..."names" in act ? { names: act.names } : {}
-  })), `Makes each issue write of a session in the repository of the checkout: ${issueActList}. Its acts \`view\` and \`list\` read and write nothing: \`view\` prints the JSON of an issue, with its parent, its children, and its history, and \`view --latest\` prints the body of the newest comment whose first line is the heading; \`list\` prints the open issues as JSON, and \`list --state closed\` prints the closed issues; \`--label\` keeps only the issues with that label. \`link\` makes the child a sub-issue of the epic under the epic lock, and writes nothing when the link exists. \`blocked-by\` records the blocker of an issue in the tracker under the epic lock, and writes nothing when the relation already matches; a closed issue is valid on either side. The acts other than the reads, \`create\`, \`comment\`, \`link\`, \`blocked-by\`, and \`sync\` are the workflow writes that the engine reads. With the local tracker, each write act pulls the local issues from origin before it writes and pushes them after it writes; when origin cannot be reached, the write stays local, the act prints a warning, and it keeps its exit code. \`sync\` pulls and pushes the local issues on request: it exits ${exits.blocked} when origin cannot be reached, and ${exits.prerequisite} with the GitHub tracker. \`create\` prints the URL of the new issue before any other write: a URL on stdout means that the issue exists, also on a nonzero exit. \`comment\` refuses a file whose first line is a lifecycle heading, \`## Held\`, \`## Released\`, or the effort marker, and names the act for that write. The assistance act records an attributed \`## Human steps done\` report before removing present blocking labels; it adds no label and preserves build state. Lifecycle acts write the comment heading before label changes. Each act refuses unmet prerequisites. \`state\` writes nothing and prints lifecycle facts. \`epic-state\` writes nothing and prints the current declaration, child snapshot, history, and holds. Epic definition writes preserve the complete parent body; guarded completion publishes its accepted record before closing and leaves readiness labels unchanged. \`docs/issue-tracker.md\`, "Conventions", gives each act`),
+  })), `Makes each issue write of a session in the repository of the checkout. The acts other than the reads (\`view\`, \`list\`, \`state\`, \`epic-state\`), \`create\`, \`comment\`, \`link\`, \`blocked-by\`, and \`sync\` are the workflow writes that the engine reads. With the local tracker, each write act pulls the local issues from origin before it writes and pushes them after it writes. When origin cannot be reached, the write stays local. The act prints a warning and keeps its exit code. Lifecycle acts write the comment heading before label changes. Each act refuses unmet prerequisites. \`docs/issue-tracker.md\`, "Conventions", gives each act`),
   entry("next-step", true, [
     form("next-step <n>", [], { ...reads, purpose: "Reads the next step of one issue." }),
     form("next-step", [required2("--open")], { ...reads, purpose: "Reads the next step of each open issue." })
@@ -12701,11 +12500,11 @@ var commands = [
   entry("setup", true, [
     form("setup check", [], {
       ...changes,
-      purpose: "Reads the saved answers of setup and the values of .celetis.yaml, converts an older file in memory and prints each change, and checks that they are valid."
+      purpose: "Reads the saved answers of setup and the values of .celetis.yaml, and checks that they are valid. It converts an older file in memory. It prints each change of the conversion on stderr. Then it prints the validated saved answers and the values of `.celetis.yaml` as `answers` and `config` of one JSON line on stdout."
     }),
     form("setup write", setupOptions, {
       ...changes,
-      purpose: "Writes the files that setup owns from the answers, and removes the ones that it no longer owns."
+      purpose: "Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns."
     }),
     form("setup try", setupOptions, {
       passThrough: "the exit code of the worktree setup script",
@@ -12724,7 +12523,7 @@ var commands = [
       ...changes,
       purpose: "Commits the planned paths of setup, deletions too, and pushes them."
     })
-  ], "The deterministic part of `/celetis:setup`: `check` prints each change of the conversion of an older `.celetis.yaml` on stderr, then the validated saved answers and the values of `.celetis.yaml` as `answers` and `config` of one JSON line on stdout; bounded owned refresh and removal in `write`, the test lane (`try` makes it and runs the worktree setup there, and `try --remove` removes it), the run of the worktree setup in a lane that exists (`lane`), and the commit of planned paths, including deletions, with the push. Every setup run calls the engine; no product launcher is written"),
+  ], "The deterministic part of `/celetis:setup`. Every setup run calls the engine; no product launcher is written"),
   entry("setup", true, [
     form("setup status", [], {
       ...helped(3, "Reports each part of the required wiring that this checkout lacks; writes nothing."),
@@ -13224,30 +13023,40 @@ function laneAct(act) {
 }
 
 // engine/lib/contract/entry-text.ts
-function entryParts(text) {
+var entryPath = "plugins/celetis/references/procedures/entry.md";
+var claudePath = "plugins/celetis/references/procedures/entry/claude.md";
+function entryParts(entry, claude) {
   function heading(title, after) {
-    const index = text.indexOf(`
+    const index = entry.indexOf(`
 ${title}
 `, after);
     if (index < 0)
-      throw new Error(`plugins/celetis/references/procedures/entry.md needs the heading ${title} after the one before it`);
+      throw new Error(`${entryPath} needs the heading ${title} after the one before it`);
     return index;
   }
   const lineAt = heading("## The entry line", 0);
   const withoutAt = heading("## Entry without the hook", lineAt + 1);
   const contractAt = heading("## The contract", withoutAt + 1);
-  const codexAt = heading("### Codex", heading("### Claude Code", contractAt + 1) + 1);
-  const line = text.slice(lineAt + `
+  if (entry.includes(`
+### Claude Code
+`))
+    throw new Error(`${entryPath} holds ### Claude Code; that part belongs in ${claudePath}`);
+  if (!claude.startsWith(`### Claude Code
+`))
+    throw new Error(`${claudePath} needs to start with ### Claude Code`);
+  const line = entry.slice(lineAt + `
 ## The entry line
 `.length, withoutAt).trim();
   if (!line.startsWith("**Celetis entry.** ") || line.includes(`
 `))
-    throw new Error("plugins/celetis/references/procedures/entry.md: the entry line is one line that starts with **Celetis entry.**");
-  return { line, contract: text.slice(contractAt + 1, codexAt).trim() };
+    throw new Error(`${entryPath}: the entry line is one line that starts with **Celetis entry.**`);
+  return { line, contract: `${entry.slice(contractAt + 1).trim()}
+
+${claude.trim()}` };
 }
 
 // engine/hooks/entry.ts
-var { line: entryLine, contract } = entryParts(entry_default);
+var { line: entryLine, contract } = entryParts(entry_default, claude_default);
 function joined(folder, name) {
   return `${folder.replace(/[\\/]$/, "")}/${name}`;
 }

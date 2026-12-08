@@ -47,5 +47,5 @@ It ends with a new key, a picked key, or a stop with no issue; the caller says w
    An answer that also asks for something else: act on the answer by the table, then do the other
    request as usual.
 4. **Create.** Run `celetis --agent <host> issue create <intent>`, and apply
-   `<plugin>/references/procedures/entry.md`, "The contract", **Tracker.** The act ends with the key
+   `<plugin>/references/procedures/issue-create.md`. The act ends with the key
    of the new issue as the new key.

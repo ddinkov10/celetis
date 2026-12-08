@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -136,8 +136,8 @@ with commits that the trunk lacks, still exit 6, and the message names that work
 fixed first line itself and goes on. The line is `Execution: inline — one task`. An invalid
 line of a plan from the issue keeps the stop of ADR-0040.
 
-**The host parts.** How the maintainer lifts a guard refusal in the session lives only in the
-`Claude Code` and `Codex` parts of that module. Claude Code: the **Recently blocked**
+**The host files.** How the maintainer lifts a guard refusal in the session lives only in the
+host files `claude.md` and `codex.md` of the folder of that module. Claude Code: the **Recently blocked**
 tab of `/permissions`, or a message that names the exact action. Codex: its own prompt with
 `on-request`; with `never`, a guard refusal is a hold.
 

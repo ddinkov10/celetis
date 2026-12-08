@@ -95,14 +95,14 @@ requirement in full.
 - For Codex children with model tiers, the profile and the runtime allowlist of
   `docs/capability.md`.
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
-  the platform row (`references/procedures/ui.md`, "Captures"). The `impeccable` path also needs
-  the `impeccable` skill and a `PRODUCT.md` of the product (`references/procedures/design.md`,
+  the platform row (`references/procedures/ui/captures.md`). The `impeccable` path also needs
+  the `impeccable` skill and a `PRODUCT.md` of the product (`references/procedures/design/design.md`,
   "The check").
 - The two browsers of the Verify scenarios, the captures, and the design review are Playwright MCP
   servers. The server `playwright` is the background browser, with `--isolated` and
   `--headless`. The server `playwright-window` is the window browser, with `--isolated` and no
   `--headless`. The plugin installs and configures neither
-  (`references/procedures/browser.md`, "The two browsers"). Each machine adds them as "Each machine:
+  (`references/procedures/browser/browser.md`, "The two browsers"). Each machine adds them as "Each machine:
   Claude Code" and "Each machine: Codex only" say.
 - Optional tools, which a session checks for and never installs: the skill `security-audit` for the
   security review of a trust boundary, a code-search tool and a web fetch tool for the research of a
@@ -368,7 +368,7 @@ An update changes no rule. The rules pin no Bun: the entry of the engine finds `
 
 The rule of `issue` is optional: by default, the review of the host decides each `issue` call. A
 Codex sandbox block of `issue` goes through the approval procedure of
-`references/procedures/entry.md`, "The contract", "Codex". The risk of the rule: an allow rule skips
+`references/procedures/entry/codex.md`. The risk of the rule: an allow rule skips
 the review of the host for each `issue` call. Each act with a file posts the text of a path that the
 session names, so a session can post any file that it can read (for example a token file) on the
 issue, and text from an issue can steer a session. Add the rule only when the host cannot run
@@ -463,7 +463,7 @@ or select that skill in the skill selector of the host. The desktop selector is 
   remote branch with HTTP 403, `land` prints a warning that names the branch, and finishes. When a
   daemon runs, it runs one landing at a time, and a second `land` waits for its turn; with no
   daemon, `land` runs the landing itself. `docs/issue-tracker.md`, "Branches, PRs, merge", and
-  `references/procedures/landing.md` give the steps.
+  `references/procedures/landing/landing.md` give the steps.
 - The other lanes are shorter. `/celetis:bug` finds the root cause, posts it as a `## Root cause`
   comment, and hands on to `plan`. `/celetis:chore` makes a change with no change of behavior: it
   verifies, commits, and lands in one session. `/celetis:hotfix` fixes broken production in one
@@ -587,9 +587,7 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:guide`](skills/guide/SKILL.md) | Says which command fits a goal. Only you can start it |
 | | [`/celetis:setup`](skills/setup/SKILL.md) | Proposes and tests the worktree setup of a product project, writes the wiring in its main checkout, and commits and pushes the wiring after your yes. Only you can start it |
 
-A skill holds only its own steps and judgment. A shared procedure is a module in
-`references/procedures/`, for example the entry (`entry.md`), the lane worktree (`worktree.md`), the
-landing (`landing.md`), and the lookup of the external facts (`docs-lookup.md`). A module is a plain
+A skill holds only its own steps and judgment. A shared procedure is a module in `references/procedures/`. Examples are the entry (`entry.md`), the lane worktree (`worktree/worktree.md`), the landing (`landing/landing.md`), and the lookup of the external facts (`docs-lookup.md`). A module is a plain
 Markdown file, not a skill: a step of a skill names it, and the session reads it whole when the step
 comes. A general engineering principle has one canonical file in `references/principles/`, and a
 principle can also be a native skill. The agent selects such a skill when its trigger applies, with
@@ -688,7 +686,8 @@ a part has an error.
 
 The rules of an agent for `celetis update check` and `celetis update` are the **Updates.** item of
 [The contract](references/procedures/entry.md#the-contract): an agent runs the check only on an
-explicit request, and never runs an update or answers its question.
+explicit request, and never runs an update or answers its question. The report of a requested
+check is in [the update module](references/procedures/updates.md).
 
 The update check of the board reads the engine and only the plugin hosts in the agent order of its
 project (`celetis agents read`). It starts no host outside that order, and its offer updates only

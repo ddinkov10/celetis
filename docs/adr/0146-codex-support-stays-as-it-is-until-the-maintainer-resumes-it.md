@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -34,7 +34,8 @@ plans Codex work or a Codex check that no one can run.
 
 Codex support stays as it is on 2026-11-26 until the maintainer resumes it.
 
-1. The Codex code and the Codex parts of the modules stay as they are.
+1. The Codex code and the Codex parts of the modules stay as they are. The Codex parts live in the `codex.md` files of
+   the module folders, with their words (ADR-0183).
 2. A change adds no Codex work and runs no Codex check. This covers a new Codex feature, a Codex fix, and a runtime
    check on Codex.
 3. A change still passes the verify gate. The gate type-checks the Codex code, so that code continues to compile.

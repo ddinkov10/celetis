@@ -13,7 +13,7 @@ Because it's one file with nothing to install, you can hand it to a non-develope
 
 **A compare demo.** When the question changes a state model or a workflow that the product already has, the trunk has a behavior of today. Then the demo compares: it holds two machines, **Today** and **Proposed**, and both flows replay one log (step 2). A question about a new model, with no behavior of today, has one machine: a **single-module demo**.
 
-If the question is "what should this look like," this is the wrong branch. Use `<plugin>/references/procedures/ui.md`.
+If the question is "what should this look like," this is the wrong branch. Use `<plugin>/references/procedures/ui/ui.md`.
 
 ## The logic decision
 
@@ -154,7 +154,7 @@ The verdict accepts the machine: after a complete verdict, the machine of the la
 Once the prototype has answered its question, capture the answer, then capture the prototype the way the [SKILL](SKILL.md) describes. The logic-specific mapping: the validated machine lifts into the real code (the decision, absorbed). The build adds no state, event, or transition that the accepted machine lacks, except for the closure of a gap that the spec states ([The verdict](#the-verdict)). It uses the state and event names of the machine. Any other change of the flow changes the machine first, in a new round with a new verdict. The HTML file goes on the branch that keeps the prototype as a primary source, and being one self-contained file, it stays trivially re-runnable there.
 
 - **With an issue:** from the lane worktree, `git worktree add -b prototype/<n>-<slug> <main>/.claude/worktrees/prototype-<n>-<slug>` checks out the prototype branch (`<main>` is the main checkout). Put the demo file there, and commit it with a message that references `#<n>`. For a demo that a step of a lane asked for, make this checkout before the first hand-over, and commit each round there before its hand-over ([The verdict](#the-verdict)): a later round changes the same demo file and adds a commit, and the checkout stays until the verdict is complete. Then push the branch, and remove the checkout with `git worktree remove`. Give the branch, the path of the demo file on it, and the commit of each round to the record of the step that asked for the prototype ([The record](#the-record)). The branch stays on `origin` after the landing (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge").
-- **With no issue:** the checkout, the commit, and the two removal commands of `<plugin>/references/procedures/ui.md`, "A direct run", apply to the branch `prototype/<slug>`, with the demo file in place of the variants.
+- **With no issue:** the checkout, the commit, and the two removal commands of `<plugin>/references/procedures/ui/direct-run.md` apply to the branch `prototype/<slug>`. The demo file takes the place of the variants.
 
 ### The record
 

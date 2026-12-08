@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -22,7 +22,7 @@
   agent acts on. The spans `celetis --agent <host> ...` of the agent text stay, and the Claude Code part of the entry
   says how to run them.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md) and [ADR-0050](0050-standalone-engineering-principles-have-canonical-rules.md)
-  are the placement rules that keep a host tool out of a skill: only the host part of a module names a tool.
+  are the placement rules that keep a host tool out of a skill. Only a host file of a module names a tool (ADR-0183).
 
 ## Context
 
@@ -50,9 +50,7 @@ its output twice, and the tools of `dispatch` read a stale session ID after `/cl
 
 ## Decision
 
-This is approach A of the spec, and the maintainer picked it. The 170 spans stay as the host-neutral names of the acts. The
-Claude Code part of the entry maps each form to its tool, and each other change is limited to the Claude Code parts of the
-modules and to the documents.
+This is approach A of the spec, and the maintainer picked it. The 170 spans stay as the host-neutral names of the acts. The Claude Code part of the entry maps each form to its tool. Each other change is limited to the Claude Code host files of the modules and to the documents.
 
 1. **A mapping rule in the Claude Code part of the entry.** The tool name is `mcp__plugin_celetis_celetis__` and the literal
    words of the form, joined by `_`. Each placeholder, enum word, and flag is a parameter. The parameter `checkout` is the

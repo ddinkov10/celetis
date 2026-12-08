@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-07
 
 ## Related
 
@@ -14,7 +14,7 @@
 - [ADR-0067](0067-component-research-binds-behavior-and-guides-looks.md): the maintainer installs
   the browser tool, and the plugin installs and configures no MCP server.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host tool names only in the
-  `Claude Code` and `Codex` parts of a module. The Playwright MCP server, which both hosts run,
+  host files of a module (ADR-0183). The Playwright MCP server, which both hosts run,
   stands in the body.
 - `plugins/celetis/references/procedures/design.md`, "The page CSP", "The check", "Missing", "The
   pick", and "The design review"; `plugins/celetis/references/procedures/ui.md`, "Captures";

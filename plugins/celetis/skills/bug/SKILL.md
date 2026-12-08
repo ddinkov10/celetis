@@ -3,7 +3,7 @@ name: bug
 description: Type-axis lane for a bug fix — an existing behavior that ≠ intended/spec (wrong output, crash, regression) with production NOT on fire. Use when the human runs /celetis:bug, or when a request describes something that already works misbehaving — as opposed to new behavior (/celetis:feature), a prod-broken ship-now fire (/celetis:hotfix), or a zero-behavior-change edit like a dep bump / rename / doc-config fix (/celetis:chore).
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Then read `<plugin>/references/procedures/entry.md` whole, in one read, and follow it before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
 
 # /celetis:bug — bug-fix lane
 
@@ -25,7 +25,7 @@ one-character diff runs the same lane.
 1. **Confirm classification.** Existing behavior misbehaves → continue. New behavior → `/celetis:feature`;
    prod broken + ship-now → `/celetis:hotfix`; zero behavior change → `/celetis:chore`. Then
    start the issue per `<plugin>/references/procedures/lane-start.md`, "Start the issue", with `bug` as `<lane>`.
-2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree.md`.
+2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`.
 3. **Explore project context.** Read the project context per
    `<plugin>/references/procedures/project-context.md`, then explore per
    `<plugin>/references/procedures/diagnosis.md`, "The explore".
@@ -34,9 +34,7 @@ one-character diff runs the same lane.
 4. **Invoke `superpowers:systematic-debugging`** — MANDATORY, no self-granted exemptions; the red
    repro is the spec's repro. A captured root cause (step 3) is the first hypothesis, and the red
    repro and the causal chain decide it, as the module of step 3 says. Apply
-   `<plugin>/references/procedures/diagnosis.md`, "The diagnosis". A bug that
-   shows on screen gets a capture repro of the failing screen at its size, with a label for what it shows, posted on the issue per
-   `<plugin>/references/procedures/ui.md`, "Captures", before the report.
+   `<plugin>/references/procedures/diagnosis.md`, "The diagnosis". A bug that shows on screen gets a capture repro of the failing screen at its size, with a label for what it shows. Post the repro on the issue per `<plugin>/references/procedures/ui/captures.md`, before the report.
 5. **Write the report evidence.** Keep these checks together before the decision in step 6.
 
    **Causal chain — every report.** Include `## Causal chain`. Trace backward from the failing
@@ -106,14 +104,12 @@ one-character diff runs the same lane.
      spec defines each state. A fix that restores behavior that the spec or the code already defines
      skips both.
    - **The research.** A fix that adds or changes a UI component runs
-     `<plugin>/references/procedures/component-research.md` in that research pass, with its
+     `<plugin>/references/procedures/component-research/component-research.md` in that research pass, with its
      reference question. When its `## Prior art` section has a `### Required behavior` list, the
      report lists each of its behaviors as a requirement of the fix, in its intended behavior. An
      escalation presents the found patterns among its options; a fix that resolves alone follows
      "The recommendation" of `<plugin>/references/procedures/prior-art.md`, or the report states
-     the reason. When the fix chooses new UI behavior of a web product
-     (`<plugin>/references/procedures/web-guidance.md`, "When"), apply that module in the same
-     research pass; each applied guide goes into the `## Prior art` section by its "The record".
+     the reason. When the fix chooses new UI behavior of a web product (`<plugin>/references/procedures/web-guidance/web-guidance.md`, "When"), apply that module in this research pass. Each applied guide goes into the `## Prior art` section by its "The record".
    - **The decision.** If the fix merges two states that step 5 shows have different writers (for
      example, treating "absent" as "false"), or the spec does not define behavior for every listed
      state, STOP and ask the user — present the states and the decision as concrete options. Do not
@@ -122,16 +118,15 @@ one-character diff runs the same lane.
    A bug that shows on screen asks the maintainer whether the fix needs a new look, unless a
    `### Decided` line of the record (step 3) answers it: that line is the maintainer's answer, and
    the session neither opens the screen for the question nor asks it. First check
-   `<plugin>/references/procedures/design.md`, "Can the session ask": a session that cannot ask stops
+   `<plugin>/references/procedures/design/design.md`, "Can the session ask": a session that cannot ask stops
    there, before it opens the screen. Then open the failing screen live, by the row of its kind
-   (`<plugin>/references/procedures/ui.md`, "The platform rows"), give its URL or its command, and ask.
+   (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows"), give its URL or its command, and ask.
    The maintainer answers this question, also when each other state is defined and `DESIGN.md`,
    the spec, the code, or the issue text defines the look. An answer that the host gives by its
-   own timeout is no answer: ask again, as the host part of `<plugin>/references/procedures/design.md`
+   own timeout is no answer: ask again, as the item "Can the session ask" of `<plugin>/references/procedures/design/<host>.md`
    says. After the answer, stop what the live opening started: a later prototype can need its
    port.
-   - **Yes:** the fix makes a look decision (`<plugin>/references/procedures/ui.md`, "The look
-     decision"). Invoke `celetis:prototype`, and follow "The procedure" of that file through its
+   - **Yes:** the fix makes a look decision (`<plugin>/references/procedures/ui/look-decision.md`, "The look decision"). Invoke `celetis:prototype`, and follow "The procedure" of `<plugin>/references/procedures/ui/ui.md` through its
      cleanup (step 10). The record of step 9 is the report's `## Prototype` section
      (`<plugin>/docs/issue-tracker.md`, "What lives on the issue").
    - **No:** the fix restores the defined look, a regression too, and builds no variants. The

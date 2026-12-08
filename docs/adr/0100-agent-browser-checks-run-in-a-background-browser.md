@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-07
 
 ## Related
 
@@ -13,7 +13,7 @@
 - [ADR-0067](0067-component-research-binds-behavior-and-guides-looks.md): the maintainer installs
   the browser tools, and the session uses only its own browser. That rule stays in force.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): a shared procedure is a module, and
-  host tool names stand only in the `Claude Code` and `Codex` parts.
+  host tool names stand only in the host files of a module (ADR-0183).
 - `plugins/celetis/references/procedures/browser.md`, `design.md`, `ui.md`, and
   `component-research.md` in the same folder; `plugins/celetis/README.md`, "Requirements".
 
@@ -126,7 +126,7 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   maintainer accepted a window at the pick. The line before the first call tells the maintainer.
 - The design probe has the limits of its evidence: one Mac, Chrome 157, MCP 0.0.85, no Linux or
   Windows, and no visible server.
-- P1 is settled: the `Claude Code` and `Codex` parts of `browser.md` name the tool form of two
+- P1 is settled: `browser/claude.md` and `browser/codex.md` name the tool form of two
   servers, as observed on Claude Code 2.1.322 and Codex CLI 0.167.0.
 - Limit of the Verify check on Codex (P3). A Codex child reads `~/.codex/config.toml`, which a
   `-c` override of the run does not change. So the Verify check on Codex covers only the missing
