@@ -27,6 +27,7 @@ const described = (error: unknown) => (error instanceof Error ? error.message : 
 export function createQueueStarter(io: StarterIo): QueueStarter {
   const launched = new Map<IssueKey, RunHandle>();
   const waited = new Set<string>();
+  let live: ReadonlySet<string> = new Set();
   let restartDue = false;
   let chain: Promise<void> = Promise.resolve();
   const queueRuns = () =>
@@ -37,7 +38,8 @@ export function createQueueStarter(io: StarterIo): QueueStarter {
     const runs = queueRuns();
     const ids = new Set(runs.map((handle) => handle.id));
     for (const id of waited) if (!ids.has(id)) waited.delete(id);
-    let moved = false;
+    let moved = [...live].some((id) => !ids.has(id));
+    live = ids;
     // A run shows slot-wait before its waiter enters the line.
     for (const handle of runs)
       if (!waited.has(handle.id) && !['starting', 'slot-wait'].includes(handle.view().state)) {

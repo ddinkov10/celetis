@@ -219,6 +219,7 @@ function begin(place: Place, input: RunInput, options: Started): { handle: RunHa
       },
       (error: unknown) => {
         const reason = error instanceof Error ? error.message : String(error);
+        state = { kind: 'finished', result: { ok: false, error } };
         io.mark('finished');
         record(() => [{ type: 'run.ended', data: { end: 'failed', code: exits.internal, reason } }]);
         admit({ ok: false, line: reason, code: exits.internal });
