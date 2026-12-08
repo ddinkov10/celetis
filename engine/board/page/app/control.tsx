@@ -1,3 +1,6 @@
+import { Field } from '@base-ui/react/field';
+import { Switch } from '@base-ui/react/switch';
+import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -7,7 +10,7 @@ import { AgentOrder } from '../agents/agents.tsx';
 import { viewOptions } from '../query.ts';
 import { openShortcuts } from '../shortcuts/shortcuts.tsx';
 import { shellStore, useShellStore } from '../store.ts';
-import { THEME_WORDS } from '../theme/choice.ts';
+import { THEME_WORDS, THEMES, type Theme } from '../theme/choice.ts';
 import { Button } from '../ui/button.tsx';
 import { Card, CardDescription, CardTitle } from '../ui/card.tsx';
 import { Toggle } from '../ui/toggle.tsx';
@@ -206,80 +209,83 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
   );
 }
 
+const SWITCH =
+  "relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border border-border-strong bg-secondary p-[2px] transition-colors duration-150 outline-none before:absolute before:-inset-2.5 before:hidden before:content-[''] pointer-coarse:before:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring data-checked:border-transparent data-checked:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-busy:cursor-progress motion-reduce:transition-none";
+const THUMB =
+  'block size-[18px] rounded-full bg-muted-foreground shadow-raise transition-transform duration-150 ease-out data-checked:translate-x-4 data-checked:bg-primary-foreground motion-reduce:transition-none';
+const LABEL = 'text-[0.8125rem] font-medium text-foreground';
+const HELP = 'mt-0.5 mb-0 text-xs leading-[1.45] text-pretty text-muted-foreground';
+const SEGMENT =
+  'h-6 rounded-md border-0 bg-transparent px-2.5 text-xs font-medium text-muted-foreground shadow-none hover:border-0 hover:text-foreground data-pressed:border-0 data-pressed:bg-card data-pressed:text-foreground data-pressed:shadow-raise pointer-coarse:h-11 pointer-coarse:px-3.5';
+
 function Preferences() {
   const { theme, notify, keys } = useShellStore((state) => state.settings);
   const isNotifying = useShellStore((state) => state.control.isNotifying);
   const isBlocked = 'Notification' in window && Notification.permission === 'denied';
   const isOn = notify && !isBlocked;
-  const themeLabel = `Theme: ${THEME_WORDS[theme]}. Press to change`;
   return (
     <Card id="ctl-prefs" aria-labelledby="ctl-prefs-title">
       <CardTitle id="ctl-prefs-title">Notifications, keys, and theme</CardTitle>
       <CardDescription>Settings of this browser. A change takes effect at once.</CardDescription>
-      <Row isFirst>
-        <RowText
-          id="notify"
-          label="Notify"
-          help="A system notification shows when a card needs you and the board is not in front."
-        />
-        <Toggle
-          variant="default"
-          size="sm"
-          id="notify"
-          className="phone:-ms-2 phone:min-h-11 phone:min-w-11 data-pressed:[&_.icon]:text-foreground"
-          pressed={isOn}
-          aria-busy={isNotifying || undefined}
-          title={
-            isBlocked
-              ? 'The browser blocks notifications for this page'
-              : isOn
-                ? 'A system notification shows when a card needs you'
-                : 'Show a system notification when a card needs you'
-          }
-          onPressedChange={() => void shellStore.toggleNotify()}
-        >
-          <Icon name={isOn ? 'bell' : 'bell-off'} />
-          <span className="text-muted-foreground">Notify</span>
-          <b className="font-medium text-card-foreground">{isBlocked ? 'blocked' : isOn ? 'on' : 'off'}</b>
-        </Toggle>
-      </Row>
-      <Row>
-        <RowText
-          id="keys"
-          label="Single-key shortcuts"
-          help="j k h l v d r / ?. The keys of a focused card always work."
-        />
-        <Toggle
-          id="keys-switch"
-          className="phone:min-h-11 phone:min-w-11"
-          pressed={keys}
-          aria-labelledby="keys-label"
-          aria-describedby="keys-help"
-          onPressedChange={(next) => shellStore.setKeys(next)}
-        >
-          {keys ? 'On' : 'Off'}
-        </Toggle>
-        <Button variant="ghost" id="keys-open" className={SMALL} title="Keyboard shortcuts (?)" onClick={openShortcuts}>
-          <Icon name="keyboard" />
-          <span>Keys</span>
-        </Button>
-      </Row>
-      <Row>
-        <RowText id="theme" label="Theme" help="System follows the setting of the device." />
-        <span className="text-[0.78125rem] text-card-foreground" id="theme-words">
-          {THEME_WORDS[theme]}
-        </span>
-        <Button
-          variant="ghost"
-          id="theme"
-          className="size-6 gap-0 rounded-sm p-0 transition-all duration-0 phone:size-11 [&_.icon]:size-3.5"
-          aria-label={themeLabel}
-          title={themeLabel}
-          onClick={() => shellStore.cycleTheme()}
-        >
-          <Icon name={`theme-${theme}`} />
-        </Button>
-      </Row>
+      <div className="mt-2 divide-y divide-border">
+        <Field.Root className="flex items-center gap-4 py-3.5">
+          <div className="min-w-0 flex-1">
+            <Field.Label className={LABEL}>Notify</Field.Label>
+            <Field.Description className={HELP}>
+              {isBlocked
+                ? 'The browser blocks notifications for this page. Allow them in the site settings of the browser.'
+                : 'A system notification shows when a card needs you and the board is not in front.'}
+            </Field.Description>
+          </div>
+          <Switch.Root
+            id="notify"
+            className={SWITCH}
+            checked={isOn}
+            disabled={isBlocked}
+            aria-busy={isNotifying || undefined}
+            onCheckedChange={() => void shellStore.toggleNotify()}
+          >
+            <Switch.Thumb className={THUMB} />
+          </Switch.Root>
+        </Field.Root>
+        <Field.Root className="flex items-center gap-4 py-3.5">
+          <div className="min-w-0 flex-1">
+            <Field.Label className={LABEL}>Single-key shortcuts</Field.Label>
+            <Field.Description className={HELP}>j k h l v d r / ?. The keys of a focused card always work.</Field.Description>
+          </div>
+          <Button variant="ghost" id="keys-open" className={SMALL} title="Keyboard shortcuts (?)" onClick={openShortcuts}>
+            <Icon name="keyboard" />
+            <span>Shortcuts</span>
+          </Button>
+          <Switch.Root id="keys-switch" className={SWITCH} checked={keys} onCheckedChange={(next) => shellStore.setKeys(next)}>
+            <Switch.Thumb className={THUMB} />
+          </Switch.Root>
+        </Field.Root>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 py-3.5">
+          <div className="min-w-0 flex-[1_1_220px]">
+            <span className={LABEL} id="theme-label">
+              Theme
+            </span>
+            <p className={HELP} id="theme-help">
+              System follows the setting of the device.
+            </p>
+          </div>
+          <ToggleGroup
+            value={[theme]}
+            onValueChange={(next) => next[0] && shellStore.setTheme(next[0] as Theme)}
+            loopFocus
+            aria-labelledby="theme-label"
+            aria-describedby="theme-help"
+            className="inline-flex shrink-0 gap-0.5 rounded-[9px] border border-border bg-secondary p-0.5"
+          >
+            {THEMES.map((value) => (
+              <Toggle key={value} value={value} className={SEGMENT}>
+                {THEME_WORDS[value]}
+              </Toggle>
+            ))}
+          </ToggleGroup>
+        </div>
+      </div>
     </Card>
   );
 }
