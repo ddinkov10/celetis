@@ -86,7 +86,8 @@ A limit needs three things that the serial design did not have:
 7. **The queue record is schema 5.** It holds `id`, `revision`, `choice`, `numbers`, and `entries`. An entry has
    a `state` (`starting`, `running`, `quota-wait`, `me-gate`, or `error`), its host, wait, last result, act,
    `request`, and `launch` token. The action contract is `expected = { id }`. The request of the daemon is
-   `POST /queue {"id","choice"}`.
+   `POST /queue {"id","choice"}`. The contract version is 22, and the engine no longer serves 21. The digest does not
+   cover these two JSON bodies, so only the version check stops an older plugin.
 8. **One conversion, as an exception.** A queue record of schemas 1 to 4 converts once to schema 5. The current
    issue of schema 4 becomes the one entry, and its authorization becomes the `request`. A successor adopts the
    lock of a live old queue run. The maintainer allowed this one conversion as an exception to "no migrations".
