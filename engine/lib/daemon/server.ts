@@ -406,8 +406,9 @@ async function serve(
         const view = handle.view();
         return { id: handle.id, hold: view.hold, state: view.state };
       }),
-    read: (terminal) => readTerminal(terminal),
+    read: (terminal, signal) => readTerminal(terminal, { signal }),
     now: Date.now,
+    closed: () => taking,
   });
   const runLifecycle: Lifecycle = {
     record(at, notes) {
@@ -1060,6 +1061,7 @@ async function serve(
     await queue.work(true);
     coordinator.watch();
     taking = false;
+    slots.nudge();
     rmSync(paths.socket, { force: true });
     const server = Bun.serve({ unix: paths.socket, fetch: respond, error: crashed });
     await writeAtomic(paths.identity, `${JSON.stringify(identity)}\n`);

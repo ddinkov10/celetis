@@ -79,8 +79,9 @@ progress"), a refused skip, or a `manual` gate. With the default gates, each nex
 than `maxAgents` of the main `.celetis.yaml` (default 3). The keeper `engine/lib/daemon/slots.ts` keeps the
 count and the line. A session works from the admission through its open, while its status is
 `working`, during its step-end check, and while its run is `stopping`. A run that a successor daemon
-takes over with a session holds its slot until the daemon reads that session. A session that is not
-`working` for 15 seconds waits for you and holds no slot (`classify` of
+takes over with a session holds its slot until the daemon reads that session.
+The line admits no start during the takeover, and one admission runs at its end.
+A session that is not `working` for 15 seconds waits for you and holds no slot (`classify` of
 `engine/lib/slot/slot.ts`). A run in `quota-wait`, an assist session, and an intake session hold
 no slot. A start with no free slot goes into the state `slot-wait`. Its answer adds
 `waits for a free slot (<working> of <max> work)`. At the end of a step, a run that continues
@@ -90,7 +91,10 @@ start, each group by its time of entry. The daemon reads `maxAgents` and the ses
 admission. It also reads them every 5 seconds while the line holds a run or a session has stopped
 work less than 15 seconds ago. It also reads them for each read of its status, by `daemon status` or
 the board, and before each pick of auto mode. Each such read costs one read of `.celetis.yaml` and
-one `hc get` for each live step session. A raised maximum starts the waiting work. A lowered maximum
+one `hc get` for each live step session.
+A read that does not answer in 2 seconds counts the session as working, and the daemon log names
+it.
+A raised maximum starts the waiting work. A lowered maximum
 stops no session. With an invalid `.celetis.yaml`, no run of the line starts, and `daemon status`
 shows the error.
 
@@ -293,6 +297,7 @@ invariants of it:
   socket serves. From the open of the board to the end of the takeover, the daemon refuses each
   board request that takes a lock (Run, Resume, Retry, a queue action, a queue reconcile) with 503,
   so no press takes an issue lock before the adoption of its old run.
+  A status read of the board in that time counts each run that the daemon took over so far.
 - The daemon writes the identity file after it serves, and it removes a stale socket file first.
 - A successor waits for the old daemon to end, then starts in the same order with the board port of
   "The restart", and turns auto mode on after its identity file when the old daemon carried it. Auto

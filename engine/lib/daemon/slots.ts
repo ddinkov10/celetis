@@ -26,15 +26,17 @@ export type Slots = {
 };
 
 const TICK_MS = 5_000;
+const READ_MS = 2_000;
 const DEFAULT_MAX = 3;
 
 export function createSlots(options: {
   main: string;
   runs: () => readonly RunHoldView[];
-  read: (terminal: string) => Promise<Terminal | null>;
+  read: (terminal: string, signal: AbortSignal) => Promise<Terminal | null>;
   now: () => number;
+  closed?: () => boolean;
 }): Slots {
-  const { main, runs, read, now } = options;
+  const { main, runs, read, now, closed = () => false } = options;
   const line = new Map<string, Waiter>();
   const waiting = new Map<string, () => void>();
   const released = new Map<string, string>();
@@ -68,6 +70,11 @@ export function createSlots(options: {
     for (const id of released.keys()) if (!live.has(id)) released.delete(id);
     const at = now();
     windowEnds = 0;
+    const limit = AbortSignal.timeout(READ_MS);
+    const late = new Promise<never>((_, fail) => {
+      limit.addEventListener('abort', () => fail(limit.reason), { once: true });
+    });
+    late.catch(() => {});
     const counts = await Promise.all(
       all.map(async ({ id, hold, state }) => {
         const mark = released.get(id);
@@ -77,7 +84,7 @@ export function createSlots(options: {
         }
         if (hold === null) return 0;
         if (hold.kind === 'admitted') return 1;
-        const terminal = await read(hold.terminal).catch((failure: unknown) => {
+        const terminal = await Promise.race([read(hold.terminal, limit), late]).catch((failure: unknown) => {
           console.error(`daemon: cannot read the session ${hold.terminal}: ${String(failure)}; it counts as working`);
           return null;
         });
@@ -115,26 +122,32 @@ export function createSlots(options: {
     const read = readers;
     asks = [];
     readers = [];
-    readMax();
-    working = await count();
-    if (max !== null) {
-      for (const id of admit(working, [...line.values()], max)) {
-        const resolve = waiting.get(id);
-        line.delete(id);
-        waiting.delete(id);
-        take(id);
-        if (resolve) resolve();
-        else granted.add(id);
+    try {
+      readMax();
+      working = await count();
+      const room = closed() ? null : max;
+      if (room !== null) {
+        for (const id of admit(working, [...line.values()], room)) {
+          const resolve = waiting.get(id);
+          line.delete(id);
+          waiting.delete(id);
+          take(id);
+          if (resolve) resolve();
+          else granted.add(id);
+        }
       }
+      for (const { id, answer } of asked) {
+        const taken = room !== null && line.size === 0 && working < room;
+        if (taken) take(id);
+        answer(taken);
+      }
+      for (const [id, queued] of told) if (waiting.has(id)) queued();
+      told.clear();
+    } finally {
+      // An answer that is settled ignores this second call.
+      for (const { answer } of asked) answer(false);
+      for (const done of read) done();
     }
-    for (const { id, answer } of asked) {
-      const taken = max !== null && line.size === 0 && working < max;
-      if (taken) take(id);
-      answer(taken);
-    }
-    for (const [id, queued] of told) if (waiting.has(id)) queued();
-    told.clear();
-    for (const done of read) done();
   };
 
   const nudge = () => {
@@ -152,6 +165,7 @@ export function createSlots(options: {
       } finally {
         busy = false;
         schedule();
+        if (again) nudge();
       }
     })();
   };
