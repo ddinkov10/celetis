@@ -34,7 +34,7 @@ The design review after the build never runs `animate`. The reason is that `anim
 
 ## Decision
 
-A `plan` run adds a motion-pass task to a web or mobile UI change that adds or changes motion. The task comes after the build tasks and before the design-review task. The order of the last tasks is the motion pass, the design review, the finish review (ADR-0188), the security review, and then the Verify phase. On the world path, the design document task comes after the finish review and before the security review (ADR-0164).
+A `plan` run adds a motion-pass task to a web or mobile UI change that adds or changes motion. The task comes after the build tasks and before the design-review task. The last tasks have this order. First come the extract task (ADR-0191) and the motion pass. Then come the design review and the finish review (ADR-0188). Then come the design document task (ADR-0191), the security review, and the Verify phase.
 
 The condition holds when the spec names motion, when the picked variant of the `## Prototype` record has motion, or when the plan edits motion code. A change that only removes motion gets no pass. A desktop or terminal change gets no pass. A child of a whole-app epic gets its own pass for its own motion.
 

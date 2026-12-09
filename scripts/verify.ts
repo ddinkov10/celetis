@@ -796,6 +796,7 @@ const craftFloorSections: readonly { path: string; name: string; start: string; 
     end: '**A child of a whole-app epic.**',
   },
   { path: 'design/pick.md', name: '`generate`', start: '**`generate`.**', end: '## The fallback of the pick' },
+  { path: 'design/extract.md', name: 'The extract pass', start: '## The extract pass', end: '## The diff test' },
   {
     path: 'ui/ui.md',
     name: 'step 3, a whole web screen',

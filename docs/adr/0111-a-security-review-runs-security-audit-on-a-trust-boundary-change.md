@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-09
 
 ## Related
 
@@ -72,8 +72,8 @@ trust boundary.
    `## Security review`, with no hold. A `rejected` finding stays in the task report. The task posts no second
    comment that holds the same findings.
 6. **The task.** `plan` adds the security-review task when `boundary-discipline` applies to one or more tasks.
-   It is the last task before the Verify phase, after the design-review task, and on the world path after the
-   design document task too (ADR-0164). The `hotfix` micro-plan adds it as Task 2 under the same condition. The
+   It is the last task before the Verify phase, after the design-review task and after the design document task
+   of each UI change (ADR-0164, ADR-0191). The `hotfix` micro-plan adds it as Task 2 under the same condition. The
    `bug` lane gets it through `plan`; the `chore` lane gets none.
 
 This is the practical choice: it follows the shape of ADR-0060, needs no engine change, and the maintainer sees

@@ -16,6 +16,7 @@
   web app take their options from `generate` with the action `layout`.
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text names the command and the reference of `impeccable`, and states only its changes. Each decision of this record stays as a Celetis change of ADR-0186.
 - [ADR-0188](0188-the-build-of-ui-code-uses-impeccable-and-ends-with-its-finish-reviewer.md): the finish-review task follows the design review.
+- [ADR-0191](0191-the-lane-keeps-design-md-current-with-init-extract-and-document.md): the lane runs `init`, `extract`, and `document` at named lane points. It replaces the clauses of this record about `init`, `extract`, `document`, and a missing `PRODUCT.md`.
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. Its
   hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host-specific text lives in
@@ -89,11 +90,10 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   The folder `references/procedures/design/` of the plugin holds the procedure, with the host files `claude.md` and `codex.md` (ADR-0095, ADR-0183). The file `references/procedures/ui.md` of the plugin keeps the rest of the procedure of a look
   decision.
 - **The session checks for `impeccable` and never installs it.** The skill list of the session
-  decides. The lane never installs or updates it. It never runs its `init` or `doctor`. It runs
-  `extract` only as the read of rung 1 of the component research (ADR-0190). It runs `document`
-  only in the design document task of a world change (ADR-0164). It is no dependency in
-  `plugin.json`. A command, or a reference file that the text cites, that the installed version
-  lacks counts as missing for its lane point (ADR-0186).
+  decides. The lane never installs or updates it, and never runs its `doctor`.
+  It runs `init`, `extract`, and `document` at the lane points of ADR-0191, and `extract` also as
+  the read of rung 1 (ADR-0190). It is no dependency in `plugin.json`. A command, or a reference file
+  that the text cites, that the installed version lacks counts as missing for its lane point (ADR-0186).
 - **No session picks a look for the maintainer.** THE ROLL is no pick, and an answer that a host
   gives by its own timeout is no answer. A session that cannot ask opens no page, takes no card,
   and stops. This differs from gstack, whose unattended run takes the recommended option.
@@ -101,11 +101,12 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   question waits for the maintainer. The session reads the page only after the answer, with
   `serve-question --wait` or a bounded `live-poll`. No blocking command runs before the answer.
   The board shows the question as "needs you".
-- **A missing `PRODUCT.md` stops a look decision on the `impeccable` path.** The stop names the
+- **A missing `PRODUCT.md` runs `init` in a session that can ask (ADR-0191).** A session that
+  cannot ask stops. An `init` that ends with no `PRODUCT.md` also stops. The stop names the
   setup action: run `/impeccable init` once for the product, then start the step again. The
-  maintainer chose this on 2026-11-02, after the installed `impeccable` showed that `shape` does
+  maintainer chose the stop on 2026-11-02, after the installed `impeccable` showed that `shape` does
   not run without `PRODUCT.md`. This replaced the earlier plan that `shape` and `generate` run
-  without it. The design review and the `detect` scenario still run without it.
+  without it. Decision 1 of #467 (2026-12-08) replaced the stop with `init` in the session. The design review and the `detect` scenario still run without it.
 - **A missing `impeccable` stops a look decision and skips the review.** A look decision on the
   `impeccable` path stops and names the install or repair action. The design review and the
   `detect` scenario print one line, `design: impeccable is not available; <step> does not run.`,
@@ -114,7 +115,7 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   or a smaller change on mobile. There `impeccable` has no variant source: `generate` is web only. It also runs
   on the web when the maintainer asks (ADR-0159).
 - **The review refines and never redesigns.** Only three tasks can come after the design review of a web or mobile UI
-  change. They are the finish-review task (ADR-0188), the design document task on the world path (ADR-0164), and the security-review task
+  change. They are the finish-review task (ADR-0188), the design document task (ADR-0191), and the security-review task
   (ADR-0111). The design review runs `critique`, `audit`, and only
   refine commands, and on the web `detect --json`, in at most two rounds. It never runs a command that changes the direction. A
   finding that needs a new look goes in the task report. The finish-review task that follows it also keeps the pick
@@ -165,10 +166,9 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 ## Consequences
 
-- A look decision on the `impeccable` path needs `impeccable` and a `PRODUCT.md`. A product
-  without either stops at the start of the step, with the setup action named. This repository
-  has no `PRODUCT.md`, so a look decision for the board stops until the maintainer runs
-  `/impeccable init`.
+- A look decision on the `impeccable` path needs `impeccable`. A product without it stops at
+  the start of the step, with the setup action named. A product with no `PRODUCT.md` runs
+  `init` with the maintainer in a session that can ask (ADR-0191).
 - The decisions of a look are always the decisions of the maintainer. A step that cannot ask
   hands the stop to the issue.
 - The Codex gap. In a collaboration mode with no `request_user_input`, a `codex exec` run asks in
@@ -191,8 +191,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   the hand-built path.
 - A degraded `critique` is possible when it runs inside a subagent that cannot start its own
   subagents. The task report keeps the degraded mark.
-- This repository has no design document until the maintainer runs `impeccable document` for the
-  board, after the landing of #204.
+- Outside the world path, a product with no `DESIGN.md` gets one from the look decision. The
+  look decision runs `document` with the maintainer (ADR-0191).
 
 ## Reconsider when
 

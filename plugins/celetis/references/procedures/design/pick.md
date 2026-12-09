@@ -80,8 +80,8 @@ the text after them. It follows the overlay rule of `<plugin>/references/procedu
     `<impeccable>/reference/new-work.md`, "5. Record the decision", goes into the `## Prototype`
     record, which the build reads from the issue. It never goes into a file of the product.
 12. **The files under `.impeccable/`.** The look decision commits no file under `.impeccable/` (step 10
-    of `<plugin>/references/procedures/ui/ui.md`), so the sketches, the rolls, and the seeds stay
-    uncommitted. Step 10 removes the sketches, the rolls, and the seeds.
+    of `<plugin>/references/procedures/ui/ui.md`). So the sketches, the rolls, and the seeds stay
+    uncommitted. The commits of `<plugin>/references/procedures/design/product-files.md` on the lane branch are the exception. Step 10 removes the sketches, the rolls, and the seeds.
 
 **A child of a whole-app epic.** The body of the parent of the issue can hold a `## Prototype` record of a whole-app skeleton (`<plugin>/references/procedures/ui/whole-app.md`). When it does, the accepted shell of the parent is the pick of the child for that skeleton. The child runs `<plugin>/references/procedures/design/design.md`, "The check", deals no
 round, and asks for no new pick. A look decision of the child beyond the skeleton, for example a

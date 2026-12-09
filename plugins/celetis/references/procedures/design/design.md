@@ -1,32 +1,37 @@
 # The design skill
 
-How a session uses the design skill `impeccable` at each lane point of a UI change: the check for
-the skill, the stop or the one line when it is missing, the pick of a look on the `impeccable` path
-as a question in the terminal, the direction round of a visual world, the motion pass and the design
-review after the build, the design document after the build, and the `detect` scenario. The skills,
-the UI procedure, and the step text cite it.
+How a session uses the design skill `impeccable` at each lane point of a UI change. It holds the
+check for the skill, and the stop or the one line when it is missing. It holds the pick of a look on
+the `impeccable` path as a question in the terminal, and the direction round of a visual world. It
+holds the extract pass, the motion pass, and the design review after the build. It also holds the
+design document after each UI change, and the `detect` scenario. The skills, the UI procedure, and
+the step text cite it. The check also covers the `PRODUCT.md` and the `DESIGN.md` of the product.
 
 ## Contents
 
 - **The check:** the skill, `<impeccable>`, the commands and the reference files, the context,
-  and the two browsers of `generate`, in their order.
+  the product files, and the two browsers of `generate`, in their order.
+- **The product files:** `init` and `document` at the check of a look decision, and the line of the
+  hand-over. It is in `<plugin>/references/procedures/design/product-files.md`.
 - **The hook check:** the check of the design hook of `impeccable`, in
   `<plugin>/references/procedures/design/hook.md`. The look decision and setup run it.
 - **Missing:** the stop of a look decision with the setup action of each browser. It also holds the
-  one lines of the design of the build, the motion pass, the review, the finish review, and `detect`.
+  one lines of the design of the build, the extract pass, the motion pass, the review, the finish
+  review, and `detect`.
 - **The lane points:** the command and the result of each lane point, and the research that
   `shape` and `generate` get.
 - **The craft floor:** the read, the content, the brief of a sub-agent, and the rendered check of
   each sketch and variant.
-- **A whole screen or a smaller change:** which path gives the options, the whole app too.
 - **Can the session ask:** the stop of a session that cannot ask.
 - **The pick:** `generate` and the direction round of a visual world, each read after the terminal answer. It also holds a child of a whole-app epic. It also holds the terminal question alone or the stop of `generate`. It is in `<plugin>/references/procedures/design/pick.md`.
 - **The page CSP:** the tab with the CSP bypass in the window browser and in the background browser, and the sign-in. It also holds the close of the window browser, its rules, and its stops. It is in `<plugin>/references/procedures/design/page-csp.md`.
 - **The build of UI code:** the build tasks of web and mobile, and the finish review after the design review, in `<plugin>/references/procedures/design/build.md`.
+- **The extract task:** `extract` on the tokens and components of the change after the build tasks,
+  its diff test, and its parity scenario, in `<plugin>/references/procedures/design/extract.md`.
 - **The motion pass:** `animate` on the motion of the change, with its captures and its reviewer
   on the web, before the design review, in `<plugin>/references/procedures/design/motion-pass.md`.
 - **The design review:** the refine pass on the rendered screen after the build, and the Verify scenario `detect` on the web, by exit code. It is in `<plugin>/references/procedures/design/review.md`.
-- **The design document after the build:** `document` on the world path, its answers, its commit,
+- **The design document after the build:** `document` after each UI change, its answers, its commit,
   and the hand-written path, in `<plugin>/references/procedures/design/document.md`.
 - **The part of each host:** the check, the question tool, and the stop of a session that cannot ask. It also holds the Playwright tools of each server. It is in `<plugin>/references/procedures/design/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`. The parts above
   use them.
@@ -42,7 +47,8 @@ checkout, or `shape` question:
 2. the commands and the reference files of the lane point;
 3. `PRODUCT.md`;
 4. "Can the session ask";
-5. on the `generate` path, the browsers.
+5. `DESIGN.md`, outside the world path;
+6. on the `generate` path, the browsers.
 
 The first failure is the stop of "Missing".
 
@@ -58,8 +64,8 @@ The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The 
 - **The commands.** A lane point uses three
   kinds of command, and a missing one is missing for that lane point:
   - A skill command (`shape`, `critique`, `audit`, `animate`, the refine commands, `generate`,
-    `document`) runs by its reference, as the `Commands` table of the loaded `SKILL.md` says. It is
-    missing when that table does not list it.
+    `init`, `extract`, `document`) runs by its reference. It is
+    missing when the `Commands` table of the loaded `SKILL.md` does not list it.
   - A CLI verb (`context`, `concept-seed`, `serve-question`, `live-generate`, `live-poll`,
     `live-server`, `detect`, `ignores`, `hooks`) runs as Setup step 1 of the loaded `SKILL.md` says. A verb is missing only when the CLI answers `Unknown command`.
   - A reference file is missing when `<impeccable>/reference/` does not hold it. This applies to a file that a file of this folder cites as `<impeccable>/reference/<file>` for a lane point, for example `new-work-world.md`.
@@ -67,12 +73,13 @@ The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The 
 - **The context.** Run the CLI verb `context` once, from the root of the product, as Setup step 1
   of the loaded `SKILL.md` says. A run that fails is a failed launch. Its line `NO_PRODUCT_MD` means that the product
   has no `PRODUCT.md`.
+- **The product files.** On the `impeccable` path of a look decision, items 3 and 5 run `<plugin>/references/procedures/design/product-files.md`. `init` and `document` are commands of that lane point.
 - **The browser.** On the `generate` path, read the role of each server as
   `<plugin>/references/procedures/browser/browser.md`, "The role of a server", says. A browser of either
   role that the read does not find is the first failure, before any call. The call of `<plugin>/references/procedures/design/page-csp.md` runs once on a new blank tab of the background browser with no error. The result of the call
   decides, not the tool list. Close that tab after the call. The window browser gets no call here. The read of its role is its check, and its first call comes at the pick (`<plugin>/references/procedures/design/pick.md`, "The pick").
 
-The maintainer owns the installation of `impeccable`. The lane only checks for it. The lane never installs or updates it, and never makes it a dependency of the plugin `celetis`. The lane never runs its `init` or `doctor`. It runs `extract` only at rung 1 of the component research. The lane runs `document` only by `<plugin>/references/procedures/design/document.md`.
+The maintainer owns the installation of `impeccable`. The lane only checks for it. The lane never installs or updates it, and never makes it a dependency of the plugin `celetis`. The lane never runs its `doctor`. The lane runs `init` only by `<plugin>/references/procedures/design/product-files.md`. It runs `extract` only at rung 1 of the component research and by `<plugin>/references/procedures/design/extract.md`. The lane runs `document` only by `<plugin>/references/procedures/design/product-files.md` and `<plugin>/references/procedures/design/document.md`.
 
 ## Missing
 
@@ -82,7 +89,7 @@ start the step again":
 - The skill is not in the list, or its launch failed: install or repair the `impeccable` skill
   from its own source. The message keeps the exact error of a failed launch.
 - The installed version has no `<command>` or no `<file>`: update `impeccable`.
-- The `context` output or `concept-seed` says `NO_PRODUCT_MD`: run `/impeccable init` once for
+- The check stops by `<plugin>/references/procedures/design/product-files.md` with no `PRODUCT.md`, or `concept-seed` says `NO_PRODUCT_MD`: run `/impeccable init` once for
   the product.
 - The read finds no background browser, or the call fails on it: add a Playwright MCP server with
   `--isolated` and `--headless`.
@@ -94,12 +101,12 @@ start the step again":
   "RCE-equivalent".
 - The session cannot ask: run the look decision of the issue in a session that can ask.
 
-The build tasks, the motion pass, the design review, the finish review, and the `detect` scenario run with no `PRODUCT.md`. When the
+The build tasks, the extract task, the motion pass, the design review, the finish review, and the `detect` scenario run with no `PRODUCT.md`. When the
 skill, a command, or a reference file of one of them is missing, print this one line, and go on:
 
 `design: impeccable is not available; <step> does not run.`
 
-`<step>` is `the design of the build`, `the design review`, `the finish review`, `the motion pass`, or `the detect scenario`. The step has no PASS, and it is no hold.
+`<step>` is `the design of the build`, `the extract pass`, `the design review`, `the finish review`, `the motion pass`, or `the detect scenario`. The step has no PASS, and it is no hold.
 
 When the background browser of Assessment B is busy, fails, or is not the session's, the host
 refuses its call, or the page is off loopback or asks for a sign-in, print this one line, and the
@@ -154,19 +161,21 @@ row, or the file that it cites, holds the changes.
 
 | Lane point | Command | Result |
 | --- | --- | --- |
+| The product files at the check of a look decision (`specify`, `bug`) | `init` (`<impeccable>/reference/init.md`) and `document`, scan mode (`<impeccable>/reference/document.md`), by `<plugin>/references/procedures/design/product-files.md` | `PRODUCT.md`, and outside the world path `DESIGN.md` and `.impeccable/design.json`, on the lane branch |
 | Rung 1 of the component research (`specify`, `bug`) | `extract` (`<impeccable>/reference/extract.md`): only Steps 1 and 2 (`<plugin>/references/procedures/component-research/component-research.md`, "The ladder") | The `### In the product` list of `## Prior art` |
 | The brief of a look decision (`specify`, `bug`) | `shape` (`<impeccable>/reference/shape.md`): only "Phase 1: Discovery interview" without the states question, and "Phase 3: Write the brief". No "Phase 2: Resolve the design direction" (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui/look-decision.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
 | A hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | On the hand-built path, when the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. Then follow "The craft floor" | The bar of each variant |
-| A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each sketch and the build of `1` follow "The craft floor" | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |
-| A whole screen, web | `generate` with the action `layout` on the real region of the screen, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick. With no `PRODUCT.md`, "The check" stops before the round |
+| A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each sketch and the build of `1` follow "The craft floor" | The locked card is the pick |
+| A whole screen, web | `generate` with the action `layout` on the real region of the screen, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick |
 | The diagnosis of the whole app, web (`specify`) | The two assessments of `layout`: the layout assessment, then `detect --json --scope layout` | The diagnosis comment of `<plugin>/references/procedures/ui/whole-app.md`. No "Apply" of `layout` |
 | The skeleton of the whole app, web | `generate` with the action `layout` on the shell, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick. A child of a whole-app epic takes the accepted shell of its parent |
 | A smaller web change | `generate` on the element, in the prototype checkout. Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick |
 | The build tasks, web and mobile | Setup steps 1 and 3 (`<plugin>/references/procedures/design/build.md`, "The build tasks") | UI code of the build, on the lane branch |
+| The extract task after the build tasks, web and mobile | `extract` (`<impeccable>/reference/extract.md`), by `<plugin>/references/procedures/design/extract.md` | Shared tokens and components, and each use, on the lane branch |
 | The motion pass after the build tasks, web and mobile | `animate`, and on the web its captures and its motion reviewer (`<plugin>/references/procedures/design/motion-pass.md`) | Motion on the elements of the change, on the lane branch |
 | The design review after the build, web and mobile | `critique`, `audit`, the refine commands, and on the web `detect` (`<plugin>/references/procedures/design/review.md`, "The design review") | Fixes on the lane branch |
 | The finish review after the design review, web and mobile | `<impeccable>/reference/new-work.md`, "7. Inspect and finish" (`<plugin>/references/procedures/design/build.md`, "The finish review") | Fixes on the lane branch, and the last disposition word in the task report |
-| The design document after the build, on the world path | `document`, scan mode, on web and mobile (`<plugin>/references/procedures/design/document.md`) | `DESIGN.md` and `.impeccable/design.json` on the lane branch |
+| The design document after the build, each UI change | `document`, scan mode, on web and mobile; by hand on desktop and terminal (`<plugin>/references/procedures/design/document.md`) | `DESIGN.md`, and after a full run `.impeccable/design.json`, on the lane branch |
 | The `detect` scenario of Verify | `detect` (`<plugin>/references/procedures/design/review.md`, "The detect scenario") | Evidence, web only, by exit code |
 
 At the `shape` and `generate` lane points, give the models and the `(measured)` lines of the
@@ -210,19 +219,6 @@ checks the accepted variant `1`.
 A terminal variant meets `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of the
 craft floor. On the hand-built path, the skill list can have no `impeccable`, or its launch can
 fail. Then there is no stop, and the hand-over says that no craft floor was loaded.
-
-## A whole screen or a smaller change
-
-The column of a visual world (`<plugin>/references/procedures/ui/visual-world.md`) takes a request for a new or replaced visual world, by its test of a world. The other columns keep the world. The whole-app column (`<plugin>/references/procedures/ui/whole-app.md`) takes a
-change that revises the shell of a web app, or the arrangement of its screens as a whole. A whole screen
-is a whole page, screen, or flow whose composition is open. It is a new screen, or an existing
-screen that is redone as a whole. On the web, `generate` with the action `layout` gives its options. A section, card, step, or element inside an existing screen is
-a smaller change, and `generate` gives its options. Each other change of several screens is one
-look decision for each screen, and so is a whole-app revision of a kind other than web. Step 1 of
-`<plugin>/references/procedures/ui/ui.md` shows the chosen path with the brief or the
-inventory. A whole screen or a smaller change on mobile takes the hand-built path of that
-procedure: `generate` is web only. A web change takes the hand-built path only when the maintainer asks for it
-(`<plugin>/references/procedures/ui/look-decision.md`, "The two paths").
 
 ## Can the session ask
 

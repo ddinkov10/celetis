@@ -14,6 +14,7 @@
 - [ADR-0100](0100-agent-browser-checks-run-in-a-background-browser.md): the browser row of the ladder is now rung 4.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): the host files of `component-research/` keep their text, and no Codex check ran.
 - [Issue #472](https://github.com/ddinkov10/celetis/issues/472): it changes the same sentence on `extract` in ADR-0060 and in `design/design.md`.
+- [ADR-0191](0191-the-lane-keeps-design-md-current-with-init-extract-and-document.md): the lane runs `init` at the check of a look decision, and `extract` also in the extract task. It replaces the parts of the decision on `extract` that said the lane never runs `init` and runs `extract` only at rung 1. The read of rung 1 stays.
 - `plugins/celetis/references/procedures/component-research/component-research.md`, "The ladder", "The outcome", and "The record".
 - `plugins/celetis/references/procedures/ui/ui.md`, steps 2 and 3.
 - `plugins/celetis/references/procedures/design/design.md`, "The lane points".
@@ -41,7 +42,7 @@ The ladder of the component research (ADR-0067) read only sources outside the pr
 - **The kept component of a drift meets the most required behaviors, and on a tie it has the most uses.** The specify session of #473 set this rule. In `specify`, the approval of the written spec covers the component that stays.
 - **The look decision and the plan act on the outcome.** The target of `generate` and of each hand-built variant is the component that stays. The plan changes that component in each task that builds it. It adds a build task for each component that moves. It names the screens of the uses in the Verify phase. The move does not wait for the extract task of #472.
 - **A `bug` fix moves no component.** On a drift, the fix changes only the component of the bug. The report names the drift and the component that stays. The session makes a new `feature` issue for the move of the others. The maintainer chose this (see "Decisions of the maintainer"). The plan session made the lookup idempotent. Before `issue create`, the session takes an open issue with the exact title, and then routes that issue. So a repeated run makes no second issue.
-- **The clause of ADR-0060 on `extract` is narrowed.** The lane never runs `init` or `doctor`. It runs `extract` only as the read of rung 1 of the component research. ADR-0060 and ADR-0189 state the narrowed clause. #472 also changes this clause. The change that lands second merges the two edits and keeps both uses.
+- **The clause of ADR-0060 on `extract` is narrowed.** The lane never runs `doctor`. It runs `extract` as the read of rung 1 of the component research. ADR-0191 adds `init` and the extract task. ADR-0060 and ADR-0189 state both uses. #472 also changes this clause. The change that lands second merges the two edits and keeps both uses.
 - **A row of the lane points can cite the file that states its missing case.** The overlay form of ADR-0186 had one such case, "Missing" of `design/design.md`. The row of rung 1 cites the ladder, which gives no stop and no limit sentence.
 
 ### Decisions of the maintainer

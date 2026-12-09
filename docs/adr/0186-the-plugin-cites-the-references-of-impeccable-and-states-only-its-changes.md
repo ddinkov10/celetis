@@ -33,7 +33,7 @@ The agent text of the UI path copied the procedures of `impeccable`. It held com
 
 Celetis text names the command or the CLI verb of `impeccable` and the reference file that holds it. It states only the changes that a Celetis decision makes to that reference.
 
-- **The overlay form of a lane point.** It has three parts. First, what runs: the command or verb by its name, and `<impeccable>/reference/<file>`, with a section name when one section applies. Second, the Celetis changes. Each item names the part of the reference that it changes and its Celetis source, and it restates no other part. Third, what happens when the command is missing, as `design/design.md`, "Missing", says, or as the file that its row cites says (ADR-0190).
+- **The overlay form of a lane point.** It has three parts. First, what runs: the command or verb by its name, and `<impeccable>/reference/<file>`, with a section name when one section applies. Second, the Celetis changes. Each item names the part of the reference that it changes and its Celetis source, and it restates no other part. Third, what happens when the command is missing, as `design/design.md`, "Missing", says, or as the file that its row cites says (ADR-0191).
 - **A reference step that no change names runs as the reference says.** The text names no version of `impeccable`. A missing command, verb, or file still counts as missing.
 - **A flag that is itself a Celetis change stays**, as a word of the change. Examples are the action `layout` and `--replace-world` under its condition.
 - **The changes stay in Celetis text.** Each one has a Celetis source. Examples of sources are:

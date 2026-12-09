@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "search-the-lane-text-for-each-fact-that-a-trunk-merge-changes",
-  "description": "A trunk merge after the final review of #315 left lane sentences that the trunk made false: four no-setup claims and a global Superpowers recipe",
+  "description": "Trunk merges left sentences that one side made false: lane sentences that the trunk made false in #315, and a Decision sentence of a new trunk record that the lane decision made false in #472",
   "tags": [
     "process",
     "git",
@@ -11,8 +11,32 @@
   ],
   "date": "2026-11-29",
   "status": "active",
-  "source": "The implement session of #315 on Claude Code, fix tasks land-1 and land-2 (trunk merge of #318 and #319 after the final review), 2026-11-29",
+  "source": "The verify session of #472 on Claude Code, fix task land-1 (merge of origin/main with #473), 2026-12-09\n\nThe implement session of #315 on Claude Code, fix tasks land-1 and land-2 (trunk merge of #318 and #319 after the final review), 2026-11-29",
   "incidents": [
+    {
+      "id": "7465994f-97a3-46fa-8473-ce373555d906",
+      "date": "2026-12-09",
+      "action": "The land-1 implementer merged origin/main (#473) into the lane of #472, renumbered the lane record to ADR-0191, and corrected the clause on init and extract in ADR-0060, ADR-0189, and design/design.md. It reported the merge DONE_WITH_CONCERNS with no stale sentence named.",
+      "expected": "Each trunk sentence that a lane decision made false is corrected in the merge, also a Decision sentence of the new trunk record (brief item 3: \"correct each trunk sentence that the lane decisions made false (for example ... runs `extract` only at rung 1)\").",
+      "observed": "The task review found docs/adr/0190-the-component-research-reads-the-components-of-the-product-first.md:45 still saying \"The lane never runs `init` or `doctor`. It runs `extract` only as the read of rung 1 of the component research. ADR-0060 and ADR-0189 state the narrowed clause.\" The new Related lines replaced only the init part. Fix round 1 (985f1d74) corrected it.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Important 1: A current Decision sentence in ADR-0190 still states the old narrow rule. No record replaces all of it. (docs/adr/0190-...md:45)",
+        "reference": "Runtime verification comment of ddinkov10/celetis#472"
+      },
+      "inference": "Uncertain. The active rule asks to correct each lane sentence that a trunk decision made false; it does not name the reverse direction (a trunk sentence that a lane decision makes false). The brief named it, and the implementer corrected only records that the lane had edited before. Alternative: the search used the subject words of the conflict hunks only.",
+      "diagnosis": [
+        "wrong-or-incomplete-rule",
+        "not-followed"
+      ],
+      "revision": "2ab22db5",
+      "brief": "land-1 brief, \"Facts the controller found\", item 3: list each decision of ADR-0190 (trunk) ... correct each lane sentence that the trunk made false, and each trunk sentence that the lane decisions made false.",
+      "lesson": {
+        "name": "search-the-lane-text-for-each-fact-that-a-trunk-merge-changes",
+        "revision": "985f1d744d86a5d9262d38eacc697f9096e8cdac",
+        "digest": "edb7efc3781a488723156382d66b464115980a61f6a76e79700e41b0be237352"
+      }
+    },
     {
       "id": "4f855c94-d756-48b1-8f00-3c6d8e7cb1c2",
       "date": "2026-11-29",
@@ -51,7 +75,7 @@
       "revision": "f4bb970"
     }
   ],
-  "recurrences": 1,
+  "recurrences": 2,
   "reviews": [
     {
       "id": "22394233-53bc-4dda-8b5d-9be6a0f5cddd",
@@ -66,29 +90,47 @@
         "state": "proposed",
         "detail": "A step of the trunk-merge procedure that lists each decision of the trunk records and issues that the merge brings in, with the search for each subject, so that the merge report shows them. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "2c4d0540-d617-4c5b-b413-666f7b3f727c",
+      "requestDigest": "49b76d0a5f4d80ecda97c2fffca438432c4ec690f05defe20bebb4976da74315",
+      "date": "2026-12-09",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #472; claude child opus/high\n\nMerge (reviewer rules): the proposal states the reverse direction of the rule of the active lesson search-the-lane-text-for-each-fact-that-a-trunk-merge-changes, and its own Fix proposes to widen that rule or merge into it. Its evidence is observed tool output (the task review finding on docs/adr/0190-...md:45, corrected by 985f1d74); no live or historical lesson holds its incident. The survivor keeps the name of the active lesson, the union of the incidents and the prior review, and one rule that covers both directions. It widens no permission, weakens no check or gate, and agrees with worktree.md, \"A conflict with the trunk\", which keeps the behavior of both sides. The body keeps the inferred causes apart from the observed facts.",
+      "related": [
+        "search-the-trunk-records-for-each-sentence-that-a-lane-decision-makes-false",
+        "search-the-lane-text-for-each-fact-that-a-trunk-merge-changes"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A step of the trunk-merge procedure that lists each decision of the trunk records and of the lane records, with the search for each subject, so that the merge report shows them. This structural work needs separate authorization; this review changes lesson data only."
+      }
     }
   ]
 }
 ---
-# Search the lane text for each fact that a trunk merge changes
+# Search both sides for each fact that a trunk merge changes
 
 ## What happened
 
 In #315, a merge of the trunk after the final review brought #318 (OpenCode setup, ADR-0160) and #319 (ADR-0161). The merge task searched for the old setup value with the wordings of the lane diff. The task review found four more sentences in the list form "and no setup". Later, Verify found a README section of the lane that contradicted a second decision of #318: the pinned Superpowers item of the project `opencode.json`.
 
+In #472, the lane merged the trunk after #473 landed. Both changed the rule of when the lane runs `impeccable` commands. The merge implementer corrected ADR-0060, ADR-0189, and `design/design.md`, and renumbered the lane record. The task review then found that the Decision of the new trunk record ADR-0190 (line 45) still said that the lane never runs `init` and runs `extract` only at rung 1. Fix round 1 (985f1d74) corrected it.
+
 ## Root cause
 
-Inference: the brief and the search took the changed facts from the conflict hunks, not from the decision records of the trunk commits. Uncertain: a wider word search alone can still miss a fact with no shared word.
+Inference: in #315, the brief and the search took the changed facts from the conflict hunks, not from the decision records of the trunk commits. In #472, uncertain: the rule named only one direction (a lane sentence that a trunk decision made false), and the implementer did not search the trunk records that the lane had not touched; the brief named both directions. Alternative: the search used the words of the conflict hunks only. Uncertain: a wider word search alone can still miss a fact with no shared word.
 
 ## Fix
 
-Proposed prevention, a text rule: list the decisions of each trunk record and issue that the merge brings in, then search the merged tree for each lane claim on those subjects. No structural check enforces it.
+Proposed prevention, a text rule: list the decisions of each trunk record and issue that the merge brings in, and each decision of the lane records. Search the merged tree for each claim of the other side on those subjects. No structural check enforces it: the gate cannot judge which sentence a decision makes false, so the task review is its check.
 
 ## Rule
 
-Applies when a lane merges the trunk after its documents or records were written. Action: list each decision of each record and issue that the trunk commits bring in (each item of "Decision"), not only the facts of the conflict hunks; for each, search the merged tree, outside historical records, for the subject word in every form (a value, a list item such as "and no setup", a recipe), and correct each lane sentence that the decision made false. Check: the merge report lists each trunk decision and the search for it, and a fresh search of each subject word finds no lane sentence that contradicts the merged code or records.
+Applies when a lane merges the trunk after its documents or records were written. Action: list each decision of each record and issue that the trunk commits bring in, and each decision of each lane record (each item of "Decision"), not only the facts of the conflict hunks. For each trunk decision, search the merged tree, outside historical records, for the subject word in every form (a value, a list item such as "and no setup", a recipe), and correct each lane sentence that the decision made false. For each lane decision, search the trunk records and the trunk text that the merge brings in, also the Decision of a new trunk record, and correct each sentence that the lane decision makes false, with a pointer to the lane record. Check: the merge report lists each trunk decision and each lane decision with its search, and a fresh search of each subject word finds no sentence that contradicts the merged code or records.
 
 ## Related lessons
 
 [[check-removed-terms-in-owned-document-sections]]
 [[search-membership-claims-when-a-boundary-moves]]
+[[search-every-record-for-the-clause-that-a-new-record-replaces]]

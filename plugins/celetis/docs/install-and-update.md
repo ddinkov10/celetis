@@ -50,9 +50,10 @@ details: the requirements, what the engine install makes, and the rules of `cele
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
   the platform row (`references/procedures/ui/captures.md`). The `impeccable` path takes a new
   visual world of web or mobile, the whole web app, a whole web screen, and a smaller web change.
-  A look decision on that path also needs the `impeccable` skill and a `PRODUCT.md` of the product. The
-  session checks for both and never installs `impeccable`, which is no plugin dependency. Run
-  `/impeccable init` once for the product (`references/procedures/design/design.md`, "The check"). A look
+  A look decision on that path also needs the `impeccable` skill. The
+  session checks for it and never installs `impeccable`, which is no plugin dependency. When the
+  product has no `PRODUCT.md` or no `DESIGN.md`, the look decision runs `init` or `document` with
+  the maintainer (`references/procedures/design/product-files.md`). A look
   decision on the `generate` path also needs the window browser, and the host reviews its
   `browser_run_code_unsafe` call (`references/procedures/design/page-csp.md`). Each browser
   check (a Verify scenario of a web UI, the captures, the component research, the design review)

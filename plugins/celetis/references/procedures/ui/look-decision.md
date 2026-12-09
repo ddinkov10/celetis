@@ -27,8 +27,7 @@ the brief.
 | Desktop | Hand-built world variants | One look decision for each screen | Hand-built | Hand-built |
 | Terminal | Hand-built world variants | One look decision for each screen | Hand-built | Hand-built |
 
-- `<plugin>/references/procedures/design/design.md`, "A whole screen or a smaller change", puts a change in one
-  of the columns.
+- The section "A whole screen or a smaller change" of this file puts a change in one of the columns.
 - **The ask for hand-built variants.** On the web, a visual world, a whole screen, and a smaller
   change take the hand-built path only when the maintainer asks for hand-built variants. The ask
   is a line with the word `hand-built` in the issue, in its newest `## Captured` record, or in a message of the
@@ -45,3 +44,16 @@ the brief.
   The user uses them live, and picks one in step 7. On the web, it runs only "Can the session ask" of `<plugin>/references/procedures/design/design.md` and the tools check of `<plugin>/references/procedures/ui/captures.md`. When `impeccable` loads at the row "A hand-built variant", it also runs the item "The hook check" of `<plugin>/references/procedures/design/design.md`. The hand-built path needs no `PRODUCT.md`, no window browser, and no CSP bypass.
 - On sub-shape A, on both paths, the variant `0` of today comes next to the new variants, and is
   not counted. The rule is in `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live". The whole-app path has no `0` (`<plugin>/references/procedures/ui/whole-app.md`).
+
+## A whole screen or a smaller change
+
+The column of a visual world (`<plugin>/references/procedures/ui/visual-world.md`) takes a request for a new or replaced visual world, by its test of a world. The other columns keep the world. The whole-app column (`<plugin>/references/procedures/ui/whole-app.md`) takes a
+change that revises the shell of a web app, or the arrangement of its screens as a whole. A whole screen
+is a whole page, screen, or flow whose composition is open. It is a new screen, or an existing
+screen that is redone as a whole. On the web, `generate` with the action `layout` gives its options. A section, card, step, or element inside an existing screen is
+a smaller change, and `generate` gives its options. Each other change of several screens is one
+look decision for each screen, and so is a whole-app revision of a kind other than web. Step 1 of
+`<plugin>/references/procedures/ui/ui.md` shows the chosen path with the brief or the
+inventory. A whole screen or a smaller change on mobile takes the hand-built path of that
+procedure: `generate` is web only. A web change takes the hand-built path only when the maintainer asks for it
+(`<plugin>/references/procedures/ui/look-decision.md`, "The two paths").

@@ -15,7 +15,7 @@ How a build task uses `impeccable`, and the finish review after the design revie
    - Items 2 and 3 of `<plugin>/references/procedures/design/design.md`, "The craft floor", apply. Items 4 and 5 do not, because the finish review does the rendered check.
    - `NO_PRODUCT_MD` is no failure. Run no `init` and no `doctor`. Put each `CONTEXT_STALE` directive in the report.
    - The Missing line of item 5 replaces "Launcher unavailable" of the loaded `SKILL.md`.
-3. **The scope.** A build task is each task except the motion-pass, design-review, finish-review, and design document tasks.
+3. **The scope.** A build task is each task except the extract, motion-pass, design-review, finish-review, and design document tasks.
    - A UI file of a web or mobile screen renders a screen of those kinds.
    - It is markup, a component, a style sheet, or a token or theme source.
    - Each child that edits such a file runs `context` and reads the craft floor itself. A repair child that edits such a file does the same.
