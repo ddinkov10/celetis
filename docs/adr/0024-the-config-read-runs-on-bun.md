@@ -2,13 +2,15 @@
 
 ## Date
 
-2026-12-08
+2026-12-09
 
 ## Related
 
 - ddinkov10/celetis#85: the spec and the plan of this change.
 - ddinkov10/celetis#451 and ddinkov10/celetis#466: a host session with `DO_NOT_TRACK=1` ran a
   reduced tool, and the host now gets the value of the person.
+- ddinkov10/celetis#478: an install writes its own text over a Windows shim of an earlier engine
+  (ADR-0042).
 - The decision study: https://claude.ai/artifact/At5SMFcPJ1Lhu8xk5ci11T. It recommends a rewrite of
   the scripts to TypeScript on Bun, in layers.
 - ADR-0015: one repository YAML config, with the yq readers before this change.
@@ -166,11 +168,10 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - Each machine that runs Celetis needs Bun at the floor or later. The Codex cloud image has Bun
   1.2.10. With no setup step, a Codex cloud session stops at its first config read, with the floor line.
 - The Bun version on each machine of the maintainer is not checked. It is a check by hand.
-- A host process that no recording launcher starts gets `DO_NOT_TRACK=1`. On Windows, a shim of
-  an older text stops the install, the update, and the update of the board. It also stops each
-  board act that runs the engine, and some starts of the MCP server
-  (`plugins/celetis/docs/install-and-update.md`, "The engine install"). The person moves both shims
-  away, then runs the first install.
+- A host process that no recording launcher starts gets `DO_NOT_TRACK=1`. On Windows, an update
+  by an engine before #478 keeps the shims of that engine, which record no value. They run the new
+  engine with `DO_NOT_TRACK=1` for a host until the next install or update writes the shims of the
+  engine (ADR-0042).
 
 ## Reconsider when
 

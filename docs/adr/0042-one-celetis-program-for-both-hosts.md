@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-09
 
 ## Related
 
@@ -19,6 +19,13 @@
   `engine/lib/program.ts`, `engine/celetis-flow.ts`, `engine/board/adapter.ts`, and
   `bunShebang` and `programEntry` of `engine/lib/process.ts`.
 - `README.md`: "First install", "Personal landing permission", and "Updates".
+- [Issue #478](https://github.com/ddinkov10/celetis/issues/478): the root cause, the decision, and
+  the plan of the Windows shim rule. Its prior art: npm bin-links
+  ([check-bin.js](https://github.com/npm/bin-links/blob/af44cf63cd89291906be6c7d107a06f5583b1203/lib/check-bin.js)),
+  npm cmd-shim
+  ([index.js](https://github.com/npm/cmd-shim/blob/7667c245e7d9259b5f88b77fb71b497ffcc26976/lib/index.js)),
+  and rbenv
+  ([rbenv-rehash](https://github.com/rbenv/rbenv/blob/305403b95d9676f60218904ea7bdd33694ba366e/libexec/rbenv-rehash)).
 
 ## Context
 
@@ -49,6 +56,14 @@ The plan of #126, "External facts", holds the sources.
   `~/.local/share/claude/versions/<version>`, with three versions. On Windows, npm cmd-shim puts
   an extensionless `sh` shim beside a `.cmd` shim, and PowerShell and `cmd` run the `.cmd`.
   `cmd.exe` reads a running batch file again after each command.
+- The probes of #478 ran on Windows 11. After each command of a running batch file, `cmd.exe`
+  reads the next line at the old byte offset. It does so also after a rename replaced the file. A
+  `.cmd` whose last line is `<program> %* & call exit /b %%errorlevel%%` keeps the exit status of
+  the program. This holds in `cmd`, in PowerShell, and in a calling batch file. A replacement of
+  that `.cmd` while the program runs adds no line. The package npm cmd-shim also ends its `.cmd`
+  in one line, but `%*` ends that line. Its `goto` to an undefined label drops each value that
+  `setlocal` set before the program starts. The package npm bin-links owns a shim when its target
+  is in the package folder, and overwrites it. The tool rbenv writes each outdated shim again.
 - `codex execpolicy check` with
   `prefix_rule(pattern=["celetis", "--agent", "codex", "land"], decision="allow")` allows
   `celetis --agent codex land 126 'feat(x): y'`, and matches no `--agent claude`, no `worktree`,
@@ -89,10 +104,13 @@ refuses a `CELETIS_HOME` that is not an absolute path: `celetis install` exits 2
 `<base>/.local/share/celetis/versions/<revision>/` is a Git clone on a branch, or an unpacked
 package, at that revision (ADR-0138). On macOS and Linux, `<base>/.local/bin/celetis` is a symbolic
 link to `versions/<revision>/engine/celetis` of the current version (ADR-0091), and an install
-replaces it with one `rename`. On Windows, `<base>/.local/bin/` holds two shims of fixed text,
-`celetis` for Git Bash and `celetis.cmd` for PowerShell and `cmd`. Both read the revision in
+replaces it with one `rename`. On Windows, `<base>/.local/bin/` holds two shims, `celetis` for
+Git Bash and `celetis.cmd` for PowerShell and `cmd`. Both read the revision in
 `<base>/.local/share/celetis/current` and point to `versions/<revision>/engine/celetis`
-(ADR-0091), and an install writes only `current`. The program installs from Git Bash and runs
+(ADR-0091). A shim that holds this entry path is an entry of the program, whatever its other
+lines are (#478). An install writes `current`, and then each shim whose text differs from the
+text of its own revision. The program line is the last line of `celetis.cmd`, so a replacement
+while it runs changes no output. The program installs from Git Bash and runs
 from Git Bash, PowerShell, and `cmd` through the two shims, and the shims set the isolation
 values. An install keeps the three newest version folders and the current one. It holds
 `install.lock`, removes each entry of `versions/` whose name starts with a dot (the staging folder
@@ -130,6 +148,15 @@ HTTP request still selects only a host and an issue.
 `~/.codex/rules/celetis-land.rules`. No rule changes after an update, and no rule pins a Bun: the
 entry finds `bun` on `PATH`, as `land` finds `git` and `gh`. The shared direct-merge rules stay.
 
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Serves: 2 Autonomous steps: one short command runs each step. An update of the program leaves
+  no launcher that stops each command.
+- Hard limits and non-goals: none touched. An update still needs the terminal confirmation of a
+  person.
+
 ## Alternatives considered
 
 - **A. Agents type the full plugin path, and a terminal uses a link.** An agent command stays
@@ -141,9 +168,18 @@ entry finds `bun` on `PATH`, as `land` finds `git` and `gh`. The shared direct-m
 - **D. One `celetis` link to a shim that asks the host for its enabled plugin copy** (the pattern
   of rustup, rbenv, and Volta). The lookup fails in the Codex `workspace-write` sandbox, so each
   Codex command needs an approval, and the lookup adds 0.2 to 0.7 s to each command.
-- **A Windows junction, or a `.cmd` that an update writes again.** A junction is a second kind of
-  link with its own ownership checks. `cmd.exe` reads a running batch file again, so a changed
-  `.cmd` can run other text. Fixed shims and the `current` file avoid both.
+- **A Windows junction.** A junction is a second kind of link with its own ownership checks. Two
+  shims and the `current` file avoid it.
+- **Fixed shims that an install never writes again** (the decision until #478). The tool `cmd.exe`
+  reads a running batch file again, so a changed `.cmd` could run other text. But an update runs
+  the activation of the program that was installed before it. So it kept the old shims, and the
+  new program refused them as foreign. Each change of a shim text then needed a move of the shims by
+  hand on each Windows machine. Now the program line is the last line of `celetis.cmd`, and
+  `cmd.exe` reads it whole, so the reread runs no other text.
+- **Ownership by a list of the earlier shim texts** (#478). Each change of a shim text must extend
+  the list, and a missed text stops each command.
+- **Recognize an earlier shim, and never write it again** (#478). The old text keeps no new value
+  of a later shim, for example the `DO_NOT_TRACK` of the person (ADR-0024).
 - **The `--yes` of #127.** An agent, a runner step, or piped input could then confirm an update,
   which ADR-0028 and the anti-goals of #126 forbid.
 - With E, the spec also rejected a link to one fixed plugin copy, a reader of the files of a host
@@ -167,10 +203,15 @@ entry finds `bun` on `PATH`, as `land` finds `git` and `gh`. The shared direct-m
 - A broken program needs the first install again, after the person moves away each entry that the
   install refuses: a link or `current` whose version folder is gone, or a version folder that holds
   another program. There is no repair command.
-- On Windows, `readProgram` compares each shim with the shim text of its own revision, byte for
-  byte. So after an update to a revision that changes `shShim` or `cmdShim`, the install, the
-  update, and the board find the old shims foreign and refuse, until the person moves the shims
-  away and runs the first install again.
+- On Windows, `readEngine` owns a shim by its entry path, and each install and each update writes
+  its own shim text over an owned shim. An update by a program before #478 keeps the old shims.
+  They run the new program, with `DO_NOT_TRACK=1` for a host (ADR-0024), until the next install or
+  update writes the new shims. That first replacement of a multi-line `celetis.cmd` while it runs
+  can print `The system cannot find the path specified.` and end with a status that is not 0. The install or
+  update is complete. A file with no entry path stays foreign, also a shim of the layout before ADR-0091.
+- An argument of `celetis.cmd` can hold an odd number of `"`. Then `cmd.exe` reads the tail of
+  the program line as quoted text, and the argument takes that tail. The earlier `.cmd` dropped
+  only the quote.
 - These checks are open: native Windows (each item of "After the landing" 4 of the plan of #126),
   the `PATH` of a desktop host, and the first real `celetis update` of the installations of the
   maintainer. `docs/celetis-flow.md`, "Acceptance status", holds them.
@@ -180,5 +221,7 @@ entry finds `bun` on `PATH`, as `land` finds `git` and `gh`. The shared direct-m
 - A host puts plugin binaries on `PATH` for both hosts from one copy.
 - Bun or Windows changes the facts of the shims: `env -S`, the precedence of `celetis.cmd` in
   PowerShell, or the read of a running batch file.
+- The entry path of a version folder moves. The shims of earlier programs then hold no entry path
+  of the new layout, and the new program finds them foreign.
 - The lookup of the plugin copy works in the Codex `workspace-write` sandbox at a low cost.
 - One host can load the plugin install of the other host.

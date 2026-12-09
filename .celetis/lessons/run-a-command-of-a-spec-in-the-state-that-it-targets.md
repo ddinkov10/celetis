@@ -2,16 +2,35 @@
 {
   "schema": 1,
   "name": "run-a-command-of-a-spec-in-the-state-that-it-targets",
-  "description": "Hand commands of a spec and a decision record had no run in each start state that the document reaches: git mv failed without its parent folder and nested the store when the folder existed, and a land check needed a daemon and a lab",
+  "description": "Hand commands and stated outcomes of documents had no run in each start state: git mv failed without its parent folder and nested the store when the folder existed, a land check needed a daemon and a lab, and a stated exit 3 of a shim replacement was 1 or 0 on the final text",
   "tags": [
     "process",
     "git",
-    "false-negative"
+    "false-negative",
+    "platform-quirk",
+    "recurring"
   ],
   "date": "2026-11-10",
   "status": "active",
-  "source": "Final review of the build of ddinkov10/celetis#285, 2026-11-10: https://github.com/ddinkov10/celetis/issues/285#issuecomment-6776064246\n\nPlan step of ddinkov10/celetis#285 (Claude Code, 2026-11-10)",
+  "source": "The verify session of #478 on Claude Code, Verify scenario V1 step c and a fake-engine control probe, 2026-12-09\n\nFinal review of the build of ddinkov10/celetis#285, 2026-11-10: https://github.com/ddinkov10/celetis/issues/285#issuecomment-6776064246\n\nPlan step of ddinkov10/celetis#285 (Claude Code, 2026-11-10)",
   "incidents": [
+    {
+      "id": "INC-478-V1C",
+      "date": "2026-12-09",
+      "action": "The root cause of #478 measured the replacement of a running celetis.cmd with the text pair 67ae9ca -> 9b914a0 (exit 3) and stated \"exit status 3\" as the accepted cost. The plan copied it, and Task 1 and Task 2 wrote \"exit with status 3\" into plugins/celetis/docs/install-and-update.md and ADR-0042.",
+      "expected": "The stated outcome holds for each pair of texts that the change produces: the .cmd of 67ae9ca or of 9b914a0 replaced by the lane text.",
+      "observed": "Verify V1 step c (light lab, Windows 11 Pro 10.0.26300): celetis.cmd install through the 67ae9ca .cmd printed \"The system cannot find the path specified.\" and exited 1. A fake-engine control, 3 runs per side, spread 0: 67ae9ca -> lane exit 1 with the line; 9b914a0 -> lane exit 0 with no line. Fix task verify-1 (commit 1c9b65c) changed both documents to \"a status that is not 0\".",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "67ae9ca->lane run 1: exit 1 | engine ran / The system cannot find the path specified. ... 9b914a0->lane run 1: exit 0 | engine ran",
+        "reference": "https://github.com/ddinkov10/celetis/issues/478"
+      },
+      "inference": "Inferred: the root-cause probe ran before the new .cmd text existed, so it measured the only pair available then, and no later step measured the pairs of the final text. Uncertain: the plan of Task 1 carried run-a-command-of-a-spec-in-the-state-that-it-targets, whose trigger names commands that a person runs, not an outcome that a document states; the evidence does not separate a rule gap from a rule not applied.",
+      "diagnosis": [
+        "unknown"
+      ],
+      "revision": "c03d2f176a82079d1a2f7095158c0da407312933"
+    },
     {
       "id": "8ac0a653-b359-40ec-b019-8525656031d1",
       "date": "2026-11-10",
@@ -70,7 +89,7 @@
       "revision": "3244a067d37d5cb487750a5a21836b5b693e7763"
     }
   ],
-  "recurrences": 2,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "c6120144-7f61-426d-88cf-94cba11863aa",
@@ -100,11 +119,26 @@
         "state": "not-needed",
         "detail": "The proposal and the survivor state that the rule stays text: which start states a hand command meets needs a reading of the document order and of the normal use of the product. No structural check is proposed."
       }
+    },
+    {
+      "id": "66ba0478-e5ec-4cfd-9f27-8f3e4da9d743",
+      "requestDigest": "6722abdaa8eeba1a4637a7e7d8b9eee1fb452d1d6489ae33ce149e11ff5ca696",
+      "date": "2026-12-09",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #478; claude child opus/high\n\nMerge under the reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident. The active lesson run-a-command-of-a-spec-in-the-state-that-it-targets already states the rule of the proposal for a hand command of a document: list each start state that the document and normal use reach, run the command as the final text gives it in a copy of each state, and write only what holds in each. The proposal has observed tool-output evidence (Verify V1 step c gave exit 1 through the 67ae9ca .cmd, and a fake-engine control gave exit 1 or 0 by the earlier text, where the documents stated exit 3), and its own inference names this lesson and says that its trigger named a command that a person runs, not an outcome that a document states. So the survivor keeps its name, its three incidents, and its two prior reviews, adds incident INC-478-V1C, and widens its applicability to an outcome of such a command (an exit status, a printed line, an accepted cost) that depends on an earlier state, with an action and a check that require the outcome measured on the final text in each state. Not an approve: a second active lesson with the same action would split one rule. Not a merge with check-a-platform-claim-of-a-shared-command-on-each-platform: that rule reads the platform branches of the code, not the start states of a replacement; it stays a related lesson. The survivor keeps the run limits of the active rule (a scratch copy, no login, no network act or shared-resource change that the task does not already permit), so the merge widens no permission and weakens no check. No live or historical lesson holds the incident. The inferred cause stays apart from the facts in the body, with its uncertainty.",
+      "related": [
+        "measure-a-stated-outcome-on-each-start-state-that-the-change-produces",
+        "run-a-command-of-a-spec-in-the-state-that-it-targets"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The proposal and the survivor state that the rule stays text: which start states a change produces needs a read of the change and of the normal use of the product. No structural check is proposed."
+      }
     }
   ]
 }
 ---
-# Run a hand command of a document in each start state that the document reaches, and trace what a named check needs
+# Run a hand command of a document in each start state that the document reaches, state only the outcomes measured there, and trace what a named check needs
 
 ## What happened
 
@@ -114,21 +148,26 @@ The same spec listed a check that `land` refuses a lane with an invalid lesson, 
 
 The decision record of #285 (ADR-0093 at the capture, `docs/adr/0094-the-lesson-store-lives-in-celetis-lessons.md` after the merge of the trunk) then gave the owner of a product project the command `mkdir -p .celetis && git mv docs/lessons .celetis/lessons`. The adoption probe of the plan ran it in one start state: a lane with no `.celetis/` folder. The same record tells the owner to move the pending folder to `.celetis/lessons/_pending/` in the main checkout. The final reviewer ran the command with `.celetis/lessons/` present, in the main checkout after that move and in a lane whose trunk held a lesson at the new path. In both states `git mv` exited 0, put the folder at `.celetis/lessons/lessons`, and each `lesson-store read active` then exited 2. The fix gave a command that moves the files, and a probe that reads the command from the record and runs it in five start states.
 
+In #478 the root cause measured the replacement of a running `celetis.cmd` with the text pair 67ae9ca -> 9b914a0 and got exit 3 with the line `The system cannot find the path specified.` The spec named "exit status 3" as the accepted cost, the plan copied it, and the build wrote "exit with status 3" into `plugins/celetis/docs/install-and-update.md` and ADR-0042. At Verify, `celetis.cmd install` through the 67ae9ca `.cmd` exited 1. A fake-engine control (3 runs per side, spread 0) gave exit 1 with the line for 67ae9ca -> lane, and exit 0 with no line for 9b914a0 -> lane. Fix task verify-1 (commit 1c9b65c) changed both documents to "a status that is not 0".
+
 ## Root cause
 
 Inferred, not proven: the spec session wrote the commands and the premise from the design and from the function that holds the check, and ran no probe of them. It did list four other premises as unverified. Alternative for the second incident: the session meant a direct call and wrote "the entry" for each check.
 
 Inferred for the decision record: the command had one probed start state, and the record gave it for each checkout with no new run. Alternative: the plan session found the same hazard for `mv` of the pending folder and did not ask the same question for `git mv`. Uncertain which one holds. A rule that asks for one run in "the state that it targets" lets one probed state pass when the steps of the document or the normal use of the product reach other states.
 
+Inferred for #478: the root-cause probe ran before the final `.cmd` text existed, so it measured the only pair available then, and no later step measured the pairs that the final text makes. Uncertain: the plan carried this lesson, whose trigger then named a command that a person runs and not an outcome that a document states. The evidence does not separate a rule gap from a rule not applied.
+
 ## Fix
 
-Proposed, in text: before a document gives a command to a person, list each start state that the steps of the same document, in each order that its text permits, and the normal use of the product can produce before the command. Run the command, as the final text of the document gives it, once in a temporary copy of each listed state, and write the command and its order from those runs, or name the state that the command needs. Each copy is a temporary repository or folder that the session builds in a scratch folder, never the real target and never another product repository. The run stays within the existing authorization of the task: no login, and no network act or change of a shared resource that the task does not already permit. For a check that names a command, follow the command from its entry and list what it needs to run. What is not run, also a start state or a command that cannot run within those limits, goes to the unverified premises. This stays text: which start states a command meets needs a reading of the document order and of the normal use of the product, which a gate cannot derive. The decision record of #285 now has a probe that reads its command from the record and runs it in five start states; that probe covers that one command, and no enforcement of the rule is proven. The active lesson `run-a-documented-host-recipe-in-the-state-that-it-repairs` covers host commands that change an installed state, with its own limits for a private host home, and applies to such a command. This lesson covers each other command that a document gives a person.
+Proposed, in text: before a document gives a command to a person, list each start state that the steps of the same document, in each order that its text permits, and the normal use of the product can produce before the command. Run the command, as the final text of the document gives it, once in a temporary copy of each listed state, and write the command and its order from those runs, or name the state that the command needs. When the document states an outcome of the command (an exit status, a printed line, an accepted cost) that depends on an earlier state, write only the outcome that the runs on the final text give in each state, or a bound that covers all of them; a probe on an earlier revision does not support it. Each copy is a temporary repository or folder that the session builds in a scratch folder, never the real target and never another product repository. The run stays within the existing authorization of the task: no login, and no network act or change of a shared resource that the task does not already permit. For a check that names a command, follow the command from its entry and list what it needs to run. What is not run, also a start state or a command that cannot run within those limits, goes to the unverified premises. This stays text: which start states a command meets needs a reading of the document order and of the normal use of the product, which a gate cannot derive. The decision record of #285 now has a probe that reads its command from the record and runs it in five start states; that probe covers that one command, and no enforcement of the rule is proven. The active lesson `run-a-documented-host-recipe-in-the-state-that-it-repairs` covers host commands that change an installed state, with its own limits for a private host home, and applies to such a command. This lesson covers each other command that a document gives a person.
 
 ## Rule
 
-Applies when a spec, a plan, a decision record, another document, or a printed line gives a person a command to run by hand (for example an adoption or a move step), or names the command that a check runs. Action: list each start state that the steps of the same document, in each order that its text permits, and the normal use of the product can produce before the hand command. Run the command, as the final text gives it, once in a temporary copy of each listed state, in the order that the text gives, and write the command and the order that pass in each state, or name in the same sentence the state that the command needs. Build each copy in a scratch folder, never in the real target or in another product repository, and run a command only when it needs no login and no network act or change of a shared resource that the task does not already permit. For a host command that changes an installed state, apply `run-a-documented-host-recipe-in-the-state-that-it-repairs`. For a check command, follow it from its entry in the code and list what it needs to run (a daemon, a terminal core, a remote, a login). Name each command or start state that was not run, and each need that was not traced, as an unverified premise. Check: the document or the task report names each listed start state with the exit and the result of each hand command, or names it as unverified; and each check command has its needs listed, with no need that contradicts another line of the document.
+Applies when a spec, a plan, a decision record, another document, or a printed line gives a person a command to run by hand (for example an adoption, a move, an install, or an update step), states an outcome of such a command (an exit status, a printed line, an accepted cost) that depends on an earlier state, for example the text of a file that the change replaces, or names the command that a check runs. Action: list each start state that the steps of the same document, in each order that its text permits, and the normal use of the product can produce before the hand command. Run the command, as the final text gives it, once in a temporary copy of each listed state, in the order that the text gives, and write the command and the order that pass in each state, or name in the same sentence the state that the command needs. For a stated outcome, write only the outcome that holds in each state on the final text of the change, or a bound that covers all of them. Build each copy in a scratch folder, never in the real target or in another product repository, and run a command only when it needs no login and no network act or change of a shared resource that the task does not already permit. For a host command that changes an installed state, apply `run-a-documented-host-recipe-in-the-state-that-it-repairs`. For a check command, follow it from its entry in the code and list what it needs to run (a daemon, a terminal core, a remote, a login). Name each command or start state that was not run, and each need that was not traced, as an unverified premise. Check: the document or the task report names each listed start state with the exit and the result of each hand command, from a run on the final text, or names it as unverified; each stated outcome holds in each listed state; and each check command has its needs listed, with no need that contradicts another line of the document.
 
 ## Related lessons
 
 [[run-a-documented-host-recipe-in-the-state-that-it-repairs]]
 [[derive-plan-oracle-values-from-real-producers]]
+[[check-a-platform-claim-of-a-shared-command-on-each-platform]]

@@ -44,12 +44,15 @@ export type EngineSource = GitEngine | PackageEngine;
 export const engineRefName = (source: EngineSource) =>
   source.kind === 'git' ? `refs/heads/${source.ref.name}` : `refs/tags/v${source.version}`;
 
+const shEntry = '"$base/.local/share/celetis/versions/$revision/engine/celetis"';
+const cmdEntry = String.raw`"%CELETIS_HOME%\.local\share\celetis\versions\%revision%\engine\celetis"`;
+
 const shShim = [
   '#!/bin/sh',
   `base="\${CELETIS_HOME:-$USERPROFILE}"`,
   'read -r revision < "$base/.local/share/celetis/current" || exit 1',
   `export CELETIS_PERSON_DO_NOT_TRACK="=\${DO_NOT_TRACK-}" BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1`,
-  String.raw`exec bun --no-env-file --no-install '--config=\\.\nul' --no-macros "$base/.local/share/celetis/versions/$revision/engine/celetis" "$@"`,
+  String.raw`exec bun --no-env-file --no-install '--config=\\.\nul' --no-macros ${shEntry} "$@"`,
   '',
 ].join('\n');
 
@@ -61,8 +64,8 @@ const cmdShim = [
   'set "CELETIS_PERSON_DO_NOT_TRACK==%DO_NOT_TRACK%"',
   'set BUN_RUNTIME_TRANSPILER_CACHE_PATH=0',
   'set DO_NOT_TRACK=1',
-  String.raw`bun --no-env-file --no-install --config=\\.\nul --no-macros "%CELETIS_HOME%\.local\share\celetis\versions\%revision%\engine\celetis" %*`,
-  'exit /b %errorlevel%',
+  // cmd.exe reads a running batch file again after each command, so the program line ends the file.
+  String.raw`bun --no-env-file --no-install --config=\\.\nul --no-macros ${cmdEntry} %* & call exit /b %%errorlevel%%`,
   '',
 ].join('\r\n');
 
@@ -110,11 +113,17 @@ async function content(path: string): Promise<string | null> {
   return readFile(path, 'utf8');
 }
 
+async function shim(path: string, entry: string): Promise<string | null> {
+  const text = await content(path);
+  if (text !== null && !text.includes(entry)) throw foreign(path);
+  return text;
+}
+
+const shims = (paths: EnginePaths) => Promise.all([shim(paths.link, shEntry), shim(paths.cmd, cmdEntry)]);
+
 export async function readEngine(paths = enginePaths()): Promise<Engine | null> {
   if (process.platform === 'win32') {
-    const [sh, cmd, current] = await Promise.all([content(paths.link), content(paths.cmd), content(paths.current)]);
-    if (sh !== null && sh !== shShim) throw foreign(paths.link);
-    if (cmd !== null && cmd !== cmdShim) throw foreign(paths.cmd);
+    const [[sh, cmd], current] = await Promise.all([shims(paths), content(paths.current)]);
     if (current === null) return null;
     const engine = current.endsWith('\n') ? await engineAt(paths, current.slice(0, -1), paths.cmd) : null;
     if (!engine) throw foreign(paths.current);
@@ -363,9 +372,10 @@ export async function installEngine(
   const activate = async (root: string) => {
     await mkdir(paths.bin, { recursive: true });
     if (process.platform === 'win32') {
+      const [sh, cmd] = await shims(paths);
       await replace(paths.current, `${wanted.revision}\n`);
-      if (!(await lstat(paths.link).catch(() => null))) await replace(paths.link, shShim);
-      if (!(await lstat(paths.cmd).catch(() => null))) await replace(paths.cmd, cmdShim);
+      if (sh !== shShim) await replace(paths.link, shShim);
+      if (cmd !== cmdShim) await replace(paths.cmd, cmdShim);
     } else {
       const temporary = join(paths.bin, `.celetis.${randomUUID()}`);
       try {

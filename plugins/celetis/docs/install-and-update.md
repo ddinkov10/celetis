@@ -121,14 +121,19 @@ the install then exits 2. The install makes these entries:
 - On macOS and Linux, `<base>/.local/bin/celetis` is a symbolic link to the file `engine/celetis` of
   the current version folder. An install replaces the link atomically; a running daemon or board
   keeps its own version folder.
-- On Windows, `<base>/.local/bin/` holds two shims of fixed text: `celetis` for Git Bash, and
-  `celetis.cmd` for PowerShell and `cmd`. Both read the current revision from
+- On Windows, `<base>/.local/bin/` holds two shims: `celetis` for Git Bash, and `celetis.cmd`
+  for PowerShell and `cmd`. Both read the current revision from
   `<base>/.local/share/celetis/current`. A partial set of these three entries reads as no engine,
-  and the next install writes the absent entries. A shim with an older text is not an entry of the
-  engine. Then the install, the update, and the update of the board refuse. A board act that runs
-  the engine refuses too: a new tab, a change of the agent order, and a hold. The MCP server refuses
-  when its session runs no installed engine and is outside a Celetis source checkout. Move both
-  shims away, then run the first install ([First install](../README.md#first-install)).
+  and the next install writes the absent entries. A shim is an entry of the engine when it runs
+  `versions/<revision>/engine/celetis` of `<base>/.local/share/celetis/`. Each install and each
+  update writes the shim text of its own revision over such a shim when the text differs. Each
+  other file at these two paths is not an entry of the engine. With such a file, the install, the
+  update, and the update of the board refuse. A board act that runs the engine refuses too: a new
+  tab, a change of the agent order, and a hold. The MCP server refuses when its session runs no
+  installed engine and is outside a Celetis source checkout. An install or an update that runs
+  through a `celetis.cmd` of an earlier engine can replace that running file. Then `cmd` can print
+  `The system cannot find the path specified.` and end with a status that is not 0. The install or the update
+  is complete.
 
 An install keeps the three newest version folders, the current one, the installed version that runs
 that install, and the version folder of each daemon that answers its status read. It removes the
