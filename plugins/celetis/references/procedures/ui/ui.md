@@ -50,12 +50,13 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    variant follows a pattern that the research found, and keeps each line of
    `### Required behavior`. When the research found none, the variant says so and names the source
    of its idea. Step 2 is complete when its findings are in `## Prior art`: when a child agent does
-   the research, wait until it returns. Then show the maintainer the models and the lines of
-   `### Required behavior` in one short message, with no question.
+   the research, wait until it returns. Then show the maintainer one short message, with no question.
+   It gives the models, the lines of `### Required behavior`, and the `Outcome:` line of `### In the product`.
 3. **The variants.** Start only when step 2 is complete: no variant, no baseline element, and no
    `generate` round comes before it. Use the component library and the styles of the project, and
    keep the data reads above the variants, so only the rendering changes. Each variant renders on
-   the real screen in the context of the brief.
+   the real screen in the context of the brief. When the outcome of the research is reuse or drift, the variants follow
+   `<plugin>/references/procedures/component-research/component-research.md`, "The outcome".
    - **The craft bar.** On each path, each new variant meets
      `<plugin>/references/procedures/design/design.md`, "The craft floor". The motion values come from
      `DESIGN.md` and `impeccable`. Animate `transform` and `opacity` where you can, set the
@@ -71,7 +72,7 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
      `<plugin>/references/procedures/design/design.md`, "The craft floor". The overlay is the only review channel before the accept: make no
      capture before it.
    - **A smaller web change.** The prototype shows the real screen. When the change adds an
-     element, its first rendering is the target of `generate`: it follows the strongest found model
+     element and the outcome is not reuse or drift, its first rendering is the target of `generate`. It follows the strongest found model
      and keeps each line of `### Required behavior`. Run `generate` on the element and its pick by
      "The pick" of the same file. The accepted variant is the one new variant, `1`.
      The round and the build of `1` follow `<plugin>/references/procedures/design/design.md`, "The craft floor".

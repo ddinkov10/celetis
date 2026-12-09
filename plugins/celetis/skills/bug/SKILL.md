@@ -106,9 +106,11 @@ one-character diff runs the same lane.
    - **The research.** A fix that adds or changes a UI component runs
      `<plugin>/references/procedures/component-research/component-research.md` in that research pass, with its
      reference question. When its `## Prior art` section has a `### Required behavior` list, the
-     report lists each of its behaviors as a requirement of the fix, in its intended behavior. An
-     escalation presents the found patterns among its options; a fix that resolves alone follows
-     "The recommendation" of `<plugin>/references/procedures/prior-art.md`, or the report states
+     report lists each of its behaviors as a requirement of the fix, in its intended behavior. On a
+     drift, the fix changes only the component of the bug, as for reuse. The report names the drift
+     and the component that stays. An escalation presents the found patterns among its options; a fix
+     that resolves alone follows "The recommendation" of
+     `<plugin>/references/procedures/prior-art.md`, or the report states
      the reason. When the fix chooses new UI behavior of a web product (`<plugin>/references/procedures/web-guidance/web-guidance.md`, "When"), apply that module in this research pass. Each applied guide goes into the `## Prior art` section by its "The record".
    - **The decision.** If the fix merges two states that step 5 shows have different writers (for
      example, treating "absent" as "false"), or the spec does not define behavior for every listed
@@ -135,6 +137,12 @@ one-character diff runs the same lane.
    Proceed autonomously to step 7 only when every state is spec-defined, the maintainer answered
    that the fix needs no new look or the bug does not show on screen, and the fix is
    self-contained.
+
+   **The move.** Before step 7, on a drift, make one issue for the move of the other components:
+
+   1. Run `celetis --agent <host> issue list`. An open issue titled `Intent: Move the components of the job of #<n> to <the path that stays>` is that issue.
+   2. With no such issue, write an intent file. Its first line is `# Intent: Move the components of the job of #<n> to <the path that stays>`. Then add the `### In the product` list verbatim. Run `celetis --agent <host> issue create <file>` by `<plugin>/references/procedures/issue-create.md`.
+   3. Run `celetis --agent <host> issue <m> route feature` for that issue. On exit 6, report the `issue: blocked:` line and stop.
 7. **Decide the effort of `plan`, post the report, then invoke `celetis:plan #<n>`.** In this order:
    1. Record the model and the effort level of `plan` per
       `<plugin>/references/procedures/effort.md`.
@@ -155,4 +163,5 @@ one-character diff runs the same lane.
    - its `## External facts` section;
    - its `## Prior art` section when step 6 did the research;
    - its `## Constitution` section when step 6 applied the constitution check;
-   - the link of the capture repro when step 4 made one.
+   - the link of the capture repro when step 4 made one;
+   - the key of the issue for the move, when step 6 made or found one.

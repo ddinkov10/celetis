@@ -72,7 +72,7 @@ The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The 
   role that the read does not find is the first failure, before any call. The call of `<plugin>/references/procedures/design/page-csp.md` runs once on a new blank tab of the background browser with no error. The result of the call
   decides, not the tool list. Close that tab after the call. The window browser gets no call here. The read of its role is its check, and its first call comes at the pick (`<plugin>/references/procedures/design/pick.md`, "The pick").
 
-The maintainer owns the installation of `impeccable`. The lane only checks for it. The lane never installs or updates it, and never makes it a dependency of the plugin `celetis`. The lane never runs its `init`, `extract`, or `doctor`. The lane runs `document` only by `<plugin>/references/procedures/design/document.md`.
+The maintainer owns the installation of `impeccable`. The lane only checks for it. The lane never installs or updates it, and never makes it a dependency of the plugin `celetis`. The lane never runs its `init` or `doctor`. It runs `extract` only at rung 1 of the component research. The lane runs `document` only by `<plugin>/references/procedures/design/document.md`.
 
 ## Missing
 
@@ -146,7 +146,7 @@ The overlay rule: each lane point that uses `impeccable` has three parts:
    `<impeccable>/reference/<file>`. Add a section name when only one section applies.
 2. The Celetis changes: each item names the part of the reference that it changes, and its Celetis
    source. An item restates no other part of the reference.
-3. When it is missing: "Missing".
+3. When it is missing: "Missing", or the act of the file that its row cites.
 
 Read the reference before the command runs. Produce each output that the reference requires. A step
 of the reference that no change names runs as the reference says. Each row names its command. The
@@ -154,6 +154,7 @@ row, or the file that it cites, holds the changes.
 
 | Lane point | Command | Result |
 | --- | --- | --- |
+| Rung 1 of the component research (`specify`, `bug`) | `extract` (`<impeccable>/reference/extract.md`): only Steps 1 and 2 (`<plugin>/references/procedures/component-research/component-research.md`, "The ladder") | The `### In the product` list of `## Prior art` |
 | The brief of a look decision (`specify`, `bug`) | `shape` (`<impeccable>/reference/shape.md`): only "Phase 1: Discovery interview" without the states question, and "Phase 3: Write the brief". No "Phase 2: Resolve the design direction" (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui/look-decision.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
 | A hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | On the hand-built path, when the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. Then follow "The craft floor" | The bar of each variant |
 | A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each sketch and the build of `1` follow "The craft floor" | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |

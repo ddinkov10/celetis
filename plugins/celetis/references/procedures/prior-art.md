@@ -121,15 +121,15 @@ source:
 
 When a phrase can map to two standard terms with different meanings, write one line for each term.
 
-`### Terms` comes after the finding lines and each sentence of the section, a limit sentence of the
-terms step too, and before a `### Required behavior` list. A finding line or a sentence that a
-later pass writes goes before `### Terms`. The research runs once, so the list is made once. A later
+`### Terms` comes after the finding lines, each sentence of the section (a limit sentence of the
+terms step too), and the `### In the product` list. It comes before a `### Required behavior` list. A finding line or a sentence that a
+later pass writes goes before the first `###` list of the section. The research runs once, so the `### Terms` list is made once. A later
 pass can write one more line for a new phrase of the person.
 
 Before the step writes the section, compare each line with its form. On a finding line, compare
 three parts: the label in parentheses; the version, branch, or date before the label; and the bare
 URL or path at the end of the line. On a `### Terms` line, compare it with one of its three forms,
-and compare the bare URL or path at the end of a term line. A `(measured)` line and a line of the `### Required behavior` list of the component research each have their own form (`<plugin>/references/procedures/component-research/component-research.md`, "The record"). Compare each line with its form.
+and compare the bare URL or path at the end of a term line. A `(measured)` line and a line of the `### In the product` and `### Required behavior` lists of the component research each have their own form (`<plugin>/references/procedures/component-research/component-research.md`, "The record"). Compare each line with its form.
 Correct each line that does not match its form.
 
 ## The recommendation

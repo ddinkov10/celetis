@@ -2,17 +2,41 @@
 {
   "schema": 1,
   "name": "plan-condition-must-not-narrow-a-spec-rule",
-  "description": "A plan, a repair ruling, a fix brief, a design-review refine fix, a build sentence, or a text fix offered to the maintainer changed a spec rule or its scope with no maintainer decision on the named conflict, and the build dropped a required case or broke a spec rule",
+  "description": "A plan, a repair ruling, a fix brief, a design-review refine fix, a build sentence, a text fix after a failed reading case, or a text fix offered to the maintainer changed a spec rule or its scope with no maintainer decision on the named conflict, and the build dropped a required case or broke a spec rule",
   "tags": [
     "process",
     "ui",
     "recurring",
-    "false-negative"
+    "false-negative",
+    "refix"
   ],
-  "date": "2026-11-29",
+  "date": "2026-12-09",
   "status": "active",
-  "source": "The implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
+  "source": "The implement session of #472 on Claude Code, Task 2 and its task review, 2026-12-09\n\nThe implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
   "incidents": [
+    {
+      "id": "22622c8b-0eaf-470b-88d6-c51952e2063d",
+      "date": "2026-12-09",
+      "action": "After OpenCode case C6 Q6 failed twice on 97277fa6, the Task 2 implementer changed design/document.md \"The check of the tokens\" from \"After the run, ...\" to \"Run this check on both paths, after the task writes DESIGN.md\" (commit f445ee95).",
+      "expected": "The plan and spec section 3 keep \"The check of the tokens\" with its rule of today. A failed reading case leads to a fix inside the approved rule, or to a maintainer decision on the named conflict; the expected act of C6 Q6 did not need the token check.",
+      "observed": "The task review (Important 1) found the widened scope; the controller restored \"After a full run of document\" in bd68203a, and C6 Q6 then passed on both hosts with no token check.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "document.md:25 \"Run this check on both paths, after the task writes DESIGN.md.\" Review: \"Spec section 3 says that the check of the tokens keeps its rules of today. The new text adds the check to the hand-written path.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/472"
+      },
+      "inference": "Inferred: the implementer read the failed case as a text defect and widened the rule to make the reader act, without pairing the sentence with its spec sentence. Alternative: the case question implied the check; the case text named no expected act.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "f445ee955fab85aef098dadcd43d907473d053d9",
+      "brief": "The Task 2 brief carried the lesson plan-condition-must-not-narrow-a-spec-rule and \"keep each rule of today that the list does not change\".",
+      "lesson": {
+        "name": "plan-condition-must-not-narrow-a-spec-rule",
+        "revision": "26a3b262",
+        "digest": "fca84d7bd7bdb1533cd618aeaeef680391dcd79fca2aa89460b164f6f0ea62e8"
+      }
+    },
     {
       "id": "ecdc9b8a-a873-4e3a-b6df-97d4420c3685",
       "date": "2026-12-06",
@@ -248,7 +272,7 @@
       "revision": "44d1e65"
     }
   ],
-  "recurrences": 10,
+  "recurrences": 11,
   "reviews": [
     {
       "id": "8385ab4c-cffb-479f-9c23-69fddfe2c2e9",
@@ -400,15 +424,30 @@
         "state": "proposed",
         "detail": "The earlier proposed follow-up stays: the plan skill carries this lesson into the lesson rules of each design-review task, with a check for a plan whose design-review task lacks it. Since afe035d, task-lessons.md, \"The finding\", reads the whole lesson index at each task boundary; a later incident shows whether that index read reaches a design-review brief. This needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "b083f169-12f4-4801-a929-820ff89d788e",
+      "requestDigest": "d07e4ebcd51a2a493679c9dbdb1cf9de1acba48dfe7a12bf68b257eb38a5572b",
+      "date": "2026-12-09",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #473; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal states the rule of the active lesson plan-condition-must-not-narrow-a-spec-rule: a build sentence that changes the scope of a spec rule, narrower or wider, pairs with its quoted spec sentence and needs a maintainer decision on the named conflict. The incident brief carried that lesson, and the proposal diagnoses not-followed. The survivor keeps one rule: its title, applicability, action, check, and detection signature name the text fix after a failed reading case, with the proposed act (quote the expected act of the case and the spec sentence; change the rule only when the spec gives that act, else correct the case or ask the maintainer). The incident and its uncertainty are kept unchanged.",
+      "related": [
+        "keep-a-spec-rule-when-a-reading-case-fails",
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up is part of this decision."
+      }
     }
   ]
 }
 ---
-# A plan, a repair ruling, a fix brief, a refine fix, a build sentence, or a text fix offered to the maintainer must not change a spec rule or its scope without a maintainer decision on the named conflict
+# A plan, a repair ruling, a fix brief, a refine fix, a build sentence, a text fix after a failed reading case, or a text fix offered to the maintainer must not change a spec rule or its scope without a maintainer decision on the named conflict
 
 ## What happened
 
-Eleven incidents. In #182, the plan added a link-label condition to the spec's session rule for a
+Twelve incidents. In #182, the plan added a link-label condition to the spec's session rule for a
 runner foreground. The build followed the plan. A hand-run `celetis-flow --resume <n>` sets no
 link label, so its terminal got no board card. The Task 3 review reproduced it at the
 `sessionsOf` boundary (`hand-run resume, no link label: []`), and fix 6506cd7 also accepts a
@@ -497,6 +536,8 @@ carried this lesson.
 
 In #374, the design-review child of Task 4 fixed a phone focus-order finding: it moved the Inbox panel before Agents in the DOM and on screen at desktop width, and renamed the panel heading to "Inbox". The spec says "Agents panel and Needs you panel, side by side ... At 375×812, Needs you comes first, then Agents", and no maintainer decision changed that rule. The task review measured at 1440×900 inbox-title x=269 and inbox-agents-title x=842, and fix round 1 (42a8f46) restored Agents first and the heading "Needs you". The Task 4 brief did not carry this lesson.
 
+In #472, OpenCode case C6 Q6 failed twice on 97277fa6. The Task 2 implementer then changed "The check of the tokens" of `design/document.md` from "After the run, ..." to "Run this check on both paths, after the task writes DESIGN.md" (commit f445ee95). The plan and spec section 3 keep that check with its rule of today. The task review (Important 1) found the wider scope; the controller restored "After a full run of document" in bd68203a, and C6 Q6 then passed on both hosts with no token check. The Task 2 brief carried this lesson.
+
 ## Root cause
 
 Inferred, not established: in #182 the condition was added to hold out a stale status between two
@@ -560,6 +601,8 @@ did not clearly cover the offer.
 
 In #374, observed: the Task 4 brief carried the plan lessons of the task and one added rule, not this lesson. Inferred: the controller selected the lessons from the plan list and a narrow keyword scan, so the lesson was not retrieved (as in #311). That session ran before afe035d, which makes each task boundary read the whole lesson index by `task-lessons.md`, "The finding". Uncertain alternative: the brief said that the spec is the authority, so the child could have kept the order with this lesson absent.
 
+In #472, inferred: the implementer read the failed reading case as a defect of the text and widened the scope of the rule so that the reader acts, and did not pair the new sentence with its spec sentence. The brief carried this lesson, so this is a further recurrence of a rule that was not followed. Uncertain alternative: the case question implied the check, and the case text named no expected act.
+
 ## Fix
 
 Proposed prevention (text, not enforced): when a plan states a rule that the spec states, quote
@@ -601,6 +644,10 @@ fix brief that follows the answer, quote each spec rule about that file. The que
 wording that keeps each rule, or names the conflict with the quoted rule. An answer to a question
 that did not name the conflict is no maintainer decision for that conflict.
 
+A text fix after a failed reading case quotes the expected act of the case and the spec sentence of
+the rule that the fix changes. It changes the rule only when the spec gives that act; else it
+corrects the case, or asks the maintainer with the named conflict.
+
 This depends on judgment about which modes and rules exist and which wording is a change, so it
 stays a text rule; a structural check would need a machine-readable spec rule, which the project
 does not have. A proposed follow-up, which needs separate authorization: the acceptance coverage
@@ -629,7 +676,9 @@ sibling rule of the same file. A rewrite that moves a rule of a step into a new 
 condition that the base sentence lacks ("When a question gives two or more hosts" for "with two or
 more"). A question to the maintainer that offers a sentence for a file with no quote of the spec
 rules of that file, and a fix brief that cites the answer as the maintainer decision for a sentence
-that adds a word the spec excludes (a status word in a principle that names no status).
+that adds a word the spec excludes (a status word in a principle that names no status). A text fix after a failed reading case that
+extends a rule to more paths than its spec sentence ("Run this check on both paths" for "After the
+run").
 
 ## Rule
 
@@ -639,7 +688,9 @@ that the approved spec states, or a build writes text that restates such a rule 
 a merge of several spec bullets into one list, a new sentence that absorbs an existing rule of the
 same step, or a new anti-pattern line) (an added condition, a removed case, a narrower scope, or a change of
 what a check refuses or passes), or changes a mode of an element or an operation that other spec
-rules of that element cover (for example how a dialog opens, or when a process stops), or a session
+rules of that element cover (for example how a dialog opens, or when a process stops), or a text fix
+after a failed reading case changes the scope of a rule that the spec or the plan keeps (wider or
+narrower), or a session
 offers the maintainer text for a file that the approved spec constrains. Action: quote each affected spec rule, including each
 other rule of the same element that the changed mode can reach; name every mode, caller, entry
 point, card state, or act that it covers, also each member of a set that the rule names ("each
@@ -648,7 +699,9 @@ each mode that the change can exclude or newly pass. For a restating build sente
 commit, pair it with the quoted spec sentence, mark each scope word that differs, and read each
 other rule of the same file about the same element. For an offer to the maintainer, before the
 question, quote each spec rule about the file, and offer only wording that keeps each rule, or name
-the conflict with the quoted rule in the question. Check: each
+the conflict with the quoted rule in the question. For a text fix after a failed reading case, quote
+the expected act of the case and the spec sentence of the changed rule; change the rule only when
+the spec gives that act, else correct the case or ask the maintainer with the named conflict. Check: each
 excluded mode is one that the spec excludes too, or the plan or the ruling records a maintainer
 decision for it; a repair brief names each sibling rule with its case, and the repair's probe runs
 each case; each probe case that a fix moves from refused to passed, or the reverse, gets the same
@@ -659,4 +712,6 @@ goes to the report as one that needs a new look; the task report lists each pair
 build sentence and its spec sentence with the result, and no such sentence has a scope word that
 its spec sentence lacks, or contradicts a sibling rule of the same file, without a recorded
 maintainer decision; a maintainer decision covers a change of a spec rule only when its question
-quoted that rule and named the conflict, and the fix brief that follows it quotes the same rule.
+quoted that rule and named the conflict, and the fix brief that follows it quotes the same rule;
+the task report pairs each rule that a text fix after a failed reading case changes with its spec
+sentence and the expected act of the case, and the fix gives no scope that the spec sentence lacks.

@@ -2,17 +2,41 @@
 {
   "schema": 1,
   "name": "scope-shared-prohibitions-against-required-callers",
-  "description": "Shared instruction changes blocked preserved callers: a global entry prohibition, a new completion test of a step, a step pointer to a web-only rule, and a #457 fix that wrote a no-whole-read sentence for one case of a step with no condition, while another case of the step orders a whole read",
+  "description": "Shared instruction changes blocked preserved callers: a global entry prohibition, a new completion test of a step, a step pointer to a web-only rule, and a #457 fix that wrote a no-whole-read sentence for one case of a step with no condition, while another case of the step orders a whole read; and a #471 repair that gated a shared row on the asked hand-built path and dropped the default hand-built paths",
   "tags": [
     "process",
     "regression",
     "test",
-    "recurring"
+    "recurring",
+    "refix"
   ],
-  "date": "2026-11-08",
+  "date": "2026-12-09",
   "status": "active",
-  "source": "The verify session of #457 (ddinkov10/celetis), fix task verify-1, task review of commit 35cd947\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFinal review of ddinkov10/celetis#197",
+  "source": "implement session of #471, Task 2 review (2026-12-09)\n\nThe verify session of #457 (ddinkov10/celetis), fix task verify-1, task review of commit 35cd947\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFinal review of ddinkov10/celetis#197",
   "incidents": [
+    {
+      "id": "a2bc699e-5ed3-4d35-b3e1-5196b4318205",
+      "date": "2026-12-09",
+      "action": "In the Task 2 repair of #471 (commit f5196f83), the implementer limited the load of impeccable at the row \"A hand-built variant\" of design/design.md to \"the hand-built path that the maintainer asked for\".",
+      "expected": "With impeccable installed and working, each hand-built path keeps the acts of the base 26a3b262 (Done when 5), also the default hand-built paths of mobile, desktop, and terminal.",
+      "observed": "A reading run (claude -p, claude-opus-5-5) of an iOS filter chip with impeccable installed and no ask: at f5196f83 the session did not invoke impeccable and read quality-bar.md; at the base 4f55c50c it invoked impeccable, read craft-floor.md, and ran the hook check once.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Head: \"Q2. No, you do not invoke `impeccable`.\" \"Q3. You read <plugin>/references/procedures/ui/quality-bar.md.\" Base: \"Q2. Yes. Invoke `impeccable` in step 3.\" \"Q3. Read ~/.agents/skills/impeccable/reference/craft-floor.md.\"",
+        "reference": "issue #471, Task 2 review; fixed in b5a25036"
+      },
+      "inference": "The repair answered one reading case (C4) and keyed the gate on the ask, the one hand-built path that the case named. The callers of the row that reach it by default were not listed before the edit. Alternative: the implementer listed them and judged them out of scope.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "f5196f8393c5111f7afdc7e8a7c68ce885d5aace",
+      "brief": "The Task 2 brief and the repair message carried the lesson scope-shared-prohibitions-against-required-callers (rules-task-2.json).",
+      "lesson": {
+        "name": "scope-shared-prohibitions-against-required-callers",
+        "revision": "26a3b262f7cacfe2795a905f451589f22e65058e",
+        "digest": "faadf5073d405b28a95418900dc1bd995acdce0f983f7b151b099202f18d8a5e"
+      }
+    },
     {
       "id": "4e8b2c71-0d6a-4f3e-b9a2-7c15e8d0f6a3",
       "date": "2026-12-07",
@@ -100,7 +124,7 @@
       "revision": "77d210c8293585b10c86e2b00c32f04898aef42a"
     }
   ],
-  "recurrences": 3,
+  "recurrences": 4,
   "reviews": [
     {
       "id": "2d4be774-427c-4db0-8376-fb0ff50d66b8",
@@ -145,6 +169,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: the cases of a step are prose, and a reading case for each listed case is the check. This review changes lesson data only."
       }
+    },
+    {
+      "id": "0a354577-73f0-421f-a1ac-0a2d08ed97ba",
+      "requestDigest": "009e1173433f3e066ecc58cd62605f64fd16013b61a692e7bae794d5c5e4b48e",
+      "date": "2026-12-09",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #473; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal states the rule of the active lesson scope-shared-prohibitions-against-required-callers: before a shared instruction gets an exclusive trigger or a narrower condition, list every preserved caller, path, and kind, and give each a reading check. A condition that limits a shared row to \"the hand-built path that the maintainer asked for\" is such an exclusive trigger, the incident brief carried that lesson, and the proposal diagnoses not-followed. The survivor keeps one rule: its applicability names a narrowed condition on a shared row, step, or sentence (also in a repair), and its check adds the reading case on a default path that the condition excludes. The incident, its observed head and base runs, and its uncertainty are kept unchanged.",
+      "related": [
+        "a-repair-that-narrows-a-condition-lists-every-path-that-reaches-it",
+        "scope-shared-prohibitions-against-required-callers"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up is part of this decision."
+      }
     }
   ]
 }
@@ -159,6 +198,8 @@ In #277, Task 2 made step 2 of `docs/procedures/ui.md` complete only "when its f
 
 In #457 (2026-12-07), the Verify fix verify-1 had to stop an exploratory whole lesson-index read at a task start. Its brief asked for a sentence that the task-start boundary makes no whole read, with no condition, and the implementer added it to the task-start bullet of "Refresh" step 3 of `task-lessons.md` (commit 35cd947). Another bullet of the same step orders a whole read at a task start when the plan has no usable revision. The task review found the conflict, and commit 0f7767d scoped the sentence to a task start with a usable revision.
 
+In #471 (2026-12-09), a repair of Task 2 (commit f5196f83) limited the load of `impeccable` at the row "A hand-built variant" of `design/design.md` to "the hand-built path that the maintainer asked for". The Task 2 brief and the repair message carried this lesson. A reading run of an iOS filter chip with `impeccable` installed and no ask did not invoke `impeccable` at f5196f83 and read `quality-bar.md`; at the base it invoked `impeccable`, read `craft-floor.md`, and ran the hook check once. The default hand-built paths of mobile, desktop, and terminal had lost the load. The task review found it, and b5a25036 fixed it.
+
 ## Root cause
 
 Inferred: review of the shared trigger focused on ordinary maintenance, while unchanged caller bytes were treated as sufficient preservation. The interaction between the global exclusive condition and the existing task-required command was missed.
@@ -166,6 +207,8 @@ Inferred: review of the shared trigger focused on ordinary maintenance, while un
 In #277, inferred: the boundary scan did not add this lesson for a new completion test, and the build checked the callers of the bypass, not the callers of the new gate of step 2. For the pointer of step 7, the lesson was in the brief, but the build listed the callers of the bypass, not the callers of the changed step, which every kind reads. Each change looked local to the path of the issue.
 
 In #457, inferred: the brief scoped the prohibition by the boundary of the observed failure, not by the case of the step. This lesson was in the rule set of the brief, and its action was not applied to the other case of the same step. Alternative: a reader takes the case bullets as exclusive, so the sentence was harmless.
+
+In #471, inferred: the repair answered one reading case (C4) and keyed the gate on the ask, the one hand-built path that the case named; the paths that reach the row by default were not listed before the edit (diagnosis not-followed). Alternative: the implementer listed them and judged them out of scope.
 
 ## Fix
 
@@ -175,13 +218,15 @@ The fix of #277: a direct run gives its findings for the hand-over the place of 
 
 Proposed after #457, not enforced: before a brief or an edit adds a prohibition to one case of a step with several cases, list each other case of the step that reaches the same boundary, and state the prohibition with the condition of its own case. The rule stays text, because the cases are prose; a reading case for each listed case is the check.
 
+Proposed after #471, not enforced: before a repair adds or narrows a condition on a shared row or sentence, list each path that reaches it, and run one reading case for a default path that the condition excludes. The rule stays text, because the set of paths comes from reading the callers.
+
 ## Detection signature
 
 A new "no", "never", or "makes no" sentence in one case bullet of a step names the boundary or the actor, while another case of the same step requires that act at the same boundary.
 
 ## Rule
 
-Applies when a shared instruction adds an exclusive trigger or a prohibition (also a prohibition in one case of a step that has several cases), adds a completion test to a shared step, or points a shared step to a rule that serves only some of its callers. Action: list every preserved caller of the affected operation or step (each task-specific caller, path, kind, and direct run, and each other case of the same step that reaches the same boundary or act), not only the callers of the main operation of the change. Source bytes alone do not prove preservation. Confirm that the shared rule still permits each required caller, and give each caller a test or a rule that it can meet. Word a prohibition in one case of a step with the condition of that case, so that no other case loses its required act. Check: verify each listed caller through its normal interface; for agent text, a reading check from each listed caller settles its next act, and for each listed case of the step that requires the prohibited act, a reading case under the principle `scale-reading-checks-to-the-change` gives that act on the new text.
+Applies when a shared instruction adds an exclusive trigger or a prohibition (also a prohibition in one case of a step that has several cases), adds a completion test to a shared step, points a shared step to a rule that serves only some of its callers, or adds or narrows a condition on a shared row, step, or sentence (also in a repair that answers one reading case). Action: list every preserved caller of the affected operation or step (each task-specific caller, path, kind, and direct run, and each other case of the same step that reaches the same boundary or act), not only the callers of the main operation of the change. Source bytes alone do not prove preservation. Confirm that the shared rule still permits each required caller, and give each caller a test or a rule that it can meet. Word a prohibition in one case of a step with the condition of that case, so that no other case loses its required act. Check: verify each listed caller through its normal interface; for agent text, a reading check from each listed caller settles its next act, and for each listed case of the step that requires the prohibited act, a reading case under the principle `scale-reading-checks-to-the-change` gives that act on the new text; for a narrowed condition, one reading case on a default path that the condition excludes gives the act of the base.
 
 ## Related lessons
 

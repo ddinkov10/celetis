@@ -89,10 +89,11 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   The folder `references/procedures/design/` of the plugin holds the procedure, with the host files `claude.md` and `codex.md` (ADR-0095, ADR-0183). The file `references/procedures/ui.md` of the plugin keeps the rest of the procedure of a look
   decision.
 - **The session checks for `impeccable` and never installs it.** The skill list of the session
-  decides. The lane never installs or updates it, and never runs its `init`,
-  `extract`, or `doctor`, and it runs `document` only in the design document task of a world
-  change (ADR-0164). It is no dependency in `plugin.json`. A command, or a reference file
-  that the text cites, that the installed version lacks counts as missing for its lane point (ADR-0186).
+  decides. The lane never installs or updates it. It never runs its `init` or `doctor`. It runs
+  `extract` only as the read of rung 1 of the component research (ADR-0190). It runs `document`
+  only in the design document task of a world change (ADR-0164). It is no dependency in
+  `plugin.json`. A command, or a reference file that the text cites, that the installed version
+  lacks counts as missing for its lane point (ADR-0186).
 - **No session picks a look for the maintainer.** THE ROLL is no pick, and an answer that a host
   gives by its own timeout is no answer. A session that cannot ask opens no page, takes no card,
   and stops. This differs from gstack, whose unattended run takes the recommended option.

@@ -2,16 +2,39 @@
 {
   "schema": 1,
   "name": "audit-each-written-document-with-a-fresh-reader",
-  "description": "Document changes passed writer-side checks and reviews, and a later fresh reader found faults: about 40 unsourced statements in six written documents (#354), and lost facts in four cut documents (#415)",
+  "description": "Document changes passed writer-side checks and reviews, and a later fresh reader found faults: about 40 unsourced statements in six written documents (#354), lost facts in four cut documents (#415), and no audit in two tasks whose prompt forbade subagents (#472)",
   "tags": [
     "process",
     "false-negative",
     "recurring"
   ],
-  "date": "2026-11-30",
+  "date": "2026-12-09",
   "status": "active",
-  "source": "The implement session of #415 on Claude Code, Verify phase V6, 2026-11-30\n\nimplement #354, Verify V7 (claim audit) of the documents of Task 3",
+  "source": "The implement session of #472 on Claude Code, Tasks 1 and 2 and the review of Task 2, 2026-12-09\n\nThe implement session of #415 on Claude Code, Verify phase V6, 2026-11-30\n\nimplement #354, Verify V7 (claim audit) of the documents of Task 3",
   "incidents": [
+    {
+      "id": "f0f26051-2211-421d-9dd7-e1f52775da0c",
+      "date": "2026-12-09",
+      "action": "The Task 1 and Task 2 implementers committed agent-text changes with no independent fresh-reader audit; Task 1 reported \"A fresh-reader audit by a separate agent was not run (no subagents allowed)\".",
+      "expected": "Each task that writes or cuts a document runs one independent reader before the commit and records its list and the act on each item (lesson audit-each-written-document-with-a-fresh-reader).",
+      "observed": "The Task 2 review (Important 2) found no audit; the fix ran a fresh claude -p session as the reader, which listed 39 new and 6 deleted statements, and the implementer settled each item.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Task 1 report: \"A fresh-reader audit by a separate agent was not run (no subagents allowed); the two host reading sessions served as fresh readers\". Task 2 review: \"The report has no fresh-reader audit, but brief Step 10 asks for one.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/472"
+      },
+      "inference": "Inferred: the implementer prompt of superpowers:subagent-driven-development forbids subagents, and the lesson names no reader form that a child may use, so the children read the two rules as a conflict. Alternative: the children took the reading cases as the audit.",
+      "diagnosis": [
+        "wrong-or-incomplete-rule"
+      ],
+      "revision": "90a2d1c64b894e74ad9daa70b5b1d1b732b8c3f0",
+      "brief": "The briefs of Tasks 1 and 2 carried the lesson and said \"Never spawn a subagent ... (the reading cases run fresh host sessions with claude -p and opencode run: those are checks, not subagents)\".",
+      "lesson": {
+        "name": "audit-each-written-document-with-a-fresh-reader",
+        "revision": "26a3b262",
+        "digest": "ef4e94a8d3a8bba57cc31f74c30ad451e0452543d7146a32a8bd0362df486c1c"
+      }
+    },
     {
       "id": "fc3572d1-ac51-44df-99c9-8447f4ebcc05",
       "date": "2026-11-30",
@@ -53,7 +76,7 @@
       "revision": "dc9d2c7"
     }
   ],
-  "recurrences": 1,
+  "recurrences": 2,
   "reviews": [
     {
       "id": "3300c70b-3e1e-4082-8761-befb381bc4a1",
@@ -83,6 +106,21 @@
         "state": "proposed",
         "detail": "The plan skill selects this rule for each task that writes, rewrites, or cuts a document, and step 5 of the skill document runs one fresh audit child for each written document. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "1f6604c5-a59c-4bf9-a053-b795fe3ae08f",
+      "requestDigest": "07fc53d4e6800e44c832b86b03e13f5c37f9b440e79a01fd3af6883ef1e3d8e2",
+      "date": "2026-12-09",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #473; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and edit its text when it needs a correction). The proposal states the rule of the active lesson audit-each-written-document-with-a-fresh-reader (an independent reader audits the task diff before the commit), and its incident is a recurrence of that lesson with the lesson in the brief. Its own Fix asks that this lesson name the reader form. The proposed action, that a child runs the audit as a host session on its own when its prompt forbids subagents, would contradict the implementer prompt of superpowers:subagent-driven-development (\"never spawn a reviewer to check your work\") and the active lesson keep-the-children-of-a-procedure-out-of-a-no-subagent-brief, which puts the exception in the dispatch. So the survivor keeps one rule: the coordinator names the reader and its form (for example a fresh claude -p session with the task diff) as the exception in the dispatch, and the child runs no unnamed reader. The incident and its uncertainty are kept unchanged.",
+      "related": [
+        "run-the-fresh-reader-audit-as-a-host-session",
+        "audit-each-written-document-with-a-fresh-reader"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural follow-up is part of this decision."
+      }
     }
   ]
 }
@@ -96,21 +134,28 @@ The first run of the skill `document` on this repository (issue #354, Task 3, co
 
 The plan of #415 cut four documents (AGENTS.md, engine/README.md, engine/board/README.md, plugins/celetis/README.md) in four tasks. Each task had a task review, and the branch had an opus final review. The plan ran the fresh-reader audit (V6) only in the Verify phase, and the lesson rules of the cut tasks did not include this lesson. V6 then listed facts with no other owner that the cuts lost and that every review approved: the reason of a lane rule in AGENTS.md, a Windows caveat and two invariants of the board, and four rules of auto mode and the resume refusal in engine/README.md. Two fix tasks after the final review restored them.
 
+In the build of #472, the Task 1 and Task 2 implementers committed agent-text changes with no independent fresh-reader audit. Task 1 reported "A fresh-reader audit by a separate agent was not run (no subagents allowed)". The briefs carried this lesson, and the implementer prompt said "Never spawn a subagent". The Task 2 review found the gap. The fix ran a fresh `claude -p` session as the reader, which listed 39 new and 6 deleted statements, and the implementer settled each item.
+
 ## Root cause
 
 Inference, not proven: the writer and each check that reads with the writer's context (the parent source check of #354, the task reviews with the writer's ledger in #415) share one view of the sources, so a synthesis past a source looks sourced, and a dropped fact with a plausible owner looks owned. An independent reader that must find a file for each statement, or an owner for each deleted statement, finds the gap. Alternatives: in #354 the writers did not follow the rule "Write each claim only from a source"; in #415 the reviews had the means and missed the facts anyway. The evidence does not separate these causes.
 
 For #415, a further inference: the rule of this lesson named a document whose claims must each come from a source, and did not name a cut, so a plan that selects lessons by the task scope did not select it for the cut tasks.
 
+For #472, inferred: the rule names no reader form that a child can use when its dispatch forbids subagents, so the children read the two rules as a conflict and skipped the audit. Alternative: the children took the reading cases as the audit. The upstream implementer prompt also says "never spawn a reviewer to check your work", so a child that starts a reader on its own goes against its dispatch; the exception belongs to the coordinator, as in [[keep-the-children-of-a-procedure-out-of-a-no-subagent-brief]].
+
 ## Fix
 
 Proposed, not enforced: step 5 of the skill `document` runs one fresh audit child for each written document and sends each listed statement back to the writer once; and the plan carries this rule in each task that writes, rewrites, or cuts a document, so the audit runs inside that task and not only in a later Verify phase. Both need a separately authorized change of a skill. The rule stays text: whether a statement is a synthesis of its sources, and whether a deleted fact has another owner, need judgment, and which tasks change a document is a judgment of the plan.
 
+Proposed after #472, not enforced: a dispatch that forbids subagents names the reader of this audit as its one exception and gives its form, for example a fresh headless host session (`claude -p`) with the task diff as input. The child runs no reader that its dispatch does not name; with no named reader, it reports the missing audit.
+
 ## Rule
 
-Applies when an agent writes, rewrites, or cuts a document (a task that adds, deletes, shortens, merges, or moves statements of a document), and the writer, its coordinator, or a reviewer that reads with the writer's context checks the result. Action: in that task, before the commit, have one independent reader that wrote no part of the change read the task diff and list each new statement with no file that states it and each deleted statement with no other owner; settle each item in the same task: cut, correct, or cite a new statement; restore, move, or name the owner of a deleted statement with a quote. Check: the task report names the audit, its list, and the act on each item, before the task review.
+Applies when an agent writes, rewrites, or cuts a document (a task that adds, deletes, shortens, merges, or moves statements of a document), and the writer, its coordinator, or a reviewer that reads with the writer's context checks the result. Action: in that task, before the commit, have one independent reader that wrote no part of the change read the task diff and list each new statement with no file that states it and each deleted statement with no other owner; settle each item in the same task: cut, correct, or cite a new statement; restore, move, or name the owner of a deleted statement with a quote. When the dispatch of the task forbids subagents, the coordinator names that reader and its form in the dispatch as the one exception; the child runs no reader that the dispatch does not name, and reports a missing audit instead. Check: the task report names the audit, its reader form, its list, and the act on each item, before the task review; a dispatch that forbids subagents for such a task names the reader.
 
 ## Related lessons
 
 [[ask-the-act-of-a-deleted-sentence-and-of-its-neighbours]]
 [[check-removed-terms-in-owned-document-sections]]
+[[keep-the-children-of-a-procedure-out-of-a-no-subagent-brief]]

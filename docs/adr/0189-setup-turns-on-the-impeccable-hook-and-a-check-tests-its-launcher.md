@@ -8,7 +8,7 @@
 
 - [Issue #469](https://github.com/ddinkov10/celetis/issues/469): the spec of this record. Its "Approaches" name the options that this record rejects.
 - [Issue #467](https://github.com/ddinkov10/celetis/issues/467): the epic. Its decision 3 (2026-12-08) asks for project scope, "so each machine writes its own path". The probe of #469 changed that premise, see "Context".
-- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the lane never installs or updates `impeccable`, and runs no `init`, `extract`, or `doctor`. This record keeps that rule. In this record, setup is not the lane, and it runs only the CLI verbs `hooks status` and `hooks on`.
+- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the lane never installs or updates `impeccable`, and runs no `init` or `doctor`. It runs `extract` only as the read of rung 1 of the component research (ADR-0190). This record keeps that rule. In this record, setup is not the lane, and it runs only the CLI verbs `hooks status` and `hooks on`.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): no Codex part changes, and no Codex check runs.
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): Celetis text names the CLI verb and the reference of `impeccable`, and writes no hook form of its own.
 

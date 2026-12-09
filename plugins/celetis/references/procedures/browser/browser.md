@@ -24,7 +24,7 @@ Each browser is a browser of the session's own ("The session's own browser").
 
 - **The background browser** shows no window on the screen of the maintainer. It does each agent
   check: each act of "The acts" but the `generate` pick and its sign-in. Its named form is a
-  Playwright MCP server with `--isolated` and `--headless`. Two other tools count when they show no window. One is a script with a headless browser, for a capture of `<plugin>/references/procedures/ui/captures.md`. The other is a remote browser tool of the host, which runs its browser on another machine, for rung 3 of `<plugin>/references/procedures/component-research/component-research.md`, "The ladder". The CSP-bypass call of `<plugin>/references/procedures/design/page-csp.md` and the design review of `<plugin>/references/procedures/design/review.md` need the named form. They need it because they use `browser_run_code_unsafe` and the other tools of the Playwright MCP server.
+  Playwright MCP server with `--isolated` and `--headless`. Two other tools count when they show no window. One is a script with a headless browser, for a capture of `<plugin>/references/procedures/ui/captures.md`. The other is a remote browser tool of the host, which runs its browser on another machine, for rung 4 of `<plugin>/references/procedures/component-research/component-research.md`, "The ladder". The CSP-bypass call of `<plugin>/references/procedures/design/page-csp.md` and the design review of `<plugin>/references/procedures/design/review.md` need the named form. They need it because they use `browser_run_code_unsafe` and the other tools of the Playwright MCP server.
 - **The window browser** is a Playwright MCP server with `--isolated` and no `--headless`. It shows
   a window. It does only the `generate` pick of `<plugin>/references/procedures/design/pick.md`, "The pick", and the sign-in for that pick ("A page behind a sign-in").
 
@@ -62,7 +62,7 @@ same outcome.
 | --- | --- | --- |
 | A Verify scenario in a browser, inline, in a step session, or in a child, also a browser check that the `AGENTS.md` of the product asks for | Background | The scenario cannot run and has no PASS. The act is the stop of `<plugin>/references/procedures/stop/verify-scenario.md` in a step session, and the report of the interactive session otherwise, with the setup action |
 | The check of step 5 of `<plugin>/references/procedures/ui/ui.md`, "The procedure", and a capture of `<plugin>/references/procedures/ui/captures.md`. A capture here is one of the captures of step 8, the capture repro, the after-fix capture, and the build beside the pick | Background | The tools check of `<plugin>/references/procedures/ui/captures.md` fails and stops the step with the setup action |
-| Rung 3 of `<plugin>/references/procedures/component-research/component-research.md`, "The ladder" | Background | The next source of the rung, then a limit sentence |
+| Rung 4 of `<plugin>/references/procedures/component-research/component-research.md`, "The ladder" | Background | The next source of the rung, then a limit sentence |
 | Assessment A and Assessment B of `<plugin>/references/procedures/design/review.md`, "The design review" | Background | The one line of `<plugin>/references/procedures/design/design.md`, "Missing", and the review goes on with the parts that need no Playwright browser |
 | The CSP-bypass call of `<plugin>/references/procedures/design/design.md`, "The check", on the `generate` path | Background | The stop of `<plugin>/references/procedures/design/design.md`, "Missing" |
 | The `generate` pick, and its sign-in | Window | At the check: the stop of `<plugin>/references/procedures/design/design.md`, "Missing". At the pick: the stop of `generate` in `<plugin>/references/procedures/design/pick.md`, "The fallback of the pick" |
@@ -92,7 +92,7 @@ credential. On a page that asks for a sign-in, it closes the tab and takes the o
   the tab.
 - Assessment B closes its tab and returns the URL, as `<plugin>/references/procedures/design/review.md`,
   "The design review", says.
-- Rung 3 gives the next source and a limit sentence.
+- Rung 4 gives the next source and a limit sentence.
 
 The only sign-in of the maintainer is the one of the pick, in the window browser, as
 `<plugin>/references/procedures/design/page-csp.md` says.

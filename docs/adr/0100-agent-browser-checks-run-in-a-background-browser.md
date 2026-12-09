@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-07
+2026-12-09
 
 ## Related
 
@@ -61,8 +61,8 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
 
 - **Two roles.** `plugins/celetis/references/procedures/browser.md` names them. The background
   browser shows no window and does each agent check. Its named form is a Playwright MCP server with
-  `--isolated` and `--headless`; a script with a headless browser counts too for a capture, and a
-  remote browser tool of the host for rung 3 of the component research. The window browser is a
+  `--isolated` and `--headless`. A script with a headless browser counts too for a capture. A
+  remote browser tool of the host counts too for rung 4 of the component research. The window browser is a
   Playwright MCP server with `--isolated` and no `--headless`. It does only the `generate` pick and
   its sign-in. A tool that shows a window (the window browser, the browser pane of the host) does no
   agent check. A server with `--extension`, `--cdp-endpoint`, or `--shared-browser-context` is
@@ -73,11 +73,12 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   do not show has no role. The names `playwright` and `playwright-window` of the README are a
   recommendation only.
 - **One table of acts**, with its outcome when the browser is missing, in "The acts" of
-  `browser.md`. Five rows use the background browser: a Verify scenario, the captures and the
-  check of step 5 of `ui.md`, rung 3 of the component research, the two assessments of the design
-  review, and the CSP-bypass call of "The check". The sixth row, the pick and its sign-in, uses the
-  window browser, and it is the only window row. The motion pass has no row: `motion-capture` of
-  `impeccable` runs its own browser (ADR-0163). Each row keeps the outcome that its caller had.
+  `browser.md`. Five rows use the background browser. The first three are a Verify scenario, the
+  captures and the check of step 5 of `ui.md`, and rung 4 of the component research. The last two
+  are the two assessments of the design review and the CSP-bypass call of "The check". The sixth
+  row, the pick and its sign-in, uses the window browser, and it is the only window row. The motion
+  pass has no row: `motion-capture` of `impeccable` runs its own browser (ADR-0163). Each row keeps
+  the outcome that its caller had.
 - **No fallback.** No row falls back to the other browser, also when its own browser is missing.
   The `detect` scenario runs its own headless browser and is not in the table. A host with only the
   old `playwright` entry gets the missing outcome of each background row.
