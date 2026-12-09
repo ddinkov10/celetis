@@ -173,18 +173,28 @@ in the main `.celetis.yaml` shows at the next read ("The data").
 - The changed lines of a session come from
   `git -C <folder> diff --shortstat --merge-base origin/HEAD`, with no optional locks (`engine/lib/process/git.ts`).
 
-**A prototype board with live data** starts in the prototype checkout. That checkout first runs the
-install command of [`AGENTS.md`](../../AGENTS.md#verify-gate), "Verify gate",
-`scripts/worktree-setup.ts "$PWD"`. A throwaway script there calls
-`startBoard` of `engine/board/start.ts` with the main checkout, a port other than 4404, an
-adapter, and the context `{ env: process.env, revision, successor: false, versioned: false,
-restarting: () => false, restart: () => {} }`, and keeps its process alive. The
-adapter rejects each method except two: `status` answers a fixed status with auto mode off, and
-`coordinator` answers `null`. So the item `Daemon` shows `auto off`, the queue shows its read
-view, and the control Coordinator shows `no session`. The server reads its page files from its own
-folder (`HERE` in `engine/board/perimeter.ts`), so the variants show with the live issues and
-sessions. After an edit of a page module or a page stylesheet, `scripts/build.ts` writes
-`engine/board/board.js` and `engine/board/app.css` in that checkout.
+**A prototype board with live data** runs the dev server of the board in the prototype checkout.
+That checkout first runs the install command of [`AGENTS.md`](../../AGENTS.md#verify-gate), "Verify gate",
+`scripts/worktree-setup.ts "$PWD"`. Then run this command from the root of that checkout:
+
+```sh
+BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros engine/board/dev.ts --board http://127.0.0.1:<port> [--port <n>]
+```
+
+`--board` is the URL of a running board. An example is the board of the master daemon. It accepts
+only `http://127.0.0.1:<port>` or `http://localhost:<port>`, with no path. `--port` is the port of
+the dev server, and the default `0` selects a free port. A bad argument prints one usage line and
+exits 2. The server prints `board dev: http://127.0.0.1:<port>` when it listens.
+
+The dev server bundles `engine/board/dev.html` and the page modules of that checkout, with hot
+module replacement. An edit of a module that exports only components keeps the page state. An edit
+of another module can reload the page. The server starts the Tailwind CLI of the lockfile in watch
+mode, and it writes the stylesheet into `engine/board/dev/`, which Git ignores. It sends only a
+`GET` or a `HEAD` under `/api/` to the board, and it refuses each other method with 405. So the
+page shows the live issues and sessions, and a press changes nothing. A History row can link to
+`/visual/<sha>`. The dev server answers 404 there, because it sends only `/api/` paths to the
+board. The dev server serves no landing: `scripts/build.ts` still writes `engine/board/board.js`
+and `engine/board/app.css` (ADR-0123).
 
 ## The data
 
@@ -561,8 +571,10 @@ an interactive shell. On Windows, the argv starts with the Bun of the board, its
 and the engine entry of the read, in place of the command, and the board does not run the `.cmd`
 file. A tab wrapper, started with `bun -e` and the isolation flags, starts the argv with no shell,
 and sets `BUN_RUNTIME_TRANSPILER_CACHE_PATH=0` and `DO_NOT_TRACK=1` in the environment of the
-program. A program that exits 0 closes the tab. A program that fails, or that cannot start, keeps
-its output and a line that asks for Enter until Enter; then the tab closes.
+program. Before that, it records its incoming `DO_NOT_TRACK` in `CELETIS_PERSON_DO_NOT_TRACK`, as `=`
+and the value. The pairs of the tab request apply after these values. A program that exits 0 closes
+the tab. A program that fails, or that cannot start, keeps its output and a line that asks for Enter
+until Enter; then the tab closes.
 
 **The agent order.** The section `Agents` of Control shows and edits the local agent order. New
 default work uses the first included agent that the project is wired for, with no confirmed usage block.
@@ -868,6 +880,25 @@ security boundary: a program of the same user can send the requests of the page,
 8. No GET types, presses, starts, or ends something. `GET /api/coordinator` and `GET /api/board`
    only read, and a GET of a path of a coordinator act gives 404.
 
+Five rules hold for the dev server of the board (`engine/board/dev.ts`; "Start" above). It serves no
+landing, and the board behind it keeps each rule above:
+
+1. The dev server listens on `127.0.0.1` only.
+2. It refuses, with 403, a request whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>`
+   with its own port. Bun refuses such a request for the page and its bundled files.
+3. It refuses, with 403, a request whose `Origin` is `null`, on each path outside the page and its
+   bundled files.
+4. It refuses, with 405, each method other than `GET` and `HEAD`. It refuses, with 404, each other
+   path outside `/api/`.
+5. It sends each other request to the board of `--board`, with the `Host` of that board and with no
+   redirect. It never sets or changes `Origin` or `Sec-Fetch-Site`, so the board applies rule 3 to
+   the request.
+
+The dev page sends no Content-Security-Policy, unlike the board page (rule 12). The page modules
+still write each text as text. A request through the dev server changes nothing on the board.
+Rule 4 refuses each method other than `GET` and `HEAD` with 405. No GET of the board changes
+something (rule 8 of the coordinator rules above).
+
 These files enforce the rules. They are the trust files of the board:
 
 | Rule | Files that enforce it |
@@ -891,6 +922,7 @@ These files enforce the rules. They are the trust files of the board:
 | Coordinator rules 3, 4, 5 (the one target, the argvs, the state first) | `engine/lib/coordinator/coordinator.ts`, `engine/lib/terminal/terminal.ts` |
 | Coordinator rule 6 (no socket path) | `engine/lib/daemon/server.ts`, `engine/board/adapter.ts` |
 | Coordinator rules 7, 8 (text as data, the one record, no GET acts) | `engine/board/perimeter.ts`, `engine/board/coordinator.ts`, `engine/board/chat/chat.ts`, `engine/board/chat/claude.ts`, `engine/board/chat/codex.ts`, `engine/lib/state/fields.ts`, the page modules |
+| Dev server rules 1 to 5 (`127.0.0.1`, the `Host`, `Origin: null`, `GET` and `HEAD` only, no change of `Origin`) | `engine/board/dev.ts` |
 
 A Run press types a run form in the repository of the board, and the daemon run follows the
 `.celetis.yaml` of its main checkout. Do not start the daemon in a repository that you do not trust.

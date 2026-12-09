@@ -84,7 +84,7 @@ The facts held on macOS on 2026-11-02 with herdr-core 0.1.16, the Herdr app 0.1.
   unknown and counts as a failure.
 - **The environment of a session.** The session gets the login environment of its tab. The barrier
   sets `CELETIS_AGENT`, removes `CLAUDE_CODE_EFFORT_LEVEL` for Claude, sets the resolved
-  `CODEX_HOME` for Codex, and applies `childEnv`. The runner reads no `HC_TERMINAL_ID` and changes
+  `CODEX_HOME` for Codex, and applies `hostEnv`. The runner reads no `HC_TERMINAL_ID` and changes
   no label, tab, or input of its own terminal.
 - **One rule closes a tab.** The runner closes a session tab (`hc kill`, then `hc rm`) only after a
   normal end: status 0 and, for a step, a verified saved turn. Each other end leaves the tab open

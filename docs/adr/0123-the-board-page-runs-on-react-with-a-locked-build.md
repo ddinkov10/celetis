@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
@@ -24,6 +24,8 @@
 - [ADR-0110](0110-the-coordinator-chat-reads-the-session-record-of-the-host.md): its rejection of a chat library names
   "the board DOM ... need no dependency". That premise is no longer true for the board page. The rejection stays
   for its other reasons: the Markdown of a chat renders as HTML, and the Content-Security-Policy.
+- [Issue #466](https://github.com/ddinkov10/celetis/issues/466): the dev path of decision 11, for the generate
+  path of a look decision.
 - [ADR-0087](0087-the-board-reads-engine-state-through-one-read-model.md) and
   [ADR-0103](0103-a-run-of-the-daemon-is-an-explicit-state-machine.md): their "no package dependency" premises were
   replaced for the engine by ADR-0115. Their choices stay.
@@ -113,6 +115,11 @@ the screens that are not ported yet. The alternative of several roots is in "Alt
    no checksum check of copied files.
 10. **Biome.** The rule `noDangerouslySetInnerHtml` is an error for `engine/board/**`. It refuses the React prop
     (rule 12 of the trust boundary).
+11. **The dev path.** The locked build stays the served board. `engine/board/dev.ts` is a development path for a
+    look decision, and it serves no landing. It bundles `engine/board/dev.html` with the Bun HTML import and hot
+    module replacement, and it sends only `GET` and `HEAD` under `/api/` to a running board. It never changes
+    `Origin`, so the perimeter of that board still decides each request. `engine/board/README.md`, "The trust
+    boundary", holds its rules.
 
 ### The limits of the checks
 
@@ -158,6 +165,8 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   page lets the agents of the next children change it with fewer update bugs.
 - Serves: 3 Verified landing: the frozen lockfile fixes the package bytes, and the gate checks the generated
   stylesheet, the types of the `.tsx` code, and the HTML rule on the tip that lands.
+- Serves: 1 Intent to release: the dev path shows a page edit on the live board in place, so a look decision
+  takes less time.
 - Hard limits and non-goals: none touched.
 
 ## Alternatives considered
@@ -170,6 +179,11 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   inside the product code.
 - **Sonner, next-themes, or vaul.** Each writes a `<style>` element or an inline script at load, with no opt-out
   (issue #344, "External facts"). The page CSP refuses that.
+- **A dev proxy that rewrites `Origin`.** The prototype server of #451 did this. Rejected: the board then reads a
+  request of another page as a request of the board page. The Vite documents warn that such a rewrite "can leave
+  the proxying open to CSRF attacks".
+- **A dev mode of the board server.** Rejected: the served board and its trust files would get a second path
+  that no landing needs.
 - **`bun-plugin-tailwind`.** It hides the CSS inputs from the metafile, so the bundle guard cannot read them (issue
   #344, "External facts").
 - **The standalone Tailwind binary.** It has no Windows arm64 build (issue #344, "Calls of the session", item 4).
@@ -187,6 +201,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   page stylesheet needs a run of `scripts/build.ts`, and the build needs Bun 1.4.4.
 - Each update of a page package or of Tailwind needs the CSP probe. The probe is a browser run, not a script of the
   repository.
+- The dev path runs the development build of React. That build reports warnings that the locked build hides.
 - Plugin users run no build and install no package. Their board is the same bytes that the build writes.
 - The bytes of a probe build were equal on Linux, Windows, and macOS. The bytes of the final build on Linux and
   Windows are open until the Verify scenario V2 compares them with the committed files. A difference there fails

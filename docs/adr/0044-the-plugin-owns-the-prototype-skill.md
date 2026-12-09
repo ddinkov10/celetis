@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
@@ -47,10 +47,10 @@ The screenshots went on the `prototype/<n>-<slug>` branch, and the landing delet
 a look decision for each kind of product: web, mobile, desktop, and terminal. It names the brief and
 the platform row before the build, the research before the variants, the picker, the check at each
 size, the captures after the pick, the hand-over with a recommendation, and the record (ADR-0159).
-On the `impeccable` path (a whole web or mobile screen, or a smaller web change),
-`plugins/celetis/references/procedures/design.md` holds the check, the pick, and their stops,
-`shape` gives a brief (ADR-0159), and the lock or the accept of the maintainer is the pick, so the
-hand-over has no recommendation (ADR-0060). `specify`, `bug`, and `plan` cite its headings for the
+The `impeccable` path takes a whole web screen, the whole web app, and a smaller web change. On that
+path, `plugins/celetis/references/procedures/design.md` holds the check, the pick, and their stops.
+`shape` gives a brief (ADR-0159). The lock or the accept of the maintainer is the pick, so the
+hand-over has no recommendation (ADR-0060). The skills `specify`, `bug`, and `plan` cite its headings for the
 procedure. Each caller keeps only the trigger of its step and the rules of its own branches, for
 example the opt-out of `specify` and the regression fix of `bug`.
 

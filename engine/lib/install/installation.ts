@@ -48,7 +48,7 @@ const shShim = [
   '#!/bin/sh',
   `base="\${CELETIS_HOME:-$USERPROFILE}"`,
   'read -r revision < "$base/.local/share/celetis/current" || exit 1',
-  'export BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1',
+  `export CELETIS_PERSON_DO_NOT_TRACK="=\${DO_NOT_TRACK-}" BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1`,
   String.raw`exec bun --no-env-file --no-install '--config=\\.\nul' --no-macros "$base/.local/share/celetis/versions/$revision/engine/celetis" "$@"`,
   '',
 ].join('\n');
@@ -58,6 +58,7 @@ const cmdShim = [
   'setlocal',
   'if not defined CELETIS_HOME set "CELETIS_HOME=%USERPROFILE%"',
   String.raw`set /p revision=<"%CELETIS_HOME%\.local\share\celetis\current"`,
+  'set "CELETIS_PERSON_DO_NOT_TRACK==%DO_NOT_TRACK%"',
   'set BUN_RUNTIME_TRANSPILER_CACHE_PATH=0',
   'set DO_NOT_TRACK=1',
   String.raw`bun --no-env-file --no-install --config=\\.\nul --no-macros "%CELETIS_HOME%\.local\share\celetis\versions\%revision%\engine\celetis" %*`,

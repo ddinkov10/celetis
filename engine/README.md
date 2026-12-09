@@ -667,7 +667,8 @@ leading literal words of a form outside the tool. Forms of the same tool are exe
 - **Concurrent calls.** Each call starts its own child. The locks of the CLI order them.
 - **The environment.** The child gets the environment of the session, for example
   `CELETIS_COORDINATOR` of the coordinator session, with `BUN_RUNTIME_TRANSPILER_CACHE_PATH=0` and
-  `DO_NOT_TRACK=1`.
+  `DO_NOT_TRACK=1`. The entry of the server records the `DO_NOT_TRACK` of the session in
+  `CELETIS_PERSON_DO_NOT_TRACK`, and the child keeps it.
 
 **The gate.** `checkTools` of `scripts/verify.ts` refuses a tool set that breaks the rules above
 (the names, the `checkout` parameter, the `read` value, the forms that no tool may hold, and the
@@ -712,9 +713,12 @@ issue progress, the attempt ends as `failed` with the cause Unknown ([A failed r
 The session gets the login environment of its tab, not the environment of the daemon. The barrier
 sets `CELETIS_SESSION_AGENT` and `CELETIS_ATTEMPT`, removes `CLAUDE_CODE_EFFORT_LEVEL` for Claude,
 sets `CODEX_HOME` to the resolved native home for Codex, and removes `OPENCODE_CONFIG_CONTENT`,
-`OPENCODE_CONFIG`, and `OPENCODE_CONFIG_DIR` for OpenCode. The values of `env` come last and replace
-a value of the tab. The daemon reads no `HC_TERMINAL_ID`, so a run that an agent starts from its
-shell tool opens tabs of its own and does not touch the terminal of its session.
+`OPENCODE_CONFIG`, and `OPENCODE_CONFIG_DIR` for OpenCode. The daemon gives the tab its
+`CELETIS_PERSON_DO_NOT_TRACK`, and the barrier gives the host the `DO_NOT_TRACK` of the person from
+it ([Configuration](../plugins/celetis/docs/configuration.md#validation-and-reader-interface)). The
+values of `env` come last and replace a value of the tab. The daemon reads no `HC_TERMINAL_ID`, so
+a run that an agent starts from its shell tool opens tabs of its own and does not touch the terminal
+of its session.
 
 Each session tab of a run, also of a resume, opens in the background, and the focus of the Herdr app
 does not move. Go of the board brings it to the front. A tab that a person opens (New intake,
@@ -922,7 +926,11 @@ tried; the remedy is a local exclusion of that agent.
 
 Each step session gets a usage attempt. A Claude step gets attempt-local `Stop` and `StopFailure`
 hooks through `--settings`. The hooks run with no shell, so they run on Windows with and without Git
-Bash. The hooks run `git`, so `git` must be on the `PATH` of Claude, else the host records no usage.
+Bash. Each hook starts Bun with `BUN_RUNTIME_TRANSPILER_CACHE_PATH=0` and `DO_NOT_TRACK=1`. On macOS
+and Linux it sets them with `/usr/bin/env`, and on Windows with a `bun -e` wrapper. That wrapper
+itself runs with the `DO_NOT_TRACK` of Claude: the value of the person when a launcher recorded it,
+else `1`. The hooks run
+`git`, so `git` must be on the `PATH` of Claude, else the host records no usage.
 The daemon reads a Codex step through `thread/read` and `thread/turns/list` after it saves its
 verified ID. The daemon acts only on the observation of its own attempt, also when the shared record
 keeps a newer attempt.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-08
 
 ## Related
 
@@ -10,6 +10,10 @@
   UI/UX design work of the harness.
 - [Issue #441](https://github.com/ddinkov10/celetis/issues/441): the text moves to `impeccable`
   4.13.1, and a cited reference file counts in the check.
+- [Issue #451](https://github.com/ddinkov10/celetis/issues/451): the cards of the structure round
+  showed hand-written HTML sketches, not the product.
+- [Issue #466](https://github.com/ddinkov10/celetis/issues/466): a whole web screen and the whole
+  web app take their options from `generate` with the action `layout`.
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. Its
   hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host-specific text lives in
@@ -60,11 +64,25 @@ The checks ran on 2026-11-02 with `impeccable` skill 4.8.0 (engine 0.1.18) and C
   recommended option, and the headless UX step of BMAD records its assumptions and open
   questions. Chromatic keeps a UI review pending until a person approves it.
 
+The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
+
+- In 4.13.1, `live-generate` takes an action. The action `layout` varies the arrangement and the
+  spacing of one element. The element can be large, such as the region of a screen or the shell
+  of an app. Each variant is real code of the product in the live overlay.
+- In #451, the cards of a code-led surface round were HTML sketches that the session wrote. They
+  held no code of the product, so the maintainer picked from drawings, not from the product.
+
 ## Decision
 
-- **`impeccable` gives the options of a web or mobile look decision.** A whole screen uses its
-  structure round, and the locked card is the pick. A smaller web change uses `generate`, and the
-  accepted variant is the pick, so the hand-over has no recommendation. The skill `shape` gives a brief
+- **`impeccable` gives the options of a web or mobile look decision.** A whole web screen, the
+  shell of the whole web app, and a smaller web change use `generate`. A whole screen and the shell
+  take the action `layout`, and a smaller change the action `impeccable`. The accepted variant is
+  the pick, so the hand-over has no recommendation. After #451, the maintainer wrote on 2026-12-08:
+  "when I want to make layout changes, impeccable should work." In #466, the maintainer gave a
+  criterion: "We share the best solutions in long term and producing the best
+  UI to select from." The `bug` session applied the criterion and chose `generate` with `layout`.
+  The plan of #466 named this reading as risk R1 for the review of the plan. A new or replaced
+  visual world keeps the direction round, and its locked card is the pick (ADR-0164). The skill `shape` gives a brief
   (ADR-0159), with no concept choice of its own, so each look has one pick point.
   The folder `references/procedures/design/` of the plugin holds the procedure, with the host files `claude.md` and `codex.md` (ADR-0095, ADR-0183). The file `references/procedures/ui.md` of the plugin keeps the rest of the procedure of a look
   decision.
@@ -90,8 +108,8 @@ The checks ran on 2026-11-02 with `impeccable` skill 4.8.0 (engine 0.1.18) and C
   `impeccable` path stops and names the install or repair action. The design review and the
   `detect` scenario print one line, `design: impeccable is not available; <step> does not run.`,
   and the lane goes on with no PASS and no hold.
-- **The hand-built path stays** for a terminal program, a native desktop app, and a smaller
-  change on mobile, where `impeccable` has no variant source: `generate` is web only. It also runs
+- **The hand-built path stays** for a terminal program, a native desktop app, and a whole screen
+  or a smaller change on mobile. There `impeccable` has no variant source: `generate` is web only. It also runs
   on the web when the maintainer asks (ADR-0159).
 - **The review refines and never redesigns.** The design review is the last task of the plan of a
   web or mobile UI change, before only the security-review task (ADR-0111) and, on the world path,
@@ -111,9 +129,20 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   session, and a missing step of the review prints one line and adds no hold.
 - Serves: 4 Product neutrality: the text names roles, and each product owns its `PRODUCT.md` and
   its installation of `impeccable`.
+- Tension: 2 Autonomous steps: the options of a whole web screen and of the whole web app need a
+  dev server and the window browser. Goal 1 wins, because the maintainer picks from the real
+  product.
 - Hard limits and non-goals: none touched.
 
 ## Alternatives considered
+
+- **The structure round for a whole screen, and its skeleton round for the whole app.** The locked
+  card was the pick. Dropped on 2026-12-08, after #451: its cards were HTML sketches that
+  the session wrote, with no code of the product.
+- **Option B of #466: the structure round with cards rendered from real code.** The `bug` session
+  of #466 applied the criterion of the maintainer and took option A, `generate` with `layout` on
+  the real page. Option A gives live, interactive variants of the real product. The plan of #466
+  named this reading as a risk for its review.
 
 - **Approach B: put everything in `ui.md`.** The file is already over 200 lines against a target
   under 100. It would mix the prototype, the review, and the host parts, and `plan` would load the
@@ -155,6 +184,9 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   from `impeccable` 4.13.1. A newer version can rename or move them. A renamed command or a moved
   reference file counts as missing, so a look decision stops with the update message, and the
   review and `detect` print the one line.
+- A whole web screen and the whole web app need a dev server and the window browser before the
+  pick. A new screen first gets a minimal route that hosts the region. A whole mobile screen takes
+  the hand-built path.
 - A degraded `critique` is possible when it runs inside a subagent that cannot start its own
   subagents. The task report keeps the degraded mark.
 - This repository has no design document until the maintainer runs `impeccable document` for the
@@ -166,6 +198,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   `serve-question`, or the order of `live-poll` and `live-complete`.
 - A host adds an optional dependency for plugins or skills, so the check can move out of the
   session.
+- `impeccable` gives a surface round whose cards render the real code of the product.
 - `generate` gains a variant source for mobile, native desktop, or terminal programs.
 - `impeccable` gets a way to run a pick that the board can show, with no terminal question.
 - A host gives a session a way to tell the caller that it cannot ask, so the Codex gap closes.

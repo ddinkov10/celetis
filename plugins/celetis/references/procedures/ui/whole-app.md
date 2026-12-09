@@ -58,18 +58,21 @@ new diagnosis. A new entry posts no second copy of a complete diagnosis.
 
 - Step 2 adds the canonical layouts of the platform and its guidelines to `## Prior art`, as for
   each look decision.
-- Step 3 runs the structure round on the shell, by
-  `<plugin>/references/procedures/design/pick.md`, "The pick". The findings of the diagnosis go to the
-  round as constraints, next to the lines of `### Required behavior`. The locked card is the one
-  new variant, `1`. Build its structure on the real app: on each screen, in each structural state
-  of the inventory. The skeleton has no variant `0`, because the captures of the diagnosis already
+- Step 3 runs `generate` with the action `layout` on the shell, and its pick, by
+  `<plugin>/references/procedures/design/pick.md`, "The pick". The shell is the element that holds the
+  navigation and the regions. The prompt also holds the findings of the diagnosis as constraints,
+  next to the lines of `### Required behavior`. Each variant keeps the color, the type, and the
+  components of `DESIGN.md`. The accepted variant is the one new variant, `1`. Build it on the
+  real app: on each screen, in each structural state of the inventory. The build follows
+  `<plugin>/references/procedures/design/design.md`, "The craft floor". The skeleton has no variant `0`, because the captures of the diagnosis already
   show today.
 - In steps 4, 5, and 8, the prototype has no state switch. The real navigation of the app, or a
   fixture of the prototype, reaches each key of the inventory. The picker has the one item `1`. The
-  check and the captures cover each key at each size, and the captures come after the lock. A
+  check and the captures cover each key at each size, and the captures come after the accept. A
   capture of the prototype is `1-<key>-<size>.png`.
-- In step 9, the `## Prototype` section also holds the full text of the locked card (its thesis,
-  each line of its `materials`, and its `viewport`), and each key that the prototype covered.
+- In step 9, the `## Prototype` section also holds the branch and the full commit of the accept
+  on `origin`. It also holds each tuning of `generate`, and each key that the prototype covered. Step 10 pushes
+  the branch.
 - The spec says that the build updates only the layout parts of `DESIGN.md` (the shell, the
   regions, and the breakpoints), to describe the built skeleton. Its visual world stays.
 
@@ -77,15 +80,17 @@ new diagnosis. A new entry posts no second copy of a complete diagnosis.
 `## Prior art`: the link of each diagnosis comment, the inventory with its keys, and the number
 of findings of each grade (`<plugin>/docs/issue-tracker.md`, "What lives on the issue").
 
-**The rollout.** After the lock, the look decision does steps 4 to 10. Then run the scope check
+**The rollout.** After the accept, the look decision does steps 4 to 10. Then run the scope check
 of `<plugin>/references/procedures/epic.md`, "A whole-app revision". The removal of the lane of
-an epic deletes the local prototype branch (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge"), so
-the children build from the text of the locked card and the capture comments of the parent.
+an epic deletes the local prototype branch (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge").
+So the children read the accepted shell from `origin`, at the commit of the record of the parent.
 
 **A child of a whole-app epic.** When the body of the parent holds a `## Prototype` record of a whole-app skeleton, the child takes that skeleton as its look. The child does so by `<plugin>/references/procedures/design/pick.md`, "The pick". In that case, the look decision of the
 child:
 
 - runs step 1 with the part of the inventory on its own screens, and runs no diagnosis;
-- builds the locked skeleton on its own screens in step 3, and makes their captures in step 8;
+- takes the accepted shell of the parent in step 3: the code at the commit of the record of the
+  parent, read from `origin`. It deals no round, and builds that shell on its own screens;
+- makes the captures of its own screens in step 8;
 - writes, in step 9, a `## Prototype` section that links the record of the parent, names its
   screens and the keys of their structural states, and links its own capture comments.

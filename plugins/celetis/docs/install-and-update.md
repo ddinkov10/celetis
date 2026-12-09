@@ -48,9 +48,9 @@ details: the requirements, what the engine install makes, and the rules of `cele
   child changes ([Dispatch records](capability.md#dispatch-records)). CLI and desktop
   capabilities can differ.
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
-  the platform row (`references/procedures/ui/captures.md`). A look decision on the `impeccable`
-  path (a new visual world of web or mobile, the whole web app, a whole web or mobile screen, or a
-  smaller web change) also needs the `impeccable` skill and a `PRODUCT.md` of the product. The
+  the platform row (`references/procedures/ui/captures.md`). The `impeccable` path takes a new
+  visual world of web or mobile, the whole web app, a whole web screen, and a smaller web change.
+  A look decision on that path also needs the `impeccable` skill and a `PRODUCT.md` of the product. The
   session checks for both and never installs `impeccable`, which is no plugin dependency. Run
   `/impeccable init` once for the product (`references/procedures/design/design.md`, "The check"). A look
   decision on the `generate` path also needs the window browser, and the host reviews its
@@ -124,7 +124,11 @@ the install then exits 2. The install makes these entries:
 - On Windows, `<base>/.local/bin/` holds two shims of fixed text: `celetis` for Git Bash, and
   `celetis.cmd` for PowerShell and `cmd`. Both read the current revision from
   `<base>/.local/share/celetis/current`. A partial set of these three entries reads as no engine,
-  and the next install writes the absent entries.
+  and the next install writes the absent entries. A shim with an older text is not an entry of the
+  engine. Then the install, the update, and the update of the board refuse. A board act that runs
+  the engine refuses too: a new tab, a change of the agent order, and a hold. The MCP server refuses
+  when its session runs no installed engine and is outside a Celetis source checkout. Move both
+  shims away, then run the first install ([First install](../README.md#first-install)).
 
 An install keeps the three newest version folders, the current one, the installed version that runs
 that install, and the version folder of each daemon that answers its status read. It removes the

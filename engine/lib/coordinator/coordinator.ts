@@ -26,7 +26,7 @@ import { type Host, isHost } from '../host/names.ts';
 import { skillPrompt } from '../host/opencode/adapter.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { processState } from '../process/identity.ts';
-import { run } from '../process/process.ts';
+import { engineTabEnv, run } from '../process/process.ts';
 import { barrierOf, type Place, type RunInput, type RunView, requireSetup, unwatched } from '../run/engine.ts';
 import { submitPrompt } from '../run/session.ts';
 import { isSessionId } from '../state/fields.ts';
@@ -380,7 +380,7 @@ export function createCoordinator(
         ...(await adapter.pin(main)),
         ...args,
       ]);
-      const env = { BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0', DO_NOT_TRACK: '1', CELETIS_COORDINATOR: token };
+      const env = { ...engineTabEnv(), CELETIS_COORDINATOR: token };
       try {
         terminal = await openTab(
           { repository: { main, common }, folder: main, name: tab, argv, env, focus: !quiet, keepShell: false },

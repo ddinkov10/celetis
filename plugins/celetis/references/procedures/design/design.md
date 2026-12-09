@@ -14,9 +14,11 @@ the UI procedure, and the step text cite it.
   of the motion pass, the review, and `detect`.
 - **The lane points:** the command and the result of each lane point, and the research that
   `shape` and `generate` get.
+- **The craft floor:** the read, the content, the brief of a sub-agent, and the rendered check of
+  each sketch and variant.
 - **A whole screen or a smaller change:** which path gives the options, the whole app too.
 - **Can the session ask:** the stop of a session that cannot ask.
-- **The pick:** the structure round and `generate`, each read after the terminal answer, and the direction round of a visual world. It also holds the skeleton round of the whole app, and a child of a whole-app epic. It also holds the terminal question alone or the stop of `generate`. It is in `<plugin>/references/procedures/design/pick.md`.
+- **The pick:** `generate` and the direction round of a visual world, each read after the terminal answer. It also holds a child of a whole-app epic. It also holds the terminal question alone or the stop of `generate`. It is in `<plugin>/references/procedures/design/pick.md`.
 - **The page CSP:** the tab with the CSP bypass in the window browser and in the background browser, and the sign-in. It also holds the close of the window browser, its rules, and its stops. It is in `<plugin>/references/procedures/design/page-csp.md`.
 - **The motion pass:** `animate` on the motion of the change, with its captures and its reviewer
   on the web, before the design review, in `<plugin>/references/procedures/design/motion-pass.md`.
@@ -28,12 +30,18 @@ the UI procedure, and the step text cite it.
 
 ## The check
 
-Run the check once in a session, before its first lane point. For a look decision on the
-`impeccable` path (a new or replaced visual world of web or mobile, the whole web app, a whole web
-or mobile screen, or a smaller web change), check in this order, before any page, prototype
-checkout, or `shape` question: the skill, the commands and the reference files of the lane point,
-`PRODUCT.md`, "Can the
-session ask", then on the `generate` path the browsers. The first failure is the stop of "Missing".
+Run the check once in a session, before its first lane point. The `impeccable` path takes a new or
+replaced visual world of web or mobile. It also takes the whole web app, a whole web screen, and a
+smaller web change. On that path, run these checks in this order, before any page, prototype
+checkout, or `shape` question:
+
+1. the skill;
+2. the commands and the reference files of the lane point;
+3. `PRODUCT.md`;
+4. "Can the session ask";
+5. on the `generate` path, the browsers.
+
+The first failure is the stop of "Missing".
 
 The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths") runs no check of this section, only "Can the session ask". The same holds on the web, when the maintainer asks for that path.
 
@@ -124,12 +132,12 @@ the parts that need no Playwright browser, also `detect`, which runs its own bro
 | Lane point | Command | Result |
 | --- | --- | --- |
 | The brief of a look decision (`specify`, `bug`) | `shape`, only its discovery questions without the states question, and its brief, with no Phase 2 (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui/look-decision.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
-| The craft floor of a hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | When the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. After the names and the axes are set, read `<impeccable>/reference/craft-floor.md` | The bar of each variant. A terminal variant meets the rule of `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of the craft floor. When the skill is not in the list or its launch fails, no stop: the hand-over says that no craft floor was loaded |
-| A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick") | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |
-| A whole screen, web or mobile | The structure round: `concept-seed --scope surface` and the decision page | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |
+| A hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | On the hand-built path, when the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. Then follow "The craft floor" | The bar of each variant |
+| A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each sketch and the build of `1` follow "The craft floor" | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |
+| A whole screen, web | `generate` with the action `layout` on the real region of the screen, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick. With no `PRODUCT.md`, "The check" stops before the round |
 | The diagnosis of the whole app, web (`specify`) | The two assessments of `layout`: the layout assessment, then `detect --json --scope layout` | The diagnosis comment of `<plugin>/references/procedures/ui/whole-app.md`. No "Apply" of `layout` |
-| The skeleton of the whole app, web | The structure round on the shell (`<plugin>/references/procedures/design/pick.md`, "The pick") | The locked card is the pick. A child of a whole-app epic takes the lock of its parent |
-| A smaller web change | `generate` on the element, in the prototype checkout | The accepted variant is the pick |
+| The skeleton of the whole app, web | `generate` with the action `layout` on the shell, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick. A child of a whole-app epic takes the accepted shell of its parent |
+| A smaller web change | `generate` on the element, in the prototype checkout. Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick |
 | The motion pass after the build tasks, web and mobile | `animate`, and on the web its captures and its motion reviewer (`<plugin>/references/procedures/design/motion-pass.md`) | Motion on the elements of the change, on the lane branch |
 | The design review after the build, web and mobile | `critique`, `audit`, the refine commands, and on the web `detect` (`<plugin>/references/procedures/design/review.md`, "The design review") | Fixes on the lane branch |
 | The design document after the build, on the world path | `document`, scan mode, on web and mobile (`<plugin>/references/procedures/design/document.md`) | `DESIGN.md` and `.impeccable/design.json` on the lane branch |
@@ -138,19 +146,54 @@ the parts that need no Playwright browser, also `detect`, which runs its own bro
 At the `shape` and `generate` lane points, give the models and the `(measured)` lines of the
 `## Prior art` section as references, and the lines of its `### Required behavior` list as
 constraints. A measured value is never a target, and the pick stays the maintainer's (`<plugin>/references/procedures/design/pick.md`, "The pick").
-At the structure round of the whole app, the findings of the diagnosis are constraints too.
+At `generate` on the shell of the whole app, the findings of the diagnosis are constraints too.
+
+## The craft floor
+
+The craft floor applies at each lane point where the session or a sub-agent writes UI that the
+maintainer sees:
+
+- each sketch of the direction round;
+- each `generate` round;
+- the build of variant `1` after a lock or an accept;
+- each hand-built variant.
+
+Such a write is a UI edit, not planning-only work.
+
+1. **The read.** Immediately before the write, read `<impeccable>/reference/craft-floor.md`.
+2. **The content.** Use the real content, icons, fonts, and tokens of the product. Use no glyph
+   icon, no placeholder icon, and no made-up content.
+3. **The brief of a sub-agent.** The brief of a sub-agent that writes a sketch or a variant cites
+   two paths: `<impeccable>/reference/craft-floor.md`, and
+   `<plugin>/references/procedures/design/design.md`, "The craft floor".
+4. **The rendered check.** Render each sketch, each hand-built variant, and the build of `1` at
+   each size of the platform row. Check it against the "Verify" and "Refuse" lists of the craft
+   floor.
+5. **The fix.** Fix each finding at this point:
+   - On the direction round, fix it before the terminal question, also after a re-roll. On a
+     re-roll, the open page draws each new sketch when it is written.
+   - On a hand-built variant and on the build of `1`, fix it in step 5 of
+     `<plugin>/references/procedures/ui/ui.md`, before the live opening.
+
+On a `generate` round, the overlay shows each variant as it is written. There, `generate` reads
+the craft floor before its edit. The session checks no variant before the accept, and step 5
+checks the accepted variant `1`.
+
+A terminal variant meets `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of the
+craft floor. On the hand-built path, the skill list can have no `impeccable`, or its launch can
+fail. Then there is no stop, and the hand-over says that no craft floor was loaded.
 
 ## A whole screen or a smaller change
 
 The column of a visual world (`<plugin>/references/procedures/ui/visual-world.md`) takes a request for a new or replaced visual world, by its test of a world. The other columns keep the world. The whole-app column (`<plugin>/references/procedures/ui/whole-app.md`) takes a
-change that revises the shell of a web app, or the arrangement of its screens as a whole. The structure round
-runs for a whole page, screen, or flow whose composition is open: a new screen, or an existing
-screen that is redone as a whole. A section, card, step, or element inside an existing screen is
+change that revises the shell of a web app, or the arrangement of its screens as a whole. A whole screen
+is a whole page, screen, or flow whose composition is open. It is a new screen, or an existing
+screen that is redone as a whole. On the web, `generate` with the action `layout` gives its options. A section, card, step, or element inside an existing screen is
 a smaller change, and `generate` gives its options. Each other change of several screens is one
 look decision for each screen, and so is a whole-app revision of a kind other than web. Step 1 of
 `<plugin>/references/procedures/ui/ui.md` shows the chosen path with the brief or the
-inventory. A smaller change on mobile takes the hand-built path of that procedure: `generate` is
-web only. A web change takes the hand-built path only when the maintainer asks for it
+inventory. A whole screen or a smaller change on mobile takes the hand-built path of that
+procedure: `generate` is web only. A web change takes the hand-built path only when the maintainer asks for it
 (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths").
 
 ## Can the session ask

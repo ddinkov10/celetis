@@ -22,7 +22,7 @@ import { type DaemonIdentity, type DaemonStatus, daemonPaths, type RunRow } from
 import { hostAvailability, requireBun } from './lib/host/host.ts';
 import { isHost } from './lib/host/names.ts';
 import { daemonScript, processAlive, processStart, processState } from './lib/process/identity.ts';
-import { bunArgs, childEnv } from './lib/process/process.ts';
+import { bunArgs, childEnv, hostEnv } from './lib/process/process.ts';
 import {
   createJob,
   type Detached,
@@ -369,7 +369,7 @@ async function waitingSession(args: string[]): Promise<ExitCode> {
     delete source.CELETIS_ATTEMPT;
     if (attempt !== '-') source.CELETIS_ATTEMPT = attempt;
     if (recovery === 'recovery') source.CELETIS_RECOVERY = attempt;
-    const env = { ...childEnv(adapter.stepEnv(source)), ...(await adapter.homeEnv()), ...session };
+    const env = { ...hostEnv(adapter.stepEnv(source)), ...(await adapter.homeEnv()), ...session };
     const availability = hostAvailability(host, env);
     if (!availability.available) throw new HostError(availability.cause, exits.prerequisite);
     const { executable } = availability;

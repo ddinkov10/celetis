@@ -43,6 +43,7 @@ import {
   processTable,
   terminateChild,
 } from '../process/identity.ts';
+import { engineTabEnv } from '../process/process.ts';
 import { openJob, sessionJobName } from '../process/windows.ts';
 import { explicitHost, queueSchema, readQueue, requireQueueChoice, updateQueue } from '../queue/queue.ts';
 import { clearAside, readSetAside, setAside } from '../queue/set-aside.ts';
@@ -941,7 +942,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
           recovery ? 'recovery' : '-',
           ...args,
         ]),
-        env: { BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0', DO_NOT_TRACK: '1' },
+        env: engineTabEnv(),
         focus: false,
         keepShell: true,
       });

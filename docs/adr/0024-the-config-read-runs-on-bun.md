@@ -2,11 +2,13 @@
 
 ## Date
 
-2026-12-02
+2026-12-08
 
 ## Related
 
 - ddinkov10/celetis#85: the spec and the plan of this change.
+- ddinkov10/celetis#451 and ddinkov10/celetis#466: a host session with `DO_NOT_TRACK=1` ran a
+  reduced tool, and the host now gets the value of the person.
 - The decision study: https://claude.ai/artifact/At5SMFcPJ1Lhu8xk5ci11T. It recommends a rewrite of
   the scripts to TypeScript on Bun, in layers.
 - ADR-0015: one repository YAML config, with the yq readers before this change.
@@ -78,7 +80,18 @@ The config read runs a TypeScript reader on Bun.
 - **No transpiler cache.** Bun writes the transpiled `config.ts` to its global cache. So the
   launcher sets `BUN_RUNTIME_TRANSPILER_CACHE_PATH=0`, and a read writes no file.
 - **No crash report.** On macOS and Windows, Bun 1.4.2 uploads a crash report to `bun.report` by
-  default. So the launcher also sets `DO_NOT_TRACK=1`, and a crash of Bun sends no report.
+  default. So each Bun process of the engine gets `DO_NOT_TRACK=1`, and a crash of Bun sends no
+  report.
+- **The choice of the person.** Each launcher records its incoming `DO_NOT_TRACK` in
+  `CELETIS_PERSON_DO_NOT_TRACK` before it sets `DO_NOT_TRACK=1`. The value is `=` and the
+  incoming value, so `=` alone means unset. A host process gets that value. With no carrier, a host
+  process gets `DO_NOT_TRACK=1`. On Windows, the `bun -e` wrapper of the usage hook runs with the
+  value of its Claude process. Only the Bun of the hook that it starts gets `DO_NOT_TRACK=1`. The
+  reason: in #451, `DO_NOT_TRACK=1` of a host session put a tool of that session in its reduced
+  roll. In #466, the maintainer gave a criterion: "We share the best solutions in long term and
+  producing the best UI to select from." The `bug` session applied it and took option 1, the value
+  of the person. In the plan session, the maintainer answered "2 - b" to the question of the
+  Windows shims. So the Windows shims record the incoming value too.
 
 **The intended differences.** These differences from today's reader are intended. The texts of
 the parser and Bun diagnostics are new too.
@@ -123,8 +136,19 @@ the parser and Bun diagnostics are new too.
   so `codexProfiles` is `{"<<": …}` in the JSON. yq merged the key away and gave `{}`, which is a
   defect of yq.
 
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Serves: 1 Intent to release: a tool of a host session runs its full roll, so a design step gets
+  its full options.
+- Hard limits and non-goals: none touched.
+
 ## Alternatives considered
 
+- **Each process gets `DO_NOT_TRACK=1`.** The earlier form of this decision needed no carrier. It
+  was dropped because it put the opt-out on each host session and its tools, also when the person
+  did not choose it (#466).
 - **`Bun.YAML` alone.** It needs no package. But it gives no node metadata and takes no options,
   so it cannot refuse duplicate keys, aliases, tags, or folded blocks. The read is then not strict.
 - **TOML with `Bun.TOML.parse`.** It needs no package, and it refused each duplicate key in a
@@ -142,6 +166,11 @@ the parser and Bun diagnostics are new too.
 - Each machine that runs Celetis needs Bun at the floor or later. The Codex cloud image has Bun
   1.2.10. With no setup step, a Codex cloud session stops at its first config read, with the floor line.
 - The Bun version on each machine of the maintainer is not checked. It is a check by hand.
+- A host process that no recording launcher starts gets `DO_NOT_TRACK=1`. On Windows, a shim of
+  an older text stops the install, the update, and the update of the board. It also stops each
+  board act that runs the engine, and some starts of the MCP server
+  (`plugins/celetis/docs/install-and-update.md`, "The engine install"). The person moves both shims
+  away, then runs the first install.
 
 ## Reconsider when
 
@@ -149,3 +178,4 @@ the parser and Bun diagnostics are new too.
   `yaml` can go.
 - `yaml` 3 is released.
 - A new Bun floor is necessary.
+- Bun sends no crash report by default. Then the engine needs no `DO_NOT_TRACK`, and no carrier.

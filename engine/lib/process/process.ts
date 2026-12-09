@@ -3,8 +3,7 @@ import { fstatSync } from 'node:fs';
 import { constants, devNull } from 'node:os';
 import { delimiter } from 'node:path';
 
-export const bunShebang =
-  '#!/usr/bin/env -S BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros';
+export const bunShebang = `#!/usr/bin/env -S CELETIS_PERSON_DO_NOT_TRACK==\${DO_NOT_TRACK} BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros`;
 
 export const engineEntry = `${bunShebang}\nimport { main } from './launcher.ts';\n\nprocess.exitCode = await main(process.argv.slice(2));\n`;
 
@@ -21,7 +20,12 @@ import { join } from 'node:path';
 const flags = [${bunFlags(devNullAtRun)
   .map((flag) => (flag.includes(devNullAtRun) ? `\`${flag}\`` : `'${flag}'`))
   .join(', ')}];
-const env = { ...process.env, BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0', DO_NOT_TRACK: '1' };
+const env = {
+  ...process.env,
+  CELETIS_PERSON_DO_NOT_TRACK: \`=\${process.env.DO_NOT_TRACK ?? ''}\`,
+  BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0',
+  DO_NOT_TRACK: '1',
+};
 const { status, signal, error } = spawnSync(process.execPath, [...flags, join(import.meta.dir, 'celetis'), ...process.argv.slice(2)], { stdio: 'inherit', env });
 if (error) console.error(error.message);
 process.exitCode = status ?? (signal ? 128 + constants.signals[signal] : 1);
@@ -55,6 +59,24 @@ export function childEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.Proces
       .join(delimiter);
   }
   return env;
+}
+
+export function hostEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env = childEnv(source);
+  const carrier = env.CELETIS_PERSON_DO_NOT_TRACK;
+  delete env.CELETIS_PERSON_DO_NOT_TRACK;
+  if (carrier === '=') delete env.DO_NOT_TRACK;
+  else if (carrier?.startsWith('=')) env.DO_NOT_TRACK = carrier.slice(1);
+  return env;
+}
+
+export function engineTabEnv(): Record<string, string> {
+  const carrier = process.env.CELETIS_PERSON_DO_NOT_TRACK;
+  return {
+    BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0',
+    DO_NOT_TRACK: '1',
+    ...(carrier === undefined ? {} : { CELETIS_PERSON_DO_NOT_TRACK: carrier }),
+  };
 }
 
 // latin1 keeps each byte of a binary output as one character.

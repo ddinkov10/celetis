@@ -1,8 +1,8 @@
 # UI Prototype
 
-A UI prototype answers a look decision on the real screen. `impeccable` gives the options of a
-new or replaced visual world of a web or mobile product, of a whole web or mobile screen, and of
-a smaller web change, and the maintainer picks one on its page or
+A UI prototype answers a look decision on the real screen. The skill `impeccable` gives the options of a
+new or replaced visual world of a web or mobile product. It also gives the options of a whole web
+screen, of the whole web app, and of a smaller web change. The maintainer picks one on its page or
 its overlay. Where `impeccable` has no variant source, the prototype builds **live variants** by hand (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths"). The prototype does the same on the web when the maintainer asks for hand-built variants. Each variant renders in the
 context of the **brief**, at each size of the platform row, behind the picker of
 `<plugin>/skills/prototype/PICKER.md`. The maintainer uses the variants live and picks one.
@@ -37,7 +37,7 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    from `<plugin>/references/procedures/ui/look-decision.md`, "The two paths". Then run the checks of `<plugin>/references/procedures/design/design.md`. On the `impeccable` path, run "The check" and "Can the session ask". On the hand-built path, run "Can the session ask". A failed check is the stop that the file names. On the `impeccable` path, run `shape`
    only for its discovery questions, without its states question, and for the brief of `shape`.
    Skip its Phase 2, the direction or the concept choice of `<impeccable>/reference/new-work.md`:
-   the structure round or `generate` of step 3 gives the options. The "States and ranges" part of
+   `generate` or the direction round of step 3 gives the options. The "States and ranges" part of
    the brief of `shape` is no list that the prototype renders. Write the brief by `<plugin>/references/procedures/ui/look-decision.md`, "The look decision", from the issue and the code, on both paths. Read `DESIGN.md` when it exists. Run the
    tools check of `<plugin>/references/procedures/ui/captures.md`. Show the path, a whole screen or a smaller change on the `impeccable`
    path, the brief, the kind, and the row to the user. Ask no question about the brief or the path.
@@ -56,15 +56,28 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    `generate` round comes before it. Use the component library and the styles of the project, and
    keep the data reads above the variants, so only the rendering changes. Each variant renders on
    the real screen in the context of the brief.
-   - **A whole screen on the `impeccable` path.** Run the structure round and its pick by
-     `<plugin>/references/procedures/design/pick.md`, "The pick". The locked card is the one new variant,
-     `1`. Build its structure on the real screen, in the context of the brief.
+   - **The craft bar.** On each path, each new variant meets
+     `<plugin>/references/procedures/design/design.md`, "The craft floor". The motion values come from
+     `DESIGN.md` and `impeccable`. Animate `transform` and `opacity` where you can, set the
+     correct `transform-origin`, and handle reduced motion. On the hand-built path, a new variant keeps the
+     rules of `DESIGN.md`, or its cost names each changed rule. A new visual world replaces
+     `DESIGN.md`, so this rule does not hold there.
+   - **A whole web screen on the `impeccable` path.** Run `generate` with the action `layout` on
+     the real region of the screen, and its pick, by `<plugin>/references/procedures/design/pick.md`, "The pick".
+     A new screen first gets a minimal route by the routing convention of the product, with the
+     real header, navigation, and data reads. The route hosts the region (sub-shape B of
+     `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live"). The accepted variant is
+     the one new variant, `1`. The round and the build of `1` follow
+     `<plugin>/references/procedures/design/design.md`, "The craft floor". The overlay is the only review channel before the accept: make no
+     capture before it.
    - **A smaller web change.** The prototype shows the real screen. When the change adds an
      element, its first rendering is the target of `generate`: it follows the strongest found model
      and keeps each line of `### Required behavior`. Run `generate` on the element and its pick by
      "The pick" of the same file. The accepted variant is the one new variant, `1`.
+     The round and the build of `1` follow `<plugin>/references/procedures/design/design.md`, "The craft floor".
      The overlay is the only review channel before the accept: make no capture before it.
-   - **The hand-built path.** On this path, build the set of new variants by these rules:
+   - **The hand-built path.** On this path, build the set of new variants by
+     `<plugin>/references/procedures/design/design.md`, "The craft floor", and by these rules:
      - **The count.** Build 3 new variants by default, 4 at most, and 2 at least. More dilute the
        comparison.
      - **The name and the axis.** Each new variant has a key, a name that names its direction (for
@@ -75,12 +88,6 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
        variant.
      - **The pattern.** Each new variant follows a pattern that the research of step 2 found, and
        keeps each line of `### Required behavior`.
-     - **The craft bar.** Each new variant meets the craft floor of
-       `<plugin>/references/procedures/design/design.md`, "The lane points". The motion values come from
-       `DESIGN.md` and `impeccable`. Animate `transform` and `opacity` where you can, set the
-       correct `transform-origin`, and handle reduced motion. Each new variant keeps the rules of
-       `DESIGN.md`, or its cost names the rule that it changes. A terminal variant meets the rule of
-       `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of the craft floor.
      - **It fully works.** Each new variant has real interactions and realistic content of the
        product: no dead button, no lorem ipsum, and no part that the user must imagine.
      - **Cut what converged.** When two variants converge during the build, cut one, and name the
@@ -98,8 +105,9 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    and re-mounts the variant. `R` replays when a variant has motion. The picker shows only
    the names: the axis, the pattern, and the cost go into the table of step 7.
 5. **The check.** Open each variant at each size of the row, in the context of the brief. Check
-   keyboard use: the focus order, a visible focus, and each action with keys. Check the craft bar of
-   step 3, a clean console on the web, and each interaction of the variant. Fix what the check
+   keyboard use: the focus order, a visible focus, and each action with keys. Check each new variant,
+   on each path, against the craft bar of step 3. That check holds the rendered check of
+   `<plugin>/references/procedures/design/design.md`, "The craft floor". Also check a clean console on the web, and each interaction of the variant. Fix what the check
    finds in a new variant. Check variant `0` only for the view, and fix nothing in it. A problem of
    today that the check finds goes into the hand-over as a finding of today. Check each variant against `<plugin>/references/procedures/ui/anti-patterns.md`. Make no capture in
    this step. On the web, the check runs in the background browser
@@ -176,8 +184,6 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    - when the prototype has variant `0`, that variant and its captures;
    - on the hand-built path, the table of each round, and the recommendation and its reason;
    - each cut variant;
-   - for the structure round, each dealt card with its name, its `kind`, and one line, and the
-     locked card;
    - for `generate`, the accepted variant and each tuning of `generate`;
    - on the hand-built path, each answer of the pick, verbatim: both questions and any free text,
      with each variant named by its round and its key;

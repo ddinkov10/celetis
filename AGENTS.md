@@ -178,7 +178,7 @@ one squash commit on `main` with no PR. The landing is the last act of a change.
 A look decision of the board uses these two facts:
 
 - The kind is web, with the default row of `prototype` (`plugins/celetis/references/procedures/ui/platform-rows.md`, "The platform rows").
-- A prototype board with live data starts as `engine/board/README.md`, "Start", says.
+- A prototype board with live data runs the dev server of the board, as `engine/board/README.md`, "Start", says.
 
 ## The engine layout
 

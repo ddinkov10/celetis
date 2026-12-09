@@ -1,8 +1,8 @@
 # The epic
 
-The scope check of a feature. `feature` runs it at its start, and `specify` runs it in place of
-the upstream one-at-a-time brainstorm of several independent projects, and again after the lock of
-a whole-app skeleton.
+The scope check of a feature. The skill `feature` runs it at its start. The skill `specify` runs it in place of
+the upstream one-at-a-time brainstorm of several independent projects. It also runs it again
+after the accept of a whole-app skeleton.
 
 ## The scope check
 
@@ -18,13 +18,13 @@ Record the maintainer's decision and source before publishing or changing accept
 
 ## A whole-app revision
 
-A revision of the layout of a whole web app (`<plugin>/references/procedures/ui/whole-app.md`) is one feature at the start of the lane. The reason is that the split needs the skeleton. After the maintainer locks the skeleton, step 10 of "The procedure" of `<plugin>/references/procedures/ui/ui.md` ends the look decision. Then run the scope check again, with the skeleton:
+A revision of the layout of a whole web app (`<plugin>/references/procedures/ui/whole-app.md`) is one feature at the start of the lane. The reason is that the split needs the skeleton. After the maintainer accepts the skeleton, step 10 of "The procedure" of `<plugin>/references/procedures/ui/ui.md` ends the look decision. Then run the scope check again, with the skeleton:
 
 - **One change** when the skeleton and all its screens can land as one change: continue the
   step. The design review of the plan covers each key of the inventory.
 - **An epic** when the screens can land one by one. The first child is the shell. Each other
   child is one screen or one group of screens. The parent body holds the `## Diagnosis` section
-  and the `## Prototype` record of the locked skeleton, as decisions that bind each child. Agree
+  and the `## Prototype` record of the accepted skeleton, as decisions that bind each child. Agree
   the acceptance of the parent as for each epic.
 
 ## Make the issue an epic

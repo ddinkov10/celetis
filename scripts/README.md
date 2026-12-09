@@ -137,6 +137,28 @@ tracked Markdown file in `plugins/celetis/`; a repeated heading gets `-1`, `-2`,
 no target (R10). The labels in parentheses name cases of the probe in the plan of #264
 (https://github.com/ddinkov10/celetis/issues/264#issuecomment-6737386356).
 
+`checkCraftFloor` in `scripts/verify.ts` checks that each lane point where the session writes UI
+for the maintainer cites `<plugin>/references/procedures/design/design.md`, "The craft floor"
+(#466). It reads the fixed list `craftFloorSections`. Each section runs from a start marker to an
+end marker. In `design/pick.md`, the list holds the direction round and `generate`. In
+`ui/ui.md`, it holds three bullets of step 3 (a whole web screen, a smaller web change, and the
+hand-built path), and step 5. In `ui/visual-world.md`, it holds "Step 3, web and mobile" and
+"Step 3, the hand-built form". In `ui/whole-app.md`, it holds "The skeleton". A section with no
+exact citation is an error that names the file and the section. A probe removed both citations
+from the direction round, and the gate printed `the section "The direction round" does not cite`.
+A section with a missing marker is also an error. A probe renamed the marker of "Step 3, web and
+mobile", and the gate printed `the section "Step 3, web and mobile" is missing`. In
+`design/design.md`, "The lane points", a row can name `generate`, `concept-seed`, or
+`hand-built` in its command cell. Such a row must hold `"The craft floor"`, and an error names the
+row. A probe removed the citation of the row "A whole screen, web", and the gate printed `and the
+row does not cite "The craft floor"`. The check has these
+limits. A citation that names another heading of `design.md` first is not seen, and the section
+fails. A probe wrote `, "Missing", and "The craft floor"` in "The skeleton", and the gate printed
+`the section "The skeleton" does not cite`. A new lane point gets no check when its row names
+none of the three words and `craftFloorSections` has no entry for it. A probe added a row with
+`shape` and no citation, and the gate printed no error. The check reads words, not meaning. A probe
+wrote "never follows" before the citation in "The skeleton", and the gate printed no error.
+
 `checkContract` in `scripts/verify.ts` checks the same files against `engine/lib/contract/contract.ts`
 (ADR-0079). Each code span or fenced line that starts with `celetis` must match a declared form.
 Each exit code in prose must be a class of a command that its block names. The block is its

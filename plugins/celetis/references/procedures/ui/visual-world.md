@@ -45,8 +45,8 @@ beside the pick" of `<plugin>/references/procedures/ui/captures.md`.
 **Step 3, web and mobile.** Run the direction round and its pick by
 `<plugin>/references/procedures/design/pick.md`, "The pick". The locked card is the one new variant,
 `1`. Build its world on the first screen (its palette, its type, its materials, and its
-signature) through the tokens or theme of the product, with the data reads unchanged. Variant `0`
-follows step 3.
+signature) through the tokens or theme of the product, with the data reads unchanged. The build
+follows `<plugin>/references/procedures/design/design.md`, "The craft floor". Variant `0` follows step 3.
 
 **Step 3, the hand-built form** (desktop, terminal, and the web on the ask). Step 3, "The
 hand-built path", holds, with these rules for this column:
@@ -58,7 +58,8 @@ hand-built path", holds, with these rules for this column:
   of "Two variants that differ only in color or copy count as one".
 - **The pattern.** Each world takes its source from the research of step 2 or from the audience's
   world, and the variant names the source.
-- **The craft bar.** On the web, each text color meets WCAG 2.2 SC 1.4.3 (4.5:1 for text, 3:1 for
+- **The craft bar.** Each world meets
+  `<plugin>/references/procedures/design/design.md`, "The craft floor". Also, on the web, each text color meets WCAG 2.2 SC 1.4.3 (4.5:1 for text, 3:1 for
   large-scale text). On a desktop app, each color works in each appearance that the product
   supports today (light, dark, increased contrast). On a terminal program, each world keeps a form
   with no color for a non-TTY output, `NO_COLOR`, `TERM=dumb`, and `--no-color`, and the rule of

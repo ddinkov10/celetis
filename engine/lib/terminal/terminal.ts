@@ -113,7 +113,7 @@ const call = (exec: Exec, file: string, args: string[], options: CallOptions = {
 export const tabWrapper = [
   'const { spawn } = require("node:child_process");',
   'const [mode, count, ...rest] = process.argv.slice(1);',
-  'const env = { ...process.env, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", DO_NOT_TRACK: "1" };',
+  'const env = { ...process.env, CELETIS_PERSON_DO_NOT_TRACK: "=" + (process.env.DO_NOT_TRACK ?? ""), BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", DO_NOT_TRACK: "1" };',
   'for (let at = 0; at < Number(count); at++) env[rest[2 * at]] = rest[2 * at + 1];',
   'const [program, ...args] = rest.slice(2 * Number(count));',
   'for (const name of ["SIGINT", "SIGBREAK"]) process.on(name, () => {});',

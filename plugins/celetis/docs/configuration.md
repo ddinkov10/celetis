@@ -303,6 +303,12 @@ Bun exits 3. Missing, broken, or nonexecutable Bun uses the native env/kernel di
 status. There is no interpreter wrapper. The engine owns its entry file `engine/celetis`.
 Child Celetis processes use selected `process.execPath`, isolated
 environment/config/preload/macro/package controls, disabled transpiler cache, and `DO_NOT_TRACK=1`.
+Each launcher of the engine records its incoming `DO_NOT_TRACK` in `CELETIS_PERSON_DO_NOT_TRACK`
+before it sets `DO_NOT_TRACK=1`. The launchers are the entry `engine/celetis`, the two Windows
+shims, the package entry `engine/bootstrap`, and the tab wrapper on Windows. The value
+is `=` and the incoming value, so `=` alone means unset. A host process, such as an agent session
+or the OpenCode server, gets that value of the person. With no carrier, a host process gets
+`DO_NOT_TRACK=1`.
 
 The reader uses one private parsed source for metadata checks and JSON conversion. It checks
 document, key, node, and style metadata before JSON conversion can remove YAML information.

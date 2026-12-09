@@ -22,8 +22,8 @@ the brief.
 
 | Kind | A visual world | The whole app | A whole screen | A smaller change |
 | --- | --- | --- | --- | --- |
-| Web | `impeccable`: the direction round; hand-built on the ask of the maintainer | `impeccable`: the diagnosis and the structure round on the shell (`<plugin>/references/procedures/ui/whole-app.md`) | `impeccable`: the structure round; hand-built on the ask of the maintainer | `impeccable`: `generate`; hand-built on the ask of the maintainer |
-| Mobile | `impeccable`: the direction round | One look decision for each screen | `impeccable`: the structure round | Hand-built |
+| Web | `impeccable`: the direction round; hand-built on the ask of the maintainer | `impeccable`: the diagnosis and `generate` with the action `layout` on the shell (`<plugin>/references/procedures/ui/whole-app.md`) | `impeccable`: `generate` with the action `layout`; hand-built on the ask of the maintainer | `impeccable`: `generate`; hand-built on the ask of the maintainer |
+| Mobile | `impeccable`: the direction round | One look decision for each screen | Hand-built | Hand-built |
 | Desktop | Hand-built world variants | One look decision for each screen | Hand-built | Hand-built |
 | Terminal | Hand-built world variants | One look decision for each screen | Hand-built | Hand-built |
 
@@ -37,7 +37,7 @@ the brief.
   then says that the ask does not apply to the whole app. Mobile has no hand-built form of a
   visual world.
 - **The `impeccable` path** follows `<plugin>/references/procedures/design/design.md` for its check in step 1, and
-  `<plugin>/references/procedures/design/pick.md` for its pick in step 3. It has one new variant, `1`: the locked card or the accepted variant. The
+  `<plugin>/references/procedures/design/pick.md` for its pick in step 3. It has one new variant, `1`: the locked card of the direction round or the accepted variant of `generate`. The
   maintainer picks it before the picker, the check, and the captures. A failed `impeccable` check
   stops the look decision. The hand-built path is never a fallback that the session takes by
   itself, also not because of the CSP of a page.

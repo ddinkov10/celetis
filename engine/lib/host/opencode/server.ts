@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { z } from 'zod';
-import { childEnv, run } from '../../process/process.ts';
+import { hostEnv, run } from '../../process/process.ts';
 import { containProcess, type Job } from '../../process/windows.ts';
 
 export type OpenCodeCall = (
@@ -83,7 +83,7 @@ export async function withOpenCodeServer<T>(
   const win = process.platform === 'win32';
   const child = spawn('opencode', ['serve', '--hostname', '127.0.0.1', '--port', '0'], {
     cwd,
-    env: childEnv(env),
+    env: hostEnv(env),
     detached: !win,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'ignore'],

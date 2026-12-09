@@ -137,6 +137,19 @@ async function create(path: string, text: string): Promise<void> {
   await writeFile(path, text, { flag: 'wx', mode: 0o600 });
 }
 
+const engineVariables = { BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0', DO_NOT_TRACK: '1' };
+const windowsHookWrapper = `const r = require("node:child_process").spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit", env: { ...process.env, ...${JSON.stringify(engineVariables)} } }); process.exit(r.status ?? 1);`;
+
+// A command hook of Claude Code has no env field, and its exec form runs with no shell.
+function engineHook(args: string[]): { command: string; args: string[] } {
+  if (process.platform === 'win32')
+    return { command: process.execPath, args: bunArgs('-e', [windowsHookWrapper, ...args]) };
+  return {
+    command: '/usr/bin/env',
+    args: [...Object.entries(engineVariables).map(([name, value]) => `${name}=${value}`), process.execPath, ...args],
+  };
+}
+
 export async function prepareClaudeUsage(
   attempt: UsageAttempt,
   captureDirectory: string,
@@ -153,12 +166,9 @@ export async function prepareClaudeUsage(
   const settings = files.settings;
   await locked(captureDirectory, async () => {
     await create(files.attempt, `${JSON.stringify({ schema: 1, attempt })}\n`);
-    const args = bunArgs(join(import.meta.dir, '../../../usage-hook.ts'), [captureDirectory, attempt.id]);
+    const hook = engineHook(bunArgs(join(import.meta.dir, '../../../usage-hook.ts'), [captureDirectory, attempt.id]));
     const hooks = Object.fromEntries(
-      ['Stop', 'StopFailure'].map((event) => [
-        event,
-        [{ hooks: [{ type: 'command', command: process.execPath, args }] }],
-      ]),
+      ['Stop', 'StopFailure'].map((event) => [event, [{ hooks: [{ type: 'command', ...hook }] }]]),
     );
     await create(settings, `${JSON.stringify({ hooks })}\n`);
   });

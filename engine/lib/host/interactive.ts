@@ -10,7 +10,7 @@ import type { Operation } from '../command/operation.ts';
 import { sourcePlugin } from '../contract/check.ts';
 import { type CommandName, exits } from '../contract/contract.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
-import { childEnv } from '../process/process.ts';
+import { childEnv, hostEnv } from '../process/process.ts';
 import { readWiredHosts } from '../setup/record.ts';
 import { requireWired } from '../setup/status.ts';
 import { repositoryLayout } from '../state/state.ts';
@@ -123,7 +123,7 @@ export async function runInteractive(
   overlay(env, browserOutputEnv(output));
   const child = spawn(executable, [...pin, ...extra, ...session, ...args], {
     cwd: main,
-    env,
+    env: hostEnv(env),
     stdio: 'inherit',
   });
   const handlers = new Map<NodeJS.Signals, () => void>();

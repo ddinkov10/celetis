@@ -2,7 +2,7 @@
 
 A run of `/celetis:prototype` with no issue does steps 1 to 8 of `<plugin>/references/procedures/ui/ui.md`, "The procedure". It takes the same two paths and the
 same stops. On the web, the hand-built path needs the word `hand-built` in the request. On the
-`impeccable` path, the check, `shape`, the structure round or `generate`, and the pick as a
+`impeccable` path, the check, `shape`, `generate`, and the pick as a
 terminal question follow `<plugin>/references/procedures/design/design.md` and
 `<plugin>/references/procedures/design/pick.md`.
 
