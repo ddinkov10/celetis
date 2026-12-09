@@ -62,6 +62,9 @@ details: the requirements, what the engine install makes, and the rules of `cele
   `playwright-window` is the window browser, with `--isolated` and no `--headless`. Each machine
   adds them as [Each machine: Claude Code](../README.md#each-machine-claude-code) and
   [Each machine: Codex only](../README.md#each-machine-codex-only) say.
+  On Claude Code, `/celetis:setup` turns on the detector hook of `impeccable` on the machine that
+  runs it. On each other machine, run setup, or `/impeccable hooks on` in the main checkout
+  ([setup](setup.md#the-design-hook)).
 - For the security review of a change that touches a trust boundary: the optional skill
   `security-audit`, which you install with
   `npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global`.

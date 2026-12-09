@@ -40,7 +40,8 @@ beside the pick" of `<plugin>/references/procedures/ui/captures.md`.
   "Phase 2: Resolve the design direction" stays skipped: the direction round of step 3 gives the
   options.
 - On the hand-built form, run only "Can the session ask" of that file and the tools check of
-  `<plugin>/references/procedures/ui/captures.md`, as on the hand-built path.
+  `<plugin>/references/procedures/ui/captures.md`, as on the hand-built path. When `impeccable`
+  loads at the row "A hand-built variant", also run the item "The hook check" of that file.
 - Show the column, the path, the first screen, the kind, and the row.
 
 **Step 3, web and mobile.** Run the direction round and its pick by

@@ -7,7 +7,8 @@ machine. Setup writes the required integration and the product additions that yo
 required set is the selected host settings, instruction imports, and the dedicated Codex
 restriction. It also holds the OpenCode items of `opencode.json` and the Celetis plugin file of
 OpenCode. It also holds required configuration, ignore and attribute lines, and its record. It also
-makes missing tracker labels. It owns the parts that its record lists, preserves each other byte of
+makes missing tracker labels. On Claude Code, it also runs `hooks on` of `impeccable` ([The design
+hook](#the-design-hook)). It owns the parts that its record lists, preserves each other byte of
 a shared file, and reports each part that the owner must repair or review. The exception is the
 white space between the members or the items of a container that setup changes in
 `.claude/settings.json` and `opencode.json` ([Claude
@@ -397,6 +398,77 @@ store. A file that git does not ignore makes a tree dirty too:
   companion of `brainstorming`;
 - `.celetis/lessons/_pending/` holds the lesson drafts that wait for the agent curation of the next
   landing, or for `lesson-review`.
+
+## The design hook
+
+The design hook of `impeccable` runs its detector after an edit of a UI file
+(`<impeccable>/reference/hooks.md`). On Claude Code, the first part of step 6 of setup turns the
+hook on for the product project on the machine that runs setup. The facts below come from
+`impeccable` 4.13.1 and Claude Code 2.1.340, on macOS.
+
+Setup prints one line and goes on in each of these cases:
+
+- On OpenCode and Codex, whose host files of the design skill have no item "The hook check"
+  (only [`design/claude.md`](../references/procedures/design/claude.md) has it):
+  `setup: the design hook step does not run on this host.`
+- With no `impeccable` in the skill list, a failed launch, or a CLI that answers
+  `Unknown command` for `hooks`: `setup: impeccable is not available; the design hook is not turned on.`
+- When the first `state:` line of `hooks status` says `disabled`:
+  `setup: the design hook stays off; /impeccable hooks on turns it on.` A hook that you turned
+  off stays off, and setup runs no hook check.
+
+Else setup runs `hooks on` in the root of the main checkout, and then the
+[hook check](../references/procedures/design/hook.md). A failed check is no stop. The report of
+step 10 shows the output of `hooks on`, the line of the check, and each settings file that the line
+names.
+
+Only `hooks on` writes the files of `impeccable`. Setup edits, stages, and commits none of them:
+
+| File | Owner | What setup does |
+| --- | --- | --- |
+| `.impeccable/config.json` | The product: the hook state and the detector ignores | When the file is new or changed, the product owner commits it on the local trunk in a separate product change. Setup names an uncommitted file and stops before `try`. |
+| `.impeccable/config.local.json` | One person: the hook consent of this machine | `hooks on` adds it to `.git/info/exclude`. Setup proposes its ignore line only when `hooks on` wrote it and Git does not ignore it. |
+| `.claude/settings.local.json` | One person, with a project skill | When `hooks on` wrote the file and Git does not ignore it, setup proposes its ignore line. The required lines of [`.gitignore`](#gitignore) hold it too. |
+| The account `settings.json` | One person, with an account skill | Nothing: the file is outside the checkout. |
+
+The scope follows the install of the skill:
+
+- With a project skill `.claude/skills/impeccable`, `hooks on` writes only
+  `.claude/settings.local.json`. Each command calls the launcher through
+  `${CLAUDE_PROJECT_DIR}`. The account settings stay unchanged, also when the account folder holds
+  the skill too.
+- With no project skill, `hooks on` writes the account `settings.json` in `$CLAUDE_CONFIG_DIR`,
+  else in `~/.claude`. Each command holds the absolute path of the launcher on this machine. A copy
+  of that file on another machine breaks the hook there.
+
+On macOS and Linux, a lane session reads `.claude/settings.local.json` of the main checkout
+([settings](https://code.claude.com/docs/en/settings)). `${CLAUDE_PROJECT_DIR}` stays at
+the folder where the session started ([hooks](https://code.claude.com/docs/en/hooks)).
+
+A repeat run of setup runs `hooks status`, `hooks on`, and the hook check again. Then `hooks on` leaves a
+committed `.impeccable/config.json` unchanged, and a file that Git ignores gets no new ignore line.
+The per-machine files are on no trunk. On another machine, run setup, or `/impeccable hooks on` in
+the main checkout. Until then, the hook check of the look decision on that machine can print a fail
+line with that repair action.
+
+The limits:
+
+- The exit status of `hooks on` is no proof that the hook runs (`<impeccable>/reference/hooks.md`,
+  "Flow"). The hook check is the proof that each event has a launcher that exists. It does not run
+  the hook.
+- In a lane worktree of a project-scope install, `hooks status` printed `not wired` in a probe,
+  also with entries in `.claude/settings.local.json` of the main checkout. So the hook check reads no
+  `wiring` line.
+- The `hooks status` output holds product text, for example an ignore value or an ignore file. It can
+  forge a later `state:` line. So the hook check and setup read only the first one, which the tool
+  writes before the product text.
+- On macOS, a lab probe (Claude Code 2.1.340) observed a lane session run the command hooks of
+  `.claude/settings.local.json` of the main checkout. The probe used a generic hook, not the hook of
+  `impeccable`. No run on Linux is observed. There, a pass line rests on the settings page only.
+- A session that started before `hooks on` runs the hook only after the host loads the new settings
+  (`<impeccable>/reference/hooks.md`, "Flow").
+- On Windows, a lane reads its own `.claude/settings.local.json`, not the file of the main checkout.
+  No setup run on Windows is checked.
 
 ## The labels
 

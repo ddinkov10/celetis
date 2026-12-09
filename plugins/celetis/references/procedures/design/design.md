@@ -10,6 +10,8 @@ the UI procedure, and the step text cite it.
 
 - **The check:** the skill, `<impeccable>`, the commands and the reference files, the context,
   and the two browsers of `generate`, in their order.
+- **The hook check:** the check of the design hook of `impeccable`, in
+  `<plugin>/references/procedures/design/hook.md`. The look decision and setup run it.
 - **Missing:** the stop of a look decision with the setup action of each browser. It also holds the
   one lines of the design of the build, the motion pass, the review, the finish review, and `detect`.
 - **The lane points:** the command and the result of each lane point, and the research that
@@ -44,19 +46,22 @@ checkout, or `shape` question:
 
 The first failure is the stop of "Missing".
 
-The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths") runs no check of this section, only "Can the session ask". The same holds on the web, when the maintainer asks for that path.
+The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths") runs no check of this section, only "Can the session ask". The same holds on the web, when the maintainer asks for that path. On that path, `impeccable` can load at the row "A hand-built variant" of "The lane points". Then the path also runs the item "The hook check" of this section once, after the load. With no `impeccable`, it runs no hook check and prints no hook line.
 
 - **The skill.** Invoke `impeccable` as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says, and bind `<impeccable>` to the folder
   of its loaded `SKILL.md`. The skill is missing
   when the skill list of the session does not hold it, or when its launch fails: keep the exact
   error.
+- **The hook check.** In a look decision, after "The skill" passes, run the check of
+  `<plugin>/references/procedures/design/hook.md` once. A failed hook check is no stop, and no
+  failure of the order above.
 - **The commands.** A lane point uses three
   kinds of command, and a missing one is missing for that lane point:
   - A skill command (`shape`, `critique`, `audit`, `animate`, the refine commands, `generate`,
     `document`) runs by its reference, as the `Commands` table of the loaded `SKILL.md` says. It is
     missing when that table does not list it.
   - A CLI verb (`context`, `concept-seed`, `serve-question`, `live-generate`, `live-poll`,
-    `live-server`, `detect`, `ignores`) runs as Setup step 1 of the loaded `SKILL.md` says. A verb is missing only when the CLI answers `Unknown command`.
+    `live-server`, `detect`, `ignores`, `hooks`) runs as Setup step 1 of the loaded `SKILL.md` says. A verb is missing only when the CLI answers `Unknown command`.
   - A reference file is missing when `<impeccable>/reference/` does not hold it. This applies to a file that a file of this folder cites as `<impeccable>/reference/<file>` for a lane point, for example `new-work-world.md`.
     The files of a lane point are the files that its part file cites by path.
 - **The context.** Run the CLI verb `context` once, from the root of the product, as Setup step 1

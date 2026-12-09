@@ -14,6 +14,19 @@
   deferred: load the tools of the background browser with ToolSearch before `<plugin>/references/procedures/design/design.md`, "The check", and those
   of the window browser before the pick. The brief of each assessment tells it to load the tools of
   the background browser with ToolSearch before its first call.
+- **The hook check.** The check of `<plugin>/references/procedures/design/hook.md` reads these
+  settings files, in this order:
+  1. the account `settings.json` in `$CLAUDE_CONFIG_DIR`, else in `~/.claude`;
+  2. `.claude/settings.json` of the checkout of the session;
+  3. `.claude/settings.local.json` at the main checkout root on macOS and Linux, and in the
+     checkout of the session on Windows. The main checkout root is the parent of
+     `git rev-parse --path-format=absolute --git-common-dir`.
+
+  `${CLAUDE_PROJECT_DIR}` is the folder where the session started. `$HOME` and `~` are the
+  `HOME` of the shell tool, which is Git Bash on Windows. Run `test -f` in the shell tool.
+  The sources are pages of Claude Code 2.1.340. The files and the exception "on Windows" come from
+  https://code.claude.com/docs/en/settings. `${CLAUDE_PROJECT_DIR}` comes from
+  https://code.claude.com/docs/en/hooks. Git Bash comes from https://code.claude.com/docs/en/setup.
 - **The finish reviewer.** Start it with `Agent` and `subagent_type: "impeccable-finish-reviewer"`. Put no CAP line and
   no dispatch line in the prompt: it is no child of the dispatch. Send the recaptures for the verdict
   with `SendMessage` to the agent ID of the start result.

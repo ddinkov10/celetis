@@ -42,6 +42,6 @@ the brief.
   stops the look decision. The hand-built path is never a fallback that the session takes by
   itself, also not because of the CSP of a page.
 - **The hand-built path** builds 3 new variants by default, 4 at most, and 2 at least, in step 3.
-  The user uses them live, and picks one in step 7. On the web, it runs only "Can the session ask" of `<plugin>/references/procedures/design/design.md` and the tools check of `<plugin>/references/procedures/ui/captures.md`. The hand-built path needs no `PRODUCT.md`, no window browser, and no CSP bypass.
+  The user uses them live, and picks one in step 7. On the web, it runs only "Can the session ask" of `<plugin>/references/procedures/design/design.md` and the tools check of `<plugin>/references/procedures/ui/captures.md`. When `impeccable` loads at the row "A hand-built variant", it also runs the item "The hook check" of `<plugin>/references/procedures/design/design.md`. The hand-built path needs no `PRODUCT.md`, no window browser, and no CSP bypass.
 - On sub-shape A, on both paths, the variant `0` of today comes next to the new variants, and is
   not counted. The rule is in `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live". The whole-app path has no `0` (`<plugin>/references/procedures/ui/whole-app.md`).

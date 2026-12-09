@@ -119,7 +119,9 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    the URL and the keys of the picker too. For a terminal program, give the command with its switch
    values.
 7. **The hand-over and the pick.** First commit the round on the prototype branch, with a message
-   that references `#<n>`. Then give the live opening and the keys.
+   that references `#<n>`. Then give the live opening and the keys. When the hook check of
+   `<plugin>/references/procedures/design/hook.md` gave its fail line or its off line, the
+   hand-over holds that line.
    - On the `impeccable` path, the lock or the accept of step 3 is the pick. Give the locked card
      or the accepted variant, and ask for no second pick. Variant `0` adds no pick. After the
      accept of `generate`, `1` is the accepted code, and `0` is the component of the trunk next to
