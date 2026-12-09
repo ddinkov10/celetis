@@ -17,3 +17,6 @@
   of each assessment tells it to run the `search` before its first call. A call of
   `browser_run_code_unsafe` that fails is the failure of "The browser" at `<plugin>/references/procedures/design/design.md`, "The check", and a failure
   of the call at the pick. The form of a failed call is not checked.
+- **The finish reviewer.** Start it with the `subagent` tool, `agent` set to `impeccable-finish-reviewer`, and no
+  `sessionID`. Send the recaptures for the verdict with `subagent` and the `sessionID` of that child.
+  A refused call, or an agent that the list does not offer, is a refused spawn.

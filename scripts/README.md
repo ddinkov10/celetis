@@ -143,8 +143,10 @@ for the maintainer cites `<plugin>/references/procedures/design/design.md`, "The
 end marker. In `design/pick.md`, the list holds the direction round and `generate`. In
 `ui/ui.md`, it holds three bullets of step 3 (a whole web screen, a smaller web change, and the
 hand-built path), and step 5. In `ui/visual-world.md`, it holds "Step 3, web and mobile" and
-"Step 3, the hand-built form". In `ui/whole-app.md`, it holds "The skeleton". A section with no
-exact citation is an error that names the file and the section. A probe removed both citations
+"Step 3, the hand-built form". In `ui/whole-app.md`, it holds "The skeleton". In `design/build.md`,
+it holds "The build tasks", up to "The finish review". A section with no
+exact citation is an error that names the file and the section. A probe removed the citation from
+"The build tasks", and the gate printed `design/build.md: the section "The build tasks" does not cite`. A probe removed both citations
 from the direction round, and the gate printed `the section "The direction round" does not cite`.
 A section with a missing marker is also an error. A probe renamed the marker of "Step 3, web and
 mobile", and the gate printed `the section "Step 3, web and mobile" is missing`. In

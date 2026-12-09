@@ -15,6 +15,7 @@
 - [Issue #466](https://github.com/ddinkov10/celetis/issues/466): a whole web screen and the whole
   web app take their options from `generate` with the action `layout`.
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text names the command and the reference of `impeccable`, and states only its changes. Each decision of this record stays as a Celetis change of ADR-0186.
+- [ADR-0188](0188-the-build-of-ui-code-uses-impeccable-and-ends-with-its-finish-reviewer.md): the finish-review task follows the design review.
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. Its
   hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host-specific text lives in
@@ -111,11 +112,12 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
 - **The hand-built path stays** for a terminal program, a native desktop app, and a whole screen
   or a smaller change on mobile. There `impeccable` has no variant source: `generate` is web only. It also runs
   on the web when the maintainer asks (ADR-0159).
-- **The review refines and never redesigns.** The design review is the last task of the plan of a
-  web or mobile UI change, before only the security-review task (ADR-0111) and, on the world path,
-  the design document task (ADR-0164). It runs `critique`, `audit`, and only
+- **The review refines and never redesigns.** Only three tasks can come after the design review of a web or mobile UI
+  change. They are the finish-review task (ADR-0188), the design document task on the world path (ADR-0164), and the security-review task
+  (ADR-0111). The design review runs `critique`, `audit`, and only
   refine commands, and on the web `detect --json`, in at most two rounds. It never runs a command that changes the direction. A
-  finding that needs a new look goes in the task report.
+  finding that needs a new look goes in the task report. The finish-review task that follows it also keeps the pick
+  (ADR-0188).
 - **A `bug` that touches UI/UX asks the maintainer** whether the fix needs a new look. The
   session never answers for the maintainer.
 

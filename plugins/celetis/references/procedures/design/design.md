@@ -10,8 +10,8 @@ the UI procedure, and the step text cite it.
 
 - **The check:** the skill, `<impeccable>`, the commands and the reference files, the context,
   and the two browsers of `generate`, in their order.
-- **Missing:** the stop of a look decision with the setup action of each browser, and the one lines
-  of the motion pass, the review, and `detect`.
+- **Missing:** the stop of a look decision with the setup action of each browser. It also holds the
+  one lines of the design of the build, the motion pass, the review, the finish review, and `detect`.
 - **The lane points:** the command and the result of each lane point, and the research that
   `shape` and `generate` get.
 - **The craft floor:** the read, the content, the brief of a sub-agent, and the rendered check of
@@ -20,6 +20,7 @@ the UI procedure, and the step text cite it.
 - **Can the session ask:** the stop of a session that cannot ask.
 - **The pick:** `generate` and the direction round of a visual world, each read after the terminal answer. It also holds a child of a whole-app epic. It also holds the terminal question alone or the stop of `generate`. It is in `<plugin>/references/procedures/design/pick.md`.
 - **The page CSP:** the tab with the CSP bypass in the window browser and in the background browser, and the sign-in. It also holds the close of the window browser, its rules, and its stops. It is in `<plugin>/references/procedures/design/page-csp.md`.
+- **The build of UI code:** the build tasks of web and mobile, and the finish review after the design review, in `<plugin>/references/procedures/design/build.md`.
 - **The motion pass:** `animate` on the motion of the change, with its captures and its reviewer
   on the web, before the design review, in `<plugin>/references/procedures/design/motion-pass.md`.
 - **The design review:** the refine pass on the rendered screen after the build, and the Verify scenario `detect` on the web, by exit code. It is in `<plugin>/references/procedures/design/review.md`.
@@ -88,12 +89,12 @@ start the step again":
   "RCE-equivalent".
 - The session cannot ask: run the look decision of the issue in a session that can ask.
 
-The motion pass, the design review, and the `detect` scenario run with no `PRODUCT.md`. When the
+The build tasks, the motion pass, the design review, the finish review, and the `detect` scenario run with no `PRODUCT.md`. When the
 skill, a command, or a reference file of one of them is missing, print this one line, and go on:
 
 `design: impeccable is not available; <step> does not run.`
 
-`<step>` is `the design review`, `the motion pass`, or `the detect scenario`. The step has no PASS, and it is no hold.
+`<step>` is `the design of the build`, `the design review`, `the finish review`, `the motion pass`, or `the detect scenario`. The step has no PASS, and it is no hold.
 
 When the background browser of Assessment B is busy, fails, or is not the session's, the host
 refuses its call, or the page is off loopback or asks for a sign-in, print this one line, and the
@@ -112,7 +113,13 @@ When no motion of the thesis gets a capture (`<plugin>/references/procedures/des
 
 `design: the motion pass reads no page; <cause>.`
 
-The pass then checks the "Verify" list of `animate` on the code. Here `<cause>` is the cause. When the cause has a page, `<cause>` is the cause, `: `, and the URL
+The pass then checks the "Verify" list of `animate` on the code.
+
+When the finish review makes no valid capture (`<plugin>/references/procedures/design/build.md`, "The finish review"), print this one line:
+
+`design: the finish review reads no page; <cause>.`
+
+In these two lines, `<cause>` is the cause. When the cause has a page, `<cause>` is the cause, `: `, and the URL
 of that page. The step has no PASS, and it is no hold.
 
 After a problem of the browser, the review goes on with the parts that need no Playwright browser. The same holds for the parts of Assessment B that need no Playwright browser (`<plugin>/references/procedures/design/review.md`, "The design review"). After a sign-in, the review goes on, and
@@ -149,8 +156,10 @@ row, or the file that it cites, holds the changes.
 | The diagnosis of the whole app, web (`specify`) | The two assessments of `layout`: the layout assessment, then `detect --json --scope layout` | The diagnosis comment of `<plugin>/references/procedures/ui/whole-app.md`. No "Apply" of `layout` |
 | The skeleton of the whole app, web | `generate` with the action `layout` on the shell, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick. A child of a whole-app epic takes the accepted shell of its parent |
 | A smaller web change | `generate` on the element, in the prototype checkout. Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick |
+| The build tasks, web and mobile | Setup steps 1 and 3 (`<plugin>/references/procedures/design/build.md`, "The build tasks") | UI code of the build, on the lane branch |
 | The motion pass after the build tasks, web and mobile | `animate`, and on the web its captures and its motion reviewer (`<plugin>/references/procedures/design/motion-pass.md`) | Motion on the elements of the change, on the lane branch |
 | The design review after the build, web and mobile | `critique`, `audit`, the refine commands, and on the web `detect` (`<plugin>/references/procedures/design/review.md`, "The design review") | Fixes on the lane branch |
+| The finish review after the design review, web and mobile | `<impeccable>/reference/new-work.md`, "7. Inspect and finish" (`<plugin>/references/procedures/design/build.md`, "The finish review") | Fixes on the lane branch, and the last disposition word in the task report |
 | The design document after the build, on the world path | `document`, scan mode, on web and mobile (`<plugin>/references/procedures/design/document.md`) | `DESIGN.md` and `.impeccable/design.json` on the lane branch |
 | The `detect` scenario of Verify | `detect` (`<plugin>/references/procedures/design/review.md`, "The detect scenario") | Evidence, web only, by exit code |
 

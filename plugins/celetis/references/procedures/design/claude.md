@@ -14,3 +14,6 @@
   deferred: load the tools of the background browser with ToolSearch before `<plugin>/references/procedures/design/design.md`, "The check", and those
   of the window browser before the pick. The brief of each assessment tells it to load the tools of
   the background browser with ToolSearch before its first call.
+- **The finish reviewer.** Start it with `Agent` and `subagent_type: "impeccable-finish-reviewer"`. Put no CAP line and
+  no dispatch line in the prompt: it is no child of the dispatch. Send the recaptures for the verdict
+  with `SendMessage` to the agent ID of the start result.

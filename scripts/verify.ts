@@ -828,6 +828,7 @@ const craftFloorSections: readonly { path: string; name: string; start: string; 
     end: '**Step 7.**',
   },
   { path: 'ui/whole-app.md', name: 'The skeleton', start: '**The skeleton.**', end: '**The record.**' },
+  { path: 'design/build.md', name: 'The build tasks', start: '## The build tasks', end: '## The finish review' },
 ];
 
 export function checkCraftFloor(files: ReadonlyMap<string, string>): string[] {

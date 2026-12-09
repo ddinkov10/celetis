@@ -11,6 +11,7 @@
 - [Issue #441](https://github.com/ddinkov10/celetis/issues/441): the motion pass runs the "Verify" of `animate` 4.13.1. Its spec (the issue body, `Spec: 2026-12-03`) holds the maintainer's pick of option A, and its plan is the comment [Plan](https://github.com/ddinkov10/celetis/issues/441#issuecomment-7386571194).
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text cites `animate.md` and names only the changes of the pass.
 - [ADR-0111](0111-a-security-review-runs-security-audit-on-a-trust-boundary-change.md): the security-review task still comes after the design-review task.
+- [ADR-0188](0188-the-build-of-ui-code-uses-impeccable-and-ends-with-its-finish-reviewer.md): the finish-review task comes between the design review and the security review.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md) and [ADR-0159](0159-the-hand-built-prototype-picks-in-one-ask.md): the pass reads the motion of the pick from the prototype branch on `origin`.
 - The files of the decision: `plugins/celetis/skills/plan/SKILL.md` and `plugins/celetis/references/procedures/design.md`.
@@ -33,7 +34,7 @@ The design review after the build never runs `animate`. The reason is that `anim
 
 ## Decision
 
-A `plan` run adds a motion-pass task to a web or mobile UI change that adds or changes motion. The task comes after the build tasks and before the design-review task. The order of the last tasks is the motion pass, the design review, the security review, and then the Verify phase. On the world path, the design document task comes after the design review and before the security review (ADR-0164).
+A `plan` run adds a motion-pass task to a web or mobile UI change that adds or changes motion. The task comes after the build tasks and before the design-review task. The order of the last tasks is the motion pass, the design review, the finish review (ADR-0188), the security review, and then the Verify phase. On the world path, the design document task comes after the finish review and before the security review (ADR-0164).
 
 The condition holds when the spec names motion, when the picked variant of the `## Prototype` record has motion, or when the plan edits motion code. A change that only removes motion gets no pass. A desktop or terminal change gets no pass. A child of a whole-app epic gets its own pass for its own motion.
 
@@ -54,7 +55,7 @@ The pass runs `animate` on the elements of the change, by these rules:
 
 When `impeccable`, `animate`, or a reference file of the pass is missing, or the `context` run fails, the pass prints `design: impeccable is not available; the motion pass does not run.` When no motion gets a capture, for example because the page does not load, asks for a sign-in, or `motion-capture` is missing, the pass prints `design: the motion pass reads no page; <cause>.` and checks the code. The pass then goes on with no PASS and no hold. The motion pass never stops the build and never holds the lane.
 
-The design review still runs no command that changes the direction. It stays the last review before the security review (ADR-0060 and ADR-0111).
+The design review still runs no command that changes the direction. The finish review follows it, and the security review comes after both (ADR-0060, ADR-0111, and ADR-0188).
 
 The procedure is the section "The motion pass" of `plugins/celetis/references/procedures/design.md`. The task text is in `plugins/celetis/skills/plan/SKILL.md`.
 
