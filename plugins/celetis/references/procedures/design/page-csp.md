@@ -34,10 +34,9 @@ The Content-Security-Policy of a product page can block what the session puts in
   returns. So a later call of the tool never acts on a bypassed tab. When the pick ends, after its `live-server stop` or at a stop of `generate`, also close the window browser with `browser_close`. Do this when the window browser is the session's (`<plugin>/references/procedures/browser/browser.md`, "The session's own browser"). Then no window of it stays open.
 - **Not for evidence of the product.** A Verify scenario, the check of step 5 of `<plugin>/references/procedures/ui/ui.md`, "The procedure", and an after-fix capture never use a bypassed tab. The `detect` scenario and a measurement of the component research never use one either. Each of these opens a new tab with no call.
 - **No other way.** Ask no CSP question, edit no CSP source, and build no proxy, no frozen copy, and
-  no hand-built variants because of the CSP. When `impeccable live` reports `config_missing`, write
-  the whole `.impeccable/live/config.json` as "Write the config" of
-  `<impeccable>/reference/live-setup.md` says, with `cspChecked: true`, and skip only its "CSP
-  detection". Step 10 of `<plugin>/references/procedures/ui/ui.md` removes an untracked
+  no hand-built variants because of the CSP. When `impeccable live` reports `config_missing`, follow
+  `<impeccable>/reference/live-setup.md` with this change: write `cspChecked: true`, and skip its
+  "CSP detection". Step 10 of `<plugin>/references/procedures/ui/ui.md` removes an untracked
   `.impeccable/live/config.json`, also one that `--auto-config` wrote. The script tag of the
   injection goes away with `live-server stop`, before the commit of step 10. For its
   tab, this way replaces the advice of `<impeccable>/reference/live.md` against a change of browser

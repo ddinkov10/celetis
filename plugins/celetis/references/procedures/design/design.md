@@ -46,21 +46,20 @@ The first failure is the stop of "Missing".
 The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths") runs no check of this section, only "Can the session ask". The same holds on the web, when the maintainer asks for that path.
 
 - **The skill.** Invoke `impeccable` as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says, and bind `<impeccable>` to the folder
-  of its loaded `SKILL.md`. Its CLI is `<impeccable>/scripts/impeccable`. The skill is missing
+  of its loaded `SKILL.md`. The skill is missing
   when the skill list of the session does not hold it, or when its launch fails: keep the exact
   error.
-- **The commands.** This folder is written against `impeccable` 4.13.1. A lane point uses three
+- **The commands.** A lane point uses three
   kinds of command, and a missing one is missing for that lane point:
   - A skill command (`shape`, `critique`, `audit`, `animate`, the refine commands, `generate`,
     `document`) runs by its reference, as the `Commands` table of the loaded `SKILL.md` says. It is
     missing when that table does not list it.
   - A CLI verb (`context`, `concept-seed`, `serve-question`, `live-generate`, `live-poll`,
-    `live-server`, `detect`, `ignores`) runs as `<impeccable>/scripts/impeccable <verb>`. It is
-    missing only when the CLI answers `Unknown command` for it.
+    `live-server`, `detect`, `ignores`) runs as Setup step 1 of the loaded `SKILL.md` says. A verb is missing only when the CLI answers `Unknown command`.
   - A reference file is missing when `<impeccable>/reference/` does not hold it. This applies to a file that a file of this folder cites as `<impeccable>/reference/<file>` for a lane point, for example `new-work-world.md`.
     The files of a lane point are the files that its part file cites by path.
-- **The context.** Run `<impeccable>/scripts/impeccable context` once, from the root of the
-  product. A run that fails is a failed launch. Its line `NO_PRODUCT_MD` means that the product
+- **The context.** Run the CLI verb `context` once, from the root of the product, as Setup step 1
+  of the loaded `SKILL.md` says. A run that fails is a failed launch. Its line `NO_PRODUCT_MD` means that the product
   has no `PRODUCT.md`.
 - **The browser.** On the `generate` path, read the role of each server as
   `<plugin>/references/procedures/browser/browser.md`, "The role of a server", says. A browser of either
@@ -129,9 +128,21 @@ the parts that need no Playwright browser, also `detect`, which runs its own bro
 
 ## The lane points
 
+The overlay rule: each lane point that uses `impeccable` has three parts:
+
+1. What runs: the command or the CLI verb by its name, and its reference file as
+   `<impeccable>/reference/<file>`. Add a section name when only one section applies.
+2. The Celetis changes: each item names the part of the reference that it changes, and its Celetis
+   source. An item restates no other part of the reference.
+3. When it is missing: "Missing".
+
+Read the reference before the command runs. Produce each output that the reference requires. A step
+of the reference that no change names runs as the reference says. Each row names its command. The
+row, or the file that it cites, holds the changes.
+
 | Lane point | Command | Result |
 | --- | --- | --- |
-| The brief of a look decision (`specify`, `bug`) | `shape`, only its discovery questions without the states question, and its brief, with no Phase 2 (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui/look-decision.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
+| The brief of a look decision (`specify`, `bug`) | `shape` (`<impeccable>/reference/shape.md`): only "Phase 1: Discovery interview" without the states question, and "Phase 3: Write the brief". No "Phase 2: Resolve the design direction" (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui/look-decision.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
 | A hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | On the hand-built path, when the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. Then follow "The craft floor" | The bar of each variant |
 | A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each sketch and the build of `1` follow "The craft floor" | The locked card is the pick. With no `PRODUCT.md`, "The check" stops before the round |
 | A whole screen, web | `generate` with the action `layout` on the real region of the screen, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick. With no `PRODUCT.md`, "The check" stops before the round |
@@ -141,7 +152,7 @@ the parts that need no Playwright browser, also `detect`, which runs its own bro
 | The motion pass after the build tasks, web and mobile | `animate`, and on the web its captures and its motion reviewer (`<plugin>/references/procedures/design/motion-pass.md`) | Motion on the elements of the change, on the lane branch |
 | The design review after the build, web and mobile | `critique`, `audit`, the refine commands, and on the web `detect` (`<plugin>/references/procedures/design/review.md`, "The design review") | Fixes on the lane branch |
 | The design document after the build, on the world path | `document`, scan mode, on web and mobile (`<plugin>/references/procedures/design/document.md`) | `DESIGN.md` and `.impeccable/design.json` on the lane branch |
-| The `detect` scenario of Verify | `detect` | Evidence, web only, by exit code |
+| The `detect` scenario of Verify | `detect` (`<plugin>/references/procedures/design/review.md`, "The detect scenario") | Evidence, web only, by exit code |
 
 At the `shape` and `generate` lane points, give the models and the `(measured)` lines of the
 `## Prior art` section as references, and the lines of its `### Required behavior` list as
@@ -160,7 +171,9 @@ maintainer sees:
 
 Such a write is a UI edit, not planning-only work.
 
-1. **The read.** Immediately before the write, read `<impeccable>/reference/craft-floor.md`.
+1. **The read.** Setup step 3 of the loaded `SKILL.md` says to read
+   `<impeccable>/reference/craft-floor.md` immediately before any UI edit. Read it immediately before
+   the write: such a write is a UI edit.
 2. **The content.** Use the real content, icons, fonts, and tokens of the product. Use no glyph
    icon, no placeholder icon, and no made-up content.
 3. **The brief of a sub-agent.** The brief of a sub-agent that writes a sketch or a variant cites

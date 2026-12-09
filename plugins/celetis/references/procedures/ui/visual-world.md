@@ -34,10 +34,11 @@ beside the pick" of `<plugin>/references/procedures/ui/captures.md`.
 
 - On web and mobile, run `<plugin>/references/procedures/design/design.md`, "The check", with the
   commands of the lane point of the direction round and of the design document. With no
-  `PRODUCT.md`, its stop of "Missing" applies. Run `shape` only for its discovery questions and
-  its brief, as for the other columns, and take the visitor mode (Persuade, Operate, Read,
-  Experience) of the first screen from it. Its Phase 2 stays skipped: the direction round of
-  step 3 gives the options.
+  `PRODUCT.md`, its stop of "Missing" applies. Run `shape` (`<impeccable>/reference/shape.md`) only for
+  "Phase 1: Discovery interview" and "Phase 3: Write the brief", as for the other columns. Take the
+  visitor mode (Persuade, Operate, Read, Experience) of the first screen from the brief. Its
+  "Phase 2: Resolve the design direction" stays skipped: the direction round of step 3 gives the
+  options.
 - On the hand-built form, run only "Can the session ask" of that file and the tools check of
   `<plugin>/references/procedures/ui/captures.md`, as on the hand-built path.
 - Show the column, the path, the first screen, the kind, and the row.

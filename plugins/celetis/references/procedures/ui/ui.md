@@ -35,9 +35,9 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
 
 1. **The brief and the row.** Take the kind and its row (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows") from `AGENTS.md` or the code, and the path
    from `<plugin>/references/procedures/ui/look-decision.md`, "The two paths". Then run the checks of `<plugin>/references/procedures/design/design.md`. On the `impeccable` path, run "The check" and "Can the session ask". On the hand-built path, run "Can the session ask". A failed check is the stop that the file names. On the `impeccable` path, run `shape`
-   only for its discovery questions, without its states question, and for the brief of `shape`.
-   Skip its Phase 2, the direction or the concept choice of `<impeccable>/reference/new-work.md`:
-   `generate` or the direction round of step 3 gives the options. The "States and ranges" part of
+   by `<impeccable>/reference/shape.md`. Run only its "Phase 1: Discovery interview", without the
+   states question, and its "Phase 3: Write the brief". Skip its "Phase 2: Resolve the design
+   direction": `generate` or the direction round of step 3 gives the options. The "States and ranges" part of
    the brief of `shape` is no list that the prototype renders. Write the brief by `<plugin>/references/procedures/ui/look-decision.md`, "The look decision", from the issue and the code, on both paths. Read `DESIGN.md` when it exists. Run the
    tools check of `<plugin>/references/procedures/ui/captures.md`. Show the path, a whole screen or a smaller change on the `impeccable`
    path, the brief, the kind, and the row to the user. Ask no question about the brief or the path.

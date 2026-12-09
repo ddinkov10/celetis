@@ -27,11 +27,10 @@ review. The implementer of the task runs it, on either flow.
   `seededFrom` key. The task removes a line or a key that stays, and the report names it. On the
   hand-written path, the hand-written `DESIGN.md` has no `world:` line, and the report names a
   tracked `.impeccable/design.json` that still holds `seededFrom`.
-- **The hand-written path.** On desktop and terminal, and when the skill or `document` is missing
-  at build time, write `DESIGN.md` by hand from the built code: in the sections of the existing
-  `DESIGN.md`, else in the eight canonical sections of `document` (Overview, Colors, Typography,
-  Layout, Elevation & Depth, Shapes, Components, Do's and Don'ts), with token front matter. The
-  report says that `document` did not run, and names a tracked `.impeccable/design.json` that the
+- **The hand-written path.** Take this path on desktop and terminal, and when the skill or
+  `document` is missing at build time. Write `DESIGN.md` by hand from the built code. Use the
+  sections of the existing `DESIGN.md`, else the sections of `<impeccable>/reference/document.md`,
+  "The markdown body: eight sections (canonical order)". Add token front matter. The report says that `document` did not run, and names a tracked `.impeccable/design.json` that the
   task did not refresh.
 - **A new run** of the task after an interruption writes `DESIGN.md` again from the same build,
   and commits only a non-empty diff.

@@ -2,12 +2,13 @@
 
 ## Date
 
-2026-12-08
+2026-12-09
 
 ## Related
 
 - [Issue #408](https://github.com/ddinkov10/celetis/issues/408): the intent and the spec (the body of the issue, `Spec: 2026-11-29`), with its external facts, its design probe, and its approaches. The plan is the comment [Plan](https://github.com/ddinkov10/celetis/issues/408#issuecomment-7262896081). "Decision 4" and "decision 6" in this record name decisions of that plan.
 - [Issue #441](https://github.com/ddinkov10/celetis/issues/441): the round moves to `impeccable` 4.13.1 (`reference/new-work-world.md`) and replaces a seeded world with `--replace-world`. Its plan is the comment [Plan](https://github.com/ddinkov10/celetis/issues/441#issuecomment-7386571194).
+- [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text cites `new-work-world.md` and names only the changes of the round.
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. The hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - `plugins/celetis/references/procedures/ui.md`, "The visual world"; `plugins/celetis/references/procedures/design.md`, "The pick" (the direction round) and "The design document after the build"; `plugins/celetis/skills/plan/SKILL.md` (the design document task and the scenario of the world tokens); `plugins/celetis/docs/issue-tracker.md`, "What lives on the issue", "Prototype".
@@ -66,7 +67,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - A maintainer can pick a new or replaced visual world inside a lane, and the `DESIGN.md` of the product matches the built world after the landing.
 - The task commits `.impeccable/design.json`, the only commit of that file by a lane. The look decision itself still commits no file under `.impeccable/`.
-- The text is written against `impeccable` 4.13.1. A change of `document`, of its questions, or of `concept-seed` can break the rule. A missing `document` falls back to the hand-written path.
+- A change of `document`, of its questions, or of `concept-seed` can break the rule. A missing `document` falls back to the hand-written path.
 - `concept-seed` reads its catalog from the network, and the catalog gives the challengers. A roll without the network is degraded to one card with re-roll.
 - The comp-led PRESENTATION of a Persuade or Experience round with an image generator was not observed. The session makes no comp in that case too.
 - The task asks the maintainer no question of `document`. A question that its answers do not cover sends the task to the hand-written path, and its report says so.

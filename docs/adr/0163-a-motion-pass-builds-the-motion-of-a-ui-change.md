@@ -2,13 +2,14 @@
 
 ## Date
 
-2026-12-03
+2026-12-09
 
 ## Related
 
 - [Issue #407](https://github.com/ddinkov10/celetis/issues/407): the intent and the spec. The maintainer decision is in [the Intent comment](https://github.com/ddinkov10/celetis/issues/407#issuecomment-7260891251).
 - [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): "The review refines and never redesigns" stays. The design review runs no command that changes the direction.
 - [Issue #441](https://github.com/ddinkov10/celetis/issues/441): the motion pass runs the "Verify" of `animate` 4.13.1. Its spec (the issue body, `Spec: 2026-12-03`) holds the maintainer's pick of option A, and its plan is the comment [Plan](https://github.com/ddinkov10/celetis/issues/441#issuecomment-7386571194).
+- [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text cites `animate.md` and names only the changes of the pass.
 - [ADR-0111](0111-a-security-review-runs-security-audit-on-a-trust-boundary-change.md): the security-review task still comes after the design-review task.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md) and [ADR-0159](0159-the-hand-built-prototype-picks-in-one-ask.md): the pass reads the motion of the pick from the prototype branch on `origin`.
@@ -77,9 +78,9 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - A web or mobile UI change that adds or changes motion gets its motion built by a pass with its own task report: the thesis, each new or changed token, each open constraint, and each finding that needs a new look.
 - A plan gets one more task for such a change, and that task costs one agent pass.
-- The text is written against impeccable 4.13.1. A rename of `animate`, or a move of `animate.md` or `degraded/motion-reviewer.md`, counts as missing, and the pass prints its one line.
+- A rename of `animate`, or a move of `animate.md` or `degraded/motion-reviewer.md`, counts as missing, and the pass prints its one line.
 - `motion-capture` runs at a fixed 1000×760 viewport (the probe of #441), so the other sizes of the platform row get no capture. Sampled frames do not prove smoothness on a slow device.
-- A load entrance, a scroll reveal, a route change, a timer or data change, and a looping animation get only a check on the code.
+- A motion that no click, hover, or key step triggers gets only a check on the code. Examples are a load entrance, a scroll reveal, a route change, and a timer or data change.
 - The condition is a judgment of `plan`. A change whose spec does not name motion, and whose plan does not edit motion code, gets no pass.
 - The gate checks the citations and the headings, not the behavior. The runtime proof is a Verify scenario of a plan that has the motion-pass task.
 - No Codex work was done.

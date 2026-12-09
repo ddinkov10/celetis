@@ -24,7 +24,8 @@ place of the brief.
 **The diagnosis.** It comes after step 1 and before step 2. It changes no file of the product: a
 fixture stays in the prototype checkout (`<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live"). From the `layout` command of
 `impeccable`, it runs only `<impeccable>/reference/layout.md`, "Two isolated assessments", and
-not its spatial thesis or its "Apply". The fixes come from the skeleton and the build.
+not its spatial thesis or its "Apply". It follows
+`<plugin>/references/procedures/design/design.md`, "The lane points". The fixes come from the skeleton and the build.
 
 1. **The captures.** Make one capture of each structural state of the inventory at each size, of
    the product as it runs today, by `<plugin>/references/procedures/ui/captures.md`. The live data and the fixtures follow `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live".
@@ -32,13 +33,13 @@ not its spatial thesis or its "Apply". The fixes come from the skeleton and the 
    assessments" with rendered or source evidence. Answer one more question for the app as a
    whole: do the shared regions (the navigation, the header, the panels) keep one place and one
    behavior on each screen and at each size?
-3. **The mechanical scan.** After the assessment, run
-   `<impeccable>/scripts/impeccable detect --json --scope layout --viewport <W>x<H> <url>` once
-   for each screen at each size. Keep its output out of the assessment. A screen with no URL of
-   its own gets no URL scan: run
-   `<impeccable>/scripts/impeccable detect --json --scope layout <files>` once on the source
-   files of its view, and name the screen in the post. A scan that exits 1 did not scan its
-   target: name that screen and size in the post. A clean scan is no proof of a good structure.
+3. **The mechanical scan.** After the assessment, run the scan of part 2 of "Two isolated
+   assessments" (the CLI verb `detect` of `impeccable`). It takes these changes of Celetis:
+   - Scan the URL of each screen once at each size, with `--viewport <W>x<H>`.
+   - A screen with no URL of its own gets no URL scan. Scan the source files of its view once,
+     and name the screen in the post.
+   - A scan of `impeccable` that exits 1 did not scan its target. Name that screen and size in the
+     post.
 4. **The findings.** Write one line for each finding:
    `- <grade> · <key> · <size> · <question or rule> · <evidence>`. The grade is `breaks` (a task
    or a size does not work), `drifts` (two screens solve one need differently), or `minor`.

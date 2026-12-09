@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-09
 
 ## Related
 
@@ -14,6 +14,7 @@
   showed hand-written HTML sketches, not the product.
 - [Issue #466](https://github.com/ddinkov10/celetis/issues/466): a whole web screen and the whole
   web app take their options from `generate` with the action `layout`.
+- [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text names the command and the reference of `impeccable`, and states only its changes. Each decision of this record stays as a Celetis change of ADR-0186.
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. Its
   hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host-specific text lives in
@@ -90,8 +91,7 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   decides. The lane never installs or updates it, and never runs its `init`,
   `extract`, or `doctor`, and it runs `document` only in the design document task of a world
   change (ADR-0164). It is no dependency in `plugin.json`. A command, or a reference file
-  that the text cites, that the installed version lacks counts as missing for its lane point. The
-  text names `impeccable` 4.13.1 as the version that it was written against.
+  that the text cites, that the installed version lacks counts as missing for its lane point (ADR-0186).
 - **No session picks a look for the maintainer.** THE ROLL is no pick, and an answer that a host
   gives by its own timeout is no answer. A session that cannot ask opens no page, takes no card,
   and stops. This differs from gstack, whose unattended run takes the recommended option.
@@ -123,8 +123,8 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
 
 Read: `CONSTITUTION.md`, amended 2026-12-02.
 
-- Serves: 1 Intent to release: a look decision on the `impeccable` path reaches its pick with
-  `impeccable` 4.13.1 installed, and a missing command or file names its update.
+- Serves: 1 Intent to release: a look decision on the `impeccable` path reaches its pick.
+  A missing command or file names its update.
 - Serves: 2 Autonomous steps: the pick waits as a live question in the terminal of the step
   session, and a missing step of the review prints one line and adds no hold.
 - Serves: 4 Product neutrality: the text names roles, and each product owns its `PRODUCT.md` and
@@ -180,10 +180,9 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - The `generate` pick uses `live-poll --reply <id> done` with no `--then-poll`, and it reads the
   accept with `live-poll --timeout=5000` after the answer. This order is not a documented flow of
   `impeccable`. The probe held in 2 of 2 runs. A run on a newer version can fail it.
-- Version drift. The commands, the exit codes, the page protocol, and the cited reference files come
-  from `impeccable` 4.13.1. A newer version can rename or move them. A renamed command or a moved
-  reference file counts as missing, so a look decision stops with the update message, and the
-  review and `detect` print the one line.
+- A renamed command, or a moved reference file that the text cites, counts as missing. A look decision
+  then stops with the update message, and the review and `detect` print the one line (ADR-0186).
+  A newer version can also change the exit codes or the page protocol that the pick uses ("Reconsider when").
 - A whole web screen and the whole web app need a dev server and the window browser before the
   pick. A new screen first gets a minimal route that hosts the region. A whole mobile screen takes
   the hand-built path.

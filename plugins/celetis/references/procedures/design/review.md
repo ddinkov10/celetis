@@ -1,12 +1,13 @@
 ## The design review
 
 The review refines the chosen look on the rendered screen and keeps its direction
-("refinement preserves; redesign replaces" of `impeccable`):
+("refinement preserves; redesign replaces" of `impeccable`). It follows the overlay rule of
+`<plugin>/references/procedures/design/design.md`, "The lane points":
 
-1. Run the skill commands `critique`, then `audit` (its native variant on mobile), each by its
-   reference (`<plugin>/references/procedures/design/design.md`, "The check"). The launch of the skill is the item "The check" of `<plugin>/references/procedures/design/<host>.md`. On the web:
-   - Both assessments of `critique` use the background browser, and Assessment B runs after
-     Assessment A has returned. They stay two isolated sub-agents, as for a desktop app in
+1. Run the skill commands `critique`, then `audit` by `<impeccable>/reference/audit.md`
+   (`<impeccable>/reference/audit.native.md` on mobile), each by its reference (`<plugin>/references/procedures/design/design.md`, "The check"). The launch of the skill is the item "The check" of `<plugin>/references/procedures/design/<host>.md`. On the web:
+   - Both assessments of `critique` use the background browser. Assessment B runs after
+     Assessment A has returned, in place of the parallel spawn of the "Sub-agent gate" of
      `<impeccable>/reference/critique.md`. Each assessment closes its own tab before it returns,
      and its tab list counts the tabs of the review session and of its assessments as the
      session's.
@@ -30,8 +31,8 @@ The review refines the chosen look on the rendered screen and keeps its directio
    commands are `polish`, `harden`, `clarify`, `adapt`, `layout`, `typeset`, `optimize`, and
    `onboard`. The commands `bolder`, `quieter`, `distill`, `colorize`, `animate`, `delight`, and
    `overdrive` change the direction: the review never runs them.
-3. On the web, run `<impeccable>/scripts/impeccable detect --json --viewport <W>x<H> <url>` once at
-   each size of the platform row, and fix its findings.
+3. On the web, run the CLI verb `detect` of `impeccable` with `--json` and `--viewport <W>x<H>`
+   on the URL. Run it once at each size of the platform row, and fix its findings.
 
 The review covers the rendered screen in the context of the brief, at each size of the row. On a
 whole-app change, it covers the keys of the inventory in the `## Prototype` record of the spec. On
@@ -47,9 +48,8 @@ them. Only an ignore of "The detect scenario" commits `.impeccable/config.json`.
 
 ## The detect scenario
 
-On the web only. On the running page, run
-`<impeccable>/scripts/impeccable detect --json --viewport <W>x<H> <url>` once for each size of the
-platform row:
+On the web only. On the running page, run the CLI verb `detect` of `impeccable` with `--json`
+and `--viewport <W>x<H>` on the URL. Run it once for each size of the platform row:
 
 - Exit 0: evidence of no primary findings, not proof of quality.
 - Exit 2: FAIL. Its fix fixes the finding, or records an ignore with its reason:
