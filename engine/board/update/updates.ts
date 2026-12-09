@@ -4,11 +4,13 @@ import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { HostError } from '../../lib/command/errors.ts';
+import { shortRevision } from '../../lib/daemon/client.ts';
 import { stopLine } from '../../lib/daemon/types.ts';
 import type { PluginHost } from '../../lib/host/names.ts';
 import { engineSource, installedEngine, readEngine } from '../../lib/install/installation.ts';
 import { bunArgs, childEnv } from '../../lib/process/process.ts';
 import { containProcess, type Job } from '../../lib/process/windows.ts';
+import type { MoveAnswer, TrunkMove } from '../../lib/source/move.ts';
 import { recordEvent } from '../../lib/state/events.ts';
 import type { PreparedUpdate, UpdateCheck, UpdateResult } from '../../lib/update/offer.ts';
 import { pendingParts } from '../../lib/update/pending.ts';
@@ -18,7 +20,7 @@ import { isUpdateCheck, isUpdateResult, isWorkerRecord, UPDATE_PIPE_LIMIT } from
 export interface UpdateController {
   snapshot(): UpdateView;
   check(): Promise<UpdateView>;
-  start(id: string): void;
+  start(id: string): Promise<void>;
   restart(): Promise<string>;
   close(): Promise<void>;
 }
@@ -34,6 +36,7 @@ class WorkerFailure extends Error {
 
 type Worker = { done: Promise<UpdateCheck | UpdateResult>; stop(reason: string): void };
 type Component = 'engine' | PluginHost;
+type Prepared = Readonly<{ kind: 'install'; update: PreparedUpdate }> | Readonly<{ kind: 'trunk'; tip: string }>;
 
 function worker(
   mode: 'check' | 'apply',
@@ -243,6 +246,8 @@ export function createUpdates({
   versioned,
   busy,
   relaunch,
+  trunk,
+  successor,
 }: {
   main: string;
   env: NodeJS.ProcessEnv;
@@ -251,6 +256,8 @@ export function createUpdates({
   versioned: boolean;
   busy(): boolean;
   relaunch(target: string): Promise<void>;
+  trunk: TrunkMove | null;
+  successor(): string | null;
 }): UpdateController {
   main = realpathSync(main);
   const startupEnv = childEnv({ ...env });
@@ -264,8 +271,8 @@ export function createUpdates({
     error: null,
     recovery,
   };
-  let prepared: PreparedUpdate | null = null;
-  let offered: PreparedUpdate | null = null;
+  let prepared: Prepared | null = null;
+  let offered: Prepared | null = null;
   let offerId: string | null = null;
   let active: Worker | undefined;
   let checking: Promise<UpdateView> | undefined;
@@ -277,11 +284,62 @@ export function createUpdates({
   let reads = 0;
   let applied = 0;
   let watch: ReturnType<typeof setTimeout> | undefined;
-  const shown = (): UpdateView =>
-    versioned &&
-    installed !== null &&
-    installed !== revision &&
-    (view.phase === 'current' || view.phase === 'check-failed')
+  const work = new AbortController();
+  const moving = () => {
+    const kind = trunk?.state().kind;
+    return kind === 'staging' || kind === 'waitingForLanding';
+  };
+  const shown = (): UpdateView => {
+    const next = successor();
+    if (next !== null)
+      return {
+        phase: 'restarting',
+        offer: null,
+        target: next,
+        stage: null,
+        completed: [],
+        incomplete: [],
+        error: null,
+        recovery,
+      };
+    const move = trunk?.state() ?? { kind: 'idle' };
+    if (move.kind === 'staging')
+      return {
+        phase: 'updating',
+        offer: null,
+        target: move.target,
+        stage: { part: 'engine', state: 'started' },
+        completed: [],
+        incomplete: ['engine'],
+        error: null,
+        recovery,
+      };
+    if (move.kind === 'waitingForLanding')
+      return {
+        phase: 'updating',
+        offer: null,
+        target: move.target,
+        stage: { part: 'engine', state: 'completed' },
+        completed: ['engine'],
+        incomplete: [],
+        error: null,
+        recovery,
+      };
+    if (move.kind === 'failed')
+      return {
+        phase: 'update-failed',
+        offer: null,
+        target: move.target,
+        stage: null,
+        completed: [],
+        incomplete: ['engine'],
+        error: move.error,
+        recovery,
+      };
+    return versioned &&
+      installed !== null &&
+      installed !== revision &&
+      (view.phase === 'current' || view.phase === 'check-failed')
       ? {
           phase: 'restart-needed',
           offer: null,
@@ -293,6 +351,7 @@ export function createUpdates({
           recovery,
         }
       : view;
+  };
   const snapshot = () => structuredClone(shown());
   const publicFailure = (error: unknown, fallback: string, report = false) => {
     const line = error instanceof Error ? error.message : String(error);
@@ -344,7 +403,7 @@ export function createUpdates({
       }, 600000);
   };
   const check = (): Promise<UpdateView> => {
-    if (closed || applying || view.phase === 'restarting') return Promise.resolve(snapshot());
+    if (closed || applying || moving() || shown().phase === 'restarting') return Promise.resolve(snapshot());
     if (checking) return checking;
     cancelTimer();
     manual = false;
@@ -353,63 +412,87 @@ export function createUpdates({
     const failed = (error: string) => {
       view = { ...view, phase: 'check-failed', offer: null, error, recovery };
     };
-    const operation = worker('check', main, startupEnv, null, () => {}, failed);
-    active = operation;
-    checking = operation.done
-      .then((value) => {
-        const checked = value as UpdateCheck;
-        if (checked.error) {
-          const errors = checked.parts.flatMap((part) => ('error' in part ? [part] : []));
-          console.error([checked.error, ...errors.map((part) => `${part.part}: ${part.error}`)].join('\n'));
-          failed(
-            errors.length
-              ? errors.map((part) => `${part.part}: ${part.error.split('\n', 1)[0]}`).join('\n')
-              : checked.error,
-          );
-        } else if (checked.offer) {
-          prepared = checked.offer;
-          if (!offerId || !isDeepStrictEqual(offered, prepared)) offerId = randomUUID();
-          offered = structuredClone(prepared);
-          const offer: BoardOffer = {
-            id: offerId,
-            target: prepared.target,
-            parts: prepared.parts.flatMap((part) =>
+    const offer = (next: Prepared, shape: Omit<BoardOffer, 'id'>) => {
+      prepared = next;
+      if (!offerId || !isDeepStrictEqual(offered, next)) offerId = randomUUID();
+      offered = structuredClone(next);
+      view = {
+        phase: 'available',
+        offer: { id: offerId, ...shape },
+        target: shape.target,
+        stage: null,
+        completed: [],
+        incomplete: [],
+        error: null,
+        recovery,
+      };
+    };
+    const readTrunk = async () => {
+      if (!trunk) return false;
+      const read = await trunk.check(work.signal);
+      if (read.kind === 'current') return false;
+      if (read.kind === 'behind')
+        offer(
+          { kind: 'trunk', tip: read.tip },
+          { target: read.tip, parts: [{ part: 'engine', installed: revision, target: read.tip }], release: null },
+        );
+      else
+        failed(
+          read.kind === 'diverged'
+            ? `update: the remote trunk at ${shortRevision(read.tip)} does not contain the daemon revision ${shortRevision(revision)}`
+            : `update: the remote trunk cannot be read: ${read.reason}`,
+        );
+      return true;
+    };
+    const readInstall = async () => {
+      if (closed) return;
+      const operation = worker('check', main, startupEnv, null, () => {}, failed);
+      active = operation;
+      const checked = (await operation.done) as UpdateCheck;
+      if (checked.error) {
+        const errors = checked.parts.flatMap((part) => ('error' in part ? [part] : []));
+        console.error([checked.error, ...errors.map((part) => `${part.part}: ${part.error}`)].join('\n'));
+        failed(
+          errors.length
+            ? errors.map((part) => `${part.part}: ${part.error.split('\n', 1)[0]}`).join('\n')
+            : checked.error,
+        );
+      } else if (checked.offer) {
+        const update = checked.offer;
+        offer(
+          { kind: 'install', update },
+          {
+            target: update.target,
+            parts: update.parts.flatMap((part) =>
               'installed' in part ? [{ part: part.part, installed: part.installed, target: part.target }] : [],
             ),
             release:
-              prepared.engine.to.kind === 'package' && prepared.engine.to.revision !== prepared.engine.source.revision
+              update.engine.to.kind === 'package' && update.engine.to.revision !== update.engine.source.revision
                 ? {
-                    version: prepared.engine.to.version,
-                    revision: prepared.engine.to.revision,
-                    integrity: prepared.engine.to.integrity,
+                    version: update.engine.to.version,
+                    revision: update.engine.to.revision,
+                    integrity: update.engine.to.integrity,
                   }
                 : null,
-          };
-          view = {
-            phase: 'available',
-            offer,
-            target: offer.target,
-            stage: null,
-            completed: [],
-            incomplete: [],
-            error: null,
-            recovery,
-          };
-        } else {
-          offerId = null;
-          offered = null;
-          view = {
-            phase: 'current',
-            offer: null,
-            target: checked.parts.find((part) => 'target' in part)?.target ?? null,
-            stage: null,
-            completed: [],
-            incomplete: [],
-            error: null,
-            recovery,
-          };
-        }
-      })
+          },
+        );
+      } else {
+        offerId = null;
+        offered = null;
+        view = {
+          phase: 'current',
+          offer: null,
+          target: checked.parts.find((part) => 'target' in part)?.target ?? null,
+          stage: null,
+          completed: [],
+          incomplete: [],
+          error: null,
+          recovery,
+        };
+      }
+    };
+    checking = readTrunk()
+      .then((decided) => (decided ? undefined : readInstall()))
       .catch((error) => failed(publicFailure(error, 'update: check failed')))
       .then(() => {
         active = undefined;
@@ -419,7 +502,37 @@ export function createUpdates({
       });
     return checking;
   };
-  const start = (id: string) => {
+  const approveMove = async (tip: string) => {
+    if (!trunk) throw unavailable();
+    const asked = trunk.request(tip);
+    applying = asked.then(
+      () => {},
+      () => {},
+    );
+    let answer: MoveAnswer;
+    try {
+      answer = await asked;
+    } finally {
+      applying = undefined;
+    }
+    if (!answer.accepted) throw refusal(409, answer.line);
+    prepared = null;
+    offered = null;
+    offerId = null;
+    cancelTimer();
+    manual = true;
+    view = {
+      phase: 'updating',
+      offer: null,
+      target: tip,
+      stage: null,
+      completed: [],
+      incomplete: ['engine'],
+      error: null,
+      recovery,
+    };
+  };
+  const start = async (id: string) => {
     if (
       closed ||
       checking ||
@@ -430,7 +543,8 @@ export function createUpdates({
       view.phase !== 'available'
     )
       throw unavailable();
-    const approved = prepared;
+    if (prepared.kind === 'trunk') return approveMove(prepared.tip);
+    const approved = prepared.update;
     prepared = null;
     offered = null;
     offerId = null;
@@ -493,7 +607,7 @@ export function createUpdates({
       );
     });
   };
-  const stopping = () => closed || busy() || view.phase === 'restarting';
+  const stopping = () => closed || busy() || shown().phase === 'restarting';
   const restart = async () => {
     if (stopping()) throw refusal(503, stopLine);
     await readInstalled();
@@ -527,6 +641,7 @@ export function createUpdates({
     closed = true;
     cancelTimer();
     clearTimeout(watch);
+    work.abort();
     active?.stop('update worker: board closed');
     await Promise.all([checking, applying]);
   };

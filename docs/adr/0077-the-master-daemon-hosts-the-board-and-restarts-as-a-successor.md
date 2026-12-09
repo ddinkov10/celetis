@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-09
 
 ## Related
 
@@ -72,10 +72,11 @@ successor tries that port first and then searches from `board.port`. The success
 normal daemon and takes over the runs. A daemon of a checkout never restarts for an update: its update
 view becomes `updated`.
 
-**A landing in a Celetis source repository restarts the daemon as a successor too** (ADR-0177). When the landing line is
-empty and the revision of the staged trunk copy differs from the revision of the daemon, the daemon moves `current` of the
-trunk copy right before the spawn, and the successor starts on the trunk copy, not on the installed program. A landing that
-waits in the line runs first, so a restart never ends a landing. When the move of `current` fails, the daemon prints
+**A landing in a Celetis source repository restarts the daemon as a successor too** (ADR-0177). A move to the remote
+trunk tip that a person confirms restarts it too (ADR-0187). When the landing line is empty and the revision of the staged
+trunk copy differs from the revision of the daemon, the daemon moves `current` of the trunk copy right before the spawn,
+and the successor starts on the trunk copy, not on the installed program. A landing that waits in the line runs first,
+so a restart never ends a landing. When the move of `current` fails, the daemon prints
 `daemon: cannot move the trunk copy to <12>: ...; run celetis daemon start` and exits 6. The stop rule, the cancel rule, the
 carry of auto mode, and the successor argument list below hold for this restart. An update of the install for the user does
 not restart that daemon.

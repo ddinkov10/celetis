@@ -220,7 +220,7 @@ export const createBoard = ({
         response.once('close', done);
       });
       try {
-        updates().start(input.offerId);
+        await updates().start(input.offerId);
       } catch (cause) {
         if ((cause as { status?: number }).status === 409) throw new Refusal(409, (cause as Error).message);
         throw cause;

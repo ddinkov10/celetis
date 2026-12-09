@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { lstat, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
+import { confirm } from './lib/command/confirm.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts, useProjectGrammar } from './lib/command/operation.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
@@ -18,9 +19,16 @@ import {
 } from './lib/daemon/client.ts';
 import { cancelLine, claimHandover, dueSuccessor } from './lib/daemon/handover.ts';
 import { startDetached } from './lib/daemon/start.ts';
-import { type DaemonIdentity, type DaemonStatus, daemonPaths, type RunRow } from './lib/daemon/types.ts';
+import {
+  type DaemonAnswer,
+  type DaemonIdentity,
+  type DaemonStatus,
+  daemonPaths,
+  type RunRow,
+} from './lib/daemon/types.ts';
 import { hostAvailability, requireBun } from './lib/host/host.ts';
 import { isHost } from './lib/host/names.ts';
+import { engineBranch } from './lib/install/installation.ts';
 import { daemonScript, processAlive, processStart, processState } from './lib/process/identity.ts';
 import { bunArgs, childEnv, hostEnv } from './lib/process/process.ts';
 import {
@@ -34,6 +42,9 @@ import {
 import { engineRevision } from './lib/release/release.ts';
 import { projectNeedsGh } from './lib/services/services.ts';
 import { reasonOf } from './lib/slot/slot.ts';
+import { runsTrunkCopy } from './lib/source/source.ts';
+import { trunkCheck } from './lib/source/tip.ts';
+import { installTrunkCopy, moveTrunkCopy } from './lib/source/trunk.ts';
 import { installRecorder, passOn } from './lib/state/events.ts';
 import { linesAfter, readLines } from './lib/state/lines.ts';
 import { issueLock, type LockOwner } from './lib/state/locks.ts';
@@ -89,12 +100,70 @@ async function requireStart(main: string): Promise<void> {
   }
 }
 
+async function askMove(main: string, from: string, unread: string): Promise<string | null> {
+  const read = await trunkCheck(main, from);
+  if (read.kind === 'current') return null;
+  if (read.kind === 'unread') {
+    console.error(`daemon: warning: the remote trunk cannot be read: ${read.reason}; ${unread}`);
+    return null;
+  }
+  if (read.kind === 'diverged') {
+    console.log(
+      `daemon: the remote trunk at ${shortRevision(read.tip)} does not contain the daemon revision ${shortRevision(from)}; the daemon does not move`,
+    );
+    return null;
+  }
+  const at = `daemon: the remote trunk is at ${shortRevision(read.tip)}; the daemon is at ${shortRevision(from)}`;
+  const answer = await confirm(`${at}. Move to ${shortRevision(read.tip)}? [Y/n] `);
+  if (answer === 'no-terminal') console.log(`${at}; update from the board`);
+  return answer === 'yes' ? read.tip : null;
+}
+
+async function moveRunning(common: string, main: string, from: string): Promise<void> {
+  const tip = await askMove(main, from, `the daemon stays at ${shortRevision(from)}`);
+  if (tip === null) return;
+  let answer: DaemonAnswer;
+  try {
+    answer = await sendRequest(common, { kind: 'trunk-move', target: tip }, AbortSignal.timeout(120_000));
+  } catch (error) {
+    if (!(error instanceof HostError)) throw error;
+    console.error(
+      `daemon: warning: ${error.message.replace(/^daemon: /, '')}; the daemon stays at ${shortRevision(from)}`,
+    );
+    return;
+  }
+  if (answer.accepted) console.log(`daemon: the daemon moves to ${shortRevision(tip)}; the board shows the progress`);
+  else (answer.code === exits.done ? console.log : console.error)(answer.line);
+}
+
+async function startRoot(
+  common: string,
+  main: string,
+  revision: string,
+): Promise<Readonly<{ root: string; revision: string }>> {
+  if (!(await runsTrunkCopy(root, main, common))) return { root, revision };
+  const tip = await askMove(main, revision, `the daemon starts at ${shortRevision(revision)}`);
+  if (tip === null) return { root, revision };
+  try {
+    const copy = await installTrunkCopy({ main, common, branch: (await engineBranch(main)).name, revision: tip });
+    await moveTrunkCopy(common, tip);
+    return { root: copy.root, revision: tip };
+  } catch (error) {
+    const reason = (error instanceof Error ? error.message : String(error)).trim().replaceAll('\n', ': ');
+    console.error(
+      `daemon: warning: the install of ${shortRevision(tip)} failed: ${reason}; the daemon starts at ${shortRevision(revision)}`,
+    );
+    return { root, revision };
+  }
+}
+
 async function start(common: string, main: string): Promise<ExitCode> {
   const found = await findDaemon(common);
   if (found.kind === 'unknown') throw answerless(found);
   if (found.kind === 'runs') {
     console.log(await runsLine(found.identity));
     if ((await revisionRefusal(found.identity, 'daemon')) === null) console.log(boardLine(await report(common)));
+    if (await runsTrunkCopy(root, main, common)) await moveRunning(common, main, found.identity.revision);
     return exits.done;
   }
   await requireStart(main);
@@ -112,11 +181,13 @@ async function start(common: string, main: string): Promise<ExitCode> {
       if (refusal) throw refusal;
     }
   }
+  const own = await engineRevision(root);
+  const spawned = await startRoot(common, main, own);
   const env = childEnv();
   delete env.HC_SCOPE; // hc kill ends each process whose environment carries the scope of the closed terminal
   let child: Detached;
   try {
-    child = await startDetached(process.execPath, bunArgs(join(root, 'engine', daemonScript), ['--daemon']), {
+    child = await startDetached(process.execPath, bunArgs(join(spawned.root, 'engine', daemonScript), ['--daemon']), {
       cwd: main,
       env,
       log: paths.log,
@@ -130,13 +201,9 @@ async function start(common: string, main: string): Promise<ExitCode> {
   while (Date.now() < deadline) {
     const now = await findDaemon(common);
     if (now.kind === 'runs') {
-      if ((await revisionRefusal(now.identity, 'daemon')) !== null) {
-        console.log(await runsLine(now.identity));
-        return exits.done;
-      }
-      const status = await readStatus(common).catch(() => null);
-      if (status) {
-        const started = now.identity.pid === child.pid;
+      const started = now.identity.pid === child.pid && now.identity.revision === spawned.revision;
+      const status = now.identity.revision === own ? await readStatus(common).catch(() => null) : undefined;
+      if (status !== null) {
         console.log(
           started ? `daemon: started PID ${now.identity.pid} on ${paths.socket}` : await runsLine(now.identity),
         );
@@ -144,7 +211,7 @@ async function start(common: string, main: string): Promise<ExitCode> {
           console.error(
             'daemon: this terminal does not let the daemon leave its job; the daemon ends when this terminal closes',
           );
-        console.log(boardLine(status));
+        if (status) console.log(boardLine(status));
         return exits.done;
       }
     } else if (child.exitCode() !== null) {

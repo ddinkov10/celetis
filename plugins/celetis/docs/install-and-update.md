@@ -191,6 +191,36 @@ checkout on no branch refuses as the install does. A failed install prints its l
 and no other engine runs the command. A linked worktree with no `engine/node_modules` gives the error
 of its own engine: run the worktree setup of that worktree.
 
+`celetis daemon start` in a Celetis source also reads the remote trunk tip. It fetches the branch of
+the main checkout from `origin`, for at most 30 seconds. The daemon revision is the revision of the
+running daemon, or with no daemon the revision of the trunk copy that starts it. When that revision
+is a strict ancestor of the tip, the command asks
+`daemon: the remote trunk is at <12>; the daemon is at <12>. Move to <12>? [Y/n] `:
+
+- Enter, `y`, or `yes` moves the daemon to the tip. With a running daemon, the command sends the move
+  request and prints `daemon: the daemon moves to <12>; the board shows the progress`. The daemon
+  restarts on the tip as at a landing
+  ([The master daemon](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-master-daemon)).
+  The daemon reads the remote trunk tip again and accepts only that tip. A refused request prints
+  the line of the daemon, for example while a landing runs, or
+  `update: <12> is not the remote trunk tip <12>; check again` when the remote trunk moved after
+  the question. A daemon that does not answer in 120 seconds gives `daemon: warning: <cause>; the daemon stays at <12>`.
+  With no daemon, the command installs the trunk copy at the tip, moves `current` to it, and starts
+  the daemon on it. A failed install prints
+  `daemon: warning: the install of <12> failed: <error>; the daemon starts at <12>`, and the daemon
+  starts from the engine of the command.
+- `n`, other text, or the end of the input moves nothing.
+- With no terminal on the input or the output, also with a piped answer, the command asks nothing and
+  prints `daemon: the remote trunk is at <12>; the daemon is at <12>; update from the board`.
+
+A read that fails prints
+`daemon: warning: the remote trunk cannot be read: <reason>; the daemon stays at <12>`
+(`starts at <12>` with no daemon). A remote trunk that does not contain the daemon revision prints
+`daemon: the remote trunk at <12> does not contain the daemon revision <12>; the daemon does not move`.
+The start still exits as the row of `daemon` in [The commands](commands.md) says. The board offers
+the same move ([The board](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md#start),
+"Open work during updates").
+
 ## The update
 
 ### The parts, the source, and the ref

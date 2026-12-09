@@ -206,12 +206,12 @@ holds only its own issue, and the next waiting issue takes the free slot
 ## How the daemon restarts
 
 The daemon hosts the board and its update check. An approved update of the board restarts the daemon
-as a successor process. A daemon of a checkout does not restart for an update; a daemon of a
-Celetis source restarts at a landing (`engine/README.md`;
+as a successor process. A daemon of a checkout does not restart for an update. A daemon of a
+Celetis source restarts at a landing and at a confirmed move to a trunk tip (`engine/README.md`;
 [ADR-0077](../adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md),
 [ADR-0177](../adr/0177-the-celetis-source-runs-its-own-engine-and-skills.md)).
-The old daemon stops as `celetis daemon stop` does, detaches its runs, and
-starts one successor. For a Celetis source, the successor runs the trunk copy at the landed revision. For a
+The board and `celetis daemon start` ask for that move. The old daemon stops as `celetis daemon stop` does, detaches its runs, and
+starts one successor. For a Celetis source, the successor runs the trunk copy at the landed or the moved revision. For a
 product project, it runs the installed engine. The successor waits until the old daemon is gone, then
 starts as a normal daemon and takes over the runs. This reuses the stop and the takeover, so a
 restart needs no new state, and one daemon runs at a time

@@ -10,6 +10,7 @@ import {
 import { HostError } from '../lib/command/errors.ts';
 import { exits } from '../lib/contract/contract.ts';
 import { type Engine, installedEngine } from '../lib/install/installation.ts';
+import type { TrunkMove } from '../lib/source/move.ts';
 import type { Adapter } from './adapter.ts';
 import { createBoard, run } from './perimeter.ts';
 import { createUpdates, type UpdateController } from './update/updates.ts';
@@ -17,8 +18,10 @@ import { createUpdates, type UpdateController } from './update/updates.ts';
 export type BoardStart = Readonly<{
   env: NodeJS.ProcessEnv;
   revision: string;
-  successor: boolean;
+  handover: boolean;
   versioned: boolean;
+  trunk: TrunkMove | null;
+  successor(): string | null;
   restarting(): boolean;
   restart(engine: Engine): void;
 }>;
@@ -78,7 +81,7 @@ export async function startBoard(
         console.error(`board: ${cause.message}`);
         return;
       }
-      if (cause.code === 'EADDRINUSE' && !searching && context.successor) {
+      if (cause.code === 'EADDRINUSE' && !searching && context.handover) {
         searching = true;
         first = configured;
         port = configured;
@@ -115,6 +118,8 @@ export async function startBoard(
           await server.drainUpdateResponse();
           context.restart(await installedEngine(target));
         },
+        trunk: context.trunk,
+        successor: context.successor,
       });
       console.log(`board: repository ${main}`);
       console.log(`board: ${url}`);

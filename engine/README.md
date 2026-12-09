@@ -343,7 +343,8 @@ only a record of the login that the engine uses for the tracker counts. For a `h
 refused` and the label `ready-for-human`. `/held-discard` pushes the lane branch to `origin`, closes
 the issue as `wontfix`, and removes the lane worktree. A refusal of any act leaves the earlier acts
 in place, so the press can run again. Their Git network acts run with no prompt
-(`engine/lib/landing/press.ts`).
+(`engine/lib/landing/press.ts`). `/trunk-move` moves a daemon of a Celetis source to a trunk tip
+("The restart").
 
 A queue wake that the daemon refuses with 409 writes `error` to the queue record with the refusal
 line, and the person fixes the cause and uses Try again. The daemon never writes over a live queue
@@ -506,24 +507,25 @@ update ([Open work during updates](board/README.md#start)), restarts a daemon th
 version folder of its revision (`<base>/.local/share/celetis/versions/<revision>`; a failed read
 counts as a checkout). A daemon of a checkout does not restart for an update: its update completes, and the
 update view says `updated`. A daemon of a Celetis source restarts at a landing
-([ADR-0177](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0177-the-celetis-source-runs-its-own-engine-and-skills.md)).
-The old daemon stops, and a new process takes over: the installed engine after an update, the trunk copy at the
-landed revision after a landing
-([ADR-0077](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md)):
+([ADR-0177](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0177-the-celetis-source-runs-its-own-engine-and-skills.md))
+and at a confirmed move to a trunk tip.
+The old daemon stops, and a new process takes over
+([ADR-0077](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md)).
+It runs the installed engine after an update, and the staged trunk copy after a landing or a move:
 
 1. The claim. At an update, the daemon validates the installed engine before it stops. A failed
-   validation keeps the daemon running and the update view says `update-failed`. At a landing, the
-   claim is the staged trunk copy, which its install validated. A claim after a stop began changes
+   validation keeps the daemon running and the update view says `update-failed`. At a landing or a
+   move, the claim is the staged trunk copy, which its install validated. A claim after a stop began changes
    nothing, so one restart runs at a time.
 2. The stop, as "The stop" says. A stop that reaches the daemon after the claim and before its exit
    cancels the successor: a `POST /stop` (it gets the line
    `daemon: the stop cancels the restart; no successor starts` with exit 0, not 503), a signal, or a
    fatal stop. No daemon runs after it.
-3. The spawn. After the release of `daemon`, the daemon starts one detached successor, the internal
-   form `daemon --daemon --after <pid> <start>` through the entry `engine/celetis` of the engine of the
-   restart (the installed engine after an update, the trunk copy after a landing), with
-   `--auto <JSON>` when auto mode is `on`, `HC_SCOPE` removed, and `PORT` set to the
-   actual board port. Before the spawn of a restart to a trunk copy, the daemon moves `current` of
+3. The spawn. After the release of `daemon`, the daemon starts one detached successor through the
+   entry `engine/celetis` of the engine of the restart. That engine is the installed engine after an
+   update, and the trunk copy after a landing or a move. The successor runs the internal form
+   `daemon --daemon --after <pid> <start>`, with `--auto <JSON>` when auto mode is `on`. Its
+   environment has no `HC_SCOPE`, and its `PORT` is the actual board port. Before the spawn of a restart to a trunk copy, the daemon moves `current` of
    the trunk copy store to the revision of the successor; a failed move prints its line and exits 6
    with no spawn. A failed spawn exits 6; the runs stay detached for the next start.
 4. The wait. The successor waits for a definite `gone` of the old daemon (an `unknown` read waits
@@ -546,6 +548,34 @@ the daemon does. When the line is empty and an installed trunk copy differs from
 revision of the daemon, the daemon restarts on that copy, also after a failed landing or install. An
 update of the user install does not restart this daemon. With no daemon, `land` installs the trunk
 copy and moves `current` to it, and a failure ends its warning with `the trunk copy stays at <12>`.
+
+A confirmed move restarts a daemon of a Celetis source on a newer trunk tip, in the steps of a
+landing. The request `POST /trunk-move {"target":<commit>}` names the target. Only a daemon that runs
+from a version folder of the trunk copy store, with a Celetis source as its main checkout, accepts it.
+Each other daemon refuses it with `daemon: this daemon runs no trunk copy of a Celetis source` and
+409. At each request, the daemon reads the remote trunk tip again, with one fetch and a limit of 30
+seconds. It refuses these moves (`engine/lib/source/move.ts`):
+
+- A target that is not that tip: `update: <12> is not the remote trunk tip <12>; check again`.
+- A move when the read fails: `update: the remote trunk cannot be read: <reason>`, with code 6.
+- A target that is not newer than its revision or the staged trunk copy.
+- A move while a landing runs.
+- A move to another target while a move runs.
+
+A request for the target of the running move gets 200 again. After the answer, the daemon installs
+the trunk copy at the target and stages it. When a landing starts during the move, the restart
+waits for an empty line. When that landing staged a newer copy, the daemon keeps that copy and
+restarts on the landed tip. A failed install stages nothing, and the daemon keeps its revision.
+For a running daemon, `current` still moves only at the spawn of the successor.
+
+`celetis daemon start` from a trunk copy of a Celetis source asks for the same move
+([The engine of a Celetis source](../plugins/celetis/docs/install-and-update.md#the-engine-of-a-celetis-source)
+gives its lines). It reads the remote trunk tip after its lines for a running daemon, or before the
+spawn with no daemon. An approved move of a running daemon sends `POST /trunk-move`. The start
+prints the answer of the daemon, or a warning when the daemon does not answer, and exits 0. With no daemon, the start installs the trunk copy at the tip,
+moves `current` to it, and spawns the daemon from it. A failed install spawns the daemon from the
+engine of the start, and `current` stays. No flag, no environment value, and no piped answer
+approves a move: the question needs a terminal on the standard input and the standard output.
 
 The successor argument list is a contract between two engine versions. The successor refuses a list
 of another shape with exit 2, before its wait. A `--auto` value that the new engine refuses does not

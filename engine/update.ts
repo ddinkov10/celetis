@@ -1,4 +1,5 @@
 import { styleText } from 'node:util';
+import { confirm } from './lib/command/confirm.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput } from './lib/command/operation.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
@@ -37,17 +38,13 @@ export async function update(checked: UpdateCheck): Promise<ExitCode> {
     console.log(`${styleText('green', '✓')} Celetis is up to date (${label}).`);
     return exits.done;
   }
-  if (!process.stdin.isTTY || !process.stdout.isTTY)
+  const answer = await confirm(`Update Celetis to ${styleText('bold', label)}? Sessions keep running. [Y/n] `);
+  if (answer === 'no-terminal')
     throw new HostError(
       'update: run celetis update in an interactive terminal to review and confirm the update',
       exits.prerequisite,
     );
-  process.stdout.write(`Update Celetis to ${styleText('bold', label)}? Sessions keep running. [Y/n] `);
-  // Bun's prompt() returns null for an empty line, the same as EOF, so Enter could not take the default.
-  const lines = console[Symbol.asyncIterator]();
-  const answer = await lines.next();
-  await lines.return?.();
-  if (answer.done || !/^(y|yes)?$/i.test(answer.value.trim())) {
+  if (answer === 'no') {
     console.log(styleText('dim', 'Nothing changed.'));
     return exits.done;
   }

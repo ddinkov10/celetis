@@ -14,7 +14,7 @@ import type { Config } from '../config/core.ts';
 import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
 import { createCoordinator } from '../coordinator/coordinator.ts';
 import { actionsOf, causeLabels } from '../failure/failure.ts';
-import { type Engine, enginePaths } from '../install/installation.ts';
+import { type Engine, engineBranch, enginePaths } from '../install/installation.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
 import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand } from '../landing/press.ts';
 import { type ProcessState, processStart, processState } from '../process/identity.ts';
@@ -52,8 +52,10 @@ import {
   writeRunRecord,
 } from '../run/record.ts';
 import { type Disposal, disposeRunRecord, refusalSession } from '../run/refused.ts';
+import { createTrunkMove, type TrunkMove } from '../source/move.ts';
+import { runsTrunkCopy } from '../source/source.ts';
 import { nextStage } from '../source/stage.ts';
-import { moveTrunkCopy } from '../source/trunk.ts';
+import { installTrunkCopy, moveTrunkCopy } from '../source/trunk.ts';
 import { installRecorder, recordEvent } from '../state/events.ts';
 import { createLockOwner, type Identity, issueLock, type LockOwner, landLock } from '../state/locks.ts';
 import { daemonSockets, ensureFolder, privateState, type RepositoryLayout, writeAtomic } from '../state/state.ts';
@@ -118,6 +120,7 @@ const boardRequests: ReadonlySet<DaemonRequest['kind']> = new Set([
   'queue-reconcile',
   'held-land',
   'held-discard',
+  'trunk-move',
 ]);
 const bodyLimit = 16 * 1024;
 const stoppable: ReadonlySet<RunState> = new Set(['running', 'waiting', 'checking', 'stopping', 'slot-wait']);
@@ -439,15 +442,30 @@ async function serve(
     installed: (engine) => {
       staged = engine;
     },
-    idle: () => {
-      const stage = nextStage({
-        waiting: landings.rows().length,
-        staged: staged?.revision ?? null,
-        own: identity.revision,
-      });
-      if (staged && stage === 'restarting.handover') restart(staged, common);
-    },
+    idle: () => settle(),
   });
+  const settle = () => {
+    const stage = nextStage({
+      waiting: landings.rows().length,
+      staged: staged?.revision ?? null,
+      own: identity.revision,
+    });
+    if (staged && stage === 'restarting.handover') restart(staged, common);
+  };
+  const trunkMove: TrunkMove | null = (await runsTrunkCopy(root, main, common))
+    ? createTrunkMove({
+        main,
+        own: identity.revision,
+        install: async (revision) =>
+          installTrunkCopy({ main, common, branch: (await engineBranch(main)).name, revision }),
+        staged: () => staged,
+        landing: () => landings.rows().length > 0,
+        stage: (engine) => {
+          staged = engine;
+          settle();
+        },
+      })
+    : null;
   const opened = Promise.withResolvers<BoardHandle>();
   let board: BoardHandle | undefined;
   let taking = true;
@@ -892,6 +910,12 @@ async function serve(
         return press(parsed.number, (io) => pressLand(parsed, io));
       case 'held-discard':
         return press(parsed.number, (io) => pressDiscard(parsed.number, io));
+      case 'trunk-move': {
+        if (trunkMove === null)
+          return refusal(409, 'daemon: this daemon runs no trunk copy of a Celetis source', exits.prerequisite);
+        const answer = await trunkMove.request(parsed.target);
+        return answer.accepted ? reply(200, { accepted: true, run: null }) : refusal(409, answer.line, answer.code);
+      }
       case 'coordinator-open': {
         const { status, answer } = await coordinator.open(parsed.selection);
         return reply(status, answer);
@@ -1026,8 +1050,10 @@ async function serve(
     board = await startBoard(main, port, await celetisAdapter(main, dispatcher), {
       env,
       revision: identity.revision,
-      successor: handover.after !== null,
+      handover: handover.after !== null,
       versioned: await inVersionFolder(identity.revision),
+      trunk: trunkMove,
+      successor: () => claim.successor?.engine.revision ?? null,
       restarting: () => stopping,
       restart: (engine) => restart(engine, null),
     });

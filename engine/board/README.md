@@ -113,8 +113,22 @@ the labels, and the dialog are in `engine/board/page/update/state.ts` and `engin
 - **Check for updates** starts discovery. **Up to date** says that the installed engine, the
   registered plugins, and the Claude marketplace clone are at the configured target of each part:
   the head of its branch, the newest release of its source for a part that follows a release, or
-  `dist-tags.latest` of npm for an engine that follows a release. It does not say that an open
-  agent session has reloaded new code.
+  `dist-tags.latest` of npm for an engine that follows a release. With a daemon on a trunk
+  copy of a Celetis source, it also says that the daemon runs the checked remote trunk tip. It
+  does not say that an open agent session has reloaded new code.
+- **The trunk offer.** In a Celetis source checkout, a daemon on a trunk copy reads the remote trunk
+  tip first in each check. When the daemon revision is a strict ancestor of the tip, the offer has
+  one part, **Celetis engine**, from the daemon revision to the tip. The check of the installations
+  then does not run. A tip that does not contain the daemon revision, or a failed read, gives a
+  failed check with its line. When the tip equals the daemon revision, the check of the
+  installations runs and decides. **Update and restart** on the trunk offer reads the remote
+  trunk tip again. It installs the trunk copy of the offer only when the offer is still the tip.
+  Else the click is refused with its line, and the next check offers the new tip. The control
+  shows the update while the copy installs and waits for a running landing. Then the daemon
+  restarts on it as a successor. A click while a landing runs is refused, because that landing
+  restarts the daemon on its own tip, and the offer stays. When a landing lands a newer tip during
+  the install, the daemon restarts on that tip. The page of the click then shows its recovery line
+  after 60 seconds.
 - The page reads the update status with `GET /api/update` (every 5 seconds while visible, every 15
   while hidden, every second during an update or a reconnect). That read answers the update view that
   the daemon holds in memory and does no remote discovery.
@@ -776,7 +790,11 @@ process. Twelve rules hold for the server and the page:
    no optional locks (`engine/lib/process/git.ts`). They write nothing. The ref poll and the issue view run in the main
    checkout. Update workers also validate the native plugin and engine installations. For an engine
    that follows a release, they read the npm registry and check the package document, the tarball,
-   and the release tag of the fixed source before any write (ADR-0138).
+   and the release tag of the fixed source before any write (ADR-0138). The trunk read of a Celetis
+   source runs `git fetch -q origin <branch>`, `git rev-parse`, and `git merge-base --is-ancestor`
+   in the main checkout, where `<branch>` is the branch of the main checkout. Unlike the reads
+   above, its fetch writes in the git dir: the fetched objects, `refs/remotes/origin/<branch>`,
+   `FETCH_HEAD`, and the automatic maintenance of `git fetch`.
 10. Open shell refuses a path that is not under `.claude/worktrees/` of the main checkout.
 11. The server writes nothing in a product working tree. The trend sampler and the delivery read
     write only `trend-samples.jsonl` and `trend-cache.jsonl` in `<git common dir>/celetis/`. An
@@ -789,7 +807,9 @@ process. Twelve rules hold for the server and the page:
     `extraKnownMarketplaces.celetis.source` in the Claude user settings, and it removes and adds the
     `celetis` marketplace record of Codex with the same source. The `claude plugin marketplace add`
     of that move then writes the user settings again, and the record `celetis` of
-    `plugins/known_marketplaces.json`, with the same source and that ref.
+    `plugins/known_marketplaces.json`, with the same source and that ref. An approved trunk offer
+    installs the trunk copy of its exact revision into `<git common dir>/celetis/versions/` with the
+    install of the trunk copy, then restarts the daemon.
 12. The page writes each text of the data, of a terminal screen, and of an error as text, never as
     HTML. It renders the body and the comments of an issue with `react-markdown` as React elements:
     HTML of the data is skipped, a link keeps only an `http:` or `https:` URL, and an image renders
@@ -910,8 +930,9 @@ These files enforce the rules. They are the trust files of the board:
 | 7 (safe ids) | `engine/lib/terminal/terminal.ts` |
 | 8 (no shell) | `engine/board/perimeter.ts`, `engine/lib/process/process.ts` (the issue and status reads), `engine/lib/host/codex/app-server.ts` |
 | 9 (`git` only in the repository, no optional locks; update workers validate the installations) | `engine/lib/board-read/board-read.ts`, `engine/lib/process/git.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/board/update/worker.ts`, `engine/lib/update/updater.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/types.ts`, `engine/lib/update/target.ts` (the ref of a target), `engine/lib/release/release.ts` (the release form), `engine/lib/install/dependencies.ts`, `engine/lib/package/registry.ts`, `engine/lib/package/archive.ts`, `engine/lib/package/package.ts` |
+| 9 (the trunk read of a Celetis source) | `engine/lib/source/tip.ts`, `engine/lib/source/move.ts`, `engine/lib/source/trunk.ts` |
 | 10 (Open shell under `.claude/worktrees/`) | `engine/board/presses.ts`, `engine/lib/board-read/board-read.ts` |
-| 11 (no write in a product working tree; the trend files only in the git common dir) | No one file: each module of the board. The read model only reads; only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts`, and the History read through the trend cache, write, in `<git common dir>/celetis/` |
+| 11 (no write in a product working tree; the trend files only in the git common dir) | No one file: each module of the board. Only `engine/lib/source/trunk.ts` writes the trunk copy of an approved trunk offer, through `engine/lib/install/installation.ts`. Then `engine/lib/daemon/server.ts` moves `current` to that copy at the successor start. When a stop cancels that successor, `cancelHandover` of `engine/lib/daemon/handover.ts` moves it back through `moveTrunkCopy`. The read model only reads; only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts`, and the History read through the trend cache, write, in `<git common dir>/celetis/` |
 | 12 (text as text, the Content-Security-Policies, the visual page, the images of an issue) | `engine/board/perimeter.ts`, `engine/lib/state/fields.ts`, `engine/lib/board-read/board-read.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/lib/workflow/visual.ts`, the page modules |
 | Start rule 1 (the engine read) | `engine/board/adapter.ts`, `engine/lib/install/installation.ts` |
 | Start rule 2 (fixed argvs and requests) | `engine/board/adapter.ts`, `engine/lib/daemon/types.ts` and `engine/lib/daemon/server.ts` (`/continue`, `/fresh`), `engine/lib/run/engine.ts`, `engine/lib/run/activities.ts`, `engine/lib/landing/press.ts` (Land and Discard in the daemon), `engine/lib/terminal/terminal.ts`, `engine/lib/host/codex/app-server.ts` |

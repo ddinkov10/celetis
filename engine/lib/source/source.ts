@@ -38,6 +38,14 @@ export async function isSourceCheckout(top: string, main = top): Promise<boolean
   return folder !== null && marked.includes(folder);
 }
 
+export async function runsTrunkCopy(root: string, main: string, common: string): Promise<boolean> {
+  const [own, versions] = await Promise.all([
+    realpath(root).catch(() => null),
+    realpath(trunkPaths(common).versions).catch(() => null),
+  ]);
+  return own !== null && versions !== null && dirname(own) === versions && (await isSourceCheckout(main));
+}
+
 // No Git variable of the caller and no parent folder can supply the mark or the Git folder of top.
 const gitAt = (top: string, args: string[]) => runGit(['-C', top, ...args], { scope: { ceiling: dirname(top) } });
 

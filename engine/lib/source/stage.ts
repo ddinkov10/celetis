@@ -1,10 +1,9 @@
-import { HostError } from '../command/errors.ts';
-import { exits } from '../contract/contract.ts';
 import { shortRevision } from '../daemon/client.ts';
 import type { Engine } from '../install/installation.ts';
 import { described, type Landed } from '../landing/landing.ts';
-import { git, runGit } from '../process/git.ts';
+import { git } from '../process/git.ts';
 import { isSourceCheckout } from './source.ts';
+import { fetchTrunkTip } from './tip.ts';
 import { installTrunkCopy, moveTrunkCopy } from './trunk.ts';
 
 export type Stage = 'landing.running' | 'restarting.handover' | 'serving';
@@ -25,10 +24,7 @@ export async function installLanded(
   let revision = trunk;
   try {
     revision = await git(['rev-parse', '--verify', tracked], at.main).catch(() => trunk);
-    const fetched = await runGit(['fetch', '-q', 'origin', trunk], { cwd: at.main, signal: at.signal });
-    if (fetched.code !== 0)
-      throw new HostError(`git fetch failed (exit ${fetched.code})\n${fetched.stderr.trimEnd()}`, exits.blocked);
-    revision = await git(['rev-parse', '--verify', tracked], at.main);
+    revision = await fetchTrunkTip(at.main, trunk, { signal: at.signal });
     const short = shortRevision(revision);
     console.log(`land: installs the trunk copy at ${short}`);
     const engine = await installTrunkCopy({ main: at.main, common: at.common, branch: trunk, revision });

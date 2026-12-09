@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-08
 
 ## Related
 
@@ -36,6 +36,8 @@
 - [ADR-0171](0171-a-raise-of-the-config-schema-keeps-the-file-at-the-number-of-the-installed-engine.md) and
   [ADR-0173](0173-verify-and-land-are-a-step-of-their-own.md): each stays. A later change can remove the parts of ADR-0171
   that this decision makes unnecessary in this repository.
+- [ADR-0187](0187-a-confirmed-move-follows-the-remote-trunk-in-a-celetis-source.md): a confirmed move to the remote trunk tip
+  adds one place where `current` moves, and a second cause of the successor spawn (Decision 4).
 
 ## Context
 
@@ -136,13 +138,14 @@ a Celetis source that the maintainer marked. This is approach A of the spec. The
    holds one revision and a newline. It reuses `installVersion` of `engine/lib/install/installation.ts`, which is split from
    `installEngine`, so the layout, the package install, the atomic rename, and the refusals are those of the install for the
    user. The prune keeps the three newest folders, the folder that `current` names, and the folder of each daemon that
-   answers. The install for the user and the trunk copy have separate locks: `installLock` keeps its wait of 0, and
-   `trunkLock` (the lock name `trunk`) waits up to 300 seconds, because a concurrent first command waits for a clone and a
-   dependency install.
-   `current` moves in only three places. It is written at the first install, when it is absent: the first command that needs
+   answers. The install for the user and the trunk copy have separate locks. The lock `installLock` keeps its wait of 0. The lock `trunkLock` (the
+   lock name `trunk`) waits up to 300 seconds, because a concurrent first command waits for a clone and a dependency install.
+   The file `current` moves in four places. It is written at the first install, when it is absent: the first command that needs
    the trunk copy installs it at `HEAD` of the main checkout and prints `celetis: installs the trunk copy at <12>` to
-   stderr. It moves in `startSuccessor` of `engine/lib/daemon/server.ts`, right before the spawn of a successor. It moves at
-   a landing in a process with no daemon. It does not move when a landing installs a newer folder while a daemon runs. The
+   stderr. It moves in `startSuccessor` of `engine/lib/daemon/server.ts`, right before the spawn of a successor. A landing or
+   a move that a person confirmed (ADR-0187) causes that successor. It moves at a landing in a process with no daemon. It
+   moves in `celetis daemon start` with no daemon, after a person confirmed the remote trunk tip (ADR-0187). It does not move
+   when a landing or a move installs a newer folder while a daemon runs. The
    reason is the window of a restart: a `land` client that starts in the stop window must run the revision of the stopping
    daemon, get the 503 answer, and wait (Decision 7). A stop during the restart cancels the spawn, so `current` stays.
 5. **The landing installs the trunk copy.** After a landing in a source repository, `installLanded` of
@@ -198,7 +201,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   runs a release.
 - Serves: 2 Autonomous steps: a lane that raises a schema runs with no hand repair, and a landing during a restart waits
   instead of a refusal.
-- Serves: 3 Verified landing: the daemon of this repository runs only a trunk tip that passed the verify gate at its landing.
+- Serves: 3 Verified landing: a landing moves the daemon of this repository only to a trunk tip that passed the verify gate at
+  its landing. A tip that this checkout did not land moves it only by the confirmed move of ADR-0187.
 - Hard limits and non-goals: the hard limit "No agent approval of an update" conflicted with the automatic move of the daemon
   after a landing. The amendment of 2026-12-02 (the spec on [#435](https://github.com/ddinkov10/celetis/issues/435),
   "Decisions of the maintainer", item 5) states that the copy of the trunk that the daemon of the Celetis repository runs
