@@ -2,15 +2,39 @@
 {
   "schema": 1,
   "name": "classify-tool-output-by-the-forms-that-the-tool-writes",
-  "description": "A 403 matcher skipped the remote-prefixed lines that it knew, so a remote ERR packet with the words HTTP 403 ended a landing with exit 0",
+  "description": "A 403 matcher skipped the remote-prefixed lines that it knew, so a remote ERR packet ended a landing with exit 0 (#40); a security review named the channel of a forged state line from a reading only (#469)",
   "tags": [
     "git",
-    "false-positive"
+    "false-positive",
+    "process",
+    "false-negative"
   ],
   "date": "2026-11-23",
   "status": "active",
-  "source": "The implement session of #40 on Claude Code 2.1.330, final whole-branch review.",
+  "source": "implement #469, Task 4 (security review) and its task review\n\nThe implement session of #40 on Claude Code 2.1.330, final whole-branch review.",
   "incidents": [
+    {
+      "id": "task4-469-state-line-channel-2026-12-09",
+      "date": "2026-12-09",
+      "action": "The security review of #469 gave finding 1 (product text in `hooks status` output can look like the `state:` line) as needs_validation, with the channel \"ignore values and reasons\", from a reading of the text only.",
+      "expected": "List each channel that carries product text in the tool output, from a probe of the tool, and say which `state:` line wins (lesson classify-tool-output-by-the-forms-that-the-tool-writes).",
+      "observed": "The task review and the controller ran impeccable 4.13.1 `hooks status` with a newline in `detector.ignoreFiles`: it printed the real `state:        disabled` line and, below it, a forged `state:        enabled` line. The channels are ignoreRules and ignoreFiles; ignoreValues collapses white space; reason is not printed. The finding was confirmed and fixed in d32b9258 (read only the first `state:` line).",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Impeccable design hook\n  state:        disabled\n  ...\n  ignoreFiles:  a\n  state:        enabled\n  wiring .claude: wired",
+        "reference": "issue #469, ## Security review comment of 2026-12-09 (repair)"
+      },
+      "inference": "Uncertain: security.md forbids a run of product code in the review, and the reviewer may have read that as a ban on a scratch run of the tool. Alternative: the carried lesson was read but its probe step was skipped.",
+      "diagnosis": [
+        "unknown"
+      ],
+      "revision": "07b43adc",
+      "lesson": {
+        "name": "classify-tool-output-by-the-forms-that-the-tool-writes",
+        "revision": "0e1ca025016ab4d8ec5c83fd831c848d0db56b26",
+        "digest": "109406285ce67e3c1666e149bfb23b40889d40ce76b3ba7a7c046a3f6837a9db"
+      }
+    },
     {
       "id": "c23d0af4-f896-424f-9488-e6ae5d1ea695",
       "date": "2026-11-23",
@@ -29,7 +53,7 @@
       "revision": "20f69824b086c2ee36fdbb1c513b19a044cece08"
     }
   ],
-  "recurrences": 0,
+  "recurrences": 1,
   "reviews": [
     {
       "id": "afc8a071-fee0-4247-ab83-3caaad763e2a",
@@ -38,6 +62,21 @@
       "decision": "approve",
       "source": "agent review: lesson curation in the landing of #347; claude child opus/high\n\nApprove (reviewer rules): the incident holds observed tool output (a local smart-HTTP origin sent an ERR packet, Git printed `fatal: remote error: HTTP 403 text from the remote`, and the helper returned the branch as refused). The rule states applicability, action, and check. It widens no permission, weakens no check or gate, and adds no network or credential act: the probe uses a local origin. It agrees with the principle boundary-discipline of the plugin celetis, because it treats the text of the remote as input across a trust boundary. No live or historical lesson holds its incident or states its rule: probe-real-tool-semantics-behind-fakes covers how a fake chooses a target, and guard-a-parsed-input-with-the-parser-of-its-consumer covers a guard before a consumer. The body keeps the cause as inference.",
       "related": [
+        "classify-tool-output-by-the-forms-that-the-tool-writes"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A shared helper that classifies the output of an external tool by an allowlist of its own line forms could replace each prefix list. This structural work needs separate authorization; this review changes lesson data only."
+      }
+    },
+    {
+      "id": "8f0fc864-6566-46e0-881c-05ccd8381f27",
+      "requestDigest": "d12c897ae68d33d46196ce7b112e7b67ce0f211b3676e4e9b0e5cf04966e35a6",
+      "date": "2026-12-09",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #477; claude child opus/high\n\nMerge (reviewer rules): the proposal states the same rule as the active lesson classify-tool-output-by-the-forms-that-the-tool-writes, which its incident names as the examined lesson: list each channel that carries lower-trust text in the output of a tool, and probe each channel. Its incident is observed tool output (impeccable 4.13.1 hooks status printed a forged state: enabled line below the real state: disabled line), and no live or historical lesson holds it. The survivor keeps both incidents and the prior review. The proposed action \"run the tool\" in each review is not kept as written: security.md of the plugin celetis runs no product code in the security review and keeps a fact that only a run settles as needs_validation, and the active lesson observe-a-host-permission-claim-before-a-security-verdict puts the scratch run in the task review or the Verify phase. The survivor rule therefore says that a review that does not run the tool gives the channel list as an open fact, and the task review or the Verify phase probes it; it widens no permission, weakens no check or gate, and adds no network or credential act. The inferred cause and its alternative stay apart from the observed facts.",
+      "related": [
+        "probe-each-channel-of-product-text-in-tool-output-before-a-security-verdict",
         "classify-tool-output-by-the-forms-that-the-tool-writes"
       ],
       "followUp": {
@@ -54,9 +93,13 @@
 
 The helper of #40 treated a failed branch deletion as a proxy refusal when a stderr line held `HTTP 403`, except lines that start with `remote:` or `!`. The final review sent an `ERR` packet from a local origin. Git printed `fatal: remote error: HTTP 403 text from the remote`, and the helper accepted it.
 
+The security review of #469 named a risk: product configuration in the output of `hooks status` of impeccable 4.13.1 can look like its `state:` line. It gave the finding `needs_validation` and named the channel "ignore values and reasons" from a reading of the text only. The task review ran the tool on a scratch config with a newline in `detector.ignoreFiles`. The tool printed the real `state:        disabled` line and a forged `state:        enabled` line below it. The channels are `ignoreRules` and `ignoreFiles`; `ignoreValues` collapses white space, and the reason is not printed. The fix (`d32b9258`) reads only the first `state:` line.
+
 ## Root cause
 
 Inference: the matcher excluded the remote channels that the author knew. Git has one more channel, the `ERR` packet. The cause was not tested beyond this case.
+
+For #469, uncertain: the security procedure runs no product code in the review, and the reviewer may have read that as a ban on a scratch run of an external tool. Alternative: the brief carried this lesson, and its probe step was skipped.
 
 ## Anti-pattern
 
@@ -66,7 +109,7 @@ lines.some((line) => !/^\s*(?:remote:|!)/.test(line) && /HTTP 403/.test(line));
 
 ## Fix
 
-Proposed prevention: match only the exact line forms that the tool itself writes, and add a probe for each channel that carries remote text. This rule stays text, because the forms differ for each tool.
+Proposed prevention: match only the exact line forms that the tool itself writes, and add a probe for each channel that carries remote text. This rule stays text, because the forms differ for each tool. A review that does not run the tool gives the channel list as the open fact of `needs_validation`; the task review or the Verify phase then probes each channel in a scratch folder, as in #469.
 
 ## Detection signature
 
@@ -74,8 +117,9 @@ A classifier of command output that lists the prefixes it ignores.
 
 ## Rule
 
-Applies when code decides an outcome from the text output of an external tool, and a remote or another lower-trust party can put text into that output. Action: accept only the exact line forms that the tool itself writes, and list each channel that carries the text of the other party. Check: a probe sends the decisive words through each listed channel, and the outcome stays the failure.
+Applies when code decides an outcome from the text output of an external tool, and a remote or another lower-trust party (for example product configuration) can put text into that output, also when a review judges such code. Action: accept only the exact line forms that the tool itself writes, or a line at a fixed position, and list each channel that carries the text of the other party from a probe of the tool, not from a reading of its text. A review that does not run the tool gives the channel list as an open fact, and the task review or the Verify phase runs the probe in a scratch folder. Check: a probe sends the decisive words through each listed channel, the outcome stays the failure, and each verdict on the finding names each probed channel or its open fact.
 
 ## Related lessons
 
 - [[probe-real-tool-semantics-behind-fakes]]
+- [[observe-a-host-permission-claim-before-a-security-verdict]]

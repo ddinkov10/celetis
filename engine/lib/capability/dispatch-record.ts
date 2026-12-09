@@ -864,6 +864,7 @@ type Surface = Readonly<{
   model: (args: Arguments, pair: Pair) => string | null;
   identities: readonly string[];
   marks: readonly (readonly string[])[];
+  queued: RegExp | null;
   launch: Readonly<{ prefix: string; child: RegExp }> | null;
   nativeChild: boolean;
   names: boolean;
@@ -893,6 +894,8 @@ const surfaces: Readonly<Record<Host, Surface>> = {
     isolated: (args) => isText(args.subagent_type) && args.subagent_type !== 'fork' && args.fork !== true,
     model: pairControls('effort'),
     ...agentIdentity,
+    marks: [...agentIdentity.marks, ['pin', 'success']],
+    queued: /^Teammate "[^"\n]+" is already running; queued your message for its next turn\.$/,
     names: true,
     observed: true,
     worker: { key: 'subagent_type', type: 'celetis:worker', reserved: true },
@@ -905,6 +908,7 @@ const surfaces: Readonly<Record<Host, Surface>> = {
     isolated: (args) => args.fork_turns === 'none',
     model: pairControls('reasoning_effort'),
     ...agentIdentity,
+    queued: null,
     names: false,
     observed: false,
     worker: null,
@@ -921,6 +925,7 @@ const surfaces: Readonly<Record<Host, Surface>> = {
         : `the spawn model must be ${pair.model}#${pair.effort}`,
     identities: [],
     marks: [],
+    queued: null,
     launch: {
       prefix: 'The subagent is working in the background (sessionID: ',
       child: /^The subagent is working in the background \(sessionID: (ses_[A-Za-z0-9]{26})\)/,
@@ -941,6 +946,16 @@ function nativeFields(
   const fields = { child: [] as JsonValue[], model: [] as JsonValue[], effort: [] as JsonValue[] };
   function metadata(value: { [key: string]: JsonValue }): void {
     for (const key of surface.identities) if (Object.hasOwn(value, key)) fields.child.push(value[key] as JsonValue);
+    const pin = value.pin;
+    if (
+      surface.queued &&
+      value.success === true &&
+      isText(value.message) &&
+      surface.queued.test(value.message) &&
+      isPlain(pin) &&
+      Object.hasOwn(pin, 'id')
+    )
+      fields.child.push((pin as { id: JsonValue }).id);
     const model = Object.hasOwn(value, 'resolvedModel') ? 'resolvedModel' : 'model';
     if (Object.hasOwn(value, model)) fields.model.push(value[model] as JsonValue);
     for (const key of ['effort', 'reasoning_effort'])
