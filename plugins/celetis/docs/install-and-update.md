@@ -411,11 +411,13 @@ can lose old cache files. Restart a session or the daemon if it still needs a re
 replaced. The tool calls of an open Claude Code session run the installed engine when it serves the
 contract version of the tools of the session, so the session needs no reconnect. When it does not,
 and an update removed the start folder of the session, a call gives exit 3 and a line that tells you
-to start a fresh session. A session server that does not run from the install, such as the server of
-a Celetis source, runs a call in a Celetis source checkout with its own engine, or gives that line
-when a prune removed its engine. It never runs a call in another checkout with its own engine: it
-runs the installed engine when that engine serves the contract version of the session, and else the
-call gives exit 3. With no installed engine, the line is
+to start a fresh session. A session server that does not run from the install picks the engine of a
+call in a Celetis source checkout. It runs the trunk copy of the call's checkout while that copy's
+`versions.json` serves the contract and the digest of the session. A root of another shape, or of
+another repository, has no trunk copy. Else it runs its
+own root while the folder of its engine exists. Else the call gives exit 3 with that line. A call
+whose `checkout` is in no Celetis source checkout runs the installed engine when it serves. Else it
+gives exit 3. With no installed engine, the line is
 `celetis: no engine is installed, and this session runs a Celetis source engine only in a Celetis source checkout; install the engine, then call again`.
 
 An install or an update keeps the version folders that [First install](../README.md#first-install)

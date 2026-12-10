@@ -48,6 +48,7 @@ import { openJob, sessionJobName } from '../process/windows.ts';
 import { explicitHost, queueSchema, readQueue, requireQueueChoice, updateQueue } from '../queue/queue.ts';
 import { clearAside, readSetAside, setAside } from '../queue/set-aside.ts';
 import type { QueueEntry, QueueRecord } from '../queue/types.ts';
+import { engineRevision } from '../release/release.ts';
 import { readWiredHosts } from '../setup/record.ts';
 import { requireWired } from '../setup/status.ts';
 import type { Waiter, Why } from '../slot/slot.ts';
@@ -286,6 +287,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     state: 'starting',
     changedMs: Date.now(),
     barrier: null,
+    revision: null,
     terminal: null,
     turn: null,
     failure: null,
@@ -899,25 +901,26 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     work: SessionWork,
     host: Host,
     args: string[],
-    facts: Omit<Facts, 'folder' | 'terminal' | 'tab' | 'barrier' | 'startedMs'>,
+    facts: Omit<Facts, 'folder' | 'terminal' | 'tab' | 'barrier' | 'revision' | 'startedMs'>,
     session: SessionInput,
     attempt = '-',
     recovery = false,
     opened: () => Promise<Partial<Facts>> = async () => ({}),
   ) => {
     args = [...(await hostAdapter(host).pin(main)), ...args];
+    const revision = await engineRevision(root);
     const dir = await mkdtemp(state.startPrefix);
     watchDir = dir;
     exitBegun = false;
     tab = tabLabel(n, work);
-    shown = { ...shown, issue: n, step: work, host, tab, barrier: null, terminal: null, turn: null };
+    shown = { ...shown, issue: n, step: work, host, tab, barrier: null, revision, terminal: null, turn: null };
     const unstarted = async () => {
       if (!detach.signal.aborted) return;
       await note({ session: null });
       stopped();
     };
     stopped();
-    const opening: Facts = { ...facts, folder: dir, terminal: null, tab, barrier: null, startedMs: null };
+    const opening: Facts = { ...facts, folder: dir, revision, terminal: null, tab, barrier: null, startedMs: null };
     await note({ session: opening });
     await unstarted();
     try {
@@ -2332,6 +2335,7 @@ async function observing(at: StateOf<'observing'>, io: Io): Promise<EventOf<Own[
       host: session.host,
       tab: io.tab,
       barrier: claimed,
+      revision: session.revision ?? null,
       terminal: read === 'live' && io.terminal ? io.terminal : null,
     };
     if (read !== 'live') ledger.watchDir = session.folder;

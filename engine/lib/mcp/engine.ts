@@ -1,12 +1,13 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, realpath } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { contractVersions } from '../contract/contract.ts';
 import { runsFromInstall } from '../daemon/client.ts';
 import { readEngine } from '../install/installation.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
-import { inSourceCheckout } from '../source/source.ts';
+import { sourceCommon } from '../source/source.ts';
+import { revision as fullRevision } from '../state/fields.ts';
 
 export type Served = Readonly<{ contract: number; digest: string }>;
 export type StartEngine = Readonly<{ root: string; served: Served }>;
@@ -35,10 +36,31 @@ const removed: Pick = {
   line: 'celetis: an update removed the engine version of this session; start a fresh session',
 };
 
+const trunkOf = (root: string): Readonly<{ current: string; versions: string; data: string }> | null => {
+  const versions = dirname(root);
+  const data = dirname(versions);
+  return basename(versions) === 'versions' && basename(data) === 'celetis'
+    ? { current: join(data, 'current'), versions, data }
+    : null;
+};
+
+async function trunkCopy(root: string, common: string): Promise<string | null> {
+  const store = trunkOf(root);
+  if (store === null) return null;
+  if ((await realpath(store.data).catch(() => null)) !== join(common, 'celetis')) return null;
+  const text = await readFile(store.current, 'utf8').catch(() => null);
+  const revision = text?.endsWith('\n') ? text.slice(0, -1) : '';
+  return fullRevision.test(revision) ? join(store.versions, revision) : null;
+}
+
 export async function pickEngine(start: StartEngine, checkout: string): Promise<Pick> {
   const installed = await runsFromInstall(start.root);
-  if (!installed && (await inSourceCheckout(checkout)))
+  const common = await sourceCommon(checkout);
+  if (!installed && common !== null) {
+    const copy = await trunkCopy(start.root, common);
+    if (copy !== null && (await serves(copy, start.served))) return { kind: 'run', root: copy };
     return (await versionFolderGone(start.root)) ? removed : { kind: 'run', root: start.root };
+  }
   let failure: string | null = null;
   try {
     const engine = await readEngine();

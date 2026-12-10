@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { type Engine, engineAt, type GitEngine, installVersion } from '../install/installation.ts';
+import { liveSessions } from '../install/live-sessions.ts';
 import { runGit } from '../process/git.ts';
 import { revision as fullRevision } from '../state/fields.ts';
 import { trunkLock, withLock, writeAtomic } from '../state/state.ts';
@@ -41,7 +42,9 @@ export async function installTrunkCopy(
     revision: at.revision,
   };
   const kept = await readTrunkCopy(at.common);
-  await installVersion(at.main, wanted, paths, new Set(kept ? [kept.revision] : []), {
+  const live = await liveSessions(at.common);
+  const keep = live === null ? null : new Set([...(kept ? [kept.revision] : []), ...live]);
+  await installVersion(at.main, wanted, paths, keep, {
     activate: async () => {
       if (!(await lstat(paths.current).catch(() => null)))
         await writeAtomic(paths.current, `${at.revision}\n`, { mode: 0o644 });

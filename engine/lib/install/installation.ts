@@ -258,7 +258,7 @@ export async function installVersion(
   from: string,
   wanted: EngineSource,
   paths: VersionPaths,
-  keep: ReadonlySet<string>,
+  keep: ReadonlySet<string> | null,
   hooks: VersionHooks = {},
 ): Promise<string> {
   checkRevision(wanted);
@@ -327,7 +327,7 @@ export async function installVersion(
     const versions = await realpath(paths.versions);
     const running = resolve(import.meta.dir, '../../..');
     const daemons = folders.length > 3 ? await liveRevisions() : null;
-    if (daemons)
+    if (keep !== null && daemons)
       for (const { name } of folders.slice(3))
         if (name !== wanted.revision && !keep.has(name) && join(versions, name) !== running && !daemons.has(name)) {
           // A running engine reads only the entry of its version folder, so that folder must be complete or absent.

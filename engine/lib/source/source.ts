@@ -89,9 +89,14 @@ const locate = async (cwd: string) => {
   });
 };
 
-export async function inSourceCheckout(folder: string): Promise<boolean> {
+export async function sourceCommon(folder: string): Promise<string | null> {
   const checkout = await locate(folder);
-  return checkout?.active != null && checkout.main !== null && (await isSourceCheckout(checkout.active, checkout.main));
+  if (checkout?.active == null || checkout.main === null) return null;
+  return (await isSourceCheckout(checkout.active, checkout.main)) ? checkout.common : null;
+}
+
+export async function inSourceCheckout(folder: string): Promise<boolean> {
+  return (await sourceCommon(folder)) !== null;
 }
 
 export async function selectEngine(

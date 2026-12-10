@@ -8,7 +8,7 @@ import type { ProcessState } from '../process/identity.ts';
 import { agentChoice, queueAction, queueView } from '../queue/types.ts';
 import type { RunInput, RunState } from '../run/engine.ts';
 import { commit, isCommit } from '../state/fields.ts';
-import { bounded, code, count, issueKey, members, uuidText } from '../state/schemas.ts';
+import { bounded, code, count, issueKey, members, revisionText, uuidText } from '../state/schemas.ts';
 import { daemonSocketPath, type RepositoryLayout, repositoryLayout } from '../state/state.ts';
 import { isSafeId } from '../terminal/terminal.ts';
 import type { DialogKind } from '../terminal/types.ts';
@@ -158,6 +158,7 @@ const runRow = z.strictObject({
   attention: attention.nullable(),
   outcome: z.strictObject({ kind: members(ends), reason: text, code: code.transform(passThrough) }).nullable(),
   failure: failure.nullable(),
+  revision: revisionText.optional(),
 });
 const landingRow = z.strictObject({ issue: issueKey, state: z.enum(['runs', 'waits']), changedMs: code });
 const waiter = z.strictObject({
@@ -182,6 +183,7 @@ const daemonStatus = z.strictObject({
   runs: z.array(runRow),
   landings: z.array(landingRow),
   coordinator: z.boolean(),
+  coordinatorRevision: revisionText.nullable().optional(),
   slots: slotsView,
 });
 const statusShape = daemonStatus.extend({

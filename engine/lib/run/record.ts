@@ -9,7 +9,7 @@ import { agentChoice, run } from '../queue/types.ts';
 import { isSessionId } from '../state/fields.ts';
 import { issueLock } from '../state/locks.ts';
 import { commitMigration, type LocalRecord, readLocalRecord } from '../state/migration.ts';
-import { code, count, filled, identity, issueKey, members, uuidText } from '../state/schemas.ts';
+import { code, count, filled, identity, issueKey, members, revisionText, uuidText } from '../state/schemas.ts';
 import { writeAtomic } from '../state/state.ts';
 import { isSafeId } from '../terminal/terminal.ts';
 import { type IssueKey, parseKey } from '../tracker/key.ts';
@@ -110,6 +110,7 @@ const sessionOf = <R extends z.ZodType>(record: R) =>
     next: run.nullable(),
     owned: attempt,
     record: record.nullable(),
+    revision: revisionText.optional(),
     startedMs: count.nullable(),
     step: z.enum(sessionWorks),
     tab: filled,

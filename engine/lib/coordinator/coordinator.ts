@@ -27,11 +27,12 @@ import { skillPrompt } from '../host/opencode/adapter.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { processState } from '../process/identity.ts';
 import { engineTabEnv, run } from '../process/process.ts';
+import { engineRevision } from '../release/release.ts';
 import { barrierOf, type Place, type RunInput, type RunView, requireSetup, unwatched } from '../run/engine.ts';
 import { submitPrompt } from '../run/session.ts';
 import { isSessionId } from '../state/fields.ts';
 import type { Identity } from '../state/locks.ts';
-import { count, filled, identity, uuidText } from '../state/schemas.ts';
+import { count, filled, identity, revisionText, uuidText } from '../state/schemas.ts';
 import { type RepositoryLayout, startFiles, writeAtomic } from '../state/state.ts';
 import {
   closeTerminal,
@@ -87,6 +88,7 @@ export type Coordinator = Readonly<{
   }>;
   end(request: { number: IssueKey; token: string }): Promise<{ status: number; answer: DaemonAnswer }>;
   live(): boolean;
+  startRevision(): string | null;
   adopt(): Promise<void>;
   watch(): void;
   close(): Promise<void>;
@@ -235,6 +237,7 @@ const coordinatorRecord = (layout: RepositoryLayout) =>
           (folder) => folder.startsWith(layout.startPrefix) && /^[\w-]+$/.test(folder.slice(layout.startPrefix.length)),
         ),
       token: uuidText,
+      revision: revisionText.optional(),
       session: z.string().nullable(),
       prompt: filled,
       startedAt: count,
@@ -397,6 +400,7 @@ export function createCoordinator(
         barrier: await waitBarrier(folder, terminal),
         folder,
         token,
+        revision: await engineRevision(root),
         session,
         prompt,
         startedAt,
@@ -775,6 +779,7 @@ export function createCoordinator(
       });
     },
     live: () => current !== null,
+    startRevision: () => current?.revision ?? null,
     adopt: async () => {
       let text: string | null = null;
       try {

@@ -634,18 +634,23 @@ async function serve(
       attention: coordinator.attention(handle.id),
       outcome,
       failure: view.failure && { ...view.failure, detail: clip(view.failure.detail) },
+      revision: view.revision ?? undefined,
     };
   };
-  const status = async (): Promise<DaemonStatus> => ({
-    schema: 1,
-    daemon: identity,
-    board: (await opened.promise).url,
-    auto: autoNow(),
-    runs: await Promise.all([...entries.values()].map(row)),
-    landings: landings.rows(),
-    coordinator: coordinator.live(),
-    slots: await slots.fresh(),
-  });
+  const status = async (): Promise<DaemonStatus> => {
+    const coordinatorRevision = coordinator.startRevision();
+    return {
+      schema: 1,
+      daemon: identity,
+      board: (await opened.promise).url,
+      auto: autoNow(),
+      runs: await Promise.all([...entries.values()].map(row)),
+      landings: landings.rows(),
+      coordinator: coordinator.live(),
+      coordinatorRevision,
+      slots: await slots.fresh(),
+    };
+  };
   const verdict = (admission: Admission, run: string | null): Said => {
     if (stopping) return refused(503, stopLine, exits.prerequisite);
     if (admission.ok) {

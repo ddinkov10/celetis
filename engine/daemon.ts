@@ -226,7 +226,7 @@ async function start(common: string, main: string): Promise<ExitCode> {
 
 const clock = (ms: number) => new Date(ms).toTimeString().slice(0, 8);
 const rowLine = (row: RunRow) =>
-  `daemon: run ${row.id.slice(0, 8)} ${row.kind} ${row.issue === null ? '-' : `#${row.issue}`} ${row.step ?? '-'} ${row.host ?? '-'} ${row.state} ${clock(row.changedMs)}: ${row.line ?? '-'}`;
+  `daemon: run ${row.id.slice(0, 8)} ${row.kind} ${row.issue === null ? '-' : `#${row.issue}`} ${row.step ?? '-'} ${row.host ?? '-'} ${row.revision === undefined ? '-' : shortRevision(row.revision)} ${row.state} ${clock(row.changedMs)}: ${row.line ?? '-'}`;
 
 async function status(common: string): Promise<ExitCode> {
   const found = await findDaemon(common);
@@ -252,6 +252,9 @@ async function status(common: string): Promise<ExitCode> {
       `daemon: waits for a free slot: #${waiter.issue} ${waiter.step} (${reasonOf[waiter.why]}) ${clock(waiter.at)}`,
     );
   for (const row of read.runs) console.log(rowLine(row));
+  if (typeof read.coordinatorRevision === 'string')
+    console.log(`daemon: coordinator at ${shortRevision(read.coordinatorRevision)}`);
+  else if (read.coordinator) console.log('daemon: coordinator');
   for (const row of read.landings)
     console.log(`daemon: landing #${row.issue} ${row.state} since ${clock(row.changedMs)}`);
   return exits.done;

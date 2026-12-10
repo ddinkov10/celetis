@@ -13,7 +13,8 @@ questions of a run session, and bring each other question to the maintainer. Thi
 input. Its parts hold for the whole session.
 
 Ask the maintainer each question in the text of your message, then end the turn. Use no question
-dialog of the host.
+dialog of the host. End the turn after each report. Never wait inside a turn for a run, a note, or
+a message.
 
 ## 1. The session
 

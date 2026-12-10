@@ -77,6 +77,7 @@ export type RunView = Readonly<{
   state: RunState;
   changedMs: number;
   barrier: Identity | null;
+  revision: string | null;
   terminal: string | null;
   turn: number | null;
   failure: FailureView | null;

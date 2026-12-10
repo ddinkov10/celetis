@@ -657,11 +657,16 @@ exit and a transient lock file do not count). `setup check` is not a read: it ru
 
 **A call.** The SDK checks the input against the strict schema of the tool, and the server checks
 `checkout` and selects the form ("The selection and the guard"). A server that does not run from
-a version folder of the install runs a call whose `checkout` is in a Celetis source checkout with
-its own engine. When a prune removed that engine, the call refuses with a line that tells you to
-start a fresh session. It never runs another call with its own engine: it runs the installed engine
-when that engine serves the contract and the digest of the start entry, and else the call refuses.
-With no installed engine, the line is
+a version folder of the install picks the engine of each call. In a Celetis source checkout it takes
+these three steps. It runs the trunk copy while that copy serves the contract and the digest of the
+start entry.
+It finds that copy at `<common>/celetis/current` when its root has the shape
+`<common>/celetis/versions/<revision>`. That `<common>` must be the Git common folder of the checkout
+of the call. A root of another shape, or of another repository, has none. Else it runs its own
+root while the folder of its engine exists. Else the call refuses with a line that tells you to
+start a fresh session. A call whose `checkout` is in no Celetis source checkout runs the installed
+engine when it serves the start entry, and else refuses. With no installed
+engine, the line is
 `celetis: no engine is installed, and this session runs a Celetis source engine only in a Celetis source checkout; install the engine, then call again`.
 A server of the install picks the engine of each call
 ([ADR-0148](../docs/adr/0148-a-session-server-follows-the-installed-engine.md)): the installed
@@ -685,8 +690,11 @@ leading literal words of a form outside the tool. Forms of the same tool are exe
 
 - **The revision.** The tool list and its schemas come from the start revision of the server. An
   update reaches the calls of an open session with no reconnect. A new tool shows only in a fresh
-  session. A server that does not start from the install runs each call in a Celetis source
-  checkout with its own files, as they are at the call, and never a call in another checkout. So to check a changed form in a lane, run
+  session. A server that does not start from the install runs a call with the trunk copy in a
+  Celetis source checkout. It runs that copy only while it serves the start entry, and that copy can
+  be newer than the start revision. Else it runs its own files, as they are at the call. A call
+  whose `checkout` is in no Celetis source checkout runs the installed engine when it serves, and
+  else refuses. So to check a changed form in a lane, run
   `"$PWD/engine/celetis"` by its path, not through the server. This does not check a changed form of
   `land`, `queue`, `run`, `coordinator`, `assist`, `intake`, or `daemon`, or any form in the main
   checkout: the entry runs these with the trunk copy. Run the script of such a command in the lane

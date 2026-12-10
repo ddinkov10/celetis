@@ -38,6 +38,8 @@
   that this decision makes unnecessary in this repository.
 - [ADR-0187](0187-a-confirmed-move-follows-the-remote-trunk-in-a-celetis-source.md): a confirmed move to the remote trunk tip
   adds one place where `current` moves, and a second cause of the successor spawn (Decision 4).
+- [ADR-0194](0194-the-sessions-of-a-celetis-source-follow-the-trunk-copy.md): this record replaces Decision 3 and
+  Decision 4 below.
 
 ## Context
 
@@ -123,22 +125,20 @@ a Celetis source that the maintainer marked. This is approach A of the spec. The
 3. **The folder check in the entry.** `engine/launcher.ts` calls `selectEngine` before `help` and `--version`. When the
    selected root is another root, the launcher runs `<root>/engine/celetis` with the same arguments and the same
    environment, and it returns that exit code. The MCP server is the command
-   `celetis --agent claude mcp`, so the check passes the whole server at its start. `pickEngine` of
-   `engine/lib/mcp/engine.ts` runs its own root for a server that does not run from the install, when the checkout of the
-   call is a Celetis source checkout (`inSourceCheckout`). When a prune removed that root, the call refuses with
-   `celetis: an update removed the engine version of this session; start a fresh session`. Such a server never runs its own
-   root for another call, because a product project runs only the installed copy. It runs the installed engine when that
-   engine serves the contract of the session, as in ADR-0148, and else the call refuses with code 3: with no installed
-   engine,
-   `celetis: no engine is installed, and this session runs a Celetis source engine only in a Celetis source checkout; install the engine, then call again`;
-   else the line of ADR-0148 for a read failure or for an engine that does not serve the contract. A server of the install
-   keeps the rule of ADR-0148. A lane checkout with no `engine/node_modules` gives the error of its own engine, and no other copy runs in its place.
+   `celetis --agent claude mcp`. The check therefore passes the whole server at its start. `pickEngine` of
+   `engine/lib/mcp/engine.ts` picks the engine of each call (ADR-0194, Decision 1). A server that does not run from the
+   install runs the trunk copy for a call in a Celetis source checkout. It runs that copy of the call's checkout while
+   it serves the contract and the digest of the start entry. Else it runs its own root while its folder exists. Else the call refuses with
+   `celetis: an update removed the engine version of this session; start a fresh session`. A call whose `checkout` is in
+   no Celetis source checkout keeps the rule of ADR-0148. It runs the installed engine when it serves, and else it gives
+   code 3 with the line of ADR-0148. A lane checkout with no `engine/node_modules` gives the error of its own engine, and
+   no other copy runs in its place.
 4. **The trunk copy, and `current`.** The trunk copy is a Git clone of the main checkout at one revision of the trunk. It
    lives at `<git common folder>/celetis/versions/<full revision>/`, and the file `<git common folder>/celetis/current`
    holds one revision and a newline. It reuses `installVersion` of `engine/lib/install/installation.ts`, which is split from
    `installEngine`, so the layout, the package install, the atomic rename, and the refusals are those of the install for the
-   user. The prune keeps the three newest folders, the folder that `current` names, and the folder of each daemon that
-   answers. The install for the user and the trunk copy have separate locks. The lock `installLock` keeps its wait of 0. The lock `trunkLock` (the
+   user. The prune keeps the three newest folders, the folder that `current` names, and the folder of each live session. It
+   keeps also the folder of each daemon that answers. The install for the user and the trunk copy have separate locks. The lock `installLock` keeps its wait of 0. The lock `trunkLock` (the
    lock name `trunk`) waits up to 300 seconds, because a concurrent first command waits for a clone and a dependency install.
    The file `current` moves in four places. It is written at the first install, when it is absent: the first command that needs
    the trunk copy installs it at `HEAD` of the main checkout and prints `celetis: installs the trunk copy at <12>` to

@@ -13,6 +13,9 @@
 - [ADR-0125](0125-each-agent-form-is-an-mcp-tool-that-runs-the-cli.md): the tools and their server. This record keeps its
   tool list, its schemas, its guard, its `read` values, its manifest `timeout`, and the rest of its child process: the
   launcher entry, `--agent <host>`, no shell, no stdin, `checkout` as the working folder, and `childEnv`.
+- [ADR-0194](0194-the-sessions-of-a-celetis-source-follow-the-trunk-copy.md): this record keeps Decisions 2 to 7. That
+  record replaces the Decision preamble, Decision 1 step 0, Decision 8, the Consequences, and the `Reconsider when`
+  entry about a removed start folder.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the contract version and its digest. The guard
   of this record uses them. Decision 1 of that record fixes the shape of `engine/lib/contract/versions.json`, and Decision 4
   of this record keeps it.
@@ -72,19 +75,21 @@ caller is old.
 
 The server keeps its start tool list, and each call picks its engine at the call. This is approach A of the spec. The
 maintainer picked it on 2026-11-26. The maintainer also decided that a session follows the installed engine, the version
-folder that `celetis` on `PATH` names, and not the engine of the running daemon. One exception holds: a server that
-does not run from the install runs its own root for a call whose checkout is a Celetis source checkout, and never for another
-call (ADR-0177).
+folder that `celetis` on `PATH` names, and not the engine of the running daemon. One exception holds. A server that does
+not run from the install picks the trunk copy of the call's checkout while that copy serves the start entry. Else it picks
+its own root (ADR-0177, ADR-0194).
 
 1. **The pick of the engine.** `pickEngine` of `engine/lib/mcp/engine.ts` runs after the checks of the checkout and of the
    arguments, and before `runForm`. The start entry is the entry of `engine/lib/contract/versions.json` of the start engine
    with the highest `contract`.
-   0. A server that does not run from the install, and whose call has a Celetis source checkout (`inSourceCheckout`), picks
-      its own root while its folder exists. Else the call gives the first line of code 3 (Decision 2). For another call, such
-      a server never picks its own root and tests no start folder: steps 1 to 5 hold only for a server of the install. With no
-      installed engine, the call gives the fourth line of code 3. An installed engine that is the start root or serves the
-      start entry (step 3) runs. Else the call gives the line of the read failure or the line that the installed engine does
-      not serve the contract (Decision 2).
+   0. A server that does not run from the install picks the engine of a call in a Celetis source checkout
+      (`inSourceCheckout`) in three steps. It picks the trunk copy of the call's checkout while that copy serves the start
+      entry.
+      Else it picks its own root while its folder exists. Else the call gives the first line of code 3 (Decision 2). A
+      root of another shape has no trunk copy, so it goes to the own root at once. A call whose `checkout` is in no
+      Celetis source checkout keeps steps 1 to 5. With no installed engine, the call gives the fourth line of code 3. An
+      installed engine that is the start root or serves the start entry (step 3) runs. Else the call gives the line of
+      the read failure or the line that the installed engine does not serve the contract (Decision 2).
    1. It reads the installed engine with `readEngine`. When no engine is installed, it picks the start engine while its
       folder exists (`versionFolderGone` is false). Else the call gives code 3 (Decision 2).
    2. When the installed root is the start root, it picks the installed engine.
@@ -139,9 +144,9 @@ call (ADR-0177).
 7. **The module split.** `liveRevisions` moves from `engine/lib/daemon/client.ts` to `engine/lib/daemon/live.ts`, so that `client.ts`
    can import `engine/lib/install/installation.ts` with no import cycle.
 8. **No contract version, and no change of the install.** `engine/lib/contract/contract.ts` and `versions.json` do not change.
-   The update, the install, and the prune do not change. The successor start of a daemon of a product checkout does not
-   change; in a Celetis source it moves `current` (ADR-0177). The prune still does not keep the folder of a
-   session server.
+   The update and the install do not change. The prune of the user install does not change; the trunk-copy prune keeps
+   the folder of each live session (ADR-0194, Decision 2). The successor start of a daemon of a product checkout does not
+   change; in a Celetis source it moves `current` (ADR-0177).
 
 ## Constitution
 
@@ -169,7 +174,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 - After an update, the calls of an open session of a product checkout run the installed engine when it serves the start entry.
   The next `land` of a taken-over session agrees with the daemon, with no reconnect and no fresh session. In a Celetis source
-  checkout, the engine of the folder runs, and an update changes no engine there.
+  checkout, a call runs the trunk copy while it serves the start entry (ADR-0194, Decision 1).
 - A session whose start folder an update deleted keeps working while the installed engine serves the start entry. When it
   does not, the call gives code 3 and the fresh-session line.
 - A tool that only the new engine has shows only in a fresh session. The skill text of the session is also of the start
@@ -193,4 +198,3 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - Claude Code reconnects an exited stdio server by itself, or it stops marking that server failed.
 - A later engine accepts the arguments of the old tools although its digest differs, or the digest of ADR-0090 passes an
   engine that does not accept them.
-- An update removes the start folder of sessions often enough that step 4 of the pick does not hold in practice.
