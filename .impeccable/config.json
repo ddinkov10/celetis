@@ -6,142 +6,177 @@
       {
         "rule": "flat-type-hierarchy",
         "value": "*",
-        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/", "http://127.0.0.1:*/#*"],
-        "createdAt": "2026-11-03T12:56:04.603Z",
-        "reason": "DESIGN.md Typography specifies the dense Board role scale. Issue #191 changes only agent marks and preserves layout and typography."
+        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-10T14:52:09.397Z",
+        "reason": "DESIGN.md: Typography, Hierarchy"
       },
       {
         "rule": "nested-cards",
         "value": "*",
-        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/", "http://127.0.0.1:*/#*"],
-        "createdAt": "2026-11-03T12:56:20.870Z",
-        "reason": "DESIGN.md Layout and Cards specify issue cards within state columns and Human session pills within their strip; these containers express task grouping, not decorative depth."
+        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-10T14:52:09.486Z",
+        "reason": "DESIGN.md: Layout and Components, Cards / Containers"
       },
       {
         "rule": "overused-font",
         "value": "geist",
-        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/", "http://127.0.0.1:*/#*"],
-        "createdAt": "2026-11-03T12:56:20.902Z",
-        "reason": "DESIGN.md pins Geist for the dense Board; issue #191 preserves the existing type system."
+        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-10T14:52:09.573Z",
+        "reason": "DESIGN.md: Typography"
       },
       {
         "rule": "cramped-padding",
         "value": "*",
-        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/"],
-        "createdAt": "2026-11-14T16:45:33.943Z",
-        "reason": "The spec of issue #322, section Prototype, fixes the padding of the Set aside pill (.aside-pill) at 1px 7px 1px 5px; the pill is a compact status label beside the step name."
+        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-10T14:52:09.662Z",
+        "reason": "DESIGN.md: Components, Chips, Set-aside pill"
       },
       {
         "rule": "side-tab",
         "value": "*",
-        "files": ["http://127.0.0.1:*"],
-        "createdAt": "2026-11-16T21:28:34.190Z",
-        "reason": "The inset 3px Beacon Orange stripe on a Needs-you card is the Needs-you mark of DESIGN.md Cards; it is in base b998ac5 and the shell of #330 does not change it."
-      },
-      {
-        "rule": "side-tab",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/"],
-        "createdAt": "2026-11-16T21:28:34.207Z",
-        "reason": "The inset 3px Beacon Orange stripe on a Needs-you card is the Needs-you mark of DESIGN.md Cards; it is in base b998ac5 and the shell of #330 does not change it."
+        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-10T14:52:09.750Z",
+        "reason": "DESIGN.md: Components, Cards / Containers, Compact card"
       },
       {
         "rule": "edge-flush-cards",
         "value": "*",
-        "files": ["http://127.0.0.1:*"],
-        "createdAt": "2026-11-16T21:28:34.224Z",
-        "reason": "The Not-in-a-step strip keeps the 2px list padding of base b998ac5; its cards carry their own border and the strip clips no corner; the shell of #330 does not change it."
-      },
-      {
-        "rule": "edge-flush-cards",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/"],
-        "createdAt": "2026-11-16T21:28:34.240Z",
-        "reason": "The Not-in-a-step strip keeps the 2px list padding of base b998ac5; its cards carry their own border and the strip clips no corner; the shell of #330 does not change it."
-      },
-      {
-        "rule": "low-contrast",
-        "value": "*",
-        "files": ["http://localhost:4471/celetis", "http://localhost:4471/celetis/**"],
-        "createdAt": "2026-11-21T09:01:24.169Z",
-        "reason": "Spec of #355 (the standard classic theme, no custom look): the active sidebar item and the code links use the theme link color #3578e5, whose contrast on the theme backgrounds is 3.8 to 3.9:1; a theme default, fixed by no custom CSS."
-      },
-      {
-        "rule": "line-length",
-        "value": "*",
-        "files": ["http://localhost:4471/celetis", "http://localhost:4471/celetis/**"],
-        "createdAt": "2026-11-21T09:01:32.267Z",
-        "reason": "Spec of #355 (the standard classic theme, no custom look): the content column of the classic theme is about 90 to 117 characters wide at 1440px; the theme sets the measure, and no custom CSS changes it."
-      },
-      {
-        "rule": "cramped-padding",
-        "value": "*",
-        "files": ["http://localhost:4471/celetis", "http://localhost:4471/celetis/**"],
-        "createdAt": "2026-11-21T09:01:32.369Z",
-        "reason": "Spec of #355 (the standard classic theme, no custom look): the edge labels of the Mermaid diagram (div.labelBkg) are the Mermaid markup, which the site does not style; no custom CSS is allowed."
-      },
-      {
-        "rule": "repeated-container-text",
-        "value": "*",
-        "files": ["http://127.0.0.1:*"],
-        "createdAt": "2026-11-22T08:17:23.143Z",
-        "reason": "The gate mark (auto, or auto off while auto mode is off) of each auto step of the lane track is the existing mark of base 8365fe7 (engine/board/page/panel.ts); the spec of #363, rule 8, keeps its look."
-      },
-      {
-        "rule": "repeated-container-text",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/"],
-        "createdAt": "2026-11-22T08:17:23.281Z",
-        "reason": "The gate mark (auto, or auto off while auto mode is off) of each auto step of the lane track is the existing mark of base 8365fe7 (engine/board/page/panel.ts); the spec of #363, rule 8, keeps its look."
-      },
-      {
-        "rule": "overused-font",
-        "value": "geist mono",
-        "files": ["http://127.0.0.1:*", "http://127.0.0.1:*/"],
-        "createdAt": "2026-11-26T22:44:23.276Z",
-        "reason": "DESIGN.md Typography pins Geist Mono for numbers, paths, and identifiers; the dense Board holds many mono identifiers, so Geist Mono is its primary font. #336 preserves the type system."
-      },
-      {
-        "rule": "cramped-padding",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-11-29T14:55:55.698Z",
-        "reason": "The spec of issue #322, section Prototype, fixes the padding of the Set aside pill (.aside-pill) at 1px 7px 1px 5px; the pill is a compact status label beside the step name. It is in the base aa67701; the details URL of an issue (#issue=) is the same board."
-      },
-      {
-        "rule": "nested-cards",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-11-29T14:55:56.277Z",
-        "reason": "DESIGN.md Layout and Cards specify issue cards within state columns and Human session pills within their strip; these containers express task grouping, not decorative depth. The details URL of an issue (#issue=) is the same board."
-      },
-      {
-        "rule": "overused-font",
-        "value": "geist",
-        "files": ["http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-11-29T14:55:56.821Z",
-        "reason": "DESIGN.md pins Geist for the dense Board. The details URL of an issue (#issue=) is the same board."
-      },
-      {
-        "rule": "flat-type-hierarchy",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-11-29T15:34:48.317Z",
-        "reason": "DESIGN.md Typography sets the dense Board role scale (Body 13px, Title 14px, Headline 16.5px); the role sizes of the details URL are that scale, as the record for http://127.0.0.1:* (2026-11-03) already states. #372 sets no type size outside the scale: its added sizes are 11px to 14px. The 13.5px text of board/views.tsx and coordinator/entries.tsx predates #372. The details URL of an issue (#issue=) is the same board."
+        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-10T14:52:09.837Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/476: Binding decisions"
       },
       {
         "rule": "text-occlusion",
         "value": "*",
-        "files": ["http://127.0.0.1:*/#*"],
-        "createdAt": "2026-11-29T13:15:40.202Z",
-        "reason": "The details sheet covers the right stage columns of Pipeline and the Idle column of Agents by design: spec of #398, Risks and open points, and the maintainer's pick B (modal sheet with a dim layer)."
+        "files": ["http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-10T14:52:09.926Z",
+        "reason": "DESIGN.md: Layout, Details"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/agent-text"],
+        "createdAt": "2026-12-10T15:09:50.337Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/board"],
+        "createdAt": "2026-12-10T15:09:50.434Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/change-lifecycle"],
+        "createdAt": "2026-12-10T15:09:50.531Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/daemon-and-runs"],
+        "createdAt": "2026-12-10T15:09:50.633Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/records"],
+        "createdAt": "2026-12-10T15:09:50.739Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/"],
+        "createdAt": "2026-12-10T15:09:50.872Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "line-length",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/agent-text"],
+        "createdAt": "2026-12-10T15:09:50.971Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "line-length",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/board"],
+        "createdAt": "2026-12-10T15:09:51.069Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "line-length",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/change-lifecycle"],
+        "createdAt": "2026-12-10T15:09:51.164Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "line-length",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/daemon-and-runs"],
+        "createdAt": "2026-12-10T15:09:51.259Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "line-length",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/records"],
+        "createdAt": "2026-12-10T15:09:51.354Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "line-length",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/"],
+        "createdAt": "2026-12-10T15:09:51.454Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/agent-text"],
+        "createdAt": "2026-12-10T15:09:51.576Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/board"],
+        "createdAt": "2026-12-10T15:09:51.700Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/change-lifecycle"],
+        "createdAt": "2026-12-10T15:09:51.797Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/explanation/daemon-and-runs"],
+        "createdAt": "2026-12-10T15:09:51.893Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/celetis/"],
+        "createdAt": "2026-12-10T15:09:51.989Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/355: Prototype"
       },
       {
         "rule": "overused-font",
         "value": "geist",
-        "files": ["http://127.0.0.1:*/*.html#*"],
-        "createdAt": "2026-12-01T02:23:40.587Z",
-        "reason": "DESIGN.md pins Geist and Geist Mono for the Celetis tokens; the logic demo shell (#428) carries the fonts of engine/board/fonts/ by the spec of the shell."
+        "files": ["http://127.0.0.1:*/logic-demo.html", "http://127.0.0.1:*/logic-demo.html#*"],
+        "createdAt": "2026-12-10T15:09:52.087Z",
+        "reason": "https://github.com/ddinkov10/celetis/issues/428: Design, The shell"
       }
     ]
   }
