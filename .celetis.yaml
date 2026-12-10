@@ -12,3 +12,7 @@ gates:
 autoLanes: [triage, bug]
 board:
   port: 4404
+opencodeProfiles:
+  opencode-2.5.1:
+    slots: [anthropic/claude-haiku-5-5, anthropic/claude-sonnet-5-5, anthropic/claude-opus-5-5, anthropic/claude-opus-5-5]
+    reviewer: {rank: 1, effort: medium}
