@@ -14,6 +14,9 @@
   showed hand-written HTML sketches, not the product.
 - [Issue #466](https://github.com/ddinkov10/celetis/issues/466): a whole web screen and the whole
   web app take their options from `generate` with the action `layout`.
+- [Issue #474](https://github.com/ddinkov10/celetis/issues/474) and its epic
+  [#467](https://github.com/ddinkov10/celetis/issues/467): a web look decision serves the product
+  only by the UI command that its `AGENTS.md` names.
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text names the command and the reference of `impeccable`, and states only its changes. Each decision of this record stays as a Celetis change of ADR-0186.
 - [ADR-0188](0188-the-build-of-ui-code-uses-impeccable-and-ends-with-its-finish-reviewer.md): the finish-review task follows the design review.
 - [ADR-0191](0191-the-lane-keeps-design-md-current-with-init-extract-and-document.md): the lane runs `init`, `extract`, and `document` at named lane points. It replaces the clauses of this record about `init`, `extract`, `document`, and a missing `PRODUCT.md`.
@@ -74,6 +77,11 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   of an app. Each variant is real code of the product in the live overlay.
 - In #451, the cards of a code-led surface round were HTML sketches that the session wrote. They
   held no code of the product, so the maintainer picked from drawings, not from the product.
+- `generate` writes its variants into the real source of the product. Its `live.md` asks
+  for "A running dev server with HMR (Vite, Next.js, Bun, etc.), OR a static HTML file open in
+  the browser." Its Step 2 finds a running server, or starts a dev script that its boot names. That
+  server can serve the source of another checkout, and a detected dev script need not rebuild on a
+  change.
 
 ## Decision
 
@@ -89,6 +97,15 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   (ADR-0159), with no concept choice of its own, so each look has one pick point.
   The folder `references/procedures/design/` of the plugin holds the procedure, with the host files `claude.md` and `codex.md` (ADR-0095, ADR-0183). The file `references/procedures/ui.md` of the plugin keeps the rest of the procedure of a look
   decision.
+- **A web look decision serves the product only by its UI command.** The `AGENTS.md` of a web
+  product names its UI command. That command serves the UI and rebuilds it on a change of the
+  source. A static UI names its page files instead. Each act that serves the product starts that
+  command in the prototype checkout, and no other server. With neither line, step 1 stops the look
+  decision before each check. The stop has one setup action: add the command, name it in
+  `AGENTS.md`, then start the step again. The source is the comment "Maintainer decision: each
+  product names its UI command with live rebuild" on epic #467 (2026-12-08). It says: "No such
+  command is a stop with one setup action, ... not a fallback to HTML sketches." The rule lives in `AGENTS.md`, not in `.celetis.yaml` or a host file,
+  because each host reads `AGENTS.md`, and the plugin names only the role.
 - **The session checks for `impeccable` and never installs it.** The skill list of the session
   decides. The lane never installs or updates it, and never runs its `doctor`.
   It runs `init`, `extract`, and `document` at the lane points of ADR-0191, and `extract` also as
@@ -133,9 +150,10 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   session, and a missing step of the review prints one line and adds no hold.
 - Serves: 4 Product neutrality: the text names roles, and each product owns its `PRODUCT.md` and
   its installation of `impeccable`.
-- Tension: 2 Autonomous steps: the options of a whole web screen and of the whole web app need a
-  dev server and the window browser. Goal 1 wins, because the maintainer picks from the real
-  product.
+- Tension: 2 Autonomous steps: a whole web screen and the whole web app need the UI command and
+  the window browser. A web product with no UI command stops its look decision until the maintainer
+  names one. Goal 1 wins, because the maintainer picks from the
+  real product.
 - Hard limits and non-goals: none touched.
 
 ## Alternatives considered
@@ -161,6 +179,10 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   root marketplace to allow it. Rejected.
 - **Take the recommended option when the session cannot ask.** gstack does this. The maintainer
   decided that UI/UX is never decided without a look by the maintainer. Rejected.
+- **Find a running dev server, or start a detected dev script, as Step 2 of `generate` does.** A
+  found server can serve the source of another checkout, and a detected script need not rebuild on
+  a change. A product with no server fell back to HTML sketches. Dropped for the UI command of
+  `AGENTS.md` (#474).
 - **A blocking `--wait` or `live-poll` as the way to wait.** The board cannot show it, and the
   session would hold a browser page open. Rejected.
 
@@ -186,8 +208,9 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - A renamed command, or a moved reference file that the text cites, counts as missing. A look decision
   then stops with the update message, and the review and `detect` print the one line (ADR-0186).
   A newer version can also change the exit codes or the page protocol that the pick uses ("Reconsider when").
-- A whole web screen and the whole web app need a dev server and the window browser before the
-  pick. A new screen first gets a minimal route that hosts the region. A whole mobile screen takes
+- A whole web screen and the whole web app need the UI command of the product and the window
+  browser before the pick. A web product with no UI command in its `AGENTS.md` stops each look
+  decision at step 1, also one in progress. A new screen first gets a minimal route that hosts the region. A whole mobile screen takes
   the hand-built path.
 - A degraded `critique` is possible when it runs inside a subagent that cannot start its own
   subagents. The task report keeps the degraded mark.

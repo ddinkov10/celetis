@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "ask-the-act-of-a-deleted-sentence-and-of-its-neighbours",
-  "description": "A writing pass removed sentences that it classified as a copy, a policy restatement, or exposition, and readers lost a settled act",
+  "description": "A writing pass removed or shortened sentences as a copy, a policy restatement, exposition, or a size trim, and an act or a condition of the text changed",
   "tags": [
     "process",
     "regression",
@@ -10,8 +10,31 @@
   ],
   "date": "2026-11-11",
   "status": "active",
-  "source": "The implement session of ddinkov10/celetis#298 on Claude Code, Task 3 (lesson-review), 2026-11-11",
+  "source": "The verify session of ddinkov10/celetis#474 on Claude Code, fix task land-1, 2026-12-10\n\nThe implement session of ddinkov10/celetis#298 on Claude Code, Task 3 (lesson-review), 2026-11-11",
   "incidents": [
+    {
+      "id": "2f220523-8db4-4ff7-b839-66c84dc9a21d",
+      "date": "2026-12-10",
+      "action": "The land-1 fix task of #474 (a merge of origin/main 39ed1e1c into the lane) trimmed ui/ui.md to its 3100-word limit. It changed \"On the web, with neither a UI command nor page files in AGENTS.md, stop\" to \"With neither ..., stop\", and joined two conditional hand-over sentences of step 7 into one sentence with no condition.",
+      "expected": "A size trim keeps each act and each condition of the shortened sentences: the stop of step 1 applies only on the web, and each hand-over line appears only when its check printed it.",
+      "observed": "The task review of b4e9a80e found both dropped conditions (ui.md lines 38-40 and 134-136); the fix commit 98a66bd9 restored \"On the web,\" and \"when it printed one\". The implementer ran no reading case for the trims and listed none.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Review: \"The edit changes 'On the web, with neither a UI command nor page files' to 'With neither ...'. The web scope now comes only from the sentence before it. A reader on a non-web kind could apply the stop.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/474"
+      },
+      "inference": "Inferred: the implementer treated the trims as size work outside the writing rules, although the brief carried the lesson. Alternative: the brief said \"Run no reading case\", which the implementer read as a ban on the questions that the lesson asks for.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "b4e9a80e",
+      "brief": "land-1 brief of #474: \"Lesson rules ... ask-the-act-of-a-deleted-sentence-and-of-its-neighbours\" and \"Not in scope: Run no reading case and no Verify scenario: the session renews them after this task.\"",
+      "lesson": {
+        "name": "ask-the-act-of-a-deleted-sentence-and-of-its-neighbours",
+        "revision": "8b729b13",
+        "digest": "49410c2e5debea05eb838f9325d05018987fcc72a2a551708af869dc1f322cb5"
+      }
+    },
     {
       "id": "92343440-3dda-4dae-a9eb-209a533baa68",
       "date": "2026-11-11",
@@ -70,7 +93,7 @@
       "revision": "5eedc7a"
     }
   ],
-  "recurrences": 2,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "ccbf486a-e9bf-40fe-9ee6-4fba68ea64b9",
@@ -100,6 +123,21 @@
         "state": "not-needed",
         "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
       }
+    },
+    {
+      "id": "b162aa53-1fc6-4b93-a81e-372126f1dbf0",
+      "requestDigest": "d76b5d7a7eee35902d97d3b483f4d4432041b0ed90390b0f70f867af48200328",
+      "date": "2026-12-10",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #474; claude child opus/high\n\nMerge (reviewer rules): the proposal states the same rule as the active lesson ask-the-act-of-a-deleted-sentence-and-of-its-neighbours, which its incident names as the lesson that the brief carried and that was not followed: a writing pass that deletes a clause of agent text asks the act of that clause before the edit. A size trim that drops \"On the web,\" and joins two conditional sentences into one deletes clauses. The incident is observed: the task review of b4e9a80e found both dropped conditions in ui/ui.md, and 98a66bd9 on the lane restored \"On the web,\" and \"when the check printed one\"; no live or historical lesson holds the incident. The survivor keeps every incident and both prior reviews, names a trim for a size limit during a merge or a repair in the applicability, asks for the condition and the scope of each shortened sentence before and after, and keeps the questions when a brief defers the reading runs; the runs still follow the principle scale-reading-checks-to-the-change. It widens no permission, weakens no check or gate, adds no network or credential act, and agrees with audit-each-written-document-with-a-fresh-reader, which covers cuts by an independent reader. The inferred cause and its alternative stay apart from the observed facts.",
+      "related": [
+        "a-size-trim-keeps-the-condition-of-each-sentence-that-it-shortens",
+        "ask-the-act-of-a-deleted-sentence-and-of-its-neighbours"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: the act and the condition of a sentence depend on a reading, and no structural check exists."
+      }
     }
   ]
 }
@@ -110,17 +148,21 @@
 
 The build of #298 deleted sentences of agent text as restated policy, scattered copies, module duplicates, or exposition. The reading check found four changed acts: in lesson-review, the report of a commit conflict before apply (both hosts) and the act after an unchanged exit 2 sentence (Codex); in capture, the fate of a posted record after a route to chore (both hosts); in accept-epic, the re-read and resubmission after exit 2 (Claude). The fix commits restored each sentence with the bytes of the base text.
 
+In #474, the land-1 fix task merged the trunk into the lane and trimmed `ui/ui.md` under its word limit. Two trims dropped a condition: "On the web, with neither a UI command nor page files" became "With neither ...", and two conditional hand-over sentences of step 7 became one sentence with no condition. The brief carried this lesson, and it also said "Run no reading case and no Verify scenario". The implementer ran no reading case for the trims and listed none. The task review found both dropped conditions, and 98a66bd9 restored them.
+
 ## Root cause
 
 Inferred: a deleted sentence can hold an act of its own step that the other copy does not have at that time, cover more cases than the module it seems to copy, settle a question that the editor judged to be no act, or tell the reader which case a neighbour sentence covers. The active lesson on dedup covers only a copy that becomes a pointer. Uncertain: run-to-run variance can add to single results.
 
+For #474, inferred: a trim for a size limit reads as mechanical work, so the implementer did not apply this rule to it, although the brief carried it. Alternative: the brief said to run no reading case, and the implementer read that as no question for the trims either.
+
 ## Fix
 
-Proposed prevention, as text: the reading cases of a writing pass ask the act of each sentence that it deletes and of each unchanged neighbour sentence about the same command, exit, or case, also when the deletion is classed as a duplicate or as exposition. No structural check exists; the act depends on a reading, so the rule stays text.
+Proposed prevention, as text: the reading cases of a writing pass ask the act of each sentence that it deletes and of each unchanged neighbour sentence about the same command, exit, or case, also when the deletion is classed as a duplicate or as exposition. A trim for a size limit, also during a merge or a repair, is such a pass: it lists each shortened sentence with its condition and scope before and after. When the brief of the task defers the reading runs, the task still writes the questions and the expected acts, and the session runs them. No structural check exists; the act depends on a reading, so the rule stays text.
 
 ## Rule
 
-Applies when a writing pass deletes a sentence or a clause of agent text (a restated policy, a scattered copy, a module duplicate, or exposition). Action: before the edit, write a reading case question for the act of the deleted sentence and of each unchanged neighbour sentence about the same command, exit, or case, with the act of the base text, read by the author, as the expected act, and run the case under the principle `scale-reading-checks-to-the-change`; keep the sentence when an act or its settledness changes. Check: the case file names each deleted sentence and each such neighbour with its question, and the new text gives the act of the base text.
+Applies when a writing pass deletes or shortens a sentence or a clause of agent text (a restated policy, a scattered copy, a module duplicate, exposition, or a trim for a size limit, also during a merge or a repair). Action: before the edit, write a reading case question for the act of the deleted or shortened sentence and of each unchanged neighbour sentence about the same command, exit, or case, with the act of the base text, read by the author, as the expected act, and run the case under the principle `scale-reading-checks-to-the-change`; keep the sentence when an act, its condition, or its settledness changes. For a shortened sentence, list its condition and scope before and after. When the brief of the task defers the reading runs, still write the questions and the expected acts for the session that runs them. Check: the case file names each deleted or shortened sentence and each such neighbour with its question, each shortened sentence keeps the condition of the base text, and the new text gives the act of the base text.
 
 ## Related lessons
 

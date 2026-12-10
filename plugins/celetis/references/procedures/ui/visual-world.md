@@ -48,7 +48,8 @@ beside the pick" of `<plugin>/references/procedures/ui/captures.md`.
 `<plugin>/references/procedures/design/pick.md`, "The pick". The locked card is the one new variant,
 `1`. Build its world on the first screen (its palette, its type, its materials, and its
 signature) through the tokens or theme of the product, with the data reads unchanged. The build
-follows `<plugin>/references/procedures/design/design.md`, "The craft floor". Variant `0` follows step 3.
+of `1` follows `<plugin>/references/procedures/design/design.md`, "The craft floor", and takes its build
+path by item 11 of `<plugin>/references/procedures/design/pick.md`, "The pick". Variant `0` follows step 3.
 
 **Step 3, the hand-built form** (desktop, terminal, and the web on the ask). Step 3, "The
 hand-built path", holds, with these rules for this column:
@@ -83,10 +84,12 @@ part, the hand-over names it as a new request for `/celetis:intake`.
   - the seeded world that the round replaced (the `world:` value of `DESIGN.md`) when the round added `--replace-world`;
   - the full text of the locked card (its thesis, palette, materials, viewport, risk, and each raised line);
   - the direction contract of `<plugin>/references/procedures/design/pick.md`, "The pick";
+  - the build path of the `ANSWER`, and the kept build path after a flip;
+  - on a comp-led build, the link of the capture comment that holds the approved comp;
   - the answer about the products to sit alongside when the maintainer took the category standard;
 - on the hand-built form, the hand-built record of step 9.
 
 **The build.** The spec says that the build applies the picked world to the whole product in one
 change, through its tokens or theme, so that the trunk never shows two worlds. A product with no
 token or theme layer gets one in the build, and the screens read their values from it. The scope
-check of `<plugin>/references/procedures/epic.md` runs at the start of the lane only. The design review covers the first screen and the rest state of each other top-level screen of the kind (`<plugin>/references/procedures/design/review.md`, "The design review"). The design document task writes `DESIGN.md` from the built world (`<plugin>/references/procedures/design/document.md`).
+check of `<plugin>/references/procedures/epic.md` runs at the start of the lane only. The design review covers the first screen and the rest state of each other top-level screen of the kind (`<plugin>/references/procedures/design/review.md`, "The design review"). The design document task writes `DESIGN.md` from the built world (`<plugin>/references/procedures/design/document.md`). When the record holds a kept build path, the build writes it as `buildPath` of `.impeccable/config.json` on the lane branch, and commits it.

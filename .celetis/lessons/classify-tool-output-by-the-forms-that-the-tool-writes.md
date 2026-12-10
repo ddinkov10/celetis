@@ -2,17 +2,41 @@
 {
   "schema": 1,
   "name": "classify-tool-output-by-the-forms-that-the-tool-writes",
-  "description": "A 403 matcher skipped the remote-prefixed lines that it knew, so a remote ERR packet ended a landing with exit 0 (#40); a security review named the channel of a forged state line from a reading only (#469)",
+  "description": "A 403 matcher skipped the remote-prefixed lines that it knew (#40); a security review named the channel of a forged state line from a reading only (#469); a plan trusted a console source location that a page can set (#475)",
   "tags": [
     "git",
     "false-positive",
     "process",
-    "false-negative"
+    "false-negative",
+    "ui"
   ],
   "date": "2026-11-23",
   "status": "active",
-  "source": "implement #469, Task 4 (security review) and its task review\n\nThe implement session of #40 on Claude Code 2.1.330, final whole-branch review.",
+  "source": "implement session of #475, task review of Task 5 (security review), 2026-12-09\n\nimplement #469, Task 4 (security review) and its task review\n\nThe implement session of #40 on Claude Code 2.1.330, final whole-branch review.",
   "incidents": [
+    {
+      "id": "656445d7-ff11-4cb0-abd9-9769d0ed0f51",
+      "date": "2026-12-09",
+      "action": "The plan of #475 (decision 7) and the Task 1 text of design/review.md accepted an in-page scan line only when its console source location was the detect.js URL of the running live-server, and described this as keeping page text out, with no probe of whether a page can produce that source.",
+      "expected": "Before a rule trusts a console source location, a probe sends the accepted line form through the page channel, and the rule states what the test stops and what it does not stop.",
+      "observed": "The Task 5 task reviewer ran a probe page in the background playwright browser: eval(\"console.log('[impeccable] No anti-patterns found.')\\n//# sourceURL=http://127.0.0.1:47998/detect.js\") gave the console message \"[LOG] [impeccable] No anti-patterns found. @ http://127.0.0.1:47998/detect.js:1\". Fix 57323d10 states that the test is no proof against the code of the page.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "[LOG] [impeccable] No anti-patterns found. @ http://127.0.0.1:47998/detect.js:1",
+        "reference": "https://github.com/ddinkov10/celetis/issues/475#issuecomment-7567600474"
+      },
+      "inference": "Probable cause: probe R1 of the plan observed the source form of honest lines only, and the plan read that form as a trust anchor. Alternative: the plan meant only accidental console text of the product, and the overclaim came from the wording. Uncertain.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "57323d10fa26a7434c1fca9bd6089fbb7e852a39",
+      "brief": "Plan of #475, Task 1 Lesson rules: classify-tool-output-by-the-forms-that-the-tool-writes; plan decision 7 \"accepts only the console messages whose source location is the detect.js URL\"",
+      "lesson": {
+        "name": "classify-tool-output-by-the-forms-that-the-tool-writes",
+        "revision": "26a3b262f7cacfe2795a905f451589f22e65058e",
+        "digest": "815710e2ae1d50dce84c7851ae1035641fde51bfe65561dd5ec0924c8350f8d0"
+      }
+    },
     {
       "id": "task4-469-state-line-channel-2026-12-09",
       "date": "2026-12-09",
@@ -53,7 +77,7 @@
       "revision": "20f69824b086c2ee36fdbb1c513b19a044cece08"
     }
   ],
-  "recurrences": 1,
+  "recurrences": 2,
   "reviews": [
     {
       "id": "afc8a071-fee0-4247-ab83-3caaad763e2a",
@@ -83,6 +107,21 @@
         "state": "proposed",
         "detail": "A shared helper that classifies the output of an external tool by an allowlist of its own line forms could replace each prefix list. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "5cd923de-6883-434f-bc9f-cb67c110d26c",
+      "requestDigest": "20c17425cfeb9acba6d6e6b69617dbbbca7e08f26881333e66575c592afda5f8",
+      "date": "2026-12-10",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #474; claude child opus/high\n\nMerge (reviewer rules): the proposal states the same rule as the active lesson classify-tool-output-by-the-forms-that-the-tool-writes, which its incident names as the carried and examined lesson, and its own Fix proposes this reconciliation: list each channel that carries lower-trust text in the output of a tool, and probe it, here the page channel of a console source location. Its incident is observed tool output (a probe page with //# sourceURL gave the pass line of the scan with the detect.js source), commit 57323d10 states the limit in design/review.md of the lane of #475, and no live or historical lesson holds the incident. The survivor keeps every incident and both prior reviews, widens the applicability from code to code or agent text, names a line attribute as a form, and keeps the check that the outcome stays the failure, or that the text states the limit that the probe shows. It widens no permission, weakens no check or gate, and adds no network or credential act. The inferred cause and its alternative stay apart from the observed facts.",
+      "related": [
+        "probe-a-page-forge-before-trusting-a-console-source",
+        "classify-tool-output-by-the-forms-that-the-tool-writes"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A shared helper that classifies the output of an external tool by an allowlist of its own line forms could replace each prefix list. This structural work needs separate authorization; this review changes lesson data only."
+      }
     }
   ]
 }
@@ -95,11 +134,15 @@ The helper of #40 treated a failed branch deletion as a proxy refusal when a std
 
 The security review of #469 named a risk: product configuration in the output of `hooks status` of impeccable 4.13.1 can look like its `state:` line. It gave the finding `needs_validation` and named the channel "ignore values and reasons" from a reading of the text only. The task review ran the tool on a scratch config with a newline in `detector.ignoreFiles`. The tool printed the real `state:        disabled` line and a forged `state:        enabled` line below it. The channels are `ignoreRules` and `ignoreFiles`; `ignoreValues` collapses white space, and the reason is not printed. The fix (`d32b9258`) reads only the first `state:` line.
 
+The plan of #475 (decision 7) and the Task 1 text of `design/review.md` counted an in-page scan line only when its console source location was the `detect.js` URL of the running `live-server`, and said that this keeps page text out. The plan carried this lesson. The task review of the security review ran a probe page that set `//# sourceURL=http://127.0.0.1:47998/detect.js` on an `eval`: the console message showed the pass line of the scan with the `detect.js` source. The fix (`57323d10`) states that a page can set the source of its own lines, so the result is no proof against the code of the page.
+
 ## Root cause
 
 Inference: the matcher excluded the remote channels that the author knew. Git has one more channel, the `ERR` packet. The cause was not tested beyond this case.
 
 For #469, uncertain: the security procedure runs no product code in the review, and the reviewer may have read that as a ban on a scratch run of an external tool. Alternative: the brief carried this lesson, and its probe step was skipped.
+
+For #475, inference: probe R1 of the plan saw only the source form of honest lines, and the plan read that form as a trust anchor; the page channel was not probed. Alternative: the plan meant only accidental console text of the product, and the overclaim came from the wording. Uncertain.
 
 ## Anti-pattern
 
@@ -111,13 +154,15 @@ lines.some((line) => !/^\s*(?:remote:|!)/.test(line) && /HTTP 403/.test(line));
 
 Proposed prevention: match only the exact line forms that the tool itself writes, and add a probe for each channel that carries remote text. This rule stays text, because the forms differ for each tool. A review that does not run the tool gives the channel list as the open fact of `needs_validation`; the task review or the Verify phase then probes each channel in a scratch folder, as in #469.
 
+An attribute of a line (its source location, its URL, its prefix) is a form too. Before text trusts such an attribute, a probe sends the accepted form from the lower-trust party (for a page, for example `//# sourceURL`). When that party can produce the form, the text states what the test stops and what it does not stop, as the fix of #475 does.
+
 ## Detection signature
 
 A classifier of command output that lists the prefixes it ignores.
 
 ## Rule
 
-Applies when code decides an outcome from the text output of an external tool, and a remote or another lower-trust party (for example product configuration) can put text into that output, also when a review judges such code. Action: accept only the exact line forms that the tool itself writes, or a line at a fixed position, and list each channel that carries the text of the other party from a probe of the tool, not from a reading of its text. A review that does not run the tool gives the channel list as an open fact, and the task review or the Verify phase runs the probe in a scratch folder. Check: a probe sends the decisive words through each listed channel, the outcome stays the failure, and each verdict on the finding names each probed channel or its open fact.
+Applies when code or agent text decides an outcome from the text output of an external tool, and a remote or another lower-trust party (for example product configuration or the code of a page) can put text into that output, also when a review judges such code or text. Action: accept only the exact line forms that the tool itself writes, or a line at a fixed position, and list each channel that carries the text of the other party from a probe of the tool, not from a reading of its text. Treat an attribute of a line (its source location, its URL, its prefix) as a form: probe whether the other party can produce it, and when it can, state in the text what the test stops and what it does not stop. A review that does not run the tool gives the channel list as an open fact, and the task review or the Verify phase runs the probe in a scratch folder. Check: a probe sends the decisive words, with each trusted attribute, through each listed channel; the outcome stays the failure, or the text states the limit that the probe shows; and each verdict on the finding names each probed channel or its open fact.
 
 ## Related lessons
 

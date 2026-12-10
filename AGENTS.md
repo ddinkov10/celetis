@@ -178,7 +178,16 @@ one squash commit on `main` with no PR. The landing is the last act of a change.
 A look decision of the board uses these two facts:
 
 - The kind is web, with the default row of `prototype` (`plugins/celetis/references/procedures/ui/platform-rows.md`, "The platform rows").
-- A prototype board with live data runs the dev server of the board, as `engine/board/README.md`, "Start", says.
+- The UI command of the board is its dev server, in the form of `engine/board/README.md`, "Start".
+  Run it from the root of the checkout, after the install of "Verify gate":
+
+  ```sh
+  BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros engine/board/dev.ts --board <board url>
+  ```
+
+  `<board url>` is the URL of a running board, which `celetis daemon status` prints. The command
+  prints `board dev: http://127.0.0.1:<port>` when it listens, and it rebuilds the page on a change
+  of the source. It is POSIX shell syntax: on Windows, run it in Git Bash.
 
 ## The engine layout
 

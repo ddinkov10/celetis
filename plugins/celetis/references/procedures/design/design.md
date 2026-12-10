@@ -165,7 +165,7 @@ row, or the file that it cites, holds the changes.
 | Rung 1 of the component research (`specify`, `bug`) | `extract` (`<impeccable>/reference/extract.md`): only Steps 1 and 2 (`<plugin>/references/procedures/component-research/component-research.md`, "The ladder") | The `### In the product` list of `## Prior art` |
 | The brief of a look decision (`specify`, `bug`) | `shape` (`<impeccable>/reference/shape.md`): only "Phase 1: Discovery interview" without the states question, and "Phase 3: Write the brief". No "Phase 2: Resolve the design direction" (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui/look-decision.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
 | A hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | On the hand-built path, when the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. Then follow "The craft floor" | The bar of each variant |
-| A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each sketch and the build of `1` follow "The craft floor" | The locked card is the pick |
+| A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each sketch and the build of `1` follow "The craft floor". A comp-led lock builds `1` by `<impeccable>/reference/new-work-comp.md`, as "The pick" says | The locked card is the pick |
 | A whole screen, web | `generate` with the action `layout` on the real region of the screen, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick |
 | The diagnosis of the whole app, web (`specify`) | The two assessments of `layout`: the layout assessment, then `detect --json --scope layout` | The diagnosis comment of `<plugin>/references/procedures/ui/whole-app.md`. No "Apply" of `layout` |
 | The skeleton of the whole app, web | `generate` with the action `layout` on the shell, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick. A child of a whole-app epic takes the accepted shell of its parent |
@@ -188,7 +188,7 @@ At `generate` on the shell of the whole app, the findings of the diagnosis are c
 The craft floor applies at each lane point where the session or a sub-agent writes UI that the
 maintainer sees:
 
-- each sketch of the direction round;
+- each HTML sketch of the direction round;
 - each `generate` round;
 - the build of variant `1` after a lock or an accept;
 - each hand-built variant.

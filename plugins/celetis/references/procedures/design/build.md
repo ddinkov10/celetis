@@ -61,8 +61,9 @@ The finish-review task runs after the design-review task, on web and mobile. It 
    - the artifact paths: the UI files of the lane diff;
    - the direction contract: the surface brief of the target (`surface-brief read`), else a line that the change has none;
    - the chosen composition: the captures of the pick from the record, named as the critique reference;
+   - on a comp-led build of the record, the approved comp from its capture comment, in the approved-comp slot;
    - the QUALITY BAR card paths, when the world path wrote them;
-   - the build line: the build path that the record names, else code-led, and image generation from the `context` output;
+   - the build line: code-led, and image generation from the `context` output. The lane builds in code and keeps no build state. On a comp-led build of the record, the line adds that the prototype built `1` comp-led, and that its comp round ran there;
    - the craft-floor path, and `PRODUCT.md` when it exists;
    - on mobile, the platform reference and a line that no detector ran.
 8. **The reviewer.** Start `impeccable-finish-reviewer` by the item "The finish reviewer" of `<plugin>/references/procedures/design/<host>.md`.

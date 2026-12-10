@@ -3,7 +3,7 @@
 A UI prototype answers a look decision on the real screen. The skill `impeccable` gives the options of a
 new or replaced visual world of a web or mobile product. It also gives the options of a whole web
 screen, of the whole web app, and of a smaller web change. The maintainer picks one on its page or
-its overlay. Where `impeccable` has no variant source, the prototype builds **live variants** by hand (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths"). The prototype does the same on the web when the maintainer asks for hand-built variants. Each variant renders in the
+its overlay. Where `impeccable` has no variant source, the prototype builds **live variants** by hand (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths"). Each variant renders in the
 context of the **brief**, at each size of the platform row, behind the picker of
 `<plugin>/skills/prototype/PICKER.md`. The maintainer uses the variants live and picks one.
 The captures come after the pick, go on the issue, and stay after the landing.
@@ -15,8 +15,9 @@ If the question is about logic or a state model, this is the wrong branch. Use `
 - **The look decision, The two paths:** what a look decision, the brief, and the design document are.
   The file also gives the steps that follow the procedure, by kind and size of change: the `impeccable` path and the hand-built path.
   It gives the ask for hand-built variants on the web. The file is `<plugin>/references/procedures/ui/look-decision.md`.
-- **The platform rows, Where the variants live:** the live use, the switch, the sizes, the capture
-  of each kind, and the keys. The file also gives the prototype checkout with its two sub-shapes.
+- **The platform rows, The UI command, Where the variants live:** the live use, the switch, the
+  sizes, the capture of each kind, and the keys. The file also gives the UI command of a web
+  product, and the prototype checkout with its two sub-shapes.
   The file is `<plugin>/references/procedures/ui/platform-rows.md`.
 - **The procedure:** the ten steps, from the brief to the cleanup, below.
 - **The visual world:** the test of a world, the first screen, the direction round, the
@@ -33,7 +34,17 @@ Do the steps in this order. The build of the variants starts after step 2. On th
 `<plugin>/references/procedures/ui/whole-app.md` changes steps 1, 3, 4, 5, 8, and 9, and puts the diagnosis between step 1 and
 step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` changes steps 1, 3, 7, and 9.
 
-1. **The brief and the row.** Take the kind and its row (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows") from `AGENTS.md` or the code, and the path
+1. **The brief and the row.** Take the kind and its row (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows") from `AGENTS.md` or the code.
+   On the web, read the UI command (`<plugin>/references/procedures/ui/platform-rows.md`, "The UI command") before each other act of the step. On the web, with
+   neither a UI command nor page files in `AGENTS.md`, stop by
+   `<plugin>/references/procedures/stop/stop.md`, "The two modes". The stop has this setup action:
+
+   > Add a command that serves the UI and rebuilds it on a change of the source, name it in
+   > `AGENTS.md`, then start the step again.
+
+   The session adds no such command and writes no such line itself. This stop comes on each path, before each check of
+   `<plugin>/references/procedures/design/design.md`. It holds also where
+   `<plugin>/references/procedures/ui/whole-app.md` and `<plugin>/references/procedures/ui/visual-world.md` change step 1. Then take the path
    from `<plugin>/references/procedures/ui/look-decision.md`, "The two paths". Then run the checks of `<plugin>/references/procedures/design/design.md`. On the `impeccable` path, run "The check" and "Can the session ask". On the hand-built path, run "Can the session ask". A failed check is the stop that the file names. On the `impeccable` path, run `shape`
    by `<impeccable>/reference/shape.md`. Run only its "Phase 1: Discovery interview", without the
    states question, and its "Phase 3: Write the brief". Skip its "Phase 2: Resolve the design
@@ -76,7 +87,7 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
      and keeps each line of `### Required behavior`. Run `generate` on the element and its pick by
      "The pick" of the same file. The accepted variant is the one new variant, `1`.
      The round and the build of `1` follow `<plugin>/references/procedures/design/design.md`, "The craft floor".
-     The overlay is the only review channel before the accept: make no capture before it.
+     Make no capture before the accept.
    - **The hand-built path.** On this path, build the set of new variants by
      `<plugin>/references/procedures/design/design.md`, "The craft floor", and by these rules:
      - **The count.** Build 3 new variants by default, 4 at most, and 2 at least. More dilute the
@@ -115,14 +126,14 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    (`<plugin>/references/procedures/browser/browser.md`, "The two browsers"). A page that asks for a sign-in
    follows `<plugin>/references/procedures/browser/browser.md`, "A page behind a sign-in".
 6. **The live opening.** Start the prototype with one command, and open it as the row says. On the
-   web, open the browser pane of the host when the session has one, else the default browser:
+   web, that command is the UI command, and a static product opens its page file
+   (`<plugin>/references/procedures/ui/platform-rows.md`, "The UI command"). On the web, open the browser pane of the host when the session has one, else the default browser:
    `open <url>` on macOS, `xdg-open <url>` on Linux, `cmd /c start "" "<url>"` on Windows. Give
    the URL and the keys of the picker too. For a terminal program, give the command with its switch
    values.
 7. **The hand-over and the pick.** First commit the round on the prototype branch, with a message
-   that references `#<n>`. Then give the live opening and the keys. When the hook check of
-   `<plugin>/references/procedures/design/hook.md` gave its fail line or its off line, the
-   hand-over holds that line. When the check printed its `Product files:` line, the hand-over holds that line.
+   that references `#<n>`. Then give the live opening and the keys. The hand-over holds each fail line or off line of the hook check
+   (`<plugin>/references/procedures/design/hook.md`), and the `Product files:` line when the check printed one.
    - On the `impeccable` path, the lock or the accept of step 3 is the pick. Give the locked card
      or the accepted variant, and ask for no second pick. Variant `0` adds no pick. After the
      accept of `generate`, `1` is the accepted code, and `0` is the component of the trunk next to
@@ -193,7 +204,7 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    - the link of each capture comment, and each capture with example data;
    - the verdict and its reason. On the `impeccable` path, the verdict is the lock or the accept of
      the maintainer.
-10. **The cleanup.** Stop the prototype. The rounds are already committed (step 7). Commit any
+10. **The cleanup.** Stop the prototype: on the web, the instance of the UI command. The rounds are already committed (step 7). Commit any
     capture script with a message that references `#<n>`, push the branch, and remove the checkout
     with `git worktree remove` (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge").
     Commit no file that the look decision wrote under `.impeccable/`, except the commits of `<plugin>/references/procedures/design/product-files.md` on the lane branch. Before the removal of the

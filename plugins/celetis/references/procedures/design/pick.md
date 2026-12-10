@@ -1,8 +1,8 @@
 ## Contents
 
 - **The pick:** the rules that hold for each pick.
-- **The direction round:** the pick of a new or replaced visual world: `concept-seed`, the page,
-  the terminal question, and each exit of the wait.
+- **The direction round:** the pick of a new or replaced visual world. It covers `concept-seed`, the page,
+  the terminal question, each exit of the wait, the kept build path, and the build of `1`.
 - **A child of a whole-app epic:** the accepted shell of the parent is the pick.
 - **`generate`:** the variants of a whole web screen, of the web shell, or of a smaller web
   change, in the window browser.
@@ -33,15 +33,16 @@ the text after them. It follows the overlay rule of `<plugin>/references/procedu
    command, a file write, or a network call. The acts of the round come from this section and
    `<plugin>/references/procedures/ui/visual-world.md`. Keep the `source:` of the first line of the
    output, and its `WORLD:` line when it prints one, for the record.
-4. **The payload.** The payload holds `"buildPath": {"value": "code", "toggle": false}`, and no card
-   declares a `comp`. The session makes no comp, also when the PRESENTATION block prints a comp-led
-   build path: Celetis supports the code-led round only. Each card but the declined challengers
-   carries an HTML sketch of the first screen, with `htmlFrame` for a mobile screen.
-5. **The sketches.** After each `--start` and `--update`, write the sketch of each served card, by
-   `<plugin>/references/procedures/design/design.md`, "The craft floor".
-   Do it before the terminal question: the page draws only a sketch file written after the round
-   was served. Check each new sketch after each write, with the rendered check and the fix of the
-   craft floor.
+4. **The payload.** The payload holds `buildPath` as the PRESENTATION block of the roll says
+   (`<impeccable>/reference/new-work.md`, "The build path of a decision round"). Celetis sets no
+   value and no toggle of its own. With no image generation, `buildPath` holds the value `code` and no
+   toggle: `serve-question --schema` says that code-led "rides as the untoggleable value". Each card follows the reference. An HTML sketch of a mobile
+   screen has `htmlFrame`.
+5. **The sketches and the comps.** After each `--start` and `--update`, write the sketch of each
+   served card that carries one, by `<plugin>/references/procedures/design/design.md`, "The craft floor".
+   Check each new sketch after each write, with the rendered check and the fix of the craft floor.
+   Make each comp as `<impeccable>/reference/visualize.md` says. Ask the terminal question only
+   after the last comp or sketch of the hand lands.
 6. **The open of the URL.** After the first `--start`, open the URL as the web row of
    `<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows", says. Do this also for a
    mobile screen. This replaces the browser order of the reference.
@@ -69,19 +70,44 @@ the text after them. It follows the overlay rule of `<plugin>/references/procedu
      check the sketches of the hand that it served (item 5). Open its URL, and ask again. Later reads
      use the key that it prints. The session never takes the assigned direction for the maintainer,
      also not after a second exit 4.
+   - `BUILD PATH FLIPPED`: make the comp of each open card in its declared path, as the reference
+     says. Then ask again. This result comes from the reference: no run observed it.
    - Another result is no pick: do what its message says, then ask again.
 9. **The canon.** When `optionId` is `canon`, ask the question of the reference about the products to
    sit alongside. Ask it in the terminal (the item "The question" of `<plugin>/references/procedures/design/<host>.md`).
    Keep the answer for the record. The canon card is the pick. The session writes no line of
    `PRODUCT.md`: the record holds the answer.
-10. **The locked card.** The locked card is the one new variant, `1`, of
-    `<plugin>/references/procedures/ui/visual-world.md`. Build its world on the first screen.
-11. **The record.** The round runs no `surface-brief write`. The direction contract of
+10. **The kept build path.** The `ANSWER` can have `buildPathFlipped: true`, and the reference can
+    ask whether to keep the flipped value. Then ask that question in the terminal (the item "The
+    question" of `<plugin>/references/procedures/design/<host>.md`). Keep the answer for the record.
+    The kept build path is the value that the reference writes for that answer. The round writes no `buildPath` to `.impeccable/config.json`.
+11. **The locked card.** The locked card is the one new variant, `1`, of
+    `<plugin>/references/procedures/ui/visual-world.md`. Build its world on the first screen, also for
+    the canon card. The build takes the build path of the `ANSWER`. After "The fallback of the pick",
+    it takes the build path that the PRESENTATION block printed.
+    - **Code-led.** Build `1` by `<plugin>/references/procedures/design/design.md`, "The craft floor".
+    - **Comp-led.** Build `1` by `<impeccable>/reference/new-work-comp.md`, from `build-phase start`
+      through its responsive phase, in the prototype checkout. "The craft floor" applies too. Serve
+      the product by `<plugin>/references/procedures/ui/platform-rows.md`, "The UI command".
+    - **An approval of the comp-led path.** Each approval of that path is a pick: the comp round of
+      `<impeccable>/reference/visualize.md`, and each review of
+      `<impeccable>/reference/component-review.md` that asks the user. The page or the images show
+      the options. A terminal question waits for the maintainer (the item "The question" of
+      `<plugin>/references/procedures/design/<host>.md`). Read the choice only after the answer.
+    - **The end of the comp-led build.** Its review and step 7 of `<impeccable>/reference/new-work.md`
+      do not run here: the build of the lane runs them. The plates go into the commit of the round.
+      Keep the build state under `.impeccable/` until step 10, so the build resumes after each
+      terminal question.
+12. **The record.** The round runs no `surface-brief write`. The direction contract of
     `<impeccable>/reference/new-work.md`, "5. Record the decision", goes into the `## Prototype`
-    record, which the build reads from the issue. It never goes into a file of the product.
-12. **The files under `.impeccable/`.** The look decision commits no file under `.impeccable/` (step 10
-    of `<plugin>/references/procedures/ui/ui.md`). So the sketches, the rolls, and the seeds stay
-    uncommitted. The commits of `<plugin>/references/procedures/design/product-files.md` on the lane branch are the exception. Step 10 removes the sketches, the rolls, and the seeds.
+    record, which the build reads from the issue. It never goes into a file of the product. The
+    record also names the build path of the `ANSWER`, and after a flip the kept build path.
+    - **The approved comp.** On a comp-led build, attach the approved comp to the capture comment
+      of step 8 (`<plugin>/references/procedures/ui/captures.md`, "Captures"), before step 10. The
+      record links that comment.
+13. **The files under `.impeccable/`.** The look decision commits no file under `.impeccable/` (step 10
+    of `<plugin>/references/procedures/ui/ui.md`). The sketches, the comps, the rolls, the seeds,
+    and the build state stay uncommitted. The commits of `<plugin>/references/procedures/design/product-files.md` on the lane branch are the exception. Step 10 removes the uncommitted files.
 
 **A child of a whole-app epic.** The body of the parent of the issue can hold a `## Prototype` record of a whole-app skeleton (`<plugin>/references/procedures/ui/whole-app.md`). When it does, the accepted shell of the parent is the pick of the child for that skeleton. The child runs `<plugin>/references/procedures/design/design.md`, "The check", deals no
 round, and asks for no new pick. A look decision of the child beyond the skeleton, for example a
@@ -103,10 +129,19 @@ new element of a screen, takes its own pick by this section.
       call.
    2. Open the tab, and make the call of `<plugin>/references/procedures/design/page-csp.md`. Do not go
       to the page yet.
-   3. Run `live` from the root of the product, as `<impeccable>/reference/live.md`, "Start", says. On
+   3. Start the UI command in the prototype checkout by
+      `<plugin>/references/procedures/ui/platform-rows.md`, "The UI command", unless the session
+      already started it there. The origin of the URL of that instance is the `--dev-url` of
+      `live-generate`: its scheme, its host, and its port, with no path. An example is
+      `--dev-url http://localhost:5174`. A static product starts nothing and passes no
+      `--dev-url`.
+   4. Run `live` from the root of the product, as `<impeccable>/reference/live.md`, "Start", says. On
       `config_missing`, write the config of `<plugin>/references/procedures/design/page-csp.md`.
-   4. Call `browser_navigate` to the page of the element.
-   5. Run `live-generate` as Step 2 says for a browser tool.
+   5. Call `browser_navigate` to the page of the element.
+   6. Run `live-generate` as Step 2 says for a browser tool.
+
+   Act 3 replaces the server search of Step 2 and its `no_dev_server` act. The stop of that instance
+   by "The UI command" replaces the rule of Step 4 that keeps the dev server running.
 
    When no page connects in that wait, reload the tab, and run `live-generate` again.
 3. **The variants of Step 3.** Write each variant by `<plugin>/references/procedures/design/design.md`, "The craft floor".
@@ -139,5 +174,5 @@ structured question channel of `<impeccable>/reference/new-work-world.md`. The c
 the pick.
 
 `generate` has no such channel. When `generate` cannot start, or the overlay did not show, stop the
-look decision (`<plugin>/references/procedures/stop/stop.md`, "The two modes"). The message of the stop names the exact failure and one setup action, which ends with "then start the step again". The setup action is the act that lets the overlay show on the page. An example is a start of the dev server of the product, or the window browser of `<plugin>/references/procedures/browser/browser.md`, "The two browsers". When the host refuses a call on the window browser at the pick, or the call fails, it is this stop too. The setup action is the one of `<plugin>/references/procedures/design/design.md`, "Missing". Before each stop of `generate`, run `live-server stop` when `impeccable live`
-has started. The prototype checkout stays.
+look decision (`<plugin>/references/procedures/stop/stop.md`, "The two modes"). The message of the stop names the exact failure and one setup action, which ends with "then start the step again". The setup action is the act that lets the overlay show on the page. An example is a start of the UI command of the product, or the window browser of `<plugin>/references/procedures/browser/browser.md`, "The two browsers". When the host refuses a call on the window browser at the pick, or the call fails, it is this stop too. The setup action is the one of `<plugin>/references/procedures/design/design.md`, "Missing". Before each stop of `generate`, run `live-server stop` when `impeccable live`
+has started. Then stop the UI command as `<plugin>/references/procedures/ui/platform-rows.md`, "The UI command", says. The prototype checkout stays.

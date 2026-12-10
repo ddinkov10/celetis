@@ -44,7 +44,8 @@ Run at most two rounds. The task report keeps each finding that needs a new look
 finding, and the degraded mark of a `critique` that could not start its own subagents. The review
 commits no file that it wrote under `.impeccable/`, for example the report of `critique`. Before
 the task ends, remove each such untracked file, so that `git status --porcelain` shows none of
-them. Only an ignore of "The detect scenario" commits `.impeccable/config.json`.
+them. Only an ignore of "The detect scenario" and the kept build path of
+`<plugin>/references/procedures/ui/visual-world.md`, "The visual world", commit `.impeccable/config.json`.
 
 ## The detect scenario
 

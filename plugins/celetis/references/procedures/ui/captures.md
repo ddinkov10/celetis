@@ -87,10 +87,13 @@ It runs after the build, and renders the pick again from the prototype branch:
 1. Read the branch and the commit of the round of the pick from the `## Prototype` record. When the
    commit is missing from the local repository, run `git fetch origin <branch>` first. Then run
    `git worktree add --detach <scratch>/pick <commit>`, with a scratch folder outside the lane
-   worktree. Install there what the dev server of the project needs.
-2. Start the pick as the row (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows") says, open it on the key of the pick, and hide the picker ("The hide").
+   worktree. Install there what the UI command of the product needs
+   (`<plugin>/references/procedures/ui/platform-rows.md`, "The UI command").
+2. Start the pick in `<scratch>/pick` as the row (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows") says. On the web, start it by "The UI command" of that file.
+   Open it on the key of the pick, and hide the picker ("The hide").
    Make the capture of the pick at each size of the captures of the pick.
-3. Start the build. Capture it in the context of the brief at each size of the captures of the
+3. Start the build in the lane worktree, on the web by
+   `<plugin>/references/procedures/ui/platform-rows.md`, "The UI command". Capture it in the context of the brief at each size of the captures of the
    pick. On the world path, the context is "The first screen" of `<plugin>/references/procedures/ui/visual-world.md`. When real use cannot reach that context, change no tracked file of the lane worktree: run
    `git worktree add --detach <scratch>/build HEAD` from the lane worktree, put the fixture of the
    brief from `<scratch>/pick` into it, and start the build there. When no fixture reaches the
@@ -105,5 +108,5 @@ It runs after the build, and renders the pick again from the prototype branch:
    of the variant is a FAIL that the build fixes. A difference of production rules (real copy,
    tokens, or error handling) is no FAIL. For a merge, compare each part with the variant that the
    answer takes it from.
-6. After the post, remove each detached worktree with `git worktree remove <scratch>/pick`, and
+6. After the post, stop each instance of the UI command that the scenario started. Then remove each detached worktree with `git worktree remove <scratch>/pick`, and
    `git worktree remove <scratch>/build` when it exists.
