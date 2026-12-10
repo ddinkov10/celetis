@@ -1,40 +1,32 @@
 # The design skill
 
-How a session uses the design skill `impeccable` at each lane point of a UI change. It holds the
-check for the skill, and the stop or the one line when it is missing. It holds the pick of a look on
-the `impeccable` path as a question in the terminal, and the direction round of a visual world. It
-holds the extract pass, the motion pass, and the design review after the build. It also holds the
-design document after each UI change, and the `detect` scenario. The skills, the UI procedure, and
-the step text cite it. The check also covers the `PRODUCT.md` and the `DESIGN.md` of the product.
+How a session uses the design skill `impeccable` at each lane point of a UI change.
 
 ## Contents
 
 - **The check:** the skill, `<impeccable>`, the commands and the reference files, the context,
   the product files, and the two browsers of `generate`, in their order.
-- **The product files:** `init` and `document` at the check of a look decision, and the line of the
-  hand-over. It is in `<plugin>/references/procedures/design/product-files.md`.
+- **The product files:** `init` and `document` at the check of a look decision, and the hand-over
+  line, in `<plugin>/references/procedures/design/product-files.md`.
 - **The hook check:** the check of the design hook of `impeccable`, in
-  `<plugin>/references/procedures/design/hook.md`. The look decision and setup run it.
-- **Missing:** the stop of a look decision with the setup action of each browser. It also holds the
-  one lines of the design of the build, the extract pass, the motion pass, the review, the finish
-  review, and `detect`.
+  `<plugin>/references/procedures/design/hook.md`.
+- **Missing:** the hand-built path and its line with no `impeccable`, each stop with its setup
+  action, and the one lines of the other lane points.
 - **The lane points:** the command and the result of each lane point, and the research that
   `shape` and `generate` get.
-- **The craft floor:** the read, the content, the brief of a sub-agent, and the rendered check of
+- **The craft floor:** the source, the read, the content, the brief of a sub-agent, and the rendered check of
   each sketch and variant.
 - **Can the session ask:** the stop of a session that cannot ask.
-- **The pick:** `generate` and the direction round of a visual world, each read after the terminal answer. It also holds a child of a whole-app epic. It also holds the terminal question alone or the stop of `generate`. It is in `<plugin>/references/procedures/design/pick.md`.
-- **The page CSP:** the tab with the CSP bypass in the window browser and in the background browser, and the sign-in. It also holds the close of the window browser, its rules, and its stops. It is in `<plugin>/references/procedures/design/page-csp.md`.
-- **The build of UI code:** the build tasks of web and mobile, and the finish review after the design review, in `<plugin>/references/procedures/design/build.md`.
-- **The extract task:** `extract` on the tokens and components of the change after the build tasks,
-  its diff test, and its parity scenario, in `<plugin>/references/procedures/design/extract.md`.
-- **The motion pass:** `animate` on the motion of the change, with its captures and its reviewer
-  on the web, before the design review, in `<plugin>/references/procedures/design/motion-pass.md`.
-- **The design review:** the refine pass on the rendered screen after the build, and the Verify scenario `detect` on the web, by exit code. It is in `<plugin>/references/procedures/design/review.md`.
+- **The pick:** `generate` and the direction round of a visual world, and the terminal question or the stop of `generate`, in `<plugin>/references/procedures/design/pick.md`.
+- **The page CSP:** the tab with the CSP bypass, the sign-in, and the window browser, in `<plugin>/references/procedures/design/page-csp.md`.
+- **The build of UI code:** the build tasks of web and mobile, and the finish review, in `<plugin>/references/procedures/design/build.md`.
+- **The extract task:** `extract` after the build tasks, its diff test, and its parity scenario,
+  in `<plugin>/references/procedures/design/extract.md`.
+- **The motion pass:** `animate` on the motion of the change before the design review, in `<plugin>/references/procedures/design/motion-pass.md`.
+- **The design review:** the refine pass on the rendered screen after the build, and the Verify scenario `detect` on the web, in `<plugin>/references/procedures/design/review.md`.
 - **The design document after the build:** `document` after each UI change, its answers, its commit,
   and the hand-written path, in `<plugin>/references/procedures/design/document.md`.
-- **The part of each host:** the check, the question tool, and the stop of a session that cannot ask. It also holds the Playwright tools of each server. It is in `<plugin>/references/procedures/design/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`. The parts above
-  use them.
+- **The part of each host:** the check, the question tool, the stop, and the Playwright tools, in `<plugin>/references/procedures/design/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`.
 
 ## The check
 
@@ -50,9 +42,9 @@ checkout, or `shape` question:
 5. `DESIGN.md`, outside the world path;
 6. on the `generate` path, the browsers.
 
-The first failure is the stop of "Missing".
+At each lane point, `impeccable` is missing when item 1 or item 2 fails. The first failure decides the act of "Missing".
 
-The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths") runs no check of this section, only "Can the session ask". The same holds on the web, when the maintainer asks for that path. On that path, `impeccable` can load at the row "A hand-built variant" of "The lane points". Then the path also runs the item "The hook check" of this section once, after the load. With no `impeccable`, it runs no hook check and prints no hook line.
+The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths") runs no check of this section, only "Can the session ask". The same holds on the web, when the maintainer asks for that path. On a hand-built path that "Missing" did not give, `impeccable` can load at the row "A hand-built variant" of "The lane points". Then the path also runs the item "The hook check" of this section once, after the load. With no `impeccable`, it runs no hook check and prints no hook line.
 
 - **The skill.** Invoke `impeccable` as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says, and bind `<impeccable>` to the folder
   of its loaded `SKILL.md`. The skill is missing
@@ -68,7 +60,7 @@ The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The 
     missing when the `Commands` table of the loaded `SKILL.md` does not list it.
   - A CLI verb (`context`, `concept-seed`, `serve-question`, `live-generate`, `live-poll`,
     `live-server`, `detect`, `ignores`, `hooks`) runs as Setup step 1 of the loaded `SKILL.md` says. A verb is missing only when the CLI answers `Unknown command`.
-  - A reference file is missing when `<impeccable>/reference/` does not hold it. This applies to a file that a file of this folder cites as `<impeccable>/reference/<file>` for a lane point, for example `new-work-world.md`.
+  - A reference file is missing when `<impeccable>/reference/` does not hold it. This applies to a file that a file of this folder cites as `<impeccable>/reference/<file>` for a lane point.
     The files of a lane point are the files that its part file cites by path.
 - **The context.** Run the CLI verb `context` once, from the root of the product, as Setup step 1
   of the loaded `SKILL.md` says. A run that fails is a failed launch. Its line `NO_PRODUCT_MD` means that the product
@@ -83,12 +75,18 @@ The maintainer owns the installation of `impeccable`. The lane only checks for i
 
 ## Missing
 
-On the `impeccable` path of a look decision, a failed check is a stop (`<plugin>/references/procedures/stop/stop.md`, "The two modes"). The stop comes before any page, prototype checkout, or `shape` question. Its message names the exact cause and one setup action, which ends with "then
+In a look decision, a failure of "The skill" or "The commands" is no stop. The look decision takes the hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths"). Step 1 of `<plugin>/references/procedures/ui/ui.md` shows this line, and the hand-over of its step 7 holds it:
+
+`design: impeccable is not available (<cause>); the look decision takes the hand-built path with the quality bar of the plugin. To use impeccable: <setup action>.`
+
+`<cause>` and `<setup action>` are one of these pairs:
+
+- `the skill is not in the list`, or `its launch failed: <the exact error>`: `install or repair the impeccable skill from its own source`.
+- `the installed version has no <command or file>`: `update impeccable`.
+
+Each other failed check of a look decision is a stop (`<plugin>/references/procedures/stop/stop.md`, "The two modes"). The stop comes before any page, prototype checkout, or `shape` question. Its message names the exact cause and one setup action, which ends with "then
 start the step again":
 
-- The skill is not in the list, or its launch failed: install or repair the `impeccable` skill
-  from its own source. The message keeps the exact error of a failed launch.
-- The installed version has no `<command>` or no `<file>`: update `impeccable`.
 - The check stops by `<plugin>/references/procedures/design/product-files.md` with no `PRODUCT.md`, or `concept-seed` says `NO_PRODUCT_MD`: run `/impeccable init` once for
   the product.
 - The read finds no background browser, or the call fails on it: add a Playwright MCP server with
@@ -102,11 +100,15 @@ start the step again":
 - The session cannot ask: run the look decision of the issue in a session that can ask.
 
 The build tasks, the extract task, the motion pass, the design review, the finish review, and the `detect` scenario run with no `PRODUCT.md`. When the
-skill, a command, or a reference file of one of them is missing, print this one line, and go on:
+skill, a command, or a reference file of one is missing, print one line, and go on. The design of the build and the design review print this line:
+
+`design: impeccable is not available; <step> checks the quality bar of the plugin.`
+
+`<step>` is `the design of the build` or `the design review`. The other steps print this line:
 
 `design: impeccable is not available; <step> does not run.`
 
-`<step>` is `the design of the build`, `the extract pass`, `the design review`, `the finish review`, `the motion pass`, or `the detect scenario`. The step has no PASS, and it is no hold.
+`<step>` is `the extract pass`, `the finish review`, `the motion pass`, or `the detect scenario`. The step has no PASS, and it is no hold.
 
 When the background browser of Assessment B is busy, fails, or is not the session's, the host
 refuses its call, or the page is off loopback or asks for a sign-in, print this one line, and the
@@ -131,7 +133,11 @@ When the finish review makes no valid capture (`<plugin>/references/procedures/d
 
 `design: the finish review reads no page; <cause>.`
 
-In these two lines, `<cause>` is the cause. When the cause has a page, `<cause>` is the cause, `: `, and the URL
+When the design review with no `impeccable` renders no page, print this one line:
+
+`design: the design review reads no page; <cause>.`
+
+In these three lines, `<cause>` is the cause. When the cause has a page, `<cause>` is the cause, `: `, and the URL
 of that page. The step has no PASS, and it is no hold.
 
 After a problem of the browser, the review goes on with the parts that need no Playwright browser. The same holds for the parts of Assessment B that need no Playwright browser (`<plugin>/references/procedures/design/review.md`, "The design review"). After a sign-in, the review goes on, and
@@ -164,7 +170,7 @@ row, or the file that it cites, holds the changes.
 | The product files at the check of a look decision (`specify`, `bug`) | `init` (`<impeccable>/reference/init.md`) and `document`, scan mode (`<impeccable>/reference/document.md`), by `<plugin>/references/procedures/design/product-files.md` | `PRODUCT.md`, and outside the world path `DESIGN.md` and `.impeccable/design.json`, on the lane branch |
 | Rung 1 of the component research (`specify`, `bug`) | `extract` (`<impeccable>/reference/extract.md`): only Steps 1 and 2 (`<plugin>/references/procedures/component-research/component-research.md`, "The ladder") | The `### In the product` list of `## Prior art` |
 | The brief of a look decision (`specify`, `bug`) | `shape` (`<impeccable>/reference/shape.md`): only "Phase 1: Discovery interview" without the states question, and "Phase 3: Write the brief". No "Phase 2: Resolve the design direction" (its direction or concept choice) | The brief of `<plugin>/references/procedures/ui/look-decision.md`, "The look decision". The "States and ranges" part of the `shape` brief is no list that the prototype renders |
-| A hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | On the hand-built path, when the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. Then follow "The craft floor" | The bar of each variant |
+| A hand-built variant (`<plugin>/references/procedures/ui/ui.md`, step 3) | On a hand-built path that "Missing" did not give, when the skill list holds `impeccable`, invoke it as the item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Bind `<impeccable>` to the folder of the loaded `SKILL.md` of `impeccable`. Then follow "The craft floor" | The bar of each variant |
 | A new or replaced visual world, web or mobile (`specify`, `<plugin>/references/procedures/ui/visual-world.md`) | The direction round: `concept-seed --scope direction` and the decision page (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each sketch and the build of `1` follow "The craft floor". A comp-led lock builds `1` by `<impeccable>/reference/new-work-comp.md`, as "The pick" says | The locked card is the pick |
 | A whole screen, web | `generate` with the action `layout` on the real region of the screen, in the prototype checkout (`<plugin>/references/procedures/design/pick.md`, "The pick"). Each variant and the build of `1` follow "The craft floor" | The accepted variant is the pick |
 | The diagnosis of the whole app, web (`specify`) | The two assessments of `layout`: the layout assessment, then `detect --json --scope layout` | The diagnosis comment of `<plugin>/references/procedures/ui/whole-app.md`. No "Apply" of `layout` |
@@ -193,19 +199,19 @@ maintainer sees:
 - the build of variant `1` after a lock or an accept;
 - each hand-built variant.
 
-Such a write is a UI edit, not planning-only work.
+Such a write is a UI edit, not planning-only work. The source of the floor is
+`<impeccable>/reference/craft-floor.md` only when `impeccable` is not missing at that lane point by "The check".
+Else the source is `<plugin>/references/procedures/ui/quality-bar.md`. One write never loads both.
+On a hand-built path that "Missing" gave, `impeccable` stays missing at each write of that path.
 
-1. **The read.** Setup step 3 of the loaded `SKILL.md` says to read
-   `<impeccable>/reference/craft-floor.md` immediately before any UI edit. Read it immediately before
-   the write: such a write is a UI edit.
+1. **The read.** Read the source immediately before the write: such a write is a UI edit.
 2. **The content.** Use the real content, icons, fonts, and tokens of the product. Use no glyph
    icon, no placeholder icon, and no made-up content.
 3. **The brief of a sub-agent.** The brief of a sub-agent that writes a sketch or a variant cites
-   two paths: `<impeccable>/reference/craft-floor.md`, and
+   two paths: the source of the write, and
    `<plugin>/references/procedures/design/design.md`, "The craft floor".
 4. **The rendered check.** Render each sketch, each hand-built variant, and the build of `1` at
-   each size of the platform row. Check it against the "Verify" and "Refuse" lists of the craft
-   floor.
+   each size of the platform row. Check it against the "Verify" and "Refuse" lists of the source.
 5. **The fix.** Fix each finding at this point:
    - On the direction round, fix it before the terminal question, also after a re-roll. On a
      re-roll, the open page draws each new sketch when it is written.
@@ -216,9 +222,9 @@ On a `generate` round, the overlay shows each variant as it is written. There, `
 the craft floor before its edit. The session checks no variant before the accept, and step 5
 checks the accepted variant `1`.
 
-A terminal variant meets `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of the
-craft floor. On the hand-built path, the skill list can have no `impeccable`, or its launch can
-fail. Then there is no stop, and the hand-over says that no craft floor was loaded.
+A terminal variant meets `<plugin>/skills/prototype/PICKER.md`, "The terminal", in place of either
+source. On the hand-built path, a missing `impeccable` of "The check" is no stop. The hand-over of step 7 holds the
+line of a look decision of "Missing".
 
 ## Can the session ask
 

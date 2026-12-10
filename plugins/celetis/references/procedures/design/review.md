@@ -47,6 +47,20 @@ the task ends, remove each such untracked file, so that `git status --porcelain`
 them. Only an ignore of "The detect scenario" and the kept build path of
 `<plugin>/references/procedures/ui/visual-world.md`, "The visual world", commit `.impeccable/config.json`.
 
+## Without `impeccable`
+
+When "Missing" of `<plugin>/references/procedures/design/design.md` gives the design review its quality-bar line, run this section. It replaces the three steps of "The design review". The paragraphs after those steps still apply: the screens, the two rounds, the task report, and the clean `git status --porcelain`. The review is no hold.
+
+1. Print the line of `<plugin>/references/procedures/design/design.md`, "Missing", for `the design review`.
+2. Render each screen that "The design review" covers, at each size of the platform row (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows").
+   - On the web, render in the background browser (`<plugin>/references/procedures/browser/browser.md`). On mobile, render in the simulator or emulator of the row.
+   - Make each capture as `<plugin>/references/procedures/ui/captures.md` makes one. Run no tools check of that file, use no folder of it, and post nothing. Put the capture outside the lane or in an ignored folder.
+   - Use only the session's own browser (`<plugin>/references/procedures/browser/browser.md`, "The session's own browser").
+   - With no browser or simulator, render nothing. Print the line `design: the design review reads no page; <cause>.` of `<plugin>/references/procedures/design/design.md`, "Missing". Then check the code only.
+3. Run "The check" of `<plugin>/references/procedures/ui/quality-bar.md` on each render, or on the changed code when step 2 rendered nothing.
+4. Fix each finding that keeps the direction of the chosen look. Fix it by hand, at the point that the finding names. Run no refine command and no `detect`. Render again after a fix.
+5. Fix no finding that needs a new look. The review refines and never redesigns. Put each such finding and each unfixed finding in the task report.
+
 ## The detect scenario
 
 On the web only. On the running page, run the CLI verb `detect` of `impeccable` with `--json`

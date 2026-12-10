@@ -8,6 +8,14 @@ takes the column of a whole screen or of a smaller change. The session takes the
 issue and the code, and shows it in step 1. `<plugin>/references/procedures/ui/ui.md`, "The procedure" applies, with the changes of this
 section.
 
+## Contents
+
+- **The inventory:** the screens, the states, and the keys.
+- **The diagnosis:** the captures, the assessment, the scan, the findings, the post, and the hand-over.
+- **The skeleton:** the shell variants and the picker.
+- **With `impeccable` missing:** the hand-built form of the diagnosis and the skeleton.
+- **The record, the rollout, and a child of a whole-app epic.**
+
 **The inventory.** In step 1, the inventory takes the place of the brief. Take it from
 the code and `AGENTS.md`, and ask the maintainer no question about it.
 
@@ -76,6 +84,12 @@ new diagnosis. A new entry posts no second copy of a complete diagnosis.
   the branch.
 - The spec says that the build updates only the layout parts of `DESIGN.md` (the shell, the
   regions, and the breakpoints), to describe the built skeleton. Its visual world stays.
+
+**With `impeccable` missing.** The path is hand-built, by `<plugin>/references/procedures/design/design.md`, "The check". This paragraph takes the place of the bullet of "The skeleton" that starts "Step 3 runs `generate`". It also replaces the sentence "The picker has the one item `1`". In the other bullets, read `1` and "the accepted variant" as the picked variant and its key. The ask for hand-built variants changes nothing.
+
+- **The diagnosis.** Steps 1, 4, 5, and 6 run as written. Step 2 reads no file of `impeccable`. For each screen, it answers the group **Layout** of "Verify" and the group **Structure** of "Refuse" of `<plugin>/references/procedures/ui/quality-bar.md`. It also answers the question of the app as a whole. Step 3 does not run, and the post says so.
+- **The skeleton.** Build 3 shell variants by default, 4 at most, and 2 at least. Follow the rules of the hand-built path in step 3 of `<plugin>/references/procedures/ui/ui.md`. The build follows `<plugin>/references/procedures/design/design.md`, "The craft floor". Give each variant a named axis. Build each variant on the real app, on each screen, in each structural state. Take the findings of the diagnosis as constraints. Each variant keeps the color, the type, and the components of `DESIGN.md`. The skeleton has no variant `0`.
+- **The picker and the pick.** The picker switches between the variants. The real navigation, or a fixture, reaches each key of the inventory. The pick is the hand-built pick of step 7. The record of step 9 holds no tuning of `generate`.
 
 **The record.** The spec, or the body of the epic parent, holds a `## Diagnosis` section before
 `## Prior art`: the link of each diagnosis comment, the inventory with its keys, and the number

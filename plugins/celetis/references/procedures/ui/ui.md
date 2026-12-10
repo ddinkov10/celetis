@@ -3,7 +3,7 @@
 A UI prototype answers a look decision on the real screen. The skill `impeccable` gives the options of a
 new or replaced visual world of a web or mobile product. It also gives the options of a whole web
 screen, of the whole web app, and of a smaller web change. The maintainer picks one on its page or
-its overlay. Where `impeccable` has no variant source, the prototype builds **live variants** by hand (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths"). Each variant renders in the
+its overlay. Where `impeccable` has no variant source, the prototype builds **live variants** by hand (`<plugin>/references/procedures/ui/look-decision.md`, "The two paths"). The prototype does the same on the web when the maintainer asks for hand-built variants, or when `impeccable` is missing. Each variant renders in the
 context of the **brief**, at each size of the platform row, behind the picker of
 `<plugin>/skills/prototype/PICKER.md`. The maintainer uses the variants live and picks one.
 The captures come after the pick, go on the issue, and stay after the landing.
@@ -12,20 +12,14 @@ If the question is about logic or a state model, this is the wrong branch. Use `
 
 ## Contents
 
-- **The look decision, The two paths:** what a look decision, the brief, and the design document are.
-  The file also gives the steps that follow the procedure, by kind and size of change: the `impeccable` path and the hand-built path.
-  It gives the ask for hand-built variants on the web. The file is `<plugin>/references/procedures/ui/look-decision.md`.
-- **The platform rows, The UI command, Where the variants live:** the live use, the switch, the
-  sizes, the capture of each kind, and the keys. The file also gives the UI command of a web
-  product, and the prototype checkout with its two sub-shapes.
-  The file is `<plugin>/references/procedures/ui/platform-rows.md`.
-- **The procedure:** the ten steps, from the brief to the cleanup, below.
-- **The visual world:** the test of a world, the first screen, the direction round, the
-  hand-built world variants, the record, and the build, in `<plugin>/references/procedures/ui/visual-world.md`.
-- **The whole app:** the inventory, the diagnosis, the skeleton, the record, the rollout, and a
-  child of a whole-app epic, in `<plugin>/references/procedures/ui/whole-app.md`.
-- **Captures:** the tools check, the hide of the picker, the file, the look before the post, the post, and the build beside the pick. The file is `<plugin>/references/procedures/ui/captures.md`.
+- **The look decision, The two paths:** the look decision, the brief, and the two paths, in `<plugin>/references/procedures/ui/look-decision.md`. It also gives the ask for hand-built variants and the column of a change.
+- **The platform rows, The UI command, Where the variants live:** the rows, the UI command, and the prototype checkout, in `<plugin>/references/procedures/ui/platform-rows.md`.
+- **The procedure:** the ten steps, below.
+- **The visual world:** the world path, in `<plugin>/references/procedures/ui/visual-world.md`.
+- **The whole app:** the whole-app path and a child of a whole-app epic, in `<plugin>/references/procedures/ui/whole-app.md`.
+- **Captures:** the captures, in `<plugin>/references/procedures/ui/captures.md`.
 - **A direct run:** a run of `/celetis:prototype` with no issue, in `<plugin>/references/procedures/ui/direct-run.md`.
+- **The quality bar:** the floor of a UI change with no `impeccable`, in `<plugin>/references/procedures/ui/quality-bar.md`.
 - **Anti-patterns:** the results that fail a prototype, in `<plugin>/references/procedures/ui/anti-patterns.md`.
 
 ## The procedure
@@ -45,13 +39,13 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    The session adds no such command and writes no such line itself. This stop comes on each path, before each check of
    `<plugin>/references/procedures/design/design.md`. It holds also where
    `<plugin>/references/procedures/ui/whole-app.md` and `<plugin>/references/procedures/ui/visual-world.md` change step 1. Then take the path
-   from `<plugin>/references/procedures/ui/look-decision.md`, "The two paths". Then run the checks of `<plugin>/references/procedures/design/design.md`. On the `impeccable` path, run "The check" and "Can the session ask". On the hand-built path, run "Can the session ask". A failed check is the stop that the file names. On the `impeccable` path, run `shape`
+   from `<plugin>/references/procedures/ui/look-decision.md`, "The two paths". Then run the checks of `<plugin>/references/procedures/design/design.md`. On the `impeccable` path, run "The check" and "Can the session ask". On the hand-built path, run "Can the session ask". Act on a failed check as "Missing" of that file says. On the `impeccable` path, run `shape`
    by `<impeccable>/reference/shape.md`. Run only its "Phase 1: Discovery interview", without the
    states question, and its "Phase 3: Write the brief". Skip its "Phase 2: Resolve the design
    direction": `generate` or the direction round of step 3 gives the options. The "States and ranges" part of
    the brief of `shape` is no list that the prototype renders. Write the brief by `<plugin>/references/procedures/ui/look-decision.md`, "The look decision", from the issue and the code, on both paths. Read `DESIGN.md` when it exists. Run the
    tools check of `<plugin>/references/procedures/ui/captures.md`. Show the path, a whole screen or a smaller change on the `impeccable`
-   path, the brief, the kind, and the row to the user. Ask no question about the brief or the path.
+   path, the brief, the kind, and the row to the user. With a missing `impeccable`, also show the line of a look decision of "Missing". Ask no question about the brief or the path.
    If anything else is unclear or the user must make a decision, ask about that point and wait for
    the answer. Otherwise, continue without a follow-up question.
 2. **The research.** In `specify` or `bug`, add the guidelines of the platform to the
@@ -70,7 +64,7 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
    `<plugin>/references/procedures/component-research/component-research.md`, "The outcome".
    - **The craft bar.** On each path, each new variant meets
      `<plugin>/references/procedures/design/design.md`, "The craft floor". The motion values come from
-     `DESIGN.md` and `impeccable`. Animate `transform` and `opacity` where you can, set the
+     `DESIGN.md` and `impeccable`, or from the quality bar when `impeccable` is missing. Animate `transform` and `opacity` where you can, set the
      correct `transform-origin`, and handle reduced motion. On the hand-built path, a new variant keeps the
      rules of `DESIGN.md`, or its cost names each changed rule. A new visual world replaces
      `DESIGN.md`, so this rule does not hold there.
@@ -134,6 +128,7 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
 7. **The hand-over and the pick.** First commit the round on the prototype branch, with a message
    that references `#<n>`. Then give the live opening and the keys. The hand-over holds each fail line or off line of the hook check
    (`<plugin>/references/procedures/design/hook.md`), and the `Product files:` line when the check printed one.
+   When "Missing" of `<plugin>/references/procedures/design/design.md` gave the line of a look decision, the hand-over holds that line too.
    - On the `impeccable` path, the lock or the accept of step 3 is the pick. Give the locked card
      or the accepted variant, and ask for no second pick. Variant `0` adds no pick. After the
      accept of `generate`, `1` is the accepted code, and `0` is the component of the trunk next to
@@ -192,6 +187,7 @@ step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` c
 9. **The record.** Write the `## Prototype` section of the spec or of the root-cause report
    (`<plugin>/docs/issue-tracker.md`, "What lives on the issue"):
    - the question and the path;
+   - with a missing `impeccable`, the cause of the line of "Missing", and the source of "The craft floor" of the new variants;
    - the kind and each difference from its default row;
    - the brief;
    - the branch, and the commit of each round;

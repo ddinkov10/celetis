@@ -97,7 +97,9 @@ requirement in full.
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
   the platform row (`references/procedures/ui/captures.md`). The `impeccable` path also needs
   the `impeccable` skill. When the product has no `PRODUCT.md` or no `DESIGN.md`, the look decision runs
-  `init` or `document` with the maintainer (`references/procedures/design/product-files.md`).
+  `init` or `document` with the maintainer (`references/procedures/design/product-files.md`). With no
+  `impeccable`, a look decision takes the hand-built path with the quality bar of the plugin
+  (`references/procedures/ui/quality-bar.md`).
 - The two browsers of the Verify scenarios, the captures, and the design review are Playwright MCP
   servers. The server `playwright` is the background browser, with `--isolated` and
   `--headless`. The server `playwright-window` is the window browser, with `--isolated` and no
@@ -555,7 +557,7 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:chore`](skills/chore/SKILL.md) | The lane for a change with no change of behavior: the change, the verify gate, the commit, and the landing |
 | **Steps** | [`/celetis:specify`](skills/specify/SKILL.md) | The design step. It adds the project context, prior-art research, a logic demo with your verdict for each logic decision, and bounded probes for critical design unknowns to `superpowers:brainstorming`. The spec that you approve becomes the body of the issue |
 | | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds to `superpowers:writing-plans` the choice of the build flow, a capability score for each task, and a Verify phase. It adds a check on the real product for each accepted scenario and each other transition of the machine of a logic demo. It adds the extract, motion-pass, design-review, finish-review, design document, and security-review tasks where a change needs them. It posts the plan on the issue |
-| | [`/celetis:implement`](skills/implement/SKILL.md) | The build step. It runs the plan with `superpowers:executing-plans` or `superpowers:subagent-driven-development`, as the `Execution:` line of the plan says, and adds the verify gate at the end of each task. A build task that edits a web or mobile UI file runs `context` and reads the craft floor of `impeccable` before its first UI edit. It ends with the final review and the build mark |
+| | [`/celetis:implement`](skills/implement/SKILL.md) | The build step. It runs the plan with `superpowers:executing-plans` or `superpowers:subagent-driven-development`, as the `Execution:` line of the plan says, and adds the verify gate at the end of each task. A build task that edits a web or mobile UI file runs `context` and reads the craft floor of `impeccable` before its first UI edit. With no `impeccable`, it reads the quality bar of the plugin instead. It ends with the final review and the build mark |
 | | [`/celetis:verify`](skills/verify/SKILL.md) | The last step of the lanes `feature` and `bug`. It runs the Verify phase of the plan on the runtime of the project, in a fresh context with no history of the build, and lands the change. A hotfix runs it after `implement` in the same session |
 | **Review and memory** | [`/celetis:polishing-code-comments`](skills/polishing-code-comments/SKILL.md) | Removes and tightens the comments of a diff or a file |
 | | [`/celetis:lesson`](skills/lesson/SKILL.md) | Captures evidence from corrections, failed repairs, or explicit save requests as pending lesson proposals. An agent reviewer curates them at each landing |

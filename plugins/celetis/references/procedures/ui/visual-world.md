@@ -33,14 +33,14 @@ beside the pick" of `<plugin>/references/procedures/ui/captures.md`.
 **Step 1.**
 
 - On web and mobile, run `<plugin>/references/procedures/design/design.md`, "The check", with the
-  commands of the lane point of the direction round and of the design document. Item 3 of that
+  commands of the lane point of the direction round and of the design document. A failed check that gives the hand-built path takes the hand-built form of step 3. Item 3 of that
   section runs `<plugin>/references/procedures/design/product-files.md`, "No PRODUCT.md". Run `shape` (`<impeccable>/reference/shape.md`) only for
   "Phase 1: Discovery interview" and "Phase 3: Write the brief", as for the other columns. Take the
   visitor mode (Persuade, Operate, Read, Experience) of the first screen from the brief. Its
   "Phase 2: Resolve the design direction" stays skipped: the direction round of step 3 gives the
   options.
 - On the hand-built form, run only "Can the session ask" of that file and the tools check of
-  `<plugin>/references/procedures/ui/captures.md`, as on the hand-built path. When `impeccable`
+  `<plugin>/references/procedures/ui/captures.md`, as on the hand-built path. The hand-built form also applies on web or mobile with `impeccable` missing. When `impeccable`
   loads at the row "A hand-built variant", also run the item "The hook check" of that file.
 - Show the column, the path, the first screen, the kind, and the row.
 
@@ -51,7 +51,7 @@ signature) through the tokens or theme of the product, with the data reads uncha
 of `1` follows `<plugin>/references/procedures/design/design.md`, "The craft floor", and takes its build
 path by item 11 of `<plugin>/references/procedures/design/pick.md`, "The pick". Variant `0` follows step 3.
 
-**Step 3, the hand-built form** (desktop, terminal, and the web on the ask). Step 3, "The
+**Step 3, the hand-built form** (desktop, terminal, the web on the ask, and web or mobile with `impeccable` missing). Step 3, "The
 hand-built path", holds, with these rules for this column:
 
 - **The count.** Build 3 new variants by default, 4 at most, and 2 at least.
@@ -62,7 +62,7 @@ hand-built path", holds, with these rules for this column:
 - **The pattern.** Each world takes its source from the research of step 2 or from the audience's
   world, and the variant names the source.
 - **The craft bar.** Each world meets
-  `<plugin>/references/procedures/design/design.md`, "The craft floor". Also, on the web, each text color meets WCAG 2.2 SC 1.4.3 (4.5:1 for text, 3:1 for
+  `<plugin>/references/procedures/design/design.md`, "The craft floor". On mobile, each world also meets the row of mobile of `<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows". Also, on the web, each text color meets WCAG 2.2 SC 1.4.3 (4.5:1 for text, 3:1 for
   large-scale text). On a desktop app, each color works in each appearance that the product
   supports today (light, dark, increased contrast). On a terminal program, each world keeps a form
   with no color for a non-TTY output, `NO_COLOR`, `TERM=dumb`, and `--no-color`, and the rule of

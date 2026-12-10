@@ -20,6 +20,7 @@
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text names the command and the reference of `impeccable`, and states only its changes. Each decision of this record stays as a Celetis change of ADR-0186.
 - [ADR-0188](0188-the-build-of-ui-code-uses-impeccable-and-ends-with-its-finish-reviewer.md): the finish-review task follows the design review.
 - [ADR-0191](0191-the-lane-keeps-design-md-current-with-init-extract-and-document.md): the lane runs `init`, `extract`, and `document` at named lane points. It replaces the clauses of this record about `init`, `extract`, `document`, and a missing `PRODUCT.md`.
+- [ADR-0192](0192-without-impeccable-the-look-decision-takes-the-hand-built-path-with-the-quality-bar.md): with no `impeccable`, the look decision takes the hand-built path with the quality bar of the plugin, and the design review checks that bar.
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. Its
   hand-built variants stay for the kinds that `impeccable` does not serve.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host-specific text lives in
@@ -124,13 +125,15 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   maintainer chose the stop on 2026-11-02, after the installed `impeccable` showed that `shape` does
   not run without `PRODUCT.md`. This replaced the earlier plan that `shape` and `generate` run
   without it. Decision 1 of #467 (2026-12-08) replaced the stop with `init` in the session. The design review and the `detect` scenario still run without it.
-- **A missing `impeccable` stops a look decision and skips the review.** A look decision on the
-  `impeccable` path stops and names the install or repair action. The design review and the
-  `detect` scenario print one line, `design: impeccable is not available; <step> does not run.`,
-  and the lane goes on with no PASS and no hold.
+- **A missing `impeccable` stops no look decision** (ADR-0192). A look decision takes the hand-built
+  path with the quality bar of the plugin. The hand-over names the cause and the setup action as
+  information. The design review checks the rendered screen against the same bar. The build
+  prints `design: impeccable is not available; the design of the build checks the quality bar of the plugin.` and goes on.
+  The extract pass, the motion pass, the finish review, and the `detect` scenario print the line
+  `design: impeccable is not available; <step> does not run.` and end there. The lane goes on with no PASS and no hold.
 - **The hand-built path stays** for a terminal program, a native desktop app, and a whole screen
   or a smaller change on mobile. There `impeccable` has no variant source: `generate` is web only. It also runs
-  on the web when the maintainer asks (ADR-0159).
+  on the web when the maintainer asks (ADR-0159), and on web and mobile when `impeccable` is missing (ADR-0192).
 - **The review refines and never redesigns.** Only three tasks can come after the design review of a web or mobile UI
   change. They are the finish-review task (ADR-0188), the design document task (ADR-0191), and the security-review task
   (ADR-0111). The design review runs `critique`, `audit`, and only
@@ -147,7 +150,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - Serves: 1 Intent to release: a look decision on the `impeccable` path reaches its pick.
   A missing command or file names its update.
 - Serves: 2 Autonomous steps: the pick waits as a live question in the terminal of the step
-  session, and a missing step of the review prints one line and adds no hold.
+  session. A missing `impeccable` adds no stop and no hold.
 - Serves: 4 Product neutrality: the text names roles, and each product owns its `PRODUCT.md` and
   its installation of `impeccable`.
 - Tension: 2 Autonomous steps: a whole web screen and the whole web app need the UI command and
@@ -177,6 +180,9 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   so a missing `impeccable` would keep the whole plugin disabled. Codex and the Agent Skills
   specification have no dependency field. A dependency from another marketplace also needs the
   root marketplace to allow it. Rejected.
+- **Stop the look decision when `impeccable` is missing, and skip the review.** This was the rule
+  until ADR-0192. Dropped: the lane stopped, or built UI with no written bar. The hand-built path
+  with the quality bar of the plugin takes its place.
 - **Take the recommended option when the session cannot ask.** gstack does this. The maintainer
   decided that UI/UX is never decided without a look by the maintainer. Rejected.
 - **Find a running dev server, or start a detected dev script, as Step 2 of `generate` does.** A
@@ -188,9 +194,10 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 ## Consequences
 
-- A look decision on the `impeccable` path needs `impeccable`. A product without it stops at
-  the start of the step, with the setup action named. A product with no `PRODUCT.md` runs
-  `init` with the maintainer in a session that can ask (ADR-0191).
+- A look decision on the `impeccable` path with `impeccable` installed needs a `PRODUCT.md`. A product
+  with no `PRODUCT.md` runs `init` with the maintainer in a session that can ask (ADR-0191). A
+  session that cannot ask stops at the start of the step, with the setup action named. A product
+  with no `impeccable` takes the hand-built path (ADR-0192).
 - The decisions of a look are always the decisions of the maintainer. A step that cannot ask
   hands the stop to the issue.
 - The Codex gap. In a collaboration mode with no `request_user_input`, a `codex exec` run asks in
@@ -206,7 +213,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   accept with `live-poll --timeout=5000` after the answer. This order is not a documented flow of
   `impeccable`. The probe held in 2 of 2 runs. A run on a newer version can fail it.
 - A renamed command, or a moved reference file that the text cites, counts as missing. A look decision
-  then stops with the update message, and the review and `detect` print the one line (ADR-0186).
+  then takes the hand-built path with the update action in its hand-over. The design review checks the quality bar. The motion pass,
+  the finish review, and `detect` print the one line (ADR-0186, ADR-0192).
   A newer version can also change the exit codes or the page protocol that the pick uses ("Reconsider when").
 - A whole web screen and the whole web app need the UI command of the product and the window
   browser before the pick. A web product with no UI command in its `AGENTS.md` stops each look

@@ -8,6 +8,7 @@ How a build task uses `impeccable`, and the finish review after the design revie
    - Launch it by the item "The check" of `<plugin>/references/procedures/design/<host>.md`.
    - Run `context` once in the session of the task. Set `--target` on the changed source, as Setup step 1 says.
    - Read `<impeccable>/reference/craft-floor.md` immediately before the first UI edit.
+   - Read no `<plugin>/references/procedures/ui/quality-bar.md`.
 2. **The Celetis changes.**
    - Setup step 2 does not run. The spec, the `## Prototype` record, and the plan take its place (ADR-0060 of the plugin `celetis`).
    - The build asks no design question. Put each open design point in the report.
@@ -20,8 +21,11 @@ How a build task uses `impeccable`, and the finish review after the design revie
    - It is markup, a component, a style sheet, or a token or theme source.
    - Each child that edits such a file runs `context` and reads the craft floor itself. A repair child that edits such a file does the same.
 4. **The report.** Add this line to the task report:
-   `Design of the build: context: <ran | the Missing line>; craft floor: <read before the first UI edit | not read>; directives: <each CONTEXT_STALE directive | none>; open points: <each | none>`
-5. **When it is missing.** When the skill or `craft-floor.md` is missing, or `context` fails, print the line of `<plugin>/references/procedures/design/design.md`, "Missing". Use the step `the design of the build`. The task builds as today.
+   `Design of the build: context: <ran | the Missing line>; craft floor: <read before the first UI edit | the quality bar, read before the first UI edit | not read>; directives: <each CONTEXT_STALE directive | none>; open points: <each | none>`
+5. **When it is missing.** When the skill or `craft-floor.md` is missing, or `context` fails, print the line of `<plugin>/references/procedures/design/design.md`, "Missing". Use the step `the design of the build`.
+   - After the line, read `<plugin>/references/procedures/ui/quality-bar.md` immediately before the first UI edit. Read it at no earlier step. Read no `craft-floor.md`.
+   - Apply "The product first" and the lists of that file to the code.
+   - The task reviewer checks the report line and checks the diff against that file. It names each finding.
 
 ## The finish review
 
