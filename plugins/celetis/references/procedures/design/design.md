@@ -59,7 +59,7 @@ The hand-built path (`<plugin>/references/procedures/ui/look-decision.md`, "The 
     `init`, `extract`, `document`) runs by its reference. It is
     missing when the `Commands` table of the loaded `SKILL.md` does not list it.
   - A CLI verb (`context`, `concept-seed`, `serve-question`, `live-generate`, `live-poll`,
-    `live-server`, `detect`, `ignores`, `hooks`) runs as Setup step 1 of the loaded `SKILL.md` says. A verb is missing only when the CLI answers `Unknown command`.
+    `live-server`, `detect`, `shot`, `ignores`, `hooks`) runs as Setup step 1 of the loaded `SKILL.md` says. A verb is missing only when the CLI answers `Unknown command`.
   - A reference file is missing when `<impeccable>/reference/` does not hold it. This applies to a file that a file of this folder cites as `<impeccable>/reference/<file>` for a lane point.
     The files of a lane point are the files that its part file cites by path.
 - **The context.** Run the CLI verb `context` once, from the root of the product, as Setup step 1
@@ -108,7 +108,9 @@ skill, a command, or a reference file of one is missing, print one line, and go 
 
 `design: impeccable is not available; <step> does not run.`
 
-`<step>` is `the extract pass`, `the finish review`, `the motion pass`, or `the detect scenario`. The step has no PASS, and it is no hold.
+`<step>` is `the extract pass`, `the finish review`, `the motion pass`, `the capture of the other screens`, or `the detect scenario`. The step has no PASS, and it is no hold.
+
+A missing `shot` gives only the step `the capture of the other screens`. The design review goes on with its other parts.
 
 When the background browser of Assessment B is busy, fails, or is not the session's, the host
 refuses its call, or the page is off loopback or asks for a sign-in, print this one line, and the
@@ -179,10 +181,10 @@ row, or the file that it cites, holds the changes.
 | The build tasks, web and mobile | Setup steps 1 and 3 (`<plugin>/references/procedures/design/build.md`, "The build tasks") | UI code of the build, on the lane branch |
 | The extract task after the build tasks, web and mobile | `extract` (`<impeccable>/reference/extract.md`), by `<plugin>/references/procedures/design/extract.md` | Shared tokens and components, and each use, on the lane branch |
 | The motion pass after the build tasks, web and mobile | `animate`, and on the web its captures and its motion reviewer (`<plugin>/references/procedures/design/motion-pass.md`) | Motion on the elements of the change, on the lane branch |
-| The design review after the build, web and mobile | `critique`, `audit`, the refine commands, and on the web `detect` (`<plugin>/references/procedures/design/review.md`, "The design review") | Fixes on the lane branch |
+| The design review after the build, web and mobile | `critique`, `audit`, the refine commands, and on the web `detect`, `shot`, `ignores`, and `hooks` (`<plugin>/references/procedures/design/review.md`, "The design review") | Fixes on the lane branch |
 | The finish review after the design review, web and mobile | `<impeccable>/reference/new-work.md`, "7. Inspect and finish" (`<plugin>/references/procedures/design/build.md`, "The finish review") | Fixes on the lane branch, and the last disposition word in the task report |
 | The design document after the build, each UI change | `document`, scan mode, on web and mobile; by hand on desktop and terminal (`<plugin>/references/procedures/design/document.md`) | `DESIGN.md`, and after a full run `.impeccable/design.json`, on the lane branch |
-| The `detect` scenario of Verify | `detect` (`<plugin>/references/procedures/design/review.md`, "The detect scenario") | Evidence, web only, by exit code |
+| The `detect` scenario of Verify | `detect` (`<plugin>/references/procedures/design/review.md`, "The detect scenario") | Evidence, web only: the exit code of each URL scan, and the result of each in-page scan |
 
 At the `shape` and `generate` lane points, give the models and the `(measured)` lines of the
 `## Prior art` section as references, and the lines of its `### Required behavior` list as

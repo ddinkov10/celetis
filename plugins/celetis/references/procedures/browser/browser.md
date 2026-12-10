@@ -63,15 +63,16 @@ same outcome.
 | A Verify scenario in a browser, inline, in a step session, or in a child, also a browser check that the `AGENTS.md` of the product asks for | Background | The scenario cannot run and has no PASS. The act is the stop of `<plugin>/references/procedures/stop/verify-scenario.md` in a step session, and the report of the interactive session otherwise, with the setup action |
 | The check of step 5 of `<plugin>/references/procedures/ui/ui.md`, "The procedure", and a capture of `<plugin>/references/procedures/ui/captures.md`. A capture here is one of the captures of step 8, the capture repro, the after-fix capture, and the build beside the pick | Background | The tools check of `<plugin>/references/procedures/ui/captures.md` fails and stops the step with the setup action |
 | Rung 4 of `<plugin>/references/procedures/component-research/component-research.md`, "The ladder" | Background | The next source of the rung, then a limit sentence |
-| Assessment A and Assessment B of `<plugin>/references/procedures/design/review.md`, "The design review" | Background | The one line of `<plugin>/references/procedures/design/design.md`, "Missing", and the review goes on with the parts that need no Playwright browser |
+| Assessment A and Assessment B of `<plugin>/references/procedures/design/review.md`, "The design review", and the capture there of a top-level view with no URL of its own | Background | The one line of `<plugin>/references/procedures/design/design.md`, "Missing", and the review goes on with the parts that need no Playwright browser |
 | The CSP-bypass call of `<plugin>/references/procedures/design/design.md`, "The check", on the `generate` path | Background | The stop of `<plugin>/references/procedures/design/design.md`, "Missing" |
 | The `generate` pick, and its sign-in | Window | At the check: the stop of `<plugin>/references/procedures/design/design.md`, "Missing". At the pick: the stop of `generate` in `<plugin>/references/procedures/design/pick.md`, "The fallback of the pick" |
 
 The capture row applies at the tools check of `<plugin>/references/procedures/ui/captures.md`.
 At the after-fix capture and at the build beside the pick, each a Verify scenario, a missing background browser gives the Verify row.
 
-No row falls back to the other browser, also when its own browser is missing. The `detect` scenario
-runs its own headless browser of `impeccable` and is not in the table.
+No row falls back to the other browser, also when its own browser is missing. Only the URL scans of
+the `detect` scenario run their own headless browser of `impeccable`, and are not in the table. The
+element counts and the in-page scans of that scenario take the Verify row.
 
 The setup action of a missing background browser is: add a Playwright MCP server with `--isolated`
 and `--headless`. The setup action of a missing window browser is: add a Playwright MCP server with

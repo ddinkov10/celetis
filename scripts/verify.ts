@@ -859,13 +859,6 @@ export function checkCraftFloor(files: ReadonlyMap<string, string>): string[] {
   return errors;
 }
 
-const impeccableCommandExceptions: ReadonlyMap<string, string> = new Map([
-  [
-    '<impeccable>/scripts/impeccable ignores add-value <rule> <value> --reason <text>',
-    'no part of `impeccable` 4.13.1 documents `ignores add-value`, and #475 can change or remove it',
-  ],
-]);
-
 export function checkImpeccableCitation(files: ReadonlyMap<string, string>): string[] {
   const errors: string[] = [];
   const command = /<impeccable>\/scripts\/impeccable\s+(?=[^\s`])/g;
@@ -873,7 +866,6 @@ export function checkImpeccableCitation(files: ReadonlyMap<string, string>): str
     if (!/^plugins\/celetis\/.+\.md$/.test(path)) continue;
     for (const hit of text.matchAll(command)) {
       const at = hit.index ?? 0;
-      if ([...impeccableCommandExceptions.keys()].some((span) => text.startsWith(`${span}\``, at))) continue;
       const line = text.slice(0, at).split('\n').length;
       errors.push(
         `verify: impeccable: ${path}:${line}: a command line of the impeccable CLI; name the verb and cite the reference that gives its form (ADR-0186)`,

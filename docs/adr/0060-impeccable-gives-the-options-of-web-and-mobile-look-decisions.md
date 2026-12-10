@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-09
+2026-12-10
 
 ## Related
 
@@ -20,6 +20,7 @@
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text names the command and the reference of `impeccable`, and states only its changes. Each decision of this record stays as a Celetis change of ADR-0186.
 - [ADR-0188](0188-the-build-of-ui-code-uses-impeccable-and-ends-with-its-finish-reviewer.md): the finish-review task follows the design review.
 - [ADR-0191](0191-the-lane-keeps-design-md-current-with-init-extract-and-document.md): the lane runs `init`, `extract`, and `document` at named lane points. It replaces the clauses of this record about `init`, `extract`, `document`, and a missing `PRODUCT.md`.
+- [ADR-0193](0193-the-design-review-scans-the-changed-states-compares-the-other-screens-and-keeps-each-ignore-narrow.md): the scope of the review on the web: the changed states, the other top-level screens, and the detector ignores.
 - [ADR-0192](0192-without-impeccable-the-look-decision-takes-the-hand-built-path-with-the-quality-bar.md): with no `impeccable`, the look decision takes the hand-built path with the quality bar of the plugin, and the design review checks that bar.
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill. Its
   hand-built variants stay for the kinds that `impeccable` does not serve.
@@ -137,8 +138,10 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
 - **The review refines and never redesigns.** Only three tasks can come after the design review of a web or mobile UI
   change. They are the finish-review task (ADR-0188), the design document task (ADR-0191), and the security-review task
   (ADR-0111). The design review runs `critique`, `audit`, and only
-  refine commands, and on the web `detect --json`, in at most two rounds. It never runs a command that changes the direction. A
-  finding that needs a new look goes in the task report. The finish-review task that follows it also keeps the pick
+  refine commands, and on the web `detect --json`, in at most two rounds. It never runs a command that changes the direction. On the web it also
+  scans each changed state and compares the elements of the change with the other top-level screens. It also checks each detector ignore
+  of a page that the change touches (ADR-0193). It fixes a drift only in code that the change adds or edits. A
+  finding that needs a new look, and a drift in other code, goes in the task report. The finish-review task that follows it also keeps the pick
   (ADR-0188).
 - **A `bug` that touches UI/UX asks the maintainer** whether the fix needs a new look. The
   session never answers for the maintainer.

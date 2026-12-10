@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-09
+2026-12-10
 
 ## Related
 
@@ -10,6 +10,7 @@
   decisions of the maintainer of 2026-11-11.
 - [ADR-0080](0080-a-look-decision-bypasses-the-page-csp-on-its-own-browser-tab.md): the CSP-bypass
   call and the pick tab.
+- [ADR-0193](0193-the-design-review-scans-the-changed-states-compares-the-other-screens-and-keeps-each-ignore-narrow.md): the in-page scan and the element counts of the `detect` scenario take the Verify row.
 - [ADR-0067](0067-component-research-binds-behavior-and-guides-looks.md): the maintainer installs
   the browser tools, and the session uses only its own browser. That rule stays in force.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): a shared procedure is a module, and
@@ -80,7 +81,8 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   pass has no row: `motion-capture` of `impeccable` runs its own browser (ADR-0163). Each row keeps
   the outcome that its caller had.
 - **No fallback.** No row falls back to the other browser, also when its own browser is missing.
-  The `detect` scenario runs its own headless browser and is not in the table. A host with only the
+  Only the URL scans of the `detect` scenario run their own headless browser, and they are not in the table.
+  The element counts and the in-page scans of that scenario take the Verify row (ADR-0193). A host with only the
   old `playwright` entry gets the missing outcome of each background row.
 - **The sign-in rule.** An act of the background browser never asks the maintainer to sign in and
   never enters a credential. On a page that asks for a sign-in it closes the tab and takes the

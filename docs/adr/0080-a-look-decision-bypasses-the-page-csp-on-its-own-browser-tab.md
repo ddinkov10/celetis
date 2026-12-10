@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-07
+2026-12-10
 
 ## Related
 
@@ -11,6 +11,7 @@
 - [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): `impeccable`
   gives the options, and a browser pick is a question in the terminal. The pick in the overlay of
   the Playwright window keeps that question.
+- [ADR-0193](0193-the-design-review-scans-the-changed-states-compares-the-other-screens-and-keeps-each-ignore-narrow.md): the in-page scan of the `detect` scenario of Verify also gets the call.
 - [ADR-0067](0067-component-research-binds-behavior-and-guides-looks.md): the maintainer installs
   the browser tool, and the plugin installs and configures no MCP server.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): host tool names only in the
@@ -74,8 +75,8 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
 "The page CSP", holds the rules:
 
 - **One way, with no source edit.** The `generate` pick loads the product page in a new tab of the
-  window browser, and Assessment B of the design review loads it in a new tab of the background
-  browser (ADR-0100). Both are Playwright MCP servers with `--isolated`. Before the page
+  window browser. Assessment B of the design review loads it in a new tab of the background
+  browser (ADR-0100). The in-page scan of the `detect` scenario does the same (ADR-0193). Both browsers are Playwright MCP servers with `--isolated`. Before the page
   loads, one fixed call runs: `browser_run_code_unsafe` with
   `async (page) => { const cdp = await page.context().newCDPSession(page); await cdp.send('Page.setBypassCSP', { enabled: true }); }`.
   The pick always uses that tab, with or without a CSP on the page, so no session needs to detect
@@ -87,8 +88,8 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
 - **The tab rules.** A bypassed tab opens only `http://127.0.0.1:<port>` and
   `http://localhost:<port>` pages of the checkout, and the session compares the origin after each
   navigation. The sign-in of the pick happens in a tab of the window browser with no call, by the
-  maintainer; the session never enters a credential. A Verify scenario, an after-fix capture, the
-  `detect` scenario, a measurement of the component research, and Assessment A never get the call.
+  maintainer; the session never enters a credential. A Verify scenario, an after-fix capture, a measurement of the component research, and Assessment A never get the call.
+  The one exception is the in-page scan of the `detect` scenario (ADR-0193). The URL scans of that scenario run their own browser.
   The session closes each bypassed tab when its use ends. One agent at a time uses each server:
   Assessment B runs after Assessment A, and its brief cites these rules.
 - **The check and the stops.** On the `generate` path, "The check" runs the call once on a blank tab
@@ -97,7 +98,7 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
   action names the missing browser (ADR-0100); a refused call gives the stop with "approve the call
   in the review of the host, or add a permission rule of the host for it", and the plugin recommends
   no allow rule. In the design review, a tool problem or a page off loopback is one line,
-  `design: the page CSP blocks the in-page scan; <cause>.`, and the review goes on.
+  `design: the page CSP blocks the in-page scan; <cause>.`, and the review goes on. In the `detect` scenario, such a state has no PASS.
 - **The captures** hide the bar through the `style` property of its element, which the CSP does not
   block, so a capture tab needs no call.
 

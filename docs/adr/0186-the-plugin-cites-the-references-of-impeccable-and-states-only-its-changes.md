@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-09
+2026-12-10
 
 ## Related
 
@@ -10,6 +10,7 @@
 - [Issue #441](https://github.com/ddinkov10/celetis/issues/441): the text moved from `impeccable` 4.8.0 to 4.13.1.
 - [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the maintainer picks each look. Each Celetis change that this record keeps also keeps the maintainer pick. This record replaces its sentence that names a version.
 - [ADR-0163](0163-a-motion-pass-builds-the-motion-of-a-ui-change.md) and [ADR-0164](0164-a-look-decision-can-create-or-replace-the-visual-world.md): their version sentences go for the same reason.
+- [ADR-0193](0193-the-design-review-scans-the-changed-states-compares-the-other-screens-and-keeps-each-ignore-narrow.md): the `detect` text cites `hooks.md`, "Triage findings", and the gate loses its one exception.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): the Codex host file keeps its text, and no Codex check ran.
 - `plugins/celetis/references/procedures/design/design.md`, "The lane points", and `checkImpeccableCitation` in `scripts/verify.ts`.
 
@@ -43,7 +44,7 @@ Celetis text names the command or the CLI verb of `impeccable` and the reference
   - the trust rules for catalog text and free text;
   - the record rules;
   - the order of the page and the CSP call.
-- **The gate refuses a command line.** `checkImpeccableCitation` refuses `<impeccable>/scripts/impeccable` followed by white space in a Markdown file of `plugins/celetis/`. It allows one exception: `ignores add-value`, which no part of `impeccable` documents. The check names the exception and its reason in `impeccableCommandExceptions`.
+- **The gate refuses a command line.** `checkImpeccableCitation` refuses `<impeccable>/scripts/impeccable` followed by white space in a Markdown file of `plugins/celetis/`. It allows no exception (ADR-0193). The text cites `hooks.md`, "Triage findings", for a new ignore.
 - **The citation of a reference file is checked by hand.** `checkCitations` does not read `<impeccable>/reference/<file>`, "Name". A change that cites such a section reads the installed file.
 - **Source of the decision.** The maintainer accepted the line of the proposal in the specify session of 2026-12-09 with the reply "i acept your proposals". The spec of #468, "Approaches", records the reply.
 
@@ -71,12 +72,10 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - An agent that does not open a reference has less text to go on. The overlay form tells the agent to read the reference first.
 - The gate does not see a copy in prose, for example an exit table. A later copy in prose can pass the gate.
 - The gate refuses a command line only in a Markdown file of `plugins/celetis/`. A command line in another place passes.
-- `ignores add-value` stays in the text until #475 changes or removes it.
 - The text of the sibling issues #469 to #475 builds on this form.
 - The Codex host file `design/codex.md` keeps its text, and no Codex check ran (ADR-0146).
 
 ## Reconsider when
 
-- `impeccable` documents `ignores add-value`, so the exception has a home.
 - A release of `impeccable` renames its reference files or its sections so often that the change items need a release change each time.
 - The gate gets a way to read a command line in prose.
