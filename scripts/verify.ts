@@ -63,6 +63,7 @@ export const fileRoles: Record<string, string> = {
   '.gitignore': 'Git reads this text',
   '.gitattributes': 'Git reads this text',
   '.editorconfig': 'Biome reads these editor settings',
+  '.codex/rules/celetis.rules': 'setup writes this rule; Codex reads it as project command policy',
   '.celetis-lock.yaml': 'setup writes this record; parseSetupLock of engine/lib/setup/record.ts reads it',
   'engine/board/fonts/OFL.txt': 'upstream font licence; stays unchanged',
   'engine/board/page/ui/LICENSE.md':

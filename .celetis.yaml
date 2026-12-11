@@ -1,5 +1,5 @@
 agents:
-  order: [claude, opencode]
+  order: [claude, opencode, codex]
 schema: 5
 tracker: github
 landing: merge

@@ -1,7 +1,8 @@
 # Written by /celetis:setup. Do not edit by hand.
 schema: 2
-release: bec0b680d93fa30f7c37f908981fb1a0bfbe8073
+release: 3.0.0
 files:
+  - .codex/rules/celetis.rules
   - .opencode/plugins/celetis.ts
 owns:
   .celetis.yaml:
