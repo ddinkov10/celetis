@@ -685,7 +685,7 @@ async function moveClaude(
   const arg = claudeArg(user.source);
   const source = { ...user.source, ref: name };
   doc.extraKnownMarketplaces.celetis.source = source;
-  const next = editJSON(text, doc, jsonStyle(text, text), []);
+  const next = editJSON(text, doc, jsonStyle(text), []);
   if (!isDeepStrictEqual(JSON.parse(next), doc))
     throw new HostError(`update: cannot keep the layout of ${user.path}; no change was written`, exits.internal);
   const metadata = await lstat(user.path);

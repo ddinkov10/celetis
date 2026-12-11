@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-06
+2026-12-11
 
 ## Related
 
@@ -18,6 +18,8 @@
   writer creates a product directory only with its first record.
 - [ADR-0071](0071-setup-reconciles-recorded-owned-wiring.md): the reconcile rule that removes the recorded old
   ignore line. This record applies it.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the setup record is
+  `.celetis-lock.yaml`, a single file at the root of the project.
 - [ADR-0085](0085-the-plugin-lives-in-plugins-celetis.md), Decision 1, and its quote in
   [ADR-0091](0091-the-engine-is-one-name-and-the-folder-engine.md): "the ADRs, the lessons, and `AGENTS.md` stay at
   the root". The lessons of this repository stay at its root.
@@ -81,7 +83,7 @@ know. An engine store in `docs/` had three effects:
       when an engine command defines its format, validates each file, and refuses a file that it does not know.
       The lesson store is the one such store today: `.celetis/lessons/`.
    3. The scratch and the wiring keep their paths. The config `.celetis.yaml` and the setup record
-      `.claude/celetis/wiring.json` are files that an engine command validates too. Each is one file, not a folder
+      `.celetis-lock.yaml` (ADR-0195) are files that an engine command validates too. Each is one file, not a folder
       of records, and this rule keeps its path.
 
    | Content | Path before | In git | Result |
@@ -90,7 +92,7 @@ know. An engine store in `docs/` had three effects:
    | Lessons | `docs/lessons/` | yes | moves to `.celetis/lessons/` |
    | Pending lessons | `docs/lessons/_pending/` of the main checkout | no | moves to `.celetis/lessons/_pending/` |
    | Drafts, captures, visuals, reports | `docs/superpowers/`, `.superpowers/` | no | stays |
-   | Config, setup record, lane worktrees | `.celetis.yaml`, `.claude/celetis/wiring.json`, `.claude/worktrees/` | yes, yes, no | stays |
+   | Config, setup record, lane worktrees | `.celetis.yaml`, `.claude/celetis/wiring.json`, `.claude/worktrees/` | yes, yes, no | stays; the setup record moves to `.celetis-lock.yaml` (ADR-0195) |
 
 3. **One value in the engine.** `lessonsPath` of `engine/lib/lesson-record.ts` is `.celetis/lessons`. The pending
    folder, the queue, the journal, and the ignore file derive from it. Each `lesson-store` command and the lesson

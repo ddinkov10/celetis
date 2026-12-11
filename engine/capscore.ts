@@ -20,7 +20,7 @@ import { levels } from './lib/workflow/effort.ts';
 const flagLines = [
   '--bias N                 effort bias (CAP_EFFORT_BIAS; default 0)',
   '--attempt N              gate-fail attempt (default 1; 4 or later stops)',
-  '--agent HOST             explicit agent claude|codex|opencode (CELETIS_AGENT > local order; no checkout: claude)',
+  '--agent HOST             explicit agent claude|codex|opencode (CELETIS_AGENT > agent order; no checkout or no .celetis.yaml: claude)',
   '--json                   score of the selected host plus the applied dispatch pair',
   "--reviewer               apply the selected host's reviewer minimum",
   '--profile FILE           Codex or OpenCode profile (CAP_MODEL_PROFILE > main config profile; Codex: > parent model)',

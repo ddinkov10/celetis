@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { constants } from 'node:os';
 import { join } from 'node:path';
-import { readAgentOrder } from '../agent/order.ts';
+import { readAgentOrder, readWiredHosts } from '../agent/order.ts';
 import { beginUsageAttempt, readUsage, recordUsage, selectAgent } from '../agent/usage.ts';
 import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
@@ -11,7 +11,6 @@ import { sourcePlugin } from '../contract/check.ts';
 import { type CommandName, exits } from '../contract/contract.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { childEnv, hostEnv } from '../process/process.ts';
-import { readWiredHosts } from '../setup/record.ts';
 import { requireWired } from '../setup/status.ts';
 import { repositoryLayout } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -42,7 +41,7 @@ export async function interactiveHost(
   const { common, main } = operation.checkout;
   if (common === null || main === null) throw new HostError('celetis: need a Git checkout', exits.usage);
   const need: Need = { kind: 'interactive', command };
-  const { order } = await readAgentOrder(common);
+  const { order } = await readAgentOrder(main);
   const wired = await readWiredHosts(main);
   const decision = selectAgent(
     startChoice(operation.choice, order, need, wired),

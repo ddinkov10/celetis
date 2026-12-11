@@ -7,7 +7,7 @@ import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 4;
+export const configSchema = 5;
 
 type Path = (string | number)[];
 
@@ -72,8 +72,11 @@ export type ConfigSource = Readonly<{
 
 export type ConfigReader = Readonly<{ part: string; act: string }>;
 
+export const printable = (text: string): string =>
+  text.replace(/[\p{Cc}\p{Bidi_C}\u2028\u2029]/gu, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 function field(path: Path): string {
-  return path.join('.') || '<document>';
+  return printable(path.join('.')) || '<document>';
 }
 
 function at(path: Path, pattern: string): boolean {
@@ -250,6 +253,7 @@ const pathLine = 'need a relative path of a .ts file in the checkout';
 const skillLine = 'need a skill name: a lowercase letter, then lowercase letters, digits, or -';
 const laneGateLine = 'need manual, auto, or a mapping from a step of the lane to manual or auto';
 const autoLanesLine = `need a sequence with one or more of ${autoLaneNames.join(', ')}`;
+export const agentOrderLine = 'need a nonempty list of distinct hosts';
 
 const nulFree = z.string().refine((value) => !value.includes('\0'));
 const worktreeSetup = z
@@ -312,7 +316,7 @@ const configShape = z.strictObject({
   tracker: z.enum(['github', 'local']),
   landing: z.enum(['pr', 'merge']),
   gates: gates.optional(),
-  agents: stepMap(z.enum(hosts)).optional(),
+  agents: z.strictObject({ order: agentOrderList, steps: stepMap(z.enum(hosts)).optional() }),
   sessions: stepMap(pin).optional(),
   autoLanes: z.array(z.enum(autoLaneNames)).min(1).optional(),
   maxAgents: z.int().min(1).max(16).optional(),
@@ -346,7 +350,7 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['landing', () => 'invalid value'],
   ['gates.triage', () => 'need manual or auto'],
   ['gates.*.*', () => 'need manual or auto'],
-  ['agents.*', () => 'invalid value'],
+  ['agents.steps.*', () => 'invalid value'],
   ['sessions.*.model', () => 'invalid value'],
   ['sessions.*.effort', () => 'invalid value'],
   ['board.port', integerLine],
@@ -384,6 +388,7 @@ function configError(issue: z.core.$ZodIssue, value: unknown, prefix: Path = [])
   if (key !== undefined && isMapping(parent) && !Object.hasOwn(parent, key))
     return new ConfigError(path, 'required field');
   if (path[0] === 'autoLanes') return new ConfigError(['autoLanes'], autoLanesLine);
+  if (at(path.slice(0, 2), 'agents.order')) return new ConfigError(['agents', 'order'], agentOrderLine);
   if (inProfiles(path.slice(0, 3), '*.slots')) return new ConfigError(path.slice(0, 3), 'need four nonempty model IDs');
   const leaf = leaves.find(([pattern]) => at(path, pattern));
   if (leaf) return new ConfigError(path, leaf[1](child(value, path)));

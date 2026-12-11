@@ -127,7 +127,6 @@ export function repositoryLayout(common: string) {
     root,
     queue: join(root.path, 'queue.json'),
     queueLock: lockAt('queue', join(root.path, 'queue-write.lock'), [root]),
-    agents: join(root.path, 'agents.json'),
     agentsLock: lockAt('agents', join(root.path, 'agents-write.lock'), [root]),
     trendSamples: join(root.path, 'trend-samples.jsonl'),
     trendCache: join(root.path, 'trend-cache.jsonl'),

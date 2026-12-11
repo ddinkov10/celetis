@@ -1,4 +1,6 @@
+import { lstatSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
+import { join } from 'node:path';
 import { readAgentOrder } from '../agent/order.ts';
 import { engineReader, readConfigSource } from '../config/config.ts';
 import {
@@ -91,9 +93,9 @@ export async function createOperation(
   const host =
     choice.kind === 'explicit'
       ? choice.host
-      : checkout.common === null
+      : checkout.main === null || !lstatSync(join(checkout.main, '.celetis.yaml'), { throwIfNoEntry: false })
         ? 'claude'
-        : ((await readAgentOrder(checkout.common)).order[0] as Host);
+        : ((await readAgentOrder(checkout.main)).order[0] as Host);
   const mode = typeof required === 'function' ? required(host) : required;
   let mainConfig: Config | null = null;
   let activeConfig: Config | null = null;

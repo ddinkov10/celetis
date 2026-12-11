@@ -15,7 +15,8 @@ import {
 
 const notRegularFile = 'need a regular, readable file, with no symlink';
 
-export function readSnapshot(file: string): Uint8Array {
+// An atomic replace between the lstat and the open changes the inode; a retry reads the new file.
+export function readSnapshot(file: string, tries = 3): Uint8Array {
   let before: fs.BigIntStats;
   try {
     before = fs.lstatSync(file, { bigint: true });
@@ -33,6 +34,7 @@ export function readSnapshot(file: string): Uint8Array {
   try {
     const opened = fs.fstatSync(fd, { bigint: true });
     if (opened.dev !== before.dev || opened.ino !== before.ino) {
+      if (tries > 1) return readSnapshot(file, tries - 1);
       throw new ConfigError([], 'the file changed during the read');
     }
     return fs.readFileSync(fd);
@@ -41,7 +43,7 @@ export function readSnapshot(file: string): Uint8Array {
   }
 }
 
-function decode(bytes: Uint8Array): string {
+export function decode(bytes: Uint8Array): string {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {

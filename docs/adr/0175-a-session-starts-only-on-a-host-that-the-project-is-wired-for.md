@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
@@ -16,13 +16,15 @@
 - [ADR-0087](0087-the-board-reads-engine-state-through-one-read-model.md): the board document (`readDocument` of
   `engine/lib/board-read/board-read.ts`) already gives `agents[host] = { available, cause }`, and the page already shows an
   unavailable agent. The page code does not change.
-- [ADR-0069](0069-step-agent-preference-is-tracked-policy.md): a preferred host that the local order excludes stays excluded. A
+- [ADR-0069](0069-step-agent-preference-is-tracked-policy.md): a preferred host that the order excludes stays excluded. A
   preferred host that is wired and has a usage block keeps the fallback to the next host with no wait.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the record predicate reads
+  `agents.order` of `.celetis.yaml`, and the order that the selection reads is the effective order of that record.
 
 ## Context
 
-The engine picks a host from the local agent order ([ADR-0067](0067-local-agent-priority-and-usage-recovery.md)), the
-`agents.<step>` preference ([ADR-0069](0069-step-agent-preference-is-tracked-policy.md)), and the capability of the host
+The engine picks a host from the agent order ([ADR-0067](0067-local-agent-priority-and-usage-recovery.md)), the
+`agents.steps.<step>` preference ([ADR-0069](0069-step-agent-preference-is-tracked-policy.md)), and the capability of the host
 ([ADR-0104](0104-a-host-states-what-it-can-run.md)). No step compared the host with the hosts that the project is wired for. The
 spec of #437 reports that the board started OpenCode sessions in this repository while its setup record named only `claude`. Those sessions ran without the
 wiring that [ADR-0160](0160-setup-wires-opencode-through-owned-items-of-opencode-json.md) calls required: the deny policy on
@@ -39,13 +41,14 @@ fetch tool that returns a summary of the page.
 
 ## Decision
 
-1. **One rule: wired for host H.** The project is wired for H when both hold. (a) The record `.claude/celetis/wiring.json` of the
-   main checkout parses as a schema-1 record and its `answers.hosts` includes H (the record predicate, `readWiredHosts` of
-   `engine/lib/setup/record.ts`). (b) The host part of `setup status` for H finds no `missing`, `invalid`, or `blocked` finding in
-   the main checkout (the start check, `requireWired` of `engine/lib/setup/status.ts`). A `different` finding, the tracking check
-   (so no Git process starts), the Celetis block, the tracker, the `suite` and `worktreeSetup` files, the ignore lines, the origin,
-   and the labels do not refuse a start. A missing record, a record that does not parse, and a record with no `answers.hosts` wire
-   no host, with no fallback and no migration. `setup status` shares the code of these checks.
+1. **One rule: wired for host H.** The project is wired for H when both parts hold. The first part is the record
+   predicate: `agents.order` of the `.celetis.yaml` of the main checkout includes H (`readWiredHosts` of
+   `engine/lib/agent/order.ts`; ADR-0195). The second part is the start check, `requireWired` of
+   `engine/lib/setup/status.ts`. The host part of `setup status` for H finds no `missing`, `invalid`, or `blocked`
+   finding in the main checkout. A `different` finding does not refuse a start. Neither does the tracking check (so no
+   Git process starts). Neither do the Celetis block, the tracker, the `suite` and `worktreeSetup` files, the ignore
+   lines, the origin, or the labels. A missing or invalid `.celetis.yaml` wires no host, with no fallback. `setup status`
+   shares the code of these checks.
 2. **The record predicate goes where a host is selected or shown.** `selecting` of `engine/lib/run/machine.ts`, the quota wait of
    `engine/lib/run/activities.ts`, `interactiveHost` of `engine/lib/host/interactive.ts`, `readAgentState` of
    `engine/lib/board-read/board-read.ts`, the agent availability of the board document, the board press choice, and the checks of
@@ -56,16 +59,18 @@ fetch tool that returns a summary of the page.
    coordinator session), and the clients of `visual` and `coordinator` before their request when the host is explicit. It reads the
    main checkout only, where each session starts. `setup`, `land`, `dispatch`, and `capscore` start no session and take no check;
    a gate on `setup` would block its own repair.
-4. **The selection.** `capableOrder` keeps the preferred host, and each other host only when it can run the need and is wired, and `startChoice` of
-   `engine/lib/host/hosts.ts` turns a default choice into an explicit refusal in two cases. (a) The preferred host of
-   `agents.<step>` is in the local order and is not wired: the start refuses, also when that host has a usage block, and no other
-   host starts in its place. A preferred host that is wired and has a usage block keeps the fallback of ADR-0069, and a preferred
-   host that the local order excludes stays excluded. (b) No host of the order is eligible (none wired, or none capable): the start
-   refuses with the cause of the first host of the unfiltered order and does not wait, also when each host has a usage block. The
-   quota wait wakes when no host is eligible, so the next selection refuses. An explicit choice, a queue choice, and a saved Resume
-   keep their host, and an unwired one refuses. The board admission check (`next` of `readAgentState`) filters the local order by
-   the record predicate only, not by the capability. When the project is wired for no host of the order, `next` names the first host
-   of the order, so a board press with no agent choice refuses with the cause of that host and does not wait.
+4. **The selection.** `capableOrder` keeps the preferred host. It keeps each other host only when the host can run the
+   need and is wired. The function `startChoice` of `engine/lib/host/hosts.ts` turns a default choice into an explicit refusal in two
+   cases. In the first case, the preferred host of `agents.steps.<step>` is in the order and is not wired. The start
+   refuses, also when that host has a usage block. No other host starts in its place. A preferred host that is wired
+   and has a usage block keeps the fallback of ADR-0069. A preferred host that the order excludes stays excluded. In the
+   second case, no host of the order is eligible (none wired, or none capable). The start refuses with the cause of the
+   first host of the unfiltered order. It does not wait, also when each host has a usage block. The quota wait wakes
+   when no host is eligible, so the next selection refuses. An explicit choice, a queue choice, and a saved Resume keep
+   their host, and an unwired one refuses. The board admission check (`next` of `readAgentState`) filters the order by
+   the record predicate only, not by the capability. When the project is wired for no host of the order, `next` names
+   the first host of the order. So a board press with no agent choice refuses with the cause of that host and does not
+   wait.
 5. **The refusal.** The exit class is `prerequisite` (3). No process starts and no tab opens, and the refusal takes the existing
    failure path of each start. Its text has the first line `<prefix>: the project is not wired for <host>` (the prefix of the
    caller: `daemon: #<n>` for a step, a Resume, and the next step of a run in the daemon, `celetis` or `coordinator` for
@@ -90,8 +95,8 @@ fetch tool that returns a summary of the page.
 - A run, a step, a Resume, or an interactive session never starts on a host that the project is not wired for. The maintainer sees
   the cause and the act to run.
 - A `different` finding passes, so a session can start with an older form of a required item. `setup status` still reports it.
-- A project whose record has no `answers.hosts` refuses each start until `/celetis:setup` runs again. `setup status` already
-  reports that record as incomplete.
+- A host that `agents.order` of `.celetis.yaml` lacks refuses each start until `/celetis:setup` runs again with that host.
+  `setup status` reports it as `agents.order lacks <host>`.
 - A run whose next host is not wired stops with a refusal where it started before. This is the cost against the autonomous steps; the
   refusal names the one act that repairs it.
 - The board shows an unwired host as unavailable through the existing state of the page, with no new element.

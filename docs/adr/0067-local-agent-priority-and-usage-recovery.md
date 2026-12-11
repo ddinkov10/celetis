@@ -2,13 +2,16 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
 - [Issue #236](https://github.com/ddinkov10/celetis/issues/236), approved specification.
 - [ADR-0015](0015-one-repository-yaml-config.md) and
   [ADR-0032](0032-shared-configuration-operation-snapshots.md).
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the order lives in `.celetis.yaml`
+  and the personal order in `.celetis.local.yaml`. This record keeps the list rules, the version, the lock, and the usage
+  recovery.
 
 ## Context
 
@@ -18,16 +21,19 @@ preferences concurrently, while a host can report a new limit at the same time.
 
 ## Decision
 
-Keep one ordered, unique, nonempty list of supported hosts in the canonical Git common
-directory, shared by linked worktrees on this machine. With no record, use `claude`, then
-`codex`. Setup initializes an absent preference from ordered `--hosts` only on `write`.
-The `agents` command and board use the same store. Re-inclusion appends a host.
+Keep one ordered, unique, nonempty list of supported hosts. The team order is `agents.order`
+of `.celetis.yaml`. The personal order of this machine is `agents.order` of the ignored
+`.celetis.local.yaml` in the main checkout (ADR-0195). The effective order is the
+personal order when it exists, else the team order. The `agents` command and board read the
+effective order and write only the personal order. Re-inclusion appends a host.
+The engine reads each of the two files through `readSnapshot` of `engine/lib/config/config.ts`. The file must be
+regular, with no symlink.
 
-The preference record is exactly `{schema:1,order}` at `celetis-flow/agents.json`. Its version
-is a digest of canonical content. A replacement supplies the version read by the editor.
+The version is a digest of the canonical content `{schema:1,order}` of the effective order.
+A replacement supplies the version read by the editor.
 Under one bounded preference lock, a stale different edit returns a conflict with the latest
-valid order; a repeated current edit succeeds. Validate private directories, regular files,
-opened identity, and content before atomic replacement. Invalid records remain intact.
+valid order; a repeated current edit succeeds. Write the personal order by atomic replacement.
+Invalid records remain intact.
 Usage observations and attempt sequence state have separate targets and locks, so an order
 edit cannot discard a concurrent observation.
 

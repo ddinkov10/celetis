@@ -1,7 +1,7 @@
 import { readdir, readFile, realpath } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { z } from 'zod';
-import { effectiveOrder, readAgentOrder } from '../agent/order.ts';
+import { effectiveOrder, readAgentOrder, readWiredHosts } from '../agent/order.ts';
 import { activeBlock, readUsage, selectAgent } from '../agent/usage.ts';
 import { createOperation, locateCheckouts } from '../command/operation.ts';
 import type { AgentDecision, AgentOrder, Config, Host, UsageBlock } from '../config/core.ts';
@@ -17,7 +17,6 @@ import { nextBoard } from '../resolver/resolver.ts';
 import { listRecoveries, recoveryOwner } from '../run/quota-recovery.ts';
 import { readStepEnd, type StepEndRecord } from '../run/step-end.ts';
 import { services } from '../services/services.ts';
-import { readWiredHosts } from '../setup/record.ts';
 import { commit, isCommit } from '../state/fields.ts';
 import { laneFolder } from '../state/state.ts';
 import type { Exec } from '../terminal/terminal.ts';
@@ -123,7 +122,7 @@ async function readDocument(
       [...steps].sort().map((step) => [
         step,
         {
-          agent: operation.mainConfig?.agents?.[step] ?? null,
+          agent: operation.mainConfig?.agents.steps?.[step] ?? null,
           ...(lands(step) ? { hint: 'It lands the change when the build is done.' } : {}),
         },
       ]),
@@ -669,7 +668,7 @@ export async function readAgentState(
   flow: Readonly<Record<string, { agent: Host | null }>>,
 ): Promise<AgentState> {
   const common = await realpath(await commonDir(main));
-  const order = await readAgentOrder(common);
+  const order = await readAgentOrder(main);
   const records = await readUsage(common);
   const wired = await readWiredHosts(main);
   const included = order.order.filter((host) => wired.includes(host));

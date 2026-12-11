@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
@@ -10,6 +10,8 @@
 - ADR-0009, ADR-0012, ADR-0013, and ADR-0014: the setup storage before this record.
 - `scripts/celetis`: `celetis_config_main` and `celetis_config_read`.
 - `scripts/board.sh`, `docs/configuration.md`, and `docs/hosts/entry.md`.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the agent order is a field of
+  `.celetis.yaml`, with a local override in `.celetis.local.yaml`.
 - agent-board v2.2.1: tag object `87ac68cdbfb8dc81d8ead968ae832f375534c3db`,
   commit `2014361f365e03e18169ed75d602b729e25e03bb`.
 
@@ -41,8 +43,9 @@ Store Celetis-owned repository setup in `.celetis.yaml` at the checkout root. Th
 is bundled. Use literal blocks for multiline instructions, with their
 parsed newlines intact. Reject invalid supplied config rather than substitute defaults.
 
-Keep `--agent` above `CELETIS_AGENT`, above the local agent order (ADR-0067), above `claude`. Old project Git
-settings have no effect. Keep saved-record keys named `host`. Resume selects the saved
+Keep `--agent` above `CELETIS_AGENT`, above the first host of the agent order (`.celetis.local.yaml`, else
+`.celetis.yaml`; ADR-0067, ADR-0195), above `claude`. Claude applies outside a Git checkout and when the main checkout
+has no `.celetis.yaml`. Old project Git settings have no effect. Keep saved-record keys named `host`. Resume selects the saved
 host and exact session ID and rejects an explicit conflict.
 
 Native entry reads the whole active file once for each skill invocation, then applies only

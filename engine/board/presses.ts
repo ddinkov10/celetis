@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { AgentOrderConflict } from '../lib/agent/order.ts';
+import { AgentOrderConflict, readWiredHosts } from '../lib/agent/order.ts';
 import { commonDir, isInside, mainNoRun, readAgentState, tabLabel } from '../lib/board-read/board-read.ts';
 import type { AgentChoice, AgentOrder, Host } from '../lib/config/core.ts';
 import type { CoordinatorAct } from '../lib/coordinator/types.ts';
@@ -9,7 +9,6 @@ import { projectAvailability } from '../lib/host/host.ts';
 import { isHost } from '../lib/host/names.ts';
 import { requireQueueChoice } from '../lib/queue/queue.ts';
 import type { QueueAction, QueueView } from '../lib/queue/types.ts';
-import { readWiredHosts } from '../lib/setup/record.ts';
 import {
   type Exec,
   focusTerminal,

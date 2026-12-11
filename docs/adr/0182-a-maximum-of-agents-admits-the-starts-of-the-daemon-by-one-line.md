@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-11
 
 ## Related
 
@@ -117,8 +117,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - **A. One maximum for the whole machine,** in the user state folder of Celetis, counted across each daemon with a
   shared lease. It caps the load of a machine with two active repositories. Rejected: it costs a lease between
   daemons, with the recovery of a dead owner, and the maintainer chose a count for each repository.
-- **B. One maximum for each repository in a machine-local record** in the Git common folder, like the agent order
-  of [ADR-0067](0067-local-agent-priority-and-usage-recovery.md). It is the simplest.
+- **B. One maximum for each repository in a machine-local record** in the Git common folder, like the old store of the agent order
+  ([ADR-0067](0067-local-agent-priority-and-usage-recovery.md), [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md)). It is the simplest.
   Rejected: it does not cap a machine with two active repositories, and the maintainer chose a committed value.
 - **C. A field of `.celetis.yaml`.** Picked by the maintainer. It is committed and the same on each clone and
   machine, and it needs no new store.

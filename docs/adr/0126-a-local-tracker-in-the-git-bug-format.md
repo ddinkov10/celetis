@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-05
+2026-12-11
 
 ## Related
 
@@ -13,6 +13,8 @@
   the local tracker is a choice next to GitHub, its issues reach other machines through `origin`, it uses custom refs
   and the published git-bug format, the tracker and the code host are separate ports, and a child records the ADR that
   reverses "GitHub stays the state store".
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the lock file holds no `answers`,
+  so `tracker` of `.celetis.yaml` is the only home of the tracker.
 - [Issue #336](https://github.com/ddinkov10/celetis/issues/336): the board view of local issues (ADR-0149).
 - [Issue #12](https://github.com/ddinkov10/celetis/issues/12): the next tracker. It is not part of this change.
 - [The tracker and the code host are separate ports](0120-the-tracker-and-the-code-host-are-separate-ports.md): the two
@@ -130,8 +132,8 @@ build.
    `gh` login, and no label, and needs only a remote `origin`. A local project reads its History and its delivery from
    the trunk log (ADR-0149), and a card has `url: null`, because the page accepts only `http` and `https` links.
    `plugins/celetis/references/procedures/ui.md` needs `gh` only for the GitHub tracker.
-9. **Setup.** `setup write` takes `--tracker github|local`, writes `tracker` into `.celetis.yaml`, and records it in the
-   wiring record as `answers.tracker`. The two must agree. With `local`, setup makes no label, because the format has no
+9. **Setup.** `setup write` takes `--tracker github|local`, writes `tracker` into `.celetis.yaml`, and the lock file holds no
+   tracker (ADR-0195). With `local`, setup makes no label, because the format has no
    label registry. A fresh `setup check`, with no answer and no valid config, keeps the GitHub read first and reads the
    trunk with git when `gh` fails.
 10. **The contract.** The new act `sync` and the new flag `--tracker` raise the contract to 11. `engine/lib/contract/versions.json`
@@ -186,13 +188,10 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
     GitHub`; `setup check` prints that line in place of `origin is not a GitHub repository that gh can read`; and
     `setup status` prints `cannot read the git repository of origin` in place of `cannot read the GitHub repository of
     origin with gh`.
-  - `setup status`, for each project: `answers.tracker is missing; run setup with the tracker of the project` in place
-    of `... run setup with GitHub`, and, with no config file, `no file; setup writes schema, tracker, landing, and suite
-    with merge` (ADR-0147) in place of `... setup writes landing, and suite with merge`. It also reports a wiring record
-    whose `answers.tracker` differs from `tracker` of the config.
+  - `setup status` with no config file prints `no file; setup writes schema, tracker, landing, and suite
+    with merge` (ADR-0147). It printed `... setup writes landing, and suite with merge`.
   - A reader refuses a config with no `tracker`. Setup adds `tracker: github` to a file with no `schema` and no
-    `tracker` (ADR-0170). A wiring record with an unknown tracker gets `answers.tracker: need github or local` in place
-    of `answers.tracker: only GitHub is supported now`.
+    `tracker` (ADR-0170).
   - The help text of `daemon` (the exit 3 for a missing `gh` holds for a project with the GitHub tracker, the `pr`
     landing, or no valid config) and of `issue` (the act `sync`) changes.
   - A comment `id` of `view` is a JSON string, and the child `id`, `reports`, and `decision` of an epic submission are JSON

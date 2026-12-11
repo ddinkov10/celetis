@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { readWiredHosts } from '../agent/order.ts';
 import { HostError } from '../command/errors.ts';
 import { type HostSelection, locateCheckouts, type Operation } from '../command/operation.ts';
 import type { AgentChoice, Host } from '../config/core.ts';
@@ -8,7 +9,6 @@ import { isHost } from '../host/names.ts';
 import { lineOf, type Next } from '../resolver/lines.ts';
 import { nextIssue } from '../resolver/resolver.ts';
 import { readRecovery, recoveryOwner } from '../run/quota-recovery.ts';
-import { readWiredHosts } from '../setup/record.ts';
 import { issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
 import { commitMigration, type LocalRecord, readLocalRecord } from '../state/migration.ts';
 import { requestStatePreparation } from '../state/preparation.ts';

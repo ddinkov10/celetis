@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-07
+2026-12-11
 
 ## Related
 
@@ -13,6 +13,7 @@
 - [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md): one adapter holds each host difference. The change is one value of the OpenCode adapter, and no consumer compares a host with `'opencode'`.
 - [ADR-0145](0145-a-held-issue-waits-only-on-a-tracker-relation-or-a-label.md): the hold of an issue. The landing keeps its one path (`land`), and the hold rules apply to an OpenCode landing as to any other.
 - [ADR-0156](0156-opencode-binds-each-child-by-a-profile-and-the-nearest-variant.md): the record of #316. It gave OpenCode `dispatch`, and this record gives it the steps that use `dispatch`.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the order is `agents.order` of `.celetis.yaml`, and a machine has no initial order.
 
 ## Context
 
@@ -23,7 +24,7 @@ Issue #315 asks that a daemon run start each step on OpenCode, and that the land
 ## Decision
 
 1. **OpenCode runs each step and the landing.** The OpenCode adapter states `{ steps: 'all', interactive: true, dispatch: true, landing: true, setup: true }`. `canRun`, `requireCan`, and `capableOrder` of `engine/lib/host/hosts.ts` read it with no change. A step start, a Resume, and the next step of a run on OpenCode pass `requireStart`, and `land` passes its host check.
-2. **The default order takes OpenCode for each step when the project is wired for OpenCode.** `capableOrder` drops OpenCode for a step no more. A machine that wants OpenCode out of the default work leaves it out of the local agent order (`celetis agents replace`); a machine with no record of that order starts with no OpenCode. A project with no OpenCode in `answers.hosts` also keeps OpenCode out of the default work, with no change of the local agent order (ADR-0175).
+2. **The default order takes OpenCode for each step when the project is wired for OpenCode.** `capableOrder` drops OpenCode for a step no more. A machine that wants OpenCode out of the default work leaves it out of the local agent order (`celetis agents replace`). A project whose `agents.order` of `.celetis.yaml` lacks OpenCode also keeps it out of the default work. The local agent order does not change (ADR-0175, ADR-0195).
 
 ## Alternatives considered
 

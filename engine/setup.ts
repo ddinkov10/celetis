@@ -1,9 +1,9 @@
 import { constants as fsConstants } from 'node:fs';
-import { access, lstat, mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { access, lstat, mkdir, mkdtemp, readFile, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep, win32 } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { initializeAgentOrder, readAgentOrder, validateAgentOrder } from './lib/agent/order.ts';
+import { localOrderFile, readLocalOrder, removeLocalOrder, validateAgentOrder } from './lib/agent/order.ts';
 import { CodeHostError } from './lib/code-host/code-host.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts, type Operation } from './lib/command/operation.ts';
@@ -20,7 +20,7 @@ import {
   validateConfig,
   validateWorktreeSetup,
 } from './lib/config/core.ts';
-import { editConfig } from './lib/config/edit.ts';
+import { type ConfigEdit, type ConfigPath, editConfig } from './lib/config/edit.ts';
 import { type ExitCode, exits, labels, usage } from './lib/contract/contract.ts';
 import { hostAdapter, type Need, requireCan } from './lib/host/hosts.ts';
 import { checkClaudePolicy } from './lib/plugin/policy.ts';
@@ -29,12 +29,19 @@ import { engineRelease } from './lib/release/release.ts';
 import { type Choice, services } from './lib/services/services.ts';
 import { editJSON, jsonStyle, layoutJSON } from './lib/setup/json-layout.ts';
 import { labelStyles } from './lib/setup/labels.ts';
-import { parseSetupRecord, type SetupEntry, type WiringRecord } from './lib/setup/record.ts';
+import {
+  ownedOrder,
+  parseOldRecord,
+  parseSetupLock,
+  type SetupEntry,
+  type SetupRecord,
+  setupLockText,
+} from './lib/setup/record.ts';
 import { freshChoice, setupStatus } from './lib/setup/status.ts';
 import {
   allowRules,
   ambiguousJSON,
-  attribute,
+  attributes,
   badAllow,
   claimedSuperpowers,
   claudeImport,
@@ -48,9 +55,10 @@ import {
   instructionFiles,
   isOpencodePolicy,
   lines,
+  lockFile,
   managedInstructions,
   normal,
-  object,
+  oldRecord,
   opencodeConfig,
   opencodeJsonc,
   opencodeList,
@@ -65,11 +73,10 @@ import {
   superpowersPackage,
   superpowersPin,
   trackingProblem,
-  wiring,
 } from './lib/setup/wiring.ts';
 import { installRecorder, markDefect, passOn } from './lib/state/events.ts';
 import { fits } from './lib/state/schemas.ts';
-import { laneFolder, laneFolderName } from './lib/state/state.ts';
+import { laneFolder, laneFolderName, repositoryLayout, withLock } from './lib/state/state.ts';
 import type { TrackerKind } from './lib/tracker/grammar.ts';
 import { TrackerError } from './lib/tracker/tracker.ts';
 import { markerOf, removeCheckout, runSetup, setupFile, worktrees } from './lib/workflow/worktree.ts';
@@ -77,7 +84,8 @@ import { markerOf, removeCheckout, runSetup, setupFile, worktrees } from './lib/
 const subject = 'chore(celetis): wire the project for the celetis lanes';
 const setupPaths = [
   configFile,
-  wiring,
+  lockFile,
+  oldRecord,
   codexRules,
   opencodePlugin,
   settings,
@@ -202,54 +210,6 @@ async function hasConfig(checkout: string): Promise<boolean> {
   );
 }
 
-function sortedKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortedKeys);
-  return object(value)
-    ? Object.fromEntries(
-        Object.keys(value)
-          .sort()
-          .map((key) => [key, sortedKeys(value[key])]),
-      )
-    : value;
-}
-
-function compare(a: unknown, b: unknown): number {
-  const rank = (value: unknown) =>
-    value === null
-      ? 0
-      : typeof value === 'boolean'
-        ? value
-          ? 2
-          : 1
-        : typeof value === 'number'
-          ? 3
-          : typeof value === 'string'
-            ? 4
-            : Array.isArray(value)
-              ? 5
-              : 6;
-  const delta = rank(a) - rank(b);
-  if (delta) return delta;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    for (let i = 0; i < Math.min(a.length, b.length); i++) {
-      const delta = compare(a[i], b[i]);
-      if (delta) return delta;
-    }
-    return a.length - b.length;
-  }
-  if (object(a) && object(b)) {
-    const keys = Object.keys(a).sort();
-    return (
-      compare(keys, Object.keys(b).sort()) ||
-      compare(
-        keys.map((key) => a[key]),
-        keys.map((key) => b[key]),
-      )
-    );
-  }
-  return a === b ? 0 : (a as number | string) < (b as number | string) ? -1 : 1;
-}
-
 class Setup {
   constructor(readonly operation: Operation) {
     this.cwd = operation.checkout.cwd;
@@ -265,7 +225,10 @@ class Setup {
   ahead = 0;
   diagnostic = false;
   files = new Map<string, WiringChange>();
-  previous: WiringRecord = { schema: 1, files: [], entries: {} };
+  previous: SetupRecord = { files: [], entries: {} };
+  previousHosts: readonly Host[] | null = null;
+  teamOrder: readonly Host[] | null = null;
+  migrating = false;
   owned: { files: string[]; entries: Record<string, SetupEntry[]> } = { files: [], entries: {} };
   affected = new Set(setupPaths);
 
@@ -421,7 +384,7 @@ class Setup {
       fail(`the index holds ${configFile} with CRLF line endings; convert it to LF and commit it first`);
     const record = await this.readRecord();
     for (const path of [...record.files, ...Object.keys(record.entries)]) this.affected.add(path);
-    if (record.answers?.hosts?.includes('opencode')) this.affected.add(opencodeConfig);
+    if ((this.previousHosts ?? this.teamOrder)?.includes('opencode')) this.affected.add(opencodeConfig);
     const dirty = await this.changedPaths();
     if (dirty.length) fail(`commit or drop the uncommitted changes of these files first: ${dirty.join(' ')}`);
     await this.checkStaged();
@@ -442,24 +405,30 @@ class Setup {
       fail(`cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`, exits.blocked);
     }
   }
-  async recordSource(): Promise<{ path: string; text: string } | undefined> {
-    await this.checkDestination(wiring);
+  async text(path: string): Promise<string | undefined> {
+    await this.checkDestination(path);
     let source: Buffer;
     try {
-      source = await readFile(join(this.cwd, wiring));
+      source = await readFile(join(this.cwd, path));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-      fail(`cannot read ${wiring}: ${error instanceof Error ? error.message : String(error)}`, exits.blocked);
+      fail(`cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`, exits.blocked);
     }
     try {
-      return { path: wiring, text: new TextDecoder('utf-8', { fatal: true }).decode(source) };
+      return new TextDecoder('utf-8', { fatal: true }).decode(source);
     } catch {
-      fail(`${wiring}: need valid UTF-8`, exits.usage);
+      fail(`${path}: need valid UTF-8`, exits.usage);
     }
   }
-  async readRecord(): Promise<WiringRecord> {
-    const source = await this.recordSource();
-    return source ? parseSetupRecord(source.text, source.path) : { schema: 1, files: [], entries: {} };
+  async readRecord(): Promise<SetupRecord> {
+    const lock = await this.text(lockFile);
+    if (lock !== undefined) return parseSetupLock(lock, lockFile);
+    const old = await this.text(oldRecord);
+    if (old === undefined) return { files: [], entries: {} };
+    const { hosts, ...record } = parseOldRecord(old, oldRecord);
+    this.previousHosts = hosts;
+    this.migrating = true;
+    return record;
   }
   private async checkDestination(path: string): Promise<void> {
     const problem = await destinationProblem(this.cwd, path);
@@ -497,7 +466,7 @@ class Setup {
     }
     this.put(path, text);
   }
-  async planSettings(selected: boolean, recordSource: string): Promise<void> {
+  async planSettings(selected: boolean): Promise<void> {
     const source = await this.get(settings);
     let doc: unknown = {};
     if (await this.there(settings)) {
@@ -590,16 +559,11 @@ class Setup {
     const replaced = settingsForm()
       .filter((form) => form.item === undefined)
       .map((form) => form.path);
-    await this.putJSON(settings, doc, recordSource, replaced);
+    await this.putJSON(settings, doc, replaced);
   }
-  async putJSON(
-    path: string,
-    doc: unknown,
-    recordSource: string,
-    replaced: readonly (readonly string[])[],
-  ): Promise<void> {
+  async putJSON(path: string, doc: unknown, replaced: readonly (readonly string[])[]): Promise<void> {
     if (!(await this.there(path))) {
-      this.put(path, `${layoutJSON(doc, jsonStyle('', recordSource))}\n`);
+      this.put(path, `${layoutJSON(doc, jsonStyle(''))}\n`);
       return;
     }
     const bytes = await readFile(join(this.cwd, path)).catch((error: unknown) =>
@@ -611,7 +575,7 @@ class Setup {
     } catch {
       fail(`${path}: need valid UTF-8; repair the file by hand first`);
     }
-    const edited = editJSON(text, doc, jsonStyle(text, recordSource), replaced);
+    const edited = editJSON(text, doc, jsonStyle(text), replaced);
     let value: unknown;
     try {
       value = JSON.parse(edited);
@@ -620,7 +584,7 @@ class Setup {
       fail(`cannot preserve unrelated values of ${path}; repair the file by hand first`);
     this.put(path, edited);
   }
-  async planOpenCode(selected: boolean, recordSource: string): Promise<void> {
+  async planOpenCode(selected: boolean): Promise<void> {
     if (selected && (await this.there(opencodeJsonc)))
       fail(
         `${opencodeJsonc}: setup does not edit JSONC; move its content into ${opencodeConfig} or remove it by hand first`,
@@ -697,23 +661,31 @@ class Setup {
             `${opencodeConfig}: plugins: ${JSON.stringify(plugins[index])} ${repeat ? 'repeats the current form' : `differs from the current form ${superpowersPin}`}; setup leaves it`,
           );
     }
-    if (changed) await this.putJSON(opencodeConfig, doc, recordSource, []);
+    if (changed) await this.putJSON(opencodeConfig, doc, []);
   }
   async configError(checkout: string, error: unknown): Promise<void> {
     if (!(error instanceof ConfigError)) throw error;
     console.error(formatConfigError(checkout, error, await engineReader(checkout)));
   }
-  async configOf(dir: string, announce = false): Promise<{ config: Config; conversion: Conversion | null } | null> {
-    if (!(await hasConfig(dir))) return null;
+  async configOf(
+    dir: string,
+    announce: boolean,
+    hosts: readonly Host[] | null,
+  ): Promise<{ config: Config | null; conversion: Conversion | null }> {
+    if (!(await hasConfig(dir))) return { config: null, conversion: null };
     try {
       const text = readConfigText(dir);
-      const conversion = convertConfig(text);
+      const conversion = convertConfig(text, hosts);
       if (conversion) {
         if (announce) {
           this.output(
             `setup: ${configFile}: schema ${conversion.from || 'none'}: setup converts the file to schema ${configSchema}\n`,
           );
           for (const change of conversion.changes) this.output(`setup: ${configFile}: ${change}\n`);
+        }
+        if (hosts === null) {
+          this.output(`setup: ${configFile}: agents.order: setup writes it from --hosts\n`);
+          return { config: null, conversion };
         }
         const errors = configErrors(parseConfigText(conversion.text));
         if (errors.length) {
@@ -730,14 +702,14 @@ class Setup {
   }
   async planConfig(opts: Options, scratch: string): Promise<void> {
     let original: Partial<Config> & { suite?: string } = {};
-    const found = await this.configOf(this.cwd);
+    const { config: found, conversion } = await this.configOf(this.cwd, false, opts.hosts);
     if (found) {
-      this.config = found.config;
-      original = { ...found.config };
-      for (const key of found.conversion?.added ?? []) delete original[key as keyof typeof original];
+      this.config = found;
+      original = { ...found };
+      for (const key of conversion?.added ?? []) delete original[key as keyof typeof original];
     }
     const desired = { ...original };
-    const updates = new Map<string, string | number | undefined>();
+    const updates: (readonly [ConfigPath, ConfigEdit])[] = [];
     const wanted: (readonly ['schema' | 'tracker' | 'landing' | 'suite', string | number])[] = [
       ['schema', configSchema],
       ['tracker', opts.tracker],
@@ -751,11 +723,16 @@ class Setup {
     if (landing === 'pr' && original.suite !== undefined && !this.claimed(configFile, { path: ['suite'] }))
       fail(`${configFile}: suite is unowned and blocks landing pr; remove suite by hand first`);
     for (const entry of this.previous.entries[configFile] ?? []) {
-      if (typeof entry !== 'string' && 'path' in entry && !wanted.some(([key]) => key === entry.path[0])) {
+      if (
+        typeof entry !== 'string' &&
+        'path' in entry &&
+        entry.path[0] !== 'agents' &&
+        !wanted.some(([key]) => key === entry.path[0])
+      ) {
         const key = entry.path[0] as keyof typeof desired;
         if (Object.hasOwn(desired, key)) {
           delete desired[key];
-          updates.set(key, undefined);
+          updates.push([[key], undefined]);
         }
       }
     }
@@ -764,21 +741,24 @@ class Setup {
         this.own(configFile, { path: [key] });
         if (desired[key] !== value) {
           Object.assign(desired, { [key]: value });
-          updates.set(key, value);
+          updates.push([[key], value]);
         }
       } else this.warn(`${configFile}: ${key} is ${original[key]}, not ${value}; setup leaves it`);
     }
+    desired.agents = { ...found?.agents, order: opts.hosts };
+    this.own(configFile, { path: ['agents', 'order'] });
+    if (!isDeepStrictEqual(found?.agents.order, opts.hosts)) updates.push([['agents', 'order'], opts.hosts]);
     if (opts.setup) {
       if (original.worktreeSetup !== undefined) {
         if (original.worktreeSetup !== opts.setup)
           this.warn(`${configFile}: worktreeSetup differs from the requested setup reference; setup leaves it`);
       } else {
         desired.worktreeSetup = opts.setup;
-        updates.set('worktreeSetup', opts.setup);
+        updates.push([['worktreeSetup'], opts.setup]);
       }
     }
     const source = await this.get(configFile);
-    const proposed = editConfig(found?.conversion?.text ?? source, updates);
+    const proposed = editConfig(conversion?.text ?? source, updates);
     if (proposed !== source) {
       await writeFile(join(scratch, configFile), proposed);
       let actual: Config;
@@ -800,7 +780,7 @@ class Setup {
         .filter((entry): entry is string => typeof entry === 'string')
         .filter((entry) => {
           if (path === '.gitignore') return !ignores.includes(entry);
-          if (path === '.gitattributes') return entry !== '.celetis.yaml text eol=lf';
+          if (path === '.gitattributes') return !attributes.includes(entry);
           if (recordedPath === 'CLAUDE.md' || recordedPath === '.claude/CLAUDE.md')
             return (
               !hosts.includes('claude') || entry !== `@${relative(dirname(path), 'AGENTS.md').split(sep).join('/')}`
@@ -860,14 +840,13 @@ class Setup {
       }
     }
     this.previous = await this.readRecord();
-    const recordSource = (await this.recordSource())?.text ?? '';
     for (const path of [...this.previous.files, ...Object.keys(this.previous.entries)]) this.affected.add(path);
     const opencode = opts.hosts.includes('opencode') || !!this.previous.entries[opencodeConfig];
     if (opencode) this.affected.add(opencodeConfig);
     const dirty = await this.changedPaths();
     if (dirty.length) fail(`commit or drop the uncommitted changes of these files first: ${dirty.join(' ')}`);
     const baseline = opts.baseline ? await readFile(opts.baseline, 'utf8') : '';
-    const touched = [configFile, wiring, '.gitignore', '.gitattributes'];
+    const touched = [configFile, lockFile, '.gitignore', '.gitattributes'];
     if (opts.hosts.includes('codex')) touched.push(codexRules);
     if (opts.hosts.includes('claude') || (await this.there(settings))) touched.push(settings);
     if (opencode) touched.push(opencodeConfig);
@@ -895,8 +874,8 @@ class Setup {
     this.put(agentsPath, agents);
     this.own(agentsPath, { start: '<!-- CELETIS:START -->', end: '<!-- CELETIS:END -->' });
     if (opts.hosts.includes('claude') || (await this.there(settings)))
-      await this.planSettings(opts.hosts.includes('claude'), recordSource);
-    if (opencode) await this.planOpenCode(opts.hosts.includes('opencode'), recordSource);
+      await this.planSettings(opts.hosts.includes('claude'));
+    if (opencode) await this.planOpenCode(opts.hosts.includes('opencode'));
     await this.planConfig(opts, scratch);
     if (opts.hosts.includes('codex')) {
       const path = codexRules;
@@ -930,7 +909,7 @@ class Setup {
       this.review('.codex/rules/celetis.rules', 'integration for the unselected Codex host');
     await this.ownLines('.gitignore', ignores);
     await this.ownLines('.gitignore', opts.ignores, false);
-    await this.ownLines('.gitattributes', [attribute]);
+    await this.ownLines('.gitattributes', attributes);
     if (baseline) {
       const heading = baseline.split('\n')[0] ?? '';
       if (hasLine(agents.toString(), heading)) this.warn(`AGENTS.md: ${heading} is there; setup leaves it`);
@@ -961,28 +940,17 @@ class Setup {
       }
     }
     for (const path of this.previous.files)
-      if (path !== wiring && !this.owned.files.includes(path) && (await this.there(path)))
-        this.files.set(path, { kind: 'delete' });
+      if (!this.owned.files.includes(path) && (await this.there(path))) this.files.set(path, { kind: 'delete' });
     await this.reportOldWiring();
-    this.owned.files.push(wiring);
-    const entries = Object.fromEntries(
-      Object.entries(this.owned.entries).map(([file, items]) => [
-        file,
-        [...new Map(items.map((item) => [JSON.stringify(sortedKeys(item)), item])).values()].sort(compare),
-      ]),
-    );
-    const record = {
-      schema: 1,
-      answers: { hosts: opts.hosts, tracker: opts.tracker },
+    const record: SetupRecord = {
       release: await engineRelease(resolve(import.meta.dir, '..')),
       files: [...new Set(this.owned.files)].sort(),
-      entries,
+      entries: Object.fromEntries(Object.entries(this.owned.entries).map(([file, items]) => [file, ownedOrder(items)])),
     };
-    const value = sortedKeys(record);
-    const style = jsonStyle(recordSource, await this.get(settings));
-    const contents = `${layoutJSON(value, style)}${style.newline}`;
-    parseSetupRecord(contents, wiring);
-    if (!(await this.there(wiring)) || !isDeepStrictEqual(JSON.parse(recordSource), value)) this.put(wiring, contents);
+    const contents = setupLockText(record);
+    const written = parseSetupLock(contents, lockFile);
+    if (!(await this.there(lockFile)) || !isDeepStrictEqual(written, this.previous)) this.put(lockFile, contents);
+    if (await this.there(oldRecord)) this.files.set(oldRecord, { kind: 'delete' });
     for (const path of this.files.keys()) this.affected.add(path);
   }
   async writeTree(): Promise<void> {
@@ -993,6 +961,10 @@ class Setup {
         await this.checkDestination(path);
         if (file.kind === 'delete') {
           if (await this.there(path)) await unlink(absolute);
+          if (path === oldRecord)
+            await rmdir(dirname(absolute)).catch((error: NodeJS.ErrnoException) => {
+              if (!['ENOTEMPTY', 'EEXIST', 'ENOENT'].includes(error.code ?? '')) throw error;
+            });
           continue;
         }
         const contents = typeof file.contents === 'string' ? Buffer.from(file.contents) : file.contents;
@@ -1033,15 +1005,19 @@ class Setup {
     }
   }
   async stage(paths: string[]): Promise<void> {
-    for (const path of paths) await this.git(['--literal-pathspecs', 'add', '--', path]);
+    // git add warns on a deleted path whose folder is gone; --update stages the deletion silently.
+    for (const path of paths)
+      await this.git(['--literal-pathspecs', 'add', ...((await this.there(path)) ? [] : ['--update']), '--', path]);
   }
   async push(): Promise<void> {
     await this.checkTrunk();
     await this.checkStaged();
     const current = await this.readRecord();
-    let previous: Pick<WiringRecord, 'files' | 'entries'> = { files: [], entries: {} };
-    const head = await runGit(['show', `HEAD:${wiring}`], { cwd: this.cwd });
-    if (head.code === 0) previous = parseSetupRecord(head.stdout, `HEAD:${wiring}`);
+    let previous: SetupRecord = { files: [], entries: {} };
+    const lock = await runGit(['show', `HEAD:${lockFile}`], { cwd: this.cwd });
+    const old = lock.code === 0 ? null : await runGit(['show', `HEAD:${oldRecord}`], { cwd: this.cwd });
+    if (lock.code === 0) previous = parseSetupLock(lock.stdout, `HEAD:${lockFile}`);
+    else if (old?.code === 0) previous = parseOldRecord(old.stdout, `HEAD:${oldRecord}`);
     for (const path of [
       ...current.files,
       ...previous.files,
@@ -1140,10 +1116,12 @@ class Setup {
     const main = this.operation.checkout.main as string;
     if (input.command === 'check') {
       this.diagnostic = true;
-      this.config = (await this.configOf(main, true))?.config ?? null;
+      await this.checkMain();
+      await this.readRecord();
+      const { config } = await this.configOf(main, true, this.previousHosts);
+      this.config = config;
       await this.check();
-      const record = await this.readRecord();
-      process.stdout.write(`${JSON.stringify({ answers: record.answers ?? {}, config: this.config })}\n`);
+      process.stdout.write(`${JSON.stringify({ config })}\n`);
       return exits.done;
     }
     if (input.command === 'push') {
@@ -1162,7 +1140,11 @@ class Setup {
     const opts = input.options;
     this.answers = { tracker: opts.tracker, landing: opts.landing };
     this.diagnostic = command === 'try';
-    this.config = (await this.configOf(main, true))?.config ?? null;
+    const { config, conversion } = await this.configOf(main, true, opts.hosts);
+    this.config = config;
+    this.teamOrder = config && !conversion ? config.agents.order : null;
+    const common = this.operation.checkout.common as string;
+    if (command === 'write') readLocalOrder(main);
     await this.check(opts.setup);
     const scratch = await mkdtemp(join(tmpdir(), 'celetis-plan.'));
     try {
@@ -1171,14 +1153,30 @@ class Setup {
         await this.live(['worktree', 'add', '--detach', this.testLane, 'HEAD']);
         const checkout = await locateCheckouts(this.testLane);
         this.cwd = checkout.active as string;
-        this.config = (await this.configOf(this.cwd))?.config ?? null;
+        this.config = (await this.configOf(this.cwd, false, opts.hosts)).config;
       }
       await this.plan(opts, scratch);
-      await readAgentOrder(this.operation.checkout.common);
       if (command === 'write') await this.makeLabels();
-      await this.writeTree();
+      if (command === 'write' && !isDeepStrictEqual(this.teamOrder, opts.hosts))
+        await withLock(repositoryLayout(common).agentsLock, async () => {
+          if (await removeLocalOrder(main))
+            this.output(
+              `setup: removed the local agent order of ${localOrderFile}; agents.order of ${configFile} applies on this machine\n`,
+            );
+          await this.writeTree();
+        });
+      else await this.writeTree();
+      if (this.migrating) this.output(`setup: moved the record ${oldRecord} to ${lockFile}\n`);
       if (command === 'write') {
-        await initializeAgentOrder(this.operation.checkout.common, opts.hosts);
+        const legacy = join(repositoryLayout(common).root.path, 'agents.json');
+        const removed = await unlink(legacy).then(
+          () => true,
+          (error: NodeJS.ErrnoException) => {
+            if (error.code !== 'ENOENT') throw error;
+            return false;
+          },
+        );
+        if (removed) this.output(`setup: removed ${legacy}; ${configFile} holds the agent order\n`);
         const paths = await this.changedPaths();
         this.output(
           paths.length ? paths.map((path) => `setup: changed ${path}\n`).join('') : 'setup: no file changed\n',

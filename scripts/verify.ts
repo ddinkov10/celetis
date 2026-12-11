@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { readFile, realpath } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { HostError } from '../engine/lib/command/errors.ts';
 import { convertConfig } from '../engine/lib/config/convert.ts';
@@ -62,6 +63,7 @@ export const fileRoles: Record<string, string> = {
   '.gitignore': 'Git reads this text',
   '.gitattributes': 'Git reads this text',
   '.editorconfig': 'Biome reads these editor settings',
+  '.celetis-lock.yaml': 'setup writes this record; parseSetupLock of engine/lib/setup/record.ts reads it',
   'engine/board/fonts/OFL.txt': 'upstream font licence; stays unchanged',
   'engine/board/page/ui/LICENSE.md':
     'the MIT licence of shadcn/ui, from which the components of this folder come; stays unchanged',
@@ -1420,7 +1422,7 @@ export function checkConfigSchema(files: ReadonlyMap<string, string>): string[] 
       );
       return errors;
     }
-    fieldLines.push(...configErrors(parseConfigText(convertConfig(text)?.text ?? text)).map(fieldLine));
+    fieldLines.push(...configErrors(parseConfigText(convertConfig(text, ['claude'])?.text ?? text)).map(fieldLine));
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     fieldLines.push(fieldLine(error));
@@ -1753,6 +1755,10 @@ async function execute(argv: string[]): Promise<number> {
       console.log('verify: FAIL');
       return 1;
     }
+    const configText = texts.get('.celetis.yaml');
+    const conversion = configText === undefined ? null : convertConfig(configText, ['claude']);
+    const configRoot = conversion ? await mkdtemp(join(tmpdir(), 'celetis-verify-')) : root;
+    if (conversion) await writeFile(join(configRoot, '.celetis.yaml'), conversion.text);
     const job = (label: string, file: string, args: string[]): Job => ({ label, file, args, cwd: root });
     const validate = (label: string, folder: string) =>
       /\.(?:c?js|mjs)$/.test(claude)
@@ -1767,7 +1773,11 @@ async function execute(argv: string[]): Promise<number> {
         ...biome,
       ]),
       job('actionlint', tools.actionlint, ['-shellcheck=', ...workflows]),
-      job('config', process.execPath, bunArgs(join(root, 'engine/config.ts'), [root, join(root, 'plugins/celetis')])),
+      job(
+        'config',
+        process.execPath,
+        bunArgs(join(root, 'engine/config.ts'), [configRoot, join(root, 'plugins/celetis')]),
+      ),
       job('tsc runtime', tools.tsc.file, [
         ...tools.tsc.args,
         '-p',
@@ -1795,7 +1805,7 @@ async function execute(argv: string[]): Promise<number> {
       validate('catalog', '.'),
     ];
     console.log('== tsc');
-    const results = await runJobs(jobs);
+    const results = await runJobs(jobs).finally(() => conversion && rm(configRoot, { recursive: true, force: true }));
     for (const result of results) {
       if (result.label === 'config' && result.code) result.code = 1;
       console.log(`== ${result.label === 'biome' ? 'biome check' : result.label}`);

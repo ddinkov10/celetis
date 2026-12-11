@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
@@ -21,6 +21,8 @@
 - [ADR-0061](0061-setup-owns-a-marked-instruction-block.md), Consequences: the byte rule of the instruction file.
   This record applies the same rule to `.claude/settings.json`.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the probes run in a scratch folder, outside the checkout.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the setup record is the YAML lock
+  file `.celetis-lock.yaml`, in its own layout, and `jsonStyle` has no fallback to another file.
 - `layoutJSON`, `jsonStyle`, and `editJSON` in `engine/lib/json-layout.ts`; `Setup.plan` and `Setup.planSettings`
   in `engine/setup.ts`; `plugins/celetis/docs/setup.md`, "Claude permissions: `.claude/settings.json`".
 
@@ -54,16 +56,15 @@ changed the layout, the CRLF line breaks, and the final newline of the whole pro
 
 ## Decision
 
-1. **One home of the layout.** `layoutJSON` prints each new JSON text: a non-empty object has one member per line
-   at one indent unit deeper than its opening line; an array of scalars is on one line when the whole line, with
-   the key before it and a comma after it, fits in 80 columns, else one item per line; an array with an object or
-   an array among its items has one item per line; `{}` and `[]` stay on one line. `jsonStyle` reads the indent
-   unit of the first indented line of the file (a tab, or one to seven spaces; a longer indent gives two spaces),
-   else of the other JSON file of setup, else two spaces, and the line break of the file, CRLF only when its first
-   line break is CRLF. A new file has LF and ends with one LF.
-2. **The record.** Setup plans no write of `.claude/celetis/wiring.json` when it exists and its value is deep-equal
-   to the new value (ADR-0102). Else it writes the whole record in the common layout, with the indent unit of the
-   current record, else of the planned `.claude/settings.json`, and the line break of the current record.
+1. **One home of the layout.** `layoutJSON` prints each new JSON text. A non-empty object has one member per line,
+   at one indent unit deeper than its opening line. An array of scalars is on one line when the whole line fits in
+   80 columns. The line counts the key before the array and a comma after it. Else the array has one item per line.
+   An array with an object or an array among its items has one item per line. Both `{}` and `[]` stay on one line.
+   The function `jsonStyle` reads the indent unit of the first indented line of the file, else two spaces. The unit is
+   a tab, or one to seven spaces. A longer indent gives two spaces. It also reads the line break of the file: CRLF only
+   when its first line break is CRLF. A new file has LF and ends with one LF.
+2. **The record.** Setup plans no write of `.celetis-lock.yaml` when it exists and its value is deep-equal
+   to the new value (ADR-0195). Else it writes the whole lock file in its own YAML layout.
 3. **`.claude/settings.json`.** `planSettings` keeps its reads, checks, warnings, ownership rules, and planned
    value. With no owned change, it writes nothing. With no file, it writes the value in the common layout. Else
    `editJSON` edits the text in place: an unchanged value keeps its text; an owned key of the settings form whose
@@ -99,17 +100,16 @@ the new text passes the default Biome and Prettier (spec, "Prior art").
 
 - The gate of this repository and of a product with a default Biome (space indent) or Prettier configuration
   passes after `setup write` and in a `setup try` test lane (V1, V4, V5).
-- A rerun that changes no JSON value writes no byte of either file, also for a record in a product layout (V2,
-  V2b).
+- A rerun that changes no JSON value writes no byte of `.claude/settings.json`. The lock file with an unchanged
+  value is not written again, also in a product layout (V2, V2b).
 - In `.claude/settings.json`, the white space between the members or the items of a changed container is the one
   change outside the owned values; CRLF line breaks and a missing final line break stay (V3, V10).
 - The formatter of a product can refuse the laid-out text when its rules differ. The limit probes observed three
-  cases: Biome with `lineWidth` 120 refuses a deny array that setup splits at 84 columns (S7i); Biome
-  `json.formatter.expand` `always` and Prettier `--parser json-stringify` refuse a new file of setup; Biome `{}`
-  refuses a new file of setup, which has a two-space indent when no JSON file of setup has an indented line. The
-  maintainer then formats those files once; a later run with no change of value keeps them.
-- A record whose value changes is written whole, so a product layout of the record is lost at that change: a
-  record in the `JSON.stringify` form gets its arrays on one line (limit probe d).
+  cases. Biome with `lineWidth` 120 refuses a deny array that setup splits at 84 columns (S7i). Biome
+  `json.formatter.expand` `always` and Prettier `--parser json-stringify` refuse a new file of setup. Biome `{}`
+  refuses a new file of setup, which has a two-space indent. The maintainer then formats those files once. A later
+  run with no change of value keeps them.
+- A lock file whose value changes is written whole, so a product layout of the file is lost at that change.
 - A file that is not valid UTF-8 gets a new refusal when setup must edit it; with no owned change, it gets none
   (S6).
 

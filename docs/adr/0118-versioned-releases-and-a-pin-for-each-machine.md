@@ -2,10 +2,12 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the setup record is
+  `.celetis-lock.yaml`, and it keeps `release`.
 - [Issue #64](https://github.com/ddinkov10/celetis/issues/64): the spec (the body of the issue, `Spec: 2026-11-19`). It
   names "Risk 1" to "Risk 6" and the probe of "Design probes". The maintainer declared Celetis stable in
   [a comment of #64](https://github.com/ddinkov10/celetis/issues/64#issuecomment-7019994782).
@@ -154,9 +156,9 @@ reconsider. The reason now is the stable use that the maintainer declared.
    absent ref equals the default branch. So a layer with the source of the user entry and no ref is no stop for
    `celetis update` on a machine that follows `main`. It is a stop for a machine that is pinned to a release, and for a
    move to a release.
-7. **The setup record.** `.claude/celetis/wiring.json` gets the optional field `release`: `X.Y.Z` for a release, else the
-   full revision of the engine that ran setup. The schema stays 1. A record with no field reads as before. An unchanged
-   repeat on the same engine changes no byte.
+7. **The setup record.** The setup record (now `.celetis-lock.yaml`, ADR-0195) holds the optional field `release`. It is `X.Y.Z`
+   for a release, else the full revision of the engine that ran setup. A record with no field reads as before. An
+   unchanged repeat on the same engine changes no byte.
 8. **The contract.** The new form `update --to <ref>` raised the contract to 7. The maintainer answered "Drop 6" in the plan
    session, so `engine/lib/contract/versions.json` serves only 7, and `plugins/celetis/contract.json` declares 7.
    A plugin at contract 6 cannot pair with this engine.

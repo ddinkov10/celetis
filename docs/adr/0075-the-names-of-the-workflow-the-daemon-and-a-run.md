@@ -2,12 +2,14 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
 - [Issue #141](https://github.com/ddinkov10/celetis/issues/141): its approved spec
   (`Spec: 2026-11-05`), the two decisions of the maintainer of 2026-11-06, and its plan.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the setup record is
+  `.celetis-lock.yaml`.
 - [Issue #240](https://github.com/ddinkov10/celetis/issues/240): the epic. #249 moves the board
   presses to direct requests, and #250 hosts the board, the update, and the landing.
 - [Issue #275](https://github.com/ddinkov10/celetis/issues/275): the chore that removes the
@@ -57,7 +59,7 @@ files, the state, the lines, and the current documents (decisions 1 and 2 of #14
   `celetis queue status|action|admit|wake`. The state folder is `<git common dir>/celetis/`, and
   the lock refs are `refs/celetis/locks/<name>`. The owner record is `{ daemon, session }`, and the
   lock `runner` is the lock `auto`. The worktree marker is `celetis-setup-done`, and the setup
-  record is `.claude/celetis/wiring.json`. The hc label is `celetis.press`, and the board field and
+  record is `.celetis-lock.yaml` (ADR-0195). The hc label is `celetis.press`, and the board field and
   element are `auto`. The recorder names are `run`, `queue`, and `daemon`. The recovery and run
   records are schema 2.
 - **The file split.** `engine/run.ts` and `engine/queue.ts` hold the client commands, and

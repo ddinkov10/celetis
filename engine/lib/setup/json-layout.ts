@@ -16,9 +16,9 @@ function indentUnit(source: string): string | undefined {
   return lead.startsWith('\t') ? '\t' : ' '.repeat(lead.length <= 7 ? lead.length : 2);
 }
 
-export function jsonStyle(source: string, other: string): JSONStyle {
+export function jsonStyle(source: string): JSONStyle {
   return {
-    indent: indentUnit(source) ?? indentUnit(other) ?? '  ',
+    indent: indentUnit(source) ?? '  ',
     newline: source.match(/\r?\n/)?.[0] === '\r\n' ? '\r\n' : '\n',
   };
 }

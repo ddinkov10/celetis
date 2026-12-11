@@ -41,8 +41,8 @@ valid config, the tracker reads go to the repository of `origin` only: its host 
 `github.com` or a GitHub host that `gh` is logged in to, and an SSH host alias resolves by
 `ssh -G`. With the tracker `local`, status reads no GitHub host, no `gh` login, and no label. It
 needs a remote `origin` with any URL, also a bare path on disk, and reports `no remote origin; add
-the remote of the project as origin` when there is none. A `different` finding reports a
-`tracker` of `.celetis.yaml` that differs from `answers.tracker` of the record. Unlike
+the remote of the project as origin` when there is none. A missing or invalid
+[`.celetis-lock.yaml`](#the-lock-file-celetis-lockyaml) is a finding. Unlike
 `setup check`, status needs no main checkout on the trunk, fetches nothing, and runs no product
 file. For `--agent opencode`, status reads `opencode.json` and a root `opencode.jsonc`, and reports
 the direct-merge policy and the Superpowers plugin item that it lacks. It also reads
@@ -56,12 +56,11 @@ process, so it skips the tracking check.
 
 ## `setup check`
 
-The session runs `setup check` first and reuses its validated saved tracker and ordered hosts.
-It uses landing and, with `merge`, suite from the current valid `.celetis.yaml`. It asks only
-for an absent answer or a change explicitly requested in the invocation. After a conversion of an older file, the session also asks the tracker question and the hosts question when `answers` hold them, and proposes the saved answers as the defaults. An invalid present
-answer refuses; it is not treated as absent. The saved tracker is `github` or `local`, and `check`
-prints it in the `answers` object. The tracker `local` takes the landing `merge`: `write` and `try`
-refuse `--tracker local --landing pr` as bad usage. A project with no saved answer and no valid
+The session runs `setup check` first and reuses `agents.order` of the valid `.celetis.yaml`.
+It uses tracker, landing and, with `merge`, suite from the same file. It asks only
+for an answer that the file lacks or a change explicitly requested in the invocation. After a conversion of an older file, the session asks the tracker question and the hosts question. It proposes `tracker` and `agents.order` of `config` as the defaults. An invalid present
+answer refuses; it is not treated as absent. The lock file holds no answer. The tracker `local` takes the landing `merge`: `write` and `try`
+refuse `--tracker local --landing pr` as bad usage. A project with no valid
 config reads its trunk from GitHub with `gh` first. When that read fails, `check` reads the trunk
 from `origin` with `git ls-remote --symref origin HEAD`, so a first-time local setup needs no
 `gh`; when both reads fail, `check` prints the GitHub line and exits 6. Both `try` and `write` receive the same
@@ -73,8 +72,12 @@ it converts the file in memory by the rules of
 `setup: .celetis.yaml: schema <number, or none>: setup converts the file to schema <current>` and
 one line for each change, and changes no file; `try` prints the same lines. A field error that
 is left after the conversion prints one line for each field, and `check` exits 2. Its output is
-one JSON line `{"answers":{...},"config":...}`: `config` is the validated configuration, after
-the conversion of an older file, or `null` with no file.
+one JSON line `{"config":...}`. The value `config` is the validated configuration, after the
+conversion of an older file, or `null` with no file. A schema-4 file has no `agents.order`.
+`check` takes the order from `answers.hosts` of an
+[old record that setup moves](#the-migration-of-the-old-record). With no old record, `check` cannot
+know the hosts. It exits 0, prints `setup: .celetis.yaml: agents.order: setup writes it from --hosts`
+and `{"config":null}`, and the session asks the questions with no default.
 
 ## `setup try`
 
@@ -120,9 +123,22 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
   both relative import forms.
 - Setup accepts for `--hosts` an ordered list of one to three distinct hosts of `claude`, `codex`,
   and `opencode`, separated by commas, and it refuses another value. It rejects
-  `--default`. The ordered `--hosts` value initializes an absent local preference only during
-  `setup write`, after setup validation. An existing valid preference stays unchanged, also after
-  a host-selection change; `check` and `try` create no preference.
+  `--default`. The ordered `--hosts` value is the team order of the project. The command
+  `setup write` writes it to `agents.order` of `.celetis.yaml` on each run, also over an existing
+  value. It never writes `agents.steps`, except the move of `agents.<step>` of a schema-4 file. The command `setup try` writes it to the test lane only.
+- The local order of a machine is `agents.order` of `.celetis.local.yaml`. When `setup write`
+  changes the team order, it removes that key and prints `setup: removed the local agent order of
+  .celetis.local.yaml; agents.order of .celetis.yaml applies on this machine`. The first write of
+  the conversion counts as a change. The file holds no other key, so the write deletes the file.
+  A run that leaves the team order unchanged leaves the local file unchanged. An invalid local
+  file stops `setup write` with its path and field. Setup then changes and deletes no file. Setup
+  holds the write lock of the order from the reset to the end of the write. A board change in that
+  time waits, and a change that is based on the old order then gets a conflict. When the lock stays
+  busy for ten seconds, `setup write` stops before it changes a file. After the reset, a local
+  exclusion of the machine is set again on the board.
+- The command `setup write` deletes a left-over `agents.json` of the Git common directory
+  (`<common>/celetis/agents.json`). It prints `setup: removed <path>; .celetis.yaml holds the agent
+  order`. Earlier engines kept the local order there.
 - Setup writes no launcher, shared entrypoint allow, project `celetis@celetis` enablement,
   generic flow section, ADR starter, or empty lesson catalog. It refreshes current owned wiring
   and removes obsolete owned scopes. A valid recorded object key owns its current value; a dedicated
@@ -132,7 +148,9 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
   [owner review](#review-old-wiring).
 - In `.celetis.yaml`, setup owns required `schema` (the schema number of its engine, written as an
   integer), `tracker` (`github` or `local`), `landing`, and `suite` (with `merge`
-  only). With no file, it makes one with `schema`, `tracker`, `landing`, and, with `merge`, `suite`. In a
+  only). It also owns `agents.order`, which it overwrites with the `--hosts` value. It writes no
+  other key of `agents`, and it removes none. The conversion from schema 4 only moves `agents.<step>`
+  under `agents.steps`. With no file, it makes one with `schema`, `tracker`, `landing`, `agents.order`, and, with `merge`, `suite`. In a
   valid file, it adds missing entries, refreshes recorded owned values, and removes an obsolete
   owned suite for `pr`, while preserving unrelated bytes and values. A differing unowned value
   stays with an exact warning; change that field by hand when the answer is the intended value.
@@ -142,31 +160,90 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
   prints each change before its `setup: changed` lines. A field error that is left after the
   conversion prints `setup: .celetis.yaml: <field>: <message>` and refuses before any write.
   Invalid current configuration still needs owner repair. Each other field stays by hand.
-- After your yes, setup adds a missing `worktreeSetup` as a quoted file reference at the end of
-  the file, for example `worktreeSetup: "scripts/worktree-setup.ts"`; a new file holds `schema`,
-  `tracker`, `landing`, `suite` with `merge`, and then the reference. `worktreeSetup`, also exactly `""`, stays
-  product-owned: an existing different value stays unchanged with a warning, so change that field
-  by hand when the approved reference is intended. The value must read back exactly, and each
-  other value must stay the same outside the planned owned edits. If that validation fails, setup
-  stops before any write; repair the reported field by hand first.
-- The schema-1 record at `.claude/celetis/wiring.json` records the resulting owned files and
-  entries, the resolved tracker and hosts, and the optional `release` of the engine that wrote it:
+- After your yes, setup adds a missing `worktreeSetup` as a quoted file reference. In an existing
+  block file, it is the first key. In a flow mapping, it is the last key. An example is
+  `worktreeSetup: "scripts/worktree-setup.ts"`. A new file holds `schema`,
+  `tracker`, `landing`, `suite` with `merge`, `agents.order`, and then the reference. The key
+  `worktreeSetup`, also exactly `""`, stays product-owned. An existing different value stays
+  unchanged with a warning. Change that field by hand when the approved reference is intended. The
+  value must read back exactly. Each other value must stay the same outside the planned owned
+  edits. If that validation fails, setup stops before any write. Repair the reported field by hand
+  first.
+- The [lock file `.celetis-lock.yaml`](#the-lock-file-celetis-lockyaml) records the resulting
+  owned files and owned parts, and the `release` of the engine that wrote it. The `release` is
   a version `X.Y.Z`, or the full revision of an engine that has no version. It is no config:
-  `setup` reads its claims, and a start of a session reads its hosts to decide which host may start
-  ([Agent selection and model setup](configuration.md#agent-selection-and-model-setup)). Setup validates its complete shape and finite wiring scope before using
+  `setup` reads its claims. Setup validates its complete shape and finite wiring scope before using
   any claim. It drops retired
   claims rather than keeping their union. An unchanged committed repeat on the same engine release
-  changes no bytes or modification times. Setup compares the value of the record, not its bytes, so this also holds
-  for a record that the formatter of the product laid out. A record whose value changes is written
-  whole in the common JSON layout
-  ([Claude permissions](#claude-permissions-claudesettingsjson)), so a product layout of the
-  record is lost at that change.
+  changes no bytes or modification times. Setup compares the value of the lock file, not its bytes. So this also holds
+  for a lock file that the formatter of the product laid out. A lock file whose value changes is
+  written whole in its own layout, so a product layout of the file is lost at that change.
 - The write adds only the parts that you approved: the file reference as `worktreeSetup`, the ignore
   lines, and the baseline section. These three parts are product parts: setup writes each one
-  only when it is missing, and the record does not list it.
+  only when it is missing, and the lock file does not list it.
 - Setup shows the diff, and it commits and pushes the wiring only after your yes
   ([The wiring on the trunk](#the-wiring-on-the-trunk)). It makes the labels at the write, before
   that question, so a no keeps them.
+
+## The lock file `.celetis-lock.yaml`
+
+Setup records the parts that it owns in `.celetis-lock.yaml` at the root of the project. Only setup
+writes this file, and the push commits it with the wiring. Its first line is
+`# Written by /celetis:setup. Do not edit by hand.` It holds no answer and no choice of the
+maintainer, and it does not list itself. For example:
+
+```yaml
+# Written by /celetis:setup. Do not edit by hand.
+schema: 2
+release: 1dce34f85ca97cca2764e37bb505c7d68bea8c5b
+files:
+  - .opencode/plugins/celetis.ts
+owns:
+  .celetis.yaml:
+    keys:
+      - [schema]
+      - [tracker]
+  .claude/settings.json:
+    keys:
+      - [enabledPlugins, superpowers@superpowers-marketplace]
+    items:
+      - path: [permissions, deny]
+        values: [Bash(gh pr merge*), PowerShell(gh pr merge*)]
+  .gitignore:
+    lines: [..celetis.local.yaml.*, .celetis.local.yaml, .claude/worktrees/]
+  AGENTS.md:
+    block: {start: <!-- CELETIS:START -->, end: <!-- CELETIS:END -->}
+```
+
+- `files` lists each file that setup owns whole.
+- `owns` groups the owned parts by the file that holds them, in the order of the file names.
+- `keys` lists each owned key of a JSON or YAML file as the list of its path parts. A part keeps
+  each character, also a `.` or an `@`.
+- `items` lists the owned `values` of the list at `path`.
+- `lines` lists the owned lines of `.gitignore`, `.gitattributes`, or a Claude instruction file.
+- `block` is the marked Celetis block of an instruction file.
+
+Setup reads the file with the strict YAML reader of `.celetis.yaml`. It refuses an unknown field,
+an alias, a duplicate key, an unsupported tag, and a part outside its finite wiring scope. The
+refusal prints `setup: .celetis-lock.yaml: <field>: <reason>; restore the file from Git or remove it
+first`, and setup exits 2 before any write. `setup status` reports a missing or invalid lock file.
+
+### The migration of the old record
+
+Earlier engines kept the record at `.claude/celetis/wiring.json`, in JSON, with the `answers` of
+the last run. With no lock file and that old record, `setup write` moves it in the main checkout.
+The command `setup try` moves it in the test lane. Both commands do these acts:
+
+- Setup keeps the owned files and the owned parts of the old record. It takes `answers.hosts` as
+  the hosts of the last run. A host that the same run drops loses its owned files and parts in
+  that run.
+- Setup writes the lock file. Then it deletes the old record, and the `.claude/celetis/` folder
+  when it is empty.
+- It prints `setup: moved the record .claude/celetis/wiring.json to .celetis-lock.yaml`.
+
+An invalid old record stops `setup write` with its path and cause, and setup changes no file. With
+a lock file, setup reads no old record and deletes a left-over one. No other part of the engine
+reads the old record.
 
 ## `setup lane`
 
@@ -215,7 +292,7 @@ line breaks, and the end of the file, also a missing final line break. A contain
 adds or removes a member or an item is laid out again; each kept member and item keeps its own
 text, and only the white space between them changes. An owned value that changes is replaced
 whole. Each changed container, each replaced value, and each new text get the common JSON
-layout, which the setup record also uses:
+layout:
 
 - A non-empty object has one member per line, one indent unit deeper than the line of its
   opening brace, and its closing brace on a line of its own. An empty object is `{}`.
@@ -225,8 +302,8 @@ layout, which the setup record also uses:
   `[]`.
 - An array with an object or an array among its items has one item per line.
 
-The indent unit is that of the first indented line of the file (a tab, or one to seven spaces;
-a longer indent gives two spaces), else that of the other JSON file of setup, else two spaces.
+The indent unit is that of the first indented line of the file, else two spaces. That unit is a
+tab, or one to seven spaces; a longer indent gives two spaces.
 New text uses the line break of the file. A new file uses LF and ends with one LF. This is the
 layout that Biome 2.5.15 and Prettier 3.6.2 print with their default rules and space indent; a
 later version of a formatter can print another layout. Before any write, setup stops when the
@@ -384,10 +461,16 @@ loading also needs the native host's project trust.
 docs/superpowers/
 .superpowers/
 .celetis/lessons/_pending/
+.celetis.local.yaml
+..celetis.local.yaml.*
 ```
 
 `.claude/worktrees/` holds the lane worktrees (`docs/issue-tracker.md`, "What lives on the
-issue"). `.claude/settings.local.json` holds the settings of one person for the project. Two of the
+issue"). `.claude/settings.local.json` holds the settings of one person for the project.
+The file `.celetis.local.yaml` holds the local agent order of this machine
+([Agent selection and model setup](configuration.md#agent-selection-and-model-setup)). A write of
+the order first writes the temporary file `..celetis.local.yaml.<uuid>`, and then renames it. The
+line `..celetis.local.yaml.*` ignores that file, also when an interrupted write leaves it. Two of the
 three other folders are scratch of the skills, and the third is the pending folder of the lesson
 store. A file that git does not ignore makes a tree dirty too:
 
@@ -521,7 +604,7 @@ uses the start marker's LF or CRLF convention. Appending uses the first existing
 LF when none exists, and adds only the separator needed for a blank line. New files end with one
 LF. An unchanged block is not written again, so its modification time stays unchanged.
 
-The schema-1 record stores `{ "start": "<!-- CELETIS:START -->", "end": "<!-- CELETIS:END -->" }`
+The lock file stores `block: {start: <!-- CELETIS:START -->, end: <!-- CELETIS:END -->}`
 under the actual instruction destination. Setup claims no whole instruction file, even on
 creation. Retired claims are removed from the resulting record. An approved baseline is added
 after the managed block transformation, outside its ownership; an existing baseline keeps its
@@ -555,10 +638,10 @@ Three rules give each output of Celetis its place in a product project:
    owns a store when an engine command defines its format, validates each file, and refuses a file
    that it does not know. The lesson store is the one such store: `.celetis/lessons/`. Only that
    folder is the store: a file of the product beside it in `.celetis/` is not refused.
-3. The scratch and the wiring keep their paths: the scratch `docs/superpowers/` and
-   `.superpowers/`, each wiring file that this document names, with the config `.celetis.yaml` and
-   the setup record `.claude/celetis/wiring.json` among them, and the lane worktrees
-   `.claude/worktrees/`. An engine command validates the config and the setup record too. Each is
+3. The scratch and the wiring keep their paths. The scratch is `docs/superpowers/` and
+   `.superpowers/`. The wiring is each wiring file that this document names, with the config
+   `.celetis.yaml` and the setup lock file `.celetis-lock.yaml` among them. The lane worktrees stay
+   in `.claude/worktrees/`. An engine command validates the config and the setup lock file too. Each is
    one file, not a folder of records.
 
 Git must not ignore `.celetis/lessons/`. With an ignore rule that covers it, for example
@@ -674,6 +757,6 @@ commit and push to the trunk of `origin`?
 
 Commit each change that you make by hand on the trunk too, and push it: for example a custom part
 in `.celetis.yaml`. The `.celetis.yaml` file needs LF line endings on each host. Setup adds
-`.celetis.yaml text eol=lf` to `.gitattributes`. When
+`.celetis.yaml text eol=lf` and `.celetis-lock.yaml text eol=lf` to `.gitattributes`. When
 the index holds `.celetis.yaml` with CRLF line endings, setup stops before any write: convert the
 file to LF and commit it first.

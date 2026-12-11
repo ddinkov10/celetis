@@ -45,20 +45,25 @@ explicit `CELETIS_AGENT` keeps its user meaning.
 ([ADR-0104](../docs/adr/0104-a-host-states-what-it-can-run.md);
 [OpenCode](../docs/hosts/opencode.md), "The capability"). A start or a command that the selected
 host cannot run exits 3 with a line that names the hosts that can. The default order and the quota
-recovery skip such a host, except the preferred host of `agents.<step>`.
+recovery skip such a host, except the preferred host of `agents.steps.<step>`.
 
 **The wiring of a host.** A session starts only on a host that the project is wired for
 ([ADR-0175](../docs/adr/0175-a-session-starts-only-on-a-host-that-the-project-is-wired-for.md)).
-`readWiredHosts` (`engine/lib/setup/record.ts`) reads `answers.hosts` of the setup record of the main
-checkout with no Git process; a record that is missing or does not parse wires no host.
-`capableOrder` and `startChoice` (`engine/lib/host/hosts.ts`) apply it with the capability to the
-selection of a step, `interactiveHost`, and the predicted start of each step of the board. The quota
-wait (`renewedHost`), the board agent state, the predicted next start of the board, the press choice
-of the board, and the pinned host of the queue apply it to the record only, and the quota wait also
-requires the capability. `requireWired` (`engine/lib/setup/status.ts`) runs after `requireCan` in `requireStart`
+The wired hosts are the team order, `agents.order` of `.celetis.yaml` of the main checkout. The function
+`readWiredHosts` (`engine/lib/agent/order.ts`) reads them with no Git process. A config that is missing
+or does not validate wires no host. The functions `capableOrder` and `startChoice` (`engine/lib/host/hosts.ts`)
+apply them with the capability. They apply to the selection of a step, `interactiveHost`, and the
+predicted start of each step of the board. These readers apply only the wired hosts:
+
+- the quota wait (`renewedHost`), which also requires the capability
+- the board agent state and the predicted next start of the board
+- the press choice of the board
+- the pinned host of the queue
+
+The function `requireWired` (`engine/lib/setup/status.ts`) runs after `requireCan` in `requireStart`
 and `interactiveHost`, and in the clients of `visual` and `coordinator` for an explicit host. It adds the
-host part of `setup status` for the host, in the main checkout and with no tracking check, and exits 3
-with the findings and the act on a `missing`, `invalid`, or `blocked` finding.
+lock file `.celetis-lock.yaml` and the host part of `setup status` for the host, in the main checkout and with no
+tracking check. It exits 3 with the findings and the act on a `missing`, `invalid`, or `blocked` finding.
 `setup`, `land`, `dispatch`, and `capscore` take no wiring check. Where no host is eligible, the start refuses
 with the cause of the first host of the order, and the quota wait wakes so that the next selection
 refuses.
@@ -390,7 +395,7 @@ states, and each state except `finished` waits for one thing:
 | `admitting` | The lock of the issue and its first record |
 | `binding` | The recovery record of the issue |
 | `resolving` | The next step from the resolver |
-| `selecting` | The agent order and the usage records |
+| `selecting` | The effective agent order and the usage records |
 | `quota-wait` | A reset, a renewed agent that can run the step and is wired, no eligible agent, or Retry |
 | `slot-wait` | A free slot under the maximum of agents ("The maximum of agents"), or a Stop |
 | `preparing` | The preflight of the host and the session arguments |
@@ -953,14 +958,16 @@ When the flag clears first, the run handles the block as a usage-limit recovery.
 
 ## The agent of each start
 
-At each start, the daemon reads the local order, the main config, and the per-host usage records
-again. The effective order of the step is the local order. When the `agents` field names a preferred
-agent for the step and the local order includes it, that agent comes first. The default choice takes
+At each start, the daemon reads the effective order, the main config, and the per-host usage records
+again. The effective order is `agents.order` of `.celetis.local.yaml` of the main checkout, else of
+`.celetis.yaml` ([Agent selection and model setup](../plugins/celetis/docs/configuration.md#agent-selection-and-model-setup)).
+When `agents.steps` names a preferred agent for the step and the effective order includes it, that
+agent comes first. The default choice takes
 the first host of that order that the project is wired for and that has no active block. An explicit
 choice keeps its host and ignores the preference. A preferred agent that the project is not wired for
 stops the start, also when it has a block, and no next agent is tried. The preflight and the contract check of the selected host run after the selection. A
 missing executable or another setup error of a preferred agent stops the start, and no next agent is
-tried; the remedy is a local exclusion of that agent.
+tried. The remedy is a local exclusion of that agent in `.celetis.local.yaml`.
 
 Each step session gets a usage attempt. A Claude step gets attempt-local `Stop` and `StopFailure`
 hooks through `--settings`. The hooks run with no shell, so they run on Windows with and without Git

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
@@ -17,6 +17,8 @@
 - [ADR-0147](0147-the-config-file-records-its-schema-number.md): the schema number and its gate. Its Decision 3 (the act of
   each reader for a newer file), Decision 4 (the stale-session check for a newer file), and the rule of Decision 6 that an
   edit of `engine/lib/config/core.ts` needs a digest stay.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the rules of schema 4 add one step,
+  `check` prints no `answers`, and the defaults come from `config`.
 - [ADR-0070](0070-automatic-runtime-state-migration.md): the conversion of Celetis-owned runtime records at their access
   boundary. Its scope is runtime state, and it stays unchanged. The conversion of this record is a separate act on a file
   that the project owns.
@@ -92,10 +94,10 @@ older version.
    the mode `main` when the main checkout has a config file.
    - `check` prints on stderr `setup: .celetis.yaml: schema <N or none>: setup converts the file to schema M` and one line
      for each change (`removes host: <value>`, `converts gates to the lane form`, `adds tracker: github`, `sets schema: M`),
-     and writes nothing. On stdout it prints `{"answers":{...},"config":...}`, where `config` is the validated config after
-     the conversion, or `null` with no file.
+     and writes nothing. On stdout it prints `{"config":...}`, where `config` is the validated config after
+     the conversion. It is `null` with no file, or with no host list for a file that setup converts (ADR-0195).
    - `write` and `try` convert in the plan of `.celetis.yaml` and apply the owned answers (`schema`, `tracker`, `landing`,
-     `suite`) to the converted text. A field that the conversion added counts as absent for the owned-answer rule. The
+     `suite`, and `agents.order`) to the converted text. A field that the conversion added counts as absent for the owned-answer rule. The
      conversion goes into the same planned write and the same setup commit, and the rules of the dirty path, the partial
      write, and `push` do not change.
 7. **The stop lines of the other readers.** A reader that refuses an older file names setup. A file with no `schema` gives
@@ -108,8 +110,8 @@ older version.
    is trusted. Each other skill stops with the line of item 7. A newer file, invalid YAML, a symlink, and a field error of
    a file of the current schema stop the entry of `celetis:setup` as before.
 9. **The skill.** `plugins/celetis/skills/setup/SKILL.md` shows the conversion lines of `check` and stops on its refusal.
-   After a conversion, it asks the tracker question and the hosts question, with the saved answers as the defaults, because
-   an older project was wired before OpenCode and the local agent order. It takes the values of `.celetis.yaml` from
+   After a conversion, it asks the tracker question and the hosts question, with `tracker` and `agents.order` of `config` as the defaults.
+   With a null `config`, it gives no default. An older project was wired before OpenCode and the agent order (ADR-0195). It takes the values of `.celetis.yaml` from
    `config` of `check`, and it shows the conversion with the diff of the file in its report.
 10. **The documents and the gate.** This change keeps `configSchema` at 2, because the accepted set does not change. It
     is now 3 (ADR-0173). The digest of

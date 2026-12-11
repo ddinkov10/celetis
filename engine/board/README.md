@@ -225,18 +225,17 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
   no-progress record and the attempt record.
 - **The tracker.** `gh` gives a GitHub project, and git refs give a local project. An issue whose
   line of the resolver is the epic line or the `wontfix` line has no row.
-- **The agent state.** Each `GET /api/board` reads the local agent order, the usage records, the
-  usage-limit recovery records, and the setup record again. `next` is the decision of a new default start, and a press
-  uses only `next`; `starts` is the same decision for each step. The order with no record is
-  `claude`, `codex`, so OpenCode starts excluded from default work. `agents` says that the
-  executable of an agent is on the `PATH` of the board and that the setup record of the main checkout
-  lists the agent in `answers.hosts`: it checks no sign-in, trust, plugin discovery, or host file, and
+- **The agent state.** Each `GET /api/board` reads the effective agent order, the usage records, the
+  usage-limit recovery records, and the wired hosts of `.celetis.yaml` again. The field `next` is the
+  decision of a new default start, and a press uses only `next`. The field `starts` is the same
+  decision for each step. The field `agents` says that the executable of an agent is on the `PATH` of the board. It also
+  says that `agents.order` of the main `.celetis.yaml` lists the agent. It checks no sign-in, trust, plugin discovery, or host file, and
   starts no Git process. An agent that the project is not wired for has `available: false` and the
   cause `the project is not wired for <host>; run /celetis:setup with <host>`. `next` skips such
   an agent when the project is wired for another agent of the order, and else names the first agent of the
   order, so a press refuses with its cause and does not wait. `starts` skips it when another agent can run
   the step and is wired, and else names the first agent of the effective order. It never skips a preferred
-  agent of `agents.<step>` that the local order includes, so the start of that step refuses.
+  agent of `agents.steps.<step>` that the effective order includes, so the start of that step refuses.
 - **Read at each response, not in the refresh:** `noRun` (a text while the main checkout is dirty,
   else `null`) and `daemon`.
 - **The trend files.** While the board runs, also with no page open, it writes one line every 5
@@ -590,25 +589,27 @@ and the value. The pairs of the tab request apply after these values. A program 
 the tab. A program that fails, or that cannot start, keeps its output and a line that asks for Enter
 until Enter; then the tab closes.
 
-**The agent order.** The section `Agents` of Control shows and edits the local agent order. New
+**The agent order.** The section `Agents` of Control shows the effective agent order. It writes
+each edit to the local order of `.celetis.local.yaml` ([Agent selection and model
+setup](../../plugins/celetis/docs/configuration.md#agent-selection-and-model-setup)). New
 default work uses the first included agent that the project is wired for, with no confirmed usage block.
 
 - An independent Run with no choice sends no agent, and the daemon run selects from the effective
-  order of each step: the preferred agent of the step in `agents` when the local order includes it,
-  then the local order ([Agent selection and model
+  order of the step. It puts the preferred agent of the step in `agents.steps` first when the effective
+  order includes it ([Agent selection and model
   setup](../../plugins/celetis/docs/configuration.md#agent-selection-and-model-setup)). An explicit
   choice of the card pins that start, also when the agent is limited, and does not change the order.
 - Run on a started issue of a queue paused at a `manual` gate uses Continue for that issue, with the
   saved queue choice. An explicit host is refused when the saved choice is default or names another host.
-- Resume sends only the issue number, and the daemon run selects the host and the exact ID of the
-  saved record, also after the local order changes. Assist also sends only the issue number.
+- Resume sends only the issue number. The daemon run selects the host and the exact ID of the
+  saved record, also after the agent order changes. Assist also sends only the issue number.
 - A `Run at <level>` entry sends no agent and sends the level as `effort`. The daemon run starts that
   step at that level once ([The start of a step](../README.md#the-start-of-a-step), "The model and
   the effort level"). The entry writes no decision on the issue. A started issue of a queue paused
   at a `manual` gate takes no level: the queue starts its step at the start pair.
 
-**New intake is independent of issue reads.** Each press reads the local order and the usage
-records, and checks the executable and the wiring of the first eligible host and the current engine before it opens
+**New intake is independent of issue reads.** Each press reads the effective order and the usage
+records. It checks the executable and the wiring of the first eligible host and the current engine. Then it opens
 a focused `Intake` tab with no `--agent`. It does not wait for or start an issue read, and it uses no
 queue or issue locks. One pending reservation in the daemon refuses concurrent intake requests. A
 lost response has no exactly-once guarantee. Success means that the terminal started, not that the
@@ -715,15 +716,15 @@ before the refusal. **The engine** of Assist and Make visual: no installed engin
 points to [First install](../../plugins/celetis/README.md#first-install). **The saved session of
 Resume:** the daemon refuses a missing or invalid record, or a record with no verified session ID.
 **The agent:** an explicit Run choice must be a registry agent. With no choice, the server reads the
-local order and the usage records again at the press; it never uses a host that the page showed. An
+effective order and the usage records again at the press. It never uses a host that the page showed. An
 agent that is not on `PATH`, or that the project is not wired for, gives a line that names it, and no other host is tried. When every
 included agent that the project is wired for is limited, Assist and Make visual refuse with the blocks; a
 default Run is accepted, and its run waits. When the project is wired for no included agent, a press with no
 agent choice refuses with the cause of the first one and does not wait.
 
 The agent order is replaced through the fixed adapter with the version that the page read. A stale
-version returns the latest order and writes nothing. The order is in the Git common directory, so
-the request changes no working-tree file.
+version returns the latest order and writes nothing. The request writes only `.celetis.local.yaml`
+of the main checkout, which is not committed, so it changes no tracked file.
 
 Each refusal of the server is a one-line error that the page shows in a toast. Each 500 answer, each
 502 answer, a failed queue launch, and a failed update or restart also add an entry to the event
@@ -796,7 +797,8 @@ process. Twelve rules hold for the server and the page:
    above, its fetch writes in the git dir: the fetched objects, `refs/remotes/origin/<branch>`,
    `FETCH_HEAD`, and the automatic maintenance of `git fetch`.
 10. Open shell refuses a path that is not under `.claude/worktrees/` of the main checkout.
-11. The server writes nothing in a product working tree. The trend sampler and the delivery read
+11. The server writes nothing in a product working tree, except the order replacement: its fixed
+    `agents replace` command writes only `.celetis.local.yaml` of the main checkout. The trend sampler and the delivery read
     write only `trend-samples.jsonl` and `trend-cache.jsonl` in `<git common dir>/celetis/`. An
     approved update changes only the validated native plugin and engine installations. For an
     engine that follows a release, it writes only after the checks of rule 9: it unpacks the package
@@ -932,7 +934,7 @@ These files enforce the rules. They are the trust files of the board:
 | 9 (`git` only in the repository, no optional locks; update workers validate the installations) | `engine/lib/board-read/board-read.ts`, `engine/lib/process/git.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/board/update/worker.ts`, `engine/lib/update/updater.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/types.ts`, `engine/lib/update/target.ts` (the ref of a target), `engine/lib/release/release.ts` (the release form), `engine/lib/install/dependencies.ts`, `engine/lib/package/registry.ts`, `engine/lib/package/archive.ts`, `engine/lib/package/package.ts` |
 | 9 (the trunk read of a Celetis source) | `engine/lib/source/tip.ts`, `engine/lib/source/move.ts`, `engine/lib/source/trunk.ts` |
 | 10 (Open shell under `.claude/worktrees/`) | `engine/board/presses.ts`, `engine/lib/board-read/board-read.ts` |
-| 11 (no write in a product working tree; the trend files only in the git common dir) | No one file: each module of the board. Only `engine/lib/source/trunk.ts` writes the trunk copy of an approved trunk offer, through `engine/lib/install/installation.ts`. Then `engine/lib/daemon/server.ts` moves `current` to that copy at the successor start. When a stop cancels that successor, `cancelHandover` of `engine/lib/daemon/handover.ts` moves it back through `moveTrunkCopy`. The read model only reads; only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts`, and the History read through the trend cache, write, in `<git common dir>/celetis/` |
+| 11 (no write in a product working tree, except `.celetis.local.yaml`; the trend files only in the git common dir) | No one file: each module of the board. Only `engine/lib/agent/order.ts`, through the `agents replace` command of `engine/board/adapter.ts`, writes `.celetis.local.yaml`. Only `engine/lib/source/trunk.ts` writes the trunk copy of an approved trunk offer, through `engine/lib/install/installation.ts`. Then `engine/lib/daemon/server.ts` moves `current` to that copy at the successor start. When a stop cancels that successor, `cancelHandover` of `engine/lib/daemon/handover.ts` moves it back through `moveTrunkCopy`. The read model only reads; only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts`, and the History read through the trend cache, write, in `<git common dir>/celetis/` |
 | 12 (text as text, the Content-Security-Policies, the visual page, the images of an issue) | `engine/board/perimeter.ts`, `engine/lib/state/fields.ts`, `engine/lib/board-read/board-read.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/lib/workflow/visual.ts`, the page modules |
 | Start rule 1 (the engine read) | `engine/board/adapter.ts`, `engine/lib/install/installation.ts` |
 | Start rule 2 (fixed argvs and requests) | `engine/board/adapter.ts`, `engine/lib/daemon/types.ts` and `engine/lib/daemon/server.ts` (`/continue`, `/fresh`), `engine/lib/run/engine.ts`, `engine/lib/run/activities.ts`, `engine/lib/landing/press.ts` (Land and Discard in the daemon), `engine/lib/terminal/terminal.ts`, `engine/lib/host/codex/app-server.ts` |

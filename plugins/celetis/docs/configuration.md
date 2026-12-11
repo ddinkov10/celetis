@@ -13,7 +13,7 @@ nothing after a `---` marker on its line.
 | `tracker` | Required: `github` or `local`: the issue tracker of the project. `local` keeps the issues in the repository and needs `landing: merge`; with `landing: pr`, the config is refused. The key form of each command follows it: a number for `github`, the 7 hexadecimal characters of a local issue for `local` | None: the config is refused |
 | `landing` | Required: `pr` or `merge`. `pr` squash-merges a PR when each check is green. `merge` creates one squash commit on the trunk, with no PR; a project with no PR check uses `merge` (`docs/issue-tracker.md`, "Branches, PRs, merge") | None: the config is refused |
 | `gates` | Mapping from `triage` and each lane name to a gate (`docs/workflow.md`, "Gates") | `manual` for each omitted key and step |
-| `agents` | Mapping from a step name to `claude`, `codex`, or `opencode`: the preferred agent of that step ([Agent selection and model setup](#agent-selection-and-model-setup)) | Each step uses the local order |
+| `agents` | Required: a mapping with `order` and an optional `steps`. `agents.order` is required: a nonempty list of distinct hosts from `claude`, `codex`, and `opencode`. It is the list of the hosts that the project is wired for, in the team order. The optional `agents.steps` maps a step name to one of these hosts: the preferred agent of that step ([Agent selection and model setup](#agent-selection-and-model-setup)) | None: the config is refused. A step with no `agents.steps` entry uses the effective order |
 | `sessions` | Mapping from a step name to a mapping with an optional `model` (`haiku`, `sonnet`, `opus`, or `fable`) and an optional `effort` (`low`, `medium`, `high`, `xhigh`, or `max`): a pin of the model, the level, or both for each step session that the daemon starts. A pinned value wins over the decision of the step before. A `--model` or `--effort` of one start wins over the pin ([Agent selection and model setup](#agent-selection-and-model-setup)) | No pin |
 | `autoLanes` | A sequence with one or more of `triage`, `feature`, `bug`, `chore`, and `hotfix`: the lanes that auto mode of the daemon takes. `triage` stands for an issue with no lane (`docs/workflow.md`, "Gates") | Auto mode takes each lane and each issue with no lane |
 | `maxAgents` | An integer from 1 to 16: the most step sessions that work at once | `3` |
@@ -55,13 +55,13 @@ is invalid with any other key, step key, or value, for example the step-keyed fo
 `gates: {plan: auto}` of older versions, `gates.chore.plan`, or `gates.bug.triage`. The former value
 `me` is invalid too. `/celetis:setup` converts the step-keyed `gates`, `me`, and the old root `host`
 of a file with no `schema` ("Schema versions"); each other reader refuses them. A step-keyed file of
-older versions with a `tracker`, keys only from `triage`, `bug`, `chore`, and `hotfix`, and the
-values `manual` or `auto` keeps its `gates`, and its `gates.bug: auto` now sets each step of the
-lane `bug`, also `plan`, `implement`, and `verify`. `chore` and `hotfix` keep their meaning, because each of
-those lanes has one step. `gates.bug` names the lane `bug`, while `agents.bug` and `sessions.bug`
+older versions with a `tracker`, keys only from `triage`, `bug`, `chore`, and `hotfix`, and
+values `manual` or `auto` keeps its `gates`. In such a file, `gates.bug: auto` now sets each step of the
+lane `bug`, also `plan`, `implement`, and `verify`. The lanes `chore` and `hotfix` keep their meaning, because each of
+those lanes has one step. The key `gates.bug` names the lane `bug`, while `agents.steps.bug` and `sessions.bug`
 name the step `bug`.
-The `agents` keys are the eight step names `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`,
-`implement`, and `verify`, and the allowed values are `claude`, `codex`, and `opencode`. A step with no entry, an omitted `agents` field, and an empty `agents` mapping give no
+The `agents.steps` keys are the eight step names `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`,
+`implement`, and `verify`. The allowed values are `claude`, `codex`, and `opencode`. A step with no entry, an omitted `agents.steps`, and an empty `agents.steps` mapping give no
 preference.
 An empty `board` mapping starts the automatic port search at 4403. An effective `PORT` takes
 precedence and requests one exact port ("Start the board").
@@ -258,11 +258,11 @@ and full validation.
 Source reads require safe file access, strict UTF-8, one mapping document, string keys, unique keys,
 supported tags, finite scalars, and no aliases or merge keys. Full validation reads the root
 `schema` first. A missing `schema` gives
-`schema: required field; run /celetis:setup to convert the file to schema 3`.
+`schema: required field; run /celetis:setup to convert the file to schema 5`.
 The value must be a plain decimal integer: a quoted, float, `-0`, leading-zero, hexadecimal, or
 empty value gives `schema: need an integer`, and a value below 1 or above 2^53−1 gives
 `schema: integer is out of range`. The reader then compares the number N of the file with the
-number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 3):
+number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 5):
 
 - N equal to M: the other checks run, and an error gives the line `<field>: <message>`.
 - N above M: no other check runs. The line is
@@ -279,7 +279,7 @@ number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 3):
 Then full validation checks allowed fields,
 the form of each `custom` key, required `tracker` and `landing`, `landing: merge` with
 `tracker: local`, instruction literal styles, setup reference syntax, and field-specific integer
-forms and ranges. There is no YAML host projection. Host selection reads the local preference only
+forms and ranges. There is no YAML host projection. Host selection reads the agent order only
 for default mode. A command that needs full configuration still validates it before protected
 work, including when a host is explicit.
 
@@ -353,7 +353,7 @@ generated product snapshot file. The reader CLI remains for skill entry without 
 | --- | --- |
 | Public command | One operation before protected side effects; argument errors can fail first |
 | Board data refresh | One main operation for issue resolution, gates, and default host; Run and Resume start separate commands |
-| New workflow step | Fresh main policy for resolution, gate choice, the lane test of auto mode (`autoLanes`), the `agents` preference and the `sessions` pin of the step, and session start; a fresh local order; original explicit and environment inputs retain precedence |
+| New workflow step | Fresh main policy for resolution, gate choice, and the lane test of auto mode (`autoLanes`). Fresh `agents` preference and `sessions` pin of the step, fresh effective order, and session start. Original explicit and environment inputs retain precedence |
 | Each admission of the slot keeper | Fresh `maxAgents` of the main checkout, read at each admission |
 | Active-session monitoring | A separate fresh operation for status; the running session retains its captured host and exact ID; a config failure waits until that child exits |
 | Target lane entry | Fresh main and lane validation before setup or acceptance of an existing setup marker |
@@ -361,8 +361,8 @@ generated product snapshot file. The reader CLI remains for skill entry without 
 | Landing start and protected actions after asynchronous work | Fresh policy and repository preflight before push, PR creation, check rerun, or merge |
 
 The selected board port stays fixed while the board runs. An update restart requests that same
-port exactly. A changed local order applies to the next new session, and a changed `agents`
-field to the next new session of a run: a new step, or a recovery cycle of a step. A changed
+port exactly. A changed effective order applies to the next new session. A changed `agents`
+field applies to the next new session of a run: a new step, or a recovery cycle of a step. A changed
 `autoLanes` list applies at the next pick of auto mode and before the next new step of its run; a
 recovery cycle of a started step has no lane test. A running
 session keeps its agent, and exact Resume retains its saved host and ID. Each skill entry is a
@@ -393,6 +393,7 @@ no row names, for example an unknown field: its validation refuses the result.
 | 2 | Adds `opencodeProfiles`, and `:` in a model ID (#316) | Set `schema: 2`; no other field changes |
 | 3 | Adds the step `verify` to the lanes `feature` and `bug` (#423) | Set `schema: 3`; no other field changes |
 | 4 | Adds the optional field `maxAgents` (#156) | Set `schema: 4`; no other field changes |
+| 5 | Moves `agents.<step>` to `agents.steps.<step>`, and adds the required `agents.order` (#482) | Moves each step preference; writes `agents.order` from the hosts of setup |
 
 ## Start the board
 
@@ -405,14 +406,14 @@ port search and the exact `PORT`. Use the actual URL that `celetis daemon start`
 
 Each data refresh creates a fresh
 main operation, so a change of `gates` shows at the next refresh ("Operation values and
-freshness"). Each read of `/api/board` reads the local order, the usage records, the
-usage-limit waits, and the hosts of the setup record again. At each press of Open agent or Make visual, the fixed adapter reads the
+freshness"). Each read of `/api/board` reads the effective order, the usage records, the
+usage-limit waits, and the wired hosts of `.celetis.yaml` again. At each press of Open agent or Make visual, the fixed adapter reads the
 installed engine and builds a fixed argv with its command and no `--agent`. A Run or a queue
 action with no agent choice gives the selection `{}` to the daemon, an explicit Run choice gives
 `{"explicit":"<agent>"}`, and Resume has no agent and uses the saved host. No board config file is
 made. The board start checks no replacement policy; the daemon run of each Run and Resume checks
-it. The board can remain open during a manual update. The agent order of the Control screen reads and replaces the local
-order through the `agents` command, with the version that it read; a stale version returns the
+it. The board can remain open during a manual update. The agent order of the Control screen reads the effective order. It
+writes the local order through the `agents` command, with the version that it read. A stale version returns the
 current order and writes nothing. A board Run choice applies only to that start; Resume
 uses its saved host. The conditions and the refusals of each press are in
 [`engine/board/presses.ts`](https://github.com/ddinkov10/celetis/blob/main/engine/board/presses.ts).
@@ -472,12 +473,27 @@ gives each method. [YAML 1.2.2](https://yaml.org/spec/1.2.2/) defines literal bl
 
 ## Agent selection and model setup
 
-The local agent preference is an ordered list of one to three of `claude`, `codex`, and `opencode`. The list is unique and
-nonempty; any host can be excluded. OpenCode runs each step of a run, the landing, each interactive session, and the subagent dispatch, and `setup`. The preference lives at `<Git common directory>/celetis/agents.json`,
-shared by the main checkout and all linked worktrees on this machine, and it changes no tracked
-file. Its schema is exactly `{"schema":1,"order":["claude","codex"]}`. That is also the order with
-no record: OpenCode starts excluded from default work. The three hosts are the agents of the agent
-registry of the engine, in that order. For the record that setup writes, see `docs/setup.md`, "`setup write`".
+An agent order is a nonempty list of distinct hosts from `claude`, `codex`, and `opencode`.
+OpenCode runs each step of a run, the landing, each interactive session, and the subagent dispatch, and `setup`.
+The three hosts are the agents of the agent registry of the engine, in that order. Two files of the
+main checkout hold an agent order, and a linked worktree uses the files of the main checkout:
+
+- The team order is `agents.order` of `.celetis.yaml`. It is tracked, so it changes through a
+  commit. It is also the list of the hosts that the project is wired for.
+- The local order is `agents.order` of `.celetis.local.yaml`, the optional file beside
+  `.celetis.yaml`. It is the order of this machine. Do not commit it. The board writes it.
+
+The effective order is the local order when `.celetis.local.yaml` has one, else the team order.
+There is no built-in order. A host of the team order that the local order leaves out is excluded
+on this machine. A host of the local order that the team order does not list is not wired, so no
+session starts on it. To use the team order again, delete `.celetis.local.yaml`.
+
+`.celetis.local.yaml` is a regular file with no symlink. The engine parses it with the YAML rules
+of `.celetis.yaml`. It accepts only `schema`, equal to the current schema number, and `agents.order`.
+The engine refuses another `schema` with `schema: need <N>`, where `<N>` is the current number. It
+refuses each other key with its field, for example `maxAgents: unknown field`. A file with only `schema`
+gives no local order. An invalid local file stops each read of the order, and the engine changes
+no file. For the record that setup writes, see `docs/setup.md`, "`setup write`".
 YAML `host` is an unknown field. `/celetis:setup` removes the old `host` of a file with no `schema`
 ("Schema versions"), and each other reader refuses it. Check selection with an explicit host:
 
@@ -485,29 +501,35 @@ YAML `host` is an unknown field. `/celetis:setup` removes the old `host` of a fi
 celetis --agent codex root
 ```
 
-Selection is an explicit `--agent claude|codex|opencode`, then an explicit `CELETIS_AGENT`, then, for a
-step that a run starts, the preferred agent of that step, then the local order. An invalid host
+Selection is an explicit `--agent claude|codex|opencode`, then an explicit `CELETIS_AGENT`, then the
+effective order. For a step that a run starts, the preferred agent of that step comes before the effective order. An invalid host
 value stops; the order of `PATH` never chooses a host. Control
-operations use the first host of the local order without a quota check; outside a Git checkout
-they use Claude. A default `land`, `dispatch`, `capscore`, or `setup` refuses when the first host
+operations use the first host of the effective order without a quota check. Outside a Git checkout,
+and when the main checkout has no `.celetis.yaml`, they use Claude. A `.celetis.yaml` that is
+present but invalid stops them with its line. A default `land`, `dispatch`, `capscore`, or `setup` refuses when the first host
 of the order cannot run it, while a step and an interactive session skip that host. The scripts
 of the verify gate (`scripts/verify.ts`, `scripts/build.ts`, and `scripts/install-tools.ts`)
 take `--agent`, else `CELETIS_AGENT`, else Claude, and read no order.
-Explicit control commands and `agents` work without reading the preference for
-selection. Commands that require YAML still validate the whole file. Skills pass their actual
+An explicit control command reads no order for its selection. Commands that require YAML still validate the whole file. Skills pass their actual
 host explicitly, including landing. Exact Resume keeps its saved host and session ID, and a
 conflicting explicit host stops resume.
 
-The `agents` field of the main `.celetis.yaml` names a preferred agent for each step that a run starts, for
+The `agents.steps` mapping of the main `.celetis.yaml` names a preferred agent for each step that a run starts, for
 example `implement: codex`. It is tracked repository policy: it applies on each machine and
 changes through a commit, at the next new step. A default start of that step tries the preferred
-agent first, then the other agents of the local order. A blocked preferred agent gives the next
-agent with no wait. A step with no entry uses the local order. A local exclusion wins: a preferred
-agent that the local order excludes has no effect, so a step preference selects its agent only when the order includes it. When this machine cannot start the preferred
+agent first, then the other agents of the effective order. A blocked preferred agent gives the next
+agent with no wait. A step with no entry uses the effective order. A local exclusion wins. A preferred
+agent that the effective order excludes has no effect, so a step preference selects its agent only when the order includes it. When this machine cannot start the preferred
 agent (not installed or not signed in), the start stops at its preflight and tries no other
 agent; exclude that agent from the local order to continue with the others.
 
-A session starts only on a host that the project is wired for: the setup record of the main checkout (`.claude/celetis/wiring.json`) lists the host in `answers.hosts`, and the host part of `setup status` for that host finds no `missing`, `invalid`, or `blocked` item there. A `different` item does not refuse a start. A default start skips a host that the project is not wired for, as it skips a host that cannot run the step. A preferred agent that the project is not wired for stops the start, also when it has a usage block, and no other agent starts in its place. An explicit host, a queue choice, and a saved Resume keep their host, and the start exits 3 when the project is not wired for it. When no host of the order is eligible, the start exits 3 with the cause of the first host of the order and does not wait. The refusal names each finding and the act, `/celetis:setup` with that host. `setup`, `land`, `dispatch`, and `capscore` take no wiring check.
+A session starts only on a host that the project is wired for. The project is wired for a host when all of these hold:
+
+- `agents.order` of `.celetis.yaml` of the main checkout lists the host.
+- The setup lock file of the main checkout (`.celetis-lock.yaml`) is present and valid.
+- The host part of `setup status` for that host finds no `missing`, `invalid`, or `blocked` item.
+
+A `different` item does not refuse a start. A default start skips a host that the project is not wired for, as it skips a host that cannot run the step. A preferred agent that the project is not wired for stops the start, also when it has a usage block, and no other agent starts in its place. An explicit host, a queue choice, and a saved Resume keep their host, and the start exits 3 when the project is not wired for it. When no host of the order is eligible, the start exits 3 with the cause of the first host of the order and does not wait. The refusal names each finding and the act, `/celetis:setup` with that host. `setup`, `land`, `dispatch`, and `capscore` take no wiring check.
 
 A step session on Claude Code starts on the model of the `--model` of its start (the first session only), else of its `sessions` pin, else on the model that the step before decides, or else on the default `opus`, a Codex step session keeps the model of its Codex config, and an OpenCode step session keeps the model of its OpenCode configuration and gets the level as a variant of that model (`engine/README.md`, "The start of a step").
 
@@ -525,15 +547,17 @@ and known reset times without opening a session. A launched session keeps its na
 and recovery controls. Intake, Assist, and Make visual never transfer their conversation or
 automatically start another host after exhaustion.
 
-`celetis agents read` prints `{schema:1,order,version}`, with the digest of the canonical content
-as `version`, and creates no record. To change the order, pass exactly `order` and that
-`expectedVersion` to `celetis agents replace '<JSON>'`. A stale different edit exits 3 with
-`{kind:"conflict",latest}`; an edit to the current order succeeds, also with an older version.
-The version is not permission to write. A private preference lock serializes writers, with a
-ten-second wait limit, and an atomic replacement keeps the old bytes on a failed write. Preference
-writes leave the independent usage observations and attempt sequence intact. The record and the
-lock must be private regular files, with no symbolic links. Their folder
-`<Git common directory>/celetis` is shared daemon state: it must be a real directory of the
+`celetis agents read` prints `{schema:1,order,version}` of the effective order, with the digest of
+the canonical content as `version`, and creates no file. To change the order, pass exactly `order`
+and that `expectedVersion` to `celetis agents replace '<JSON>'`. It writes `agents.order` of
+`.celetis.local.yaml`, and it changes no tracked file. A stale different edit exits 3 with
+`{kind:"conflict",latest}`; an edit to the current order succeeds with no write, also with an
+older version. The version is not permission to write. A private write lock,
+`<Git common directory>/celetis/agents-write.lock`, serializes writers, with a ten-second wait
+limit. An atomic replacement keeps the old bytes on a failed write. Order writes leave the
+independent usage observations and attempt sequence intact. The lock must be a private regular
+file, with no symbolic link. The folder
+`<Git common directory>/celetis` is shared daemon state. It must be a real directory of the
 current user with no group or other write access, so an existing 0755 folder is accepted. A store
 that creates it uses mode 0700. The record subfolders (`limits/`, `usage-captures/`,
 `usage-sequences/`, `recovery/`, and `sessions/<n>/`) must be private (0700). Invalid or unsafe

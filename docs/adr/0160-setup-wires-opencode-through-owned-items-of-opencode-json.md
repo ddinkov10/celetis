@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-06
+2026-12-11
 
 ## Related
 
@@ -18,7 +18,7 @@
 - [ADR-0177](0177-the-celetis-source-runs-its-own-engine-and-skills.md), decisions 2 and 8: the entry passes no OpenCode command to a source engine, and OpenCode keeps the old rule. So in a Celetis source the plugin file of decision 12 gets the skills of the installed engine.
 - [ADR-0175](0175-a-session-starts-only-on-a-host-that-the-project-is-wired-for.md), decision 1: the rule stays. The host part of `setup status` for OpenCode now includes the plugin file, see "Consequences".
 - [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md): its list of owned host settings names the plugin file of decision 12 too.
-- Also related: [ADR-0061](0061-setup-owns-a-marked-instruction-block.md) (the Celetis block of `AGENTS.md` is the instruction part of each host, so OpenCode gets no import), [ADR-0054](0054-product-owned-setup-files.md) (the selected order initializes only an absent local preference), and [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md) (the record form of setup stays a Zod schema; it accepts the new items).
+- Also related: [ADR-0061](0061-setup-owns-a-marked-instruction-block.md). The Celetis block of `AGENTS.md` is the instruction part of each host, so OpenCode gets no import. [ADR-0054](0054-product-owned-setup-files.md) holds the product ownership of application setup source. The selected order is `agents.order` of `.celetis.yaml` (ADR-0195). [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md): the record form of setup stays a Zod schema, and it accepts the new items.
 
 ## Context
 

@@ -26,13 +26,13 @@ export async function main(argv: string[]): Promise<ExitCode> {
         throw new HostError('agents: replacement needs exactly order and expectedVersion', exits.usage);
       replacement = found.data;
     }
-    const { common } = await locateCheckouts(process.cwd());
-    if (common === null) throw new HostError('agents: need a Git checkout', exits.usage);
+    const { common, main } = await locateCheckouts(process.cwd());
+    if (common === null || main === null) throw new HostError('agents: need a Git checkout', exits.usage);
     console.log(
       JSON.stringify(
         replacement
-          ? await replaceAgentOrder(common, replacement.order, replacement.expectedVersion)
-          : await readAgentOrder(common),
+          ? await replaceAgentOrder({ main, common }, replacement.order, replacement.expectedVersion)
+          : await readAgentOrder(main),
       ),
     );
     return exits.done;

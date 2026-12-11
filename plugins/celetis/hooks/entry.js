@@ -12501,11 +12501,11 @@ var commands = [
   entry("setup", true, [
     form("setup check", [], {
       ...changes,
-      purpose: "Reads the saved answers of setup and the values of .celetis.yaml, and checks that they are valid. It converts an older file in memory. It prints each change of the conversion on stderr. Then it prints the validated saved answers and the values of `.celetis.yaml` as `answers` and `config` of one JSON line on stdout."
+      purpose: "Reads the values of .celetis.yaml, and checks that they are valid. It converts an older file in memory. It prints each change of the conversion on stderr. Then it prints the validated values of `.celetis.yaml` as `config` of one JSON line on stdout. When an older file has no hosts to take `agents.order` from, `config` is null."
     }),
     form("setup write", setupOptions, {
       ...changes,
-      purpose: "Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns."
+      purpose: "Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns. It writes `agents.order` of .celetis.yaml from `--hosts`. When that order changes, it removes `agents.order` of .celetis.local.yaml."
     }),
     form("setup try", setupOptions, {
       passThrough: "the exit code of the worktree setup script",
@@ -12532,9 +12532,9 @@ var commands = [
     })
   ], `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree: \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`, the ignore and attribute lines, the record of setup, and the workflow labels, except \`hold-landing\`, which it does not report as missing because the engine makes it when a hold needs it. It writes nothing, runs no product file, and fetches nothing. An incomplete report ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} when the wiring is complete, ${exits.prerequisite} when it is missing, invalid, or different, and ${exits.blocked} when an observation is blocked`),
   entry("agents", false, [
-    form("agents read", [], helped(4, "Reads the local ordered agent preference and its version.")),
-    form(["agents", "replace", "'<JSON>'"], [], helped(5, "Replaces the local order using order and expectedVersion."))
-  ], `Reads the local ordered preference, or replaces it with exactly \`order\` and \`expectedVersion\`. It shares the Git common directory across worktrees and requires no YAML. It exits ${exits.usage} for a replacement that is not JSON or not a valid order, and for an \`agents.json\` that does not validate. It exits ${exits.prerequisite} for a stale-edit conflict, and returns the latest order; a busy write lock also exits ${exits.prerequisite}, with no JSON. It exits ${exits.blocked} for an unsafe or unreadable record. Repeating the current order succeeds`),
+    form("agents read", [], helped(4, "Reads the effective agent order and its version.")),
+    form(["agents", "replace", "'<JSON>'"], [], helped(5, "Writes the local order of .celetis.local.yaml using order and expectedVersion."))
+  ], `Reads the effective order of the main checkout: \`agents.order\` of \`.celetis.local.yaml\` when that file has it, else of \`.celetis.yaml\`. The form \`replace\` takes exactly \`order\` and \`expectedVersion\`, and writes \`agents.order\` of \`.celetis.local.yaml\`. It exits ${exits.usage} for a replacement that is not JSON or not a valid order, and for a \`.celetis.yaml\` or \`.celetis.local.yaml\` that does not validate. It exits ${exits.prerequisite} for a stale-edit conflict, and returns the latest order; a busy write lock also exits ${exits.prerequisite}, with no JSON. It exits ${exits.blocked} for an unreadable \`.celetis.local.yaml\` or an unsafe write lock. Repeating the current order succeeds`),
   entry("update", false, [
     form("update", [], helped(1, "Updates the engine and the plugin of each host; asks once.")),
     form("update check", [], helped(2, "Shows the installed and the available revision of each part.")),
@@ -12571,7 +12571,7 @@ var helpText = [
   ...helpRows.map(({ text, summary }) => `  ${text.padEnd(helpWidth)}  ${summary}`),
   "",
   "In a terminal, --agent claude|codex|opencode is optional. CELETIS_AGENT is an explicit choice too.",
-  "With neither, the local agent order applies; its initial order is claude, codex.",
+  "With neither, the first host of agents.order applies: .celetis.local.yaml, else .celetis.yaml.",
   "The skills run the other commands. plugins/celetis/docs/commands.md, in the folder that celetis root",
   "prints, lists all of them."
 ].join(`
@@ -12633,7 +12633,7 @@ var reviewerLevels = levels.filter((level) => level !== "max");
 var models = ["haiku", "sonnet", "opus", "fable"];
 
 // engine/lib/config/core.ts
-var configSchema = 4;
+var configSchema = 5;
 
 class ConfigError extends Error {
   ioCode;
@@ -12658,8 +12658,9 @@ var agentOrderRecord = strictObject({
   version: string3().regex(orderVersion)
 });
 var sourceData = Symbol("ConfigSource");
+var printable = (text) => text.replace(/[\p{Cc}\p{Bidi_C}\u2028\u2029]/gu, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 function field(path) {
-  return path.join(".") || "<document>";
+  return printable(path.join(".")) || "<document>";
 }
 function at(path, pattern) {
   const parts = pattern.split(".");
@@ -12817,6 +12818,7 @@ var pathLine = "need a relative path of a .ts file in the checkout";
 var skillLine = "need a skill name: a lowercase letter, then lowercase letters, digits, or -";
 var laneGateLine = "need manual, auto, or a mapping from a step of the lane to manual or auto";
 var autoLanesLine = `need a sequence with one or more of ${autoLaneNames.join(", ")}`;
+var agentOrderLine = "need a nonempty list of distinct hosts";
 var nulFree = string3().refine((value) => !value.includes("\x00"));
 var worktreeSetup = string3().refine((value) => value === "" || value.endsWith(".ts") && !/[\\:]/.test(value) && ![...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127) && !value.split("/").some((part) => ["", ".", "..", ".git"].includes(part)));
 var modelId = string3().regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/);
@@ -12855,7 +12857,7 @@ var configShape = strictObject({
   tracker: _enum(["github", "local"]),
   landing: _enum(["pr", "merge"]),
   gates: gates.optional(),
-  agents: stepMap(_enum(hosts)).optional(),
+  agents: strictObject({ order: agentOrderList, steps: stepMap(_enum(hosts)).optional() }),
   sessions: stepMap(pin).optional(),
   autoLanes: array(_enum(autoLaneNames)).min(1).optional(),
   maxAgents: int3().min(1).max(16).optional(),
@@ -12880,7 +12882,7 @@ var leaves = [
   ["landing", () => "invalid value"],
   ["gates.triage", () => "need manual or auto"],
   ["gates.*.*", () => "need manual or auto"],
-  ["agents.*", () => "invalid value"],
+  ["agents.steps.*", () => "invalid value"],
   ["sessions.*.model", () => "invalid value"],
   ["sessions.*.effort", () => "invalid value"],
   ["board.port", integerLine],
@@ -12919,6 +12921,8 @@ function configError(issue, value, prefix = []) {
     return new ConfigError(path, "required field");
   if (path[0] === "autoLanes")
     return new ConfigError(["autoLanes"], autoLanesLine);
+  if (at(path.slice(0, 2), "agents.order"))
+    return new ConfigError(["agents", "order"], agentOrderLine);
   if (inProfiles(path.slice(0, 3), "*.slots"))
     return new ConfigError(path.slice(0, 3), "need four nonempty model IDs");
   const leaf = leaves.find(([pattern]) => at(path, pattern));

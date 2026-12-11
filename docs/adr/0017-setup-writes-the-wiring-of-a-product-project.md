@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
@@ -10,6 +10,8 @@
   its two plans.
 - ddinkov10/celetis#32 and ADR-0015: one `.celetis.yaml` for each repository. #32 landed before
   #41.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the record is
+  `.celetis-lock.yaml` and holds no answer.
 - ddinkov10/celetis#46: the second run, which replaces and removes owned entries. #42 and #43:
   the later children, the worktree setup and the agent board.
 - ADR-0012: the plugin, the wiring by hand in layer 1, and the order of the later issues.
@@ -71,10 +73,10 @@ The setup command of the plugin does each deterministic act, in three sub-comman
 `write`, and `push`.
 The later children need the judgment of a session: #42 detects the stack, and #43 checks herdr.
 
-**A record holds the ownership** (decision 2). `.claude/celetis-flow/wiring.json` is committed
-with the wiring. It holds the answers (the hosts and the tracker), each file that setup owns
-whole, and each entry that setup owns in a shared file: a JSON entry as its path (and its item in
-an array), and a line as its text. Each run writes its answers again. It keeps each file and each
+**A record holds the ownership** (decision 2). `.celetis-lock.yaml` (ADR-0195) is committed
+with the wiring. It holds each file that setup owns
+whole. It also holds each entry that setup owns in a shared file. A key is its path (and its item in
+an array), and a line is its text. It holds no answer. It keeps each file and each
 entry of the old record, and it adds the ones that it owns now: the record is the union of the
 two. So the record keeps the files of a host that a later run does not choose, and an owned entry
 whose value differs from a later answer. Setup changes or removes no entry that is not in the
@@ -108,7 +110,7 @@ holds the default host, or the one host. The file is committed, so each clone ge
   conversion), or the file cannot take a
   line. A file cannot take a line when the reader refuses the file with the line, or when the line
   changes a value of the product.
-- `.gitattributes` gets the owned line `.celetis.yaml text eol=lf`. The second owned line of `AGENTS.md` names `landing` in
+- `.gitattributes` gets the owned lines `.celetis.yaml text eol=lf` and `.celetis-lock.yaml text eol=lf` (ADR-0195). The second owned line of `AGENTS.md` names `landing` in
   `.celetis.yaml`.
 - Setup writes no `.claude/celetis-flow/landing.json`, and it sets no `celetis-flow.agent` in the
   Git config.

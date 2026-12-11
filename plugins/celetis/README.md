@@ -36,7 +36,7 @@ holds only what is its own:
 |---|---|
 | The host wiring | Claude: `.claude/settings.json`. Codex: the installed plugins and trusted `.codex/config.toml` and `.codex/rules/`. OpenCode: `opencode.json` and `.opencode/plugins/celetis.ts` ([setup document](docs/setup.md)) |
 | The config | `.celetis.yaml` |
-| The record of setup | `.claude/celetis/wiring.json` |
+| The record of setup | `.celetis-lock.yaml` |
 | The worktree setup | `worktreeSetup` in `.celetis.yaml` |
 | The custom parts | `custom.<skill>` in `.celetis.yaml`, one string for each skill that needs one |
 | The product facts and Celetis entry pointer | `AGENTS.md` |
@@ -50,8 +50,8 @@ The documents:
 
 - [Setup document](docs/setup.md): what `/celetis:setup` writes, owns, preserves, and reports.
 - [Workflow document](docs/workflow.md): what a person and a session meet in a run.
-- [Configuration document](docs/configuration.md): `.celetis.yaml`, the agent order, and the
-  operation values.
+- [Configuration document](docs/configuration.md): `.celetis.yaml`, the agent order of
+  `.celetis.yaml` and `.celetis.local.yaml`, and the operation values.
 - [Install and update document](docs/install-and-update.md): the requirements in detail, what the
   engine install makes, and the rules of `celetis update`.
 - [Command manual](docs/commands.md): the commands, the exit classes, and the other programs.
@@ -691,8 +691,8 @@ The rules of an agent for `celetis update check` and `celetis update` are the **
 explicit request, and never runs an update or answers its question. The report of a requested
 check is in [the update module](references/procedures/updates.md).
 
-The update check of the board reads the engine and only the plugin hosts in the agent order of its
-project (`celetis agents read`). It starts no host outside that order, and its offer updates only
+The update check of the board reads the engine and only the plugin hosts in the effective agent
+order of its project (`celetis agents read`). It starts no host outside that order, and its offer updates only
 those parts.
 
 The board gives a separate human confirmation. A direct click of a person on **Update and restart**

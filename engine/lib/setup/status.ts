@@ -11,10 +11,10 @@ import { runGit } from '../process/git.ts';
 import { run } from '../process/process.ts';
 import { type Choice, services } from '../services/services.ts';
 import { fits } from '../state/schemas.ts';
-import { parseSetupRecord, type WiringRecord } from './record.ts';
+import { parseSetupLock, type SetupRecord } from './record.ts';
 import {
   ambiguousJSON,
-  attribute,
+  attributes,
   badAllow,
   claimedSuperpowers,
   claudeImport,
@@ -28,6 +28,7 @@ import {
   instructionFiles,
   isOpencodePolicy,
   lines,
+  lockFile,
   managedInstructions,
   markerPair,
   markerRepair,
@@ -45,7 +46,6 @@ import {
   superpowersItems,
   superpowersPin,
   trackingProblem,
-  wiring,
 } from './wiring.ts';
 
 export const freshChoice: Choice = { tracker: 'github', landing: 'pr' };
@@ -82,7 +82,7 @@ function originRepository(url: string): (Origin & { ssh: boolean }) | null {
 
 class Status {
   readonly findings: Finding[] = [];
-  saved: WiringRecord | null = null;
+  saved: SetupRecord | null = null;
   constructor(
     readonly root: string,
     readonly host: Host,
@@ -408,38 +408,29 @@ class Status {
   }
 
   async record(): Promise<void> {
-    const source = await this.read(wiring);
+    const source = await this.read(lockFile);
     if (source === undefined) return;
     if (source === null) {
-      this.add('missing', wiring, 'no record of setup; setup writes it');
+      this.add('missing', lockFile, 'no record of setup; setup writes it');
       return;
     }
     try {
-      this.saved = parseSetupRecord(new TextDecoder('utf-8', { fatal: true }).decode(source), wiring);
+      this.saved = parseSetupLock(new TextDecoder('utf-8', { fatal: true }).decode(source), lockFile);
     } catch {
-      this.add('invalid', wiring, 'is no valid schema-1 setup record; repair or remove it by hand');
+      this.add('invalid', lockFile, 'is no valid setup lock; restore it from Git or remove it by hand');
     }
   }
 
-  recordedTracker(config: Config | null): void {
-    if (this.saved === null) return;
-    const answers = this.saved.answers;
-    if (answers?.tracker === undefined)
-      this.add('missing', wiring, 'answers.tracker is missing; run setup with the tracker of the project');
-    else if (config && config.tracker !== answers.tracker)
-      this.add(
-        'different',
-        wiring,
-        `answers.tracker is ${answers.tracker}, but ${configFile} has tracker ${config.tracker}; run setup with the tracker of the project`,
-      );
-  }
-
-  recordedHosts(): void {
-    if (this.saved === null) return;
-    const answers = this.saved.answers;
-    if (!answers?.hosts) this.add('missing', wiring, 'answers.hosts is missing; run setup with the selected hosts');
-    else if (!answers.hosts.includes(this.host))
-      this.add('missing', wiring, `answers.hosts lacks ${this.host}; run setup with ${this.host}`);
+  recordedHosts(main: string): void {
+    let order: readonly Host[];
+    try {
+      order = readConfig(main).agents.order;
+    } catch (error) {
+      if (error instanceof ConfigError) return;
+      throw error;
+    }
+    if (!order.includes(this.host))
+      this.add('missing', configFile, `agents.order lacks ${this.host}; run setup with ${this.host}`);
   }
 
   hostPart(): Promise<void> {
@@ -505,12 +496,11 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   if (config?.landing === 'merge') await status.configured('suite', config.suite);
   if (config?.worktreeSetup) await status.configured('worktreeSetup', config.worktreeSetup);
   await status.record();
-  status.recordedTracker(config);
-  status.recordedHosts();
+  status.recordedHosts(checkout.main);
   await status.instructions();
   await status.hostPart();
   await status.requiredLines('.gitignore', ignores);
-  await status.requiredLines('.gitattributes', [attribute]);
+  await status.requiredLines('.gitattributes', attributes);
   if (origin !== null) await status.tracker(origin, config ?? freshChoice);
   for (const finding of status.findings) out(findingLine(finding));
   if (!status.findings.length) {
@@ -524,7 +514,7 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
 export async function requireWired(main: string, host: Host, prefix: string): Promise<void> {
   const status = new Status(main, host, false);
   await status.record();
-  status.recordedHosts();
+  status.recordedHosts(main);
   await status.hostPart();
   const findings = status.findings.filter(({ kind }) => kind !== 'different');
   if (!findings.length) return;

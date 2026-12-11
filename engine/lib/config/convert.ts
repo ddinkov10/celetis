@@ -1,11 +1,17 @@
+import type { Host } from '../host/names.ts';
 import { lanes } from '../workflow/workflow.ts';
 import { configSchema, parseConfigText, readSchema, sourceValue } from './core.ts';
-import { type ConfigEdit, editConfig, type GateValue, plain } from './edit.ts';
+import { type ConfigEdit, type ConfigPath, editConfig, type GateValue, nestConfig, plain } from './edit.ts';
 
 export type Conversion = Readonly<{ from: number; text: string; changes: readonly string[]; added: readonly string[] }>;
 
 type Root = Record<string, unknown>;
-type Rule = (root: Root) => Readonly<{ key: string; edit: ConfigEdit; change: string }> | null;
+type Rule = (
+  root: Root,
+  hosts: readonly Host[] | null,
+) => Readonly<
+  { path: ConfigPath; edit: ConfigEdit; change: string } | { path: [string]; nest: string; change: string }
+> | null;
 
 const isMapping = (value: unknown): value is Root =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -34,7 +40,7 @@ const rules: Readonly<Record<number, readonly Rule[]>> = {
       if (!Object.hasOwn(root, 'host')) return null;
       const { host } = root;
       return {
-        key: 'host',
+        path: ['host'],
         edit: undefined,
         change: `removes host: ${typeof host === 'string' ? plain(host) : JSON.stringify(host)}`,
       };
@@ -49,34 +55,52 @@ const rules: Readonly<Record<number, readonly Rule[]>> = {
         !(Object.keys(gates).some((key) => featureSteps.has(key)) || !Object.hasOwn(root, 'tracker'))
       )
         return null;
-      return { key: 'gates', edit: laneGates(gates), change: 'converts gates to the lane form' };
+      return { path: ['gates'], edit: laneGates(gates), change: 'converts gates to the lane form' };
     },
     (root) =>
-      Object.hasOwn(root, 'tracker') ? null : { key: 'tracker', edit: 'github', change: 'adds tracker: github' },
+      Object.hasOwn(root, 'tracker') ? null : { path: ['tracker'], edit: 'github', change: 'adds tracker: github' },
   ],
   1: [],
   3: [],
+  4: [
+    ({ agents }) =>
+      isMapping(agents) && Object.keys(agents).length && !Object.hasOwn(agents, 'order')
+        ? { path: ['agents'], nest: 'steps', change: 'moves agents.<step> to agents.steps.<step>' }
+        : null,
+    (root, hosts) =>
+      hosts && (!Object.hasOwn(root, 'agents') || (isMapping(root.agents) && !Object.hasOwn(root.agents, 'order')))
+        ? { path: ['agents', 'order'], edit: hosts, change: `sets agents.order: [${hosts.map(plain).join(', ')}]` }
+        : null,
+  ],
 };
 
-export function convertConfig(text: string): Conversion | null {
+export function convertConfig(text: string, hosts: readonly Host[] | null): Conversion | null {
   const source = parseConfigText(text);
   const from = readSchema(source);
   if (from >= configSchema) return null;
   const root: Root = { ...(sourceValue(source) as Root) };
-  const updates = new Map<string, ConfigEdit>();
+  let nested = text;
+  const updates: (readonly [ConfigPath, ConfigEdit])[] = [];
   const changes: string[] = [];
   const added: string[] = [];
   for (let schema = from; schema < configSchema; schema++)
     for (const rule of rules[schema] ?? []) {
-      const found = rule(root);
+      const found = rule(root, hosts);
       if (!found) continue;
-      if (!Object.hasOwn(root, found.key)) added.push(found.key);
-      if (found.edit === undefined) delete root[found.key];
-      else root[found.key] = found.edit;
-      updates.set(found.key, found.edit);
+      const [key, child] = found.path;
+      if (!Object.hasOwn(root, key)) added.push(key);
+      if ('nest' in found) {
+        nested = nestConfig(nested, key, found.nest);
+        root[key] = { [found.nest]: root[key] };
+      } else {
+        updates.push([found.path, found.edit]);
+        const value = child === undefined ? found.edit : { ...(root[key] as Root), [child]: found.edit };
+        if (value === undefined) delete root[key];
+        else root[key] = value;
+      }
       changes.push(found.change);
     }
-  updates.set('schema', configSchema);
+  updates.push([['schema'], configSchema]);
   changes.push(`sets schema: ${configSchema}`);
-  return { from, text: editConfig(text, updates), changes, added };
+  return { from, text: editConfig(nested, updates), changes, added };
 }

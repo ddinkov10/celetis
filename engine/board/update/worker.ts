@@ -45,7 +45,6 @@ async function main(): Promise<void> {
   const { inspectUpdate, executeUpdate } = await import('../../lib/update/updater.ts');
   const { observeUpdateChildren } = await import('../../lib/update/lock.ts');
   const { readAgentOrder } = await import('../../lib/agent/order.ts');
-  const { commonDir } = await import('../../lib/process/git.ts');
   const { pluginHosts } = await import('../../lib/host/names.ts');
   const owned = new Set<number>();
   const send = (value: WorkerRecord) => process.stdout.write(`${JSON.stringify(value)}\n`);
@@ -86,7 +85,7 @@ async function main(): Promise<void> {
   process.stdout.on('error', stop);
   try {
     lostParent();
-    const order = offer === undefined ? (await readAgentOrder(await commonDir(process.cwd()))).order : [];
+    const order = offer === undefined ? (await readAgentOrder(process.cwd())).order : [];
     const hosts = pluginHosts.filter((host) => order.includes(host));
     const value =
       offer === undefined

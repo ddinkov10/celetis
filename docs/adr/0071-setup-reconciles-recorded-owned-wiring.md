@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
@@ -10,6 +10,8 @@
 - [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md): required integration scope.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): independent product adoption.
 - [ADR-0061](0061-setup-owns-a-marked-instruction-block.md): marker authority and byte preservation.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the record is
+  `.celetis-lock.yaml` with no answers, and `write` sets `agents.order` of `.celetis.yaml`.
 - [ADR-0054](0054-product-owned-setup-files.md): product-owned application setup source.
 - `Setup.plan` in `engine/setup.ts`, `engine/lib/setup-record.ts`, and `skills/setup/SKILL.md`.
 
@@ -25,9 +27,9 @@ That authority must be explicit because schema 1 holds no last-written baseline 
 - The approved specification chooses desired-state reconciliation, with saved-answer reuse as
   in Copier and scoped apply as in chezmoi. These are pattern references, not dependencies or
   evidence of measured superiority.
-- The schema-1 record stays at `.claude/celetis-flow/wiring.json`. A finite path and descriptor
+- The record is the lock file `.celetis-lock.yaml` (ADR-0195). A finite path and descriptor
   validator bounds its authority; arbitrary record paths cannot become filesystem authority.
-- `check` exposes validated saved answers. `try` and `write` retain explicit options and share
+- `check` exposes the validated configuration. `try` and `write` retain explicit options and share
   one plan. Native resource loading and observed questions need separate runtime evidence;
   source text and generated policy cannot supply it.
 - Current valid configuration remains required. There is no migration command, template history,
@@ -36,13 +38,13 @@ That authority must be explicit because schema 1 holds no last-written baseline 
 
 ## Decision
 
-Setup resolves saved tracker and ordered hosts once through `check`, and uses current validated
+Setup resolves the tracker and the ordered hosts once through `check`, from `tracker` and
+`agents.order` of the valid `.celetis.yaml`. It uses current validated
 landing and suite without confirmation. It asks for missing answers and explicit changes only. After a conversion of an older
-configuration file, it also asks the tracker and hosts questions, with the saved answers as the
-defaults (ADR-0170).
+configuration file, it also asks the tracker and hosts questions. The defaults are the values of the
+configuration (ADR-0170, ADR-0195).
 Invalid present answers refuse. Both setup operations receive the same resolved explicit options.
-Selected host order initializes an absent local preference only during `write`; existing valid
-preferences stay unchanged even after selection changes.
+The ordered hosts of `write` become `agents.order` of `.celetis.yaml` on each run (ADR-0195).
 
 A valid recorded scope owns its current content. The finite surface permits dedicated whole
 files, exact object keys, exact array items, complete physical lines, and the established marker

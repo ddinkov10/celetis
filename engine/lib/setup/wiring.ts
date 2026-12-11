@@ -11,7 +11,8 @@ import { fits } from '../state/schemas.ts';
 import { laneIgnore } from '../state/state.ts';
 import type { SetupEntry } from './record.ts';
 
-export const wiring = '.claude/celetis/wiring.json';
+export const lockFile = '.celetis-lock.yaml';
+export const oldRecord = '.claude/celetis/wiring.json';
 export const settings = '.claude/settings.json';
 export const configFile = '.celetis.yaml';
 export const codexRules = '.codex/rules/celetis.rules';
@@ -33,8 +34,10 @@ export const ignores = [
   'docs/superpowers/',
   '.superpowers/',
   '.celetis/lessons/_pending/',
+  '.celetis.local.yaml',
+  '..celetis.local.yaml.*',
 ];
-export const attribute = '.celetis.yaml text eol=lf';
+export const attributes = ['.celetis.yaml text eol=lf', '.celetis-lock.yaml text eol=lf'];
 export const claudeInstructions = ['CLAUDE.md', '.claude/CLAUDE.md'];
 export const markerRepair = 'repair the Celetis markers; use one standalone START line before one standalone END line';
 

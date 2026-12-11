@@ -507,8 +507,8 @@ the lane names `feature`, `bug`, `chore`, and `hotfix`, not the label names. `tr
 of the triage of an issue with no lane. A lane holds `manual` or `auto` for each of its steps, or a
 mapping from each of those steps to `manual` or `auto`. Each omitted key and step is
 `manual`, and the config refuses a step that the lane does not have (`docs/configuration.md`,
-"Fields and defaults"). `verify` has a gate of its own: `feature: {implement: auto}` keeps
-`verify` at `manual`, and a lane value such as `bug: auto` sets it too. `gates.bug` names the lane `bug`; `agents.bug` and `sessions.bug` name the
+"Fields and defaults"). The step `verify` has a gate of its own: `feature: {implement: auto}` keeps
+`verify` at `manual`, and a lane value such as `bug: auto` sets it too. The key `gates.bug` names the lane `bug`; `agents.steps.bug` and `sessions.bug` name the
 step `bug`. The default gates start one step for each issue key or Run press. With `specify` of
 `feature` as `auto`, the daemon starts a design session and waits for your first answer.
 

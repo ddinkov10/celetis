@@ -2,13 +2,15 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
 - [Issue #246](https://github.com/ddinkov10/celetis/issues/246), approved specification and plan.
 - [ADR-0067](0067-local-agent-priority-and-usage-recovery.md): the local order and usage
   recovery. This record relates to it.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the field is `agents.steps`, and the
+  order that the selection reads is the effective order of that record.
 
 ## Context
 
@@ -32,22 +34,23 @@ give one per step.
 
 ## Decision
 
-Add an optional top-level `agents` mapping to `.celetis.yaml`, from a runner step to `claude` or
-`codex`. Read it from the main checkout, as `gates` is, and validate it at the configuration
+Keep an optional `agents.steps` mapping in `.celetis.yaml`, from a runner step to a host
+(ADR-0195). Read it from the main checkout, as `gates` is, and validate it at the configuration
 boundary. It is tracked repository policy: it applies on each machine and changes through a commit.
 
-At each new step start with the default choice, compute the effective order of that step from the
-fresh local order and the fresh main config. A preferred agent that the local order includes comes
-first, then the other agents of the local order. With no preference, or when the local order
-excludes the preferred agent, the effective order is the local order. The local exclusion wins,
+At each new step start with the default choice, compute the effective order of that step. Use the
+fresh agent order of the project and the fresh main config. The agent order is `agents.order` of
+`.celetis.local.yaml` when that file has it, else of `.celetis.yaml` (ADR-0195). A preferred agent
+that this order includes comes first, then the other agents of the order. With no preference, or
+when the order excludes the preferred agent, the effective order is the order. The exclusion wins,
 because it records a fact of the machine that the tracked preference cannot know.
 
 Pass the effective order to the selection, the recovery, and the wait, filtered by `capableOrder`
 to the agents that can run the step (ADR-0104) and that the project is wired for (ADR-0175). The
 filter keeps the preferred agent. Explicit choices and Resume keep their agent and ignore the
-preference. Intake, Assist, Make visual, and the coordinator session get the local order with the
-same filter for an interactive session. The control operations keep the local order. The board
-admission check (`next` of `readAgentState`) gets the local order filtered by the record predicate
+preference. Intake, Assist, Make visual, and the coordinator session get the order with the
+same filter for an interactive session. The control operations keep the order. The board
+admission check (`next` of `readAgentState`) gets the order filtered by the record predicate
 only, not by the capability (ADR-0175). A preferred agent that this
 machine cannot start stops at its preflight and tries no other agent, as ADR-0067 requires for
 setup errors; the remedy is a local exclusion.
@@ -59,7 +62,7 @@ setup errors; the remedy is a local exclusion.
   order and its exclusions.
 - A `steps:` block that holds the gate and the agent of each step. It changes the existing `gates`
   field for no gain in behavior.
-- The step preference in the local `agents.json`. It keeps all agent choice personal, but the
+- The step preference in the local order file. It keeps all agent choice personal, but the
   maintainer asked for the configuration file, and a local record does not travel with the
   repository.
 - A tracked preference that wins over a local exclusion. It starts an agent that this machine
@@ -71,7 +74,7 @@ A repository can name the agent of each step once, for every machine and every r
 uses the default choice. A machine that cannot run the preferred agent excludes it locally; the
 other agents then take the step. A tracked preference can name an agent that a machine cannot
 start, and that start stops at preflight until the person excludes it. The board admits a default
-Run on the local order filtered by the record predicate (ADR-0175), so its admission can accept a
+Run on the order filtered by the record predicate (ADR-0175). Its admission can accept a
 start that the runner preflight then stops.
 Usage-limit recovery continues a step on another agent only in the Claude direction on macOS and
 Linux, while Codex has no proved stop path (ADR-0107).

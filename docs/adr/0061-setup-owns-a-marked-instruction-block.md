@@ -2,13 +2,15 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
 - [#230](https://github.com/ddinkov10/celetis/issues/230): the approved instruction-block contract.
 - [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md): setup ownership and old-wiring review.
 - [ADR-0054](0054-product-owned-setup-files.md): product ownership of application setup source.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the setup record is
+  `.celetis-lock.yaml`.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): independent plugin development and product adoption.
 - `managedInstructions` and `Setup.plan` in `engine/setup.ts`; `README.md`, "`AGENTS.md`".
 
@@ -43,7 +45,7 @@ marker lines are reserved even inside Markdown fences. Inline mentions remain or
 The start marker selects the replacement newline convention. Appending uses the first existing
 newline convention and adds only the blank-line separator. Equal content is not written again.
 
-The schema-1 record identifies the marker pair under the actual regular instruction destination.
+The lock file `.celetis-lock.yaml` (ADR-0195) identifies the marker pair under the actual regular instruction destination.
 It makes no new whole-file claim, and the record keeps only current claims (ADR-0071). Approved
 baseline text follows the block transformation and remains product-owned outside the block.
 

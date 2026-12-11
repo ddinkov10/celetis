@@ -58,7 +58,8 @@ When the order read gives no order (it exits nonzero, does not run or finish, or
 `order`), claim no inapplicability: every other section applies unchanged, and the report names
 the exit line, the cause, or the output.
 
-The order is local to a machine, so two machines of one project can check different hosts. Each
+`.celetis.local.yaml` can make the order differ by machine, so two machines of one project can
+check different hosts. Each
 machine checks the hosts that it uses.
 
 ## Confirming a target

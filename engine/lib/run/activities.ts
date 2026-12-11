@@ -5,7 +5,7 @@ import { constants } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
-import { readAgentOrder } from '../agent/order.ts';
+import { readAgentOrder, readWiredHosts } from '../agent/order.ts';
 import { beginUsageAttempt, readUsage, recordUsage, type UsageState, type UsageTicket } from '../agent/usage.ts';
 import { attemptModel, readFailedAttempt, recordAttemptEnd, recordAttemptStart } from '../attempt/attempt.ts';
 import { HostError } from '../command/errors.ts';
@@ -49,7 +49,6 @@ import { explicitHost, queueSchema, readQueue, requireQueueChoice, updateQueue }
 import { clearAside, readSetAside, setAside } from '../queue/set-aside.ts';
 import type { QueueEntry, QueueRecord } from '../queue/types.ts';
 import { engineRevision } from '../release/release.ts';
-import { readWiredHosts } from '../setup/record.ts';
 import { requireWired } from '../setup/status.ts';
 import type { Waiter, Why } from '../slot/slot.ts';
 import { markDefect, passOn, recordEvent } from '../state/events.ts';
@@ -1142,7 +1141,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
           throw new HostError(`daemon: #${n}: the quota wait record changed; start the run again`, exits.prerequisite);
         const usage = await readUsage(common);
         const renewed = renewedHost(
-          (await readAgentOrder(common)).order,
+          (await readAgentOrder(main)).order,
           await readWiredHosts(main),
           authority.step,
           usage,
@@ -1615,7 +1614,7 @@ async function selecting(_at: StateOf<'selecting'>, io: Io): Promise<EventOf<Own
   const { common } = io.place;
   return {
     kind: 'selected',
-    order: (await readAgentOrder(common)).order,
+    order: (await readAgentOrder(io.place.main)).order,
     wired: await readWiredHosts(io.place.main),
     usage: await readUsage(common),
     now: Date.now(),

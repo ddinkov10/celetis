@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-11
 
 ## Related
 
@@ -11,6 +11,8 @@
   and "Prior art" name parts of the spec. The plan comment holds the list of what stays and the scenarios of the build.
 - [Issue #141](https://github.com/ddinkov10/celetis/issues/141): the rename that ADR-0075 records, and the moves of
   its old names.
+- [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): it adds one move of the setup
+  record, an exception to Decision 4. Decisions 1 to 3 stay.
 - [Issue #99](https://github.com/ddinkov10/celetis/issues/99): the cleanup of the old launcher `scripts/celetis`.
   [Issue #293](https://github.com/ddinkov10/celetis/issues/293) merged it into #275.
 - [ADR-0070](0070-automatic-runtime-state-migration.md): the conversion rule for runtime records. Its conversions of
@@ -74,7 +76,8 @@ mentions `scripts/celetis`. In this repository that is 12 ADRs and three current
    setup no longer owns. In the report of old wiring, the check of the `permissions.allow` entries of the entrypoint
    and the check of `enabledPlugins.celetis@celetis`, with the allow item form of `engine/lib/setup-record.ts`. The
    line `docs/lessons/_pending/` of the scope of the setup record in `.gitignore`.
-4. **No new compatibility path.** There is no alias, no fallback read, and no refusal that is special to old state.
+4. **No new compatibility path.** There is no alias, no fallback read, and no refusal that is special to old state. One
+   exception holds: the move of the setup record `.claude/celetis/wiring.json` to `.celetis-lock.yaml` (ADR-0195).
 
 ## Alternatives considered
 

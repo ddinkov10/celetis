@@ -916,12 +916,12 @@ export const commands: readonly Entry[] = [
       form('setup check', [], {
         ...changes,
         purpose:
-          'Reads the saved answers of setup and the values of .celetis.yaml, and checks that they are valid. It converts an older file in memory. It prints each change of the conversion on stderr. Then it prints the validated saved answers and the values of `.celetis.yaml` as `answers` and `config` of one JSON line on stdout.',
+          'Reads the values of .celetis.yaml, and checks that they are valid. It converts an older file in memory. It prints each change of the conversion on stderr. Then it prints the validated values of `.celetis.yaml` as `config` of one JSON line on stdout. When an older file has no hosts to take `agents.order` from, `config` is null.',
       }),
       form('setup write', setupOptions, {
         ...changes,
         purpose:
-          'Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns.',
+          'Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns. It writes `agents.order` of .celetis.yaml from `--hosts`. When that order changes, it removes `agents.order` of .celetis.local.yaml.',
       }),
       form('setup try', setupOptions, {
         passThrough: 'the exit code of the worktree setup script',
@@ -958,14 +958,14 @@ export const commands: readonly Entry[] = [
     'agents',
     false,
     [
-      form('agents read', [], helped(4, 'Reads the local ordered agent preference and its version.')),
+      form('agents read', [], helped(4, 'Reads the effective agent order and its version.')),
       form(
         ['agents', 'replace', "'<JSON>'"],
         [],
-        helped(5, 'Replaces the local order using order and expectedVersion.'),
+        helped(5, 'Writes the local order of .celetis.local.yaml using order and expectedVersion.'),
       ),
     ],
-    `Reads the local ordered preference, or replaces it with exactly \`order\` and \`expectedVersion\`. It shares the Git common directory across worktrees and requires no YAML. It exits ${exits.usage} for a replacement that is not JSON or not a valid order, and for an \`agents.json\` that does not validate. It exits ${exits.prerequisite} for a stale-edit conflict, and returns the latest order; a busy write lock also exits ${exits.prerequisite}, with no JSON. It exits ${exits.blocked} for an unsafe or unreadable record. Repeating the current order succeeds`,
+    `Reads the effective order of the main checkout: \`agents.order\` of \`.celetis.local.yaml\` when that file has it, else of \`.celetis.yaml\`. The form \`replace\` takes exactly \`order\` and \`expectedVersion\`, and writes \`agents.order\` of \`.celetis.local.yaml\`. It exits ${exits.usage} for a replacement that is not JSON or not a valid order, and for a \`.celetis.yaml\` or \`.celetis.local.yaml\` that does not validate. It exits ${exits.prerequisite} for a stale-edit conflict, and returns the latest order; a busy write lock also exits ${exits.prerequisite}, with no JSON. It exits ${exits.blocked} for an unreadable \`.celetis.local.yaml\` or an unsafe write lock. Repeating the current order succeeds`,
   ),
   entry(
     'update',
@@ -1057,7 +1057,7 @@ export const helpText = [
   ...helpRows.map(({ text, summary }) => `  ${text.padEnd(helpWidth)}  ${summary}`),
   '',
   'In a terminal, --agent claude|codex|opencode is optional. CELETIS_AGENT is an explicit choice too.',
-  'With neither, the local agent order applies; its initial order is claude, codex.',
+  'With neither, the first host of agents.order applies: .celetis.local.yaml, else .celetis.yaml.',
   'The skills run the other commands. plugins/celetis/docs/commands.md, in the folder that celetis root',
   'prints, lists all of them.',
 ].join('\n');
