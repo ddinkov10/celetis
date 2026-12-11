@@ -386,6 +386,12 @@ its normal write: it applies the rows after the number of the file, in order, an
 Each other reader refuses an older file and changes nothing. Setup does not convert a value that
 no row names, for example an unknown field: its validation refuses the result.
 
+`/celetis:setup` reads `<plugin>/config-schema.json`, the number that the plugin copy of the session
+reads. With a conversion line, setup stops before the write when the target is above that number. It
+stops also when the file is missing or malformed. The act is
+`run celetis update, then start a new session and run setup again`. Setup writes no schema above
+its reader. ADR-0196 records the rule.
+
 | Schema | Change of the accepted set | What setup converts |
 | --- | --- | --- |
 | none | The files before #379 | Remove a root `host`. Convert `gates` in the step form to the lane form: the step form is a mapping of scalar values with keys only from `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`, and `implement`, and with a key `specify`, `plan`, or `implement` or no root `tracker`. `me` becomes `manual`, and each lane takes the values of its steps. Add `tracker: github` when `tracker` is absent. Then set `schema` by the rows below |

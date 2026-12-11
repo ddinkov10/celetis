@@ -79,6 +79,10 @@ conversion of an older file, or `null` with no file. A schema-4 file has no `age
 know the hosts. It exits 0, prints `setup: .celetis.yaml: agents.order: setup writes it from --hosts`
 and `{"config":null}`, and the session asks the questions with no default.
 
+When the conversion line is there, the session then reads `<plugin>/config-schema.json`. When the
+target is above the plugin copy's number, setup stops before the write. It stops also when the file
+is missing or malformed. The update act is `celetis update`, then a new session and setup again.
+
 ## `setup try`
 
 After the landing, when `.celetis.yaml` has no `worktreeSetup`, the session proposes the
@@ -157,7 +161,8 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
   An unowned suite that blocks `pr` refuses before writes. Setup converts an older file, with a
   smaller `schema` or none, by the rules of
   [Schema versions](configuration.md#schema-versions) in the same planned write and commit, and
-  prints each change before its `setup: changed` lines. A field error that is left after the
+  prints each change before its `setup: changed` lines. Setup converts an older file only when the
+  plugin copy of the session reads the conversion target or a newer number. A field error that is left after the
   conversion prints `setup: .celetis.yaml: <field>: <message>` and refuses before any write.
   Invalid current configuration still needs owner repair. Each other field stays by hand.
 - After your yes, setup adds a missing `worktreeSetup` as a quoted file reference. In an existing
@@ -485,8 +490,9 @@ store. A file that git does not ignore makes a tree dirty too:
 ## The design hook
 
 The design hook of `impeccable` runs its detector after an edit of a UI file
-(`<impeccable>/reference/hooks.md`). On Claude Code, the first part of step 6 of setup turns the
-hook on for the product project on the machine that runs setup. The facts below come from
+(`<impeccable>/reference/hooks.md`). On Claude Code, the first part of step 6 of setup runs
+`hooks status` and the hook check. It runs `hooks on` only when the check does not pass, for the
+product project on the machine that runs setup. The facts below come from
 `impeccable` 4.13.1 and Claude Code 2.1.340, on macOS.
 
 Setup prints one line and goes on in each of these cases:
@@ -500,16 +506,17 @@ Setup prints one line and goes on in each of these cases:
   `setup: the design hook stays off; /impeccable hooks on turns it on.` A hook that you turned
   off stays off, and setup runs no hook check.
 
-Else setup runs `hooks on` in the root of the main checkout, and then the
-[hook check](../references/procedures/design/hook.md). A failed check is no stop. The report of
-step 10 shows the output of `hooks on`, the line of the check, and each settings file that the line
-names.
+Else setup runs the [hook check](../references/procedures/design/hook.md) in the root of the main
+checkout. A pass line runs no `hooks on`. The report of step 10 shows that line and each settings
+file that it names. A check that does not pass runs `hooks on`, and then the check again. A failed
+check is no stop. The report shows the first fail line and the output of `hooks on`. It shows the
+second line of the check and each settings file that the line names.
 
 Only `hooks on` writes the files of `impeccable`. Setup edits, stages, and commits none of them:
 
 | File | Owner | What setup does |
 | --- | --- | --- |
-| `.impeccable/config.json` | The product: the hook state, the detector ignores, and the build path that a world change keeps | When the file is new or changed, the product owner commits it on the local trunk in a separate product change. Setup names an uncommitted file and stops before `try`. |
+| `.impeccable/config.json` | The product: the hook state, the detector ignores, and the build path that a world change keeps | When the file is new or changed, the product owner commits it on the local trunk in a separate product change. Before the commit, the owner runs the project's format check on the file; `hooks on` writes its own JSON layout. Setup names an uncommitted file and stops before `try`. |
 | `.impeccable/config.local.json` | One person: the hook consent of this machine | `hooks on` adds it to `.git/info/exclude`. Setup proposes its ignore line only when `hooks on` wrote it and Git does not ignore it. |
 | `.claude/settings.local.json` | One person, with a project skill | When `hooks on` wrote the file and Git does not ignore it, setup proposes its ignore line. The required lines of [`.gitignore`](#gitignore) hold it too. |
 | The account `settings.json` | One person, with an account skill | Nothing: the file is outside the checkout. |
@@ -528,8 +535,9 @@ On macOS and Linux, a lane session reads `.claude/settings.local.json` of the ma
 ([settings](https://code.claude.com/docs/en/settings)). `${CLAUDE_PROJECT_DIR}` stays at
 the folder where the session started ([hooks](https://code.claude.com/docs/en/hooks)).
 
-A repeat run of setup runs `hooks status`, `hooks on`, and the hook check again. Then `hooks on` leaves a
-committed `.impeccable/config.json` unchanged, and a file that Git ignores gets no new ignore line.
+A repeat run of setup runs `hooks status` and the hook check. When the check passes, it runs no
+`hooks on`, and a committed `.impeccable/config.json` stays unchanged. When the check fails and the
+hook is on, it runs `hooks on` and the check again. A file that Git ignores gets no new ignore line.
 The per-machine files are on no trunk. On another machine, run setup, or `/impeccable hooks on` in
 the main checkout. Until then, the hook check of the look decision on that machine can print a fail
 line with that repair action.
@@ -537,14 +545,16 @@ line with that repair action.
 The limits:
 
 - The exit status of `hooks on` is no proof that the hook runs (`<impeccable>/reference/hooks.md`,
-  "Flow"). The hook check is the proof that each event has a launcher that exists. It does not run
-  the hook.
+  "Flow"). A check pass is the proof that each event has a launcher that exists; it does not run the
+  hook.
 - In a lane worktree of a project-scope install, `hooks status` printed `not wired` in a probe,
   also with entries in `.claude/settings.local.json` of the main checkout. So the hook check reads no
   `wiring` line.
 - The `hooks status` output holds product text, for example an ignore value or an ignore file. It can
   forge a later `state:` line. So the hook check and setup read only the first one, which the tool
   writes before the product text.
+- When `hooks on` changes only the JSON layout of `.impeccable/config.json` and no value, setup says
+  so when it names the file.
 - On macOS, a lab probe (Claude Code 2.1.340) observed a lane session run the command hooks of
   `.claude/settings.local.json` of the main checkout. The probe used a generic hook, not the hook of
   `impeccable`. No run on Linux is observed. There, a pass line rests on the settings page only.

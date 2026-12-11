@@ -194,6 +194,10 @@ These rules complete the table:
   its exit code. When the selected engine is the entry itself, the entry runs the command, so a passed
   command never passes again. On Windows, the pass adds one Bun process.
 
+In a source, the trunk engine can read a newer schema than the installed plugin of the session.
+The `/celetis:setup` step stops before it writes a newer `.celetis.yaml` while the plugin copy reads
+an older schema. Run `celetis update`, start a new session, and run setup again.
+
 The trunk copy is `<git common folder>/celetis/versions/<full revision>/`, a Git clone of the main
 checkout at that revision with its locked packages, and `<git common folder>/celetis/current` holds
 its revision. When `current` is absent, the first command that needs the trunk copy installs it at
