@@ -14,7 +14,7 @@
   folder. It stays inside the activities that find it (`removal` of `engine/lib/run-activities.ts`). Its "Decision",
   item 4, says that the step loop and the preflight then end the run as `stopped`: that statement after each call of
   `removal()` could not run and is gone, and the run ends `detached` after the detach, as before.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository tracks no test. The checks of this change are the
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps only fast unit tests. The checks of this change are the
   `tsc runtime` job of the verify gate and probes outside the repository.
 - `engine/lib/run-machine.ts`, `engine/lib/run-activities.ts`, `engine/lib/run-engine.ts`, and `engine/README.md`,
   "The run machine".
@@ -43,7 +43,7 @@ stays equal: the same acts, the same content, and the same order.
 
 ## Constraints and evidence
 
-- The repository has no package dependency, and ADR-0029 forbids a tracked test. So the proof of a decision is the
+- The repository has no package dependency, and ADR-0029 admits only fast unit tests. So the proof of a decision is the
   type check and probes outside the tree.
 - The behavior contract is "What stays equal" of the spec: the admission answer, the daemon log, each record write,
   each terminal act, each hook call, and the status view. A new line in the daemon log, a new package dependency,

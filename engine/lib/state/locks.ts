@@ -1,11 +1,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
 import { daemonScript, type ProcessState, processScript, processStart, processState } from '../process/identity.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { type identity, identityFields } from './schemas.ts';
+import { type OwnerRecord, ownerRecordOf, parsed } from './owner.ts';
+import type { identity } from './schemas.ts';
 import { repositoryLayout } from './state.ts';
 
 export type Identity = Readonly<z.output<typeof identity>>;
@@ -13,7 +14,6 @@ export type LockClaim =
   | Readonly<{ kind: 'taken' }>
   | Readonly<{ kind: 'held'; holder: string }>
   | Readonly<{ kind: 'unknown' }>;
-type OwnerRecord = Readonly<z.output<typeof ownerBlob>>;
 
 export interface LockOwner {
   owns(name: string): boolean;
@@ -27,18 +27,6 @@ export interface LockOwner {
 function die(message: string, code: ExitCode = exits.blocked): never {
   throw new HostError(`daemon: ${message}`, code);
 }
-function parsed(source: string): unknown {
-  try {
-    return JSON.parse(source);
-  } catch {
-    return null;
-  }
-}
-
-const ownerBlob = z.looseObject({
-  daemon: z.object(identityFields).nullable().catch(null),
-  session: z.object(identityFields).nullable().catch(null),
-});
 
 export const issueLock = (key: IssueKey): string => `issue-${key}`;
 export const landLock = (key: IssueKey): string => `land-${key}`;
@@ -50,8 +38,7 @@ const refValue = async (main: string, name: string) =>
   (await git(main, ['rev-parse', '--verify', ref(name)])).stdout.trimEnd();
 
 async function ownerRecord(main: string, owner: string): Promise<OwnerRecord | null> {
-  const found = ownerBlob.safeParse(parsed((await git(main, ['cat-file', 'blob', owner])).stdout));
-  return found.success ? found.data : null;
+  return ownerRecordOf((await git(main, ['cat-file', 'blob', owner])).stdout);
 }
 
 async function daemonState(daemon: Identity): Promise<ProcessState> {

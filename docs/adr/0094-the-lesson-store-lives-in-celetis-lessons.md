@@ -52,7 +52,7 @@ know. An engine store in `docs/` had three effects:
 - The lessons persist in git on `origin`
   ([ADR-0068](0068-agent-curation-at-each-landing-activates-lessons.md), "Constraints and evidence", decision 2 of
   the maintainer).
-- The repository keeps no tests ([ADR-0029](0029-the-repository-keeps-no-tests.md)). Each check of the build is a
+- The repository keeps only fast unit tests ([ADR-0029](0029-the-repository-keeps-no-tests.md)). Each check of the build is a
   scratch probe with temporary data and the entry of the lane checkout.
 - Prior art (the spec, "Prior art"). adr-tools and MADR keep decision records in a visible document folder
   (`doc/adr`, `docs/decisions`). Kiro and OpenSpec keep all content of the tool in one tool folder (`.kiro/`,

@@ -28,7 +28,7 @@ as a `TypeError` far from the call, and a board read failed for each open lane P
   (`AGENTS.md`, "Host checks").
 - `gh api` ignores the host of `GH_REPO`, so the port keeps the `env` parameter and the
   `GH_HOST` pin of `setup status`.
-- The repository keeps no tests (ADR-0029). The proof is a pair run of the base program and the
+- The repository keeps only fast unit tests (ADR-0029). The proof is a pair run of the base program and the
   lane program against the same fake `gh`.
 - Each command keeps its exit code, stdout, stderr lines, and GitHub writes. A wrapper that goes
   away leaves its effects (stderr timing, failure text, exit class) in the caller.

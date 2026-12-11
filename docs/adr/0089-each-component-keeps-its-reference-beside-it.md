@@ -64,7 +64,7 @@ directory aren't copied", [Claude Code plugins](https://code.claude.com/docs/en/
    `workflow.md#the-continuous-queue` of ADR-0070 and the link `README.md#explicit-source-repair` of ADR-0031 stay
    dead. The probe mode `links` at `81c126e` also found the dead links
    `../../tests/manual/live-acceptance.md` and `../../tests/manual/config-entry-codex.md` in ADR-0016, and the
-   repository keeps no tests (ADR-0029).
+   repository keeps only fast unit tests (ADR-0029).
 6. **The quoted lines.** No document quotes an error line by hand, except a line that an agent acts on and that
    `engine/lib/contract.ts` declares or the build generates.
 

@@ -20,8 +20,8 @@
 - [A Linux lab runs the real hc and a fake Herdr app](0142-a-linux-lab-runs-the-real-hc-and-a-fake-herdr-app.md): the
   Linux lab, the Mac session, and the scope of a Linux pass.
 - [The config read runs on Bun](0024-the-config-read-runs-on-bun.md): the lab scripts are TypeScript that Bun runs.
-- [The repository keeps no tests](0029-the-repository-keeps-no-tests.md): the lab gets runtime evidence at Verify, and
-  no test file.
+- [The repository keeps only fast unit tests](0029-the-repository-keeps-no-tests.md): the lab gets runtime evidence at
+  Verify, and no test file (ADR-0029).
 - [Codex support stays as it is until the maintainer resumes it](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md):
   this change adds no Codex guard and runs no Codex check.
 - `scripts/herdr-lab.ts`, `scripts/lab/` (`environment.ts`, `control.ts`, `watch.ts`, `real-state.ts`,
@@ -54,7 +54,7 @@ program, change a real checkout, or lose a seed terminal, and no guard stopped i
 - The real `celetis` on Windows is a `.cmd` shim that runs `bun.exe`. The image of its process is `bun.exe`.
 - A call of `hc get` starts a new core when none answers. A watcher that runs after `hc server stop` can then start a
   core that nothing owns.
-- The repository keeps no tests (ADR-0029), so each guard gets a lab run at Verify.
+- The repository keeps only fast unit tests (ADR-0029), so each guard gets a lab run at Verify.
 
 ## Decision
 

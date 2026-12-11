@@ -1,4 +1,4 @@
-# The repository keeps no tests, and the verify gate is its only check
+# The repository keeps only fast unit tests, and the verify gate runs them
 
 ## Date
 
@@ -7,6 +7,7 @@
 ## Related
 
 - ddinkov10/celetis#119: the spec of this change, with the decisions of the maintainer.
+  ddinkov10/celetis#490: the amendment that permits fast unit tests.
 - ADR-0022: the verify gate is a fast check, and the full suite runs before the landing.
   ADR-0025: the toolchain runs on TypeScript and Bun.
 - `classify` in `scripts/verify.ts`, `toolPins` in `scripts/install-tools.ts`,
@@ -54,24 +55,41 @@ i don't need test in the repo. these are separate things."
    use stay.
 7. No last run of the hand-run step test.
 
-**No test in the tree.** The repository tracks no test file, no test fixture, no test helper, and
-no hand-run test program or procedure. Git history keeps them. No archive stays in the tree, and no
-option turns them on again.
+**The decisions of the maintainer for this amendment** (spec of #490):
 
-**The gate refuses a tracked test file.** `classify` in `scripts/verify.ts` fails on a path whose
-file name ends in `.test`, `_test`, `.spec`, or `_spec` before a JavaScript or TypeScript
-extension. Its line is
-`verify: test file: <path>: this repository keeps no tests (AGENTS.md, "Verify gate")`. These are
-the four suffixes that `tests/suite.ts` found.
+1. The suite runs inside `scripts/verify.ts` as a job, before each `merge` landing, and not only in
+   `test.yml`.
+2. The pure parse of the lock owner record moves into a module of its own, with no change of
+   behavior, and the suite tests it.
 
-**The checks of the gate.** `scripts/verify.ts` sorts each tracked path, refuses a prohibited
-program, and runs Biome, actionlint, the config read, the
-three `tsc` runs, `scripts/build.ts --check`, and `claude plugin validate .`. Its last line stays
-`verify: PASS`.
+Source of both: the reply "A" in the specify session of 2026-12-11, and the spec of #490. The issue's
+"Decided by the maintainer" lists the reply at items 1 and 3.
+
+**The one test.** A tracked file `<name>.test.ts` sits in the same folder as its tracked `<name>.ts`
+module. That folder is `engine/board/` itself, or one level or more below `engine/lib/` or
+`engine/board/`. So `engine/lib` holds no test, and `engine/board/page/` holds none. It imports its
+module, other engine modules, the packages of the engine, and `bun:test`. It holds its data in the file and reads
+no fixture file. It starts no process, uses no network, and performs no file act. A unit test reads
+no clock, no random source, and no ambient environment. The gate runs each such file in the `unit`
+job with `scripts/unit-guard.ts` as its preload and a 1000 ms per-test timeout. The timeout stops a
+waiting test, and a synchronous loop blocks the job until it returns. The guard denies each act of
+`scripts/unit-guard.ts` at the `import`, the `require`, and the `process.getBuiltinModule` entry in
+Bun 1.4.4 on macOS. The probe of each act observed the denial.
+
+**Each other test file stays out.** `classify` refuses each other tracked path with a test suffix.
+Its line names the path and the convention above. `checkLayout` skips a unit test file. The test is
+a companion of its module, not a peer.
+
+These two clauses narrow items 1 to 3 of #119: the repository keeps one kind of test, and the gate
+runs it.
+
+**The checks of the gate.** `scripts/verify.ts` sorts each tracked path and refuses a prohibited
+program. It runs Biome, actionlint, the config read, the three `tsc` runs, `scripts/build.ts
+--check`, the `unit` job, and `claude plugin validate .`. Its last line stays `verify: PASS`.
 
 **TDD stays a method.** `plan`, `implement`, and `superpowers:subagent-driven-development` keep TDD
-for each task. An agent here still writes a test while it works, and it commits no test.
-`AGENTS.md`, "Verify gate", holds the rule "Add no test to the repository."
+for each task. An agent here still writes a test while it works, and it commits no test that the
+convention above does not meet.
 
 **For this repository only.** Product projects keep their own tests and their own full suite. The
 product roles "the verify gate" and "the full suite" stay: the rows "The verify gate" and "The full
@@ -95,9 +113,10 @@ them.
 ## Consequences
 
 - A task and a landing of this repository wait for one fast check, the gate.
-- **No automatic check of behavior.** A regression in `scripts/` (the runner, the locks, the
-  resolver, the landing) or in the board passes the gate. The next plugin update delivers it to each
-  product project. The maintainer accepted this for speed.
+- **A check of the pure logic, and no check of the rest.** The pure logic of the five areas of #490
+  has an automatic check, which runs in the gate. A regression in the rest of `scripts/` (the
+  runner, the locks, the resolver, the landing) or in the board passes the gate. The next plugin
+  update delivers it to each product project. The maintainer accepted this risk for speed.
 - **No check of the skill text, apart from the citations.** The text rules guarded the general-text
   rule, the host-entry line, the bundled links, and the Claude permission rule that blocks a direct
   merge. The gate checks the citations (ADR-0047). Only review finds a product word in a skill. The skills also lose the hand-run step test.
@@ -118,3 +137,4 @@ them.
 ## Reconsider when
 
 - A regression in `scripts/` reaches a product project, and a test would have caught it.
+- A test of the pure logic costs more than 2 seconds, because an import of the engine is slow.

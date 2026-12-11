@@ -33,7 +33,7 @@
 - [ADR-0054](0054-product-owned-setup-files.md) and
   [ADR-0071](0071-setup-reconciles-recorded-owned-wiring.md) say "reference" for the file reference of
   `worktreeSetup`. That sense stays.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps no tests, so each check of the build is
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps only fast unit tests, so each check of the build is
   a scratch probe.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): no step looks at another product project.
 

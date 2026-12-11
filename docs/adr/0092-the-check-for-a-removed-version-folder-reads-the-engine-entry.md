@@ -39,7 +39,7 @@ a version folder in place, so a stopped delete left a part of a version folder a
 - No declaration of `engine/lib/contract.ts` changes. The removed lines of the daemon, of `run`, and of `queue`
   stay byte for byte, with exit 3.
 - `engine/lib/installation.ts` is a trust file of the board. Only its prune loop changes.
-- The repository keeps no tests (ADR-0029). The plan comment holds the probe tables and their base results.
+- The repository keeps only fast unit tests (ADR-0029). The plan comment holds the probe tables and their base results.
 - POSIX.1-2024: `rename()` changes the name of a file, and it can fail with `EBUSY` when the directory is in use
   "and the implementation considers this an error"
   (https://pubs.opengroup.org/onlinepubs/9799919799/functions/rename.html).

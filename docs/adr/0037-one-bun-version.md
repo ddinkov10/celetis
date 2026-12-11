@@ -17,7 +17,7 @@
   ADR-0035 removed the libc wrapper of the board. The board adapter still calls `realpath` on its entrypoint
   only after its read check. The notes of Bun 1.4.4 do not say that the EACCES result changed, so
   that order stays.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps no tests, so no check
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps only fast unit tests, so no check
   runs an engine command. The runtime changes of Bun 1.4.3 and 1.4.4 get a check by hand, V5 of
   the Verify phase of the plan.
 - [ADR-0035](0035-the-board-is-a-part-of-the-engine.md): the board command `engine/board.ts` calls

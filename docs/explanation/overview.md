@@ -207,7 +207,8 @@ These rules hold in each part.
   ([`AGENTS.md`](../../AGENTS.md), "Traps").
 - On the board, no card moves by hand, and the board starts no step by itself. The issue and the
   daemon stay the authority ([the product document](../../PRODUCT.md)).
-- The repository keeps no test file. The verify gate is its only check
+- The repository keeps only fast unit tests, each beside its module. The verify gate is its only
+  check, and it runs them in its `unit` job
   ([ADR-0029](../../docs/adr/0029-the-repository-keeps-no-tests.md)).
 
 ## The boundaries
@@ -292,6 +293,8 @@ for each change of its runs, steps, and landings to a lifecycle log of its own, 
 
 **Checks.** The verify gate `scripts/verify.ts` is the only check of this repository, and the
 `merge` landing runs it ([the scripts document](../../scripts/README.md#the-verify-gate)).
+Its `unit` job runs the tracked unit tests
+([ADR-0029](../../docs/adr/0029-the-repository-keeps-no-tests.md)).
 Besides the type, format, and plugin checks, it checks the citations and links of the agent text, the contract, the import rules,
 the contract version, and the layout of `engine/lib/`
 ([`AGENTS.md`](../../AGENTS.md), "Verify gate" and "The engine layout"). A check that needs the Herdr

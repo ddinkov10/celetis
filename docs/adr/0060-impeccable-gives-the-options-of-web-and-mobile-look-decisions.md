@@ -177,8 +177,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   whole prototype procedure for a review task. Rejected.
 - **Approach C: an engine command, for example `celetis design check`.** It is the closest to the
   code probe of gstack. But a script must copy the skill discovery of each host, so it can
-  disagree with the session, and the repository keeps no tests (ADR-0029), so the copy has no
-  test. Rejected.
+  disagree with the session. The repository keeps only fast unit tests (ADR-0029), so the copy has
+  no test. Rejected.
 - **A `plugin.json` dependency.** Claude Code makes it a hard requirement with no optional form,
   so a missing `impeccable` would keep the whole plugin disabled. Codex and the Agent Skills
   specification have no dependency field. A dependency from another marketplace also needs the

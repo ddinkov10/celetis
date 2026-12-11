@@ -87,7 +87,11 @@ pin installer.
   is not valid YAML is read as prose. With no merge base, the gate prints a line that names
   `git remote set-head origin --auto`, and it fails. The checkouts of `test.yml` and `release.yml`
   fetch all history and run `git remote set-head origin` with the default branch.
-- The tracked-test check (ADR-0029).
+- The `unit` job: the tracked unit tests, run by `bun test` with `scripts/unit-guard.ts` as its
+  preload and a 1000 ms per-test timeout (ADR-0029). The gate admits only a `<name>.test.ts` file
+  beside its tracked `<name>.ts` module below `engine/lib/` or in or below `engine/board/`, never
+  directly in `engine/lib/`. It admits none in `engine/board/page/`, and it refuses each other test file
+  (ADR-0029).
 - The generated files of the build.
 
 Before the jobs, `checkDependencies` checks that `engine/package.json`, `engine/bun.lock`, and

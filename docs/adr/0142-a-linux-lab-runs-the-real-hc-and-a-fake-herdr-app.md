@@ -13,8 +13,8 @@
   facts of `hc` 0.1.19" holds the facts that the plan session observed on 2026-11-24. The facts marked "build" below
   were observed in the build of #390 on 2026-11-25 and are stated in this record, because the build could not post
   them as a comment.
-- [The repository keeps no tests](0029-the-repository-keeps-no-tests.md): the probes and the scenarios of a Mac or
-  Linux session are throwaway scripts, and the fake is a tool of the lab, not a test.
+- [The repository keeps only fast unit tests](0029-the-repository-keeps-no-tests.md): the probes and the scenarios of a
+  Mac or Linux session are throwaway scripts. The fake is a tool of the lab, not a test (ADR-0029).
 - [herdr-core hosts the agent terminals](0058-herdr-core-hosts-the-agent-terminals.md): the source of the recorded
   facts about the Herdr app (probe 3, and the error JSON on stdout) that "The fake answers" cites.
 - [A run session tab never takes the focus](0101-a-run-session-tab-never-takes-the-focus.md): the source of the

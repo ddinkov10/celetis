@@ -12,8 +12,8 @@
   found the copies of engine policy and the citer count.
 - [Issue #264](https://github.com/ddinkov10/celetis/issues/264): finding F18. It moves the `gh`
   forms of the agent text later, so its edits meet this change.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps no tests. The gate
-  refuses a tracked test file, so the probe of the check lives outside the repository.
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps only fast unit tests. The
+  gate refuses each other test file, so the probe of the check lives outside the repository.
 - [ADR-0079](0079-one-contract-module-declares-the-commands-and-the-exit-classes.md): the contract
   module. The restatement check is a pass of `checkContract`, the same pass that binds each exit.
 - `AGENTS.md`, "Where agent text lives" and "Verify gate": the placement rules and the gate that

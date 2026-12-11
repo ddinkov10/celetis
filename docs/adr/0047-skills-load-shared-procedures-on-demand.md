@@ -117,8 +117,8 @@ it needs a fresh compliance check.
 operation. `docs/hosts/entry.md` is gone, and `docs/hosts/claude.md` became `claude-code.md`.
 
 **The gate checks the citations.** `checkCitations` in `scripts/verify.ts` checks the skills, the modules, and the step text. Each `<plugin>/<path>` citation and each relative link names a tracked file. Each module has two or more citers among the skills, the step text, and `entry.md`. A module that cites another module does not make it a citer (ADR-0084, ADR-0183). Each `SKILL.md` holds the entry line once. No skill or module cites `docs/hosts/`. The check is a part of the verify
-gate, and the rule "no tracked test" of ADR-0029
-stays.
+gate, and the rule of ADR-0029 that only fast unit tests are
+tracked stays.
 
 **The removals.** The removal ledger of the plan of #105 maps each removed instruction to the
 engine contract that enforces it or to the evidence of a no-op: the host-manual reads at entry,

@@ -8,8 +8,8 @@
 
 - [Issue #264](https://github.com/ddinkov10/celetis/issues/264): the spec of this change. It
   moves agent instructions out of the maintainer documents and cites their sections by name.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps no tests. The probe of
-  the check lives outside the repository.
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps only fast unit tests. The
+  probe of the check lives outside the repository.
 - [ADR-0084](0084-the-agent-text-names-engine-outcomes.md): the agent text names engine outcomes.
   The agent text cites a maintainer document for a definition, so a citation must stay true.
 - `AGENTS.md`, "Where agent text lives": the paragraph of `checkCitations` states the three rules.

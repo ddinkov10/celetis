@@ -65,10 +65,10 @@ the trunk head. The repository had no lint and no format check of its code.
 
 **Two kinds of check.**
 
-- The verify gate of the project is the fast check. It analyses the tracked files, and it runs no
-  code that it checks. With the same tree and the same tool versions, it gives the same result each
-  time. It needs no network, no model, and no clock. A session runs it after each task, after each
-  fix, and in Tail step 3 of `implement`.
+- The verify gate of the project is the fast check. It runs the tracked unit tests in the `unit` job,
+  through the guard of ADR-0029, and it analyses each other tracked file. With the same tree and the
+  same tool versions, it gives the same result each time. It needs no network, no model, and no
+  clock. A session runs it after each task, after each fix, and in Tail step 3 of `implement`.
 - The full suite is each test of the project. It runs once per issue, on the tree that lands. The
   implementer still runs the tests of its own task in its TDD loop, and that loop is no gate.
 
@@ -85,6 +85,7 @@ of the role changes. A product project with a slow gate keeps working, at its ol
 |---|---|
 | JavaScript, TypeScript, JSON, and CSS | Biome (`biome.jsonc`) with `--error-on-warnings`, and a `Found <n> info` line fails too; `node --check` on each `.js` and `.mjs` file |
 | TypeScript on Bun in `scripts/` | `tsc -p scripts/tsconfig.json`, with the Bun types of `npm root -g` |
+| TypeScript unit tests of `engine/lib/` and `engine/board/` | `bun test` with `scripts/unit-guard.ts` as its preload and a 1000 ms timeout |
 | `.github/workflows/*.yml` | actionlint |
 | `.celetis.yaml` | the config reader `celetis_config_read` |
 | The plugin manifest | `claude plugin validate .` |

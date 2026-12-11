@@ -1,0 +1,43 @@
+import { describe, expect, test } from 'bun:test';
+import { commands, usageLine } from '../contract/contract.ts';
+import { argumentsOf, checkTools, toolSet } from './tools.ts';
+
+const tools = toolSet(commands);
+const tool = tools.find(({ parameters }) => parameters.some(({ kind, required }) => required && kind === 'string'));
+if (tool === undefined) throw new Error('no tool with a required string parameter');
+const name = tool.parameters.find(({ required }) => required)?.name ?? '';
+
+describe('mcp tools', () => {
+  test('gives no error for the real contract', () => {
+    expect(checkTools(commands)).toEqual([]);
+  });
+
+  test('names each tool under the MCP rule', () => {
+    for (const each of tools) expect(each.name).toMatch(/^[A-Za-z0-9_.-]{1,128}$/);
+    const mapped = tools.map((each) => each.name.replace(/[^A-Za-z0-9_-]/g, '_'));
+    expect(new Set(mapped).size).toBe(mapped.length);
+  });
+
+  // The literals below copy, by hand, the refusal lines of argumentsOf in engine/lib/mcp/tools.ts.
+  test('refuses a key that is no parameter', () => {
+    const result = argumentsOf(tool, { nope: 'x' }, commands);
+    expect(result.kind).toBe('refused');
+    expect(result.kind === 'refused' ? result.line : '').toBe(
+      `${tool.name}: nope is no parameter of this tool\n${usageLine(tool.command)}`,
+    );
+  });
+
+  test('refuses a value that starts with a hyphen', () => {
+    const result = argumentsOf(tool, { [name]: '-x' }, commands);
+    expect(result.kind).toBe('refused');
+    expect(result.kind === 'refused' ? result.line.split('\n')[0] : '').toBe(
+      `${tool.name}: the value of ${name} starts with -`,
+    );
+  });
+
+  test('refuses an input that matches no form', () => {
+    const result = argumentsOf(tool, {}, commands);
+    expect(result.kind).toBe('refused');
+    expect(result.kind === 'refused' ? result.line.split('\n')[0] : '').toBe(`${tool.name}: the input matches no form`);
+  });
+});

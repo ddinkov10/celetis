@@ -78,7 +78,7 @@ agent that waits.
 - Browser sources are TypeScript. `scripts/build.ts` generates the browser bundles `theme.js` and `board.js`,
   and the stylesheet `app.css` with the Tailwind CLI of the lockfile.
   Product repositories run no build.
-- `scripts/verify.ts` is the only check of this repository. The repository adds no test file.
+- `scripts/verify.ts` is the only check of this repository. Its `unit` job runs each tracked unit test beside its module, and it refuses each other test file (ADR-0029).
 - Full keyboard use is part of the product: single-key shortcuts, `⌘K` search, and card focus
   rules.
 

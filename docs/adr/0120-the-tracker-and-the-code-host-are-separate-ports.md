@@ -34,7 +34,7 @@ agent text that names the tracker role.
   module cannot import the adapter and the adapter import the port at run time.
 - The engine logs in through `gh`, and the lab checks run a fake `gh` first on `PATH` (`AGENTS.md`, "Host checks").
 - `gh api` ignores the host of `GH_REPO`, so the `GH_HOST` pin of `setup status` stays.
-- The repository keeps no tests (ADR-0029). The proof is the verify gate and the runs of the fixtures of #334.
+- The repository keeps only fast unit tests (ADR-0029). The proof is the verify gate and the runs of the fixtures of #334.
 
 ## Decision
 

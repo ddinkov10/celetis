@@ -81,14 +81,37 @@ export const fileRoles: Record<string, string> = {
   'website/.gitignore': 'Git reads this text',
 };
 
-export function classify(path: string, source: Buffer): string {
+export function unitTests(paths: readonly string[]): ReadonlySet<string> {
+  const tracked = new Set(paths);
+  return new Set(
+    paths.filter((path) => {
+      const found = /^(engine\/(?:lib|board))(\/[^/]+(?:\/[^/]+)*)?\/([^/]+)\.test\.ts$/.exec(path);
+      if (found === null) return false;
+      const root = found[1] as string;
+      const inner = found[2] ?? '';
+      const folder = `${root}${inner}`;
+      return (
+        !(root === 'engine/lib' && inner === '') &&
+        folder !== 'engine/board/page' &&
+        !folder.startsWith('engine/board/page/') &&
+        tracked.has(`${folder}/${found[3]}.ts`)
+      );
+    }),
+  );
+}
+
+export function classify(path: string, source: Buffer, tests: ReadonlySet<string>): string {
   if (
     /\.(?:sh|pl|jq)$/.test(path) ||
     /^#![^\n]*\b(?:bash|sh|dash|zsh|perl|jq|node)\b/.test(source.toString('utf8', 0, 512))
   )
     throw new Error(`verify: prohibited program: ${path}`);
-  if (/[._](?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/.test(path))
-    throw new Error(`verify: test file: ${path}: this repository keeps no tests (AGENTS.md, "Verify gate")`);
+  if (/[._](?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/.test(path)) {
+    if (tests.has(path)) return 'typescript';
+    throw new Error(
+      `verify: test file: ${path}: a unit test is <name>.test.ts beside its tracked <name>.ts module below engine/lib/ or engine/board/, never engine/board/page/, and it sits in a feature folder, never directly in engine/lib/ (ADR-0029)`,
+    );
+  }
   if (path.startsWith(plugin) && /\.tsx?$/.test(path))
     throw new Error(
       `verify: TypeScript in the plugin folder: ${path}: the plugin ships no TypeScript; keep it in engine/ or scripts/`,
@@ -880,8 +903,10 @@ export function checkImpeccableCitation(files: ReadonlyMap<string, string>): str
 
 export function checkLayout(paths: readonly string[]): string[] {
   const errors: string[] = [];
+  const tests = unitTests(paths);
   const folders = new Map<string, Map<string, string[]>>();
   for (const path of paths) {
+    if (tests.has(path)) continue;
     const folder = posix.dirname(path);
     if (folder === 'engine/lib')
       errors.push(`${path}: A file sits directly in engine/lib/; move it into a feature folder (rule 1, ADR-0114).`);
@@ -1713,6 +1738,7 @@ async function execute(argv: string[]): Promise<number> {
     const listed = await run('git', ['ls-files', '-z']);
     if (listed.code) throw new Error(listed.stderr);
     const files = listed.stdout.split('\0').filter(Boolean);
+    const tests = unitTests(files);
     const biome: string[] = [];
     const workflows: string[] = [];
     const texts = new Map<string, string>();
@@ -1721,7 +1747,7 @@ async function execute(argv: string[]): Promise<number> {
       try {
         const source = await readFile(path);
         texts.set(path, source.toString('utf8'));
-        const role = classify(path, source);
+        const role = classify(path, source, tests);
         if (['biome', 'typescript'].includes(role)) biome.push(path);
         if (role === 'workflow') workflows.push(path);
       } catch (error) {
@@ -1765,6 +1791,7 @@ async function execute(argv: string[]): Promise<number> {
       /\.(?:c?js|mjs)$/.test(claude)
         ? job(label, process.execPath, bunArgs(claude, ['plugin', 'validate', folder]))
         : job(label, claude, ['plugin', 'validate', folder]);
+    const unit = [...tests].sort();
     const jobs: Job[] = [
       job('biome', tools.biome.file, [
         ...tools.biome.args,
@@ -1802,6 +1829,20 @@ async function execute(argv: string[]): Promise<number> {
       ]),
       job('tsc native', tools.tsc.file, [...tools.tsc.args, '-p', 'engine/hooks/tsconfig.json']),
       job('build', process.execPath, bunArgs(join(root, 'scripts/build.ts'), ['--check'])),
+      ...(unit.length
+        ? [
+            job(
+              'unit',
+              process.execPath,
+              bunArgs('test', [
+                '--preload',
+                './scripts/unit-guard.ts',
+                '--timeout=1000',
+                ...unit.map((path) => `./${path}`),
+              ]),
+            ),
+          ]
+        : []),
       validate('plugin', 'plugins/celetis'),
       validate('catalog', '.'),
     ];

@@ -69,7 +69,7 @@ in the runner.
 - Finding 2 of the plan: `codexSessionPin` in `engine/lib/plugin-metadata.ts` refuses a runner
   whose package root is not the enabled installed Codex root. So a checkout runner cannot start a
   Codex step session, and an install is a separate operation (ADR-0031).
-- ADR-0029 forbids a tracked test. The checks are scratch programs outside the checkout. They
+- ADR-0029 admits only fast unit tests. The checks are scratch programs outside the checkout. They
   compare the lane with `c9337c0` on the same fake GitHub, `gh`, and `herdr`. A fake herdr cannot
   prove a typed step end on a real host.
 

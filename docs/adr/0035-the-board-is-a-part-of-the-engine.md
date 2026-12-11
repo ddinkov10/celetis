@@ -69,7 +69,7 @@ state model, no JSON contract, and no command templates.
 - herdr 0.9.3: the board keeps its eight calls (`api snapshot`, `workspace list`,
   `workspace create`, `tab create`, `tab rename`, `pane run`, `agent read`, and `agent focus`). This
   change adds no call.
-- ADR-0029 forbids a tracked test. The checks are scratch programs outside the checkout. They
+- ADR-0029 admits only fast unit tests. The checks are scratch programs outside the checkout. They
   compare the lane with `8187df9`, and after the merge with `266a05c`, on the same fake `gh` and
   `herdr`.
 

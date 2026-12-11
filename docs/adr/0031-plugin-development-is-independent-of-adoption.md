@@ -35,7 +35,7 @@ to use those contracts.
   general active-project roles.
 - The repository uses existing authenticated hosts with temporary project data. A missing host
   capability remains an uncompleted check. ADR-0029 keeps `scripts/verify.ts` as the only gate
-  and prohibits tracked tests.
+  and admits only fast unit tests.
 - ADR-0028 and ADR-0030 retain native installation scope and resource-lifetime limits. A source
   change neither updates an installation nor reloads an open session's skills.
 

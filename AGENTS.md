@@ -53,8 +53,12 @@ lab.
 ## Verify gate
 
 `scripts/verify.ts` is the verify gate and the only check of this repository. Its last line is
-`verify: PASS`. The `merge` landing runs it as its suite. Add no test to the repository: the gate
-refuses a tracked test file (ADR-0029).
+`verify: PASS`. The `merge` landing runs it as its suite. A tracked `<name>.test.ts` is a unit test
+only when it sits beside its tracked `<name>.ts` module under `engine/lib/` or `engine/board/`, never
+in `engine/board/page/` (ADR-0029). A unit test sits in a feature folder, never directly in
+`engine/lib/`. It starts no process, uses no network, and performs no file act, and the guard
+`scripts/unit-guard.ts` denies each such act. The gate runs each unit test file in the `unit` job. It
+refuses each other tracked test file with a message that names the convention.
 
 ```sh
 BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/verify.ts

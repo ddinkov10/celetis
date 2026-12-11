@@ -586,7 +586,7 @@ The plugin names a role, and the `AGENTS.md` of the project names the thing. It 
 
 | What `AGENTS.md` names | Who reads it |
 |---|---|
-| **The verify gate:** the one fast deterministic check of a change (lint, format, syntax, and config checks, with no test run), and how to read its result | `plan`, `implement`, `verify`, `chore`, `hotfix`, and `guide` say "the verify gate of the project", and `celetis --agent <host> land` names it in a refusal |
+| **The verify gate:** the one fast check of a change (lint, format, syntax, config, and a project's unit checks), and how to read the result | `plan`, `implement`, `verify`, `chore`, `hotfix`, and `guide` say "the verify gate of the project", and `celetis --agent <host> land` names it in a refusal |
 | **Optional verification instructions:** a short pointer to a project document's feature-map section or an existing index of documented user flows | `plan`, `implement`, and `verify` read the index and only relevant recipes (`references/procedures/verification-recipes.md`) |
 | **The full suite** is no line of `AGENTS.md`: with the landing `merge`, `suite` in `.celetis.yaml` names the file that runs each test, and `land` runs it at the tip that it lands. With the landing `pr`, the CI of the lane PR runs it | `land`, which `verify`, `chore`, and `hotfix` run (`references/procedures/landing/landing.md`, "Step 3: the landing") |
 | **The architecture and the traps:** the shape of the project in the root file, and the traps of each subsystem in the `AGENTS.md` of its folder. They are the domain knowledge: the plugin has no domain skill (ADR-0006) | `specify`, `bug`, `hotfix`, `plan`, and `chore` |
