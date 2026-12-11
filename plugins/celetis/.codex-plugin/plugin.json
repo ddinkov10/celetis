@@ -1,5 +1,6 @@
 {
   "name": "celetis",
+  "version": "3.0.0",
   "hooks": {
     "hooks": {}
   }
