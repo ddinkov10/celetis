@@ -11,8 +11,8 @@
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): the placement rules and the modules. This record replaces its clauses on the form and the load of a module, the host parts, the citer rule, and the entry contract.
 - [ADR-0125](0125-each-agent-form-is-an-mcp-tool-that-runs-the-cli.md): the MCP tool of a form. This record replaces
   its clause on the source of a tool description.
-- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): the Codex parts stay as they are.
-  This record moves them into host files and keeps their words.
+- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): during the deferral,
+  this change moved the Codex text into host files and kept its words.
 - [ADR-0084](0084-the-agent-text-names-engine-outcomes.md): the citer rule of the gate. This record replaces its
   clause on the citers of a module.
 - [ADR-0095](0095-the-shared-agent-text-lives-in-references.md) and
@@ -108,8 +108,8 @@ These clauses of earlier records are replaced, and each record is edited in plac
 - ADR-0047 changes in these places. Rules 1 and 2: "Each module holds the host-neutral procedure, then a short `Claude Code` and `Codex` part." Rule 3: "A session reads a module whole when its step comes." A session reads the file that its step names. Rule 8: the target "under 100 lines". Rule 5: "the contract of `entry.md` with its Claude Code part". Rule 4: "each module has two or more citers among the skills and the step text". Rule 1: its alternative B. Also the point of its `## Reconsider when` that the host parts grow or a third host comes. Both are true now.
 - ADR-0084 changes in rule 4. It says: "A module has two or more skill citers, or a skill and the step text." It also says: "`checkCitations` counts only the skills and the step text as citers of a module." The gate also counts `procedures/entry.md`, and a folder is one module.
 - ADR-0125: "The descriptions come from the prose of the contract" (rule 7).
-- ADR-0146: point 1, "The Codex code and the Codex parts of the modules stay as they are." The Codex parts stay as they
-  are, in `codex.md` files, with their words. This record adds no Codex work and runs no Codex check.
+- ADR-0146: point 1, "The Codex code and the Codex parts of the modules stay as they are." This change moved the
+  Codex text into `codex.md` files verbatim and ran no Codex check.
 - ADR-0063, ADR-0080 (the record of the look decision), ADR-0100, ADR-0130, and ADR-0162 say that host text lives in
   the host parts of a module. Each now says the host files.
 

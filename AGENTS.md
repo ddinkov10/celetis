@@ -33,12 +33,13 @@ project's own configuration, issue state, and permissions
 
 ## Host checks
 
-Codex support is deferred and stays as it is on 2026-11-26 until the maintainer resumes it: a change adds no Codex work, runs no Codex check, still passes the verify gate, and a report names each Codex part that it did not check ([ADR-0146](docs/adr/0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md)).
+The maintainer resumed Codex support on 2026-12-11 and has access to Codex CLI.
+Run applicable Codex plugin checks and report each Codex part that did not receive a runtime check.
+See [ADR-0197](docs/adr/0197-the-maintainer-resumes-codex-plugin-support.md).
 
-Reuse the existing Claude Code installation and its existing authentication: create no separate
-signed-in installation, and require no other login for testing. Use temporary test data with the
-existing hosts. When a check lacks access, report the specific limitation and continue the
-independent checks.
+Reuse the existing Claude Code and Codex CLI installations and their authentication.
+Use temporary test data with the existing hosts. When a check lacks access, report the specific
+limitation and continue the independent checks.
 
 A check that uses the Herdr app or the hc core runs in a lab of `scripts/herdr-lab.ts`, never in
 the maintainer's window or core, and needs no consent and no human act. Run each engine command,
@@ -209,10 +210,11 @@ fourth rule. The other rules have no check.
 
 ## External facts
 
-For the lookup of `plugins/celetis/references/procedures/docs-lookup.md`, read `claude --version`.
-A Codex or OpenCode fact comes from the documents of that host, recorded as `(latest)`, because this
-repository does not use that host. Claude's documents are `https://code.claude.com/docs/en/<page>`;
-Codex's are `https://learn.chatgpt.com/docs/`. Check the current CLI help and active tool schema
+For the lookup of `plugins/celetis/references/procedures/docs-lookup.md`, read `claude --version`
+for Claude Code and `codex --version` for Codex. Use the current documentation of each host.
+Record an OpenCode fact from documentation as `(latest)`. Claude's documents are
+`https://code.claude.com/docs/en/<page>`. Codex's are `https://learn.chatgpt.com/docs/`.
+Check the current CLI help and active tool schema
 before using a host operation. `plugins/celetis/docs/workflow.md`, "Acceptance status", separates
 observed versions from open runtime checks (ADR-0014).
 

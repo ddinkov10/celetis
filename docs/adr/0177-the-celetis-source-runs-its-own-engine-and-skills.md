@@ -31,8 +31,8 @@
   [ADR-0134](0134-the-update-pins-the-claude-marketplace-clone.md), and
   [ADR-0138](0138-the-engine-of-a-release-installs-from-npm.md): the release and the update rules for the install for the
   user stay. Only the maintainer's release and update bring this decision to the machine (Decision 9).
-- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. A Codex or
-  OpenCode session keeps its behavior, and this record adds no Codex work and no Codex check.
+- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support was deferred when this record was made. The change
+  preserved Codex and OpenCode session behavior and ran no Codex check.
 - [ADR-0171](0171-a-raise-of-the-config-schema-keeps-the-file-at-the-number-of-the-installed-engine.md) and
   [ADR-0173](0173-verify-and-land-are-a-step-of-their-own.md): each stays. A later change can remove the parts of ADR-0171
   that this decision makes unnecessary in this repository.
@@ -253,4 +253,4 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - The maintainer wants other projects to follow a channel or a pin other than the installed copy.
 - The install of the trunk copy is slow or fails often enough that a landing ends with the warning line each time.
 - The extra Bun process of a pass costs time that a person notices, or the entry starts to need a cache of the selection.
-- Codex support resumes (ADR-0146).
+- Work starts on source-engine selection for Codex.

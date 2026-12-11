@@ -10,7 +10,7 @@
 - [ADR-0161](0161-opencode-keeps-its-configured-model-and-the-engine-creates-the-session-at-the-variant.md): decisions 1 and 3 give the read of the configured model and the create of the session before the tab opens. This record applies them to an interactive session. Decision 4 gives the press of Enter.
 - [ADR-0067](0067-local-agent-priority-and-usage-recovery.md): a usage observation comes from a native record, and a block belongs to the host. Both stay. This record narrows which OpenCode observation is a block.
 - [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md) and [ADR-0104](0104-a-host-states-what-it-can-run.md): the adapter holds the host difference, so no consumer compares a host with `'opencode'`.
-- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. The Codex and the Claude Code start arguments stay byte-equal, and no Codex host ran.
+- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support was deferred when this change landed. The Codex and Claude Code start arguments kept their bytes, and no Codex host ran.
 
 ## Context
 

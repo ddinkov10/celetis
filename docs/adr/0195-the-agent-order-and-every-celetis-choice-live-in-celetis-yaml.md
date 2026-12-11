@@ -213,4 +213,4 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - A second personal setting needs a local override, for example `maxAgents` or the port of the board.
 - A person needs the board to show the source of the order, to use the team order again, or to merge the two lists.
 - Each product project has run `/celetis:setup` after the update. A later record then removes the migration.
-- Codex support resumes (ADR-0146).
+- Work starts on the Codex engine and its agent selection.

@@ -126,4 +126,4 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - A landing moves the engine often enough that each session runs a newer engine than its own skills.
 - A tool must reach an open session. This record adds no `list_changed` notification and no proxy.
 - The cleanup keeps a folder that no live session reaches, or the state folder grows without bound.
-- Codex support resumes (ADR-0146).
+- Work starts on making Codex sessions follow the trunk copy.

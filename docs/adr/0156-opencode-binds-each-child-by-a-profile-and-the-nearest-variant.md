@@ -14,7 +14,7 @@
 - [ADR-0104](0104-a-host-states-what-it-can-run.md): the host capability. This record extends it.
 - [ADR-0147](0147-the-config-file-records-its-schema-number.md): the schema number of `.celetis.yaml`. Its rule for a changed accepted set holds, so this change raises the number to 2.
 - [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md): its decision 10 holds, the Codex profile and the model ID have one definition.
-- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. This change adds no Codex work, and no Codex host ran.
+- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support was deferred when this change landed. The change added no Codex work, and no Codex host ran.
 - Also related: [ADR-0015](0015-one-repository-yaml-config.md) (its root keys gain `opencodeProfiles`, and "no Codex profile is bundled" stays), [ADR-0019](0019-a-codex-child-with-no-profile-keeps-the-parent-model.md) (the Codex profile rules and the same-model retry floor stay for Codex), [ADR-0014](0014-one-workflow-uses-explicit-host-operations.md) (the profile maps the digits to models), [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md) (its arithmetic order, including the clamp, stays; "use `dispatch` on both hosts" describes the step flows, and OpenCode runs no step `implement` before #315), [ADR-0016](0016-automation-is-required-on-cli-hosts-only.md) (the automation requirement names Claude Code and Codex only, and stays so), and [ADR-0110](0110-the-coordinator-chat-reads-the-session-record-of-the-host.md) (its session check already uses `isSessionId`).
 
 ## Context

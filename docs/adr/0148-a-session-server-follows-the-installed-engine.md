@@ -21,8 +21,8 @@
   of this record keeps it.
 - [ADR-0092](0092-the-check-for-a-removed-version-folder-reads-the-engine-entry.md): `versionFolderGone` and its
   seven sites. The pick reads `versionFolderGone` for the start folder.
-- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. The server
-  serves both hosts, but this record adds no Codex work and no Codex check.
+- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support was deferred when this record was made. The server
+  serves both hosts. This change added no Codex work and ran no Codex check.
 - ADR-0073 ("After `celetis update`, each runner form refuses until the maintainer restarts the daemon"), ADR-0076
   ("After `celetis update`, the maintainer restarts the daemon"), ADR-0077 (the terminal restart), ADR-0078 (the landing
   in the daemon of the revision of `land`), and ADR-0124 (the refusal of a daemon of another revision). A form of the

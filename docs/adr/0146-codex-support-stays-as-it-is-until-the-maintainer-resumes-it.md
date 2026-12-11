@@ -1,5 +1,8 @@
 # Codex support stays as it is until the maintainer resumes it
 
+The deferral ended on 2026-12-11. [ADR-0197](0197-the-maintainer-resumes-codex-plugin-support.md)
+supersedes this historical record.
+
 ## Date
 
 2026-12-07
@@ -15,16 +18,15 @@
 
 ## Context
 
-The maintainer decided that continuous support of Codex is deferred. It stays as it is on this date, and the
-maintainer resumes it at a later time. The maintainer has no access to Codex CLI, so no runtime check can run on it,
-also on a machine that has the program `codex`. The open issues #21, #59, and #62 require a Codex result. Other open
+The maintainer paused continuous support of Codex. The maintainer had no access to Codex CLI, so no runtime check
+could run on it, even on a machine with the program `codex`. The open issues #21, #59, and #62 require a Codex result. Other open
 issues, for example #351 and #379, name a Codex part. Without a record, a future issue session reads those issues and
 plans Codex work or a Codex check that no one can run.
 
 ## Constraints and evidence
 
-- No runtime check of a change can run on Codex. The program `codex` (codex-cli 0.167.0) is on the machine of the
-  maintainer, but the maintainer has no access to Codex CLI.
+- No runtime check could run on Codex. The maintainer's machine had `codex` (codex-cli 0.167.0).
+  The maintainer had no access to Codex CLI.
 - The verify gate type-checks the Codex code (`engine/lib/host/codex/`, `engine/board/chat/codex.ts`), so a change
   that breaks that code does not pass the gate.
 - Shared code and shared procedure modules still carry Codex branches and Codex parts. A change to shared text can
@@ -32,7 +34,8 @@ plans Codex work or a Codex check that no one can run.
 
 ## Decision
 
-Codex support stays as it is on 2026-11-26 until the maintainer resumes it.
+On 2026-11-26 the maintainer decided to keep Codex support as it was until the maintainer resumed it.
+The following rules applied during the deferral.
 
 1. The Codex code and the Codex parts of the modules stay as they are. The Codex parts live in the `codex.md` files of
    the module folders, with their words (ADR-0183).

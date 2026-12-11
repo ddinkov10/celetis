@@ -15,7 +15,7 @@
 - [ADR-0156](0156-opencode-binds-each-child-by-a-profile-and-the-nearest-variant.md): its "Reconsider when" names a reuse of `opencodeProfiles` for the step session. By the decision of the spec, the step session does not reuse it: the session keeps its configured model, so it needs no profile. Its nearest rule (`clampEffort`) is the rule of the step session too.
 - [ADR-0067](0067-local-agent-priority-and-usage-recovery.md): a usage observation comes from a native record. The usage of OpenCode comes from the session export (`docs/hosts/opencode.md`, "Usage").
 - [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md) and [ADR-0104](0104-a-host-states-what-it-can-run.md): the adapter holds the host difference. The prompt submit is the adapter value `promptWaits`, so no consumer compares a host with `'opencode'`.
-- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. The Codex start line stays byte-equal, and no Codex host ran.
+- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support was deferred when this change landed. The Codex start line kept its bytes, and no Codex host ran.
 
 ## Context
 

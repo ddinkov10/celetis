@@ -18,8 +18,8 @@
   the active lessons only grow, except by supersession and retirement.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the contract version. This change raises it to
   21, and the engine serves only 21.
-- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support is deferred. This
-  record adds no Codex work and no Codex check.
+- [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support was deferred when this record was made.
+  The change added no Codex work and ran no Codex check.
 
 ## Context
 
