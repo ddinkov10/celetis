@@ -1,0 +1,31 @@
+# Written by /celetis:setup. Do not edit by hand.
+schema: 2
+release: bec0b680d93fa30f7c37f908981fb1a0bfbe8073
+files:
+  - .opencode/plugins/celetis.ts
+owns:
+  .celetis.yaml:
+    keys:
+      - [agents, order]
+      - [landing]
+      - [schema]
+      - [suite]
+      - [tracker]
+  .claude/settings.json:
+    keys:
+      - [enabledPlugins, superpowers@superpowers-marketplace]
+    items:
+      - path: [permissions, deny]
+        values: [Bash(gh pr merge*), PowerShell(gh pr merge*)]
+  .gitattributes:
+    lines: [.celetis-lock.yaml text eol=lf, .celetis.yaml text eol=lf]
+  .gitignore:
+    lines: [..celetis.local.yaml.*, .celetis.local.yaml, .celetis/lessons/_pending/, .claude/settings.local.json, .claude/worktrees/, .superpowers/, docs/superpowers/]
+  AGENTS.md:
+    block: {start: <!-- CELETIS:START -->, end: <!-- CELETIS:END -->}
+  opencode.json:
+    items:
+      - path: [plugins]
+        values: [superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7]
+      - path: [policies]
+        values: [{action: tool.use, resource: shell:gh pr merge *, effect: deny}]

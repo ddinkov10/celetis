@@ -1,4 +1,6 @@
-schema: 4
+agents:
+  order: [claude, opencode]
+schema: 5
 tracker: github
 landing: merge
 suite: scripts/verify.ts
