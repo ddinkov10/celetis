@@ -343,7 +343,7 @@ Setup owns two items of `opencode.json` in the root of the project: the direct-m
     }
   ],
   "plugins": [
-    "superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7"
+    "superpowers@git+https://github.com/obra/superpowers.git#522986dabe61efd8bee711a6ffe30df679cf6195"
   ]
 }
 ```
@@ -353,7 +353,7 @@ saved approval runs `gh pr merge`. A policy grants nothing. OpenCode evaluates t
 global and the project files in the reverse order, and a system policy outranks all of them
 ([config](https://opencode.ai/docs/config/)).
 
-The Superpowers item pins the commit of the tag `v7.0.2`. OpenCode does not update a plugin that a
+The Superpowers item pins the commit of the tag `v7.1.0`. OpenCode does not update a plugin that a
 full commit hash pins ([plugins](https://opencode.ai/docs/plugins/)). A `plugins` item is a
 Superpowers item when it is a string that starts with `superpowers@`, or an object whose `package`
 is such a string. Setup owns the first item whose package is the pin as it is, also in the object

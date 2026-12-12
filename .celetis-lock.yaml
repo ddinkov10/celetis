@@ -27,6 +27,6 @@ owns:
   opencode.json:
     items:
       - path: [plugins]
-        values: [superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7]
+        values: [superpowers@git+https://github.com/obra/superpowers.git#522986dabe61efd8bee711a6ffe30df679cf6195]
       - path: [policies]
         values: [{action: tool.use, resource: shell:gh pr merge *, effect: deny}]

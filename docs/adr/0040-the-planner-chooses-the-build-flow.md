@@ -2,12 +2,14 @@
 
 ## Date
 
-2026-12-02
+2026-12-12
 
 ## Related
 
 - [Issue #138](https://github.com/ddinkov10/celetis/issues/138): `implement` runs a small plan
   inline and a long plan with subagents.
+- [Issue #496](https://github.com/ddinkov10/celetis/issues/496): superpowers 7.1.0 runs the closing
+  sections of a plan and starts its helpers with `bash`.
 - `skills/implement/SKILL.md`, `skills/plan/SKILL.md`, and step 5 of `skills/hotfix/SKILL.md`.
 - [ADR-0010](0010-the-superpowers-plugin-stays-and-updates-itself.md): the superpowers plugin
   updates itself.
@@ -37,13 +39,15 @@ simple thing to do". The planner decides which flow the plan uses.
   tasks or fewer. Each plan with 4 or more tasks has at least one task with a CAP sum of 7 or more.
 - The engine posts a plan with no check of its content (act `plan` in `engine/issue.ts`). It checks
   no other part of the plan either.
-- superpowers 7.0.1: `executing-plans` ends each task with `scripts/task-done PLAN_FILE N BASE --
-  <test command>`, which writes the completion line to the ledger only when the command passes.
+- superpowers 7.1.0: `executing-plans` ends each task with `bash scripts/task-done PLAN_FILE N BASE
+  -- <test command>`. It writes the completion line to the ledger only when the command passes.
   `task-done` runs the command with no shell.
-- superpowers 7.0.1: `executing-plans` dispatches one new reviewer for the whole branch. The
+- superpowers 7.1.0: `executing-plans` dispatches one new reviewer for the whole branch. The
   session fixes the Critical and Important findings itself, with no re-review.
-- superpowers 7.0.1: `executing-plans` and `subagent-driven-development` share one workspace and
+- superpowers 7.1.0: `executing-plans` and `subagent-driven-development` share one workspace and
   one ledger, so a plan can change executors.
+- superpowers 7.1.0: `executing-plans` and `subagent-driven-development` run the checks of the
+  plan's sections after the last task, before the final review.
 - A `me` gate holds the step that it names (`docs/celetis-flow.md`). So only the gate of
   `implement` holds the build after `plan` publishes.
 - The re-entry rule of `implement` with `build: built` runs no task. A new `/celetis:plan` run adds
@@ -68,7 +72,8 @@ reads the line in the plan review and can correct it before the build starts.
 `superpowers:subagent-driven-development` for `subagent`. The additions of `implement` are in three
 groups: both flows, the subagent flow only, and the inline flow only. The build mark and the step
 `verify` take the place of the last step of each upstream skill, and Land is a part of `verify`
-(ADR-0173).
+(ADR-0173). The sections of a plan after its last task belong to `verify`, so neither flow runs
+them.
 
 **The gate.** The verify gate of the project runs at the end of each task in both flows. On the
 inline flow, it is the test command of `task-done`. A gate that starts with variable assignments
@@ -96,6 +101,14 @@ security review (ADR-0111). It names its first task `### Task 1: <title>`.
 This is the practical choice: it changes skill and document text only. The engine does not read the
 flow, and both upstream skills stay in use.
 
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Serves: 1 Intent to release: both build flows keep running when the upstream skills change.
+- Serves: 3 Verified landing: the Verify phase keeps one owner, the step `verify`.
+- Hard limits and non-goals: none touched.
+
 ## Alternatives considered
 
 - **A rule in `implement` that counts tasks and reads the CAP sums.** It is deterministic, but the
@@ -122,7 +135,7 @@ flow, and both upstream skills stay in use.
 - An inline build runs on the model and effort of the session. The premise that this is good enough
   for a small or simple plan is not verified. The first real inline build checks it.
 - The inline flow depends on `executing-plans`, its `task-done` script, and the shared ledger of
-  superpowers 7.0.1. ADR-0010 lets that plugin update itself.
+  superpowers 7.1.0. ADR-0010 lets that plugin update itself.
 
 ## Reconsider when
 
