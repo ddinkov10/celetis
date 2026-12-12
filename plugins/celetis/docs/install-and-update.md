@@ -236,6 +236,71 @@ The start still exits as the row of `daemon` in [The commands](commands.md) says
 the same move ([The board](https://github.com/ddinkov10/celetis/blob/main/engine/board/README.md#start),
 "Open work during updates").
 
+### A session that you start by hand
+
+A session that you start with `claude` loads the installed plugin. Claude Code loads a plugin for one
+project only through `--plugin-dir` or `CLAUDE_CODE_PLUGIN_DIRS`, and project settings cannot set
+either one. Set the `celetis.source` mark first. Each shell function below reads it. In a checkout of a marked
+source, the function adds `--plugin-dir <top>/plugins/celetis`. `<top>` is the top of that checkout.
+In each other folder, it runs `claude` with no change.
+
+In PowerShell:
+
+1. Open the profile with `notepad $PROFILE`. When the file does not exist, run
+   `New-Item -Force $PROFILE` first.
+2. Paste this function, then save the file:
+
+   ```powershell
+   function claude {
+     $extra = @()
+     $top = git rev-parse --show-toplevel 2>$null
+     if ($LASTEXITCODE -eq 0 -and (Test-Path "$top/plugins/celetis")) {
+       $common = git rev-parse --path-format=absolute --git-common-dir
+       $main = [IO.Path]::GetFullPath((Split-Path $common -Parent)).TrimEnd('\')
+       foreach ($src in @(git config --global --get-all celetis.source)) {
+         if ($src -and [IO.Path]::IsPathRooted($src) -and
+             [IO.Path]::GetFullPath($src).TrimEnd('\', '/') -ieq $main) {
+           $extra = '--plugin-dir', [IO.Path]::GetFullPath("$top/plugins/celetis")
+           break
+         }
+       }
+     }
+     $real = Get-Command claude -CommandType Application, ExternalScript | Select-Object -First 1
+     & $real @extra @args
+   }
+   ```
+
+3. Open a new PowerShell window, and run `Get-Command claude`. The `CommandType` column shows
+   `Function`. When PowerShell says that running scripts is disabled, run
+   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then open a new window.
+
+In Git Bash:
+
+1. Open the file with `touch ~/.bashrc; notepad ~/.bashrc`.
+2. Paste this function, then save the file:
+
+   ```bash
+   claude() {
+     local top main src
+     if top=$(git rev-parse --show-toplevel 2>/dev/null) &&
+       main=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd -P) &&
+       [ -d "$top/plugins/celetis" ]; then
+       while IFS= read -r src; do
+         [ -d "$src" ] && [ "$(cd "$src" && pwd -P)" = "$main" ] && { set -- --plugin-dir "$top/plugins/celetis" "$@"; break; }
+       done < <(git config --global --get-all celetis.source)
+     fi
+     command claude "$@"
+   }
+   ```
+
+3. Open a new Git Bash window, and run `type claude`. The output starts with `claude is a function`.
+   On the first start, Git Bash can show a warning that `~/.bash_profile` is missing. It then makes
+   that file, and that file loads `~/.bashrc`.
+
+In the main checkout, such a session loads the working files, so its skills can differ from the trunk
+copy that runs the commands. The PowerShell function compares paths with no case check, and it does
+not resolve symlinks or junctions.
+
 ## The update
 
 ### The parts, the source, and the ref

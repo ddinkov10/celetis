@@ -743,6 +743,7 @@ engine of the linked worktree where it runs, or the trunk copy of the repository
 and for the commands that talk to the daemon. `install` and `update` still run the engine that you
 start. A Claude Code session that a step, a resume, the coordinator, `assist`, or `intake` starts in
 such a clone loads `plugins/celetis` of the engine that runs, with `--plugin-dir`, in place of the
-installed plugin. For a session of your own, start `claude --plugin-dir plugins/celetis` there.
+installed plugin. For a session of your own, start `claude --plugin-dir plugins/celetis` there, or use a
+[shell function that adds the flag](docs/install-and-update.md#a-session-that-you-start-by-hand).
 [The engine of a Celetis source](docs/install-and-update.md#the-engine-of-a-celetis-source) gives the
 rules.
