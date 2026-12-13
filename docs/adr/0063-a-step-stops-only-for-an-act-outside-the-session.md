@@ -76,7 +76,9 @@ resolution. `git pull --ff-only` moves a branch only when it is behind.
 
 1. **The answer split.** An answer that the plan can see before the build is asked by the plan
    step before it publishes the plan. A quick answer during the build (a yes, a no, a pick) is a
-   live question in the tab of the step, and the same session goes on after it. A hold stays only
+   live question in the tab of the step, and the same session goes on after it. Since 2026-12-13, this holds in
+   `implement` and `verify` only for a choice that the closed list of [ADR-0203](0203-a-build-decides-a-small-choice-and-records-it.md) holds. The session decides each other
+   quick pick itself. A hold stays only
    for an act outside the session. The maintainer accepted that a live question holds the queue
    until the answer.
 2. **The merge stays in the step for now.** The agent resolves a conflict with the trunk itself.

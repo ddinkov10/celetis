@@ -157,8 +157,9 @@ The tests of this change:
   script from the main checkout, as a background command. When the script refuses for a cause that
   the change made (a check that fails on the diff, a conflict with the trunk, a branch that does
   not contain the trunk head), the session fixes the cause and lands again; `/verify` fixes it
-  through its task loop. The session stops at its third refusal, and at once for a cause outside
-  the change. A build stops before the landing only for a human precondition that the plan names
+  through its task loop. In `verify`, the third and the fourth refusal use the rule of
+  [ADR-0203](0203-a-build-decides-a-small-choice-and-records-it.md) (2026-12-13), and the fifth asks. The session of a chore stops at its third refusal. Each session
+  stops at once for a cause outside the change. A build stops before the landing only for a human precondition that the plan names
   and that has no report. No step stops
   at an open PR that waits for another step.
 - **The issue holds the marks of a landing.** A comment headed
@@ -200,12 +201,12 @@ Seven rules of the skills are not in the spec of #415:
 - **A stop after the landing is no refusal.** A `land:` line that says
   to run the landing script again means that the change is on the trunk: the removal of the lane
   stopped, or, with `merge`, the main checkout did not move or the issue did not close. The
-  session does what the line says and runs the script again, and the limit of three refusals does
+  session does what the line says and runs the script again, and the refusal limit does
   not count it. A second stop with the same line is a cause outside the change: the session stops
   with a `## Landing refused` comment.
 - **An error that the session caused is no refusal.** Exit 2 with the usage line, a run from
   inside the lane worktree, and a lane worktree that is dirty are errors of the session. The
-  session corrects the error and runs the script again, and the limit of three refusals does not
+  session corrects the error and runs the script again, and the refusal limit does not
   count it.
 - **The session of a chore makes the fix for a refusal itself.** The task loop of the Land step
   names an implementer and a task review, and the chore lane has neither.
@@ -245,7 +246,7 @@ them, and each has an answer:
   review.
 - The judgment "a cause that the change made" is the agent's. An agent can take an outside cause
   for its own and change files that the plan does not name. The task review of the fix and the
-  limit of three refusals bound it. The rule of ADR-0001 stays: a red `security` job on an upstream
+  refusal limit (five in `verify`, three in a chore) bound it. The rule of ADR-0001 stays: a red `security` job on an upstream
   advisory stops the landing until a person or a chore handles it.
 - With `pr`, a lane with one commit lands with the subject of its commit, which has no ` (#<n>)`:
   GitHub adds only the number of the PR. The script merges with no `--subject`, as

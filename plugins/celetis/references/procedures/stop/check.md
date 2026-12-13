@@ -5,7 +5,8 @@ Before the step stops, sort each act that the stop would ask of the maintainer i
 1. **Agent work.** The session can do the act within its host permissions, the approved spec, and
    the plan: do it, and go on. Examples are a conflict with the trunk, a fix of an error of this
    session, a re-run of a check, and a wait for a resource of this session that frees itself.
-2. **A live question.** The maintainer can settle the act with an answer in words (a yes, a no, a
+2. **A live question.** For a choice in `implement` or `verify`, first apply
+   `<plugin>/references/procedures/stop/decide.md`, "The rule". Of these choices, ask only the ones that it sends here. The maintainer can settle the act with an answer in words (a yes, a no, a
    pick, or a value that the maintainer knows without an act elsewhere), and the answer lets this
    session go on. Ask in the session (in a step session, by rule 2 of the step text): in the text
    of your message, name the exact act and why the step needs it, then end the turn, so that the
@@ -27,7 +28,8 @@ the authority of its header, with the date) on the issue: in the next comment
 that it posts (the plan, the runtime report), or in a short comment with no `## ` first line
 (`celetis --agent <host> issue <n> comment <file>`) before the act that moves the line.
 
-At a repair limit, ask a live question with the options and the failure trail only when an option
+At a repair limit in `implement` or `verify`, first apply `<plugin>/references/procedures/stop/decide.md`,
+"The repair limits". Ask only what it sends here. At a repair limit, ask a live question with the options and the failure trail only when an option
 lets this session go on. The count of the limit stays. When each option needs a new plan or a fresh
 session, the stop is a hold.
 

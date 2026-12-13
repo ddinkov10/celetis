@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "compare-each-known-limit-with-the-spec-rule-that-it-narrows",
-  "description": "Concerns, Minor grades, and a known limit were judged by reach or by one detailed rule: a controller deferred two anti-goal breaks, an implementer and a reviewer kept two spec-rule breaks, a final triage kept a parity break that a Verify oracle then failed, and a ruling wrote a break of \"Done when\" into the documents as a limit",
+  "description": "Concerns, Minor grades, and a known limit were judged by reach, by one detailed rule, or from memory: a controller deferred two anti-goal breaks, an implementer and a reviewer kept two spec-rule breaks, a final triage kept a parity break that a Verify oracle then failed, a ruling wrote a break of \"Done when\" into the documents as a limit, and a ruling kept a gap because \"the spec names no act for it\", although the spec names the act",
   "tags": [
     "process",
     "false-negative",
@@ -11,8 +11,31 @@
   ],
   "date": "2026-11-09",
   "status": "active",
-  "source": "The implement session of #485 on Claude Code, the final whole-branch review\n\nThe implement session of #344 on Claude Code, the final whole-branch review and the Verify phase, 2026-11-21\n\nTask 3 of ddinkov10/celetis#262 (commit d4800e7): the implementer report and the task review; coordinator regrade and fix 6cc32a8\n\nFinal review of ddinkov10/celetis#268",
+  "source": "The implement session of #509 on Claude Code, scoped re-review of fix wave 1, 2026-12-13\n\nThe implement session of #485 on Claude Code, the final whole-branch review\n\nThe implement session of #344 on Claude Code, the final whole-branch review and the Verify phase, 2026-11-21\n\nTask 3 of ddinkov10/celetis#262 (commit d4800e7): the implementer report and the task review; coordinator regrade and fix 6cc32a8\n\nFinal review of ddinkov10/celetis#268",
   "incidents": [
+    {
+      "id": "2e4d9968-c238-463c-93c9-da2a23e3ee71",
+      "date": "2026-12-13",
+      "action": "The controller of #509 wrote in the ledger: \"Crash with no stop and a new plan: stays, the spec names no act for it.\"",
+      "expected": "The controller searches the spec for the input before the ruling. Spec part 3: \"An interrupted session. The line is in the ledger before the act, so a later session of the step posts it from the ledger.\"",
+      "observed": "The scoped re-review quoted the spec rule and said that the reason is wrong. The controller read the spec again and confirmed it. Step 1 of implement deletes the ledger after a new plan, before a later session can post.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "The ledger says \"the spec names no act for it\". Part 3 of the spec does name one: \"a later session of the step posts it from the ledger.\"",
+        "reference": "range 4f86d04..fbf1986 on the lane of #509"
+      },
+      "inference": "Inferred: the controller ruled from its memory of the spec after a context compaction, and it did not search the spec. Alternative: the concern of the fixer named only the crash, not the spec rule.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "fbf1986",
+      "brief": "final-lessons.md of the final review held the rule of the lesson, and the controller wrote that file.",
+      "lesson": {
+        "name": "compare-each-known-limit-with-the-spec-rule-that-it-narrows",
+        "revision": "4f86d04ee844ea31c6de7140fdb4df865885140b",
+        "digest": "d4c9c4acca73a6c94f5113a9313ab8848dbd089b631e639cd0015c6ebe1eb035"
+      }
+    },
     {
       "id": "b1c5a7d2-0f3e-4d7a-8c1b-485485485001",
       "date": "2026-12-13",
@@ -117,7 +140,7 @@
       }
     }
   ],
-  "recurrences": 4,
+  "recurrences": 5,
   "reviews": [
     {
       "id": "173d562a-19ea-4af7-9121-b5c3c656ab25",
@@ -177,6 +200,35 @@
         "state": "not-needed",
         "detail": "Whether a ruling breaks a goal of the spec needs judgment, so no structural check is known; the ruling that names each compared line of the spec stays the check of the rule."
       }
+    },
+    {
+      "id": "4efc644b-917e-429b-ae9d-044777b0e170",
+      "requestDigest": "72e699f2a3a4b2ec5f88ceec8f8c33addf4ff195be5a358cc63dc0036481441f",
+      "date": "2026-12-13",
+      "decision": "edit",
+      "source": "agent review: the lesson text that the approved spec of #509 quotes\n\nAdd the decision-record sentence fixed by the approved spec of #509 to the Action of this rule.",
+      "related": [
+        "compare-each-known-limit-with-the-spec-rule-that-it-narrows"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The sentence is fixed by the approved spec of #509; no structural check is known."
+      }
+    },
+    {
+      "id": "d9bf7091-5e55-4e00-be6f-1b16c4e4ccd5",
+      "requestDigest": "a7cdfb9bcdda2057328729fa2fb5bf941743d5f05f619c1d4245c6667a408e43",
+      "date": "2026-12-13",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #509; claude child opus/high\n\nMerge under the reviewer rule for a proposal whose rule an active lesson states. The incident is observed: the scoped re-review quotes the ledger line \"the spec names no act for it\" and part 3 of the spec of #509, whose bullet \"An interrupted session\" on the issue holds the quoted act; the issue also records that the maintainer later accepted the gap as a known limit. The proposal rule (search the spec, quote the nearest rule, and compare the behavior with it) is the comparison of compare-each-known-limit-with-the-spec-rule-that-it-narrows, applied to a ruling that says that no rule covers the input; the proposal itself names that lesson with the diagnosis not-followed. The old applicability asked for a spec rule of the same input, so a controller that believes that the spec is silent could read the lesson as not applicable. Two active rules for one comparison would overlap, so the survivor keeps its name and adds that case: its applicability, the search of the current spec before the statement, the check, and a detection signature. The survivor keeps all six incidents, the five earlier reviews, each source string, and the decision-record sentence that the spec of #509 fixes. The rule widens no permission and weakens no check.",
+      "related": [
+        "search-the-spec-before-a-ruling-says-that-it-names-no-act",
+        "compare-each-known-limit-with-the-spec-rule-that-it-narrows"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "Which words match an input, and whether a rule covers it, need judgment, so no structural check is known; the ruling that names the searched words and the nearest rule stays the check of the rule."
+      }
     }
   ]
 }
@@ -185,7 +237,7 @@
 
 ## What happened
 
-Four builds. In the task loop of #268, two task reviews reported a lost state or a lost effect as Minor: the board mapped every `unsafe` outcome (also I/O reasons) to the permissions line, and a `tryFlock` throw lost the lesson lock line. The controller closed both tasks and recorded both items as deferred Minor findings for the final review. The task briefs carried the lessons `a-moved-check-keeps-the-states-of-its-old-rule` and `keep-each-effect-of-a-removed-helper-call`. The final review raised both again and anchored each in a spec anti-goal; a controller ruling sent them to the one final fix wave, which restored them. A fault-injection probe showed the old lesson lock line on an older trunk commit (06b7536) and the plugin update lock line on the branch (3ce9bb8), with exit 6 on both.
+Five builds. In the task loop of #268, two task reviews reported a lost state or a lost effect as Minor: the board mapped every `unsafe` outcome (also I/O reasons) to the permissions line, and a `tryFlock` throw lost the lesson lock line. The controller closed both tasks and recorded both items as deferred Minor findings for the final review. The task briefs carried the lessons `a-moved-check-keeps-the-states-of-its-old-rule` and `keep-each-effect-of-a-removed-helper-call`. The final review raised both again and anchored each in a spec anti-goal; a controller ruling sent them to the one final fix wave, which restored them. A fault-injection probe showed the old lesson lock line on an older trunk commit (06b7536) and the plugin update lock line on the branch (3ce9bb8), with exit 6 on both.
 
 In Task 3 of #262, the implementer named two behaviors as concerns and did not fix them. A tree at the contract path of a target gave an error part (exit 6), and the final validation said `nothing changed` after parts changed. The spec states that a target with no contract file is a mismatch with the class `prerequisite`, not an error part. The task reviewer quoted that spec rule, compared each item only with the anti-goals and goal 4, and graded both Minor by reach. The reviewer brief carried the lesson `grade-an-anti-goal-break-by-the-spec-not-by-reach`, whose action names only anti-goals and goals. The coordinator compared each item with the quoted rule, regraded both Important, and the fix round reproduced and fixed each one.
 
@@ -193,22 +245,25 @@ In #344, the spec requires the look and the behavior of the old page, and its Ve
 
 In #485, the final review showed that a conversion step of the config schema passed the new gate when a later change filled it after an empty raise. The code followed the detailed rule "Config steps" of the spec, which starts at the schema number of the baseline. The controller ruled that the code stays, and the fix round wrote the case into `scripts/README.md` and ADR-0201 as a known limit (f04b7bc8). The re-review quoted "Done when" of the same spec, which refuses a conversion step of the config schema inside the major. The next fix round stored the steps of the baseline (9429e8d8). The gate then refused the case, and the limit went from both documents.
 
+In the final review of #509, a fixer reported that an interrupted session keeps its new decisions only in the ledger, and that a new plan deletes the ledger. The controller kept the gap with the reason "the spec names no act for it". Part 3 of the spec names the act: "a later session of the step posts it from the ledger". The scoped re-review quoted that rule, and the controller confirmed that the reason was wrong. The maintainer then accepted the gap as a known limit.
+
 ## Root cause
 
-Inferred: in #268, #262, and #344 the actors graded by reach (a rare race, errno path, or tree at a path; a message only; a decorative node). In #268, the controller accepted the grade without a check of the finding against the anti-goals of the spec. Alternative for #268: the Task 3 brief required the mapping by kind and did not restate the old states, so the plan also invited the gap. In #262, the implementer did not compare its own concerns with the spec, and the reviewer followed `grade-an-anti-goal-break-by-the-spec-not-by-reach`, so a design rule of the spec fell outside the comparison. `plan-condition-must-not-narrow-a-spec-rule` covers a review ruling, but it was not applied to the grade. Uncertain: whether the #262 reviewer read "goals" to exclude design rules by intent. In #344, the triage judged the finding by its visible reach, not by the parity rule of the spec and the Verify oracle that reads the value; the final review brief did not list this lesson. Alternative for #344: the task reviews could have measured the hover and the accessibility tree against the base. The ghost hover was in no finding, so this rule does not cover that part. In #485, this lesson was in the context of the controller. Inferred: the controller read the detailed rule of the spec as the whole requirement, and judged the rest by reach. Alternative for #485: the limit of one fix wave made the document edit look cheaper than the code change.
+Inferred: in #268, #262, and #344 the actors graded by reach (a rare race, errno path, or tree at a path; a message only; a decorative node). In #268, the controller accepted the grade without a check of the finding against the anti-goals of the spec. Alternative for #268: the Task 3 brief required the mapping by kind and did not restate the old states, so the plan also invited the gap. In #262, the implementer did not compare its own concerns with the spec, and the reviewer followed `grade-an-anti-goal-break-by-the-spec-not-by-reach`, so a design rule of the spec fell outside the comparison. `plan-condition-must-not-narrow-a-spec-rule` covers a review ruling, but it was not applied to the grade. Uncertain: whether the #262 reviewer read "goals" to exclude design rules by intent. In #344, the triage judged the finding by its visible reach, not by the parity rule of the spec and the Verify oracle that reads the value; the final review brief did not list this lesson. Alternative for #344: the task reviews could have measured the hover and the accessibility tree against the base. The ghost hover was in no finding, so this rule does not cover that part. In #485, this lesson was in the context of the controller. Inferred: the controller read the detailed rule of the spec as the whole requirement, and judged the rest by reach. Alternative for #485: the limit of one fix wave made the document edit look cheaper than the code change. In #509, this lesson was in the lesson file of the final review, but its applicability asked for a spec rule of the same input, and the controller believed that none existed. Inferred: the controller ruled from its memory of the spec after a context compaction, and it did not search the spec. Alternative for #509: the report of the fixer named only the crash and no spec rule.
 
 ## Fix
 
-Proposed prevention, as text, not enforced: an implementer concern, a reviewer grade, and a controller's acceptance or triage of a deferred Minor finding each compare the item with each anti-goal and goal of the spec, with every spec rule that covers the same input or path (an exit class, a mismatch rule, a printed claim, a parity rule), and with each Verify oracle of the plan that reads the changed value (a node of the accessibility tree, a colour, a size, a state such as hover). An item that breaks or narrows one is a missed requirement, which the review calibration grades Important, so it enters the task fix loop or the final fix wave under its existing round limit, unless a recorded maintainer decision accepts it. A detailed rule of the spec that permits a case does not settle it: the ruling also quotes "Done when" and each goal for the same input. When they differ, the first option is an extension of the check or the code that holds both, not a limit in a document. This stays text: which spec rule or oracle covers an input, and whether an item breaks it, need judgment, and each plan states its own oracles.
+Proposed prevention, as text, not enforced: an implementer concern, a reviewer grade, and a controller's acceptance or triage of a deferred Minor finding each compare the item with each anti-goal and goal of the spec, with every spec rule that covers the same input or path (an exit class, a mismatch rule, a printed claim, a parity rule), and with each Verify oracle of the plan that reads the changed value (a node of the accessibility tree, a colour, a size, a state such as hover). An item that breaks or narrows one is a missed requirement, which the review calibration grades Important, so it enters the task fix loop or the final fix wave under its existing round limit, unless a recorded maintainer decision accepts it. A detailed rule of the spec that permits a case does not settle it: the ruling also quotes "Done when" and each goal for the same input. When they differ, the first option is an extension of the check or the code that holds both, not a limit in a document. A statement that the spec is silent about an input is a result of a search of the spec, not of memory. This stays text: which words match an input, which spec rule or oracle covers an input, and whether an item breaks it, need judgment, and each plan states its own oracles.
 
 ## Detection signature
 
 A concern or a Minor finding that quotes a spec rule or an anti-goal and then grades by reach ("rare", "only a message", "needs a commit with ...", "decorative"); a deferred Minor finding of a ledger or a triage that names no spec rule and no Verify oracle.
 A ruling that cites one detailed rule of the spec, keeps the code, and adds a line to a list of known limits, with no quote of "Done when".
+A ruling that says "the spec names no act for it" or "the spec is silent", with no searched words and no nearest rule.
 
 ## Rule
 
-Applies when an implementer reports a concern or a known limit, or a task review, a final review, or a controller grades a finding Minor, defers it, or triages a deferred finding, or a ruling keeps the code and writes a known limit into a document, and the approved spec lists anti-goals or goals ("Done when" included), or states a rule for the same input, path, exit class, printed claim, or look, or a Verify scenario of the plan compares the changed value with a base or a fixed oracle. Action: quote each such anti-goal, goal, rule, and Verify oracle, and compare the behavior with it, also when a more detailed rule of the spec permits the behavior; when the detailed rule and a goal differ, extend the check or the code so that both hold, or ask the maintainer; when the behavior breaks or narrows one, fix it in the task, or record a ruling that grades it a missed requirement (Important) and send it through the task fix loop or the final fix wave before Verify, whatever its reach, unless a recorded maintainer decision accepts it; when the comparison stays uncertain, carry it as an unresolved material risk for a maintainer decision. Check: each concern, each Minor finding, each deferred finding of the ledger or the triage, and each ruling that writes a known limit names the anti-goals, goals, spec rules, and Verify oracles that it was compared with and the result, and none breaks or narrows one without a fix or a recorded decision.
+Applies when an implementer reports a concern or a known limit, or a task review, a final review, or a controller grades a finding Minor, defers it, or triages a deferred finding, or a ruling keeps the code and writes a known limit into a document, and the approved spec lists anti-goals or goals ("Done when" included), or states a rule for the same input, path, exit class, printed claim, or look, or a Verify scenario of the plan compares the changed value with a base or a fixed oracle. Applies also when a ruling or a disposition says that the approved spec is silent about an input or names no act for it. Action: before a ruling says that no rule of the spec covers an input, search the full text of the current spec for the input and for each store or state that the input changes, and write the searched words and the nearest rule in the ruling, or write that the search found none. Quote each such anti-goal, goal, rule, and Verify oracle, and compare the behavior with it, also when a more detailed rule of the spec permits the behavior; when the detailed rule and a goal differ, extend the check or the code so that both hold, or ask the maintainer; when the behavior breaks or narrows one, fix it in the task, or record a ruling that grades it a missed requirement (Important) and send it through the task fix loop or the final fix wave before Verify, whatever its reach, unless a recorded maintainer decision accepts it; when the comparison stays uncertain, carry it as an unresolved material risk for a maintainer decision. In `implement` or `verify`, a decision recorded by `<plugin>/references/procedures/stop/decide.md` counts as the recorded maintainer decision, when its `Decision:` line names the compared rule or oracle; it never accepts a FAIL of a required check. Check: each concern, each Minor finding, each deferred finding of the ledger or the triage, and each ruling that writes a known limit names the anti-goals, goals, spec rules, and Verify oracles that it was compared with and the result, and none breaks or narrows one without a fix or a recorded decision. Each ruling that says that the spec is silent names the searched words and the nearest rule of the spec, or says that the search found none.
 
 ## Related lessons
 

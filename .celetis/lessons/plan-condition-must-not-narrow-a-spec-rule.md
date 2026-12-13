@@ -439,6 +439,20 @@
         "state": "not-needed",
         "detail": "No structural follow-up is part of this decision."
       }
+    },
+    {
+      "id": "39876a94-abda-4ca3-850d-ed70f8b69123",
+      "requestDigest": "31bbb250ef88d58a46fd3f8ca3b0c2417282dd88e8aec1fd92e23818f88ee575",
+      "date": "2026-12-13",
+      "decision": "edit",
+      "source": "agent review: the lesson text that the approved spec of #509 quotes\n\nAdd the decision-record sentence fixed by the approved spec of #509 to the Action of this rule.",
+      "related": [
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The sentence is fixed by the approved spec of #509; no structural check is known."
+      }
     }
   ]
 }
@@ -701,7 +715,7 @@ other rule of the same file about the same element. For an offer to the maintain
 question, quote each spec rule about the file, and offer only wording that keeps each rule, or name
 the conflict with the quoted rule in the question. For a text fix after a failed reading case, quote
 the expected act of the case and the spec sentence of the changed rule; change the rule only when
-the spec gives that act, else correct the case or ask the maintainer with the named conflict. Check: each
+the spec gives that act, else correct the case or ask the maintainer with the named conflict. In `implement` or `verify`, a decision recorded by `<plugin>/references/procedures/stop/decide.md` counts as the maintainer decision for a repair ruling, a fix brief, or a text fix, when its `Decision:` line quotes the spec rule and names the conflict. Check: each
 excluded mode is one that the spec excludes too, or the plan or the ruling records a maintainer
 decision for it; a repair brief names each sibling rule with its case, and the repair's probe runs
 each case; each probe case that a fix moves from refused to passed, or the reverse, gets the same

@@ -17,9 +17,10 @@ clean.
    it in a fresh session. Order the acts of the turn by `<plugin>/references/procedures/stop/act-that-moves-the-line.md`.
 2. Ask the human only for a decision that the issue does not hold. Examples are a type that /celetis:triage cannot tell, a state that the spec does not define, and the platform row of a look decision. Other examples are the references of a component research, whether a bug fix needs a new look, and a pick between prototype variants. Other examples are a sign-in of the maintainer in the window browser (`<plugin>/references/procedures/browser/browser.md`, "A page behind a sign-in"). Other examples are authorization for a destructive act that the plan did not authorize, and a consent that the plan foresees. Other examples are the approval of a command that a guard refused (`<plugin>/references/procedures/stop/verify-scenario.md`). Another example is a pick at a repair limit that lets this session go on. A
    browser pick is a question in the terminal by `<plugin>/references/procedures/design/pick.md`, "The pick". Ask and take the answer by
-   `<plugin>/references/procedures/stop/check.md`, and wait for the answer: an
-   upstream "stop and ask" stays a question in this session. Never ask for a go-ahead or a
-   review: publish the result on the issue and go on.
+   `<plugin>/references/procedures/stop/check.md`, and wait for the answer. An
+   upstream "stop and ask" stays a question in this session. In `implement` and `verify`,
+   `<plugin>/references/procedures/stop/decide.md`, "The rule", says which of these choices are questions.
+   Never ask for a go-ahead or a review: publish the result on the issue and go on.
 3. Land a change only with `celetis --agent <host> land`, with the host of the header, and only
    when the skill of your step says so.
 4. A stop is not a question: where a skill says to ask, rule 2 holds. Sort the acts of each other stop by

@@ -9,7 +9,7 @@ The files of a build go in `.celetis/scratch/` at the root of the checkout that 
 - The workspace holds the ledger `progress.md`, the briefs, the reports, the findings, the review packages, and the gate logs.
 - Make the workspace with `mkdir -p .celetis/scratch/build/<n>` before its first use.
 - Before the first task, create the ledger `progress.md` with the first line `# SDD ledger — plan: .celetis/scratch/plans/<n>.md`. Keep an existing ledger.
-- After a clean final review, delete `.celetis/scratch/build/<n>/`. Delete no other folder of `.celetis/scratch/`.
+- At Tail step 5 of `implement`, post the decisions by `<plugin>/references/procedures/stop/decide.md`, "The comment". Delete `.celetis/scratch/build/<n>/` only when each decision is on the issue. With no decision, post nothing and delete it. Delete no other folder of `.celetis/scratch/`.
 - A fix after the final review writes its brief and its review package to the same folder. When the folder is gone, make the folder and its ledger again.
 
 ## The scripts

@@ -288,6 +288,11 @@ preserves build completion even if a label write fails. A plain stop records no 
 its clearance, an unfinished plan resumes the build without requiring the agent label. A `specify`
 session and a session that you start by hand have no step text (ADR-0011).
 
+In `implement` and `verify`, a session decides a small choice itself, unless an item of a closed list holds
+([the rule](../references/procedures/stop/decide.md)). The comment `Decisions of the build of #<n>` on the issue holds each
+decision with its reason, its cost, and its undo. To reject a decision, write a message in the session. After the landing,
+open a new issue.
+
 After a stop with `ready-for-human`, complete its current requests and evidence, then start the
 normal step again. Assistance can perform permitted work and clear a verified hold through
 `issue <n> assisted <file>` by [Assisted completion](../references/procedures/assisted-completion.md).

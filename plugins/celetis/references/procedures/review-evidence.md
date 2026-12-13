@@ -46,14 +46,16 @@ the current plan when the earlier workspace is gone.
 
 Rerun the focused check against the changed state before marking a behavioral defect fixed.
 Recheck a structural repair against its constraint. Renew evidence invalidated by changed code or
-requirements. Use the existing scoped re-review where present. The inline final fix pass makes
+requirements. Use the existing scoped re-review where present. Each inline final fix pass makes
 its own focused check and gains no second reviewer. Preserve evidence before probe cleanup.
 
-An unresolved material risk goes through `<plugin>/references/procedures/stop/stop.md`, "The two modes",
+In a build, first sort an unresolved material risk by `<plugin>/references/procedures/stop/decide.md`,
+"What still asks". When no item holds, that section gives its disposition. Each other unresolved
+material risk goes through `<plugin>/references/procedures/stop/stop.md`, "The two modes",
 for a maintainer decision before a clean close or unqualified PASS. Apply this also to parked,
 deferred-minor, and out-of-scope findings; these dispositions do not settle material risk or expand
-re-review scope. Retain any explicit maintainer disposition and its source with the unverified
-evidence label. A risk-only stop dispatches no fixer and consumes no automatic fix round.
+re-review scope. Retain any explicit maintainer disposition or recorded decision, and its source, with the
+unverified evidence label. A risk-only stop dispatches no fixer and consumes no automatic fix round.
 This procedure adds no review, fix allowance, or dispatch state.
 
 ## In a build
@@ -68,10 +70,11 @@ and before accepting a clean review or `close`. Apply "Repairs and disposition" 
 their existing scoped re-reviews. These requirements cover:
 
 - The combined task spec-compliance and quality review, its fixes, and scoped re-review.
-- The inline final review and its one fix pass, with a focused post-fix check and no second reviewer.
-- The subagent final review, its one fix wave, and scoped re-review.
+- The inline final review and its fix passes, each with a focused post-fix check and no second reviewer.
+- The subagent final review and its fix waves, each with a scoped re-review.
 - Gate repairs and the task review that follows them.
 - `verify-<k>` and `land-<k>` repairs, including saved or reconstructed briefs on re-entry.
 
 Apply this module's material-risk disposition before accepting upstream parking, deferred-minor,
 or out-of-scope rulings. Keep the existing review counts, fix limits, and dispatch controls.
+The fix limits of a final review come from `<plugin>/references/procedures/stop/decide.md`, "The repair limits".

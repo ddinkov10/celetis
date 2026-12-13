@@ -37,10 +37,12 @@ Compare the mapping with the current approved source, work, and checks in the ex
 - Find work with neither an approved purpose nor a necessary supporting role.
 
 Correct omissions within approved scope before ready publication or affected build work.
-When a conflict changes acceptance meaning, request a recorded maintainer decision. Keep that
-work blocked until the source resolves it; neither a proposed implementation nor a repair brief
-can silently weaken, remove, or invent an approved outcome. Use the caller's existing question
-and stop handling. This check adds no reviewer or review round.
+In `implement` or `verify`, a deviation that
+`<plugin>/references/procedures/stop/decide.md`, "The rule", lets the session decide changes no
+acceptance meaning. When a conflict changes acceptance meaning, request a recorded maintainer
+decision. Keep that work blocked until the source resolves it; neither a proposed implementation
+nor a repair brief can silently weaken, remove, or invent an approved outcome. Use the caller's
+existing question and stop handling. This check adds no reviewer or review round.
 
 ## Changes
 
@@ -48,10 +50,12 @@ Update affected references in the working plan when tasks split, checks change, 
 Carry the affected coverage into the task or repair brief and its existing review or re-review,
 including Verify and landing repairs. Compare changed scope against the same approved source.
 
-A requirement change needs a recorded maintainer decision and an update to the authoritative
-specification through the existing workflow before dependent work. In-scope mapping corrections
-need no new plan publication; record each correction and its reason in the final runtime report
-so it survives scratch cleanup. A true replan uses existing publication and starts a new build.
+In `implement` or `verify`, a deviation that
+`<plugin>/references/procedures/stop/decide.md`, "The rule", lets the session decide is no
+requirement change. A requirement change needs a recorded maintainer decision and an update to the
+authoritative specification through the existing workflow before dependent work. In-scope mapping
+corrections need no new plan publication; record each correction and its reason in the final
+runtime report so it survives scratch cleanup. A true replan uses existing publication and starts a new build.
 
 ## Reporting
 
@@ -61,6 +65,8 @@ disappear from the report. For every criterion, give its source, named checks wi
 results, evidence references, and outcome. Retain sourced inapplicability and correction reasons.
 
 A criterion is PASS only when every required applicable check has valid passing evidence.
+Write the row of a criterion with a decided deviation by
+`<plugin>/references/procedures/stop/decide.md`, "The record".
 Keep each failed assertion FAIL, each prevented check BLOCKED with its cause, each unattempted
 check unrun, and each check with missing or invalid target proof UNVERIFIED. Preserve mixed
 results instead of collapsing them into PASS. A completed task, clean review, static gate, or

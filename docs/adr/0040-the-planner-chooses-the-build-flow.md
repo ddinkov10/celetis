@@ -82,8 +82,10 @@ inline flow, it is the end block of `build-folder.md`, not `task-done`. `task-do
 path and writes to `.superpowers/`. The block runs the gate in a shell, so it needs no wrapper. On the
 subagent flow, `dispatch gate` runs the gate with no shell. A gate that starts with variable assignments
 starts with `/usr/bin/env`. A gate with a shell operator (`&&`, `;`, a pipe, a redirection) runs as
-`/bin/sh -c '<the verify gate of the project>'`. The third failed gate of one task stops the session
-in both flows, and rule 4 of the step text hands the stop to the issue (ADR-0011). So `plan` and the
+`/bin/sh -c '<the verify gate of the project>'`. On the subagent flow, the engine stops the session at attempt 4.
+Rule 4 of the step text hands the stop to the issue (ADR-0011). On the inline flow, the third and the fourth failed
+gate of one task use the rule of [ADR-0203](0203-a-build-decides-a-small-choice-and-records-it.md) (2026-12-13). The fifth failed gate asks the
+maintainer. So `plan` and the
 hotfix micro-plan carry no gate line, and `plan` deletes its addition "Tasks are gated".
 
 **A fix after the final review.** A Verify FAIL and a refusal that the change caused use the task

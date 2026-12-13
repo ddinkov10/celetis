@@ -13,7 +13,7 @@ caused (step 4).
 - **Step 3: the landing:** the curation of the lesson queue, the run of `land`, and each exit
   status.
 - **Step 4: a refusal that the change caused:** the fix, then a new landing.
-- **Step 5: the third refusal, or a cause outside the change:** `## Landing refused`, and the stop.
+- **Step 5: the refusal limit, or a cause outside the change:** `## Landing refused`, and the stop.
 - **The part of each host:** the return to the main checkout and the run of `land` on each host,
   in `<plugin>/references/procedures/landing/<host>.md`: `claude.md`, `codex.md`, and
   `opencode.md`.
@@ -51,7 +51,8 @@ Before creating a new runtime hold, apply `<plugin>/references/procedures/runtim
 "Usage-limit exception". It preserves existing human holds and all other prerequisites.
 
 Before the file below is written, sort each act by `<plugin>/references/procedures/stop/check.md`: do the agent work, and ask each answer in words in the session. The file names only
-acts outside the session.
+acts outside the session. In `verify`, post the new decisions by
+`<plugin>/references/procedures/stop/decide.md`, "The comment", before you run `before-landing`.
 
 When the change needs an act that only a human can do before it reaches the trunk, no such report
 holds the act, and either the issue has no `## Before landing` comment for this build or the act
@@ -79,7 +80,7 @@ lifetime", and "Usage-limit exception", before continuing. With that procedure s
 
 ## Step 3: the landing
 
-While the change is not on the trunk, each run of this step starts in the lane checkout, before the return to the main checkout. While the change is not on the trunk, each run also starts with the curation of the lesson queue by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing". A run after a refusal
+While the change is not on the trunk, each run of this step starts in the lane checkout, before the return to the main checkout. While the change is not on the trunk, each run also starts with the curation of the lesson queue by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing". In `verify`, while the change is not on the trunk, post the new decisions by `<plugin>/references/procedures/stop/decide.md`, "The comment". Post them in the lane checkout. A run after a refusal
 curates again. An empty queue starts no child, and a curation failure goes into the report: the
 step goes on to `land`. A run of `land <n> '<subject>'` again after the change is on the trunk curates nothing:
 after exit 7, after a landing that stopped once a `land:` line said that the change is on the
@@ -183,18 +184,32 @@ A refusal whose line names the lessons of the lane (`the lessons of <branch> do 
 fixed by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Lesson conflicts"; a fix task brief
 carries that path.
 
-## Step 5: the third refusal, or a cause outside the change
+## Step 5: the refusal limit, or a cause outside the change
 
-The third refusal in one session, or a cause outside the change (status 1 of `land <n> '<subject>'`, a status 6 that
-step 3 does not retry, a status 5 that the diff did not cause, a second exit 2, 3, 6, or 7 with the
-same line, a failed `recover`, or a second exit 128+n): a check that fails on an advisory for a dependency that the
-change did not touch, no check that ran, checks that did not finish, a tracker or a code host that does not answer,
-a main checkout on the trunk that is dirty or has commits that the trunk does not have.
+This step applies at the refusal limit of one session, and for a cause outside the change. These
+results of `land <n> '<subject>'` show a cause outside the change:
 
-Before the stop, apply `<plugin>/references/procedures/stop/check.md`. At the third
-refusal, a pick between repair options that lets this session go on is a live question with the
-options and the `land:` lines, and the count of refusals stays. Post the `## Landing refused`
-comment only for a stop of class 3; the comment is the verbatim output.
+- Status 1.
+- Status 6, when step 3 does not retry it.
+- Status 5, when the diff did not cause it.
+- A second exit 2, 3, 6, or 7 with the same line.
+- A second exit 128+n, or a failed `recover`.
+
+Examples of such a cause:
+
+- A check that fails on an advisory for a dependency that the change did not touch.
+- No check that ran, or checks that did not finish.
+- A tracker or a code host that does not answer.
+- A main checkout on the trunk that is dirty or has commits that the trunk does not have.
+
+In `verify`, the refusal limit comes from `<plugin>/references/procedures/stop/decide.md`, "The repair limits".
+In `chore`, the limit is the third refusal.
+
+Before the stop, apply `<plugin>/references/procedures/stop/check.md`. At the refusal
+limit, a pick between repair options that lets this session go on is a live question. Give the
+options and the `land:` lines. The count of refusals stays. Post the `## Landing refused`
+comment only for a stop of class 3; the comment is the verbatim output. In `verify`, first post the
+new decisions by `<plugin>/references/procedures/stop/decide.md`, "The comment".
 
 Write the output of the script to a file in a temporary directory outside the checkout, run
 `celetis --agent <host> issue <n> landing-refused <file>`, which posts it with `## Landing refused`
