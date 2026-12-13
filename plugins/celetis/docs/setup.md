@@ -822,6 +822,8 @@ For an open lane, use this order after the new ignore line is on the trunk:
 2. Run the command below at the root of the lane worktree.
 3. When `.celetis/scratch/build/<n>/progress.md` exists, change the plan path in its first line to
    `.celetis/scratch/plans/<n>.md`.
+4. When that file exists for a feature or a bug, do the act of
+   [A build in progress](upgrade-to-v4.md#a-build-in-progress).
 
 Run the command in Bash. On Windows, use Git Bash.
 

@@ -118,7 +118,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   verify gate checks that decision for the parts that [`scripts/README.md`](../../scripts/README.md), "The baseline
   of the major", lists.
 - The release script checks that the guide exists, not that it is complete.
-- The raise to 4 needs its own issue. The script refuses `4.0.0` before that raise.
+- The declared major is 4 since [issue #508](https://github.com/ddinkov10/celetis/issues/508). So the script no
+  longer refuses `4.0.0` for its major, and it refuses each `3.x` version.
 
 ## Reconsider when
 

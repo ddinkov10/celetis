@@ -115,8 +115,8 @@ All three give the same mark and the same warnings. They differ in the proof tha
 ## Consequences
 
 - A product maintainer sees which part goes, and what to use, in a release before the major release that removes it.
-- No part of the trunk has a mark, and the tree has no `scripts/baseline.json` while `declaredMajor` is 3. The checks
-  have unit tests and scratch clones with `declaredMajor` 4.
+- No part of the trunk has a mark. The tree has `scripts/baseline.json` since the raise of `declaredMajor` to 4
+  ([issue #508](https://github.com/ddinkov10/celetis/issues/508)). The checks have unit tests.
 - The removal check finds only removed parts. At a raise, the gate does not see a lost enum value, a new required flag, or a
   narrower field. A removed MCP tool whose forms stay is not seen either. The upgrade guide must name such a break.
 - The gate does not see the fields inside `codexProfiles`, `opencodeProfiles`, and `custom`.

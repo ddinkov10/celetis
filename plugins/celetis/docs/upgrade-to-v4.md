@@ -22,6 +22,28 @@ dispatch: refused: the checkout has no plan .celetis/scratch/plans/<n>.md
 
 **What to do.** Follow [Move the old working files](setup.md#move-the-old-working-files) in `setup.md` while no step runs in the checkout.
 
+## A build in progress
+
+**What breaks.** This applies to a feature or a bug whose build started with v3.x and is not complete. After the
+[move of the old working files](setup.md#move-the-old-working-files), the next `/celetis:implement` session deletes
+the folder `.celetis/scratch/build/<n>/`. This folder holds the ledger `progress.md`. The session then has no
+record of the completed tasks, the rulings, and the deferred findings. The commits of the lane stay.
+
+**Why.** The session now keeps a copy of the plan of the issue in `.celetis/scratch/plans/<n>.issue.md`. When
+the issue has another plan than this copy, the session deletes the build folder. The skills of v3.x wrote no copy.
+
+**What to do.** Do this after the move and before the next session of the issue.
+
+1. In the lane worktree, run this command at the root. `<host>` is `claude`, `codex`, or `opencode`. On Windows,
+   use Git Bash.
+
+   ```sh
+   celetis --agent <host> issue <n> view --latest '## Plan' > .celetis/scratch/plans/<n>.issue.md
+   ```
+
+2. When the command fails, run it again before you go on. With an empty file, the session also deletes the folder.
+3. Start the step again in a fresh session.
+
 ## An open session with the skills of v3.x
 
 **What breaks.** A session that is open during the update keeps the skills of v3.x. Their forms of
@@ -47,7 +69,7 @@ The engine no longer serves contract 23, the contract of the v3.0.0 skills.
 ## Superpowers before 7.1.0
 
 **What breaks.** The build of a plan with the line `Execution: subagent` stops at a task when the host
-has Superpowers 7.0.0, 7.0.1, or 7.0.2:
+has Superpowers 6.4.1, 7.0.0, 7.0.1, or 7.0.2:
 
 ```text
 dispatch: refused: .celetis/scratch/plans/<n>.md: the brief has no heading of Task 1 after its line of dashes
@@ -91,6 +113,32 @@ the tag `v7.1.0`.
 **What to do.** Run `/celetis:setup` in the main checkout, and let it commit and push the change. Then
 start the step again in a fresh session.
 
+## A plan with no usable lesson revision
+
+**What breaks.** The build of a plan with the line `Execution: subagent` stops at a task when the plan
+has no line `Lessons read at: <revision>`. A plan from v1.x has no such line:
+
+```text
+dispatch: refused: .celetis/scratch/plans/<n>.md: the plan has no line "Lessons read at: <revision>". Run "The finding" of task-lessons.md one time, correct the lines in the local plan, and run the act again.
+```
+
+The build also stops for each of these values of the line:
+
+- The value is `none`.
+- The value is no revision, for example two words.
+- The value is a revision that the checkout does not know.
+
+**Why.** The engine now takes the changed lessons of a plan task from the revision in the plan. The
+skills of v3.x read all lessons again in these cases.
+
+**What to do.**
+
+1. Start the step again in a fresh session. The session reads the lessons again and corrects the line in
+   the local plan.
+2. When the new value is `none` again, a file of `.celetis/lessons/` is new, deleted, or different from its
+   commit. Commit each such file, or undo its change. Then do step 1 again. For files with CRLF line ends,
+   follow [Lesson files with CRLF line ends](#lesson-files-with-crlf-line-ends).
+
 ## Lesson files with CRLF line ends
 
 **What breaks.** This applies when Git checks out the files of `.celetis/lessons/` with CRLF line ends.
@@ -125,3 +173,20 @@ a revision only when the bytes of each lesson file are equal to the bytes in the
    ```
 
 3. Start the step again in a fresh session. The session then does the act that the refusal names.
+
+## `celetis update` stays in the installed major
+
+**What breaks.** In v3.x, `celetis update` moves each part that follows a release to the newest release. The
+command of v4.0.0 moves such a part only to a release of its installed major. Without `--to`, it also exits 3 and
+changes nothing when these parts have different majors. For example, the update from v3.x skips Codex when its
+command is not on `PATH`. The next `celetis update` with that command on `PATH` then prints this line:
+
+```text
+update: the parts follow different major versions (claude v4.0.0, codex v3.0.0, engine v4.0.0); run celetis update --to v4.0.0
+```
+
+**Why.** A new major can break a part that your project uses, so only `--to` selects it
+([#487](https://github.com/ddinkov10/celetis/issues/487)).
+
+**What to do.** For parts with different majors, run the command that the line names. For a later major, first
+read its upgrade guide. Then run `celetis update --to v<X.Y.Z>` with the release that you want.

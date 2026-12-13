@@ -20,7 +20,7 @@ export function releaseParts(tag: string): Parts | null {
   return parts.every(Number.isSafeInteger) ? (parts as unknown as Parts) : null;
 }
 
-export const declaredMajor = 3;
+export const declaredMajor = 4;
 
 export const upgradeGuide = (major: number): string => `plugins/celetis/docs/upgrade-to-v${major}.md`;
 
