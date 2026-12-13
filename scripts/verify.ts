@@ -1145,10 +1145,11 @@ const program = (span: string) => {
   return first < 0 ? [] : all.slice(first);
 };
 
-function formMatch(text: readonly string[], { words: formWords, flags }: Form): boolean {
+function formMatch(text: readonly string[], { words: formWords, flags, rest }: Form): boolean {
   let at = 0;
   for (let index = 0; index < text.length; index++) {
     const word = text[index] as string;
+    if (word === '--') return rest !== undefined && index + 1 < text.length && formWords.slice(at).every(slot);
     if (word.startsWith('--') && formWords[at] !== word) {
       const [name, value] = word.split('=');
       const flag = flags.find((each) => each.name === name);
@@ -1317,9 +1318,10 @@ const flagShape = ({ name, value, optional, repeats }: Flag) => ({
   optional,
   repeats: repeats ?? false,
 });
-const formShape = ({ words, flags, passThrough, read, names }: Form) => ({
+const formShape = ({ words, flags, rest, passThrough, read, names }: Form) => ({
   words,
   flags: flags.map(flagShape),
+  rest: rest ?? null,
   passThrough: passThrough !== undefined,
   read: read ?? null,
   names: names ?? null,

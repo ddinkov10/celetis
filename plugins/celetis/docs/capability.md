@@ -141,25 +141,69 @@ says when to use each act):
 
 | Act and arguments | Result |
 | --- | --- |
-| `next <n> <task> implementer\|reviewer J V B N S X --bias N` | Issue the next action and resolved pair. |
+| `next <n> <N> implementer\|reviewer --sdd DIR --plugin DIR [--base COMMIT]` | Plan task: issue the next action, the resolved pair, and the prompt of the child. |
+| `next <n> final\|verify-<k>\|land-<k> implementer\|reviewer J V B N S X --bias N` | Issue the next action and resolved pair. |
 | `hook before\|after` | Claude Code and OpenCode: check a call before it runs, then record its execution. The host hook runs it, never the session. |
 | `report <dispatch-id> <report-file>` | Codex: validate and save one immutable agent-reported execution. Exit 3 on Claude Code and OpenCode. |
-| `gate <n> <task> pass\|fail <gate> <report>` | Record the gate; pass issues the reviewer, fail issues a repair or stops. |
-| `review <n> <task> findings\|blocked` | Record findings or an implementer's `BLOCKED`, then issue a fix or stop. |
+| `gate <n> <N> --sdd DIR --plugin DIR -- <gate command>` | Plan task: run the gate and record its result. A pass makes the review package and issues the reviewer with its prompt. A fail issues a repair with its prompt, or stops. |
+| `gate <n> final\|verify-<k>\|land-<k> -- <gate command>` | Run the gate and record its result. A pass issues the reviewer; a fail issues a repair or stops. |
+| `review <n> <N> findings <findings-file> --sdd DIR --plugin DIR` | Plan task: record the findings file, then issue a fix with its prompt, or stop. |
+| `review <n> <N> blocked --sdd DIR --plugin DIR` | Plan task: record an implementer's `BLOCKED`, then issue a fix with its prompt, or stop. |
+| `review <n> final\|verify-<k>\|land-<k> findings\|blocked` | Record findings or an implementer's `BLOCKED`, then issue a fix or stop. |
 | `close <n> <task>` | Close with current successful implementer, gate, and reviewer evidence. Initial `final` needs only its reviewer. |
 | `show` | Print this session's record, or null when none exists. |
 
 The task ID is its plan number, `final`, `verify-<k>`, or `land-<k>`. A deliberate new task needs
-a new ID. Repeating the same task cannot reset its count. `next` takes published digits and
+a new ID. Repeating the same task cannot reset its count. For a plan task, `next` reads the digits and
+the bias from the `CAP:` line of the brief. For each other task, `next` takes published digits and
 bias (`+bN`; absent means `--bias 0`). The reviewer uses the same
 score with the engine's reviewer floors. Only `next`, `gate`, and `review` accept scoring flags
 and resolve fresh bindings. The acts `report`, `show`, `close`, and `hook` validate configuration and saved records but
 need no fresh runtime allowlist.
 
 On `status: "ready"`, schema-1 JSON includes `line`, `pair`, `action`, `child`, and `dispatch`.
+For a plan task, `next`, `gate`, and `review` also give `prompt`, the whole prompt of the child.
 A changed model, effort, or runtime issues `replace`,
 because the observed follow-up tools cannot change the pair.
 Replacement preserves the task, counters, saved work, and earlier execution and failure evidence.
+
+The prompt of a plan task names a sheet, `task-<N>-implementer.md` or `task-<N>-reviewer.md`, in
+`.superpowers/sdd/<n>/` of the checkout. The sheet holds the placeholder values of the Superpowers template, the
+lesson rules, the decisions of the ledger, and `custom.implement` of the checkout. The engine writes it again at each
+act. The file `task-<N>.json` beside it holds the base commit, the start of the next review, the reviewed
+commit, and the findings file. The flag `--sdd` names the folder of the skill
+`superpowers:subagent-driven-development`. The flag `--plugin` names the plugin root.
+
+For a plan task, these acts exit 3 and keep the dispatch record when an input is not usable. Examples are a missing plan,
+a refused `CAP:` line, an unknown lesson, a lost or unreadable state file, or an empty findings file. The `reason`
+names the cure. For the state file it names `--base <commit>`, the commit before the first commit of the task. After that repair of a task
+whose last review had findings, the `prompt` says that their file is lost. These acts exit 6 with no change when
+a script, a template, a placeholder, `build-briefs.md`, or `bash` is missing.
+
+The act `gate` first checks that the record admits a gate; a refusal runs nothing. Then it runs the words after `--`
+in the checkout with no shell and with no input. It holds no record lock during the run. The file
+`.superpowers/sdd/<n>/gate-<task>-<k>.log` gets the command, its stdout and stderr, and its exit status. Each run
+takes the next free `<k>`. Each result of a run gives this file as `log`, also a stop. Exit 0 of the command is a
+pass, and each other exit status is a fail. For a plan task, a pass makes the review package from the start of the
+review to `HEAD`, and saves `HEAD` as the reviewed commit.
+
+In these cases `gate` records nothing, and the same act can run again:
+
+- The command cannot start: exit 2.
+- The review package fails, for example on an empty range: exit 3 with the line of the script.
+- A signal ends the command on macOS or Linux: exit 6 with the signal and the log.
+
+On Windows, the engine starts a native program directly. It starts each other program through the `bash` of Git for
+Windows. Each of these programs gets the words unchanged, with two limits. First, Git Bash converts a word such as `/c` to a
+Windows path for a script with a native interpreter. To keep the words of such a script, run it as
+`/bin/sh -c 'MSYS_NO_PATHCONV=1 <command>'`. Second, with the full path of the Git `bash.exe` as the first word, a
+bare `*` or `@file` word expands. Give the name `bash` as the first word to stop it.
+
+The engine refuses a `.cmd` or `.bat` file as the first word with exit 2. Run such a file as
+`/bin/sh -c '<command>'`. Git Bash converts the words of a batch file too, and the same variable stops it.
+
+On Windows, the engine cannot tell that a signal ended the command. Such an end gives a nonzero exit status, for
+example 3840 for `SIGTERM`. The engine records it as a fail, never as a pass.
 
 An execution has one of two provenances. On Claude Code and OpenCode it is `host-observed`. The host hook
 gives each `Agent`, `SendMessage`, or `subagent` call to `hook before`, and its result or failure to

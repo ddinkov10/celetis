@@ -11,7 +11,20 @@ Superset of `superpowers:executing-plans` (the inline flow) and `superpowers:sub
 
 ## Do this
 
-1. Enter the issue's worktree with `worktree <n>` per `<plugin>/references/procedures/worktree/worktree.md`; on its exit 4, apply **A conflict with the trunk** below first. Then fetch the plan into `docs/superpowers/plans/<n>.md`. A hotfix's micro-plan is already there, written by its lane. Every other lane's plan is the latest `## Plan` comment on the issue, which a local file from the `plan` session can lag: `mkdir -p docs/superpowers/plans && celetis --agent <host> issue <n> view --latest '## Plan' > docs/superpowers/plans/<n>.md`. Exit 3 means the issue holds no plan: stop. Exit 6: report the `issue: blocked:` line and stop.
+1. Enter the issue's worktree with `worktree <n>` per `<plugin>/references/procedures/worktree/worktree.md`; on its exit 4, apply **A conflict with the trunk** below first. Then fetch the plan into `docs/superpowers/plans/<n>.md`. A hotfix's micro-plan is already there, written by its lane. Every other lane's plan is the latest `## Plan` comment on the issue, which a local file from the `plan` session can lag. Fetch it with this block, on Windows in Git Bash:
+
+   ```sh
+   p=docs/superpowers/plans/<n>
+   mkdir -p docs/superpowers/plans && celetis --agent <host> issue <n> view --latest '## Plan' > "$p.new.md" && {
+     if [ ! -f "$p.md" ] || ! cmp -s "$p.new.md" "$p.issue.md"; then
+       if [ -f "$p.md" ]; then rm -rf ".superpowers/sdd/<n>"; fi
+       cp "$p.new.md" "$p.md"
+     fi
+     mv "$p.new.md" "$p.issue.md"
+   }
+   ```
+
+   The block keeps the corrections of the local plan while the plan of the issue stays the same. A new plan replaces the local plan and removes the old workspace. Exit 3 means the issue holds no plan: stop. Exit 6: report the `issue: blocked:` line and stop.
 
    **Re-entry**, for each lane but a hotfix (its micro-plan is a local file): run `celetis --agent <host> issue <n> state` and read its `build:` line (`<plugin>/docs/issue-tracker.md`, "Conventions"). `build: planned` is a plan to build. `build: built` means that an earlier run built the change. Do not build again: run no task of the plan. Tell the user to run `/celetis:verify #<n>` in a fresh context, and end `implement` there: this end is no stop. The `build:` line gives the build state, also after a stop, a failed readiness write, or a cleared hold. A new `/celetis:plan` run starts a new build.
 2. **Read the flow.** Do this step with `build: planned`, or with a hotfix micro-plan. The plan names its flow on a line of the form `Execution: inline — <one-sentence reason>` or `Execution: subagent — <one-sentence reason>`. Read the first line of the plan file that starts with `Execution: `. The first word after `Execution: `, after any more spaces and up to the next space or the end of the line, is the flow: `Execution:    inline — …` is `inline`. No such line, or a word other than `inline` or `subagent`, is an invalid line. For a hotfix micro-plan with an invalid line, write `Execution: inline — one task` as its first line (step 5 of `/celetis:hotfix`) and go on. Any other invalid line stops `implement` before the first task: show the user this message, with `<n>` and `<found>` filled in, and stop. `<found>` is the first line that starts with `Execution: `, or `none`.
@@ -26,22 +39,26 @@ Superset of `superpowers:executing-plans` (the inline flow) and `superpowers:sub
 
 ### Both flows
 
+**The briefs of the subagent flow.** The engine gives each child of a plan task its whole prompt, and the child finds its rules in `<plugin>/references/procedures/build-briefs.md`. Put no part into that prompt by hand. Some rules below read a module before a task, or put a part into a brief. Those rules hold for the inline flow and for the task `final`. The judgment stays with the session. It reads each child report and each review, reruns the focused checks, accepts or rejects each finding, gives the rulings, and runs `close`.
+
 **Incident capture — tasks, reviews, and repairs.** After a substantive correction, after two
 failed fixes of the same problem, and before an existing repair limit stops work, apply
 `<plugin>/references/procedures/lesson-capture.md`. This covers inline and child implementation, task
-and final review, and gate repairs, including re-entry. Give children its exact resolved path and incident return
-contract; the coordinator owns the task's pending write. Reuse a checkpoint already handled in the
+and final review, and gate repairs, including re-entry. In each brief that the session writes, give its exact resolved path and incident return
+contract. The coordinator owns the task's pending write. Reuse a checkpoint already handled in the
 turn. Keep every existing attempt limit and stop.
 
 **Current documentation — tasks, reviews, and repairs.** Before each task, read
 `<plugin>/references/procedures/behavior-documentation.md` and apply "Assessment" and "Change work".
-Carry its assessment and exact resolved module path into implementation, task review, and final
-review context. Apply "Repairs and re-entry" to gate repairs and final-review fixes, with the
-affected assessment in each existing repair brief and review.
+Carry the assessment of each task and the exact resolved module path into the final review context.
+On the subagent flow, take each assessment from the report of its task. Apply "Repairs and re-entry"
+to gate repairs and final-review fixes, with the affected assessment in each existing repair brief
+and review.
 
 **Acceptance changes.** For plans produced by `celetis:plan`, apply
 `<plugin>/references/procedures/acceptance-coverage.md`, "Changes", to task and repair context and its
-existing review or re-review, including final-review and gate repairs.
+existing review or re-review, including final-review and gate repairs. On the subagent flow, put
+the affected references of a plan task into the local plan. The engine writes the brief from it.
 
 **Task dispatch — every child in the subagent task loop.** Get each dispatch from `celetis --agent <host> dispatch <act>` by `<plugin>/references/procedures/dispatch/task-loop.md`.
 
@@ -49,7 +66,7 @@ existing review or re-review, including final-review and gate repairs.
 
 **Review evidence — both flows and every repair.** Apply `<plugin>/references/procedures/review-evidence.md`, "In a build".
 
-**Lesson rules — both flows.** At each task and repair boundary, including the final review and re-entry, apply `<plugin>/references/procedures/task-lessons.md`, "Refresh" and "Delivery", to implementation and review context.
+**Lesson rules — both flows.** Apply `<plugin>/references/procedures/task-lessons.md`, "Refresh" and "Delivery", to implementation and review context. On the inline flow, do this at each task and repair boundary, including the final review and re-entry. On the subagent flow, do this at each boundary of the task `final`.
 
 **Project verification recipes — both flows.** Before building a task, read
 `<plugin>/references/procedures/verification-recipes.md` and apply "Execution and retention". Include
@@ -57,13 +74,13 @@ affected recipe edits and optional retention in the task scope before the existi
 
 **Applicable principles — both flows.** Before building a task, apply `<plugin>/references/procedures/build-briefs.md`, "Applicable principles".
 
-**Web guidance — both flows.** Before building a task that `<plugin>/references/procedures/web-guidance/web-guidance.md`, "When", covers, read that module and apply it. Carry two exact resolved paths in each implementer brief, task reviewer brief, and repair brief of such a task. They are the path of that module and the path of `<plugin>/references/procedures/web-guidance/<host>.md` of the bound host. A repair brief covers gate repairs, review fixes, and the final-review fix. Instruct each recipient to read both. The task reviewer follows `<plugin>/references/procedures/web-guidance/web-guidance.md`, "The review". The inline session applies the module to its own work, and its final reviewer gets the path, with instructions to follow "The review" for each covered task.
+**Web guidance — both flows.** Before building a task that `<plugin>/references/procedures/web-guidance/web-guidance.md`, "When", covers, read that module and apply it. When the session writes a fix brief for such a task, or its review brief, carry two exact resolved paths. They are the path of that module and the path of `<plugin>/references/procedures/web-guidance/<host>.md` of the bound host. Instruct each recipient to read both. The reviewer of the fix follows `<plugin>/references/procedures/web-guidance/web-guidance.md`, "The review". The inline session applies the module to its own work, and its final reviewer gets the path, with instructions to follow "The review" for each covered task.
 
-**Design — both flows.** Apply `<plugin>/references/procedures/design/build.md`, "The build tasks", to a build task that edits a UI file of a web or mobile screen. Read it before you build that task. In a plan with the design-review task, carry three exact resolved paths in each brief of each task. This holds also for a task with no UI file. A brief is an implementer, task reviewer, or repair brief. The paths are that file, `<plugin>/references/procedures/design/<host>.md` of the bound host, and `<plugin>/references/procedures/ui/quality-bar.md`. Tell each recipient to read the third path only by item 5 of that section. A repair brief covers gate repairs, review fixes, and the final-review fix. The actor applies it before its first edit of such a file. The task reviewer checks the report line and the diff by "The build tasks". The inline session applies it to its own work.
+**Design — both flows.** Apply `<plugin>/references/procedures/design/build.md`, "The build tasks", to a build task that edits a UI file of a web or mobile screen. Read it before you build that task. When the plan has the design-review task, the session carries three exact resolved paths in each fix brief and review brief that it writes. This holds also for a fix with no UI file. The paths are that file, `<plugin>/references/procedures/design/<host>.md` of the bound host, and `<plugin>/references/procedures/ui/quality-bar.md`. Tell each recipient to read the third path only by item 5 of that section. The actor applies it before its first edit of such a file. The reviewer of the fix checks the report line and the diff by "The build tasks". The inline session applies it to its own work.
 
 **Failed fixes.** Apply `<plugin>/references/procedures/build-briefs.md`, "Failed fixes".
 
-**Implementer prompt.** Append the blocks of `<plugin>/references/procedures/build-briefs.md`, "The implementer prompt", to every implementer prompt, verbatim.
+**Implementer prompt.** Append the blocks of `<plugin>/references/procedures/build-briefs.md`, "The implementer prompt", to every implementer prompt that the session writes, verbatim.
 
 On the inline flow, the session builds each task itself. It applies the comment policy and the commit subject to its own work.
 
@@ -77,7 +94,7 @@ On the inline flow, the session builds each task itself. It applies the comment 
 1. `celetis:polishing-code-comments` sweep over the full branch diff (once per branch).
 2. Broad final whole-branch review (the final review of the upstream skill). Give each final reviewer the exact applicable principle paths for the reviewed changes, with instructions to read them. Refresh lesson rules for the final review and each review fix per `<plugin>/references/procedures/task-lessons.md`. For each repair, derive paths from the changed repair scope and retain applicable task constraints in its brief:
    - On the inline flow, score the whole branch with `celetis --agent <host> capscore J V B N S X --bias BIAS --attempt 1 --reviewer --json`. Follow `<plugin>/references/procedures/capability-score.md`, "The rubric — six dimensions, each 0–2" and "Scorecard format — MANDATORY". Dispatch the reviewer by `<plugin>/references/procedures/dispatch/dispatch.md`, "One child", with the full diff in its brief. Add the module path of **Web guidance — both flows** to the brief when a task of the branch is covered. The session fixes Critical and Important findings in one pass, each fix test-first, with no second review.
-   - On the subagent flow, score the whole branch, then run `celetis --agent <host> dispatch next <n> final reviewer J V B N S X --bias N`. Send findings to `review <n> final findings`; its returned action starts the one fix wave. After each implementer `DONE`, run the gate and report it with `gate`; on a pass, the engine issues the scoped re-review. Apply the upstream skill's rulings for each residual finding, then use `close <n> final`.
+   - On the subagent flow, score the whole branch, then run `celetis --agent <host> dispatch next <n> final reviewer J V B N S X --bias N`. Send findings to `review <n> final findings`; its returned action starts the one fix wave. The session writes each prompt by `<plugin>/references/procedures/dispatch/task-loop.md`, "Another task". After each implementer `DONE`, run `gate`. It runs the verify gate of the project. On a pass, the engine issues the scoped re-review. Apply the upstream skill's rulings for each residual finding, then use `close <n> final`.
 3. A re-run of the verify gate of the project.
 4. **The reading-check report.** When the build ran one or more reading cases (`<plugin>/references/principles/scale-reading-checks-to-the-change.md`), post one report with `celetis --agent <host> issue <n> comment <file>`. Its first line is `## Reading checks for #<n>`. Then it has one line for each case and each host, and its last line is `Run count: <total>`:
 
@@ -93,7 +110,7 @@ On the inline flow, the session builds each task itself. It applies the comment 
 
 ### Subagent flow only
 
-**Capability tier of each task.** Each task carries a `CAP: … → model/effort` line (plan scored it). Use its digits and bias with **Task dispatch** above; the engine resolves the implementer and reviewer pairs.
+**Capability tier of each task.** Each task carries a `CAP: … → model/effort` line (plan scored it). The engine reads it from the local plan, and resolves the implementer and reviewer pairs.
 
 **Gate each task before its review.** Apply `<plugin>/references/procedures/dispatch/task-loop.md`, "Gate each task before its review".
 

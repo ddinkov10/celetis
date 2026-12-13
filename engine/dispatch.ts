@@ -23,6 +23,7 @@ import {
   reportGate,
   reportReview,
   requestNext,
+  type Score,
   validateExecutionReport,
   validateRecord,
 } from './lib/capability/dispatch-record.ts';
@@ -30,8 +31,25 @@ import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import type { Host } from './lib/config/core.ts';
 import { type ExitCode, exits, updateHint, usageLine } from './lib/contract/contract.ts';
+import { runGate } from './lib/handoff/gate.ts';
+import {
+  childPrompt,
+  findingsFile,
+  type Handoff,
+  HandoffError,
+  hasEarlierWork,
+  lostState,
+  prepare,
+  readState,
+  reviewedOf,
+  reviewPackage,
+  workspaceOf,
+  writeState,
+} from './lib/handoff/handoff.ts';
+import { answered, begin, causeOf, packaged, type TaskState } from './lib/handoff/state.ts';
 import { selectHost } from './lib/host/host.ts';
 import { hostAdapter, requireCan } from './lib/host/hosts.ts';
+import { resolveCommit } from './lib/lesson/revision.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { isSessionId } from './lib/state/fields.ts';
 import { commitMigration, readLocalRecord } from './lib/state/migration.ts';
@@ -47,9 +65,16 @@ class SetupError extends Error {
     super(message);
   }
 }
+type Parts = Readonly<{ sdd: string; plugin: string }>;
+type PlanInput =
+  | { act: 'next'; issue: IssueKey; task: string; role: Role; parts: Parts; base?: string }
+  | { act: 'review'; issue: IssueKey; task: string; result: 'findings' | 'blocked'; parts: Parts; findings?: string };
+type GateInput = { act: 'gate'; issue: IssueKey; task: string; command: readonly string[] };
 type Input =
-  | { act: 'next'; issue: IssueKey; task: string; role: Role; digits: number[]; bias: number }
-  | { act: 'gate'; issue: IssueKey; task: string; result: 'pass' | 'fail'; name: string; report: string }
+  | PlanInput
+  | GateInput
+  | (GateInput & { parts: Parts })
+  | { act: 'next'; issue: IssueKey; task: string; role: Role; score: Score }
   | { act: 'review'; issue: IssueKey; task: string; result: 'findings' | 'blocked' }
   | { act: 'close'; issue: IssueKey; task: string }
   | { act: 'show' }
@@ -60,20 +85,29 @@ function text(value: unknown): value is string {
 function integer(value: string, min: number): boolean {
   return /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) >= min;
 }
-function parse(args: string[]): { input: Input; profile?: string; runtimeFile?: string } {
+function parse(argv: string[]): { input: Input; profile?: string; runtimeFile?: string } {
+  const cut = argv.indexOf('--');
+  const args = cut < 0 ? argv : argv.slice(0, cut);
+  const command = cut < 0 ? [] : argv.slice(cut + 1);
   let profile: string | undefined;
   let runtimeFile: string | undefined;
   let bias: number | undefined;
+  let sdd: string | undefined;
+  let plugin: string | undefined;
+  let base: string | undefined;
   const values: string[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] as string;
-    if (['--profile', '--runtime-models', '--bias'].includes(arg)) {
+    if (['--profile', '--runtime-models', '--bias', '--sdd', '--plugin', '--base'].includes(arg)) {
       const value = args[++i];
       if (!text(value) || value.startsWith('--') || seen.has(arg)) throw new UsageError(`${arg} needs one value`);
       seen.add(arg);
       if (arg === '--profile') profile = value;
       else if (arg === '--runtime-models') runtimeFile = value;
+      else if (arg === '--sdd') sdd = value;
+      else if (arg === '--plugin') plugin = value;
+      else if (arg === '--base') base = value;
       else {
         if (!integer(value, 0)) throw new UsageError('--bias needs a non-negative integer');
         bias = Number(value);
@@ -82,28 +116,44 @@ function parse(args: string[]): { input: Input; profile?: string; runtimeFile?: 
     else values.push(arg);
   }
   const [act, issueText = '', task = '', arg = ''] = values;
+  if (act !== 'gate' && cut >= 0) throw new UsageError('-- applies only to gate');
   if (act !== 'next' && bias !== undefined) throw new UsageError('--bias applies only to next');
   if (act !== 'next' && act !== 'gate' && act !== 'review' && seen.size)
     throw new UsageError(`${act ?? 'dispatch'} takes no flags`);
+  if (act !== 'next' && base !== undefined) throw new UsageError('--base applies only to next');
   if (act === 'show' && values.length === 1) return { input: { act } };
   if (act === 'report' && values.length === 3) return { input: { act, dispatch: issueText, file: task } };
   const issue = parseHandle(issueText);
   if (issue === null) throw new UsageError('need a positive issue number');
   if (!/^(?:[1-9]\d*|final|verify-[1-9]\d*|land-[1-9]\d*)$/.test(task) || task.endsWith('\n'))
     throw new UsageError('need a task number, final, verify-<n>, or land-<n>');
+  const planTask = /^\d+$/.test(task);
+  const handsOff = planTask && (act === 'next' || act === 'gate' || act === 'review');
+  if (!handsOff && (sdd !== undefined || plugin !== undefined || base !== undefined))
+    throw new UsageError('--sdd, --plugin, and --base apply only to next, gate, and review of a plan task');
+  if (act === 'gate' && !text(command[0])) throw new UsageError('gate needs its command after --');
   let input: Input;
-  if (act === 'next' && values.length === 10) {
+  if (handsOff) {
+    if (bias !== undefined) throw new UsageError('a plan task takes its digits and --bias from its CAP line');
+    if (sdd === undefined || plugin === undefined)
+      throw new UsageError(`${act} of a plan task needs --sdd DIR and --plugin DIR`);
+    const parts = { sdd, plugin };
+    if (act === 'next' && values.length === 4 && (arg === 'implementer' || arg === 'reviewer'))
+      input = { act, issue, task, role: arg, parts, base };
+    else if (act === 'gate' && values.length === 3) input = { act, issue, task, parts, command };
+    else if (act === 'review' && values.length === 5 && arg === 'findings' && text(values[4]))
+      input = { act, issue, task, result: arg, parts, findings: values[4] };
+    else if (act === 'review' && values.length === 4 && arg === 'blocked')
+      input = { act, issue, task, result: arg, parts };
+    else throw new UsageError(usageLine('dispatch'));
+  } else if (act === 'next' && values.length === 10) {
     if (arg !== 'implementer' && arg !== 'reviewer') throw new UsageError('need implementer or reviewer');
     if (bias === undefined) throw new UsageError('next requires --bias N');
     const digits = values.slice(4);
     if (digits.some((digit) => !/^[0-2]$/.test(digit))) throw new UsageError('need six digits J V B N S X from 0 to 2');
-    input = { act, issue, task, role: arg, digits: digits.map(Number), bias };
-  } else if (act === 'gate' && values.length === 6 && (arg === 'pass' || arg === 'fail')) {
-    const name = values[4] as string;
-    const report = values[5] as string;
-    if (!text(name) || !text(report)) throw new UsageError('gate needs a name and report');
-    input = { act, issue, task, result: arg, name, report };
-  } else if (act === 'review' && values.length === 4 && (arg === 'findings' || arg === 'blocked'))
+    input = { act, issue, task, role: arg, score: { digits: digits.map(Number), bias } };
+  } else if (act === 'gate' && values.length === 3) input = { act, issue, task, command };
+  else if (act === 'review' && values.length === 4 && (arg === 'findings' || arg === 'blocked'))
     input = { act, issue, task, result: arg };
   else if (act === 'close' && values.length === 3) input = { act, issue, task };
   else throw new UsageError(usageLine('dispatch'));
@@ -120,7 +170,7 @@ function message(error: unknown): string {
 async function withRecord<T>(
   host: Host,
   session: string,
-  act: (record: DispatchRecord | null) => Promise<{ value: T; record?: DispatchRecord }>,
+  act: (record: DispatchRecord | null) => Promise<{ value: T; record?: DispatchRecord; after?: () => Promise<T> }>,
 ): Promise<T> {
   const { folder, file, lock } = dispatchRecord(host, session);
   const folders = () => {
@@ -161,7 +211,7 @@ async function withRecord<T>(
           validateRecord(result.record, host, session);
           await writeAtomic(file, `${JSON.stringify(result.record)}\n`, { check: folders });
         }
-        return result.value;
+        return result.after ? result.after() : result.value;
       },
       {
         check: (stage) => {
@@ -170,7 +220,7 @@ async function withRecord<T>(
       },
     );
   } catch (error) {
-    if (error instanceof ScoreError) throw error;
+    if (error instanceof ScoreError || error instanceof HandoffError) throw error;
     throw failure(error);
   }
 }
@@ -254,9 +304,119 @@ async function hook(host: Host, event: 'before' | 'after'): Promise<ExitCode> {
     return exits.blocked;
   }
 }
+type Reply = { result: Result; prompt?: string; log?: string };
+type Changed = { record: DispatchRecord; result: Result };
+
+function same(a: DispatchRecord, b: DispatchRecord): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+async function nextState(handoff: Handoff, record: DispatchRecord, base: string | null): Promise<TaskState> {
+  const saved = await readState(handoff);
+  if (base !== null) return { ...(saved ?? begin(base)), base, start: base };
+  if (saved) return saved;
+  const issued = record.dispatches.some(({ issue, task }) => issue === handoff.issue && task === handoff.task);
+  if (issued || (await hasEarlierWork(handoff))) throw lostState(handoff);
+  const head = await resolveCommit(handoff.checkout, 'HEAD');
+  if (head === null) throw new HandoffError('the checkout has no commit', exits.prerequisite);
+  return begin(head);
+}
+
+async function promptOf(handoff: Handoff, changed: Changed, state: TaskState): Promise<Reply> {
+  const { record, result } = changed;
+  if (result.status !== 'ready') return { result };
+  const entries =
+    record.tasks.find(({ issue, task }) => issue === handoff.issue && task === handoff.task)?.entries ?? [];
+  const cause =
+    result.dispatch.role === 'implementer' ? causeOf(entries, state.findings) : ({ kind: 'start' } as const);
+  return { result, prompt: await childPrompt(handoff, result.dispatch, state, cause) };
+}
+
+async function planNext(
+  handoff: Handoff,
+  record: DispatchRecord,
+  input: PlanInput & { act: 'next' },
+  base: string | null,
+  context: Context,
+) {
+  const state = await nextState(handoff, record, base);
+  const { digits, bias } = handoff.plan;
+  const changed = requestNext(record, { ...input, score: { digits, bias } }, context);
+  if (changed.result.status !== 'ready') return { record: changed.record, value: { result: changed.result } };
+  if (input.role === 'reviewer') await reviewPackage(handoff, state.start, reviewedOf(handoff, state));
+  await writeState(handoff, state);
+  return { record: changed.record, value: await promptOf(handoff, changed, state) };
+}
+
+async function planReview(
+  handoff: Handoff,
+  record: DispatchRecord,
+  input: PlanInput & { act: 'review' },
+  findings: string | null,
+  context: Context,
+) {
+  const changed = reportReview(record, input, context);
+  const value: Reply = { result: changed.result };
+  if (same(changed.record, record)) return { record, value };
+  let state = await readState(handoff);
+  if (!state) throw lostState(handoff);
+  if (findings !== null) {
+    reviewedOf(handoff, state);
+    state = answered(state, findings);
+    await writeState(handoff, state);
+  }
+  const answer = state;
+  return { record: changed.record, value, after: () => promptOf(handoff, changed, answer) };
+}
+
+async function gate(
+  { issue, task, command }: GateInput,
+  checkout: string,
+  handoff: Handoff | null,
+  session: { host: Host; id: string },
+  context: Context,
+): Promise<Reply> {
+  const folder = workspaceOf(checkout, issue);
+  const state = handoff && (await readState(handoff));
+  if (handoff && !state) throw lostState(handoff);
+  const name = command.join(' ');
+  const admitted = await withRecord(session.host, session.id, async (saved) => {
+    const record = saved ?? emptyRecord(session.host, session.id);
+    return { value: reportGate(record, { issue, task, result: 'pass', name, report: folder }, context).result };
+  });
+  if (admitted.status !== 'ready') return { result: admitted };
+
+  const { end, log } = await runGate({ checkout, folder, task, command });
+  if (end.kind === 'unstarted') throw new HandoffError(`the gate command cannot start: ${end.reason}`, exits.usage);
+  if (end.kind === 'signal')
+    throw new HandoffError(`the signal ${end.name} ended the gate; its output is in ${log}`, exits.blocked);
+
+  let next = state;
+  if (handoff && state && end.code === 0) {
+    const head = (await resolveCommit(checkout, 'HEAD')) as string;
+    await reviewPackage(handoff, state.start, head);
+    next = packaged(state, head);
+  }
+  return withRecord<Reply>(session.host, session.id, async (saved) => {
+    const record = saved ?? emptyRecord(session.host, session.id);
+    const result = end.code === 0 ? 'pass' : 'fail';
+    const changed = reportGate(record, { issue, task, result, name, report: log }, context);
+    const value = { result: changed.result, log };
+    if (same(changed.record, record)) return { value };
+    if (!handoff || !next) return { record: changed.record, value };
+    const saving = next;
+    if (end.code === 0) await writeState(handoff, saving);
+    return {
+      record: changed.record,
+      value,
+      after: async () => ({ ...(await promptOf(handoff, changed, saving)), log }),
+    };
+  });
+}
+
 const statusClasses = { refused: exits.prerequisite, stop: exits.stop, setup: exits.blocked } as const;
 
-function printResult(result: Result): ExitCode {
+function printResult({ result, prompt, log }: Reply): ExitCode {
   if (result.status === 'ready') {
     const d = result.dispatch;
     console.log(
@@ -274,11 +434,13 @@ function printResult(result: Result): ExitCode {
         line: d.line,
         pair: d.pair,
         voided: result.voided,
+        prompt,
+        log,
       }),
     );
     return exits.done;
   }
-  console.log(JSON.stringify({ schema: 1, ...result }));
+  console.log(JSON.stringify({ schema: 1, ...result, log }));
   if (result.status === 'closed' || result.status === 'reported') return exits.done;
   console.error(`dispatch: ${result.status}: ${result.reason}`);
   return statusClasses[result.status];
@@ -308,6 +470,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
         throw new UsageError(message(error));
       }
     }
+    const act = input;
     const scoring = input.act === 'next' || input.act === 'gate' || input.act === 'review';
     const cwd = process.cwd();
     const profileText = parsed.profile ?? process.env.CAP_MODEL_PROFILE;
@@ -318,7 +481,8 @@ export async function main(argv: string[]): Promise<ExitCode> {
     const operation = await createOperation(
       checkout,
       { explicit: selected.explicit, environment: process.env.CELETIS_AGENT },
-      (host) => (scoring ? bindingMode(host, profile, checkout.main) : 'main'),
+      (host) =>
+        'parts' in act || act.act === 'gate' ? 'active' : scoring ? bindingMode(host, profile, checkout.main) : 'main',
     );
     const host = operation.host;
     requireCan(host, { kind: 'dispatch', command: 'dispatch' }, 'celetis');
@@ -332,47 +496,74 @@ export async function main(argv: string[]): Promise<ExitCode> {
       resolve: (score, level, reviewer) =>
         binding ? resolvePair(score.digits, score.bias, level, reviewer, binding) : null,
     };
-    const act = input;
     if (act.act === 'show') {
       const record = await withRecord(host, session, async (record) => ({ value: record }));
       console.log(JSON.stringify(record));
       return exits.done;
     }
+    if ('parts' in act) {
+      const active = checkout.active as string;
+      const named = act.act === 'next' && act.base !== undefined ? act.base : null;
+      const base = named === null ? null : await resolveCommit(active, named);
+      if (named !== null && base === null) throw new UsageError(`--base names no commit: ${named}`);
+      const handoff = await prepare({
+        checkout: active,
+        issue: act.issue,
+        task: act.task,
+        sdd: resolve(cwd, act.parts.sdd),
+        plugin: resolve(cwd, act.parts.plugin),
+        host,
+        custom: operation.activeConfig?.custom?.implement ?? '',
+      });
+      if (act.act === 'gate') return printResult(await gate(act, active, handoff, { host, id: session }, context));
+      const findings =
+        act.act === 'review' && act.findings !== undefined ? await findingsFile(resolve(cwd, act.findings)) : null;
+      const reply = await withRecord<Reply>(host, session, async (saved) => {
+        const record = saved ?? emptyRecord(host, session);
+        const changed =
+          act.act === 'next'
+            ? await planNext(handoff, record, act, base, context)
+            : await planReview(handoff, record, act, findings, context);
+        return { ...changed, record: same(changed.record, record) ? undefined : changed.record };
+      });
+      return printResult(reply);
+    }
+    if (act.act === 'gate')
+      return printResult(await gate(act, checkout.active as string, null, { host, id: session }, context));
     const result = await withRecord(host, session, async (saved) => {
       const record = saved ?? emptyRecord(host, session);
       const changed =
         act.act === 'next'
-          ? requestNext(record, { ...act, score: { digits: act.digits, bias: act.bias } }, context)
-          : act.act === 'gate'
-            ? reportGate(record, act, context)
-            : act.act === 'review'
-              ? reportReview(record, act, context)
-              : act.act === 'report'
-                ? reportExecution(record, { dispatch: act.dispatch, report: report as ExecutionReport }, context)
-                : closeTask(record, act, context);
+          ? requestNext(record, act, context)
+          : act.act === 'review'
+            ? reportReview(record, act, context)
+            : act.act === 'report'
+              ? reportExecution(record, { dispatch: act.dispatch, report: report as ExecutionReport }, context)
+              : closeTask(record, act, context);
       return {
         value: changed.result,
-        ...(JSON.stringify(changed.record) === JSON.stringify(record) ? {} : { record: changed.record }),
+        ...(same(changed.record, record) ? {} : { record: changed.record }),
       };
     });
-    return printResult(result);
+    return printResult({ result });
   } catch (error) {
     if (error instanceof UsageError || (error instanceof HostError && input === undefined)) {
       console.error(`dispatch: usage: ${message(error)}\n${updateHint}`);
       return exits.usage;
     }
     if (error instanceof SetupError || error instanceof ScoreError || error instanceof HostError) {
+      const status = error instanceof HandoffError && error.code === exits.prerequisite ? 'refused' : 'setup';
       console.log(
         JSON.stringify({
           schema: 1,
-          status: 'setup',
+          status,
           issue: input && 'issue' in input ? input.issue : null,
           task: input && 'task' in input ? input.task : null,
           reason: message(error),
           trail: null,
         }),
       );
-      console.error(`dispatch: setup: ${message(error)}`);
+      console.error(`dispatch: ${status}: ${message(error)}`);
       return error instanceof SetupError || error instanceof HostError ? error.code : exits.usage;
     }
     markDefect(error);

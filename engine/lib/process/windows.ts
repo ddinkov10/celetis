@@ -521,6 +521,22 @@ export function terminateWindowsProcess(pid: number, start: string, code: number
   }
 }
 
+// Bun keeps only the low 8 bits of an exit code, and a signal end of the MSYS runtime has 0 there.
+// Open the process in the turn of its spawn, while Bun still holds it.
+export function windowsExitCode(pid: number): () => number {
+  kernel ??= kernelBinding();
+  const api = kernel;
+  const handle = api.symbols.OpenProcess(0x1000, 0, pid);
+  if (!handle) throw new Error(`cannot open the process ${pid} (Windows error ${api.symbols.GetLastError()})`);
+  return () => {
+    const code = new Uint32Array(1);
+    const read = api.symbols.GetExitCodeProcess(handle, code);
+    api.symbols.CloseHandle(handle);
+    if (!read) throw new Error(`cannot read the exit code of the process ${pid}`);
+    return code[0] as number;
+  };
+}
+
 export type Detached = { pid: number; exitCode(): number | null; inJob: boolean };
 
 const quoted = (arg: string) =>

@@ -36,7 +36,9 @@ the automatic fix list. A mixed report does not promote a risk into a defect.
 ## Repairs and disposition
 
 Give the fixer the accepted findings, retained evidence, and unresolved context, with the exact
-resolved paths of this module and the principle. Require reads of both. Before the workflow
+resolved paths of this module and the principle. Require reads of both. For a plan task of the
+subagent flow, put these parts into the findings file by
+`<plugin>/references/procedures/dispatch/task-loop.md`, "A plan task". The child finds both paths itself. Before the workflow
 removes a review workspace, preserve the required review record, evidence, and dispositions in
 the existing issue or a durable verification report. Record its location and confirm it remains
 readable outside that workspace. Reconstruct later repair context from that retained record and
@@ -57,11 +59,11 @@ This procedure adds no review, fix allowance, or dispatch state.
 ## In a build
 
 `implement` and `verify` apply this section to each review of a build. Before preparing a review,
-apply "Reviewer". Give each reviewer and fixer the exact resolved paths of this module and
-`<plugin>/references/principles/demonstrate-behavioral-defects.md`, with instructions to read both.
+apply "Reviewer". In each brief that the session writes, give the exact resolved paths of this module and
+`<plugin>/references/principles/demonstrate-behavioral-defects.md`. Tell the reviewer or the fixer to read both.
 Carry the evidence and dispositions in the existing review record and repair brief.
 
-Apply "Receiving session" before an inline fix pass, before `dispatch review ... findings`,
+Apply "Receiving session" before an inline fix pass, before `dispatch review <n> <task> findings`,
 and before accepting a clean review or `close`. Apply "Repairs and disposition" to fixes and
 their existing scoped re-reviews. These requirements cover:
 

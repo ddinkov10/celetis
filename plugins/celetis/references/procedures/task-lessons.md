@@ -44,7 +44,8 @@ section. Keep principle bodies in their canonical files and carry their paths as
 A boundary is the start of a task in either build flow, the start of the final review, and the
 start of each repair: a task-review fix, gate repair, final-review fix, Verify fix, or landing
 fix. A changed task or repair scope, re-entry, and a rebuild of a lost saved brief are also
-boundaries. At each boundary, before an implementer or reviewer starts:
+boundaries. The engine does "Refresh" and "Delivery" for each boundary of a plan task in the subagent flow.
+When its child reports that a rule conflicts with the scope, take the stop at the end of this section. At each other boundary, before an implementer or reviewer starts:
 
 1. Run `celetis --agent <host> lesson-store rule --name <name>` in the task checkout. Give one
    `--name` for each lesson that the plan or an earlier brief of this work carries. The name is
@@ -88,6 +89,7 @@ is a context problem. Before that task or repair starts, stop by
 
 When a carried rule requires work outside the approved task or repair scope, or contradicts it,
 keep the approved scope. Before that task or repair starts, stop by `<plugin>/references/procedures/stop/stop.md` with a resolution request. The request names the lesson path, its digest, and the conflicting part of the scope.
+When the child of a plan task reports the conflict, the task runs already: stop before its next act. The sheet of the child gives the digest.
 
 ## Delivery
 

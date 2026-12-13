@@ -67,7 +67,8 @@ the task reason for a newly selected nonzero bias; the emitted line shows it as 
 arrow. The reason is prose, not a CLI argument, JSON property, dispatch-record field, or parser
 input. It changes no byte of the emitted CAP line.
 
-Published digits and explicit bias remain execution inputs. Reuse a supported existing reason,
+For a plan task in the task loop, the engine reads the CAP line and its reason from the local plan.
+For each other task, published digits and explicit bias remain execution inputs. Reuse a supported existing reason,
 or explain those unchanged inputs from available task evidence. Mark missing historical evidence
 instead of inventing it. Re-score only changed scope; a new rubric or host does not reinterpret
 old tasks. An absent `+bN` in a published line means bias 0.
@@ -87,7 +88,7 @@ will read it:
 
 - **Lane skills** (`bug|hotfix|chore|feature`) — score before any subagent dispatch; the CAP
   line goes in the dispatch prompt.
-- **`implement`** task loop and the fixes of **`verify`** — reuse the task's digits and bias with `dispatch next`. Score each new fix task. Send each returned dispatch's `line` first, unchanged. Here, `dispatch` owns gate repairs, review fixes, and task closure on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch/task-loop.md`).
+- **`implement`** task loop and the fixes of **`verify`** — the engine reads the CAP line of a plan task. Score each new `final`, `verify-<k>`, and `land-<k>` task, and give `dispatch next` its digits and bias. Send each returned dispatch's `line` first, unchanged. Here, `dispatch` owns gate repairs, review fixes, and task closure on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch/task-loop.md`).
   On the inline flow, the session builds each task, so the plan's CAP lines are recommendations
   (**Plan headers**); its final reviewer uses `capscore --json`.
 - **Other child spawns**, including the builder check of `specify` — resolve the host binding with `capscore --json`. Include the CAP line of that result in the prompt. The actual

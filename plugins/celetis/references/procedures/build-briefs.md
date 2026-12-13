@@ -1,7 +1,8 @@
 # The briefs of a build
 
-The rules that `implement` and `verify` carry into each implementer, reviewer, and repair brief of
-a task or a fix.
+The rules of each implementer, reviewer, and repair brief of a build. A child of a plan task in the
+subagent flow applies its own section at the end of this file. The session applies the other sections
+to its own work, and to each brief that it writes: `final`, `verify-<k>`, and `land-<k>`.
 
 ## Applicable principles
 
@@ -19,7 +20,7 @@ Before building a task or a fix, read each principle below. Apply each one whose
 - `<plugin>/references/principles/reuse-before-you-build.md`
 - `<plugin>/references/principles/scale-reading-checks-to-the-change.md`
 
-Carry the exact applicable paths in every implementer and task reviewer brief, including gate repairs and review fixes. Resolve `<plugin>` to the absolute path bound by the entry. Instruct each recipient to read those files before building or reviewing. The inline session applies the same paths to its own work. An empty applicable set needs no rule read; carry references instead of rule bodies.
+Carry the exact applicable paths in every brief that the session writes, including gate repairs and review fixes. Resolve `<plugin>` to the absolute path bound by the entry. Instruct each recipient to read those files before building or reviewing. The inline session applies the same paths to its own work. An empty applicable set needs no rule read; carry references instead of rule bodies.
 
 ## Failed fixes
 
@@ -27,7 +28,7 @@ Before another already-permitted attempt, read `<plugin>/references/principles/a
 
 ## The implementer prompt
 
-Append each block below to every implementer prompt, verbatim.
+Append each block below to every implementer prompt that the session writes, verbatim.
 
 **Comment policy — append to every implementer prompt (verbatim):**
 > Comments: default none; one line only for a constraint the code can't show; never narrate what the next line does or why the change is correct. Style source: the `celetis:polishing-code-comments` skill.
@@ -37,3 +38,39 @@ Append each block below to every implementer prompt, verbatim.
 
 **Status of a failing check — append to every implementer prompt (verbatim):**
 > Status: when a check that you ran still fails at your report, report `BLOCKED`, not `DONE` or `DONE_WITH_CONCERNS`. This holds also when the cause is outside your task. Quote the failing output in your final message.
+
+## The implementer of a plan task
+
+These rules hold for the task and for each repair of it. The sheet gives `<plugin>` and `<host>`.
+
+1. **Project instructions.** Before the build, read the `AGENTS.md` file at the root of the checkout. Read also each `AGENTS.md` file in a folder that holds a path of the task. Apply each rule that holds for the work of the task. When the task names a skill, use that skill.
+2. **Read first.** Before the build, read each file of the list "Read first" of the task. With no list, read none. Apply a principle when its `Applies when` holds, with its `Check`. When the list names `<plugin>/references/procedures/ui/quality-bar.md`, read it only by item 5 of `<plugin>/references/procedures/design/build.md`, "The build tasks".
+3. **Lesson rules.** Apply the lesson rules of the sheet. When a rule contradicts the task or needs work outside it, keep the scope of the task. Then report `NEEDS_CONTEXT` with the lesson path and the conflict.
+4. **Method.** Build the task by TDD.
+5. **Documentation.** Read `<plugin>/references/procedures/behavior-documentation.md`. Apply "Assessment" and "Change work", and put the assessment in the report. For a repair, apply "Repairs and re-entry" too.
+6. **Recipes.** Before the build, read `<plugin>/references/procedures/verification-recipes.md`, and apply "Execution and retention".
+7. **The prompt blocks.** Apply the three blocks of "The implementer prompt" above. The `<n>` of the commit subject block is the name of the folder that holds the sheet.
+8. **Failed fixes.** After a failed fix, apply "Failed fixes" above before another attempt.
+9. **Review findings.** Before you fix a finding, read `<plugin>/references/procedures/review-evidence.md` and `<plugin>/references/principles/demonstrate-behavioral-defects.md`. Apply "Repairs and disposition" of the first file.
+10. **Incidents.** After a substantive correction or two failed fixes of one problem, read `<plugin>/references/procedures/lesson-capture.md`. Do the same before you report `BLOCKED` after a failed fix. Write no lesson. Put the fields of "One pass", step 3, in the final message.
+11. **The return.** Before the report, apply the return contract of `<plugin>/references/procedures/dispatch/dispatch.md`, "One child", item 5. The stop control is in `<plugin>/references/procedures/dispatch/<host>.md`.
+
+These rules need no child agent. Only the finish review of `<plugin>/references/procedures/design/build.md` starts one.
+
+## The reviewer of a plan task
+
+These rules hold for the review and for each re-review. The sheet gives `<plugin>` and `<host>`.
+
+1. **Project instructions.** Before the review, read the `AGENTS.md` file at the root of the checkout. Read also each `AGENTS.md` file in a folder that holds a changed path. Check the diff against each rule that holds for it. When the task names a skill for the review, use that skill.
+2. **Read first.** Before the review, read each file of the list "Read first" of the task. With no list, read none. Check the diff against each principle whose `Applies when` holds, with its `Check`.
+3. **Web and design.** When the list names `<plugin>/references/procedures/web-guidance/web-guidance.md`, apply "The review" of that file. When it names `<plugin>/references/procedures/design/build.md`, check the report line and the diff by "The build tasks". Read `<plugin>/references/procedures/ui/quality-bar.md` only by item 5 of that section.
+4. **Lesson rules.** Check the diff against the lesson rules of the sheet.
+5. **Concerns and Review Focus.** Judge each concern of the report. Judge each item of "Review Focus" in the brief. Skip an item that belongs to another task. In a re-review, this item covers only the concerns that the fix adds. For each one, write the line `<concern or item>: <finding and severity, or no defect>; evidence: <file:line or check>`. With none, write `Concerns and Review Focus: none`.
+6. **A missed requirement.** A requirement of the brief that the diff does not meet is Important or Critical. Label it `plan-mandated` when the plan orders the code. The plan text, a changed document, or a note of the implementer that accepts the gap does not lower the severity.
+7. **Evidence.** Read `<plugin>/references/procedures/review-evidence.md` and `<plugin>/references/principles/demonstrate-behavioral-defects.md`. Apply "Reviewer" of the first file to each finding.
+8. **Check gaming.** Put the line `Check gaming:` in the review, by `<plugin>/references/principles/test-behavior-not-implementation.md`, "Check".
+9. **Documentation.** Check the assessment of the report by `<plugin>/references/procedures/behavior-documentation.md`, "Assessment". For a re-review, apply "Repairs and re-entry" too.
+10. **Incidents.** After a substantive correction, read `<plugin>/references/procedures/lesson-capture.md`. Write no lesson. Put the fields of "One pass", step 3, in the final message.
+11. **The return.** Before the report, apply the return contract of `<plugin>/references/procedures/dispatch/dispatch.md`, "One child", item 5. The stop control is in `<plugin>/references/procedures/dispatch/<host>.md`.
+
+These rules need no child agent.

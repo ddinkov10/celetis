@@ -1,0 +1,286 @@
+import { lstat, readFile, stat } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
+import type { Dispatch } from '../capability/dispatch-record.ts';
+import { HostError } from '../command/errors.ts';
+import type { Host } from '../config/core.ts';
+import { exits } from '../contract/contract.ts';
+import { lessonRules, type RuleEntry } from '../lesson/lookup.ts';
+import { LessonError, type LessonSnapshot } from '../lesson/record.ts';
+import { resolveCommit } from '../lesson/revision.ts';
+import { readLessonIndex } from '../lesson/store.ts';
+import { runGit } from '../process/git.ts';
+import { childEnv, run } from '../process/process.ts';
+import { writeAtomic } from '../state/state.ts';
+import type { IssueKey } from '../tracker/key.ts';
+import { lessonCure, PlanError, type PlanTask, parseBrief } from './plan.ts';
+import {
+  decisionsOf,
+  type Lesson,
+  lessonPathsOf,
+  missingPlaceholder,
+  promptText,
+  type SheetInput,
+  type SheetKind,
+  sheetText,
+  templates,
+} from './sheet.ts';
+import { type Cause, type TaskState, taskState } from './state.ts';
+
+export class HandoffError extends HostError {}
+
+type HandoffInput = Readonly<{
+  checkout: string;
+  issue: IssueKey;
+  task: string;
+  sdd: string;
+  plugin: string;
+  host: Host;
+  custom: string;
+}>;
+
+type Rules = Readonly<{ lessons: Lesson[]; changed: Lesson[] }>;
+
+export type Handoff = HandoffInput &
+  Rules &
+  Readonly<{ bash: string; folder: string; brief: string; report: string; plan: PlanTask }>;
+
+const refuse = (reason: string) => new HandoffError(reason, exits.prerequisite);
+const setup = (reason: string) => new HandoffError(reason, exits.blocked);
+const slashed = (path: string) => path.split(sep).join('/');
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+export const workspaceOf = (checkout: string, issue: IssueKey) => `${slashed(checkout)}/.superpowers/sdd/${issue}`;
+
+async function isFile(path: string): Promise<boolean> {
+  return (await stat(path).catch(() => null))?.isFile() ?? false;
+}
+
+async function textOf(path: string): Promise<string | null> {
+  try {
+    return await readFile(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw setup(`cannot read ${path}: ${message(error)}`);
+  }
+}
+
+async function save(path: string, text: string): Promise<void> {
+  try {
+    await writeAtomic(path, text);
+  } catch (error) {
+    throw setup(`cannot write ${path}: ${message(error)}`);
+  }
+}
+
+async function checkParts(sdd: string, plugin: string): Promise<void> {
+  for (const path of [
+    `${sdd}/scripts/task-brief`,
+    `${sdd}/scripts/review-package`,
+    `${plugin}/references/procedures/build-briefs.md`,
+  ])
+    if (!(await isFile(path))) throw setup(`a part of the build is missing: ${path}`);
+  for (const kind of Object.keys(templates) as SheetKind[]) {
+    const path = `${sdd}/${templates[kind].file}`;
+    const template = await textOf(path);
+    if (template === null) throw setup(`a part of the build is missing: ${path}`);
+    const name = missingPlaceholder(kind, template);
+    if (name) throw setup(`the template ${path} has no placeholder ${name}`);
+  }
+}
+
+// The bash that Windows finds first on PATH can be the one of WSL, which cannot read a Windows path.
+export async function findBash(): Promise<string> {
+  if (process.platform !== 'win32') {
+    const found = Bun.which('bash', { PATH: childEnv().PATH });
+    if (found) return found;
+    throw setup('bash is not on PATH');
+  }
+  const core = (await runGit(['--exec-path'])).stdout.trim();
+  const path = resolve(core, '../../../bin/bash.exe');
+  if (core && (await isFile(path))) return path;
+  throw setup(`Git for Windows has no bash: ${path}`);
+}
+
+async function script(
+  handoff: { checkout: string; sdd: string; bash: string },
+  name: string,
+  args: string[],
+): Promise<string> {
+  const result = await run(handoff.bash, [`${handoff.sdd}/scripts/${name}`, ...args], { cwd: handoff.checkout });
+  if (result.code !== 0) throw refuse(result.stderr.trim() || `${name} failed (exit ${result.code})`);
+  return result.stdout;
+}
+
+export function rulesOf(
+  snapshot: LessonSnapshot,
+  names: readonly string[],
+  changedPaths: ReadonlySet<string> | undefined,
+): Rules {
+  const lessons: Lesson[] = [];
+  const changed = new Map<string, Lesson>();
+  const read = (name: string) => lessonRules(snapshot, [name]).lessons[0] as RuleEntry;
+  for (const name of names) {
+    const seen = new Set([name]);
+    let entry = read(name);
+    while (entry.state === 'superseded' && entry.replacement && !seen.has(entry.replacement)) {
+      seen.add(entry.replacement);
+      entry = read(entry.replacement);
+    }
+    if (entry.state === 'missing')
+      throw refuse(`the lesson store of the checkout has no lesson ${entry.name}. ${lessonCure}`);
+    if (entry.state === 'active' && entry.name === name) lessons.push(entry);
+    else if (entry.state === 'active') changed.set(entry.path, entry);
+  }
+  for (const { name, path } of snapshot.active) {
+    const entry = changedPaths?.has(path) ? read(name) : null;
+    if (entry?.state === 'active') changed.set(path, entry);
+  }
+  for (const { path } of lessons) changed.delete(path);
+  return { lessons, changed: [...changed.values()].sort((a, b) => (a.path < b.path ? -1 : 1)) };
+}
+
+async function readRules(checkout: string, plan: PlanTask): Promise<Rules> {
+  const since = await resolveCommit(checkout, plan.readAt);
+  if (since === null)
+    throw refuse(`the line "Lessons read at:" names the unknown revision ${plan.readAt}. ${lessonCure}`);
+  try {
+    const index = await readLessonIndex(checkout, since);
+    return rulesOf(index.snapshot, plan.lessons, index.changed);
+  } catch (error) {
+    if (error instanceof LessonError)
+      throw new HandoffError(error.message, error.code === exits.usage ? exits.prerequisite : error.code);
+    throw error;
+  }
+}
+
+export const wroteBrief = (output: string, issue: string, task: string): boolean =>
+  output.includes(`/.superpowers/sdd/${issue}/task-${task}-brief.md`);
+
+export async function prepare(input: HandoffInput): Promise<Handoff> {
+  const { issue, task } = input;
+  const checkout = slashed(input.checkout);
+  const sdd = slashed(input.sdd);
+  const plugin = slashed(input.plugin);
+  await checkParts(sdd, plugin);
+  const bash = await findBash();
+
+  const planFile = `docs/superpowers/plans/${issue}.md`;
+  // task-brief serves a cached brief when the plan is gone.
+  if (!(await isFile(`${checkout}/${planFile}`))) throw refuse(`the checkout has no plan ${planFile}`);
+  const written = await script({ checkout, sdd, bash }, 'task-brief', [planFile, task]);
+  const folder = workspaceOf(checkout, issue);
+  const brief = `${folder}/task-${task}-brief.md`;
+  const text = await textOf(brief);
+  // The script takes a folder with another name when another plan owns this one.
+  if (text === null || !wroteBrief(written, issue, task))
+    throw setup(`task-brief did not write ${brief}: ${written.trim()}`);
+
+  let plan: PlanTask;
+  try {
+    plan = parseBrief(text, task);
+  } catch (error) {
+    if (error instanceof PlanError) throw refuse(`${planFile}: ${error.message}`);
+    throw error;
+  }
+  const rules = await readRules(checkout, plan);
+  return {
+    ...input,
+    ...rules,
+    checkout,
+    sdd,
+    plugin,
+    bash,
+    folder,
+    brief,
+    plan,
+    report: `${folder}/task-${task}-report.md`,
+  };
+}
+
+const stateFile = (handoff: Handoff) => `${handoff.folder}/task-${handoff.task}.json`;
+
+export async function readState(handoff: Handoff): Promise<TaskState | null> {
+  try {
+    return taskState.parse(JSON.parse(await readFile(stateFile(handoff), 'utf8')));
+  } catch {
+    return null;
+  }
+}
+
+export async function writeState(handoff: Handoff, state: TaskState): Promise<void> {
+  await save(stateFile(handoff), `${JSON.stringify(state)}\n`);
+}
+
+export async function hasEarlierWork(handoff: Handoff): Promise<boolean> {
+  return (await isFile(handoff.report)) || (await lstat(stateFile(handoff)).catch(() => null)) !== null;
+}
+
+export const lostState = (handoff: Handoff): HandoffError =>
+  refuse(
+    `${stateFile(handoff)} is lost, unreadable, or invalid, and Task ${handoff.task} has earlier work. Run \`dispatch next ${handoff.issue} ${handoff.task} implementer\` with \`--base <commit>\`, the commit before the first commit of the task.`,
+  );
+
+export function reviewedOf(handoff: Handoff, state: TaskState): string {
+  if (state.reviewed === null)
+    throw refuse(
+      `Task ${handoff.task} has no reviewed commit. Pass the gate of the task again, then start its reviewer.`,
+    );
+  return state.reviewed;
+}
+
+export async function findingsFile(path: string): Promise<string> {
+  let text: string;
+  try {
+    text = await readFile(path, 'utf8');
+  } catch (error) {
+    throw refuse(`cannot read the findings file ${path}: ${message(error)}`);
+  }
+  if (!text.trim()) throw refuse(`the findings file ${path} is empty`);
+  return slashed(path);
+}
+
+// Short names keep the path below the length limit of Windows.
+const packageFile = (handoff: Handoff, start: string, head: string) =>
+  `${handoff.folder}/review-${start.slice(0, 12)}..${head.slice(0, 12)}.diff`;
+
+export async function reviewPackage(handoff: Handoff, start: string, head: string): Promise<string> {
+  const path = packageFile(handoff, start, head);
+  await script(handoff, 'review-package', [`docs/superpowers/plans/${handoff.issue}.md`, start, head, path]);
+  return path;
+}
+
+function roleInput(handoff: Handoff, dispatch: Dispatch, state: TaskState) {
+  if (dispatch.role === 'implementer') return { kind: 'implementer' } as const;
+  const head = reviewedOf(handoff, state);
+  const diff = packageFile(handoff, state.start, head);
+  return state.findings === null
+    ? ({ kind: 'reviewer', base: state.start, head, diff } as const)
+    : ({ kind: 're-review', findings: state.findings, fixBase: state.start, head, diff } as const);
+}
+
+export async function childPrompt(
+  handoff: Handoff,
+  dispatch: Dispatch,
+  state: TaskState,
+  cause: Cause,
+): Promise<string> {
+  const { folder, task, plan, lessons, changed, report } = handoff;
+  const sheet = `${folder}/task-${task}-${dispatch.role}.md`;
+  const earlier = lessonPathsOf((await textOf(sheet)) ?? '');
+  const current = new Set([...lessons, ...changed].map(({ path }) => path));
+  const input: SheetInput = {
+    ...handoff,
+    ...roleInput(handoff, dispatch, state),
+    title: plan.title,
+    decisions: decisionsOf((await textOf(`${folder}/progress.md`)) ?? '', task),
+  };
+  await save(sheet, sheetText(input));
+  return promptText({
+    issued: dispatch.line,
+    reason: plan.reason,
+    sheet,
+    action: dispatch.action,
+    cause,
+    report: dispatch.role === 'implementer' && (await isFile(report)) ? report : null,
+    withdrawn: earlier.filter((path) => !current.has(path)),
+  });
+}

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-06
+2026-12-13
 
 ## Related
 
@@ -10,7 +10,8 @@
 - [ADR-0165](0165-a-logic-decision-of-specify-gets-its-logic-demo-with-no-request.md): `specify` builds the logic demo of each logic decision and records it in the spec as `## Logic demo`.
 - [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the prototype branch of a demo stays on `origin`, so a later plan can read the demo at the commit of its round.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
-- `plugins/celetis/skills/plan/SKILL.md`, the addition "Check the accepted demo scenarios"; `plugins/celetis/skills/prototype/LOGIC.md`, "The record"; `plugins/celetis/references/procedures/acceptance-coverage.md`, "Mapping" and "Review"; `plugins/celetis/docs/issue-tracker.md`, "What lives on the issue", "Logic demo".
+- `plugins/celetis/skills/plan/DEMO.md`, the rule "Check the accepted demo scenarios", and `plugins/celetis/skills/plan/SKILL.md`, the line that names its trigger.
+- `plugins/celetis/skills/prototype/LOGIC.md`, "The record"; `plugins/celetis/references/procedures/acceptance-coverage.md`, "Mapping" and "Review"; `plugins/celetis/docs/issue-tracker.md`, "What lives on the issue", "Logic demo".
 
 ## Context
 
@@ -25,7 +26,7 @@ On the trunk at b210112, `specify` builds a logic demo for each logic decision, 
 
 ## Decision
 
-Approach A of the spec: the plan replays the demo for the expected values. The values then have one source, the machine that the maintainer accepted (ADR-0172). `plan/SKILL.md` holds the rule in the addition "Check the accepted demo scenarios":
+Approach A of the spec: the plan replays the demo for the expected values. The values then have one source, the machine that the maintainer accepted (ADR-0172). The file `plan/DEMO.md` holds the rule "Check the accepted demo scenarios". The file `plan/SKILL.md` names its trigger and points to that file (ADR-0198 moved the rule). The rule:
 
 1. **The trigger and the scenarios (D1, D2).** The rule applies to a spec with a `## Logic demo` record. The accepted scenarios are the scenarios of the latest round. With no complete verdict for that round, acceptance meaning is missing, and the rule of acceptance coverage applies before any row of the demo.
 2. **One row for each scenario (D3).** Each accepted scenario is an approved criterion of the acceptance coverage, with its tasks and its check, or a reason. The rules of the mapping and its review apply unchanged, so "the check is hard to build" is no reason. Each transition of the accepted machine that no accepted scenario walks also gets a row, with the check on its shortest test path (ADR-0172).

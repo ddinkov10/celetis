@@ -12244,20 +12244,37 @@ var flagText = ({ name, value, optional }) => {
   const text = value ? `${name} ${value}` : name;
   return optional ? `[${text}]` : text;
 };
-var formText = ({ words, flags }) => [...words, ...flags.map(flagText)].join(" ");
+var formText = ({ words, flags, rest }) => [...words, ...flags.map(flagText), ...rest ? ["--", rest] : []].join(" ");
+var planTaskFlags = [required2("--sdd", "DIR"), required2("--plugin", "DIR")];
+var otherTask = "final|verify-<k>|land-<k>";
 var dispatchForms = [
-  form("dispatch next <n> <task> implementer|reviewer J V B N S X", [required2("--bias", "N"), ...profileFlags], {
+  form("dispatch next <n> <N> implementer|reviewer", [...planTaskFlags, optional2("--base", "COMMIT"), ...profileFlags], { ...changes, names: { "<N>": "task", "implementer|reviewer": "role" } }),
+  form(`dispatch next <n> ${otherTask} implementer|reviewer J V B N S X`, [required2("--bias", "N"), ...profileFlags], {
     ...changes,
-    names: { "implementer|reviewer": "role", ...digitNames }
+    names: { [otherTask]: "task", "implementer|reviewer": "role", ...digitNames }
   }),
   form("dispatch report <dispatch-id> <report-file>", [], changes),
-  form("dispatch gate <n> <task> pass|fail <gate> <report>", profileFlags, {
+  form("dispatch gate <n> <N>", [...planTaskFlags, ...profileFlags], {
     ...changes,
-    names: { "pass|fail": "result" }
+    rest: "<gate command>",
+    names: { "<N>": "task" }
   }),
-  form("dispatch review <n> <task> findings|blocked", profileFlags, {
+  form(`dispatch gate <n> ${otherTask}`, profileFlags, {
     ...changes,
-    names: { "findings|blocked": "outcome" }
+    rest: "<gate command>",
+    names: { [otherTask]: "task" }
+  }),
+  form("dispatch review <n> <N> findings <findings-file>", [...planTaskFlags, ...profileFlags], {
+    ...changes,
+    names: { "<N>": "task" }
+  }),
+  form("dispatch review <n> <N> blocked", [...planTaskFlags, ...profileFlags], {
+    ...changes,
+    names: { "<N>": "task" }
+  }),
+  form(`dispatch review <n> ${otherTask} findings|blocked`, profileFlags, {
+    ...changes,
+    names: { [otherTask]: "task", "findings|blocked": "outcome" }
   }),
   form("dispatch close <n> <task>", [], changes),
   form("dispatch show", [], changes),
@@ -12496,7 +12513,7 @@ var commands = [
       purpose: "Reads the score and the model choice that the six digits of a task give."
     })
   ], "Resolves the six digits. `--json` gives the score of the selected host and the host pair. With a Codex or OpenCode profile, it selects the profile by live runtime identity and needs `--runtime-models`; with no Codex profile, `dispatch.model` is null. With an OpenCode profile, it applies the nearest level variant of the slot model; OpenCode needs a profile"),
-  entry("dispatch", true, dispatchForms, `Acts: ${dispatchForms.map(({ words }) => `\`${words[1]}\``).join(", ")}. The task loop applies each returned pair. On Claude Code and OpenCode, the host hook gives each \`Agent\`, \`SendMessage\`, or \`subagent\` call to \`hook before\`, and its result to \`hook after\`. The engine refuses a wrong task-loop call before it runs, and records each execution (\`host-observed\`). On Codex, \`report\` records it (\`agent-reported\`). Records: \`/tmp/celetis-<uid>/dispatch/<host>-<session>.json\` on macOS and Linux; \`<os.tmpdir()>/celetis/dispatch/<host>-<session>.json\` on Windows. It exits ${exits.done} for a ready, reported, or closed result (also \`show\`), ${exits.usage} for bad usage or an invalid \`.celetis.yaml\`, ${exits.prerequisite} for a refusal or a busy dispatch lock, ${exits.blocked} for a setup failure, and ${exits.stop} when the engine stops the task. The act \`hook\` reads one hook input as JSON from stdin. The form \`before\` exits ${exits.done} and prints one refusal line for a refused call. An engine error of a call that names a dispatch is also a refused call. The form \`after\` exits ${exits.done} when it records or ignores the result. It exits ${exits.blocked} for an invalid input of a call that names a dispatch. It also exits ${exits.blocked} for a failure of the record step, also an engine error in that step. Both exit ${exits.internal} for an internal error outside the record step and ${exits.usage} for bad usage. The plugin hook turns each nonzero exit into 1, because Claude Code reads ${exits.usage} as a refusal of the call`, ["done", "stop"], undefined, true),
+  entry("dispatch", true, dispatchForms, `Acts: ${[...new Set(dispatchForms.map(({ words }) => `\`${words[1]}\``))].join(", ")}. The task loop applies each returned pair. For a plan task, the acts \`next\`, \`gate\`, and \`review\` write the sheet of the child and return its whole prompt as \`prompt\`. The act \`gate\` runs the words after \`--\` with no shell in the checkout, and records the result. It returns the file of the gate output as \`log\`. It records nothing when the command cannot start (exit ${exits.usage}) or when a signal ends the command (exit ${exits.blocked}). It also records nothing when the review package fails (exit ${exits.prerequisite}). On Windows, a signal end is a recorded fail. The sheet is in the folder \`.superpowers/sdd/<n>/\` of the checkout. The flag \`--sdd\` names the folder of the skill \`superpowers:subagent-driven-development\`. The flag \`--plugin\` names the plugin root. The flag \`--base\` names the commit before the first commit of the task, for a lost state file or a whole-task review. On Claude Code and OpenCode, the host hook gives each \`Agent\`, \`SendMessage\`, or \`subagent\` call to \`hook before\`, and its result to \`hook after\`. The engine refuses a wrong task-loop call before it runs, and records each execution (\`host-observed\`). On Codex, \`report\` records it (\`agent-reported\`). Records: \`/tmp/celetis-<uid>/dispatch/<host>-<session>.json\` on macOS and Linux; \`<os.tmpdir()>/celetis/dispatch/<host>-<session>.json\` on Windows. It exits ${exits.done} for a ready, reported, or closed result (also \`show\`), ${exits.usage} for bad usage or an invalid \`.celetis.yaml\`, ${exits.prerequisite} for a refusal or a busy dispatch lock, ${exits.blocked} for a setup failure, and ${exits.stop} when the engine stops the task. The act \`hook\` reads one hook input as JSON from stdin. The form \`before\` exits ${exits.done} and prints one refusal line for a refused call. An engine error of a call that names a dispatch is also a refused call. The form \`after\` exits ${exits.done} when it records or ignores the result. It exits ${exits.blocked} for an invalid input of a call that names a dispatch. It also exits ${exits.blocked} for a failure of the record step, also an engine error in that step. Both exit ${exits.internal} for an internal error outside the record step and ${exits.usage} for bad usage. The plugin hook turns each nonzero exit into 1, because Claude Code reads ${exits.usage} as a refusal of the call`, ["done", "stop"], undefined, true),
   entry("install", false, [form("install")], 'Installs the engine from the release package or the clean branch checkout that it runs from ("First install"); takes no arguments'),
   entry("setup", true, [
     form("setup check", [], {

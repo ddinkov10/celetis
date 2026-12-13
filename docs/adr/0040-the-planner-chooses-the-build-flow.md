@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-12
+2026-12-13
 
 ## Related
 
@@ -11,6 +11,8 @@
 - [Issue #496](https://github.com/ddinkov10/celetis/issues/496): superpowers 7.1.0 runs the closing
   sections of a plan and starts its helpers with `bash`.
 - `skills/implement/SKILL.md`, `skills/plan/SKILL.md`, and step 5 of `skills/hotfix/SKILL.md`.
+- [Issue #497](https://github.com/ddinkov10/celetis/issues/497): the number of the inline rule.
+- [ADR-0198](0198-the-engine-writes-the-prompts-of-a-plan-task.md): the prompts of a plan task.
 - [ADR-0010](0010-the-superpowers-plugin-stays-and-updates-itself.md): the superpowers plugin
   updates itself.
 - [ADR-0011](0011-a-step-session-hands-a-stop-to-the-issue.md): a step session hands a stop to the
@@ -28,7 +30,7 @@ two reviewers read the same diff. A hotfix micro-plan always has one task.
 `superpowers:executing-plans` builds the tasks in the session itself. It costs one context and one
 new review of the whole branch. The maintainer wants a small plan built inline and a long plan built
 with the subagent loop. The maintainer's rule for "long": the plan "does many tasks, and it isn't a
-simple thing to do". The planner decides which flow the plan uses.
+simple thing to do". The planner decides which flow the plan uses. Issue #497 later gave "many" a number (ADR-0198).
 
 ## Constraints and evidence
 
@@ -60,11 +62,11 @@ reason>` or `Execution: subagent — <one-sentence reason>`. `implement` reads t
 plan file that starts with `Execution: `. The first word after it is the flow. The header comes
 before the tasks, so a task that quotes such a line does not change the result.
 
-**The rule of the planner.** The flow is `subagent` when the plan has many tasks and at least one
-task is not simple. Each other plan is `inline`, so a plan with one task is always `inline`. The
-planner judges "many" and "not simple" from the number of tasks, the CAP line of each task, and how
-much a task depends on the interfaces of an earlier task. The rule sets no number. `plan` asks no
-person to choose the flow. This replaces the question of the execution method of
+**The rule of the planner.** A plan of 1 or 2 tasks is `inline`. A plan of 3 or more tasks is
+`subagent` when at least one task is not simple, else `inline`. Each task that `plan` adds counts.
+A plan of 2 tasks has one final review and no task reviews. The planner judges "not simple" from the
+CAP line of each task. It weighs also how much a task depends on the interfaces of an earlier task.
+The skill `plan` asks no person to choose the flow. This replaces the question of the execution method of
 `superpowers:writing-plans`. In a project where the gate of `implement` is `me`, the maintainer
 reads the line in the plan review and can correct it before the build starts.
 
@@ -125,7 +127,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 ## Consequences
 
 - A small plan costs one context and one final review.
-- A plan with many tasks, of which one or more are not simple, keeps a review and a new context for
+- A plan with 3 or more tasks, of which one or more are not simple, keeps a review and a new context for
   each task.
 - The choice and its reason are visible in the `## Plan` comment.
 - Plans published before the change have no `Execution:` line. They stop `implement` until a new

@@ -23,8 +23,8 @@ Each child that a step starts, in the task loop or outside it:
    review. Its `line` is the CAP line, and `dispatch.model` and `dispatch.effort` are the pair.
    The task loop takes the line and the pair from `dispatch` in place of a score (`<plugin>/references/procedures/dispatch/task-loop.md`). A `capscore` line is never the line of a task-loop child. Dispatch only on
    `status: "ready"`. A `stop` status dispatches no child: hand off the failure trail.
-   An existing plan CAP line is a historical record, in the task loop and outside it. Reuse its
-   six digits and its written bias (`+bN`; an absent token means `--bias 0`), with the attempt
+   For a plan task, the engine reads the CAP line of the local plan. Outside the task loop, an
+   existing plan CAP line is a historical record. Reuse its six digits and its written bias (`+bN`; an absent token means `--bias 0`), with the attempt
    count of the current task. Do not rescore the task because the host or the rubric changed. Do
    not replace a written bias with a current default or an environment override.
 2. **The pair.** Inspect the active tool schema before each call. Apply the model and the effort
@@ -43,9 +43,10 @@ Each child that a step starts, in the task loop or outside it:
    place of it. Outside the task loop, do not start a fresh child only to change the effort.
    When the tool cannot apply the required pair to that identity, stop for setup with both pairs,
    the identity, the tool limitation, and the failure trail.
-5. **The brief.** Give the isolated child the exact checkout, the relevant project instructions,
-   its task and constraints, the required skills and custom text, the gate, and the return
-   contract. The return contract also requires: before its report, the child stops each
+5. **The brief.** The engine writes the brief of a plan task in the task loop, and the rules of its child are
+   in `<plugin>/references/procedures/build-briefs.md`. For each other child, the session writes the brief.
+   Give it the exact checkout, the relevant project instructions, its task, and its constraints. Give it also the
+   required skills, the custom text, the gate, and the return contract. The return contract also requires: before its report, the child stops each
    background process that it started, and the report names each process that still runs, with
    its command and the reason. A process that a later task or a reviewer needs is not kept
    running: the child keeps its start script and names it in the report, and a later task starts
