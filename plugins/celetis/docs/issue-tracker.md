@@ -59,7 +59,7 @@ also use the protected current-state reads in "Epic completion and repair":
 | `ready-for-human` | open | adds or retains `ready-for-human`, then removes `ready-for-agent` when present |
 | `defer <file>` | open; not an epic | a `## Stopped` comment with the deferral marker, then `deferred`; no write when the label is on |
 | `undefer` | open | removes `deferred` when present |
-| `hold` | open; in the lane `feature` or `bug`; the landing `merge` | adds or retains `hold-landing`, and makes that label in the repository when it is missing |
+| `hold` | open; in the lane `feature` or `bug`; the landing `merge` | adds or retains `hold-landing` |
 | `assisted <file>` | open; has `needs-info`, `ready-for-human`, or a current open human precondition | a `## Human steps done` comment with assistance-agent attribution, then removes present `needs-info` and `ready-for-human`; adds no label |
 | `state` | none | nothing |
 <!-- The end of the act table that scripts/build.ts writes. -->
@@ -75,9 +75,10 @@ also use the protected current-state reads in "Epic completion and repair":
   inserts `Reported by the assistance agent (` followed by the selected host in backticks and
   `).` before the supplied report text. The epic definition file instead holds the complete parent
   body, and a completion file holds strict JSON.
-- Lifecycle acts post the comment first (ADR-0011). Then they add the labels in one call, remove each label in
-  a call of its own, and last changes the body or closes the issue. It never replaces the whole set
-  of labels, so a label that a person adds or removes at the same time stays as the person set it.
+- Lifecycle acts first make each label that they add and the repository lacks. A refused label create exits 6, and the issue does not change.
+  Then they post the comment (ADR-0011) and add the labels in one call.
+  They remove each label in a call of its own, and last change the body or close the issue. They never replace the whole set
+  of labels. So a label that a person adds or removes at the same time stays as the person set it.
   A label that is already on, or already off, is no change, and a write with no change is not
   sent. The removal of a label that is already off on the tracker is no failure. Epic definition and
   completion writes follow their separate order in "Epic completion and repair".
@@ -220,7 +221,8 @@ and operations in pack order.
 The lane labels are `bug`, `enhancement`, `hotfix`, and `chore`, one for each lane. A routed issue
 carries exactly one lane label, or `epic` in place of a lane label. The resolver stops an issue with
 two or more lane labels until you keep one ("Resolving an issue's state"). The other labels mark
-waits and gates.
+waits and gates. Each engine write that adds a label makes it first when the repository lacks it. This covers the acts
+of `issue` (also `create`), the epic definition, `land` when it holds, and the Land and Discard presses. A refused label create exits 6 for an act of `issue`, and the issue does not change.
 
 | Label | Meaning | Set by | Cleared by |
 |---|---|---|---|
@@ -235,7 +237,7 @@ waits and gates.
 | `ready-for-human` | an assistance block (a landing precondition; a hotfix whose landing stopped; a step session that stopped). The card reads `landing refused` while a landing refusal is current, else the text of its hold: `blockers not read`, `waits for #<n>`, `blockers closed: #<n>`, the first sentence of the newest hold comment of the engine login, or `no reason recorded` | `verify`, `/celetis:hotfix`, a step session at a stop (`step-prompt.md` of the plugin), or assistance restoring a missing strict removal event | the human, or assistance after verified completion |
 | `deferred` | the maintainer put this issue off; the reason is in a `## Stopped` comment. No step starts while it is on | `issue <n> defer <file>` | `issue <n> undefer` |
 | `wontfix` | not actioned; the reason is in a comment | `/celetis:triage`, `specify` | — |
-| `hold-landing` | the landing of a `feature` or `bug` waits until the maintainer lands or discards the change. A hold is active while the issue has the label, a history entry that added it, or a `## Held` comment of the engine login | `land` when it holds a change, `issue <n> hold`, or Hold landing on the board; the engine makes the label in the repository when it is missing | no act: it goes with the closed issue, and a removal by hand releases nothing |
+| `hold-landing` | the landing of a `feature` or `bug` waits until the maintainer lands or discards the change. A hold is active while the issue has the label, a history entry that added it, or a `## Held` comment of the engine login | `land` when it holds a change, `issue <n> hold`, or Hold landing on the board | no act: it goes with the closed issue, and a removal by hand releases nothing |
 
 ## What lives on the issue
 

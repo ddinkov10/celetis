@@ -59,18 +59,19 @@ dispatch: refused: docs/superpowers/plans/<n>.md: the brief has no heading of Ta
 
 ## The Superpowers pin of OpenCode
 
-**What breaks.** This applies to a project that setup wired for OpenCode. Each new lane on OpenCode stops
-before its first step, because `setup status` exits 3 with a line of this form:
+**What breaks.** This applies to a project that setup wired for OpenCode with the older pin. The build of a plan
+stops, as in "Superpowers before 7.1.0". A lane starts, and `setup status` exits 0 with a suggestion line of this
+form:
 
 ```text
-setup: different: opencode.json: plugins: "<old pin>" differs from <new pin>; setup refreshes the recorded owned item
+setup: suggestion: opencode.json: plugins: "<old pin>" differs from <new pin>; setup refreshes the recorded owned item
 ```
 
 **Why.** Setup pins one commit of Superpowers in `opencode.json`. The pin moved from the tag `v7.0.2` to
 the tag `v7.1.0`.
 
 **What to do.** Run `/celetis:setup` in the main checkout, and let it commit and push the change. Then
-start the lane again in a fresh session.
+start the step again in a fresh session.
 
 ## Lesson files with CRLF line ends
 

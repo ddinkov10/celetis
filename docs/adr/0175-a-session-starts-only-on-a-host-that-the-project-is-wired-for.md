@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-13
 
 ## Related
 
@@ -44,10 +44,11 @@ fetch tool that returns a summary of the page.
 1. **One rule: wired for host H.** The project is wired for H when both parts hold. The first part is the record
    predicate: `agents.order` of the `.celetis.yaml` of the main checkout includes H (`readWiredHosts` of
    `engine/lib/agent/order.ts`; ADR-0195). The second part is the start check, `requireWired` of
-   `engine/lib/setup/status.ts`. The host part of `setup status` for H finds no `missing`, `invalid`, or `blocked`
-   finding in the main checkout. A `different` finding does not refuse a start. Neither does the tracking check (so no
-   Git process starts). Neither do the Celetis block, the tracker, the `suite` and `worktreeSetup` files, the ignore
-   lines, the origin, or the labels. A missing or invalid `.celetis.yaml` wires no host, with no fallback. `setup status`
+   `engine/lib/setup/status.ts`. The host part of `setup status` for H finds no stop in the main checkout.
+   [ADR-0200](0200-new-wiring-is-a-suggestion-and-only-broken-wiring-stops.md), decision 1, sorts each finding into a
+   stop or a suggestion. A `different` finding and each suggestion do not refuse a start. Neither does the tracking
+   check (so no Git process starts). Neither do the Celetis block, the tracker, the `suite` and `worktreeSetup`
+   files, the ignore lines, the origin, or the labels. A missing or invalid `.celetis.yaml` wires no host, with no fallback. `setup status`
    shares the code of these checks.
 2. **The record predicate goes where a host is selected or shown.** `selecting` of `engine/lib/run/machine.ts`, the quota wait of
    `engine/lib/run/activities.ts`, `interactiveHost` of `engine/lib/host/interactive.ts`, `readAgentState` of
@@ -94,7 +95,7 @@ fetch tool that returns a summary of the page.
 
 - A run, a step, a Resume, or an interactive session never starts on a host that the project is not wired for. The maintainer sees
   the cause and the act to run.
-- A `different` finding passes, so a session can start with an older form of a required item. `setup status` still reports it.
+- A `different` finding and each suggestion pass. A session can start with an older form of a required item. It can also start with a new item that the project lacks. `setup status` still reports them.
 - A host that `agents.order` of `.celetis.yaml` lacks refuses each start until `/celetis:setup` runs again with that host.
   `setup status` reports it as `agents.order lacks <host>`.
 - A run whose next host is not wired stops with a refusal where it started before. This is the cost against the autonomous steps; the

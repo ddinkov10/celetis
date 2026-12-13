@@ -533,9 +533,9 @@ A session starts only on a host that the project is wired for. The project is wi
 
 - `agents.order` of `.celetis.yaml` of the main checkout lists the host.
 - The setup lock file of the main checkout (`.celetis-lock.yaml`) is present and valid.
-- The host part of `setup status` for that host finds no `missing`, `invalid`, or `blocked` item.
+- The host part of `setup status` for that host finds no stop ([`setup status`](setup.md#setup-status)).
 
-A `different` item does not refuse a start. A default start skips a host that the project is not wired for, as it skips a host that cannot run the step. A preferred agent that the project is not wired for stops the start, also when it has a usage block, and no other agent starts in its place. An explicit host, a queue choice, and a saved Resume keep their host, and the start exits 3 when the project is not wired for it. When no host of the order is eligible, the start exits 3 with the cause of the first host of the order and does not wait. The refusal names each finding and the act, `/celetis:setup` with that host. `setup`, `land`, `dispatch`, and `capscore` take no wiring check.
+A suggestion does not refuse a start, and a `different` item is always a suggestion. A default start skips a host that the project is not wired for, as it skips a host that cannot run the step. A preferred agent that the project is not wired for stops the start, also when it has a usage block, and no other agent starts in its place. An explicit host, a queue choice, and a saved Resume keep their host, and the start exits 3 when the project is not wired for it. When no host of the order is eligible, the start exits 3 with the cause of the first host of the order and does not wait. The refusal names each stop and the act, `/celetis:setup` with that host. `setup`, `land`, `dispatch`, and `capscore` take no wiring check.
 
 A step session on Claude Code starts on the model of the `--model` of its start (the first session only), else of its `sessions` pin, else on the model that the step before decides, or else on the default `opus`, a Codex step session keeps the model of its Codex config, and an OpenCode step session keeps the model of its OpenCode configuration and gets the level as a variant of that model (`engine/README.md`, "The start of a step").
 

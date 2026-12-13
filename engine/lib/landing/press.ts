@@ -5,6 +5,7 @@ import { type ExitCode, exits, headings } from '../contract/contract.ts';
 import { landingSubject, parseLandingRecord } from '../daemon/types.ts';
 import { runGit } from '../process/git.ts';
 import { services } from '../services/services.ts';
+import { ensureLabels } from '../setup/labels.ts';
 import { type LockOwner, landLock } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type Tracker, TrackerError } from '../tracker/tracker.ts';
@@ -135,6 +136,7 @@ export async function pressLand(press: HeldPress, io: PressIo): Promise<PressAns
   if (landed.code !== exits.repair && landed.code !== exits.checks) return refuse(landed.line, landed.code);
   try {
     await tracker.synced('press', async () => {
+      await ensureLabels(tracker, ['ready-for-human']);
       await tracker.addLabels(n, ['ready-for-human']);
       await record(tracker, n, `${headings.landingRefused}\n${landed.line}`, 'the refusal record');
     });
@@ -166,7 +168,10 @@ async function discard(n: IssueKey, io: PressIo): Promise<PressAnswer> {
     const text = `Discarded. The commits stay on the origin branch ${branch} at ${head}.`;
     if (!data.history.some((entry) => entry.kind === 'comment' && entry.body === text))
       await record(tracker, n, text, 'the discard comment');
-    if (!data.labels.includes('wontfix')) await tracker.addLabels(n, ['wontfix']);
+    if (!data.labels.includes('wontfix')) {
+      await ensureLabels(tracker, ['wontfix']);
+      await tracker.addLabels(n, ['wontfix']);
+    }
     await tracker.edit(n, { state: 'closed', state_reason: 'not_planned' });
   }
   const again = `run celetis --agent <host> worktree --remove ${n}`;

@@ -1,16 +1,17 @@
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
 import { engineReader, readConfig } from '../config/config.ts';
 import { type Config, ConfigError, describeConfigError, type Host } from '../config/core.ts';
-import { type ExitCode, exits, labels, setupStatusClosing } from '../contract/contract.ts';
+import { type ExitCode, exits, labels } from '../contract/contract.ts';
 import { loggedIn } from '../github/github.ts';
 import { runGit } from '../process/git.ts';
 import { run } from '../process/process.ts';
 import { type Choice, services } from '../services/services.ts';
 import { fits } from '../state/schemas.ts';
+import { type Finding, findingLine, isStop, statusReport, type Target } from './finding.ts';
 import { parseSetupLock, type SetupRecord } from './record.ts';
 import {
   ambiguousJSON,
@@ -38,6 +39,7 @@ import {
   opencodeList,
   opencodePlugin,
   opencodePluginText,
+  opencodePolicy,
   projectFile,
   ruleList,
   settings,
@@ -53,10 +55,10 @@ export const freshChoice: Choice = { tracker: 'github', landing: 'pr' };
 const localSettings = '.claude/settings.local.json';
 const marketEntry = ['extraKnownMarketplaces', 'celetis'];
 
-type Finding = Readonly<{ kind: 'missing' | 'invalid' | 'different' | 'blocked'; subject: string; cause: string }>;
 type Origin = Readonly<{ host: string; repository: string }>;
 
-const findingLine = ({ kind, subject, cause }: Finding) => `setup: ${kind}: ${subject}: ${cause}`;
+const fixed: Target = { kind: 'fixed' };
+const fileAt = (path: string): Target => ({ kind: 'file', path });
 
 function originRepository(url: string): (Origin & { ssh: boolean }) | null {
   const scp = /^(?:[^@/:]+@)?([^/:]+):(?!\/)([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url);
@@ -83,21 +85,24 @@ function originRepository(url: string): (Origin & { ssh: boolean }) | null {
 class Status {
   readonly findings: Finding[] = [];
   saved: SetupRecord | null = null;
+  rulesThere = false;
   constructor(
     readonly root: string,
     readonly host: Host,
     readonly tracking: boolean,
   ) {}
 
-  add(kind: Finding['kind'], subject: string, cause: string): void {
-    this.findings.push({ kind, subject, cause });
+  readonly stops = (finding: Finding): boolean => isStop(finding, this.saved, this.rulesThere);
+
+  add(finding: Finding): void {
+    this.findings.push(finding);
   }
 
-  async read(path: string): Promise<Buffer | null | undefined> {
+  async read(path: string, target = fileAt(path)): Promise<Buffer | null | undefined> {
     const problem =
       (await destinationProblem(this.root, path)) ?? (this.tracking ? await trackingProblem(this.root, path) : null);
     if (problem) {
-      this.add(problem.kind, path, problem.message);
+      this.add({ kind: problem.kind, subject: path, cause: problem.message, target });
       return undefined;
     }
     try {
@@ -105,7 +110,7 @@ class Status {
     } catch (error) {
       const { code, message } = error as NodeJS.ErrnoException;
       if (code === 'ENOENT') return null;
-      this.add('blocked', path, `cannot read the file: ${code ?? message}`);
+      this.add({ kind: 'blocked', subject: path, cause: `cannot read the file: ${code ?? message}` });
       return undefined;
     }
   }
@@ -116,11 +121,16 @@ class Status {
     try {
       value = JSON.parse(text);
     } catch {
-      this.add('invalid', path, 'is no valid JSON; repair it by hand');
+      this.add({ kind: 'invalid', subject: path, cause: 'is no valid JSON; repair it by hand', target: fileAt(path) });
       return undefined;
     }
     if (ambiguousJSON(text)) {
-      this.add('invalid', path, 'is ambiguous; remove the duplicate object keys by hand');
+      this.add({
+        kind: 'invalid',
+        subject: path,
+        cause: 'is ambiguous; remove the duplicate object keys by hand',
+        target: fileAt(path),
+      });
       return undefined;
     }
     return value;
@@ -129,27 +139,33 @@ class Status {
   async origin(local: boolean): Promise<Origin | null> {
     const result = await runGit(['remote', 'get-url', 'origin'], { cwd: this.root });
     if (result.code === 2) {
-      this.add(
-        'missing',
-        'origin',
-        local
+      this.add({
+        kind: 'missing',
+        subject: 'origin',
+        cause: local
           ? 'no remote origin; add the remote of the project as origin'
           : 'no remote origin; add the GitHub repository of the project as origin',
-      );
+        target: fixed,
+      });
       return null;
     }
     if (result.code !== 0) {
-      this.add('blocked', 'origin', `cannot read the remote origin: git exited ${result.code}`);
+      this.add({
+        kind: 'blocked',
+        subject: 'origin',
+        cause: `cannot read the remote origin: git exited ${result.code}`,
+      });
       return null;
     }
     if (local) return null;
     const origin = originRepository(result.stdout.trim());
     if (origin === null) {
-      this.add(
-        'invalid',
-        'origin',
-        'the remote origin is no GitHub repository URL; set origin to the GitHub repository',
-      );
+      this.add({
+        kind: 'invalid',
+        subject: 'origin',
+        cause: 'the remote origin is no GitHub repository URL; set origin to the GitHub repository',
+        target: fixed,
+      });
       return null;
     }
     let host = origin.host;
@@ -158,11 +174,12 @@ class Status {
       host = (config.code === 0 && /^hostname (\S+)$/m.exec(config.stdout)?.[1]) || host;
     }
     if (host !== 'github.com' && !(await loggedIn(host, this.root))) {
-      this.add(
-        'invalid',
-        'origin',
-        `the host ${host} of origin is no GitHub host that gh is logged in to; set origin to the GitHub repository`,
-      );
+      this.add({
+        kind: 'invalid',
+        subject: 'origin',
+        cause: `the host ${host} of origin is no GitHub host that gh is logged in to; set origin to the GitHub repository`,
+        target: fixed,
+      });
       return null;
     }
     return { host, repository: origin.repository };
@@ -170,17 +187,28 @@ class Status {
 
   async config(): Promise<Config | null> {
     const tracking = await trackingProblem(this.root, configFile);
-    if (tracking) this.add(tracking.kind, configFile, tracking.message);
+    if (tracking) this.add({ kind: tracking.kind, subject: configFile, cause: tracking.message, target: fixed });
     try {
       return readConfig(this.root);
     } catch (error) {
       if (!(error instanceof ConfigError)) throw error;
       if (error.ioCode === 'ENOENT')
-        this.add('missing', configFile, 'no file; setup writes schema, tracker, landing, and suite with merge');
-      else if (error.ioCode) this.add('blocked', configFile, `${error.field}: ${error.message}`);
+        this.add({
+          kind: 'missing',
+          subject: configFile,
+          cause: 'no file; setup writes schema, tracker, landing, and suite with merge',
+          target: fixed,
+        });
+      else if (error.ioCode)
+        this.add({ kind: 'blocked', subject: configFile, cause: `${error.field}: ${error.message}` });
       else {
         const line = describeConfigError(error, await engineReader(this.root));
-        this.add('invalid', configFile, error.schema === undefined ? `${line}; repair it by hand` : line);
+        this.add({
+          kind: 'invalid',
+          subject: configFile,
+          cause: error.schema === undefined ? `${line}; repair it by hand` : line,
+          target: fixed,
+        });
       }
       return null;
     }
@@ -191,9 +219,16 @@ class Status {
       await projectFile(this.root, reference);
     } catch (error) {
       const { code, message } = error as NodeJS.ErrnoException;
-      if (code === 'ENOENT') this.add('missing', reference, `${field} names no file; add the file to the project`);
-      else if (code === 'EACCES' || code === 'EPERM') this.add('blocked', reference, `cannot read the file: ${code}`);
-      else this.add('invalid', reference, `${field}: ${message}`);
+      if (code === 'ENOENT')
+        this.add({
+          kind: 'missing',
+          subject: reference,
+          cause: `${field} names no file; add the file to the project`,
+          target: fixed,
+        });
+      else if (code === 'EACCES' || code === 'EPERM')
+        this.add({ kind: 'blocked', subject: reference, cause: `cannot read the file: ${code}` });
+      else this.add({ kind: 'invalid', subject: reference, cause: `${field}: ${message}`, target: fixed });
     }
   }
 
@@ -202,7 +237,11 @@ class Status {
     try {
       files = await instructionFiles(this.root, this.host === 'claude');
     } catch (error) {
-      this.add('blocked', 'instruction files', (error as Error).message.replace(/^setup: /, ''));
+      this.add({
+        kind: 'blocked',
+        subject: 'instruction files',
+        cause: (error as Error).message.replace(/^setup: /, ''),
+      });
       const agents = await lstat(join(this.root, 'AGENTS.md')).catch((error: NodeJS.ErrnoException) =>
         error.code === 'ENOENT' ? null : undefined,
       );
@@ -210,13 +249,18 @@ class Status {
       files = { destination: 'AGENTS.md', imports: [], links: [] };
     }
     const path = files.destination;
-    const bytes = await this.read(path);
+    const bytes = await this.read(path, { kind: 'block' });
     const source = bytes?.toString('latin1');
     const pair = source === undefined ? null : markerPair(source);
-    if (bytes === null || pair?.kind === 'none') this.add('missing', path, 'no Celetis block; setup adds it');
-    else if (pair?.kind === 'invalid') this.add('invalid', path, markerRepair);
+    if (bytes === null || pair?.kind === 'none')
+      this.add({ kind: 'missing', subject: path, cause: 'no Celetis block; setup adds it', target: { kind: 'block' } });
+    else if (pair?.kind === 'invalid') this.add({ kind: 'invalid', subject: path, cause: markerRepair, target: fixed });
     else if (source !== undefined && managedInstructions(path, source) !== source)
-      this.add('different', path, 'the Celetis block is not the current pointer; setup refreshes it');
+      this.add({
+        kind: 'different',
+        subject: path,
+        cause: 'the Celetis block is not the current pointer; setup refreshes it',
+      });
     if (this.host !== 'claude') return;
     for (const file of files.imports) {
       const text = await this.read(file);
@@ -227,51 +271,82 @@ class Status {
         .filter((line) => /^@(?:\.\.?\/)*AGENTS\.md$/.test(line));
       const wrong = found.filter((line) => line !== required);
       if (wrong.length)
-        this.add(
-          'different',
-          file,
-          `${wrong.join(', ')} is a wrong import; the owner must replace it with ${required}; setup preserves the file`,
-        );
-      else if (!found.length) this.add('missing', file, `no ${required} import; setup adds it`);
+        this.add({
+          kind: 'different',
+          subject: file,
+          cause: `${wrong.join(', ')} is a wrong import; the owner must replace it with ${required}; setup preserves the file`,
+        });
+      else if (!found.length)
+        this.add({
+          kind: 'missing',
+          subject: file,
+          cause: `no ${required} import; setup adds it`,
+          target: { kind: 'part', path: file, entry: required },
+        });
     }
     for (const link of files.links)
-      this.add(
-        'invalid',
-        link,
-        'is an unrelated symbolic link; the owner must review this instruction file so that it loads AGENTS.md',
-      );
+      this.add({
+        kind: 'invalid',
+        subject: link,
+        cause: 'is an unrelated symbolic link; the owner must review this instruction file so that it loads AGENTS.md',
+        target: fixed,
+      });
   }
 
   async claude(): Promise<void> {
     const source = await this.read(settings);
     if (source === null) {
-      this.add('missing', settings, 'no file; setup writes the required entries');
+      this.add({
+        kind: 'missing',
+        subject: settings,
+        cause: 'no file; setup writes the required entries',
+        target: fileAt(settings),
+      });
       return;
     }
     if (source === undefined) return;
     const doc = this.json(settings, source);
     if (doc === undefined) return;
     if (!fits(settingsObject, doc)) {
-      this.add('invalid', settings, 'is no JSON object; repair it by hand');
+      this.add({
+        kind: 'invalid',
+        subject: settings,
+        cause: 'is no JSON object; repair it by hand',
+        target: fileAt(settings),
+      });
       return;
     }
-    if (badAllow(doc.permissions)) this.add('invalid', settings, 'permissions.allow is no array; repair it by hand');
+    if (badAllow(doc.permissions))
+      this.add({
+        kind: 'invalid',
+        subject: settings,
+        cause: 'permissions.allow is no array; repair it by hand',
+        target: fileAt(settings),
+      });
     const invalid = new Set<string>();
     for (const form of settingsForm()) {
       const parentKey = form.path[0] as string;
       const key = form.path[1] as string;
       const name = form.path.join('.');
+      const entry = form.item === undefined ? { path: form.path } : { path: form.path, item: form.item };
       if (!Object.hasOwn(doc, parentKey)) {
-        this.add(
-          'missing',
-          settings,
-          `${name} ${form.item === undefined ? 'is missing' : `lacks ${form.item}`}; setup adds it`,
-        );
+        this.add({
+          kind: 'missing',
+          subject: settings,
+          cause: `${name} ${form.item === undefined ? 'is missing' : `lacks ${form.item}`}; setup adds it`,
+          target: { kind: 'part', path: settings, entry },
+        });
         continue;
       }
       const parent = doc[parentKey];
       if (!fits(settingsObject, parent)) {
-        if (!invalid.has(parentKey)) this.add('invalid', settings, `${parentKey} is no object; repair it by hand`);
+        if (!invalid.has(parentKey))
+          this.add({
+            kind: 'invalid',
+            subject: settings,
+            cause: `${parentKey} is no object; repair it by hand`,
+            target: fileAt(settings),
+          });
         invalid.add(parentKey);
         continue;
       }
@@ -279,30 +354,47 @@ class Status {
       const value = parent[key];
       if (form.item !== undefined) {
         if (present && !fits(ruleList, value)) {
-          if (!invalid.has(name)) this.add('invalid', settings, `${name} is no array; repair it by hand`);
+          if (!invalid.has(name))
+            this.add({
+              kind: 'invalid',
+              subject: settings,
+              cause: `${name} is no array; repair it by hand`,
+              target: fileAt(settings),
+            });
           invalid.add(name);
         } else if (!fits(ruleList, value) || !value.includes(form.item))
-          this.add('missing', settings, `${name} lacks ${form.item}; setup adds it`);
-      } else if (!present) this.add('missing', settings, `${name} is missing; setup adds it`);
+          this.add({
+            kind: 'missing',
+            subject: settings,
+            cause: `${name} lacks ${form.item}; setup adds it`,
+            target: { kind: 'part', path: settings, entry },
+          });
+      } else if (!present)
+        this.add({
+          kind: 'missing',
+          subject: settings,
+          cause: `${name} is missing; setup adds it`,
+          target: { kind: 'part', path: settings, entry },
+        });
       else if (!isDeepStrictEqual(value, form.value))
-        this.add(
-          'different',
-          settings,
-          this.saved?.entries[settings]?.some((entry) => isDeepStrictEqual(entry, { path: form.path }))
+        this.add({
+          kind: 'different',
+          subject: settings,
+          cause: this.saved?.entries[settings]?.some((entry) => isDeepStrictEqual(entry, { path: form.path }))
             ? `${name} differs from the required form; setup refreshes the recorded owned value`
             : `${name} differs from the required form; setup preserves it; repair it by hand`,
-        );
+        });
     }
     if (holdsEntry(doc, 'extraKnownMarketplaces', 'celetis'))
-      this.add(
-        'different',
-        settings,
-        `extraKnownMarketplaces.celetis overrides the marketplace pin of the user settings; ${
+      this.add({
+        kind: 'different',
+        subject: settings,
+        cause: `extraKnownMarketplaces.celetis overrides the marketplace pin of the user settings; ${
           this.saved?.entries[settings]?.some((entry) => isDeepStrictEqual(entry, { path: marketEntry }))
             ? 'setup removes an entry that its record owns'
             : 'remove it by hand'
         }`,
-      );
+      });
     await this.local();
   }
 
@@ -315,88 +407,133 @@ class Status {
       return;
     }
     if (holdsEntry(doc, 'extraKnownMarketplaces', 'celetis'))
-      this.add(
-        'different',
-        localSettings,
-        'extraKnownMarketplaces.celetis overrides the marketplace pin of the user settings; remove it by hand',
-      );
+      this.add({
+        kind: 'different',
+        subject: localSettings,
+        cause: 'extraKnownMarketplaces.celetis overrides the marketplace pin of the user settings; remove it by hand',
+      });
   }
 
   async codex(): Promise<void> {
+    this.rulesThere = await stat(join(this.root, codexRules)).then(
+      (found) => found.isFile(),
+      () => false,
+    );
     const source = await this.read(codexRules);
-    if (source === null) this.add('missing', codexRules, 'no file; setup writes the dedicated restriction');
+    if (source === null)
+      this.add({
+        kind: 'missing',
+        subject: codexRules,
+        cause: 'no file; setup writes the dedicated restriction',
+        target: fileAt(codexRules),
+      });
     else if (source !== undefined && source.toString('utf8') !== codexRestriction)
-      this.add(
-        'different',
-        codexRules,
-        this.saved?.files.includes(codexRules)
+      this.add({
+        kind: 'different',
+        subject: codexRules,
+        cause: this.saved?.files.includes(codexRules)
           ? 'differs from the required form; setup refreshes the recorded owned file'
           : 'differs from the required form; setup preserves it; the owner must review the direct-merge restriction and obsolete allows (plugins/celetis/docs/setup.md, "Review old wiring")',
-      );
+      });
   }
 
   async opencode(): Promise<void> {
-    if (await this.read(opencodeJsonc))
-      this.add(
-        'invalid',
-        opencodeJsonc,
-        `setup does not edit JSONC; move its content into ${opencodeConfig} or remove it by hand`,
-      );
+    if (await this.read(opencodeJsonc, fixed))
+      this.add({
+        kind: 'invalid',
+        subject: opencodeJsonc,
+        cause: `setup does not edit JSONC; move its content into ${opencodeConfig} or remove it by hand`,
+        target: fixed,
+      });
     const plugin = await this.read(opencodePlugin);
-    if (plugin === null) this.add('missing', opencodePlugin, 'no file; setup writes the Celetis plugin of OpenCode');
+    if (plugin === null)
+      this.add({
+        kind: 'missing',
+        subject: opencodePlugin,
+        cause: 'no file; setup writes the Celetis plugin of OpenCode',
+        target: fileAt(opencodePlugin),
+      });
     else if (plugin !== undefined && plugin.toString('utf8').replaceAll('\r\n', '\n') !== (await opencodePluginText()))
-      this.add(
-        'different',
-        opencodePlugin,
-        this.saved?.files.includes(opencodePlugin)
+      this.add({
+        kind: 'different',
+        subject: opencodePlugin,
+        cause: this.saved?.files.includes(opencodePlugin)
           ? 'differs from the required form; setup refreshes the recorded owned file'
           : 'differs from the required form; setup preserves it; repair it by hand',
-      );
+      });
     const source = await this.read(opencodeConfig);
     if (source === null) {
-      this.add('missing', opencodeConfig, 'no file; setup writes the direct-merge policy and the Superpowers plugin');
+      this.add({
+        kind: 'missing',
+        subject: opencodeConfig,
+        cause: 'no file; setup writes the direct-merge policy and the Superpowers plugin',
+        target: fileAt(opencodeConfig),
+      });
       return;
     }
     if (source === undefined) return;
     const doc = this.json(opencodeConfig, source);
     if (doc === undefined) return;
     if (!fits(settingsObject, doc)) {
-      this.add('invalid', opencodeConfig, 'is no JSON object; repair it by hand');
+      this.add({
+        kind: 'invalid',
+        subject: opencodeConfig,
+        cause: 'is no JSON object; repair it by hand',
+        target: fileAt(opencodeConfig),
+      });
       return;
     }
     const list = (key: 'policies' | 'plugins'): unknown[] | null => {
       const value = opencodeList(doc, key);
-      if (!value) this.add('invalid', opencodeConfig, `${key} is no array; repair it by hand`);
+      if (!value)
+        this.add({
+          kind: 'invalid',
+          subject: opencodeConfig,
+          cause: `${key} is no array; repair it by hand`,
+          target: fileAt(opencodeConfig),
+        });
       return value;
     };
     const policies = list('policies');
     if (policies && !policies.some(isOpencodePolicy))
-      this.add('missing', opencodeConfig, 'policies lacks the direct-merge deny; setup adds it');
+      this.add({
+        kind: 'missing',
+        subject: opencodeConfig,
+        cause: 'policies lacks the direct-merge deny; setup adds it',
+        target: { kind: 'part', path: opencodeConfig, entry: { path: ['policies'], item: opencodePolicy } },
+      });
     const plugins = list('plugins');
     if (!plugins) return;
     const items = superpowersItems(plugins, claimedSuperpowers(this.saved?.entries[opencodeConfig] ?? []));
     const differs = (index: number, repair: string) =>
-      this.add(
-        'different',
-        opencodeConfig,
-        `plugins: ${JSON.stringify(plugins[index])} differs from ${superpowersPin}; ${repair}`,
-      );
-    if (items.kind === 'none') this.add('missing', opencodeConfig, `plugins lacks ${superpowersPin}; setup adds it`);
+      this.add({
+        kind: 'different',
+        subject: opencodeConfig,
+        cause: `plugins: ${JSON.stringify(plugins[index])} differs from ${superpowersPin}; ${repair}`,
+      });
+    if (items.kind === 'none')
+      this.add({
+        kind: 'missing',
+        subject: opencodeConfig,
+        cause: `plugins lacks ${superpowersPin}; setup adds it`,
+        target: { kind: 'part', path: opencodeConfig, entry: { path: ['plugins'], item: superpowersPin } },
+      });
     else if (items.kind === 'ambiguous')
-      this.add(
-        'invalid',
-        opencodeConfig,
-        'plugins holds more than one Superpowers item; remove the extra copy by hand',
-      );
+      this.add({
+        kind: 'invalid',
+        subject: opencodeConfig,
+        cause: 'plugins holds more than one Superpowers item; remove the extra copy by hand',
+        target: fileAt(opencodeConfig),
+      });
     else if (items.kind === 'claimed') differs(items.index, 'setup refreshes the recorded owned item');
     else
       for (const { index, repeat } of items.extra)
         if (repeat)
-          this.add(
-            'different',
-            opencodeConfig,
-            `plugins: ${JSON.stringify(plugins[index])} repeats ${superpowersPin}; setup preserves it; repair it by hand`,
-          );
+          this.add({
+            kind: 'different',
+            subject: opencodeConfig,
+            cause: `plugins: ${JSON.stringify(plugins[index])} repeats ${superpowersPin}; setup preserves it; repair it by hand`,
+          });
         else differs(index, 'setup preserves it; repair it by hand');
   }
 
@@ -404,20 +541,32 @@ class Status {
     const source = await this.read(path);
     if (source === undefined) return;
     const text = source?.toString('utf8') ?? '';
-    for (const line of required) if (!hasLine(text, line)) this.add('missing', path, `no line ${line}; setup adds it`);
+    for (const line of required)
+      if (!hasLine(text, line))
+        this.add({
+          kind: 'missing',
+          subject: path,
+          cause: `no line ${line}; setup adds it`,
+          target: { kind: 'part', path, entry: line },
+        });
   }
 
   async record(): Promise<void> {
-    const source = await this.read(lockFile);
+    const source = await this.read(lockFile, fixed);
     if (source === undefined) return;
     if (source === null) {
-      this.add('missing', lockFile, 'no record of setup; setup writes it');
+      this.add({ kind: 'missing', subject: lockFile, cause: 'no record of setup; setup writes it', target: fixed });
       return;
     }
     try {
       this.saved = parseSetupLock(new TextDecoder('utf-8', { fatal: true }).decode(source), lockFile);
     } catch {
-      this.add('invalid', lockFile, 'is no valid setup lock; restore it from Git or remove it by hand');
+      this.add({
+        kind: 'invalid',
+        subject: lockFile,
+        cause: 'is no valid setup lock; restore it from Git or remove it by hand',
+        target: fixed,
+      });
     }
   }
 
@@ -430,7 +579,12 @@ class Status {
       throw error;
     }
     if (!order.includes(this.host))
-      this.add('missing', configFile, `agents.order lacks ${this.host}; run setup with ${this.host}`);
+      this.add({
+        kind: 'missing',
+        subject: configFile,
+        cause: `agents.order lacks ${this.host}; run setup with ${this.host}`,
+        target: fixed,
+      });
   }
 
   hostPart(): Promise<void> {
@@ -451,28 +605,41 @@ class Status {
     try {
       await codeHost.repository();
     } catch {
-      this.add(
-        'blocked',
-        name,
-        `cannot read the ${codeHost.name} repository of origin${choice.landing === 'pr' ? ' with gh' : ''}`,
-      );
+      this.add({
+        kind: 'blocked',
+        subject: name,
+        cause: `cannot read the ${codeHost.name} repository of origin${choice.landing === 'pr' ? ' with gh' : ''}`,
+      });
       return;
     }
     let found: readonly string[];
     try {
       found = await tracker.labels();
     } catch {
-      this.add('blocked', `${name} labels`, 'cannot read the labels of the GitHub repository with gh');
+      this.add({
+        kind: 'blocked',
+        subject: `${name} labels`,
+        cause: 'cannot read the labels of the GitHub repository with gh',
+      });
       return;
     }
     for (const label of labels) {
       if (found.includes(label)) continue;
       const variant = found.find((other) => other.toLowerCase() === label);
       if (variant === undefined) {
-        // The hold makes this label on demand, so a project wired before it needs no new setup.
-        if (label !== 'hold-landing')
-          this.add('missing', `label ${label}`, 'the repository has no such label; setup makes it');
-      } else this.add('different', `label ${label}`, `the repository has ${variant}; rename it to ${label} by hand`);
+        this.add({
+          kind: 'missing',
+          subject: `label ${label}`,
+          cause: 'the repository has no such label; setup makes it',
+          target: { kind: 'label' },
+        });
+      } else
+        this.add({
+          kind: 'invalid',
+          subject: `label ${label}`,
+          cause: `the repository has ${variant}; rename it to ${label} by hand`,
+          target: { kind: 'label' },
+        });
     }
   }
 }
@@ -502,13 +669,9 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   await status.requiredLines('.gitignore', ignores);
   await status.requiredLines('.gitattributes', attributes);
   if (origin !== null) await status.tracker(origin, config ?? freshChoice);
-  for (const finding of status.findings) out(findingLine(finding));
-  if (!status.findings.length) {
-    out('setup: the required wiring is complete');
-    return exits.done;
-  }
-  out(setupStatusClosing(checkout.main));
-  return status.findings.some((finding) => finding.kind === 'blocked') ? exits.blocked : exits.prerequisite;
+  const { lines: report, code } = statusReport(status.findings, status.stops, checkout.main);
+  for (const line of report) out(line);
+  return code;
 }
 
 export async function requireWired(main: string, host: Host, prefix: string): Promise<void> {
@@ -516,12 +679,12 @@ export async function requireWired(main: string, host: Host, prefix: string): Pr
   await status.record();
   status.recordedHosts(main);
   await status.hostPart();
-  const findings = status.findings.filter(({ kind }) => kind !== 'different');
-  if (!findings.length) return;
+  const stops = status.findings.filter(status.stops);
+  if (!stops.length) return;
   throw new HostError(
     [
       `${prefix}: the project is not wired for ${host}`,
-      ...findings.map(findingLine),
+      ...stops.map(findingLine),
       `Run /celetis:setup with ${host} in the main checkout: ${main}`,
     ].join('\n'),
     exits.prerequisite,

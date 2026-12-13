@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-13
 
 ## Related
 
@@ -61,7 +61,9 @@ The landing is the one enforcement point of the hold.
    login (item 2). So a removal
    of the label by hand, and a later change of the setting, release nothing. A `chore` and a `hotfix` are never
    held, and `issue <n> route` to one of them exits 3 while a hold is active, and when the setting is on for a built
-   `feature` or `bug`. The engine makes the label on demand, so `setup status` does not report it as missing.
+   `feature` or `bug`. The engine makes the label on demand, and `setup status` reports a missing label as a
+   suggestion, as for each other label
+   ([ADR-0200](0200-new-wiring-is-a-suggestion-and-only-broken-wiring-stops.md)).
 2. **Two records.** `## Held` (`head`, `patch`, `subject`) is written by `land`. `## Released` (`head`,
    `patch`) is written only by the Land press. The `comment` act refuses both headings, and a record that does not
    parse counts as no record. A `## Held`, `## Released`, or `## Landing refused` comment counts for the hold only

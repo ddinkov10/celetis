@@ -152,9 +152,10 @@ and the timeline can already hold an explicit completion record
 
 The command `celetis issue` owns each workflow write that the engine reads. Each act checks its
 prerequisite with the same facts before it writes, and it writes the heading of the comment itself.
-So the skills do not write lifecycle headings. An act posts the comment first, then the labels. If a
-write after the first one fails, the issue stays in a state that the rules read as safe, and the
-command names the repair
+So the skills do not write lifecycle headings. An act first makes each label that it adds and the
+repository lacks. Then it posts the comment, and then it changes the labels. When a later write to
+the issue fails, the issue stays in a state that the rules read as safe. The command then names the
+repair
 ([ADR-0036](../adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md),
 [Conventions](../../plugins/celetis/docs/issue-tracker.md#conventions)).
 

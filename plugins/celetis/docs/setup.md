@@ -34,7 +34,7 @@ Each skill starts with one entry line. `references/procedures/entry.md` and
 
 `celetis --agent <host> setup status` reads that required set in the active checkout, for the
 selected host only, and writes nothing. It reports each missing, invalid, different, or blocked
-part with its path or label name. A line for content that setup preserves names the owner
+part with its path or label name, as a stop or a suggestion ([The two classes](#the-two-classes)). A line for content that setup preserves names the owner
 repair; a new run of setup does not repair it. A permission failure is a blocked observation,
 never a missing part. Status reads `.celetis.yaml` first. With the tracker `github`, or with no
 valid config, the tracker reads go to the repository of `origin` only: its host must be
@@ -42,17 +42,80 @@ valid config, the tracker reads go to the repository of `origin` only: its host 
 `ssh -G`. With the tracker `local`, status reads no GitHub host, no `gh` login, and no label. It
 needs a remote `origin` with any URL, also a bare path on disk, and reports `no remote origin; add
 the remote of the project as origin` when there is none. A missing or invalid
-[`.celetis-lock.yaml`](#the-lock-file-celetis-lockyaml) is a finding. Unlike
+[`.celetis-lock.yaml`](#the-lock-file-celetis-lockyaml) is a stop. Unlike
 `setup check`, status needs no main checkout on the trunk, fetches nothing, and runs no product
 file. For `--agent opencode`, status reads `opencode.json` and a root `opencode.jsonc`, and reports
 the direct-merge policy and the Superpowers plugin item that it lacks. It also reads
-`.opencode/plugins/celetis.ts`, and reports it as `missing` or `different`
-([OpenCode skills](#opencode-skills-opencodepluginsceletists)). A pass proves only the file
-contents and, with GitHub, the label names. It does not prove that a host loads the policy or
+`.opencode/plugins/celetis.ts`, and reports it when it is absent or has another form
+([OpenCode skills](#opencode-skills-opencodepluginsceletists)). A pass with no suggestion proves
+only the file contents and, with GitHub, the label names. It does not prove that a host loads the policy or
 installs the plugin, that the worktree setup works, or that the wiring is on the remote trunk.
-The start of a session on a host runs the record check and the host part of this status for that host
-in the main checkout, and refuses on a `missing`, `invalid`, or `blocked` finding. It starts no Git
-process, so it skips the tracking check.
+The start of a session on a host runs the record check and the host part of this status in the main
+checkout. It refuses on a stop, and it prints no suggestion. It starts no Git process, so it
+skips the tracking check.
+
+### The two classes
+
+Each finding is a stop or a suggestion. Only a stop holds a lane or the start of a session. The first
+row that matches decides the class. "The record" is
+[`.celetis-lock.yaml`](#the-lock-file-celetis-lockyaml).
+
+| Finding | Class |
+| --- | --- |
+| A part that status cannot read (`blocked`) | Stop |
+| A label that differs only in case, for example `Bug` (`invalid`) | Stop |
+| A part that is not in the current form (`different`) | Suggestion |
+| No checkout | Stop |
+| A missing or invalid `.celetis.yaml`, or a missing or invalid file of `suite` or `worktreeSetup` | Stop |
+| A missing or invalid `origin` | Stop |
+| A missing or invalid record | Stop |
+| An `agents.order` that lacks the host | Stop |
+| A root `opencode.jsonc` | Stop |
+| An unrelated symbolic link at a Claude instruction file | Stop |
+| Broken Celetis markers | Stop |
+| A missing or invalid item of the host part, when setup never wired that host | Stop |
+| A missing part or file that the record lists | Stop |
+| A missing part or file that the record does not list | Suggestion |
+| An invalid file, when the record lists the file or a part of it | Stop |
+| An invalid file, when the record lists nothing of it | Suggestion |
+| A missing label | Suggestion |
+
+These rules complete the table:
+
+- Setup wired `claude` when the record lists a part of `.claude/settings.json`.
+- Setup wired `codex` when the record lists `.codex/rules/celetis.rules`, or when that file exists.
+- Setup wired `opencode` when the record lists a part of `opencode.json` or the file
+  `.opencode/plugins/celetis.ts`.
+- The Celetis block counts as listed when the record lists it for any instruction file.
+- The Superpowers item counts as listed when the record claims any Superpowers item, also an older pin.
+- With no valid record, each missing or invalid part of the wiring files is a stop.
+- The record does not list the import of a Claude instruction file that you add after setup. So the
+  missing import is a suggestion.
+
+### The report of `setup status`
+
+The stops come first, then the suggestions, then the closing line:
+
+```text
+setup: <kind>: <subject>: <cause>
+setup: suggestion: <subject>: <cause>
+Run /celetis:setup in the main checkout: <path>
+```
+
+With no stop, the line `setup: the required wiring is complete` comes before the suggestions. With no
+finding, that line ends the report. With no checkout, the closing line is
+`Enter the main checkout of the project, then run /celetis:setup there`.
+
+Status exits 0 with no stop, 6 when a stop is `blocked`, and 3 for each other stop. A suggestion
+never changes the exit.
+
+### The wiring of a later release
+
+A later release of the same major obeys these rules:
+
+- A feature that needs a new wiring item works as in the older release while the item is missing.
+- A release that changes the form of an item still reads each record of an older release of the major.
+  The record reader accepts only known parts, so the old form stays a known part.
 
 ## `setup check`
 
@@ -369,7 +432,7 @@ setup: warning: opencode.json: plugins: <item> repeats the current form; setup l
 setup: warning: opencode.json: plugins: <item> differs from the current form <pin>; setup leaves it
 ```
 
-`setup status` reports each of these items as `different`.
+`setup status` reports each of these items as a suggestion.
 
 When no item holds the pin and the record claims no Superpowers item, setup claims no plugin item.
 
@@ -425,12 +488,12 @@ When git ignores the file, setup stops before any write and prints
 `git ignores .opencode/plugins/celetis.ts; make git track it first`. When you remove OpenCode from
 the selected hosts, setup removes the file that its record owns.
 
-`setup status` reports an absent file as `missing`, with `no file; setup writes the Celetis plugin
-of OpenCode`. It reports a file with other bytes as `different`. For a recorded file, the cause is
+`setup status` reports an absent file with `no file; setup writes the Celetis plugin of OpenCode`. It
+reports a file with other bytes as a suggestion. For a recorded file, the cause is
 `differs from the required form; setup refreshes the recorded owned file`. For an unrecorded file,
 the cause is `differs from the required form; setup preserves it; repair it by hand`. Setup and
 `setup status` read each CRLF line end of the file as LF. So a checkout with `core.autocrlf=true`
-gives no `different` and no write. A pass proves only the text of the file. It does not prove that
+gives no finding and no write. A pass with no suggestion proves only the text of the file. It does not prove that
 OpenCode loaded the plugin.
 
 ## Codex permissions: `.codex/rules/celetis.rules`
@@ -565,20 +628,20 @@ The limits:
 
 ## The labels
 
-The flow uses the eleven labels of `docs/issue-tracker.md`, "Labels". With the tracker `local`, setup
+The flow uses the twelve labels of `docs/issue-tracker.md`, "Labels". With the tracker `local`, setup
 makes no label and `write` needs no `gh`. With GitHub, setup makes each label that the
 repository does not have, with the description and the color of `labelStyles` in
 [`engine/lib/setup/labels.ts`](https://github.com/ddinkov10/celetis/blob/main/engine/lib/setup/labels.ts).
 
-The label `hold-landing` is the eleventh. The engine also makes it on demand, when a hold first needs
-it (`issue <n> hold`, a Hold landing press, or a `land` that holds a change), so `setup status` does not
-report it as missing in a project that setup wired before the hold.
+The engine also makes a missing label when a write adds it ([the labels](issue-tracker.md#labels)).
+So a missing label, `hold-landing` included, is a suggestion of `setup status` and stops no work.
 
 GitHub gives a new repository three of them (`bug`, `enhancement`, and `wontfix`), and their
 descriptions are the ones of GitHub. A label that is there keeps its color and its description.
 When another process makes a label between the list and the create of setup, GitHub refuses the create as a label that exists, and setup takes the label as it is and goes on.
 Setup ignores the case of a name: when the repository has `Bug`, setup makes no `bug`, and it
-prints a warning.
+prints a warning. The command `setup status` reports that label as an `invalid` stop. The engine cannot
+read the label, and only a person can rename it.
 
 ## `AGENTS.md`
 

@@ -22,7 +22,10 @@ each branch or worktree. Each new lane invocation runs it again, also after a cl
 hands the request to another lane. An entry stop (a denied read, an invalid `.celetis.yaml`)
 comes first; after an entry stop, this check does not run.
 
-- **Exit 0:** the project is wired. Go on to step 1.
+- **Exit 0:** the project is wired. Go on to step 1. The report can hold lines that start with
+  `setup: suggestion:`. Show those lines to the person once, with the line that starts with
+  `Run /celetis:setup`. Then go on in the same turn. Ask no question, and post no comment and no
+  label for them, also in a step session.
 - **Exit 6 in a sandbox:** a blocked observation, for example a tracker read with no network.
   Run the same command again once, with the same cwd, by the approval procedure for a sandbox
   block of the host (`<plugin>/references/procedures/entry/<host>.md`). Use the exit of that

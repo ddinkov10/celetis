@@ -1,6 +1,7 @@
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { type Choice, services } from '../services/services.ts';
+import { ensureLabels } from '../setup/labels.ts';
 import { repositoryLayout, withLock } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
@@ -84,6 +85,13 @@ export async function writeEpicDefinition(
       declaration.acceptance.scenarios.some((scenario) => scenario.children.some((url) => !urls.has(url)))
     )
       throw new HostError(`epic: #${n}: a scenario references a child outside the current epic`, exits.prerequisite);
+    if (!data.labels.includes('epic'))
+      await ensureLabels(gh, ['epic']).catch((error: unknown) => {
+        throw new HostError(
+          `epic: #${n}: cannot make the label epic; the issue did not change\n${message(error)}`,
+          exits.blocked,
+        );
+      });
     const done: string[] = [];
     let attempt = '';
     try {

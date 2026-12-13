@@ -202,8 +202,10 @@ or the update control of the board ("Updates").
    The install enables the plugin at the `user` scope, so each session of the machine loads it, in
    each folder. A session in a project that is not wired also lists the 39 skills. Before its first
    step, each lane skill (`feature`, `bug`, `chore`, `hotfix`) runs `celetis --agent <host> setup
-   status`. When the wiring is incomplete, the lane shows each gap and `Run /celetis:setup in the
-   main checkout: <path>`, and stops before any issue, label, branch, or worktree change.
+   status`. Each finding is a stop or a suggestion ([`setup status`](docs/setup.md#setup-status)). On a
+   stop, the lane shows the report with `Run /celetis:setup in the main checkout: <path>`. Then it stops
+   before any issue, label, branch, or worktree change. With suggestions only, the lane shows them once
+   and goes on.
 
    The user install is the only supported Claude install. A project install of `celetis@celetis`
    makes discovery refuse, with an error that says the Claude installation is ambiguous. Setup

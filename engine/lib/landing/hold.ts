@@ -2,7 +2,7 @@ import { HostError } from '../command/errors.ts';
 import { type ExitClass, exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
 import type { Services } from '../services/services.ts';
-import { ensureLabel } from '../setup/labels.ts';
+import { ensureLabels } from '../setup/labels.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { heldComment, holdApplies, holdOf } from '../workflow/hold.ts';
 import { decide, keyedSubject, laneOf, subjectKey } from '../workflow/workflow.ts';
@@ -109,7 +109,7 @@ export async function holdGate(context: HoldContext): Promise<HoldGate> {
   if (content === 'other') {
     await tracked(async ({ tracker }) => {
       if (!data.labels.includes('hold-landing')) {
-        await ensureLabel(tracker, 'hold-landing');
+        await ensureLabels(tracker, ['hold-landing']);
         await tracker.addLabels(n, ['hold-landing']);
       }
       if (latest?.kind !== 'held' || latest.head !== tip || latest.patch !== patch)

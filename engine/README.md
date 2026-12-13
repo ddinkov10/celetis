@@ -63,7 +63,8 @@ predicted start of each step of the board. These readers apply only the wired ho
 The function `requireWired` (`engine/lib/setup/status.ts`) runs after `requireCan` in `requireStart`
 and `interactiveHost`, and in the clients of `visual` and `coordinator` for an explicit host. It adds the
 lock file `.celetis-lock.yaml` and the host part of `setup status` for the host, in the main checkout and with no
-tracking check. It exits 3 with the findings and the act on a `missing`, `invalid`, or `blocked` finding.
+tracking check. When the host has a stop, it exits 3 with the stops and the act. It prints no
+suggestion ([`setup status`](../plugins/celetis/docs/setup.md#setup-status)).
 `setup`, `land`, `dispatch`, and `capscore` take no wiring check. Where no host is eligible, the start refuses
 with the cause of the first host of the order, and the quota wait wakes so that the next selection
 refuses.

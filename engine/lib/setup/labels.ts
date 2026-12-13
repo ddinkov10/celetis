@@ -16,8 +16,14 @@ export const labelStyles = {
   'hold-landing': ['the landing waits until the maintainer lands or discards the change', 'BFD4F2'],
 } as const satisfies Record<Label, readonly [string, string]>;
 
-export async function ensureLabel(tracker: Tracker, name: Label): Promise<void> {
-  if ((await tracker.labels()).includes(name)) return;
-  const [description, color] = labelStyles[name];
-  await tracker.createLabel({ name, description, color });
+export async function ensureLabels(
+  tracker: Pick<Tracker, 'labels' | 'createLabel'>,
+  names: readonly Label[],
+): Promise<void> {
+  const present = new Set((await tracker.labels()).map((name) => name.toLowerCase()));
+  for (const name of names) {
+    if (present.has(name.toLowerCase())) continue;
+    const [description, color] = labelStyles[name];
+    await tracker.createLabel({ name, description, color });
+  }
 }

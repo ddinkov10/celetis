@@ -22,7 +22,7 @@ import type { EpicSubmission } from './lib/epic/schemas.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
 import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
-import { ensureLabel } from './lib/setup/labels.ts';
+import { ensureLabels } from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { parseHandle } from './lib/tracker/key.ts';
 import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
@@ -228,6 +228,14 @@ async function createIssue(argv: string[], explicit: string | undefined): Promis
   const { main, config } = await enter(explicit);
   const gh = services(config, main).tracker;
   return synced(gh, async () => {
+    await ensureLabels(gh, ['needs-triage']).catch((error: unknown) =>
+      die(
+        'blocked',
+        'cannot make the label needs-triage; no issue was written',
+        gh.stderr(),
+        error instanceof Error ? error.message : String(error),
+      ),
+    );
     const issue = await gh.createIssue({ title, body, labels: ['needs-triage'] }).catch((error: unknown) => {
       const details = [gh.stderr(), error instanceof Error ? error.message : String(error)];
       if (error instanceof TrackerError && error.refused)
@@ -555,11 +563,11 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     const { comment, add = [], remove = [], body, ...close } = act.writes(context);
     const adding = add.filter((label) => !data.labels.includes(label));
     const removing = remove.filter((label) => data.labels.includes(label));
-    if (adding.includes('hold-landing'))
-      await ensureLabel(gh, 'hold-landing').catch((error: unknown) =>
+    if (adding.length)
+      await ensureLabels(gh, adding).catch((error: unknown) =>
         die(
           'blocked',
-          `#${n}: cannot make the label hold-landing; the issue did not change`,
+          `#${n}: cannot make the label ${adding.join(', ')}; the issue did not change`,
           gh.stderr(),
           error instanceof Error ? error.message : String(error),
         ),

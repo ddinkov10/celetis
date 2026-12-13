@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-13
 
 ## Related
 
@@ -133,8 +133,10 @@ E before it offered the approaches.
   `lesson-store read active` exits 0 with no lesson, and no message names the old folder (`r2`, and check `n1` of
   the adoption probe). The engine has no reader of the old path, no move command, and no check for a leftover
   store.
-- **Setup must run again.** In a project whose setup record claims the old ignore line, `setup status` exits 3
-  with `setup: missing: .gitignore: no line .celetis/lessons/_pending/; setup adds it`. The next `setup write`
+- **Setup should run again.** In a project whose setup record claims the old ignore line, `setup status` exits 0. It
+  names the new line as a suggestion with the line
+  `setup: suggestion: .gitignore: no line .celetis/lessons/_pending/; setup adds it`
+  ([ADR-0200](0200-new-wiring-is-a-suggestion-and-only-broken-wiring-stops.md)). The next `setup write`
   changes `.gitignore` and the setup record: the new line is there, and the old line is gone (the setup sequence).
   When `.gitignore` holds the old line two times, each `setup write` exits 3 with
   `setup: .gitignore: repeated recorded line docs/lessons/_pending/; remove the ambiguous copy by hand first` and

@@ -451,7 +451,7 @@ export const issueActs = {
     argument: 'none',
     purpose: 'Holds the landing of an issue until the maintainer lands or discards it on the board.',
     prerequisite: 'open; in the lane `feature` or `bug`; the landing `merge`',
-    writes: 'adds or retains `hold-landing`, and makes that label in the repository when it is missing',
+    writes: 'adds or retains `hold-landing`',
   },
   assisted: {
     words: ['assisted', '<file>'],
@@ -848,7 +848,7 @@ export const commands: readonly Entry[] = [
         ...('names' in act ? { names: act.names } : {}),
       }),
     ),
-    `Makes each issue write of a session in the repository of the checkout. The acts other than the reads (\`view\`, \`list\`, \`state\`, \`epic-state\`), \`create\`, \`comment\`, \`link\`, \`blocked-by\`, and \`sync\` are the workflow writes that the engine reads. With the local tracker, each write act pulls the local issues from origin before it writes and pushes them after it writes. When origin cannot be reached, the write stays local. The act prints a warning and keeps its exit code. Lifecycle acts write the comment heading before label changes. Each act refuses unmet prerequisites. \`docs/issue-tracker.md\`, "Conventions", gives each act`,
+    `Makes each issue write of a session in the repository of the checkout. The acts other than the reads (\`view\`, \`list\`, \`state\`, \`epic-state\`), \`create\`, \`comment\`, \`link\`, \`blocked-by\`, and \`sync\` are the workflow writes that the engine reads. With the local tracker, each write act pulls the local issues from origin before it writes and pushes them after it writes. When origin cannot be reached, the write stays local. The act prints a warning and keeps its exit code. Lifecycle acts write the comment heading before label changes. Before an act adds a label, it makes that label in the repository when it is missing. Each act refuses unmet prerequisites. \`docs/issue-tracker.md\`, "Conventions", gives each act`,
   ),
   entry(
     'next-step',
@@ -975,7 +975,7 @@ export const commands: readonly Entry[] = [
         ...reads,
       }),
     ],
-    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree: \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`, the ignore and attribute lines, the record of setup, and the workflow labels, except \`hold-landing\`, which it does not report as missing because the engine makes it when a hold needs it. It writes nothing, runs no product file, and fetches nothing. An incomplete report ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} when the wiring is complete, ${exits.prerequisite} when it is missing, invalid, or different, and ${exits.blocked} when an observation is blocked`,
+    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
   ),
   entry(
     'agents',
