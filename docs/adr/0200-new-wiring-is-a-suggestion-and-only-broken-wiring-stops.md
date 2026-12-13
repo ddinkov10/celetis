@@ -101,8 +101,9 @@ maintainer does no act.
 5. **With no valid record, nothing is new.** The missing record is itself a stop, and each missing part stays a stop.
 6. **The report.** A stop keeps its line, `setup: <kind>: <subject>: <cause>`. A suggestion has the line
    `setup: suggestion: <subject>: <cause>`. A finding of kind `different` keeps its present text. The text says if
-   setup refreshes the part or if a person repairs it. The stops come first, then the suggestions, then the closing
-   line `Run /celetis:setup in the main checkout: <path>`. With no stop, the line
+   setup refreshes the part or if a person repairs it. The stops come first, then the `setup: deprecated:` lines
+   ([ADR-0202](0202-a-part-is-deprecated-in-a-release-before-a-later-major-removes-it.md)), then the suggestions, then the
+   closing line `Run /celetis:setup in the main checkout: <path>`. With no stop, the line
    `setup: the required wiring is complete` comes before the suggestions, and the exit is 0. With a stop, the exit
    is 6 when a stop is `blocked`, else 3. A suggestion never changes the exit.
 7. **The start check refuses only on a stop,** with the text that it had. It prints no suggestion, because each lane
@@ -110,7 +111,9 @@ maintainer does no act.
 8. **A lane shows a suggestion once and goes on.** On exit 0 with suggestion lines, the lane text shows them to the
    person once, with the closing line. The lane asks no question. It posts no comment and no label for them, also in a
    step session. The exit classes, the forms, and the closing line stay. So the lane text of an older release of the
-   major reads exit 0 and goes on. The contract version stays, because the change edits only prose fields.
+   major reads exit 0 and goes on. The contract version stays, because the change edits only prose fields. The lane shows a
+   `setup: deprecated:` line in the same way. A deprecated line is no finding, so a report with no other finding has no
+   closing line ([ADR-0202](0202-a-part-is-deprecated-in-a-release-before-a-later-major-removes-it.md)).
 9. **A label write makes its missing label first.** A missing label no longer stops a lane, so each label write must
    work without it. An engine act that adds a label to an issue, or creates an issue with one, makes each missing
    label first (`ensureLabels`). The style of each label is in `labelStyles`. The sites are

@@ -1,5 +1,6 @@
 import { rules } from '../config/convert.ts';
-import { configSchema, configShape } from '../config/core.ts';
+import { configSchema, configShape, printable } from '../config/core.ts';
+import { deprecatedFields } from '../config/deprecated.ts';
 import {
   capPrefix,
   commands,
@@ -17,7 +18,9 @@ import {
   stepHeader,
   worktreePathLine,
 } from '../contract/contract.ts';
-import { literal, nameOf, type Parameter, parametersOf, toolSet } from '../mcp/tools.ts';
+import { markedForms, textError } from '../contract/deprecated.ts';
+import { formName } from '../contract/form.ts';
+import { type Parameter, parametersOf, toolSet } from '../mcp/tools.ts';
 import { frontmatter } from '../plugin/frontmatter.ts';
 import { type IssueKey, parseKey } from '../tracker/key.ts';
 import { type Baseline, type Part, type Shape, shapeOf } from './baseline.ts';
@@ -44,6 +47,49 @@ export function personSkills(files: ReadonlyMap<string, string>): string[] {
       return typeof name === 'string' && shown(invocable) ? [name] : [];
     })
     .sort();
+}
+
+const entryLine = '**Celetis entry.**';
+const markLine = '**Deprecated.**';
+
+export function skillMarks(
+  files: ReadonlyMap<string, string>,
+): Readonly<{ marked: readonly string[]; errors: readonly string[] }> {
+  const marked: string[] = [];
+  const errors: string[] = [];
+  for (const [path, text] of files) {
+    const folder = skillFile.exec(path)?.[1];
+    if (folder === undefined) continue;
+    const parsed = frontmatter(text);
+    if (typeof parsed === 'string') continue;
+    const lines = text.split(/\r?\n/).map((line) => line.trimEnd());
+    const marks = lines.flatMap((line, index) => (line.startsWith(markLine) ? [index] : []));
+    const [first, ...more] = marks;
+    if (first === undefined) continue;
+    const fail = (index: number, reason: string) =>
+      errors.push(printable(`verify: deprecated: ${path}:${index + 1}: ${reason}`));
+    for (const index of more) fail(index, 'the skill has a second mark line');
+    const { name = folder, 'user-invocable': invocable } = parsed.fields;
+    if (typeof name !== 'string' || !shown(invocable)) {
+      fail(first, 'a skill that no person invokes takes no mark');
+      continue;
+    }
+    const entry = lines.findIndex((line) => line.startsWith(entryLine));
+    if (entry < 0 || first !== entry + 2 || lines[entry + 1] !== '') {
+      fail(first, 'the mark line is not directly after the entry line and one empty line');
+      continue;
+    }
+    const line = lines[first] as string;
+    const head = `${markLine} First, show the person this line: \`celetis: deprecated: skill ${printable(name)}: `;
+    const tail = '; a later major version removes it`';
+    const reason =
+      line.startsWith(head) && line.endsWith(tail)
+        ? textError(line.slice(head.length, -tail.length))
+        : 'the mark line has another form or names another skill';
+    if (reason === null) marked.push(name);
+    else fail(first, reason);
+  }
+  return { marked: marked.sort(), errors };
 }
 
 const value = (text: string | number): Part => ({ shape: { const: text } });
@@ -75,28 +121,17 @@ function objectOf(parameters: readonly Parameter[], tool: boolean, rest: boolean
   return { type: 'object', properties, ...(required.length > 0 ? { required } : {}), additionalProperties: false };
 }
 
-const keyOf = (form: Form) =>
-  form.words
-    .map((word) =>
-      literal(word) || word.startsWith('--')
-        ? word
-        : nameOf(form, word) === undefined
-          ? word
-          : `<${nameOf(form, word)}>`,
-    )
-    .join(' ');
-
 function addForms(parts: Record<string, Part>, prefix: string, forms: readonly Form[]): void {
   const groups = new Map<string, Shape[]>();
   for (const form of forms) {
-    const key = form.words.length === 0 ? prefix : `${prefix} ${keyOf(form)}`;
+    const key = form.words.length === 0 ? prefix : `${prefix} ${formName(form)}`;
     groups.set(key, [...(groups.get(key) ?? []), objectOf(parametersOf(form), false, form.rest !== undefined)]);
   }
   for (const [key, shapes] of groups)
     parts[key] = { shape: shapes.length === 1 ? (shapes[0] as Shape) : { anyOf: shapes } };
 }
 
-export function baselineOf(skills: readonly string[]): Baseline {
+export function baselineOf(skills: readonly string[], markedSkills: readonly string[]): Baseline {
   const parts: Record<string, Part> = {};
   for (const { contract } of contractVersions.serves) parts[`contract ${contract}`] = value(contract);
   for (const { code, name } of exitClasses) parts[`exit ${name}`] = value(code);
@@ -122,21 +157,22 @@ export function baselineOf(skills: readonly string[]): Baseline {
   for (const line of stepHeader(header).split('\n'))
     parts[`line step-header ${line.replace(/^- /, '').split(':')[0]}`] = value(line);
 
-  const entries = commands.filter(({ internal }) => !internal);
-  addForms(
-    parts,
-    'form',
-    entries.flatMap(({ forms }) => forms),
-  );
+  const forms = commands.filter(({ internal }) => !internal).flatMap((entry) => entry.forms);
+  addForms(parts, 'form', forms);
   addForms(parts, 'launcher', launcherForms);
 
   for (const tool of toolSet(commands))
     parts[`tool ${tool.name}`] = {
       shape: objectOf(tool.parameters, true, false),
-      forms: tool.forms.map((form) => `form ${keyOf(form)}`),
+      forms: tool.forms.map((form) => `form ${formName(form)}`),
     };
   parts.config = { shape: shapeOf(configShape) };
   for (const [key, schema] of Object.entries(records)) parts[`record ${key}`] = { shape: shapeOf(schema) };
   for (const skill of skills) parts[`skill ${skill}`] = value(skill);
-  return { major: declaredMajor, schema: configSchema, steps: configSteps, parts };
+  const deprecated = [
+    ...markedForms(forms, launcherForms),
+    ...Object.keys(deprecatedFields).map((path) => `config ${path}`),
+    ...markedSkills.map((skill) => `skill ${skill}`),
+  ];
+  return { major: declaredMajor, schema: configSchema, steps: configSteps, deprecated, parts };
 }

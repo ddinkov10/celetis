@@ -128,7 +128,13 @@ export type CommandName =
   | 'visual'
   | 'worktree';
 
-export type Flag = Readonly<{ name: `--${string}`; value?: string; optional: boolean; repeats?: true }>;
+export type Flag = Readonly<{
+  name: `--${string}`;
+  value?: string;
+  optional: boolean;
+  repeats?: true;
+  deprecated?: string;
+}>;
 export type Form = Readonly<{
   words: readonly string[];
   flags: readonly Flag[];
@@ -138,6 +144,7 @@ export type Form = Readonly<{
   passThrough?: string;
   read?: boolean;
   names?: Readonly<Record<string, string>>;
+  deprecated?: string;
 }>;
 export type Entry = Readonly<{
   command: CommandName;
@@ -158,7 +165,7 @@ const optional = (name: `--${string}`, value?: string): Flag => ({ name, ...(val
 const form = (
   words: string | readonly string[],
   flags: readonly Flag[] = [],
-  extra: Pick<Form, 'rest' | 'help' | 'purpose' | 'passThrough' | 'read' | 'names'> = {},
+  extra: Pick<Form, 'rest' | 'help' | 'purpose' | 'passThrough' | 'read' | 'names' | 'deprecated'> = {},
 ): Form => ({ words: typeof words === 'string' ? words.split(' ') : words, flags, ...extra });
 const helped = (order: number, summary: string) => ({ help: { order, summary } });
 export const sessionCode = 'the exit code of the host session';
@@ -199,6 +206,7 @@ type ActDeclaration = Readonly<{
   flags: readonly Flag[];
   read: boolean;
   names?: Readonly<Record<string, string>>;
+  deprecated?: string;
   argument: IssueArgument;
   numbered?: false;
   purpose: string;
@@ -710,7 +718,7 @@ export const commands: readonly Entry[] = [
           'Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL.',
         ),
         ...changes,
-        purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`, except for a daemon of another revision. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It also exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker, the \`pr\` landing, or no valid \`.celetis.yaml\`. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It also exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, before it spawns the daemon, it gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It also exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`,
+        purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). For each deprecated field that \`.celetis.yaml\` has, it first prints \`celetis: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\` on stderr. It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`, except for a daemon of another revision. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It also exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker, the \`pr\` landing, or no valid \`.celetis.yaml\`. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It also exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, before it spawns the daemon, it gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It also exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`,
       }),
       form('daemon status', [], {
         ...helped(16, 'Shows the daemon, the board URL, its auto mode, and its runs.'),
@@ -841,11 +849,12 @@ export const commands: readonly Entry[] = [
   entry(
     'issue',
     true,
-    Object.values(issueActs).map((act) =>
+    Object.values<ActDeclaration>(issueActs).map((act) =>
       form('numbered' in act ? ['issue', ...act.words] : ['issue', '<n>', ...act.words], act.flags, {
         read: act.read,
         purpose: act.purpose,
         ...('names' in act ? { names: act.names } : {}),
+        ...(act.deprecated === undefined ? {} : { deprecated: act.deprecated }),
       }),
     ),
     `Makes each issue write of a session in the repository of the checkout. The acts other than the reads (\`view\`, \`list\`, \`state\`, \`epic-state\`), \`create\`, \`comment\`, \`link\`, \`blocked-by\`, and \`sync\` are the workflow writes that the engine reads. With the local tracker, each write act pulls the local issues from origin before it writes and pushes them after it writes. When origin cannot be reached, the write stays local. The act prints a warning and keeps its exit code. Lifecycle acts write the comment heading before label changes. Before an act adds a label, it makes that label in the repository when it is missing. Each act refuses unmet prerequisites. \`docs/issue-tracker.md\`, "Conventions", gives each act`,
@@ -975,7 +984,7 @@ export const commands: readonly Entry[] = [
         ...reads,
       }),
     ],
-    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
+    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). For each deprecated field that \`.celetis.yaml\` has, it also prints \`setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\`, which is no finding. It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
   ),
   entry(
     'agents',

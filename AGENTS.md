@@ -36,6 +36,8 @@ while the declared major is not covered
 ([ADR-0199](docs/adr/0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)).
 An exception of the promise also permits a break.
 From the raise of `declaredMajor` to 4 on, each break needs an exception entry or a raise (below).
+A raise removes a form, a flag, a config field, or a skill only after an earlier release marked it. An exception
+entry can also permit it ([ADR-0202](docs/adr/0202-a-part-is-deprecated-in-a-release-before-a-later-major-removes-it.md)).
 The constant `declaredMajor` of `engine/lib/release/release.ts` holds the declared major. A major is
 covered when it is 4 or later and `origin` has its tag `v<X>.0.0`. No earlier major is covered, and it
 needs no read. For a declared major `<X>` of 4 or later, read the tag:
@@ -54,7 +56,7 @@ git ls-remote --exit-code origin refs/tags/v<X>.0.0
 
 From the raise of `declaredMajor` to 4 on, the verify gate refuses a change that removes or narrows a part of the
 declared major. It does so also before the tag exists. The gate does not read the issue, so this rule holds the
-yes of the maintainer. `scripts/README.md`, "The baseline of the major", gives the parts and the rules.
+yes of the maintainer. `scripts/README.md`, "The baseline of the major", gives the parts, the rules, and the marks.
 A change that must break a part adds an entry to `scripts/baseline-exceptions.json`, or raises `declaredMajor`.
 Use the reason `unreleased` for a part that no release of the declared major holds. An entry and a raise each need
 the recorded yes of the maintainer on the issue of the change.

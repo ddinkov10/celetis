@@ -13,12 +13,13 @@ import {
   helpText,
   issueActs,
 } from '../engine/lib/contract/contract.ts';
+import { marksOf } from '../engine/lib/contract/deprecated.ts';
 import { entryParts } from '../engine/lib/contract/entry-text.ts';
 import { hostAdapter } from '../engine/lib/host/hosts.ts';
 import { toolSet } from '../engine/lib/mcp/tools.ts';
 import { bootstrapEntry, bunArgs, engineEntry } from '../engine/lib/process/process.ts';
 import { baselineFile, baselineText, hasBaseline } from '../engine/lib/release/baseline.ts';
-import { baselineOf, personSkills } from '../engine/lib/release/parts.ts';
+import { baselineOf, personSkills, skillMarks } from '../engine/lib/release/parts.ts';
 import { declaredMajor } from '../engine/lib/release/release.ts';
 
 const root = dirname(import.meta.dir);
@@ -62,9 +63,10 @@ const commandRow = (entry: Entry) => {
     toolSet([entry]).length > 1
       ? entry.forms.flatMap((each) => (each.purpose ? [`\`${cell(formText(each))}\`: ${cell(each.purpose)}`] : []))
       : [];
+  const marks = marksOf(entry.forms).map((mark) => `\`${cell(mark)}\``);
   return [
     `\`${head}${forms}\``,
-    [`${cell(entry.description.replace(/\.$/, ''))}.`, ...own, `Exit status: ${status.join(', ')}`].join(' '),
+    [`${cell(entry.description.replace(/\.$/, ''))}.`, ...own, ...marks, `Exit status: ${status.join(', ')}`].join(' '),
   ];
 };
 const table = (header: string[], rows: string[][]) => [
@@ -538,7 +540,7 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
     built.push({
       output: baselineFile,
       mode: 0o644,
-      bytes: Buffer.from(baselineText(baselineOf(personSkills(skills)))),
+      bytes: Buffer.from(baselineText(baselineOf(personSkills(skills), skillMarks(skills).marked))),
     });
   }
   for (const target of built) {

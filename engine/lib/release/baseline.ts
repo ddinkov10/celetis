@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { printable } from '../config/core.ts';
+import { coversFlag, unmarkedRemovals } from './removed.ts';
 
 export type Shape = Readonly<Record<string, unknown>>;
 export type Part = Readonly<{ shape: Shape; forms?: readonly string[] }>;
@@ -7,6 +8,7 @@ export type Baseline = Readonly<{
   major: number;
   schema: number;
   steps: readonly number[];
+  deprecated: readonly string[];
   parts: Readonly<Record<string, Part>>;
 }>;
 
@@ -20,6 +22,7 @@ const baselineParser = z.strictObject({
   major: z.int().min(0),
   schema: z.int().min(0),
   steps: z.array(z.int().min(0)),
+  deprecated: z.array(z.string()),
   parts: z.record(
     z.string(),
     z.strictObject({ shape: z.record(z.string(), z.unknown()), forms: z.array(z.string()).optional() }),
@@ -85,7 +88,16 @@ export function baselineText(baseline: Baseline): string {
   const lines = Object.keys(baseline.parts)
     .sort(order)
     .map((name) => `${JSON.stringify(name)}:${JSON.stringify(canonical(baseline.parts[name]))}`);
-  return `{"major":${baseline.major},"schema":${baseline.schema},"steps":${JSON.stringify(baseline.steps)},"parts":{\n${lines.join(',\n')}\n}}\n`;
+  return `{"major":${baseline.major},"schema":${baseline.schema},"steps":${JSON.stringify(baseline.steps)},"deprecated":${JSON.stringify([...baseline.deprecated].sort(order))},"parts":{\n${lines.join(',\n')}\n}}\n`;
+}
+
+export function parseBaseline(text: string | null): Baseline | null {
+  if (text === null) return null;
+  try {
+    return baselineParser.safeParse(JSON.parse(text)).data ?? null;
+  } catch {
+    return null;
+  }
 }
 
 const handled = new Set([
@@ -336,13 +348,7 @@ export function checkBaseline(
 
   let found: { name: string; line: string }[] = [];
   if (input.base !== null) {
-    let old: Baseline | null = null;
-    try {
-      const parsed = baselineParser.safeParse(JSON.parse(input.base));
-      if (parsed.success) old = parsed.data;
-    } catch {
-      old = null;
-    }
+    const old = parseBaseline(input.base);
     if (old === null)
       errors.push(
         `verify: baseline: ${baselineFile} of the merge base is not valid; a change of its form must read the old form`,
@@ -352,6 +358,11 @@ export function checkBaseline(
         `verify: baseline: declaredMajor ${input.tree.major} is below major ${old.major} of the merge base; the declared major never goes down`,
       );
     else if (input.tree.major === old.major) found = refusedParts(old, input.tree);
+    else
+      found = unmarkedRemovals(old, input.tree).map((name) => ({
+        name,
+        line: `verify: major ${input.tree.major}: "${name}" is removed, and main has no deprecated mark for it; keep it and mark it in a release of major ${old.major}, or add an entry to ${exceptionsFile}`,
+      }));
   }
 
   const fresh = now.list.filter((item) => !before.list.some((older) => same(older, item)));
@@ -364,4 +375,29 @@ export function checkBaseline(
       );
   for (const item of found) if (!permitted.has(item.name)) errors.push(item.line);
   return errors.map(printable);
+}
+
+export function removalRefusal(
+  input: Readonly<{
+    tag: string;
+    newest: string;
+    base: string | null;
+    tree: string | null;
+    exceptions: string | null;
+  }>,
+): string | null {
+  const base = parseBaseline(input.base);
+  if (base === null)
+    return `${input.newest} has no valid ${baselineFile}, so the removed parts of ${input.tag} are unknown`;
+  const tree = parseBaseline(input.tree);
+  if (tree === null) return `main has no valid ${baselineFile}`;
+  const { list, error } = readList(input.exceptions);
+  if (error !== null) return printable(`${exceptionsFile} of main is not valid: ${error}`);
+  const permitted = list.filter(({ reason }) => reason !== 'unreleased');
+  const removed = unmarkedRemovals(base, tree).filter(
+    (name) => !permitted.some(({ part }) => part === name || coversFlag(part, name)),
+  );
+  if (removed.length === 0) return null;
+  const names = removed.map((name) => `"${name}"`).join(', ');
+  return printable(`${input.tag} removes parts that ${input.newest} did not mark deprecated: ${names}`);
 }

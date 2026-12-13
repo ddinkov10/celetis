@@ -6,6 +6,7 @@ import { HostError } from '../engine/lib/command/errors.ts';
 import { type ExitCode, exits } from '../engine/lib/contract/contract.ts';
 import { installArgs, installDependencies } from '../engine/lib/install/dependencies.ts';
 import { bunArgs, run } from '../engine/lib/process/process.ts';
+import { baselineFile, exceptionsFile, hasBaseline, removalRefusal } from '../engine/lib/release/baseline.ts';
 import {
   declaredMajor,
   majorRefusal,
@@ -32,6 +33,11 @@ async function remoteRefs(cwd: string, pattern: string): Promise<Map<string, str
     if (sha && ref) refs.set(ref, sha);
   }
   return refs;
+}
+
+async function show(cwd: string, object: string, path: string): Promise<string | null> {
+  const result = await run('git', ['show', `${object}:${path}`], { cwd });
+  return result.code === 0 ? result.stdout : null;
 }
 
 async function addVersion(root: string, version: string): Promise<void> {
@@ -82,12 +88,28 @@ async function release(version: string): Promise<string> {
   const wrongMajor = majorRefusal(version, declaredMajor, guide !== '');
   if (wrongMajor !== null) throw refuse(wrongMajor);
 
-  const tags = [...(await remoteRefs(root, 'refs/tags/v*')).keys()].map((ref) => ref.slice('refs/tags/'.length));
+  const tagRefs = await remoteRefs(root, 'refs/tags/v*');
+  const tags = [...tagRefs.keys()].map((ref) => ref.slice('refs/tags/'.length));
   const newest = newestRelease(tags);
   if (newest !== null && newestRelease([newest, tag]) === newest)
     throw refuse(`${tag} is not newer than the greatest tag of origin, ${newest}`);
   if ((await run('git', ['rev-parse', '-q', '--verify', `refs/tags/${tag}`], { cwd: root })).code === 0)
     throw refuse(`the local tag ${tag} exists; push it: git push origin refs/tags/${tag}`);
+
+  const newestMajor = newest === null ? undefined : releaseParts(newest)?.[0];
+  if (newest !== null && newestMajor !== undefined && hasBaseline(newestMajor) && newestMajor < declaredMajor) {
+    const id = tagRefs.get(`refs/tags/${newest}`) as string;
+    // Without the empty --refmap, a configured tag refspec overwrites a local tag.
+    await git(['fetch', '-q', '--no-tags', '--no-write-fetch-head', '--refmap=', 'origin', id], root);
+    const unmarked = removalRefusal({
+      tag,
+      newest,
+      base: await show(root, id, baselineFile),
+      tree: await show(root, head, baselineFile),
+      exceptions: await show(root, head, exceptionsFile),
+    });
+    if (unmarked !== null) throw refuse(unmarked);
+  }
 
   const dir = await mkdtemp(join(tmpdir(), 'celetis-release-'));
   const tree = join(dir, 'tree');
@@ -118,6 +140,8 @@ async function release(version: string): Promise<string> {
 }
 
 export async function main(argv: string[]): Promise<ExitCode> {
+  // Each child inherits it: a local replace ref can give the release commit another tree than main of origin.
+  process.env.GIT_NO_REPLACE_OBJECTS = '1';
   try {
     const version = argv[0];
     if (argv.length !== 1 || version === undefined || releaseParts(`v${version}`) === null)

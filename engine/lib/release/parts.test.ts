@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { type Baseline, baselineText, checkBaseline, shapeOf } from './baseline.ts';
-import { baselineOf, personSkills } from './parts.ts';
+import { baselineOf, personSkills, skillMarks } from './parts.ts';
 import { records } from './records.ts';
 
-const tree = baselineOf(['plan']);
+const tree = baselineOf(['plan'], []);
 const names = Object.keys(tree.parts);
 
 type Loose = { anyOf: unknown[]; required?: string[]; properties: Record<string, unknown> };
@@ -51,6 +51,11 @@ test('names each kind of part', () => {
     expect(names).toContain(name);
   expect(names.some((name) => name.startsWith('form daemon --'))).toBe(false);
   expect(names).not.toContain('line update-hint');
+});
+
+test('names each marked skill', () => {
+  expect(baselineOf(['plan', 'bug'], ['plan']).deprecated).toContain('skill plan');
+  expect(tree.deprecated).not.toContain('skill plan');
 });
 
 test('a form set is one part', () => {
@@ -165,3 +170,62 @@ test.each([
 
 test('personSkills leaves out a skill with no front matter', () =>
   expect(personSkills(new Map([['plugins/celetis/skills/folder/SKILL.md', 'body']]))).toEqual([]));
+
+const entry = '**Celetis entry.** Read the entry.';
+const mark = (name: string, text = 'use another') =>
+  `**Deprecated.** First, show the person this line: \`celetis: deprecated: skill ${name}: ${text}; a later major version removes it\``;
+const skill = (body: string[], head = 'name: plan', eol = '\n') =>
+  new Map([
+    ['plugins/celetis/skills/plan/SKILL.md', `---\n${head}\n---\n\n${body.join('\n')}\n`.replaceAll('\n', eol)],
+  ]);
+
+describe('skillMarks', () => {
+  test('the skill mark', () => {
+    expect(skillMarks(skill([entry, '', mark('plan'), '', '# plan']))).toEqual({ marked: ['plan'], errors: [] });
+    expect(skillMarks(skill([entry, '', '# plan']))).toEqual({ marked: [], errors: [] });
+  });
+
+  test('line ends', () => {
+    const body = [entry, '', `${mark('plan')} `, '', '# plan'];
+    expect(skillMarks(skill(body, 'name: plan', '\r\n'))).toEqual({ marked: ['plan'], errors: [] });
+    expect(skillMarks(skill(body))).toEqual({ marked: ['plan'], errors: [] });
+  });
+
+  test('a wrong skill mark is refused', () => {
+    const cases: string[][] = [
+      [
+        entry,
+        '',
+        '**Deprecated.** Show this line: `celetis: deprecated: skill plan: use another; a later major version removes it`',
+      ],
+      [entry, '', mark('other')],
+      [entry, mark('plan')],
+      [entry, '', '# plan', '', mark('plan')],
+      [entry, '', mark('plan', 'use another.')],
+      [entry, '', mark('plan'), '', mark('plan')],
+    ];
+    for (const body of cases) {
+      const found = skillMarks(skill(body));
+      expect(found.errors.length).toBeGreaterThan(0);
+      for (const line of found.errors)
+        expect(line).toMatch(/^verify: deprecated: plugins\/celetis\/skills\/plan\/SKILL\.md:\d+: /);
+    }
+    expect(skillMarks(skill([entry, '', mark('plan')], 'name: plan\nuser-invocable: false')).errors).toHaveLength(1);
+  });
+
+  test('the name of a skill is plain text', () => {
+    expect(skillMarks(skill([entry, '', mark('aXb')], 'name: a.b')).errors).toHaveLength(1);
+    expect(skillMarks(skill([entry, '', mark('plan')], 'name: plan|x')).errors).toHaveLength(1);
+    for (const name of ['c++', '(a'])
+      expect(skillMarks(skill([entry, '', mark(name)], `name: ${name}`))).toEqual({ marked: [name], errors: [] });
+  });
+
+  test('a mark with a control character is refused on one line', () => {
+    expect(skillMarks(skill([entry, '', mark('plan', 'use \x1b[2Jx')])).errors).toHaveLength(1);
+    expect(skillMarks(skill([entry, '', mark('a\x1b')], 'name: "a\\e"')).errors).toHaveLength(1);
+    const [text = ''] = skill([entry, mark('plan')]).values();
+    const { errors } = skillMarks(new Map([['plugins/celetis/skills/a\nb/SKILL.md', text]]));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).not.toMatch(/\p{Cc}/u);
+  });
+});

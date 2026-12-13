@@ -48,3 +48,27 @@ A break that a release ships by mistake is a bug. A later release of the same ma
    between releases.
 7. **The way back.** It is not covered: an older release need not read what a newer release wrote.
 8. **A move to another major.** It is not covered. The upgrade guide gives its acts.
+
+## How a part goes
+
+A later major removes a form, a flag, a config field, or a skill only after an earlier release marked it. The path has three steps:
+
+1. A change marks the part, adds its replacement, and moves its uses.
+2. A release of the major ships the mark.
+3. The change that starts the next major removes the part and adds it to the upgrade guide.
+
+Each use of a marked part gives one warning line. The line changes no exit code. It leaves the stdout of a form or a flag as it was:
+
+| Part | Line | Place |
+| --- | --- | --- |
+| A form | `celetis: deprecated: dispatch close <n> <task>: <text>; a later major version removes it` | stderr of the command |
+| A flag | `celetis: deprecated: dispatch close <n> <task> --<flag>: <text>; a later major version removes it` | stderr of the command |
+| A config field | `setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it` | stdout of `setup status` |
+| A config field | `celetis: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it` | stderr of `daemon start` |
+| A skill | `celetis: deprecated: skill <name>: <text>; a later major version removes it` | shown to the person by the skill |
+
+These parts have no mark: the contract versions, the exit classes, the labels, the headings, the line forms, and the
+runtime records. Only the upgrade guide gives their removal.
+
+Exceptions 1 and 2 can skip the mark. Each such removal needs an exception entry in the repository of Celetis, with the
+recorded yes of the maintainer of Celetis.

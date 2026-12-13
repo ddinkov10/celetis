@@ -68,8 +68,12 @@ test.each<[string, Finding, SetupRecord | null, boolean, boolean]>([
 const suggestion = find('missing', { kind: 'label' });
 const missing = find('missing', { kind: 'fixed' });
 const blocked: Finding = { kind: 'blocked', subject: 'b', cause: 'c' };
-const report = (findings: readonly Finding[]): Readonly<{ lines: readonly string[]; code: number }> =>
-  statusReport(findings, (finding) => isStop(finding, record, true), '/p');
+const notice = '.celetis.yaml: board.port: remove the field; a later major version removes it';
+const report = (
+  findings: readonly Finding[],
+  deprecated: readonly string[] = [],
+): Readonly<{ lines: readonly string[]; code: number }> =>
+  statusReport(findings, (finding) => isStop(finding, record, true), '/p', deprecated);
 const complete = 'setup: the required wiring is complete';
 const closing = 'Run /celetis:setup in the main checkout: /p';
 
@@ -92,5 +96,13 @@ test('statusReport keeps the suggestions beside a blocked stop', () => {
   expect(report([blocked, suggestion, missing])).toEqual({
     lines: ['setup: blocked: b: c', 'setup: missing: s: c', 'setup: suggestion: s: c', closing],
     code: 6,
+  });
+});
+
+test('statusReport puts the deprecated lines between the stops and the suggestions', () => {
+  expect(report([], [notice])).toEqual({ lines: [complete, `setup: deprecated: ${notice}`], code: 0 });
+  expect(report([suggestion, missing], [notice])).toEqual({
+    lines: ['setup: missing: s: c', `setup: deprecated: ${notice}`, 'setup: suggestion: s: c', closing],
+    code: 3,
   });
 });

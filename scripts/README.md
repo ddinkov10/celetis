@@ -59,6 +59,10 @@ pin installer.
 - `checkTools`: the MCP tools that `engine/lib/mcp/tools.ts` builds from the agent forms of
   `engine/lib/contract/contract.ts`
   ([`engine/README.md`](../engine/README.md#the-mcp-server), "The gate", lists its rules, ADR-0125).
+- `checkFormMarks`: the text of each `deprecated` mark of a form or a flag in `engine/lib/contract/contract.ts`.
+  It refuses an empty text, a text of many lines, a text with a backtick, and a text that ends with a period.
+  It refuses a text with a control character.
+  It refuses a mark on an internal form.
 - `checkAgents`: each plugin agent `plugins/celetis/agents/<name>.md`. It refuses a file with no
   frontmatter between two `---` lines, frontmatter that is not a YAML map, a key other than
   `name`, `description`, and `autoCompactWindow`, a `name` that is not the base name of the file,
@@ -206,7 +210,7 @@ stays served at each raise, so the old plugin text still runs with the new engin
 the maintainer chooses whether the old version stays served or goes. From the raise to 4 on, a dropped version also
 needs an exception entry or a raise ("The baseline of the major"). Raise `plugins/celetis/contract.json` too when
 the plugin text needs the new version. The digest covers no prose field (`description`, `help`, `purpose`,
-`meaning`, `prerequisite`, `writes`).
+`meaning`, `prerequisite`, `writes`, `deprecated`).
 [ADR-0090](../docs/adr/0090-a-contract-version-replaces-the-same-revision-rule.md) records the rule and the known
 gaps of the digest.
 
@@ -241,6 +245,21 @@ this file. Else an ignored copy passes the build check, and the next merge base 
 - The skills: the name of each skill that a person can invoke. The name is the `name` of the front matter, or the folder
   when the front matter has no `name`. A skill is in the list only when its front matter is valid YAML, and its
   `user-invocable` is absent or true. A true value is `true`, `yes`, `on`, or `1`, in any letter case.
+- The marks: the key `deprecated` holds the sorted names of the marked parts. It is no compared part, and only the
+  removal check uses it. A name is `form <words>`, `flag <form words> --<flag>`, `launcher ...`, `config <path>`, or
+  `skill <name>`.
+
+A mark is written where its part is:
+
+- A form or a flag: the field `deprecated` in `engine/lib/contract/contract.ts`, for example
+  `{ ...optional('--probe'), deprecated: 'use --check' }`. The text names the replacement.
+- A config field: one entry in the table `deprecatedFields` of `engine/lib/config/deprecated.ts`. The table is outside
+  `core.ts`, because the digest of the config schema covers that file.
+- A skill: the line ``**Deprecated.** First, show the person this line: `celetis: deprecated: skill <name>: <text>; a later major version removes it` ``
+  in `SKILL.md`, directly after the entry line and one empty line.
+
+The text of a mark is not empty and has one line. It has no control character, no backtick, and no period at the end.
+`checkFormMarks`, `checkFieldMarks`, and `skillMarks` of `engine/lib/release/parts.ts` check it.
 
 `checkBaseline` of `engine/lib/release/baseline.ts` gets the old parts only from the file at the merge base. So an edit
 of the file in a change hides no break. The state of that file decides the result:
@@ -249,7 +268,7 @@ of the file in a change hides no break. The state of that file decides the resul
 | --- | --- |
 | The merge base has no baseline file | No comparison |
 | The baseline file of the merge base is not valid | The gate refuses |
-| `declaredMajor` is above the major of that file | No comparison |
+| `declaredMajor` is above the major of that file | The gate runs the removal check |
 | `declaredMajor` is below the major of that file | The gate refuses |
 | The two are equal | The gate compares the parts |
 
@@ -276,19 +295,40 @@ For the config and a record, the name can end with a field path, for example `re
 of a form also covers the MCP tool that comes from it. But when an old form of a tool stays and the tool no longer gives
 it, the tool has its own line. This also holds for a tool that is gone.
 
-A refusal has three ways out: keep the part, add an exception entry, or raise `declaredMajor`. An entry and a raise each
+In the removal check, the gate finds each removed part. It is a form or a skill that is gone. It can be a flag that a kept form
+lost. It can also be a config path that is gone while its parent stays. A removed form covers its flags and its MCP tool. Each
+removed part needs its name in `deprecated` of the baseline at the merge base. A mark that the same change adds does not
+count. The gate compares no other part. A removed part with no mark and no new entry gives one line. A run prints all
+its lines:
+
+```text
+verify: major 5: "form dispatch show" is removed, and main has no deprecated mark for it; keep it and mark it in a release of major 4, or add an entry to scripts/baseline-exceptions.json
+```
+
+Inside one major, a mark never permits a removal, and a lost flag shows as the line of its form ("is gone or narrower").
+The gate names a positional parameter in the name of its form, so a renamed positional parameter is a removed form.
+
+A refusal has three ways out: keep the part, add an exception entry, or raise `declaredMajor`. At a raise, the ways out
+are to keep the part and mark it, or to add an entry. An entry and a raise each
 need the recorded yes of the maintainer on the issue of the change. The gate does not read the issue.
 
 `scripts/baseline-exceptions.json` is a list that is written by hand. Each entry has four fields:
 
 - `part`: the name of the part, exactly as the refusal prints it in its quotes.
-- `reason`: `security`, `bug`, or `unreleased`.
+- `reason`: `security`, `bug`, or `unreleased`. `unreleased` also names a part that a change removes after the raise.
+  No release of the new major holds it yet.
 - `issue`: the number of the issue that holds the recorded yes.
 - `text`: one sentence that says why no compatible form exists, or why no release holds the part.
 
 An entry counts only in the change that adds it. An entry is old when it equals an entry of the list at the merge base
 in all four fields. An old entry permits nothing. The gate refuses a list that is not valid or not a regular file. It
 also refuses a new entry that names no refused part. Old entries stay until the change that raises the major.
+
+The removal check does not see these breaks of a raise:
+
+- A lost enum value, a new required flag, and a narrower field. Only the upgrade guide names them.
+- A lost MCP tool whose forms stay.
+- The content of a shape that is `{}`, for example `codexProfiles`.
 
 The gate does not see these breaks:
 
@@ -431,6 +471,19 @@ Each refusal prints `release: <reason>`. Only the failed push leaves a ref, the 
   `plugins/celetis/docs/upgrade-to-v<X>.md`; the line names that path. An untracked or ignored file does
   not count.
 - Exit 3: `v<X.Y.Z>` is not newer than the greatest release tag of `origin`; the line names that tag.
+- Exit 3: the greatest release tag of `origin` has a baseline and a major below `declaredMajor`. `main` removes a part.
+  The baseline of that release did not mark it deprecated. The line is
+  `release: <tag> removes parts that <newest> did not mark deprecated: "<name>", ...`. An entry of
+  `scripts/baseline-exceptions.json` with the reason `security` or `bug` permits a part, and `unreleased` never does. An
+  entry of a form also permits its removed flags, because inside one major the gate names the form for a lost flag. The script also refuses with
+  `release: <newest> has no valid scripts/baseline.json, so the removed parts of <tag> are unknown`,
+  `release: main has no valid scripts/baseline.json`, or
+  `release: scripts/baseline-exceptions.json of main is not valid: ...`. It reads the tag object by its ID with
+  `git fetch -q --no-tags --no-write-fetch-head --refmap= origin <id>`, which writes objects and no ref, and then with
+  `git show <id>:scripts/baseline.json`. The script sets `GIT_NO_REPLACE_OBJECTS=1` for itself and each child process, the
+  gate too. So no Git command of a release uses a local replace ref. The script runs no removal check when the newest
+  release is of major 3 or earlier, or of the same major as `declaredMajor`. So `4.0.0` after `v3.x` gets none. A failed
+  fetch is exit 6.
 - Exit 3: a manifest has no single line `  "name": "celetis",`, or it holds a `version` already.
 - Exit 3: the release commit has no `engine/bun.lock`, or the locked package install or the verify
   gate failed on it; the line names the commit, and nothing was tagged.
@@ -446,15 +499,22 @@ JSON parse error and exit 1, and nothing was tagged.
 
 On success it prints `release: v<X.Y.Z> -> <full commit>` and exits 0.
 
-A major release needs three acts, in this order:
+A major release needs four acts, in this order:
 
-1. Complete the upgrade guide `plugins/celetis/docs/upgrade-to-v<X>.md`. Each break adds its entry in its
+1. Compare `deprecated` of `scripts/baseline.json` of `main` with the same key at the newest release tag. When a part
+   has its mark only on `main`, make a release of the older major first. Else the release script refuses the new major.
+2. Complete the upgrade guide `plugins/celetis/docs/upgrade-to-v<X>.md`. Each break adds its entry in its
    own change, so the guide normally exists already.
-2. Raise `declaredMajor` in its own change. The issue of that change holds the recorded yes of the
-   maintainer. In the same change, run `scripts/build.ts`, and empty the list of `scripts/baseline-exceptions.json`.
-3. Run `scripts/release.ts <X>.0.0`.
+3. Raise `declaredMajor` in its own change. The issue of that change holds the recorded yes of the
+   maintainer. The same change removes the marked parts and adds each one to the upgrade guide. In the same change, run
+   `scripts/build.ts`, and empty the old entries of `scripts/baseline-exceptions.json`. The change can add new entries
+   for its own removals. The release script counts each `security` or `bug` entry on `main`, also an old one, so a
+   stale entry could hide a missing mark.
+4. Run `scripts/release.ts <X>.0.0`.
 
-The script checks that the guide exists, and not that it is complete.
+The script checks that the guide exists, and not that it is complete. When act 1 was missed, the release script refuses the new major. It makes no release of an older
+major. Add the removed part again with its mark. Then the new major ships with the marked part, and the next major can
+remove it.
 
 The pushed tag runs the workflow `release.yml`. Its job checks out the tag, runs the verify gate,
 and runs `scripts/package.ts <X.Y.Z> "$RUNNER_TEMP/celetis"` at the top of that checkout. Its step

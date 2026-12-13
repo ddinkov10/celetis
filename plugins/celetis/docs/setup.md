@@ -94,16 +94,18 @@ These rules complete the table:
 
 ### The report of `setup status`
 
-The stops come first, then the suggestions, then the closing line:
+The stops come first, then the deprecated lines, then the suggestions, then the closing line:
 
 ```text
 setup: <kind>: <subject>: <cause>
+setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it
 setup: suggestion: <subject>: <cause>
 Run /celetis:setup in the main checkout: <path>
 ```
 
-With no stop, the line `setup: the required wiring is complete` comes before the suggestions. With no
-finding, that line ends the report. With no checkout, the closing line is
+With no stop, the line `setup: the required wiring is complete` comes before the suggestions. A deprecated line
+names a field of `.celetis.yaml` that a later major version removes. It is no finding: it adds no closing
+line, and it never changes the exit. With no finding, that line and the deprecated lines end the report. With no checkout, the closing line is
 `Enter the main checkout of the project, then run /celetis:setup there`.
 
 Status exits 0 with no stop, 6 when a stop is `blocked`, and 3 for each other stop. A suggestion

@@ -2,16 +2,39 @@
 {
   "schema": 1,
   "name": "audit-each-written-document-with-a-fresh-reader",
-  "description": "Document changes passed writer-side checks and reviews, and a later fresh reader found faults: about 40 unsourced statements in six written documents (#354), lost facts in four cut documents (#415), and no audit in two tasks whose prompt forbade subagents (#472)",
+  "description": "Document changes passed writer-side checks and reviews, and a later fresh reader found faults: about 40 unsourced statements in six written documents (#354), lost facts in four cut documents (#415), and no audit in three tasks whose prompt forbade subagents, two with no reader form in the rule (#472) and one whose decision lines named no reader (#486)",
   "tags": [
     "process",
     "false-negative",
     "recurring"
   ],
-  "date": "2026-12-09",
+  "date": "2026-12-13",
   "status": "active",
-  "source": "The implement session of #472 on Claude Code, Tasks 1 and 2 and the review of Task 2, 2026-12-09\n\nThe implement session of #415 on Claude Code, Verify phase V6, 2026-11-30\n\nimplement #354, Verify V7 (claim audit) of the documents of Task 3",
+  "source": "The implement session of #486 on Claude Code, Task 5 and its review, 2026-12-13\n\nThe implement session of #472 on Claude Code, Tasks 1 and 2 and the review of Task 2, 2026-12-09\n\nThe implement session of #415 on Claude Code, Verify phase V6, 2026-11-30\n\nimplement #354, Verify V7 (claim audit) of the documents of Task 3",
   "incidents": [
+    {
+      "id": "4f20bc7f-e083-461b-b132-4b11664d2efa",
+      "date": "2026-12-13",
+      "action": "The coordinator started Task 5 (a decision record and three documents) and wrote decision lines for it in progress.md, but no line named the fresh reader that plan Step 7 and the lesson audit-each-written-document-with-a-fresh-reader ask for.",
+      "expected": "The coordinator names the reader and its form in the dispatch as the one exception to the no-subagent rule, so the audit runs inside the task before its commit and its review.",
+      "observed": "The Task 5 child committed with no audit and reported it. The task review gave an Important finding. An audit that the coordinator then ran listed 12 items, and one was a rule opposite to the spec in two documents that the task review had passed.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Task 5 report: \"I ran no fresh-reader audit of the documents. The template forbids subagents and the dispatch names no reader.\" Audit item 1: \"The way out is to add the part again with its mark and to release the old major.\" Spec: \"the script makes no release of an older major.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/486"
+      },
+      "inference": "Inferred: the engine writes the sheet and the prompt of a plan task, and the session adds no text to a prompt, so the lesson rule \"names that reader in the dispatch\" has no obvious place; the decision lines of progress.md are that place. Alternative: the coordinator read Step 7 of the plan as sufficient and did not compare it with the no-subagent rule.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "d92d3d8a",
+      "brief": "Plan of #486, Task 5, Step 7: \"The audit. One fresh reader gets the task diff, by the lesson rule. Settle each item.\" The lesson rule: \"When the dispatch of the task forbids subagents, the coordinator names that reader and its form in the dispatch as the one exception\".",
+      "lesson": {
+        "name": "audit-each-written-document-with-a-fresh-reader",
+        "revision": "4ecadea8",
+        "digest": "a61fef991e68172df2d73e60c8af95f0e58df113a38ba1732f1aa042b206e1c8"
+      }
+    },
     {
       "id": "f0f26051-2211-421d-9dd7-e1f52775da0c",
       "date": "2026-12-09",
@@ -76,7 +99,7 @@
       "revision": "dc9d2c7"
     }
   ],
-  "recurrences": 2,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "3300c70b-3e1e-4082-8761-befb381bc4a1",
@@ -121,6 +144,21 @@
         "state": "not-needed",
         "detail": "No structural follow-up is part of this decision."
       }
+    },
+    {
+      "id": "52d32b27-8a7e-4204-8944-2aa010eccb23",
+      "requestDigest": "bee2d601a5dc92d734ca56fbcf65c5163f54f78a6e73a95a41a04ac986dca327",
+      "date": "2026-12-13",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #486; claude child opus/high\n\nMerge (reviewer rule: a proposal into an active lesson that states the same rule, and keep every incident). The proposal has observed tool-output evidence, and the reviewer confirmed that commit d92d3d8a holds the quoted wrong way out and that af039ded corrects it. Its incident is a recurrence of audit-each-written-document-with-a-fresh-reader, which the task carried, and its own Fix asks for this merge. It adds only the place where the coordinator of a plan task names the reader: a \"For Task <N>:\" line of progress.md, which task-loop.md (\"A plan task\", items 1 and 2) and engine/lib/handoff/sheet.ts confirm as the text that reaches the sheet. The text was corrected in the merge: the option that the coordinator runs the audit after the task and before the review is left out, because it contradicts the rule of the survivor that the audit runs before the commit. The cause stays an inference with its alternative. The rule widens no permission beyond the exception that the survivor already states, weakens no check, and adds no network or credential act.",
+      "related": [
+        "name-the-audit-reader-in-a-decision-line-of-the-document-task",
+        "audit-each-written-document-with-a-fresh-reader"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "The skill plan writes the reader and its form into the audit step of each task that writes, rewrites, or cuts a document. This structural work needs separate authorization; this review changes lesson data only."
+      }
     }
   ]
 }
@@ -136,6 +174,8 @@ The plan of #415 cut four documents (AGENTS.md, engine/README.md, engine/board/R
 
 In the build of #472, the Task 1 and Task 2 implementers committed agent-text changes with no independent fresh-reader audit. Task 1 reported "A fresh-reader audit by a separate agent was not run (no subagents allowed)". The briefs carried this lesson, and the implementer prompt said "Never spawn a subagent". The Task 2 review found the gap. The fix ran a fresh `claude -p` session as the reader, which listed 39 new and 6 deleted statements, and the implementer settled each item.
 
+In the build of #486, Task 5 wrote a decision record and changed three documents and five earlier records. The plan step asked for one fresh reader of the task diff, and the task carried this lesson. The coordinator wrote decision lines for the task in `progress.md`, and no line named the reader. The child ran no audit, committed at d92d3d8a, and reported the gap, as the rule says. The task review gave an Important finding for the missing audit and passed the way out of a missed mark. The audit that the coordinator then ran listed 12 items. Item 1 was a rule opposite to the spec, in the record and in `scripts/README.md`.
+
 ## Root cause
 
 Inference, not proven: the writer and each check that reads with the writer's context (the parent source check of #354, the task reviews with the writer's ledger in #415) share one view of the sources, so a synthesis past a source looks sourced, and a dropped fact with a plausible owner looks owned. An independent reader that must find a file for each statement, or an owner for each deleted statement, finds the gap. Alternatives: in #354 the writers did not follow the rule "Write each claim only from a source"; in #415 the reviews had the means and missed the facts anyway. The evidence does not separate these causes.
@@ -144,15 +184,19 @@ For #415, a further inference: the rule of this lesson named a document whose cl
 
 For #472, inferred: the rule names no reader form that a child can use when its dispatch forbids subagents, so the children read the two rules as a conflict and skipped the audit. Alternative: the children took the reading cases as the audit. The upstream implementer prompt also says "never spawn a reviewer to check your work", so a child that starts a reader on its own goes against its dispatch; the exception belongs to the coordinator, as in [[keep-the-children-of-a-procedure-out-of-a-no-subagent-brief]].
 
+For #486, inferred: for a plan task, the engine writes the sheet and the prompt, and the session sends the prompt unchanged, so "names that reader and its form in the dispatch" gave the coordinator no obvious place. The lines `For Task <N>: <decision>` of `progress.md` reach "The decisions" of the sheet, so they are that place. Alternative: the coordinator took the audit step of the plan as sufficient and did not compare it with the no-subagent rule.
+
 ## Fix
 
 Proposed, not enforced: step 5 of the skill `document` runs one fresh audit child for each written document and sends each listed statement back to the writer once; and the plan carries this rule in each task that writes, rewrites, or cuts a document, so the audit runs inside that task and not only in a later Verify phase. Both need a separately authorized change of a skill. The rule stays text: whether a statement is a synthesis of its sources, and whether a deleted fact has another owner, need judgment, and which tasks change a document is a judgment of the plan.
 
 Proposed after #472, not enforced: a dispatch that forbids subagents names the reader of this audit as its one exception and gives its form, for example a fresh headless host session (`claude -p`) with the task diff as input. The child runs no reader that its dispatch does not name; with no named reader, it reports the missing audit.
 
+Proposed after #486, not enforced: the coordinator of a plan task names the reader in a decision line of `progress.md` before the first `dispatch next` of the task. A structural follow-up needs separate authorization: the skill `plan` writes the reader and its form into the audit step of each document task.
+
 ## Rule
 
-Applies when an agent writes, rewrites, or cuts a document (a task that adds, deletes, shortens, merges, or moves statements of a document), and the writer, its coordinator, or a reviewer that reads with the writer's context checks the result. Action: in that task, before the commit, have one independent reader that wrote no part of the change read the task diff and list each new statement with no file that states it and each deleted statement with no other owner; settle each item in the same task: cut, correct, or cite a new statement; restore, move, or name the owner of a deleted statement with a quote. When the dispatch of the task forbids subagents, the coordinator names that reader and its form in the dispatch as the one exception; the child runs no reader that the dispatch does not name, and reports a missing audit instead. Check: the task report names the audit, its reader form, its list, and the act on each item, before the task review; a dispatch that forbids subagents for such a task names the reader.
+Applies when an agent writes, rewrites, or cuts a document (a task that adds, deletes, shortens, merges, or moves statements of a document), and the writer, its coordinator, or a reviewer that reads with the writer's context checks the result. Action: in that task, before the commit, have one independent reader that wrote no part of the change read the task diff and list each new statement with no file that states it and each deleted statement with no other owner; settle each item in the same task: cut, correct, or cite a new statement; restore, move, or name the owner of a deleted statement with a quote. When the dispatch of the task forbids subagents, the coordinator names that reader and its form in the dispatch as the one exception: for a plan task of the subagent flow, in one line `For Task <N>: <the reader and its form>` of `progress.md` before the first `dispatch next` of the task, and for each other task, in the prompt that the session writes; the child runs no reader that the dispatch does not name, and reports a missing audit instead. Check: the task report names the audit, its reader form, its list, and the act on each item, before the task review; a dispatch that forbids subagents for such a task names the reader, for a plan task in "The decisions" of its sheet.
 
 ## Related lessons
 

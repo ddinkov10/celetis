@@ -46,11 +46,13 @@ export function statusReport(
   findings: readonly Finding[],
   stops: (finding: Finding) => boolean,
   main: string,
+  deprecated: readonly string[],
 ): Readonly<{ lines: readonly string[]; code: ExitCode }> {
   const stopping = findings.filter(stops);
   const suggestions = findings.filter((finding) => !stops(finding));
   const lines = [
     ...(stopping.length ? stopping.map(findingLine) : ['setup: the required wiring is complete']),
+    ...deprecated.map((notice) => `setup: deprecated: ${notice}`),
     ...suggestions.map(({ subject, cause }) => `setup: suggestion: ${subject}: ${cause}`),
     ...(findings.length ? [setupStatusClosing(main)] : []),
   ];

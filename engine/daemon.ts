@@ -5,6 +5,9 @@ import { z } from 'zod';
 import { confirm } from './lib/command/confirm.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts, useProjectGrammar } from './lib/command/operation.ts';
+import { readConfig } from './lib/config/config.ts';
+import { ConfigError } from './lib/config/core.ts';
+import { deprecatedFields, fieldNotices } from './lib/config/deprecated.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import {
   askDaemon,
@@ -157,7 +160,17 @@ async function startRoot(
   }
 }
 
+function warnDeprecatedFields(main: string): void {
+  try {
+    for (const notice of fieldNotices(readConfig(main), deprecatedFields))
+      console.error(`celetis: deprecated: ${notice}`);
+  } catch (error) {
+    if (!(error instanceof ConfigError)) throw error;
+  }
+}
+
 async function start(common: string, main: string): Promise<ExitCode> {
+  warnDeprecatedFields(main);
   const found = await findDaemon(common);
   if (found.kind === 'unknown') throw answerless(found);
   if (found.kind === 'runs') {

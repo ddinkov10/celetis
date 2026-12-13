@@ -67,7 +67,7 @@ records, or the skills with an earlier state. A change could break a part that a
    protected from its landing, also before a release holds it, and the file needs no act at a release.
 2. **The gate reads the old parts only from the merge base.** It reads the file at the merge base of `HEAD` and
    `origin/HEAD`, never from the changed tree. So an edit of the file hides no break. The state of the file at the merge
-   base decides if the gate compares, refuses, or does nothing (`scripts/README.md`, "The baseline of the major").
+   base decides the act of the gate. It compares the parts, runs the removal check, refuses, or does nothing (`scripts/README.md`, "The baseline of the major").
    The declared major never goes down.
 3. **One representation serves all parts.** A part is a name and a JSON Schema. The shapes of the config and of the
    records come from their Zod schemas, with `z.toJSONSchema`. A form and an MCP tool use the same representation. So
@@ -81,9 +81,10 @@ records, or the skills with an earlier state. A change could break a part that a
    `part`, `reason`, `issue`, and `text`. The reasons `security`, `bug`, and `unreleased` are exceptions 1, 2, and
    6 of the promise. An entry counts only in the change that adds it, so an old entry never permits a second
    removal of the same part. The gate refuses a list that is not valid, and a new entry that names no refused part.
-   The change that raises the major empties the list.
+   The change that raises the major empties the old entries, and it can add new ones for its own removals.
 6. **A break passes only with an entry or a raise.** Each needs the recorded yes of the maintainer on the issue of the
-   change. The gate does not read the issue, so the rule of `AGENTS.md`, "Plugin development", holds that yes.
+   change. A raise lets a removal pass only for a part that the baseline of the merge base marks. A new
+   exception entry can also permit it ([ADR-0202](0202-a-part-is-deprecated-in-a-release-before-a-later-major-removes-it.md)). The gate does not read the issue, so the rule of `AGENTS.md`, "Plugin development", holds that yes.
 7. **The refusal names the part.** Each refusal is one line, and the gate prints all refusals of a run. A refused form
    covers the MCP tool that comes from it, so one line and one entry are sufficient. But when an old form of a tool
    stays and the tool no longer gives it, the tool has its own line. This also holds for a tool that is gone.
@@ -133,11 +134,14 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   - A runtime record that nobody adds to the table.
   - The wiring of setup, and an issue in flight.
   - A break that a local move of `origin/HEAD` hides. The gate trusts this ref, and a move changes the merge base.
-- The release script does not check the entries against the tags.
+- The release script does not check the entries against the tags. At the first release of a major, it counts only an entry
+  with the reason `security` or `bug`
+  ([ADR-0202](0202-a-part-is-deprecated-in-a-release-before-a-later-major-removes-it.md)).
 - The setup record, the lesson store, and the store of the local tracker are not in the table of the records.
 
 ## Reconsider when
 
 - A break that the gate does not see reaches a product project.
 - The gate refuses compatible changes so often that sessions add entries with no need.
-- The declared major goes to 5, and the baseline then restarts from the tree of that raise.
+- The declared major goes to 5. The baseline then restarts from the tree of that raise, and ADR-0202 gives the removal
+  check of the raise itself.

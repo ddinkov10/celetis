@@ -7,6 +7,8 @@ import {
   sessionCode,
   usageLine,
 } from '../contract/contract.ts';
+import { marksOf } from '../contract/deprecated.ts';
+import { choice, literal, nameOf, slot, switched, usedFlags } from '../contract/form.ts';
 
 export type Parameter = Readonly<{
   name: string;
@@ -29,15 +31,6 @@ export const notCovered: readonly string[] = ['intake', 'assist <n>', 'visual <n
 const excluded: ReadonlySet<string> = new Set(['update', 'install', 'agents', 'root', 'mcp']);
 const sessionBoundCommands: ReadonlySet<string> = new Set(['dispatch']);
 
-const slot = (word: string) => /^[<'[]/.test(word) || /^[A-Z][A-Z0-9_]*$/.test(word);
-const choice = (word: string) => !slot(word) && word.includes('|');
-const switched = (word: string) => word.startsWith('--');
-export const literal = (word: string) => !slot(word) && !choice(word) && !switched(word);
-const derived = (word: string) => {
-  const found = /^(?:<([a-z][a-z0-9-]*)>|'<([a-z][a-z0-9-]*)>'|\[([a-z][a-z0-9-]*)\])$/.exec(word);
-  return found?.[1] ?? found?.[2] ?? found?.[3];
-};
-export const nameOf = (form: Form, word: string) => form.names?.[word] ?? derived(word);
 const covered = (entry: Entry, form: Form) =>
   entry.agent && !entry.internal && !entry.sessionBound && form.passThrough !== sessionCode;
 
@@ -100,30 +93,6 @@ const leadOf = ({ words }: Form) => {
   return end < 0 ? words : words.slice(0, end);
 };
 
-const fits = (element: string, word: string) =>
-  slot(word) || (choice(word) ? word.split('|').includes(element) : element === word);
-
-function matches(argv: readonly string[], { words, flags }: Form): boolean {
-  let at = 0;
-  const seen = new Set<string>();
-  for (let index = 0; index < argv.length; index++) {
-    const element = argv[index] as string;
-    if (element.startsWith('--') && words[at] !== element) {
-      const flag = flags.find(({ name }) => name === element);
-      if (!flag) return false;
-      seen.add(flag.name);
-      if (flag.value !== undefined && ++index >= argv.length) return false;
-      continue;
-    }
-    const word = words[at];
-    if (word === undefined || !fits(element, word)) return false;
-    at++;
-  }
-  return (
-    words.slice(at).every((word) => word.startsWith('[')) && flags.every((flag) => flag.optional || seen.has(flag.name))
-  );
-}
-
 function descriptionOf(forms: readonly Form[]): string[] {
   if (forms.length === 1) return [textOf(forms[0] as Form) ?? ''];
   return forms.map((form) => {
@@ -158,7 +127,11 @@ export function toolSet(entries: readonly Entry[]): readonly Tool[] {
     return {
       name,
       command,
-      description: [...descriptionOf(forms), ...owners.map(({ description }) => description)].join(' '),
+      description: [
+        ...descriptionOf(forms),
+        ...marksOf(forms).map((mark) => `\`${mark}\``),
+        ...owners.map(({ description }) => description),
+      ].join(' '),
       readOnly: forms.every(({ read }) => read === true),
       parameters: [...parameters.values()],
       forms,
@@ -196,10 +169,10 @@ export function argumentsOf(tool: Tool, input: Input, entries: readonly Entry[])
   const [argv] = lists as [string[], ...string[][]];
   if (lists.some((each) => each.join('\0') !== argv.join('\0')))
     return refuse(`${tool.name}: the input matches ${selected.map((form) => `\`${formText(form)}\``).join(' and ')}`);
-  if (!selected.every((form) => matches(argv, form)))
+  if (!selected.every((form) => usedFlags(argv, form) !== null))
     return refuse(`${tool.name}: the arguments ${argv.join(' ')} do not match the form of the input`);
   const forms = entries.filter(({ command }) => command === tool.command).flatMap(({ forms }) => forms);
-  const other = forms.find((form) => !selected.includes(form) && matches(argv, form));
+  const other = forms.find((form) => !selected.includes(form) && usedFlags(argv, form) !== null);
   if (other) return refuse(`${tool.name}: the arguments ${argv.join(' ')} also match \`${formText(other)}\``);
   // The command files route by these leading words before they check the arity of the act.
   const routed = forms.find((form) => {
@@ -288,7 +261,7 @@ export function checkTools(entries: readonly Entry[]): string[] {
       const result = argumentsOf(tool, sample(parametersOf(first)), entries);
       if (result.kind === 'refused')
         fail(`\`${formText(first)}\`: the sample input is refused: ${result.line.split('\n')[0]}`);
-      else if (!matches(result.argv, first))
+      else if (usedFlags(result.argv, first) === null)
         fail(`\`${formText(first)}\`: the sample arguments ${result.argv.join(' ')} do not match the form`);
     });
   }

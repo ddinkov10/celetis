@@ -5,6 +5,7 @@ import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
 import { engineReader, readConfig } from '../config/config.ts';
 import { type Config, ConfigError, describeConfigError, type Host } from '../config/core.ts';
+import { deprecatedFields, fieldNotices } from '../config/deprecated.ts';
 import { type ExitCode, exits, labels } from '../contract/contract.ts';
 import { loggedIn } from '../github/github.ts';
 import { runGit } from '../process/git.ts';
@@ -669,7 +670,12 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   await status.requiredLines('.gitignore', ignores);
   await status.requiredLines('.gitattributes', attributes);
   if (origin !== null) await status.tracker(origin, config ?? freshChoice);
-  const { lines: report, code } = statusReport(status.findings, status.stops, checkout.main);
+  const { lines: report, code } = statusReport(
+    status.findings,
+    status.stops,
+    checkout.main,
+    config === null ? [] : fieldNotices(config, deprecatedFields),
+  );
   for (const line of report) out(line);
   return code;
 }

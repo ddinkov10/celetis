@@ -84,7 +84,7 @@ the program as two artifacts. A plugin from a source that is not Git could not s
    machine or the plugin text reads: the exit classes, the labels, the issue headings, the markers, the state keys,
    the dispatch statuses, the printed line forms, the step header (`stepHeader` moved from `engine/lib/session.ts`
    into the contract module for this), the commands with their forms and flags, the launcher forms, the acts, and
-   the usage text. The prose fields (`description`, `help`, `meaning`, `prerequisite`, `purpose`, `writes`) are not
+   the usage text. The prose fields (`description`, `help`, `meaning`, `prerequisite`, `purpose`, `writes`, `deprecated`) are not
    in it (ADR-0130). The digest of the newest served version must equal the computed one, else the gate prints the
    raise line with the new digest. The digest check compares only within the tree. To pass with an unchanged
    version, a person must overwrite a recorded digest, and that edit shows in the diff. In a covered major

@@ -89,7 +89,9 @@ tool, so the inputs of the repository stay readable by that release. In the sess
    raise, because the stop names an act that clears it. But the stop breaks a covered part, so such a raise needs a
    major that is not covered (ADR-0199). From the raise of `declaredMajor` to 4 on, the gate refuses such a step. A
    change passes with an exception entry or a raise of the major
-   ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)).
+   ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)). A raise of the major removes a field only
+   when an earlier release marked it deprecated, or with a new exception entry
+   ([ADR-0202](0202-a-part-is-deprecated-in-a-release-before-a-later-major-removes-it.md)).
 4. **A newer file in a linked worktree gets an act that clears it.** A lane file can be ahead of the installed reader by a
    hand edit, or on a branch from before this change. A linked worktree is a checkout whose root has a `.git` regular
    file, not a folder. In it, the act of the newer-schema line ends with the repair:

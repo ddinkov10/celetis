@@ -1,9 +1,11 @@
+import { writeSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { readConfig } from './lib/config/config.ts';
 import { ConfigError } from './lib/config/core.ts';
 import { commands, type ExitCode, exits, helpText, launcherForms, updateHint } from './lib/contract/contract.ts';
+import { noticesOf } from './lib/contract/deprecated.ts';
 import { requireBun } from './lib/host/host.ts';
 import { bunArgs, childEnv } from './lib/process/process.ts';
 import { engineRevision, manifestVersion } from './lib/release/release.ts';
@@ -22,7 +24,15 @@ async function projectTracker(): Promise<TrackerKind> {
   }
 }
 
+const forms = [...commands.flatMap((each) => each.forms), ...launcherForms];
 const helpWords = launcherForms.flatMap(({ words: [word] }) => (word && word !== '--version' ? [word] : []));
+
+// A warning never changes the exit code, so a closed stderr is ignored.
+function warn(line: string): void {
+  try {
+    writeSync(2, line);
+  } catch {}
+}
 
 export async function main(argv: string[]): Promise<ExitCode> {
   installRecorder('launcher');
@@ -44,6 +54,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
           childEnv(),
         ),
       );
+    for (const notice of noticesOf(args, forms)) warn(`celetis: ${notice}\n`);
     if (helpWords.includes(args[0] ?? '')) {
       console.log(helpText);
       return exits.done;

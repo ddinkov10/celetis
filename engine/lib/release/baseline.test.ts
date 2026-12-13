@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { z } from 'zod';
-import { type Baseline, baselineText, checkBaseline, exceptionsFile, type Part, shapeOf } from './baseline.ts';
+import {
+  type Baseline,
+  baselineText,
+  checkBaseline,
+  exceptionsFile,
+  type Part,
+  removalRefusal,
+  shapeOf,
+} from './baseline.ts';
 
 const o = z.strictObject;
 const lead = 'verify: major 4: ';
@@ -14,21 +22,24 @@ type More = Partial<{
   baseSteps: number[];
   baseMajor: number;
   treeMajor: number;
+  baseMarks: string[];
+  treeMarks: string[];
 }>;
 
-const make = (major: number, parts: Record<string, Part>, steps: number[] = [], schema = 5): Baseline => ({
-  major,
-  schema,
-  steps,
-  parts,
-});
+const make = (
+  major: number,
+  parts: Record<string, Part>,
+  steps: number[] = [],
+  schema = 5,
+  deprecated: string[] = [],
+): Baseline => ({ major, schema, steps, deprecated, parts });
 
 function gate(before: Record<string, Part>, after: Record<string, Part>, more: More = {}) {
   return checkBaseline({
-    base: JSON.stringify(make(more.baseMajor ?? 4, before, more.baseSteps, more.baseSchema)),
+    base: JSON.stringify(make(more.baseMajor ?? 4, before, more.baseSteps, more.baseSchema, more.baseMarks)),
     baseExceptions: more.baseExceptions ?? null,
     exceptions: more.exceptions ?? '[]',
-    tree: make(more.treeMajor ?? 4, after, more.steps),
+    tree: make(more.treeMajor ?? 4, after, more.steps, undefined, more.treeMarks),
     tracked: true,
   });
 }
@@ -257,6 +268,11 @@ describe('the five states', () => {
     expect(ok('{', make(4, {}))[0]).toContain('is not valid');
   });
   test('a raise passes', () => expect(ok(JSON.stringify(make(4, removed)), make(5, {}))).toEqual([]));
+  test('a baseline with no key deprecated is not valid', () => {
+    const { deprecated: _, ...old } = make(4, removed);
+    expect(ok(JSON.stringify(old), make(4, removed))[0]).toContain('is not valid');
+    expect(ok(JSON.stringify(old), make(5, removed))[0]).toContain('is not valid');
+  });
   test('a lower major fails', () => {
     const lines = ok(JSON.stringify(make(4, removed)), make(3, {}));
     expect(lines).toEqual([
@@ -279,6 +295,39 @@ describe('the five states', () => {
       'verify: baseline: scripts/baseline.json is not a tracked file; run scripts/build.ts, then stage the file',
     ]);
   });
+});
+
+describe('the tree has a higher major', () => {
+  const show = { 'form dispatch show': { shape: shapeOf(o({})) } };
+  const raise: More = { treeMajor: 5 };
+  const grant = JSON.stringify([{ part: 'form dispatch show', reason: 'bug', issue: 12, text: 'why' }]);
+
+  test('an unmarked removal fails at a raise, with the exact line', () =>
+    expect(gate(show, {}, raise)).toEqual([
+      'verify: major 5: "form dispatch show" is removed, and main has no deprecated mark for it; keep it and mark it in a release of major 4, or add an entry to scripts/baseline-exceptions.json',
+    ]));
+
+  test('each unmarked removal has its own line', () =>
+    expect(names({ ...show, 'skill plan': value('plan') }, {}, raise)).toEqual(['form dispatch show', 'skill plan']));
+
+  test('a mark at the merge base permits it, and a mark of the tree does not', () => {
+    const marks = ['form dispatch show'];
+    expect(gate(show, {}, { ...raise, baseMarks: marks })).toEqual([]);
+    expect(names(show, {}, { ...raise, treeMarks: marks })).toEqual(marks);
+  });
+
+  test('a new entry permits it, an old entry does not, and an entry for no refused part is refused', () => {
+    expect(gate(show, {}, { ...raise, exceptions: grant })).toEqual([]);
+    expect(names(show, {}, { ...raise, exceptions: grant, baseExceptions: grant })).toEqual(['form dispatch show']);
+    expect(gate(show, show, { ...raise, exceptions: grant })).toEqual([
+      `verify: baseline: the new entry for "form dispatch show" of ${exceptionsFile} names no refused part; remove it`,
+    ]);
+  });
+
+  test('inside a major, a mark permits no removal', () =>
+    expect(gate(show, {}, { baseMarks: ['form dispatch show'], treeMarks: ['form dispatch show'] })).toEqual([
+      `${lead}"form dispatch show" is gone or narrower; keep it, add an entry to ${exceptionsFile}, or raise declaredMajor`,
+    ]));
 });
 
 describe('exceptions', () => {
@@ -368,6 +417,92 @@ describe('exceptions', () => {
     ]));
 });
 
+describe('removalRefusal', () => {
+  const object = (...names: string[]): Part => ({
+    shape: { type: 'object', properties: Object.fromEntries(names.map((name) => [name, {}])) },
+  });
+  const config = (...names: string[]): Part => ({
+    shape: { type: 'object', properties: { board: object(...names).shape } },
+  });
+  const before = { 'form dispatch show': object(), config: config('port', 'host') };
+  const after = { config: config('host') };
+  const gone = ['form dispatch show', 'config board.port'];
+  const entries = (reason: string, ...parts: string[]) =>
+    JSON.stringify(parts.map((part) => ({ part, reason, issue: 12, text: 'why' })));
+  const removal = (base: string | null, tree: string | null, exceptions: string | null = '[]') =>
+    removalRefusal({ tag: 'v5.0.0', newest: 'v4.9.0', base, tree, exceptions });
+  const old = (parts: Record<string, Part>, marks: string[] = []) => baselineText(make(4, parts, [], 5, marks));
+  const main = (parts: Record<string, Part>, marks: string[] = []) => baselineText(make(5, parts, [], 5, marks));
+  const refusal = (...parts: string[]) =>
+    `v5.0.0 removes parts that v4.9.0 did not mark deprecated: ${parts.map((part) => `"${part}"`).join(', ')}`;
+
+  test('nothing removed, or each removed part marked in the release, passes', () => {
+    expect(removal(old(before), main(before))).toBeNull();
+    expect(removal(old(before, gone), main(after))).toBeNull();
+  });
+
+  test('an unmarked removal is refused, also with marks on main', () => {
+    const line = refusal('config board.port', 'form dispatch show');
+    expect(removal(old(before), main(after))).toBe(line);
+    expect(removal(old(before), main(after, gone))).toBe(line);
+    expect(removal(old(before, ['form dispatch show']), main(after))).toBe(refusal('config board.port'));
+  });
+
+  test('an entry permits its part, except with the reason unreleased', () => {
+    const [form, field] = gone as [string, string];
+    const mixed = [...JSON.parse(entries('security', form)), ...JSON.parse(entries('bug', field))];
+    expect(removal(old(before), main(after), JSON.stringify(mixed))).toBeNull();
+    expect(removal(old(before), main(after), entries('unreleased', ...gone))).toBe(
+      refusal('config board.port', 'form dispatch show'),
+    );
+    expect(removal(old(before), main(after), entries('bug', form))).toBe(refusal('config board.port'));
+  });
+
+  describe('the flags of a form', () => {
+    const flags = (reason: string, part: string) =>
+      removal(
+        old({
+          'form a': object('x', 'y'),
+          'form a b': object('x'),
+          'form a --all': object('x'),
+          launcher: object('x'),
+        }),
+        main({ 'form a': object(), 'form a b': object(), 'form a --all': object(), launcher: object() }),
+        entries(reason, part),
+      );
+    const all = ['flag a --all --x', 'flag a --x', 'flag a --y', 'flag a b --x', 'flag launcher --x'];
+    const without = (...parts: string[]) => refusal(...all.filter((name) => !parts.includes(name)));
+
+    test.each(['security', 'bug'])('an entry for the form with the reason %s permits each flag of it', (reason) => {
+      expect(flags(reason, 'form a')).toBe(without('flag a --x', 'flag a --y'));
+      expect(flags(reason, 'launcher')).toBe(without('flag launcher --x'));
+    });
+    test('an entry for the flag permits only that flag', () =>
+      expect(flags('bug', 'flag a --x')).toBe(without('flag a --x')));
+    test('an entry for another form whose name is a prefix permits nothing of the longer form', () => {
+      expect(flags('bug', 'form a b')).toBe(without('flag a b --x'));
+      expect(flags('bug', 'form')).toBe(refusal(...all));
+      expect(flags('bug', 'skill a')).toBe(refusal(...all));
+    });
+    test('an entry for the form with the reason unreleased permits nothing', () =>
+      expect(flags('unreleased', 'form a')).toBe(refusal(...all)));
+  });
+
+  test.each([null, '{'])('a file that is absent or not valid is refused: %p', (text) => {
+    const good = main(after);
+    expect(removal(text, good)).toBe(
+      'v4.9.0 has no valid scripts/baseline.json, so the removed parts of v5.0.0 are unknown',
+    );
+    expect(removal(good, text)).toBe('main has no valid scripts/baseline.json');
+    expect(removal(good, good, text)).toStartWith(
+      `scripts/baseline-exceptions.json of main is not valid: file: ${text === null ? 'the file is absent' : ''}`,
+    );
+  });
+
+  test('a part name writes one line and no control character', () =>
+    expect(removal(old({ 'form a\nb\x1b[2J': object() }), main({}))).not.toMatch(/\p{Cc}/u));
+});
+
 test('prints the exact lines', () => {
   const two = { 'form issue <n> route <lane>': value(1), 'exit done': value(0) };
   expect(gate(two, {}, { steps: [5] })).toEqual([
@@ -387,3 +522,8 @@ test('baselineText holds one part on each line, sorted by name', () => {
   expect(lines).toHaveLength(4);
   expect(lines[1]?.startsWith('"a part"')).toBe(true);
 });
+
+test('baselineText holds the marked parts sorted, between the steps and the parts', () =>
+  expect(baselineText(make(4, {}, [0], 5, ['skill b', 'form a']))).toStartWith(
+    '{"major":4,"schema":5,"steps":[0],"deprecated":["form a","skill b"],"parts":{',
+  ));

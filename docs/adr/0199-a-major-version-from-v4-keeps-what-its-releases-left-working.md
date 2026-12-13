@@ -60,7 +60,9 @@ and from that point onward, we respect the epic changes. We aren't bumping the m
    of the declared major.
 4. **The declared major is not covered.** A change may break a covered part. From the raise of `declaredMajor`
    to 4 on, it also needs an exception entry or a raise
-   ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)). The same change adds the break to
+   ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)). A raise removes a form, a flag, a config
+   field, or a skill only when an earlier release marked it. A new exception entry can also permit it
+   ([ADR-0202](0202-a-part-is-deprecated-in-a-release-before-a-later-major-removes-it.md)). The same change adds the break to
    the upgrade guide of the next `X.0.0`.
 5. **The covered parts** are five. `compatibility.md` holds the full text of each one:
    - The product project: its config file, its lock file, the wiring of setup, and the record stores.
@@ -79,10 +81,11 @@ and from that point onward, we respect the epic changes. We aren't bumping the m
    - A part that no release holds.
    - The way back to an older release.
    - A move to another major.
-7. **The release script refuses two versions** before its first write, with exit 3. One is a version of another major
+7. **The release script refuses two versions and an unmarked removal** before its first write, with exit 3. One is a version of another major
    than the declared one. The other is an `X.0.0` whose commit has no upgrade guide of major X. So a wrong major needs
    two mistakes: a wrong argument and a wrong constant. The guide check reads the commit, because an ignored file does
-   not ship.
+   not ship. The third refusal is the first release of a major that removes a part that the newest earlier release did not
+   mark deprecated ([ADR-0202](0202-a-part-is-deprecated-in-a-release-before-a-later-major-removes-it.md)).
 
 Another record can give "no compatibility path", or the rule of the maintainer against backward compatibility, as the
 reason of its change. That is a fact of that change, and it is no rule for a later change.

@@ -23,8 +23,9 @@ hands the request to another lane. An entry stop (a denied read, an invalid `.ce
 comes first; after an entry stop, this check does not run.
 
 - **Exit 0:** the project is wired. Go on to step 1. The report can hold lines that start with
-  `setup: suggestion:`. Show those lines to the person once, with the line that starts with
-  `Run /celetis:setup`. Then go on in the same turn. Ask no question, and post no comment and no
+  `setup: suggestion:` or `setup: deprecated:`. Show those lines to the person once. Show the line
+  that starts with `Run /celetis:setup` too, when the report has it. A `setup: deprecated:` line alone
+  has no such line. Then go on in the same turn. Ask no question, and post no comment and no
   label for them, also in a step session.
 - **Exit 6 in a sandbox:** a blocked observation, for example a tracker read with no network.
   Run the same command again once, with the same cwd, by the approval procedure for a sandbox

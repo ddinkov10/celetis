@@ -4,7 +4,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { HostError } from '../engine/lib/command/errors.ts';
 import { convertConfig } from '../engine/lib/config/convert.ts';
-import { ConfigError, configErrors, configSchema, parseConfigText, readSchema } from '../engine/lib/config/core.ts';
+import {
+  ConfigError,
+  configErrors,
+  configSchema,
+  configShape,
+  parseConfigText,
+  readSchema,
+} from '../engine/lib/config/core.ts';
+import { checkFieldMarks, deprecatedFields } from '../engine/lib/config/deprecated.ts';
 import {
   type CommandName,
   capPrefix,
@@ -33,6 +41,7 @@ import {
   usageText,
   worktreePathLine,
 } from '../engine/lib/contract/contract.ts';
+import { checkFormMarks } from '../engine/lib/contract/deprecated.ts';
 import { entryParts } from '../engine/lib/contract/entry-text.ts';
 import { hosts } from '../engine/lib/host/names.ts';
 import { scalar, skillInfo } from '../engine/lib/host/opencode/plugin.ts';
@@ -40,7 +49,8 @@ import { checkTools, toolSet } from '../engine/lib/mcp/tools.ts';
 import { frontmatter } from '../engine/lib/plugin/frontmatter.ts';
 import { type Job, printJobs, runJobs } from '../engine/lib/process/parallel.ts';
 import { bunArgs, childEnv, run } from '../engine/lib/process/process.ts';
-import { baselineFile, checkBaseline, exceptionsFile } from '../engine/lib/release/baseline.ts';
+import { baselineFile, checkBaseline, exceptionsFile, shapeOf } from '../engine/lib/release/baseline.ts';
+import { configPaths } from '../engine/lib/release/removed.ts';
 import { type IssueKey, parseKey } from '../engine/lib/tracker/key.ts';
 import { levels, models, reviewerLevels } from '../engine/lib/workflow/effort.ts';
 import { autoLaneNames, lanes, steps } from '../engine/lib/workflow/workflow.ts';
@@ -1697,7 +1707,7 @@ async function execute(argv: string[]): Promise<number> {
   }
   const { commandInput, createOperation, locateCheckouts } = await import('../engine/lib/command/operation.ts');
   const { hostAdapter } = await import('../engine/lib/host/hosts.ts');
-  const { baselineOf, personSkills } = await import('../engine/lib/release/parts.ts');
+  const { baselineOf, personSkills, skillMarks } = await import('../engine/lib/release/parts.ts');
   const { actionlintVersion } = await import('./install-tools.ts');
   const { args, explicit } = commandInput(argv);
   if (args.length) {
@@ -1752,6 +1762,7 @@ async function execute(argv: string[]): Promise<number> {
       ? texts.get(exceptionsFile)
       : undefined;
     const ignored = await ignoredFolders(root, [...spanPaths(texts).values()].flat());
+    const skills = skillMarks(texts);
     const textErrors = [
       ...checkCitations(texts),
       ...checkDurableCitations(texts, ignored),
@@ -1769,6 +1780,9 @@ async function execute(argv: string[]): Promise<number> {
       ...checkCraftFloor(texts),
       ...checkImpeccableCitation(texts),
       ...checkTools(commands),
+      ...checkFormMarks(commands, launcherForms),
+      ...checkFieldMarks(deprecatedFields, configPaths(shapeOf(configShape))),
+      ...skills.errors,
       ...sizeErrors(texts),
       ...(typeof base === 'string'
         ? [base]
@@ -1778,7 +1792,7 @@ async function execute(argv: string[]): Promise<number> {
               base: base.get(baselineFile) ?? null,
               baseExceptions: base.get(exceptionsFile) ?? null,
               exceptions: exceptions ?? null,
-              tree: baselineOf(personSkills(texts)),
+              tree: baselineOf(personSkills(texts), skills.marked),
               tracked: texts.has(baselineFile),
             }),
           ]),
