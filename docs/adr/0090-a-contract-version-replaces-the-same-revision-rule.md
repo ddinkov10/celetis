@@ -79,17 +79,20 @@ the program as two artifacts. A plugin from a source that is not Git could not s
 4. **The offer.** The offer keeps one `target`, the target of the program. Each part keeps its own target in
    `parts`. The validators of `engine/board/update-worker.ts` require that each plugin target is a full revision and
    that the offer target equals the target of the program part. The board looks the same.
-5. **The gate.** The gate refuses a tree whose plugin needs a version that its program does not serve. It computes
-   `contractDigest` of `scripts/verify.ts` from the declarations of `engine/lib/contract.ts` that a machine or the
-   plugin text reads: the exit classes, the labels, the issue headings, the markers, the state keys, the dispatch
-   statuses, the printed line forms, the step header (`stepHeader` moved from `engine/lib/session.ts` into the
-   contract module for this), the commands with their forms and flags, the launcher forms, the acts, and the usage
-   text. The prose fields (`description`, `help`, `meaning`, `prerequisite`, `purpose`, `writes`) are not in it
-   (ADR-0130). The digest of the newest served version must equal the computed one, else the gate prints the raise
-   line with the new digest. The gate compares only within the tree. To pass with an unchanged version, a person
-   must overwrite a recorded digest, and that edit shows in the diff. In a covered major
-   (ADR-0199), the old version stays served at each raise, so the plugin text of that version still runs. In a major
-   that is not covered, the maintainer chooses at each raise whether the old version stays served or goes.
+5. **The gate.** The gate refuses a tree whose plugin needs a version that its program does not serve. It
+   computes `contractDigest` of `scripts/verify.ts` from the declarations of `engine/lib/contract.ts` that a
+   machine or the plugin text reads: the exit classes, the labels, the issue headings, the markers, the state keys,
+   the dispatch statuses, the printed line forms, the step header (`stepHeader` moved from `engine/lib/session.ts`
+   into the contract module for this), the commands with their forms and flags, the launcher forms, the acts, and
+   the usage text. The prose fields (`description`, `help`, `meaning`, `prerequisite`, `purpose`, `writes`) are not
+   in it (ADR-0130). The digest of the newest served version must equal the computed one, else the gate prints the
+   raise line with the new digest. The digest check compares only within the tree. To pass with an unchanged
+   version, a person must overwrite a recorded digest, and that edit shows in the diff. In a covered major
+   (ADR-0199), the old version stays served at each raise, so the plugin text of that version still runs. From the
+   raise of `declaredMajor` to 4 on, a second check refuses a dropped version
+   ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)). In a major that is not covered, the
+   maintainer chooses at each raise whether the old version stays served or goes. From the raise to 4 on, a dropped
+   version also needs an exception entry or a raise (ADR-0201).
 6. **The program and the plugin can sit at different revisions** while their contract versions match. One source and
    one ref for all parts stays the usual setup. `plugins/celetis/README.md`, "Updates", says how to set one
    compatible source and ref after a stop.

@@ -213,7 +213,7 @@ const recordSchema = <V extends Schema, I extends z.ZodType, D extends z.ZodType
     dispatches: z.array(dispatch),
   });
 export const dispatchRecord = recordSchema(4, issueKey, dispatchSchema);
-const historicalRecords = {
+export const historicalRecords = {
   1: recordSchema(1, count, historicalDispatch(count, historicalReport)),
   2: recordSchema(2, count, historicalDispatch(count, executionReport)),
   3: recordSchema(3, issueKey, historicalDispatch(issueKey, executionReport)),

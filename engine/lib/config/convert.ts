@@ -34,7 +34,7 @@ function laneGates(gates: Root): Record<string, GateValue> {
   return result;
 }
 
-const rules: Readonly<Record<number, readonly Rule[]>> = {
+export const rules: Readonly<Record<number, readonly Rule[]>> = {
   0: [
     (root) => {
       if (!Object.hasOwn(root, 'host')) return null;

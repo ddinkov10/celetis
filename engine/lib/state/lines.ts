@@ -86,7 +86,7 @@ function readFile(path: string): string {
   }
 }
 
-const entry = z.looseObject({ id: z.string() });
+export const entry = z.looseObject({ id: z.string() });
 
 export function readLines({ rotated, current }: LineLog, prefix: string): { id: string; line: string }[] {
   const kept: { id: string; line: string }[] = [];

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { HostError } from '../engine/lib/command/errors.ts';
@@ -37,8 +37,10 @@ import { entryParts } from '../engine/lib/contract/entry-text.ts';
 import { hosts } from '../engine/lib/host/names.ts';
 import { scalar, skillInfo } from '../engine/lib/host/opencode/plugin.ts';
 import { checkTools, toolSet } from '../engine/lib/mcp/tools.ts';
+import { frontmatter } from '../engine/lib/plugin/frontmatter.ts';
 import { type Job, printJobs, runJobs } from '../engine/lib/process/parallel.ts';
 import { bunArgs, childEnv, run } from '../engine/lib/process/process.ts';
+import { baselineFile, checkBaseline, exceptionsFile } from '../engine/lib/release/baseline.ts';
 import { type IssueKey, parseKey } from '../engine/lib/tracker/key.ts';
 import { levels, models, reviewerLevels } from '../engine/lib/workflow/effort.ts';
 import { autoLaneNames, lanes, steps } from '../engine/lib/workflow/workflow.ts';
@@ -56,6 +58,7 @@ export const generatedFiles = [
   'engine/bootstrap',
   `${plugin}skills/prototype/logic-demo.html`,
   `${plugin}skills/prototype/THIRD-PARTY-NOTICES.md`,
+  baselineFile,
 ];
 export const fileRoles: Record<string, string> = {
   'engine/bun.lock':
@@ -952,20 +955,6 @@ export function checkDecisionRecords(files: ReadonlyMap<string, string>): string
   return errors;
 }
 
-function frontmatter(text: string): { fields: Record<string, unknown>; body: string } | string {
-  const parts = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(text);
-  if (!parts) return 'the file does not start with a frontmatter between two --- lines';
-  let front: unknown;
-  try {
-    front = Bun.YAML.parse(parts[1] ?? '');
-  } catch (error) {
-    return `the frontmatter is not valid YAML: ${(error as Error).message}`;
-  }
-  if (typeof front !== 'object' || front === null || Array.isArray(front))
-    return 'the frontmatter is not a map of keys';
-  return { fields: front as Record<string, unknown>, body: parts[2] ?? '' };
-}
-
 export function checkSkillInfo(files: ReadonlyMap<string, string>): string[] {
   const errors: string[] = [];
   for (const [path, text] of files) {
@@ -1641,7 +1630,7 @@ export function checkSentences(files: ReadonlyMap<string, string>, base: Readonl
   return errors;
 }
 
-async function baseMarkdown(root: string): Promise<ReadonlyMap<string, string> | string> {
+async function baseTexts(root: string): Promise<ReadonlyMap<string, string> | string> {
   const merged = await run('git', ['merge-base', 'HEAD', 'origin/HEAD'], { cwd: root });
   const base = merged.stdout.trim();
   if (merged.code || !base) return noMergeBase;
@@ -1649,8 +1638,9 @@ async function baseMarkdown(root: string): Promise<ReadonlyMap<string, string> |
   if (listed.code) throw new Error(listed.stderr);
   const blobs = new Map<string, string[]>();
   for (const entry of listed.stdout.split('\0')) {
-    const parts = /^\d+ blob ([0-9a-f]+)\t(.+\.md)$/s.exec(entry);
-    if (parts) blobs.set(parts[1] as string, [...(blobs.get(parts[1] as string) ?? []), parts[2] as string]);
+    const [, sha, path] = /^\d+ blob ([0-9a-f]+)\t(.+)$/s.exec(entry) ?? [];
+    if (sha && path && (path.endsWith('.md') || path === baselineFile || path === exceptionsFile))
+      blobs.set(sha, [...(blobs.get(sha) ?? []), path]);
   }
   const shas = [...blobs.keys()];
   const batch = await run('git', ['cat-file', '--batch'], {
@@ -1707,6 +1697,7 @@ async function execute(argv: string[]): Promise<number> {
   }
   const { commandInput, createOperation, locateCheckouts } = await import('../engine/lib/command/operation.ts');
   const { hostAdapter } = await import('../engine/lib/host/hosts.ts');
+  const { baselineOf, personSkills } = await import('../engine/lib/release/parts.ts');
   const { actionlintVersion } = await import('./install-tools.ts');
   const { args, explicit } = commandInput(argv);
   if (args.length) {
@@ -1756,7 +1747,10 @@ async function execute(argv: string[]): Promise<number> {
         unknown = true;
       }
     }
-    const base = await baseMarkdown(root);
+    const base = await baseTexts(root);
+    const exceptions = (await lstat(exceptionsFile).catch(() => null))?.isFile()
+      ? texts.get(exceptionsFile)
+      : undefined;
     const ignored = await ignoredFolders(root, [...spanPaths(texts).values()].flat());
     const textErrors = [
       ...checkCitations(texts),
@@ -1776,7 +1770,18 @@ async function execute(argv: string[]): Promise<number> {
       ...checkImpeccableCitation(texts),
       ...checkTools(commands),
       ...sizeErrors(texts),
-      ...(typeof base === 'string' ? [base] : checkSentences(texts, base)),
+      ...(typeof base === 'string'
+        ? [base]
+        : [
+            ...checkSentences(texts, new Map([...base].filter(([path]) => path.endsWith('.md')))),
+            ...checkBaseline({
+              base: base.get(baselineFile) ?? null,
+              baseExceptions: base.get(exceptionsFile) ?? null,
+              exceptions: exceptions ?? null,
+              tree: baselineOf(personSkills(texts)),
+              tracked: texts.has(baselineFile),
+            }),
+          ]),
     ];
     for (const line of textErrors) console.error(line);
     if (unknown || textErrors.length) {

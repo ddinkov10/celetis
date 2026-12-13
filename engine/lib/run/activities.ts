@@ -185,7 +185,7 @@ export type IssueHooks = {
   onWait?: (waitId: string, reason: string) => Promise<void>;
 };
 
-const barrierFile = z.looseObject(identityFields);
+export const barrierFile = z.looseObject(identityFields);
 
 function pidOf(source: string): Identity | null {
   let value: unknown;

@@ -212,7 +212,7 @@ const legacyOf = (schema: Schema, input: z.ZodType<{ kind: string; number?: unkn
       session: sessionOf(sessionRecord2).nullable(),
     })
     .refine(related(keyFor, convertible));
-const legacy = {
+export const legacy = {
   2: legacyOf(2, z.discriminatedUnion('kind', inputKinds(legacyKey, { effort }))),
   3: legacyOf(3, z.discriminatedUnion('kind', inputKinds(legacyKey, { effort, model }))),
 };

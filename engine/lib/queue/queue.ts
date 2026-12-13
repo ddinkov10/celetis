@@ -126,7 +126,7 @@ export function parseQueueReceipt(value: unknown): QueueReceipt {
 
 const { id, revision, numbers, current, last, reason, act } = queueRecordSchema3.shape;
 const historicalFields = { id, revision, numbers, current, last, reason, act };
-const historicalSchemas = {
+export const historicalSchemas = {
   1: z.strictObject({
     ...historicalFields,
     schema: z.literal(1),

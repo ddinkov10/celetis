@@ -21,7 +21,7 @@ export { recordFile };
 
 const manifestShape = z.looseObject({ version: z.unknown().optional() });
 
-const recordShape = z.strictObject({
+export const recordShape = z.strictObject({
   version: releaseVersion,
   revision: z.string().regex(revision),
   integrity: z.string().regex(integrityForm),

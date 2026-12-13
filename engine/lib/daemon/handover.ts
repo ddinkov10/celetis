@@ -8,7 +8,7 @@ import { type RepositoryLayout, writeAtomic } from '../state/state.ts';
 
 export const cancelLine = 'daemon: the stop cancels the restart; no successor starts';
 
-const dueRecord = z.strictObject({ ...identityFields, from: revisionText.nullable() });
+export const dueRecord = z.strictObject({ ...identityFields, from: revisionText.nullable() });
 type Due = z.infer<typeof dueRecord>;
 
 async function readDue(layout: RepositoryLayout): Promise<Due | null> {

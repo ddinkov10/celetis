@@ -23,7 +23,7 @@ const turnTime = (id: unknown): number | null =>
     : null;
 
 const turnId = z.string().refine((id) => turnTime(id) !== null);
-const sequenceRecord = z.looseObject({
+export const sequenceRecord = z.looseObject({
   schema: z.literal(1),
   attempt: usageAttemptSchema,
   turnId,

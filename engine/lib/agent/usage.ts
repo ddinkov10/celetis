@@ -21,7 +21,7 @@ import {
 
 export type UsageTicket = { attempt: UsageAttempt; ordinal: number };
 const usageBlock = z.strictObject({ reason: filledWithin(4096), resetAt: count.nullable() });
-const usageRecord = z
+export const usageRecord = z
   .strictObject({
     schema: z.literal(1),
     nextOrdinal: count,

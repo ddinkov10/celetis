@@ -76,8 +76,8 @@ const recoveryShape = <S extends z.ZodType, I extends z.ZodType>(schema: S, issu
 });
 const waits = (record: { state: string; waitId: string | null; wake: string | null }) =>
   (record.state !== 'waiting' || record.waitId !== null) && (record.wake === null || record.wake === record.waitId);
-const quotaRecovery = z.strictObject(recoveryShape(z.literal(4), issueKey)).refine(waits);
-const quotaRecovery2 = z.strictObject(recoveryShape(z.literal(2), count)).refine(waits);
+export const quotaRecovery = z.strictObject(recoveryShape(z.literal(4), issueKey)).refine(waits);
+export const quotaRecovery2 = z.strictObject(recoveryShape(z.literal(2), count)).refine(waits);
 const holds =
   <T extends z.ZodType>(schema: T) =>
   (value: unknown): value is z.output<T> =>

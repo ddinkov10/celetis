@@ -50,7 +50,7 @@ const time = z.string().refine((value) => {
   return !Number.isNaN(at.getTime()) && at.toISOString() === value;
 });
 const text = z.string().refine((value) => clean(value) === value);
-const attemptEntry = z.strictObject({
+export const attemptEntry = z.strictObject({
   schema: z.literal(1),
   id: lowerUuid,
   issue: issueKey,

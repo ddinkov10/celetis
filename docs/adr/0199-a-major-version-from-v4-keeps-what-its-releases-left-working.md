@@ -58,8 +58,10 @@ and from that point onward, we respect the epic changes. We aren't bumping the m
    left or accepted. A change can add a form beside the old one, or serve the old contract version beside the new one.
    It can also convert a record, or add an optional config field. A change that can do none of these waits for a raise
    of the declared major.
-4. **The declared major is not covered.** A change may break a covered part. The same change adds the break to the
-   upgrade guide of the next `X.0.0`.
+4. **The declared major is not covered.** A change may break a covered part. From the raise of `declaredMajor`
+   to 4 on, it also needs an exception entry or a raise
+   ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)). The same change adds the break to
+   the upgrade guide of the next `X.0.0`.
 5. **The covered parts** are five. `compatibility.md` holds the full text of each one:
    - The product project: its config file, its lock file, the wiring of setup, and the record stores.
    - The issues: an issue in flight goes on at its next step.
@@ -109,7 +111,9 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - A product maintainer can take each update inside a covered major with no repair act.
 - A covered major keeps old forms, old contract versions, and conversions, so its code grows until the next major.
-- A session must decide if its change breaks a covered part. No program checks that decision before #485.
+- A session must decide if its change breaks a covered part. From the raise of `declaredMajor` to 4 on, the
+  verify gate checks that decision for the parts that [`scripts/README.md`](../../scripts/README.md), "The baseline
+  of the major", lists.
 - The release script checks that the guide exists, not that it is complete.
 - The raise to 4 needs its own issue. The script refuses `4.0.0` before that raise.
 
@@ -117,4 +121,4 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - The cost of the old forms inside one major is larger than the cost of a new major.
 - A product needs fixes for an older major after the raise of the declared major.
-- A check of the gate can decide if a change breaks a covered part.
+- A break of a covered part that the gate does not see reaches a product project (ADR-0201, "Consequences").

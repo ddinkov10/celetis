@@ -33,14 +33,18 @@ const observation = z.discriminatedUnion('kind', [
   z.looseObject({ kind: z.literal('unknown') }),
 ]) satisfies z.ZodType<UsageObservation>;
 const entry = z.looseObject({ key: z.string().regex(/^[0-9a-f]{64}$/), observation });
-const attemptFile = z.looseObject({ schema: z.literal(1), attempt: usageAttemptSchema });
-const eventsFile = z.looseObject({ schema: z.literal(1), attempt: usageAttemptSchema, events: z.array(entry) });
-const failuresFile = z.looseObject({
+export const attemptFile = z.looseObject({ schema: z.literal(1), attempt: usageAttemptSchema });
+export const eventsFile = z.looseObject({ schema: z.literal(1), attempt: usageAttemptSchema, events: z.array(entry) });
+export const failuresFile = z.looseObject({
   schema: z.literal(1),
   attempt: usageAttemptSchema,
   observations: z.array(observationRecord),
 });
-const retriesFile = z.looseObject({ schema: z.literal(1), attempt: usageAttemptSchema, retries: z.array(retryEntry) });
+export const retriesFile = z.looseObject({
+  schema: z.literal(1),
+  attempt: usageAttemptSchema,
+  retries: z.array(retryEntry),
+});
 const hookEvent = z.looseObject({
   session_id: z.string(),
   prompt_id: uuidText,

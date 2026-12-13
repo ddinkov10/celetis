@@ -223,25 +223,25 @@ export function attentionOf(
   return null;
 }
 
+export const coordinatorShape = z.strictObject({
+  schema: z.literal(2),
+  host: z.custom<Host>(isHost),
+  terminal: z.custom<string>(isSafeId),
+  barrier: identity,
+  folder: z.string(),
+  token: uuidText,
+  revision: revisionText.optional(),
+  session: z.string().nullable(),
+  prompt: filled,
+  startedAt: count,
+});
+
 const coordinatorRecord = (layout: RepositoryLayout) =>
-  z
-    .strictObject({
-      schema: z.literal(2),
-      host: z.custom<Host>(isHost),
-      terminal: z.custom<string>(isSafeId),
-      barrier: identity,
+  coordinatorShape
+    .refine(
       // The daemon removes this folder, so it must be one start folder of the layout and nothing above it.
-      folder: z
-        .string()
-        .refine(
-          (folder) => folder.startsWith(layout.startPrefix) && /^[\w-]+$/.test(folder.slice(layout.startPrefix.length)),
-        ),
-      token: uuidText,
-      revision: revisionText.optional(),
-      session: z.string().nullable(),
-      prompt: filled,
-      startedAt: count,
-    })
+      ({ folder }) => folder.startsWith(layout.startPrefix) && /^[\w-]+$/.test(folder.slice(layout.startPrefix.length)),
+    )
     .refine(({ host, session }) => session === null || isSessionId(host, session));
 
 export function parseCoordinatorRecord(value: unknown, layout: RepositoryLayout): CoordinatorRecord | null {

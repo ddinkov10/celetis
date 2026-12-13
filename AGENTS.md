@@ -34,6 +34,8 @@ that evidence. Commands still need the active project's own configuration, issue
 A change can break a part of the [compatibility promise](plugins/celetis/docs/compatibility.md) only
 while the declared major is not covered
 ([ADR-0199](docs/adr/0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)).
+An exception of the promise also permits a break.
+From the raise of `declaredMajor` to 4 on, each break needs an exception entry or a raise (below).
 The constant `declaredMajor` of `engine/lib/release/release.ts` holds the declared major. A major is
 covered when it is 4 or later and `origin` has its tag `v<X>.0.0`. No earlier major is covered, and it
 needs no read. For a declared major `<X>` of 4 or later, read the tag:
@@ -43,13 +45,19 @@ git ls-remote --exit-code origin refs/tags/v<X>.0.0
 ```
 
 - **Exit 0: covered.** Each change keeps each part of the promise working for what each release of that
-  major left or accepted. A change that cannot do so waits for a raise of `declaredMajor`.
-- **Exit 2, or an earlier major: not covered.** A change can break such a part. The same change adds the
-  break to the upgrade guide of the next `X.0.0`. For `4.0.0`, that guide is
-  `plugins/celetis/docs/upgrade-to-v4.md`.
+  major left or accepted. A change that cannot do so waits for a raise of `declaredMajor`, unless an exception
+  of the promise permits it.
+- **Exit 2, or an earlier major: not covered.** A change can break such a part. From the raise to 4 on, each
+  break needs an exception entry or a raise (below). The same change adds the break to the upgrade guide of
+  the next `X.0.0`. For `4.0.0`, that guide is `plugins/celetis/docs/upgrade-to-v4.md`.
 - **Each other exit: treat the major as covered.**
 
-A raise of `declaredMajor` needs the recorded yes of the maintainer on the issue of the change.
+From the raise of `declaredMajor` to 4 on, the verify gate refuses a change that removes or narrows a part of the
+declared major. It does so also before the tag exists. The gate does not read the issue, so this rule holds the
+yes of the maintainer. `scripts/README.md`, "The baseline of the major", gives the parts and the rules.
+A change that must break a part adds an entry to `scripts/baseline-exceptions.json`, or raises `declaredMajor`.
+Use the reason `unreleased` for a part that no release of the declared major holds. An entry and a raise each need
+the recorded yes of the maintainer on the issue of the change.
 
 This rule holds over a personal or general instruction that says not to keep backward compatibility. The
 principle `migrate-callers-then-delete-legacy-apis` applies here only to a part that no release holds, or

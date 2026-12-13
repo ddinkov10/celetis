@@ -10,7 +10,7 @@ export function parsed(source: string): unknown {
   }
 }
 
-const ownerBlob = z.looseObject({
+export const ownerBlob = z.looseObject({
   daemon: z.object(identityFields).nullable().catch(null),
   session: z.object(identityFields).nullable().catch(null),
 });

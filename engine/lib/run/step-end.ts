@@ -12,7 +12,7 @@ import { isSafeId } from '../terminal/terminal.ts';
 import { type IssueKey, isKey } from '../tracker/key.ts';
 
 const turnKey = z.strictObject({ terminalId: filled, sessionId: z.string(), sequence: code });
-const stepEndRecord = z
+export const stepEndRecord = z
   .strictObject({
     daemon: identity,
     terminal: z.custom<string>(isSafeId),

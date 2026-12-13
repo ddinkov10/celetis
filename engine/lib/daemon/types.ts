@@ -99,7 +99,7 @@ const landingRecord = z.union([
   z.strictObject({ code: exitCode }),
 ]);
 
-const daemonIdentity = z.strictObject({
+export const daemonIdentity = z.strictObject({
   schema: z.literal(1),
   pid: count,
   start: filled,

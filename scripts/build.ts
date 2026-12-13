@@ -1,5 +1,5 @@
 import { realpathSync } from 'node:fs';
-import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { HostError } from '../engine/lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from '../engine/lib/command/operation.ts';
@@ -17,6 +17,9 @@ import { entryParts } from '../engine/lib/contract/entry-text.ts';
 import { hostAdapter } from '../engine/lib/host/hosts.ts';
 import { toolSet } from '../engine/lib/mcp/tools.ts';
 import { bootstrapEntry, bunArgs, engineEntry } from '../engine/lib/process/process.ts';
+import { baselineFile, baselineText, hasBaseline } from '../engine/lib/release/baseline.ts';
+import { baselineOf, personSkills } from '../engine/lib/release/parts.ts';
+import { declaredMajor } from '../engine/lib/release/release.ts';
 
 const root = dirname(import.meta.dir);
 const nativeTargets = [
@@ -528,12 +531,22 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
     mode: 0o644,
     bytes: Buffer.from(`{ "schema": ${configSchema} }\n`),
   });
+  if (hasBaseline(declaredMajor)) {
+    const skills = new Map<string, string>();
+    for await (const file of new Bun.Glob('plugins/celetis/skills/*/SKILL.md').scan(root))
+      skills.set(file.split(sep).join('/'), await readFile(join(root, file), 'utf8'));
+    built.push({
+      output: baselineFile,
+      mode: 0o644,
+      bytes: Buffer.from(baselineText(baselineOf(personSkills(skills)))),
+    });
+  }
   for (const target of built) {
     const bytes = target.bytes;
     const output = join(root, target.output);
     if (check) {
       const actual = await readFile(output).catch(() => null);
-      const mode = await stat(output).catch(() => null);
+      const mode = await lstat(output).catch(() => null);
       if (
         !actual?.equals(bytes) ||
         !mode?.isFile() ||

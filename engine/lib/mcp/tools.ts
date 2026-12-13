@@ -32,12 +32,12 @@ const sessionBoundCommands: ReadonlySet<string> = new Set(['dispatch']);
 const slot = (word: string) => /^[<'[]/.test(word) || /^[A-Z][A-Z0-9_]*$/.test(word);
 const choice = (word: string) => !slot(word) && word.includes('|');
 const switched = (word: string) => word.startsWith('--');
-const literal = (word: string) => !slot(word) && !choice(word) && !switched(word);
+export const literal = (word: string) => !slot(word) && !choice(word) && !switched(word);
 const derived = (word: string) => {
   const found = /^(?:<([a-z][a-z0-9-]*)>|'<([a-z][a-z0-9-]*)>'|\[([a-z][a-z0-9-]*)\])$/.exec(word);
   return found?.[1] ?? found?.[2] ?? found?.[3];
 };
-const nameOf = (form: Form, word: string) => form.names?.[word] ?? derived(word);
+export const nameOf = (form: Form, word: string) => form.names?.[word] ?? derived(word);
 const covered = (entry: Entry, form: Form) =>
   entry.agent && !entry.internal && !entry.sessionBound && form.passThrough !== sessionCode;
 
@@ -50,12 +50,11 @@ function flagParameter(flag: Flag): Parameter {
   return { name, kind: 'string', required };
 }
 
-function parametersOf(form: Form): Parameter[] {
+export function parametersOf(form: Form): Parameter[] {
   const words = form.words.flatMap((word): Parameter[] => {
     if (literal(word)) return [];
     if (switched(word)) return [{ name: word.slice(2), kind: 'boolean', required: true }];
-    const name = nameOf(form, word);
-    if (name === undefined) return [];
+    const name = nameOf(form, word) ?? word;
     if (choice(word)) return [{ name, kind: 'enum', values: word.split('|'), required: true }];
     return [{ name, kind: 'string', required: !word.startsWith('[') }];
   });

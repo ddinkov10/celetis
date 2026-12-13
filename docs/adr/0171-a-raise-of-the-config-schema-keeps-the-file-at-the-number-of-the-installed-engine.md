@@ -79,14 +79,17 @@ tool, so the inputs of the repository stay readable by that release. In the sess
 2. **The digest line no longer tells the author to raise the file.** When the digest differs, the line says:
    `the validation of .celetis.yaml changed, and schema M records another digest; when the accepted set changed, raise configSchema to M+1, add its row to plugins/celetis/docs/configuration.md, "Schema versions", add its step to rules of engine/lib/config/convert.ts, keep schema of .celetis.yaml as it is, and run the gate again for the digest; else write { "schema": M, "digest": "<hex>" } in engine/lib/config/schema.json`.
    The part after `else` is as before.
-3. **The raise of the file is a later act.** A change that raises `configSchema` leaves `schema` of `.celetis.yaml` at the
-   number that the installed engine reads. After the landing and `celetis update`, each reader accepts that valid older
-   file. The file goes to M at the next `/celetis:setup` of the maintainer, or in a later change that uses a new field. An
-   additive raise needs no such step, and no stop requires it. A raise whose step in `rules` converts a field of this
-   file (a rename or a removal) leaves the old file invalid under the rules of M. After the update, each reader except the
-   entry of `celetis:setup` stops with `...; run /celetis:setup to convert the file` (ADR-0170, Decision 7), and that
-   act clears the stop. The gate passes such a raise, because the stop names an act that clears it. But the stop breaks a
-   covered part, so such a raise needs a major that is not covered (ADR-0199). No check enforces that limit.
+3. **The raise of the file is a later act.** A change that raises `configSchema` leaves `schema` of
+   `.celetis.yaml` at the number that the installed engine reads. After the landing and `celetis update`, each
+   reader accepts that valid older file. The file goes to M at the next `/celetis:setup` of the maintainer, or in a
+   later change that uses a new field. An additive raise needs no such step, and no stop requires it. A raise whose
+   step in `rules` converts a field of this file (a rename or a removal) leaves the old file invalid under the
+   rules of M. After the update, each reader except the entry of `celetis:setup` stops with `...; run
+   /celetis:setup to convert the file` (ADR-0170, Decision 7), and that act clears the stop. The gate passes such a
+   raise, because the stop names an act that clears it. But the stop breaks a covered part, so such a raise needs a
+   major that is not covered (ADR-0199). From the raise of `declaredMajor` to 4 on, the gate refuses such a step. A
+   change passes with an exception entry or a raise of the major
+   ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)).
 4. **A newer file in a linked worktree gets an act that clears it.** A lane file can be ahead of the installed reader by a
    hand edit, or on a branch from before this change. A linked worktree is a checkout whose root has a `.git` regular
    file, not a folder. In it, the act of the newer-schema line ends with the repair:

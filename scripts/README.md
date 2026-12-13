@@ -54,6 +54,8 @@ pin installer.
   validation in `engine/lib/config/core.ts`, and the `.celetis.yaml` of this repository: its `schema` is not above
   `configSchema`, and it validates after the conversion of setup
   ("The contract version and the config schema" gives the rule, ADR-0171).
+- `checkBaseline`: the parts of the declared major against `scripts/baseline.json` at the merge base of `HEAD` and
+  `origin/HEAD` ("The baseline of the major" gives the rules).
 - `checkTools`: the MCP tools that `engine/lib/mcp/tools.ts` builds from the agent forms of
   `engine/lib/contract/contract.ts`
   ([`engine/README.md`](../engine/README.md#the-mcp-server), "The gate", lists its rules, ADR-0125).
@@ -195,25 +197,110 @@ a digit or `/<` is refused: `docs/feat/12-x.md` and `origin/feat/12-x` give an e
 
 ## The contract version and the config schema
 
-The gate refuses a tree whose plugin (`plugins/celetis/contract.json`) needs a contract version that the
-engine does not serve (`engine/lib/contract/versions.json`). It also refuses a change of the declarations
-of `engine/lib/contract/contract.ts` that keeps the digest of the newest served version. The fix is a new version:
-add the printed digest to `engine/lib/contract/versions.json`. In a covered major
-([ADR-0199](../docs/adr/0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)),
-the old version stays served at each raise, so the old plugin text still runs with the new engine. In a
-major that is not covered, the maintainer chooses whether the old version stays served or goes. Raise
-`plugins/celetis/contract.json` too when the plugin text needs the new version. The digest covers no prose field (`description`, `help`, `purpose`, `meaning`, `prerequisite`, `writes`).
-[ADR-0090](../docs/adr/0090-a-contract-version-replaces-the-same-revision-rule.md) records the rule and the known gaps of the digest.
+The gate refuses a tree whose plugin (`plugins/celetis/contract.json`) needs a contract version that the engine
+does not serve (`engine/lib/contract/versions.json`). It also refuses a change of the declarations of
+`engine/lib/contract/contract.ts` that keeps the digest of the newest served version. The fix is a new version: add
+the printed digest to `engine/lib/contract/versions.json`. In a covered major
+([ADR-0199](../docs/adr/0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)), the old version
+stays served at each raise, so the old plugin text still runs with the new engine. In a major that is not covered,
+the maintainer chooses whether the old version stays served or goes. From the raise to 4 on, a dropped version also
+needs an exception entry or a raise ("The baseline of the major"). Raise `plugins/celetis/contract.json` too when
+the plugin text needs the new version. The digest covers no prose field (`description`, `help`, `purpose`,
+`meaning`, `prerequisite`, `writes`).
+[ADR-0090](../docs/adr/0090-a-contract-version-replaces-the-same-revision-rule.md) records the rule and the known
+gaps of the digest.
 
 The gate also refuses a change of the validation of `.celetis.yaml` (`engine/lib/config/core.ts` and the value
-lists that it reads) that keeps the digest of `engine/lib/config/schema.json`. When the accepted set of the
-file changed, raise `configSchema`, add its row to `plugins/celetis/docs/configuration.md`, "Schema versions", add
-its step to `rules` of `engine/lib/config/convert.ts`, and keep `schema` of `.celetis.yaml` at the number that the
-installed engine reads; else write the printed digest under the same number. In a covered major, a raise
-renames or removes no field: it only adds an optional one. The gate does not check that. The gate refuses
-the file only above `configSchema`, or when it does not validate after the conversion of setup. The file goes to the new number after
-the landing and `celetis update`, at the next `/celetis:setup`, or in a later change that uses a new field.
-`scripts/build.ts` writes the number to `plugins/celetis/config-schema.json`.
+lists that it reads) that keeps the digest of `engine/lib/config/schema.json`. When the accepted set of the file
+changed, raise `configSchema`, add its row to `plugins/celetis/docs/configuration.md`, "Schema versions", add its
+step to `rules` of `engine/lib/config/convert.ts`, and keep `schema` of `.celetis.yaml` at the number that the
+installed engine reads; else write the printed digest under the same number. In a covered major, a raise renames or
+removes no field: it only adds an optional one. After the change that raises `declaredMajor` to 4, the gate refuses
+a raise of `configSchema` whose step in `rules` is not empty. It does so also before the tag `v4.0.0` exists. "The
+baseline of the major" gives the rule and the ways out. The gate refuses the file only above `configSchema`, or
+when it does not validate after the conversion of setup. The file goes to the new number after the landing and
+`celetis update`, at the next `/celetis:setup`, or in a later change that uses a new field. `scripts/build.ts`
+writes the number to `plugins/celetis/config-schema.json`.
+
+## The baseline of the major
+
+`scripts/baseline.json` lists the parts of the declared major, with one line for each part. The build writes
+it only while `declaredMajor` of `engine/lib/release/release.ts` is 4 or more. Below 4, the file does not exist. After
+a merge with a conflict in this file, run the build. From 4 on, the gate refuses a checkout in which Git does not track
+this file. Else an ignored copy passes the build check, and the next merge base has no baseline.
+
+`engine/lib/release/parts.ts` makes the parts of the tree:
+
+- The contract: each served contract version, exit class, label, issue heading, marker, state key, dispatch status, and
+  printed line form. It also has each form that is not internal, each launcher form, and each MCP tool.
+- The config: the shape of `.celetis.yaml`. `scripts/baseline.json` also holds the number `configSchema`, and the
+  number of each step of `rules` that is not empty. These numbers are not compared parts. Only the rule "Config steps"
+  uses them.
+- The runtime records: the shape of each schema number that a reader accepts. The table is
+  `engine/lib/release/records.ts`. Add each new runtime record and each new schema number there.
+- The skills: the name of each skill that a person can invoke. The name is the `name` of the front matter, or the folder
+  when the front matter has no `name`. A skill is in the list only when its front matter is valid YAML, and its
+  `user-invocable` is absent or true. A true value is `true`, `yes`, `on`, or `1`, in any letter case.
+
+`checkBaseline` of `engine/lib/release/baseline.ts` gets the old parts only from the file at the merge base. So an edit
+of the file in a change hides no break. The state of that file decides the result:
+
+| State | Result |
+| --- | --- |
+| The merge base has no baseline file | No comparison |
+| The baseline file of the merge base is not valid | The gate refuses |
+| `declaredMajor` is above the major of that file | No comparison |
+| `declaredMajor` is below the major of that file | The gate refuses |
+| The two are equal | The gate compares the parts |
+
+In a comparison, the gate refuses when one of these rules does not hold:
+
+- **Values.** Each contract value, such as a label or an exit code, and each skill name is still in the tree and
+  is equal.
+- **Calls.** Each call that a form or an MCP tool of the baseline accepts is still accepted. A new form and a new
+  optional flag pass. A removed form, a removed flag, and a new required flag do not pass.
+- **Shapes.** Each value that a shape of the baseline accepts is still accepted. A new optional field, a new enum value,
+  and a wider limit pass. A removed field, a new required field, a removed enum value, and a narrower limit do not pass.
+- **Records.** Each record and each schema number of the baseline is still in the table.
+- **Config steps.** Each step of `rules` in `engine/lib/config/convert.ts` is empty, except a step that the baseline
+  holds below its schema number.
+
+An equal part always passes. The gate refuses each other difference that it cannot prove safe, for example a changed
+`pattern`. It prints one line for each refusal, and the quotes hold the name of the part:
+
+```text
+verify: major 4: "form issue <n> route <lane>" is gone or narrower; keep it, add an entry to scripts/baseline-exceptions.json, or raise declaredMajor
+```
+
+For the config and a record, the name can end with a field path, for example `record queue 5 entries.state`. The refusal
+of a form also covers the MCP tool that comes from it. But when an old form of a tool stays and the tool no longer gives
+it, the tool has its own line. This also holds for a tool that is gone.
+
+A refusal has three ways out: keep the part, add an exception entry, or raise `declaredMajor`. An entry and a raise each
+need the recorded yes of the maintainer on the issue of the change. The gate does not read the issue.
+
+`scripts/baseline-exceptions.json` is a list that is written by hand. Each entry has four fields:
+
+- `part`: the name of the part, exactly as the refusal prints it in its quotes.
+- `reason`: `security`, `bug`, or `unreleased`.
+- `issue`: the number of the issue that holds the recorded yes.
+- `text`: one sentence that says why no compatible form exists, or why no release holds the part.
+
+An entry counts only in the change that adds it. An entry is old when it equals an entry of the list at the merge base
+in all four fields. An old entry permits nothing. The gate refuses a list that is not valid or not a regular file. It
+also refuses a new entry that names no refused part. Old entries stay until the change that raises the major.
+
+The gate does not see these breaks:
+
+- A change of the JSON output of a command, or of a printed line outside the contract module.
+- A change of the input that a skill accepts.
+- A narrower refinement or `z.custom` check of a schema, for example the content of `codexProfiles`.
+- A new optional field with a type, on an object that accepts unknown keys. An old value can hold that key with another
+  type.
+- A reader or a converter that accepts the old shape and gives a wrong result.
+- A runtime record that the table does not hold.
+- A break of the wiring of setup, or of an issue in flight.
+- A break that a local move of `origin/HEAD` hides. The gate trusts this ref, and a move changes the merge base.
 
 ## The packages
 
@@ -253,11 +340,17 @@ A file below the largest size of its class can grow up to the limit with no refu
 
 ## The build
 
-`scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4. It writes the browser assets (also the stylesheet `engine/board/app.css` from `engine/board/page/app.css`) and the native hook modules. It writes the generated blocks of `plugins/celetis/docs/commands.md` and `plugins/celetis/docs/issue-tracker.md` from `engine/lib/contract/contract.ts`. It writes the engine entry `engine/celetis` and the package entry `engine/bootstrap`. It also writes `plugins/celetis/hooks/entry.js`, which embeds `plugins/celetis/references/procedures/entry.md` and
-`plugins/celetis/references/procedures/entry/claude.md`. An edit of
-that file needs a run of the build. It also writes `plugins/celetis/config-schema.json`, the `configSchema` number
-of `engine/lib/config/core.ts`, which the plugin hook reads. `--check` compares bytes, and modes on
-macOS and Linux, without writes. The build installs nothing. Add the file `engine/<name>.ts` with each new declared command.
+`scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4. It writes the browser
+assets (also the stylesheet `engine/board/app.css` from `engine/board/page/app.css`) and the native hook modules.
+It writes the generated blocks of `plugins/celetis/docs/commands.md` and `plugins/celetis/docs/issue-tracker.md`
+from `engine/lib/contract/contract.ts`. It writes the engine entry `engine/celetis` and the package entry
+`engine/bootstrap`. It also writes `plugins/celetis/hooks/entry.js`, which embeds
+`plugins/celetis/references/procedures/entry.md` and `plugins/celetis/references/procedures/entry/claude.md`. An
+edit of that file needs a run of the build. It also writes `plugins/celetis/config-schema.json`, the `configSchema`
+number of `engine/lib/config/core.ts`, which the plugin hook reads. While `declaredMajor` is 4 or more, it also
+writes `scripts/baseline.json` ("The baseline of the major"). The flag `--check` compares bytes, and modes on macOS
+and Linux, without writes. It also refuses an output that is a link. The build installs nothing. Add the file
+`engine/<name>.ts` with each new declared command.
 
 The board page has two steps, in `pageArtifacts`. The bundle step builds `engine/board/page/main.tsx`
 into `engine/board/board.js`, with the production JSX runtime and the production condition and
@@ -358,7 +451,7 @@ A major release needs three acts, in this order:
 1. Complete the upgrade guide `plugins/celetis/docs/upgrade-to-v<X>.md`. Each break adds its entry in its
    own change, so the guide normally exists already.
 2. Raise `declaredMajor` in its own change. The issue of that change holds the recorded yes of the
-   maintainer.
+   maintainer. In the same change, run `scripts/build.ts`, and empty the list of `scripts/baseline-exceptions.json`.
 3. Run `scripts/release.ts <X>.0.0`.
 
 The script checks that the guide exists, and not that it is complete.

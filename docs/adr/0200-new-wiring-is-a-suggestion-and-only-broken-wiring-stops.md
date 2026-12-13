@@ -125,8 +125,8 @@ maintainer does no act.
     - A release of the major that changes the form of an item still reads each record that an older release of the
       major wrote. The record reader accepts only known parts, so the old form stays a known part.
 
-    No wiring item is newer than the baseline v4.0.0, so no feature needs a fallback now. The gate border of #485
-    decides what the gate checks.
+    No wiring item is newer than the baseline v4.0.0, so no feature needs a fallback now. The gate sees no wiring
+    ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)), so no check refuses a break of it.
 
 The maintainer picked approach A of the spec. In the specify session of 2026-12-13 on Claude Code, the session
 explained the three approaches. The maintainer answered: "A" (the spec, "Decisions of the maintainer", 2). The
@@ -177,5 +177,4 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 ## Reconsider when
 
 - A release must add a wiring item that no feature can do without. The fallback of decision 10 then cannot hold.
-- The gate of #485 can decide if a change breaks wiring that an older release of the major wrote.
 - The record gets a field for the release that wrote each part.

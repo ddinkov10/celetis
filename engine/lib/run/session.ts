@@ -32,7 +32,9 @@ const savedId = (record: { host: Host; session_id: string | null }) =>
 export const sessionRecord = z
   .strictObject({ schema: z.literal(3), issue: issueKey, ...sessionFields, effort: z.enum(levels) })
   .refine(savedId);
-const sessionRecord1 = z.strictObject({ schema: z.literal(1), issue: z.int(), ...sessionFields }).refine(savedId);
+export const sessionRecord1 = z
+  .strictObject({ schema: z.literal(1), issue: z.int(), ...sessionFields })
+  .refine(savedId);
 export const sessionRecord2 = z
   .strictObject({ schema: z.literal(2), issue: z.int(), ...sessionFields, effort: z.enum(levels).nullable() })
   .refine(savedId);

@@ -311,7 +311,7 @@ function entries<T extends z.ZodType>(key: z.ZodType<string>, entry: T) {
   });
 }
 
-const configShape = z.strictObject({
+export const configShape = z.strictObject({
   schema: z.number(),
   tracker: z.enum(['github', 'local']),
   landing: z.enum(['pr', 'merge']),
