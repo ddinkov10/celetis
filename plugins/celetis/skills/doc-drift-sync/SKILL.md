@@ -17,7 +17,7 @@ drift" to this pass. Fix supported drift and report unresolved discrepancies.
 - **Docs stay big-picture.** No line numbers, no `search for x()` anchors. Keep the method/symbol name, drop the locator.
 
 ## Scope
-- **Edit only:** current `docs/**/*.md` (not `docs/superpowers/**` or decision records, which the skill `record-architecture-decisions` owns), every `AGENTS.md`, `README.md`, plus the project's own doc landmarks (set by the project; e.g. a per-subsystem `docs/`).
+- **Edit only:** current `docs/**/*.md` (not decision records). The skill `record-architecture-decisions` owns those. Also edit every `AGENTS.md`, `README.md`, plus the project's own doc landmarks (set by the project; e.g. a per-subsystem `docs/`).
 - **Evidence:** use the shared assessment for behavioral claims and source for mechanical facts. For third-party library APIs check their docs — don't judge from memory.
 - **Blocked files:** anything the project marks blocked (secrets, generated config, credentials). Never read or reference them.
 

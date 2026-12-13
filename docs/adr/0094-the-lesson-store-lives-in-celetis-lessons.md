@@ -82,16 +82,17 @@ know. An engine store in `docs/` had three effects:
    2. A store that the engine owns lives in `.celetis/` at the root of the product project. The engine owns a store
       when an engine command defines its format, validates each file, and refuses a file that it does not know.
       The lesson store is the one such store today: `.celetis/lessons/`.
-   3. The scratch and the wiring keep their paths. The config `.celetis.yaml` and the setup record
-      `.celetis-lock.yaml` (ADR-0195) are files that an engine command validates too. Each is one file, not a folder
-      of records, and this rule keeps its path.
+   3. The scratch of the steps lives in `.celetis/scratch/`, and git ignores it
+      ([#507](https://github.com/ddinkov10/celetis/issues/507)). The wiring keeps its paths. The config
+      `.celetis.yaml` and the setup record `.celetis-lock.yaml` (ADR-0195) are files that an engine command
+      validates too. Each is one file, not a folder of records, and this rule keeps its path.
 
    | Content | Path before | In git | Result |
    | --- | --- | --- | --- |
    | ADRs | `docs/adr/` | yes | stays |
    | Lessons | `docs/lessons/` | yes | moves to `.celetis/lessons/` |
    | Pending lessons | `docs/lessons/_pending/` of the main checkout | no | moves to `.celetis/lessons/_pending/` |
-   | Drafts, captures, visuals, reports | `docs/superpowers/`, `.superpowers/` | no | stays |
+   | Drafts, captures, visuals, reports | the two folders of Superpowers | no | moves to `.celetis/scratch/` (#507) |
    | Config, setup record, lane worktrees | `.celetis.yaml`, `.claude/celetis/wiring.json`, `.claude/worktrees/` | yes, yes, no | stays; the setup record moves to `.celetis-lock.yaml` (ADR-0195) |
 
 3. **One value in the engine.** `lessonsPath` of `engine/lib/lesson-record.ts` is `.celetis/lessons`. The pending

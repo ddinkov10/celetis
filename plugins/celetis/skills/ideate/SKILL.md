@@ -15,8 +15,8 @@ the maintainer picks becomes an intent on a new issue, where the flow of the pro
 
 Only the maintainer's request starts this skill. The input is optional: a focus, one part of the
 product in the maintainer's words. With no focus, the subject is the whole product. The checkout is
-the checkout of the entry. The skill writes only two kinds of file, both in the scratch folder
-`docs/superpowers/`: the ideation file of the run and one intent file for each pick. It makes no
+the checkout of the entry. The skill writes only two kinds of file. Both go in the scratch folder
+`.celetis/scratch/`: the ideation file of the run and one intent file for each pick. It makes no
 commit, enters no lane worktree, creates no branch, and starts no triage, lane, or run.
 
 Read `<plugin>/skills/ideate/frames.md` before step 3.
@@ -131,7 +131,7 @@ names its path and its kind only. The children read the same two rules in
 
 ## The ideation file
 
-The path is `docs/superpowers/ideation/<YYYY-MM-DD>-<topic>-ideation.md`. The topic is the focus in
+The path is `.celetis/scratch/ideation/<YYYY-MM-DD>-<topic>-ideation.md`. The topic is the focus in
 lowercase, with each run of characters other than `a-z` and `0-9` replaced by one `-`, at most 40
 characters, and no `-` at either end; with no focus, the topic is `product`. When a file of that
 path exists, add `-2` (or the next free number) after the topic. The file has this layout:
@@ -182,7 +182,7 @@ table:
 For each picked idea, in the order of the pick:
 
 1. Fill `<plugin>/references/procedures/intent.md`, "The template", into
-   `docs/superpowers/intents/<YYYY-MM-DD>-<slug>.md`, where the slug is the title of the idea by
+   `.celetis/scratch/intents/<YYYY-MM-DD>-<slug>.md`, where the slug is the title of the idea by
    the rule of the topic. The fields:
    - The first line: `# Intent: <the title of the idea>`; `issue create` takes the title of the
      issue from it.

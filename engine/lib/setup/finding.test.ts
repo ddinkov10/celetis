@@ -43,8 +43,8 @@ test.each<[string, Finding, SetupRecord | null, boolean, boolean]>([
   ['an invalid file with a recorded part', find('invalid', file(settings)), record, true, true],
   ['an invalid file with no claim', find('invalid', file('.gitattributes')), record, true, false],
   ['a recorded line', find('missing', part('.gitignore', '.claude/worktrees/')), record, true, true],
-  ['a new line', find('missing', part('.gitignore', '.superpowers/')), record, true, false],
-  ['a new line with no valid record', find('missing', part('.gitignore', '.superpowers/')), null, true, true],
+  ['a new line', find('missing', part('.gitignore', '.celetis/scratch/')), record, true, false],
+  ['a new line with no valid record', find('missing', part('.gitignore', '.celetis/scratch/')), null, true, true],
   [
     'an import of a later Claude file',
     find('missing', part('.claude/CLAUDE.md', '@../AGENTS.md')),

@@ -541,7 +541,7 @@ daemon opens any session tab.
 | Hold landing | The fixed command `issue <n> hold` of the installed engine, in the main checkout, with no agent in its environment. |
 | New intake | A focused tab `Intake` in the main checkout. The current default host asks for the request, then enters `celetis:intake` with the answer. The button creates no issue and starts no run. |
 | Assist | A focused tab `#<n> assist` in the main checkout, with the Assist argv. |
-| Make visual | A focused tab `#<n> visual` in the main checkout, with the Make visual argv, for a History row with no page. The command makes `docs/superpowers/visuals/<sha>.html` of the main checkout. |
+| Make visual | A focused tab `#<n> visual` in the main checkout, with the Make visual argv, for a History row with no page. The command makes `.celetis/scratch/visuals/<sha>.html` of the main checkout. |
 | Open shell | A focused tab `#<n> shell` in the `path` of a `dirty` row, with no argv: herdr-core starts the shell of the machine. |
 | Go | `herdr-app do pane.focus --terminal <id>`, then a change to the Herdr app window. Go also takes the terminal of the coordinator record in each state of the session, when that terminal is no session of the list. |
 | Coordinator, state `none` | An open of the coordinator session by the master daemon, with the default agent order, in a quiet tab. |
@@ -662,9 +662,9 @@ for its standard streams, and no other open file of the board. The server sends 
 its `initialized` notification, and `thread/items/list`.
 
 Each request also gives each History row its `visual` state (`VisualState` of
-`engine/board/types.ts`) from the page file `docs/superpowers/visuals/<sha>.html` of the main
-checkout: a regular file gives `ready`, a Make visual press in this board process gives `starting`,
-and a live terminal with the link label `#<n> visual` gives `making`. A partial page, a symbolic
+`engine/board/types.ts`). The page file is `.celetis/scratch/visuals/<sha>.html` of the main checkout.
+A regular file gives `ready`, and a Make visual press in this board process gives `starting`. A live
+terminal with the link label `#<n> visual` gives `making`. A partial page, a symbolic
 link, and a terminal of another folder give no state.
 
 **The chat of the coordinator session.** `GET /api/coordinator?since=<revision>` gives the view, the
@@ -824,9 +824,9 @@ process. Twelve rules hold for the server and the page:
     that the operations of that issue name, only for an object of the type `blob` within the size
     limits, and only after the signature check of "The data". It serves no other blob or file of
     the repository, and rules 3 and 4 guard it. A visual page at `/visual/<sha>` is model-written
-    HTML. The server sends it only when `<sha>` is 40 lowercase hex digits and
-    `docs/superpowers/visuals/<sha>.html` of the main checkout is a regular file, not a symbolic
-    link. Its response has `Content-Security-Policy: sandbox allow-scripts allow-popups
+    HTML. The server sends it only when `<sha>` is 40 lowercase hex digits. The file
+    `.celetis/scratch/visuals/<sha>.html` of the main checkout must also be a regular file, not a
+    symbolic link. Its response has `Content-Security-Policy: sandbox allow-scripts allow-popups
     allow-popups-to-escape-sandbox` and `X-Content-Type-Options: nosniff`, with no
     `allow-same-origin`. So the page has an opaque origin and cannot read a board response. Its cors
     requests and its POSTs have `Origin: null` and get 403 (rule 4). A navigation, a popup, and a

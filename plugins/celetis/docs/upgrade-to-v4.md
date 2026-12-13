@@ -4,6 +4,24 @@ This is the guide from v3.x to v4.0.0. Each break has one entry: what breaks, wh
 v4.0.0 on, [the compatibility promise](compatibility.md) says what an update inside the major keeps
 working.
 
+## The working files move to `.celetis/scratch/`
+
+**What breaks.** Celetis now keeps its working files in `.celetis/scratch/`. It does not read `docs/superpowers/` or `.superpowers/`. Before the setup run, git does not ignore `.celetis/scratch/`, so the new files make the checkout dirty. A dirty main checkout stops each issue. A dirty lane stops its own issue. In a project that v3.x wired, `setup status` exits 0 and prints this line:
+
+```text
+setup: suggestion: .gitignore: no line .celetis/scratch/; setup adds it
+```
+
+A build in progress stops at its next plan task when its plan is only at the old path:
+
+```text
+dispatch: refused: the checkout has no plan .celetis/scratch/plans/<n>.md
+```
+
+**Why.** Celetis writes its working files under its own name, also when Superpowers runs underneath ([#507](https://github.com/ddinkov10/celetis/issues/507)).
+
+**What to do.** Follow [Move the old working files](setup.md#move-the-old-working-files) in `setup.md` while no step runs in the checkout.
+
 ## An open session with the skills of v3.x
 
 **What breaks.** A session that is open during the update keeps the skills of v3.x. Their forms of
@@ -32,7 +50,7 @@ The engine no longer serves contract 23, the contract of the v3.0.0 skills.
 has Superpowers 7.0.0, 7.0.1, or 7.0.2:
 
 ```text
-dispatch: refused: docs/superpowers/plans/<n>.md: the brief has no heading of Task 1 after its line of dashes
+dispatch: refused: .celetis/scratch/plans/<n>.md: the brief has no heading of Task 1 after its line of dashes
 ```
 
 **Why.** The engine now reads the header of the plan from the brief that the Superpowers script
@@ -81,7 +99,7 @@ first line of `celetis --agent <host> lesson-store index 1` then ends with `revi
 of a plan with the line `Execution: subagent` stops at a task:
 
 ```text
-dispatch: refused: docs/superpowers/plans/<n>.md: the plan has the line "Lessons read at: none". Run "The finding" of task-lessons.md one time, correct the lines in the local plan, and run the act again.
+dispatch: refused: .celetis/scratch/plans/<n>.md: the plan has the line "Lessons read at: none". Run "The finding" of task-lessons.md one time, correct the lines in the local plan, and run the act again.
 ```
 
 The act that this line names gives `none` again in such a checkout.

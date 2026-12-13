@@ -168,7 +168,7 @@ because the observed follow-up tools cannot change the pair.
 Replacement preserves the task, counters, saved work, and earlier execution and failure evidence.
 
 The prompt of a plan task names a sheet, `task-<N>-implementer.md` or `task-<N>-reviewer.md`, in
-`.superpowers/sdd/<n>/` of the checkout. The sheet holds the placeholder values of the Superpowers template, the
+`.celetis/scratch/build/<n>/` of the checkout. The sheet holds the placeholder values of the Superpowers template, the
 lesson rules, the decisions of the ledger, and `custom.implement` of the checkout. The engine writes it again at each
 act. The file `task-<N>.json` beside it holds the base commit, the start of the next review, the reviewed
 commit, and the findings file. The flag `--sdd` names the folder of the skill
@@ -182,7 +182,7 @@ a script, a template, a placeholder, `build-briefs.md`, or `bash` is missing.
 
 The act `gate` first checks that the record admits a gate; a refusal runs nothing. Then it runs the words after `--`
 in the checkout with no shell and with no input. It holds no record lock during the run. The file
-`.superpowers/sdd/<n>/gate-<task>-<k>.log` gets the command, its stdout and stderr, and its exit status. Each run
+`.celetis/scratch/build/<n>/gate-<task>-<k>.log` gets the command, its stdout and stderr, and its exit status. Each run
 takes the next free `<k>`. Each result of a run gives this file as `log`, also a stop. Exit 0 of the command is a
 pass, and each other exit status is a fail. For a plan task, a pass makes the review package from the start of the
 review to `HEAD`, and saves `HEAD` as the reviewed commit.

@@ -1,4 +1,4 @@
-import { lstat, readFile, stat } from 'node:fs/promises';
+import { lstat, mkdir, readFile, stat } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import type { Dispatch } from '../capability/dispatch-record.ts';
 import { HostError } from '../command/errors.ts';
@@ -48,7 +48,9 @@ const refuse = (reason: string) => new HandoffError(reason, exits.prerequisite);
 const setup = (reason: string) => new HandoffError(reason, exits.blocked);
 const slashed = (path: string) => path.split(sep).join('/');
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-export const workspaceOf = (checkout: string, issue: IssueKey) => `${slashed(checkout)}/.superpowers/sdd/${issue}`;
+export const planOf = (issue: IssueKey): string => `.celetis/scratch/plans/${issue}.md`;
+export const workspaceOf = (checkout: string, issue: IssueKey): string =>
+  `${slashed(checkout)}/.celetis/scratch/build/${issue}`;
 
 async function isFile(path: string): Promise<boolean> {
   return (await stat(path).catch(() => null))?.isFile() ?? false;
@@ -152,8 +154,12 @@ async function readRules(checkout: string, plan: PlanTask): Promise<Rules> {
   }
 }
 
-export const wroteBrief = (output: string, issue: string, task: string): boolean =>
-  output.includes(`/.superpowers/sdd/${issue}/task-${task}-brief.md`);
+// With no plan file, task-brief and review-package use the default workspace of Superpowers.
+async function requirePlan(checkout: string, issue: IssueKey): Promise<string> {
+  const plan = planOf(issue);
+  if (!(await isFile(`${checkout}/${plan}`))) throw refuse(`the checkout has no plan ${plan}`);
+  return plan;
+}
 
 export async function prepare(input: HandoffInput): Promise<Handoff> {
   const { issue, task } = input;
@@ -163,16 +169,17 @@ export async function prepare(input: HandoffInput): Promise<Handoff> {
   await checkParts(sdd, plugin);
   const bash = await findBash();
 
-  const planFile = `docs/superpowers/plans/${issue}.md`;
-  // task-brief serves a cached brief when the plan is gone.
-  if (!(await isFile(`${checkout}/${planFile}`))) throw refuse(`the checkout has no plan ${planFile}`);
-  const written = await script({ checkout, sdd, bash }, 'task-brief', [planFile, task]);
+  const planFile = await requirePlan(checkout, issue);
   const folder = workspaceOf(checkout, issue);
+  try {
+    await mkdir(folder, { recursive: true });
+  } catch (error) {
+    throw setup(`cannot write ${folder}: ${message(error)}`);
+  }
   const brief = `${folder}/task-${task}-brief.md`;
+  const written = await script({ checkout, sdd, bash }, 'task-brief', [planFile, task, brief]);
   const text = await textOf(brief);
-  // The script takes a folder with another name when another plan owns this one.
-  if (text === null || !wroteBrief(written, issue, task))
-    throw setup(`task-brief did not write ${brief}: ${written.trim()}`);
+  if (text === null) throw setup(`task-brief did not write ${brief}: ${written.trim()}`);
 
   let plan: PlanTask;
   try {
@@ -243,8 +250,9 @@ const packageFile = (handoff: Handoff, start: string, head: string) =>
   `${handoff.folder}/review-${start.slice(0, 12)}..${head.slice(0, 12)}.diff`;
 
 export async function reviewPackage(handoff: Handoff, start: string, head: string): Promise<string> {
+  const plan = await requirePlan(handoff.checkout, handoff.issue);
   const path = packageFile(handoff, start, head);
-  await script(handoff, 'review-package', [`docs/superpowers/plans/${handoff.issue}.md`, start, head, path]);
+  await script(handoff, 'review-package', [plan, start, head, path]);
   return path;
 }
 

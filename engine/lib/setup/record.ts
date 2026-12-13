@@ -48,6 +48,7 @@ const scopes: Record<string, Scope> = {
       '.claude/settings.local.json',
       'docs/superpowers/',
       '.superpowers/',
+      '.celetis/scratch/',
       '.celetis/lessons/_pending/',
       'docs/lessons/_pending/',
       '.celetis.local.yaml',

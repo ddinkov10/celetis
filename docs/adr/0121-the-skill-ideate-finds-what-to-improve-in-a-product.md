@@ -75,7 +75,7 @@ through the acts of the command `issue` (ADR-0120), and the act `list` listed on
    issue through `issue create`. The skill starts no triage, lane, or run: the daemon or
    `/celetis:triage` takes the new issue on.
 7. **Scratch files.** The ideation file and the intent files live in the gitignored
-   `docs/superpowers/`. The skill makes no commit.
+   `.celetis/scratch/`. The skill makes no commit.
 8. **Our own text.** `SKILL.md` and `frames.md` are in our own words and copy no text of
    `ce-ideate` or of `improve`.
 

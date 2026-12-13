@@ -10,7 +10,7 @@ description: Use when a raw request arrives with no intent written — a pasted 
 Raw-idea entry point that sits before `/celetis:triage`. Two jobs: write the intent, then ask
 "proceed?" and hand to `/celetis:triage`.
 
-**Where it writes:** the issue. Draft the template in `docs/superpowers/intents/YYYY-MM-DD-<slug>-intent.md` (gitignored scratch), then post it:
+**Where it writes:** the issue. Draft the template in `.celetis/scratch/intents/YYYY-MM-DD-<slug>-intent.md` (gitignored scratch), then post it:
 free text → apply `<plugin>/references/procedures/new-issue.md`. With a new key, continue with it.
 With a picked key, take the path of an existing `#<n>` with that key: only when the picked issue has
 no intent (no body that starts with `# Intent:` and no `## Intent` comment), fill the intent again

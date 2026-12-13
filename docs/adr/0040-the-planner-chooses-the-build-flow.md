@@ -78,7 +78,9 @@ groups: both flows, the subagent flow only, and the inline flow only. The build 
 them.
 
 **The gate.** The verify gate of the project runs at the end of each task in both flows. On the
-inline flow, it is the test command of `task-done`. A gate that starts with variable assignments
+inline flow, it is the end block of `build-folder.md`, not `task-done`. `task-done` takes no output
+path and writes to `.superpowers/`. The block runs the gate in a shell, so it needs no wrapper. On the
+subagent flow, `dispatch gate` runs the gate with no shell. A gate that starts with variable assignments
 starts with `/usr/bin/env`. A gate with a shell operator (`&&`, `;`, a pipe, a redirection) runs as
 `/bin/sh -c '<the verify gate of the project>'`. The third failed gate of one task stops the session
 in both flows, and rule 4 of the step text hands the stop to the issue (ADR-0011). So `plan` and the
@@ -136,11 +138,11 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   `implement`, the maintainer can correct the line before the build.
 - An inline build runs on the model and effort of the session. The premise that this is good enough
   for a small or simple plan is not verified. The first real inline build checks it.
-- The inline flow depends on `executing-plans`, its `task-done` script, and the shared ledger of
+- The inline flow depends on `executing-plans`, its `task-brief` script, and the shared ledger of
   superpowers 7.1.0. ADR-0010 lets that plugin update itself.
 
 ## Reconsider when
 
-- `executing-plans`, `task-done`, or the shared ledger of superpowers changes.
+- `executing-plans`, `task-brief`, `task-done`, or the shared ledger of superpowers changes.
 - Inline builds prove weaker than subagent builds of plans of the same size.
 - The runner starts step sessions with a model flag.

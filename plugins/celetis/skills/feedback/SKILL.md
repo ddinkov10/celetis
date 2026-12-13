@@ -57,7 +57,7 @@ result; keep it out of subsequent commands and use the no-URL recovery branch.
    paths and operation. It is session context, not a new persistent queue or global search.
 2. Save the complete sanitized title and body in collision-free owned files before a network
    write.
-   - Prefer the active checkout's `docs/superpowers/intents/` only after confirming the
+   - Prefer the active checkout's `.celetis/scratch/intents/` only after confirming the
      selected path is ignored and writable.
    - Otherwise use a private temporary directory.
    - Change no ignore file, repository, or product source for storage.

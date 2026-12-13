@@ -71,14 +71,14 @@ fix after the final review. The acts and their arguments are:
 
 ### A plan task
 
-The engine reads the CAP line of the task in the local plan `docs/superpowers/plans/<n>.md`. It writes
+The engine reads the CAP line of the task in the local plan `.celetis/scratch/plans/<n>.md`. It writes
 the brief, the sheet, and the review package. `prompt` is the whole prompt of the child, and it
 starts with `line`.
 
-1. **The decisions.** Before the task starts, find each interface, ruling, and parked finding that it needs. Write one line `For Task <N>: <decision>` for each of them in `.superpowers/sdd/<n>/progress.md`. With none, write none. Do the same for a ruling that a repair needs.
+1. **The decisions.** Before the task starts, find each interface, ruling, and parked finding that it needs. Write one line `For Task <N>: <decision>` for each of them in `.celetis/scratch/build/<n>/progress.md`. With none, write none. Do the same for a ruling that a repair needs.
 2. **The prompt.** Send `prompt` unchanged with `pair`. Do not read the three prompt templates of `superpowers:subagent-driven-development`.
 3. **A question of the child, or `NEEDS_CONTEXT`.** Run `next` again for that role. Send the returned `prompt`, with the answer after it. Add text to a `prompt` in no other case. When the child reports a conflict of a lesson rule with the task or its scope, run no `next`. Take the stop for such a conflict in `<plugin>/references/procedures/task-lessons.md`, "Refresh".
-4. **The findings.** Apply `<plugin>/references/procedures/review-evidence.md`, "Receiving session". Write only the accepted findings, with their evidence, to `.superpowers/sdd/<n>/task-<N>-findings-<k>.md`, with a new `<k>` for each review. Put each risk that a rerun left open below them, as context that is not to fix. Keep a finding that the rerun disproves out of this file. Write its disposition to `progress.md`. Then run `review` with that file. When you accept no finding that the `review` row of the table names, write no file and run no `review`. When a material risk is unresolved, first apply "Repairs and disposition" of `<plugin>/references/procedures/review-evidence.md`. Then use `close`.
+4. **The findings.** Apply `<plugin>/references/procedures/review-evidence.md`, "Receiving session". Write only the accepted findings, with their evidence, to `.celetis/scratch/build/<n>/task-<N>-findings-<k>.md`, with a new `<k>` for each review. Put each risk that a rerun left open below them, as context that is not to fix. Keep a finding that the rerun disproves out of this file. Write its disposition to `progress.md`. Then run `review` with that file. When you accept no finding that the `review` row of the table names, write no file and run no `review`. When a material risk is unresolved, first apply "Repairs and disposition" of `<plugin>/references/procedures/review-evidence.md`. Then use `close`.
 5. **A changed scope.** Correct the CAP line, the lesson lines, and the list "Read first" of the task in the local plan. Then run `next` again.
 6. **The base commit.** In three cases, run `celetis --agent <host> dispatch next <n> <N> implementer --sdd <sdd> --plugin <plugin> --base <commit>`. `<commit>` is the commit before the first commit of the task.
    - An act of the task gives exit 3, and the reason says that its state file is lost. After the `next`, the refused act decides:
@@ -86,8 +86,8 @@ starts with `line`.
      - `next` for the reviewer: send nothing, and run `gate` again.
      - `next` for the implementer: send the returned `prompt`.
      - `review` with `findings`: write `For Task <N>: fix the findings of <findings-file>` in `progress.md` before the `next`. Then send the returned `prompt`, and do not run the refused `review` again. The gate and a new review follow.
-   - On a re-entry, the task has commits and its workspace `.superpowers/sdd/<n>/` is gone. The engine cannot see this case. Send the returned `prompt`.
-   - `gate` gives exit 3 for an empty range, the last `review` of the task had `findings`, and their fix needs no commit. Take `<commit>` from `base` in `.superpowers/sdd/<n>/task-<N>.json`. Send the returned `prompt`. When the child reports `DONE`, run `gate` again. The reviewer then gets the whole task range and the findings file.
+   - On a re-entry, the task has commits and its workspace `.celetis/scratch/build/<n>/` is gone. The engine cannot see this case. Send the returned `prompt`.
+   - `gate` gives exit 3 for an empty range, the last `review` of the task had `findings`, and their fix needs no commit. Take `<commit>` from `base` in `.celetis/scratch/build/<n>/task-<N>.json`. Send the returned `prompt`. When the child reports `DONE`, run `gate` again. The reviewer then gets the whole task range and the findings file.
 7. **Exit 6 of `dispatch review <n> <task> findings|blocked`.** The engine can save the review before this exit, and a second `review` then counts one more round. A saved review adds 1 to `round`, for `findings` and for `blocked`. It does not change `attempt`. When the cause of the stop is gone, run `next` for the implementer first. Compare its `round` with the `round` of the last dispatch before the `review`. When it is 1 higher, the engine saved the review: send the returned `prompt`. When it is equal, send nothing, and run the `review` again.
 
 ### Another task

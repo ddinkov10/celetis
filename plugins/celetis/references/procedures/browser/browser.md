@@ -128,7 +128,7 @@ names an output folder of the session outside every working tree. The server wri
 In a session that a person started directly with the host, the server writes the file to
 `.playwright-mcp/` of the workspace root.
 
-- Give each `filename` an absolute path in `docs/superpowers/captures/` of the checkout that does the work. That checkout is the lane worktree, or the prototype checkout of `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live". Never give a bare relative
+- Give each `filename` an absolute path in `.celetis/scratch/captures/` of the checkout that does the work. That checkout is the lane worktree, or the prototype checkout of `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live". Never give a bare relative
   name.
 - Remove each untracked file that a call wrote to `.playwright-mcp/` of the workspace root before
   the step ends. Leave each file in the output folder of the session. Then

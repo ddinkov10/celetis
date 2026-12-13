@@ -55,7 +55,7 @@ change. Input: `#<n>`, or the request in free text.
    comes in its own step.
 4. **Get the issue.**
    - Free text: do the intake job. Fill `<plugin>/references/procedures/intent.md` from the request in
-     the person's words, save it as `docs/superpowers/intents/YYYY-MM-DD-<slug>-intent.md`, and
+     the person's words, save it as `.celetis/scratch/intents/YYYY-MM-DD-<slug>-intent.md`, and
      apply `<plugin>/references/procedures/new-issue.md`. With a new key, tell the person the key
      at once: a retry after an interruption uses that `#<n>` and creates no second issue. With a
      picked key, start again at step 1 with the picked key as the input `#<n>`, and keep the
@@ -69,7 +69,7 @@ change. Input: `#<n>`, or the request in free text.
 5. **Post the record.** When the input is `#<n>`, run `celetis --agent <host> issue <n> state`
    again just before the post. When its `line:` or `refusal:` line differs from step 1, post nothing, show
    both, and start again at step 1. Save the record as
-   `docs/superpowers/captures/YYYY-MM-DD-<n>-record.md`, with `## Captured` as its first line, and
+   `.celetis/scratch/captures/YYYY-MM-DD-<n>-record.md`, with `## Captured` as its first line, and
    post it with `celetis --agent <host> issue <n> comment <record>`.
 6. **Hand on** by the states table. For free text, first read the intent back and ask
    "proceed?"; on no, stop, and the issue keeps its intent and its record. Invoke a lane skill as

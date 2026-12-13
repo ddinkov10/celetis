@@ -237,6 +237,6 @@ The item height grows on touch platforms and nothing else of the look changes. T
 There is no picker.
 
 - Still output (a help text, a table, an error): one command prints all variants one after another, each under a header `<key> · <name>: <axis>`, for example `1 · Quiet: one line per step`. `0 · Today` comes first when the prototype has it.
-- Moving or interactive output (progress, a TUI): one variant at a time with `PROTOTYPE_VARIANT=<n>` (a missing, unknown, or out-of-range value opens on `1`), plus one VHS GIF of each variant in `docs/superpowers/captures/` of the prototype checkout, which the hand-over names. These GIFs are the view of the variants, not captures for the issue.
+- Moving or interactive output (progress, a TUI): one variant at a time with `PROTOTYPE_VARIANT=<n>` (a missing, unknown, or out-of-range value opens on `1`). Also make one VHS GIF of each variant in `.celetis/scratch/captures/` of the prototype checkout, which the hand-over names. These GIFs are the view of the variants, not captures for the issue.
 
 A terminal variant meets clig.dev in place of the craft floor: no animation when stdout is not a TTY, color with intention, and no color when `NO_COLOR` is set, `TERM` is `dumb`, or the stream is not a TTY.

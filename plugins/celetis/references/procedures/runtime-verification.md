@@ -188,7 +188,7 @@ and apply "Reporting" to report publication and evidence renewal, including re-e
 
 For standalone operations, use the project's existing evidence location. With none, choose a
 clearly named local location outside disposable cleanup state; use
-`docs/superpowers/verification/<run-id>/report.md` when the project permits that scratch location.
+`.celetis/scratch/verification/<run-id>/report.md` when the project permits that scratch location.
 Record the chosen absolute path before execution. Preserve the report and its evidence through
 cleanup, confirm they remain readable, and link the report in the final reply. No issue or
 tracker access is required. An explicit issue-bound request uses the issue branch below.

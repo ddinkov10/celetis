@@ -3,8 +3,7 @@
   "exclude": [
     "node_modules",
     ".claude",
-    ".superpowers",
-    "docs/superpowers/**",
+    ".celetis/scratch/**",
     "engine/hooks/**",
     "engine/board/page/**",
     "engine/demo/**"

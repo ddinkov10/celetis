@@ -36,6 +36,7 @@ The engine writes the prompt of a plan task, and the controller sends it as the 
 - `dispatch review <n> <N> findings <file>|blocked` returns the prompt of the fix or of the fresh implementer.
 - The forms for `final`, `verify-<k>`, and `land-<k>` keep the digits, and the session writes their prompts as before.
 - The prompt has the issued line, the `CAP reason:` line of the task, and one instruction: read the sheet whole. The sheet points to the upstream template and to the build rules of the role.
+- The workspace of the plan is `.celetis/scratch/build/<n>/` ([#507](https://github.com/ddinkov10/celetis/issues/507)). The engine makes this folder, and gives `task-brief` and `review-package` their output files in it. It first checks that the plan file exists, because with no plan file these scripts use the default workspace of Superpowers.
 - The state of a task is the file `task-<N>.json` in the workspace of the plan. It holds four values: `base`, `start`, `reviewed`, and `findings`.
 - The plan gives the engine the CAP line, the lesson lines, and `Lessons read at:`. The list "Read first" of a task names the principles. A child reads the list of its own task and no other list.
 - The planner writes a `## Code notes` section for a file that two or more tasks need. Each brief holds the plan header, so each child gets the notes.

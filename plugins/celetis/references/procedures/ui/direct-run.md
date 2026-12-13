@@ -13,7 +13,7 @@ terminal question follow `<plugin>/references/procedures/design/design.md` and
 - The prototype checkout is `<main>/.claude/worktrees/prototype-<slug>` on the branch
   `prototype/<slug>`. `<main>` is the main checkout.
 - Commit each round on `prototype/<slug>` before its question (step 7).
-- The captures of step 8 stay in `docs/superpowers/captures/` of that checkout. After step 8, give
+- The captures of step 8 stay in `.celetis/scratch/captures/` of that checkout. After step 8, give
   their paths. The run posts nothing and writes no record.
 - After step 8, give the two removal commands, to run after the user stops the prototype:
   `git worktree remove <path>` and `git branch -D prototype/<slug>`.

@@ -31,8 +31,7 @@ export const codexRestriction =
 export const ignores = [
   laneIgnore,
   '.claude/settings.local.json',
-  'docs/superpowers/',
-  '.superpowers/',
+  '.celetis/scratch/',
   '.celetis/lessons/_pending/',
   '.celetis.local.yaml',
   '..celetis.local.yaml.*',

@@ -54,7 +54,20 @@ Where the upstream skill tells the session to build, or to do the request, the s
     - Else the first message gives the short design and hands over the written spec, with the list of the calls of the session. The user's approval in reply to that message is the one approval of the build rule. After a correction in that reply, revise the spec, run a scoped re-check with the same reviewer, and hand it over again. Only the approval in reply to the latest hand-over permits the publish.
     - The upstream "write the short design doc as approved and go on to the plan" does not apply: the spec exists before the approval, and Terminal replaces the plan.
 
-**Save the spec to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`** (gitignored scratch, so the upstream commit step has nothing to commit).
+**Save the spec to `.celetis/scratch/specs/YYYY-MM-DD-<topic>-design.md`** (gitignored scratch, so the upstream commit step has nothing to commit).
+
+**After the person accepts the Visual Companion, start its mockup server with the command below.** It replaces "Starting a Session", "Cleaning Up", and the restart step of "The Loop". `<brainstorming>` is the folder of the loaded `superpowers:brainstorming` skill.
+
+- Run it as a background command of the host, at the root of the checkout. On Windows, use Git Bash.
+
+  ```sh
+  umask 077; BRAINSTORM_DIR="$PWD/.celetis/scratch/brainstorm/$(date +%Y%m%d-%H%M%S)" node "<brainstorming>/scripts/server.cjs"
+  ```
+
+- Take `url`, `screen_dir`, and `state_dir` from the `server-started` line of its output. Give the person the whole `url`, with its key.
+- Run neither `start-server.sh` nor `stop-server.sh`, and pass no `--project-dir`.
+- Stop the server with the stop control of the host for that background command. Without it, the server ends at its idle timeout.
+- When the server has stopped, run the command again. It makes a new folder and a new URL, so give the person the new URL.
 
 - After the user approves the written spec, record the model and the effort level of `plan` per `<plugin>/references/procedures/effort.md`.
 - Then **publish the spec as the issue body** with `celetis --agent <host> issue <n> spec <spec>`: the command puts `Spec: YYYY-MM-DD` on its first line, so the spec file has no `Spec:` line.

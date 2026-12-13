@@ -526,8 +526,7 @@ loading also needs the native host's project trust.
 ```
 .claude/worktrees/
 .claude/settings.local.json
-docs/superpowers/
-.superpowers/
+.celetis/scratch/
 .celetis/lessons/_pending/
 .celetis.local.yaml
 ..celetis.local.yaml.*
@@ -538,15 +537,17 @@ issue"). `.claude/settings.local.json` holds the settings of one person for the 
 The file `.celetis.local.yaml` holds the local agent order of this machine
 ([Agent selection and model setup](configuration.md#agent-selection-and-model-setup)). A write of
 the order first writes the temporary file `..celetis.local.yaml.<uuid>`, and then renames it. The
-line `..celetis.local.yaml.*` ignores that file, also when an interrupted write leaves it. Two of the
-three other folders are scratch of the skills, and the third is the pending folder of the lesson
-store. A file that git does not ignore makes a tree dirty too:
+line `..celetis.local.yaml.*` ignores that file, also when an interrupted write leaves it. The two
+other folders are the scratch of the steps and the pending folder of the lesson store. A file that
+git does not ignore makes a tree dirty too:
 
-- `docs/superpowers/` holds the drafts of the intents, the specs, and the plans, and the ideation
-  files of `ideate`;
-- `.superpowers/` holds the workspace of the Superpowers skills: `.superpowers/sdd/` of
-  `subagent-driven-development` and `executing-plans`, and `.superpowers/brainstorm/` of the visual
-  companion of `brainstorming`;
+- `.celetis/scratch/` holds the working files of the steps. The folders `intents/`, `specs/`, and
+  `plans/` hold the drafts, and `ideation/` holds the files of `ideate`. The folder `captures/` holds
+  the screen captures and the records of `capture`. The folder `visuals/` holds the visual pages of the
+  landed commits, and `verification/` holds the verification reports. The folder `build/<n>/` holds
+  the build files of the issue `<n>`. The folder `brainstorm/<id>/` holds the files of one run of the
+  mockup server. [Move the old working files](#move-the-old-working-files) gives the move from the old
+  folders;
 - `.celetis/lessons/_pending/` holds the lesson drafts that wait for the agent curation of the next
   landing, or for `lesson-review`.
 
@@ -711,8 +712,8 @@ Three rules give each output of Celetis its place in a product project:
    owns a store when an engine command defines its format, validates each file, and refuses a file
    that it does not know. The lesson store is the one such store: `.celetis/lessons/`. Only that
    folder is the store: a file of the product beside it in `.celetis/` is not refused.
-3. The scratch and the wiring keep their paths. The scratch is `docs/superpowers/` and
-   `.superpowers/`. The wiring is each wiring file that this document names, with the config
+3. The scratch of the steps lives in `.celetis/scratch/`, and git ignores it. The wiring keeps its
+   paths. The wiring is each wiring file that this document names, with the config
    `.celetis.yaml` and the setup lock file `.celetis-lock.yaml` among them. The lane worktrees stay
    in `.claude/worktrees/`. An engine command validates the config and the setup lock file too. Each is
    one file, not a folder of records.
@@ -800,6 +801,51 @@ and removals. A local desktop configuration stays product content.
 The line that no file changed describes only the diff. With any unresolved wiring or policy
 warning, it establishes neither current wiring nor native policy loading. Keep each exact warning
 and its manual action in the report.
+
+## Move the old working files
+
+Earlier versions of Celetis kept the working files in `docs/superpowers/` and `.superpowers/`. Celetis
+now keeps them in `.celetis/scratch/`, and you move the old files by hand. Do it while no step runs
+in the checkout.
+
+For the main checkout, use this order:
+
+1. Update Celetis.
+2. Run the command below at the root of the main checkout.
+3. Run `/celetis:setup`. It replaces the old ignore lines that it owns with `.celetis/scratch/`.
+
+For an open lane, use this order after the new ignore line is on the trunk:
+
+1. Merge the trunk into the lane branch. The merge brings the new ignore line.
+2. Run the command below at the root of the lane worktree.
+3. When `.celetis/scratch/build/<n>/progress.md` exists, change the plan path in its first line to
+   `.celetis/scratch/plans/<n>.md`.
+
+Run the command in Bash. On Windows, use Git Bash.
+
+```sh
+move() {
+  git ls-files -z -o -- "$1" ${3:+"$3"} | while IFS= read -r -d '' f; do
+    t="$2/${f#"$1"/}"
+    if [ -e "${t%/}" ] || [ -L "${t%/}" ]; then echo "kept: $f"; continue; fi
+    mkdir -p "$(dirname "$t")" && mv -- "${f%/}" "${t%/}"
+  done
+  [ ! -d "$1" ] || find "$1" -depth -type d ! -path '*/.git/*' -exec rmdir {} \; 2>/dev/null
+}
+move docs/superpowers .celetis/scratch
+move .superpowers/sdd .celetis/scratch/build
+move .superpowers .celetis/scratch ':!.superpowers/sdd'
+```
+
+- It moves each file that git does not track, also an ignored file. A tracked file stays.
+- It overwrites no file. When the new path exists, the old file stays and the command prints
+  `kept: <path>`. Compare the two files, then move or delete the old file by hand.
+- A failed move prints an error, and the old file stays.
+- It removes only empty folders. A second run is safe.
+
+Without the move, the old files stay in the old folders, and the new ignore line does not cover them.
+An old file that no other ignore rule covers makes its checkout dirty. A dirty main checkout stops
+each issue, and a dirty lane stops its own issue. The board shows no visual page for an old landing.
 
 ## The wiring on the trunk
 

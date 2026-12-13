@@ -22,8 +22,8 @@ const common = {
   host: 'claude',
   sdd: '/s/sdd',
   checkout: '/c/lane',
-  brief: '/c/lane/.superpowers/sdd/497/task-2-brief.md',
-  report: '/c/lane/.superpowers/sdd/497/task-2-report.md',
+  brief: '/c/lane/.celetis/scratch/build/497/task-2-brief.md',
+  report: '/c/lane/.celetis/scratch/build/497/task-2-report.md',
   custom: null,
   lessons: [lesson('one')],
   changed: [],
@@ -35,15 +35,15 @@ const reviewer: SheetInput = {
   kind: 'reviewer',
   base: 'BASE1',
   head: 'HEAD1',
-  diff: '/c/lane/.superpowers/sdd/497/review-BASE1..HEAD1.diff',
+  diff: '/c/lane/.celetis/scratch/build/497/review-BASE1..HEAD1.diff',
 };
 const reReview: SheetInput = {
   ...common,
   kind: 're-review',
-  findings: '/c/lane/.superpowers/sdd/497/findings-2-1.md',
+  findings: '/c/lane/.celetis/scratch/build/497/findings-2-1.md',
   fixBase: 'FIX1',
   head: 'HEAD2',
-  diff: '/c/lane/.superpowers/sdd/497/review-FIX1..HEAD2.diff',
+  diff: '/c/lane/.celetis/scratch/build/497/review-FIX1..HEAD2.diff',
 };
 
 describe('sheetText', () => {
@@ -207,7 +207,7 @@ describe('promptText', () => {
   const base = {
     issued,
     reason: 'J1 covers the words.',
-    sheet: '/c/lane/.superpowers/sdd/497/task-2-implementer.md',
+    sheet: '/c/lane/.celetis/scratch/build/497/task-2-implementer.md',
     action: 'spawn' as const,
     cause: { kind: 'start' } as const,
     report: null,

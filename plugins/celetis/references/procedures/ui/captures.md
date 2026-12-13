@@ -37,7 +37,7 @@ property of its element, for example `element.style.display = 'none'`, with no a
 the CSP of the page blocks an added style sheet, not the `style` property. The capture tab is a new
 tab with no call of `<plugin>/references/procedures/design/page-csp.md`.
 
-**The file.** Put each capture in `docs/superpowers/captures/` of the checkout that took it. A capture
+**The file.** Put each capture in `.celetis/scratch/captures/` of the checkout that took it. A capture
 of a Playwright MCP server follows `<plugin>/references/procedures/browser/browser.md`, "The output files".
 A label is a short kebab-case name of what the capture shows, for example `long-title`.
 

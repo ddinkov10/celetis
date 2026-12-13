@@ -80,5 +80,5 @@ with the variants; install a tool that such a script needs with no change to a t
   `prototype` in the path or the name. Sub-shape B has no variant `0`, because a new screen has no
   today.
 
-The captures go in `docs/superpowers/captures/` of the prototype checkout. Git ignores that
+The captures go in `.celetis/scratch/captures/` of the prototype checkout. Git ignores that
 folder, so no branch holds a capture.

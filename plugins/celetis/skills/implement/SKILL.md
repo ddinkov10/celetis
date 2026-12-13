@@ -11,13 +11,13 @@ Superset of `superpowers:executing-plans` (the inline flow) and `superpowers:sub
 
 ## Do this
 
-1. Enter the issue's worktree with `worktree <n>` per `<plugin>/references/procedures/worktree/worktree.md`; on its exit 4, apply **A conflict with the trunk** below first. Then fetch the plan into `docs/superpowers/plans/<n>.md`. A hotfix's micro-plan is already there, written by its lane. Every other lane's plan is the latest `## Plan` comment on the issue, which a local file from the `plan` session can lag. Fetch it with this block, on Windows in Git Bash:
+1. Enter the issue's worktree with `worktree <n>` per `<plugin>/references/procedures/worktree/worktree.md`; on its exit 4, apply **A conflict with the trunk** below first. Then fetch the plan into `.celetis/scratch/plans/<n>.md`. A hotfix's micro-plan is already there, written by its lane. Every other lane's plan is the latest `## Plan` comment on the issue, which a local file from the `plan` session can lag. Fetch it with this block, on Windows in Git Bash:
 
    ```sh
-   p=docs/superpowers/plans/<n>
-   mkdir -p docs/superpowers/plans && celetis --agent <host> issue <n> view --latest '## Plan' > "$p.new.md" && {
+   p=.celetis/scratch/plans/<n>
+   mkdir -p .celetis/scratch/plans && celetis --agent <host> issue <n> view --latest '## Plan' > "$p.new.md" && {
      if [ ! -f "$p.md" ] || ! cmp -s "$p.new.md" "$p.issue.md"; then
-       if [ -f "$p.md" ]; then rm -rf ".superpowers/sdd/<n>"; fi
+       if [ -f "$p.md" ]; then rm -rf ".celetis/scratch/build/<n>"; fi
        cp "$p.new.md" "$p.md"
      fi
      mv "$p.new.md" "$p.issue.md"
@@ -32,7 +32,7 @@ Superset of `superpowers:executing-plans` (the inline flow) and `superpowers:sub
 
    In a step session, hand the stop to the issue by `<plugin>/references/procedures/stop/step-session.md`.
 3. **Review acceptance coverage before the first task.** For a plan produced by `celetis:plan`, fetch the current approved source with `celetis --agent <host> issue <n> view` (the body and the `history` hold it; on exit 6 report the `issue: blocked:` line and stop). Read `<plugin>/references/procedures/acceptance-coverage.md` and apply "Review" in the existing pre-build plan review.
-4. Invoke `superpowers:executing-plans` for `inline`, or `superpowers:subagent-driven-development` for `subagent`, as the entry contract says, and follow it. The upstream skill owns its task loop, its final whole-branch review, and the fix pass of that review. With `executing-plans`, the verify gate of the project takes the place of its whole-suite run (`<plugin>/references/procedures/landing/landing.md`, "Step 3: the landing"). The sections of the plan after its last task belong to the step `verify`, also in a hotfix micro-plan. Run none of their checks in this skill, also where the upstream skill runs them before its final review. The build mark (Tail step 6) and the step `verify` take the place of the last step of the upstream skill, the skill that finishes the development branch: do not invoke that skill.
+4. Invoke `superpowers:executing-plans` for `inline`, or `superpowers:subagent-driven-development` for `subagent`, as the entry contract says, and follow it. Before it starts, read `<plugin>/references/procedures/build-folder.md`, "The folder" and "The scripts", for both flows. Those rules replace its workspace rules. The upstream skill owns its task loop, its final whole-branch review, and the fix pass of that review. With `executing-plans`, the verify gate of the project takes the place of its whole-suite run (`<plugin>/references/procedures/landing/landing.md`, "Step 3: the landing"). The sections of the plan after its last task belong to the step `verify`, also in a hotfix micro-plan. Run none of their checks in this skill, also where the upstream skill runs them before its final review. The build mark (Tail step 6) and the step `verify` take the place of the last step of the upstream skill, the skill that finishes the development branch: do not invoke that skill.
 5. Layer the project additions below: **Both flows**, and the group of the flow of the plan.
 
 ## Additions
@@ -116,8 +116,8 @@ On the inline flow, the session builds each task itself. It applies the comment 
 
 ### Inline flow only
 
-**The verify gate of the project is the test command of `task-done`.** End each task with the helper `task-done` of `superpowers:executing-plans`, as `bash <the folder of that skill>/scripts/task-done PLAN_FILE N BASE -- <the verify gate of the project>`. The folder of that skill is the folder of its loaded `SKILL.md`. A task is complete only when the gate passes. `task-done` runs the command with no shell. A gate that starts with variable assignments starts with `/usr/bin/env`. A gate with a shell operator (`&&`, `;`, a pipe, a redirection) runs as `/bin/sh -c '<the verify gate of the project>'`.
+**The verify gate of the project ends each task.** Start and end each task by `<plugin>/references/procedures/build-folder.md`, "An inline task", with the verify gate of the project as its gate. A task is complete only when the gate passes.
 
-**A failed gate** goes to `superpowers:systematic-debugging`, a fix, and a new run of `task-done`. Nothing raises the model or the effort, because no child runs.
+**A failed gate** goes to `superpowers:systematic-debugging`, a fix, and a new run of that block. Nothing raises the model or the effort, because no child runs.
 
 **The CAP line of each task** is a recommendation for the session model.

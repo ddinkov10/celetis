@@ -111,7 +111,7 @@ whole app", defines it. The world path needs no other rule.
 
 1. Capture the rest state of each other top-level screen with the CLI verb `shot`, run at the root of
    the product. Its form is `shot <url> --viewport <W>x<H>,<W>x<H> --out <dir>` (`impeccable` 4.13.1).
-   Give it each size of the platform row. Use the folder `docs/superpowers/captures/design-review/<other-screen>`, the kebab-case key of that screen.
+   Give it each size of the platform row. Use the folder `.celetis/scratch/captures/design-review/<other-screen>`, the kebab-case key of that screen.
 2. Run `detect --json --viewport <W>x<H>` at the root of the product checkout, on the URL of each such
    screen at each size.
 3. A view that a URL opens, also by a fragment, gets steps 1 and 2 on that URL.

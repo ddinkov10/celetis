@@ -36,7 +36,7 @@ little time for the lane → the change does not ship tonight.
    its `## External facts` section, with `celetis --agent <host> issue <n> root-cause <report>`:
    it posts the report with `## Root cause` as its first line, so the report file has no heading.
 5. **Author a micro-plan of one task, or two with its security review, in
-   `docs/superpowers/plans/<n>.md`** (gitignored scratch; the fire's substitute for `plan`):
+   `.celetis/scratch/plans/<n>.md`** (gitignored scratch; the fire's substitute for `plan`):
    - The first line of the micro-plan is `Execution: inline — one task` for one task. With Task 2,
      it is `Execution: inline — ` and a reason of one sentence that names the fix and its security
      review. A micro-plan has no `### Your steps` and no `Bias:` line, so this line is its header.

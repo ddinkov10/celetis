@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { LessonSnapshot } from '../lesson/record.ts';
-import { HandoffError, rulesOf, wroteBrief } from './handoff.ts';
+import { type IssueKey, parseKey } from '../tracker/key.ts';
+import { HandoffError, planOf, rulesOf, workspaceOf } from './handoff.ts';
 
 const path = (name: string) => `.celetis/lessons/${name}.md`;
 const item = (name: string, rest: object = {}) => ({
@@ -21,25 +22,9 @@ const snapshot = {
 } as unknown as LessonSnapshot;
 const names = (lessons: readonly { path: string }[]) => lessons.map((lesson) => lesson.path);
 
-describe('wroteBrief', () => {
-  test('reads only the path', () => {
-    for (const output of [
-      'wrote C:/lane/.superpowers/sdd/7/task-1-brief.md: 32 lines\n',
-      '/c/lane/.superpowers/sdd/7/task-1-brief.md\n',
-      'brief (/c/lane/.superpowers/sdd/7/task-1-brief.md)\n',
-    ])
-      expect(wroteBrief(output, '7', '1')).toBe(true);
-  });
-
-  test('refuses the brief of another folder or another task', () => {
-    for (const output of [
-      'wrote /c/lane/.superpowers/sdd/7-plans/task-1-brief.md: 32 lines\n',
-      'wrote /c/lane/.superpowers/sdd/17/task-1-brief.md: 32 lines\n',
-      'wrote /c/lane/.superpowers/sdd/7/task-11-brief.md: 32 lines\n',
-      '',
-    ])
-      expect(wroteBrief(output, '7', '1')).toBe(false);
-  });
+test('puts the plan and the build files in the scratch folder of Celetis', () => {
+  expect(planOf(parseKey('7') as IssueKey)).toBe('.celetis/scratch/plans/7.md');
+  expect(workspaceOf('/c/lane', parseKey('7') as IssueKey)).toBe('/c/lane/.celetis/scratch/build/7');
 });
 
 describe('rulesOf', () => {

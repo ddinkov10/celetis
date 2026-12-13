@@ -21,7 +21,7 @@ owns:
   .gitattributes:
     lines: [.celetis-lock.yaml text eol=lf, .celetis.yaml text eol=lf]
   .gitignore:
-    lines: [..celetis.local.yaml.*, .celetis.local.yaml, .celetis/lessons/_pending/, .claude/settings.local.json, .claude/worktrees/, .superpowers/, docs/superpowers/]
+    lines: [..celetis.local.yaml.*, .celetis.local.yaml, .celetis/lessons/_pending/, .celetis/scratch/, .claude/settings.local.json, .claude/worktrees/]
   AGENTS.md:
     block: {start: <!-- CELETIS:START -->, end: <!-- CELETIS:END -->}
   opencode.json:

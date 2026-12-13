@@ -4,7 +4,7 @@ import type { IssueKey } from '../tracker/key.ts';
 import { tabLabel } from './workflow.ts';
 
 export function visualFolder(main: string): string {
-  return join(main, 'docs/superpowers/visuals');
+  return join(main, '.celetis/scratch/visuals');
 }
 
 export function visualPage(main: string, sha: string): string {

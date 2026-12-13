@@ -38,7 +38,7 @@ origin.
 ## Decision
 
 A visible tab of the default host, `#<n> visual`, makes the page in the main checkout at
-`docs/superpowers/visuals/<sha>.html`. The board serves it at `GET /visual/<sha>` only when
+`.celetis/scratch/visuals/<sha>.html`. The board serves it at `GET /visual/<sha>` only when
 `<sha>` is 40 lowercase hex digits and the path is a regular file, not a symbolic link. The
 response has `Content-Security-Policy: sandbox allow-scripts allow-popups
 allow-popups-to-escape-sandbox`, `X-Content-Type-Options: nosniff`, and no `allow-same-origin`.
