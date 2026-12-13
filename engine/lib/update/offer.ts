@@ -87,7 +87,12 @@ export const preparedUpdate = kept({
     offer.request === null && engineTarget(offer.parts) === offer.target && offer.engine.to.revision === offer.target,
 );
 
-const checkShape = z.strictObject({ parts, offer: preparedUpdate.nullable(), error: text.nullable() });
+const checkShape = z.strictObject({
+  parts,
+  offer: preparedUpdate.nullable(),
+  error: text.nullable(),
+  newMajor: releaseVersion.nullable(),
+});
 type CheckShape = z.output<typeof checkShape>;
 const isCheckShape = (value: unknown): value is CheckShape => checkShape.safeParse(value).success;
 // The parse output drops an own __proto__ key of a kept record, so the parts compare as given.
@@ -99,7 +104,14 @@ export const updateCheck = z.custom<CheckShape>(
 
 const components = z.array(part).refine(unique);
 export const updateResult = z
-  .strictObject({ ok: z.boolean(), target: sha, completed: components, incomplete: components, error: text.nullable() })
+  .strictObject({
+    ok: z.boolean(),
+    target: sha,
+    completed: components,
+    incomplete: components,
+    error: text.nullable(),
+    newMajor: releaseVersion.nullable(),
+  })
   .refine(
     (result) =>
       (!result.ok || (result.error === null && result.incomplete.length === 0)) &&

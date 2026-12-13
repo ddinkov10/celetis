@@ -31,6 +31,8 @@
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): the build changed this repository only.
 - [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md): the declared major and the upgrade
   guide. Decision 1 names the two refusals that they add.
+- [Issue #487](https://github.com/ddinkov10/celetis/issues/487): the update border of a major version (the body of the
+  issue, `Spec: 2026-12-13`). It sets the target rule of Decision 2 and the acts of Decision 4 for a new major.
 
 ## Context
 
@@ -116,12 +118,14 @@ reconsider. The reason now is the stable use that the maintainer declared.
    | Ref of the part | Target of `celetis update` | Target of `celetis update --to <ref>` |
    | --- | --- | --- |
    | a branch | the head of that branch | the head of the branch, or the commit of the release tag; for the engine, a release form names a version on npm |
-   | a release tag | the commit of the newest release tag of the source; for the engine, `dist-tags.latest` of the package `celetis` on npm | the head of the branch, or the commit of the release tag; for the engine, a release form names a version on npm |
+   | a release tag | the newest release tag with the installed major; for the engine, `dist-tags.latest` when it has that major, else the newest version with it | the head of the branch, or the commit of the release tag; for the engine, a release form names a version on npm |
 
-   "Newest" is the numeric order of the three numbers, and each plugin part reads the tags of its own source. A move to an
-   older release is allowed. A plugin part that follows a release on a source with no release tag is an `error` part,
-   and nothing changes. The engine of a release reads the registry of npm, and a version that is absent from the
-   registry is the `error` part (ADR-0138). The contract pair check of the targets runs before each question.
+   "Newest" is the numeric order of the three numbers, and each plugin part reads the tags of its own source. The
+   installed major is the major of the release that the part follows. A move to an older release is allowed. A part
+   that follows a release is an `error` part when its source has no release of the installed major. Its line names the
+   major and the source. Nothing changes. The engine of a release reads the registry of npm, and a version that is
+   absent from the registry is the `error` part (ADR-0138). The contract pair check of the targets runs before each
+   question.
 3. **The engine of a release.** The engine of a release is an unpacked npm package, not a clone at the tag
    (ADR-0138). `celetis --version` prints `<X.Y.Z> (<full revision>)` for a release, and the full revision for another
    commit. The engine reads its release from `plugins/celetis/.claude-plugin/plugin.json` of its own folder, so one
@@ -140,6 +144,24 @@ reconsider. The reason now is the stable use that the maintainer declared.
    its ref, or when a project or local layer conflicts with the pin (decision 6). The question needs an interactive
    terminal, as before. No agent confirms it, and the board offer has no `--to` control: the worker refuses an offer
    that carries a request.
+
+   `--to` is the only way to a new major for a part that follows a release. A release `<ref>` can have a higher major
+   than the lowest installed major of the parts that follow a release. Then the command prints, before the question,
+   one line for each major above that lowest installed major. The lines stop at the major of `<ref>`. Each line links
+   the upgrade guide of that major (ADR-0199). A part on a branch has no installed major and does not count. With no
+   part on a release, no line comes.
+
+   With no `--to`, one more stop comes before the contract pair check. It has exit 3 and asks nothing. It holds when
+   the parts that follow a release have two or more installed majors. A part on a branch does not count. The stop
+   prints one line. The line names each part that follows a release, with its release. It also names the command
+   `celetis update --to v<X.Y.Z>`, with the highest installed release. `--to` skips this stop, so it completes a
+   stopped move.
+
+   A plain update prints its result: "up to date" or "Updated". Then it prints one more line in one case. The engine
+   follows a release, and `dist-tags.latest` has a higher major than the engine. The line names that version and the
+   command `celetis update --to` for it. One guide line follows for each major above the engine, up to the major of that
+   version. Only the last 100 majors get a guide line. The line asks nothing and changes no exit code.
+   `Nothing changed.`, a failure, `--to`, and `update check` print no such line. The board shows none.
 5. **The moves.** Claude sets only the `ref` member of `extraKnownMarketplaces.celetis.source` in the user settings,
    under the updater lock, and refuses when the entry is missing, changed since the offer, or ambiguous JSON. Then it
    runs `claude plugin marketplace add --scope user --json -- <source>#<ref>`, and then the SHA-bound plugin update. The
@@ -181,6 +203,10 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - **A. Native pins only.** The maintainer pins each part with its host command, and `celetis update` keeps each part at its
   tag. It is the smallest change, but it needs about six host commands for each move on each machine, and the host
   differences stay in the README. The maintainer picked approach B.
+- **A pointer for each major.** A moving Git tag `v4` and an npm tag for major 4 would hold the target. Each release
+  would get two more steps that can fail, and a release tag never moves (Decision 1).
+- **A stop at the question.** The target would stay the newest release, and a plain update would refuse a new major. After
+  v5.0.0, a machine on v4.0.0 could not get v4.1.0.
 - **A release line for each product project.** The engine and the master daemon would select a release for each project,
   with two plugin channels for each host. The maintainer chose one release for each machine.
 - **A `version` on `main`.** It is the pattern of Superpowers. On Claude it freezes a machine that follows `main` until the

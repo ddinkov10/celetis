@@ -77,7 +77,7 @@ export async function requestTarget(source: string, request: string, cwd: string
   return resolved;
 }
 
-export async function newestTarget(source: string, cwd: string): Promise<Resolved> {
+export async function newestTarget(source: string, major: number, cwd: string): Promise<Resolved> {
   let remote: string;
   try {
     remote = await git(['ls-remote', '--tags', '--', source, 'refs/tags/v*'], cwd);
@@ -91,14 +91,18 @@ export async function newestTarget(source: string, cwd: string): Promise<Resolve
   const tags = lines.flatMap(([, ref]) =>
     ref?.startsWith('refs/tags/') && !ref.endsWith('^{}') ? [ref.slice(10)] : [],
   );
-  const newest = newestRelease(tags);
+  const newest = newestRelease(tags, major);
   const full = `refs/tags/${newest}`;
   const target = newest === null ? undefined : peeled(lines, full);
   if (newest === null || !target)
-    throw new HostError(`update: ${source} has no release tag vX.Y.Z; nothing changed`, exits.prerequisite);
+    throw new HostError(`update: ${source} has no release tag v${major}.Y.Z; nothing changed`, exits.prerequisite);
   return { ref: { kind: 'release', name: newest }, full, target };
 }
 
 export function followTarget(source: string, current: Ref, cwd: string): Promise<Resolved> {
-  return current.kind === 'branch' ? resolveRef(source, fullRef(current), cwd) : newestTarget(source, cwd);
+  if (current.kind === 'branch') return resolveRef(source, fullRef(current), cwd);
+  const parts = releaseParts(current.name);
+  if (parts === null)
+    throw new HostError(`update: ${current.name} is no release tag of the form vX.Y.Z`, exits.prerequisite);
+  return newestTarget(source, parts[0], cwd);
 }

@@ -111,9 +111,12 @@ starts `git`, `gh`, `hc`, and `herdr-app` with no such item.
 the labels, and the dialog are in `engine/board/page/update/state.ts` and `engine/board/update/`.
 
 - **Check for updates** starts discovery. **Up to date** says that the installed engine, the
-  registered plugins, and the Claude marketplace clone are at the configured target of each part:
-  the head of its branch, the newest release of its source for a part that follows a release, or
-  `dist-tags.latest` of npm for an engine that follows a release. With a daemon on a trunk
+  registered plugins, and the Claude marketplace clone are at the configured target of each part.
+  That target is the head of its branch for a part on a branch. For a plugin that follows a release,
+  it is the newest release of the installed major. For the engine, it is `dist-tags.latest` of npm
+  when that version has the installed major, else the newest published version with it. The board
+  shows no notice of a new major, and its offer never crosses a major.
+  A machine on two majors gives a failed check with the line of the stop. With a daemon on a trunk
   copy of a Celetis source, it also says that the daemon runs the checked remote trunk tip. It
   does not say that an open agent session has reloaded new code.
 - **The trunk offer.** In a Celetis source checkout, a daemon on a trunk copy reads the remote trunk
@@ -931,7 +934,7 @@ These files enforce the rules. They are the trust files of the board:
 | 6 (what the page sends) | `engine/board/requests.ts`, the page modules of `engine/board/page/` |
 | 7 (safe ids) | `engine/lib/terminal/terminal.ts` |
 | 8 (no shell) | `engine/board/perimeter.ts`, `engine/lib/process/process.ts` (the issue and status reads), `engine/lib/host/codex/app-server.ts` |
-| 9 (`git` only in the repository, no optional locks; update workers validate the installations) | `engine/lib/board-read/board-read.ts`, `engine/lib/process/git.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/board/update/worker.ts`, `engine/lib/update/updater.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/types.ts`, `engine/lib/update/target.ts` (the ref of a target), `engine/lib/release/release.ts` (the release form), `engine/lib/install/dependencies.ts`, `engine/lib/package/registry.ts`, `engine/lib/package/archive.ts`, `engine/lib/package/package.ts` |
+| 9 (`git` only in the repository, no optional locks; update workers validate the installations) | `engine/lib/board-read/board-read.ts`, `engine/lib/process/git.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/board/update/worker.ts`, `engine/lib/update/updater.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/majors.ts`, `engine/lib/update/types.ts`, `engine/lib/update/target.ts` (the ref of a target), `engine/lib/release/release.ts` (the release form), `engine/lib/install/dependencies.ts`, `engine/lib/package/registry.ts`, `engine/lib/package/archive.ts`, `engine/lib/package/package.ts` |
 | 9 (the trunk read of a Celetis source) | `engine/lib/source/tip.ts`, `engine/lib/source/move.ts`, `engine/lib/source/trunk.ts` |
 | 10 (Open shell under `.claude/worktrees/`) | `engine/board/presses.ts`, `engine/lib/board-read/board-read.ts` |
 | 11 (no write in a product working tree, except `.celetis.local.yaml`; the trend files only in the git common dir) | No one file: each module of the board. Only `engine/lib/agent/order.ts`, through the `agents replace` command of `engine/board/adapter.ts`, writes `.celetis.local.yaml`. Only `engine/lib/source/trunk.ts` writes the trunk copy of an approved trunk offer, through `engine/lib/install/installation.ts`. Then `engine/lib/daemon/server.ts` moves `current` to that copy at the successor start. When a stop cancels that successor, `cancelHandover` of `engine/lib/daemon/handover.ts` moves it back through `moveTrunkCopy`. The read model only reads; only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts`, and the History read through the trend cache, write, in `<git common dir>/celetis/` |

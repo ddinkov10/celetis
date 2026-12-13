@@ -7,6 +7,7 @@ import { requireBun } from './lib/host/host.ts';
 import { runGit } from './lib/process/git.ts';
 import { releaseParts } from './lib/release/release.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
+import { guideWarnings, majorNotice } from './lib/update/majors.ts';
 import { executeUpdate, inspectUpdate, line, short, type UpdateCheck } from './lib/update/updater.ts';
 
 async function check(cwd: string): Promise<ExitCode> {
@@ -36,8 +37,10 @@ export async function update(checked: UpdateCheck): Promise<ExitCode> {
         : `${engine.to.replace(/^refs\/(heads|tags)\//, '')} ${short(engine.target)}`;
   if (!offer) {
     console.log(`${styleText('green', '✓')} Celetis is up to date (${label}).`);
+    for (const notice of majorNotice(checked.parts, checked.newMajor)) console.log(notice);
     return exits.done;
   }
+  for (const warning of guideWarnings(checked.parts)) console.log(warning);
   const answer = await confirm(`Update Celetis to ${styleText('bold', label)}? Sessions keep running. [Y/n] `);
   if (answer === 'no-terminal')
     throw new HostError(
@@ -82,6 +85,7 @@ export async function update(checked: UpdateCheck): Promise<ExitCode> {
     return exits.blocked;
   }
   console.log(`${styleText('green', 'Updated.')} Open a fresh session to use the new skills.`);
+  for (const notice of majorNotice(checked.parts, result.newMajor)) console.log(notice);
   return exits.done;
 }
 

@@ -15,7 +15,7 @@ import {
 import { revision } from '../state/fields.ts';
 import { followTarget, type Resolved, requestTarget, resolveRef } from '../update/target.ts';
 import { type PackageFile, readArchive, recordFile } from './archive.ts';
-import { download, integrityForm, latestTarget, type PackageTarget, versionTarget } from './registry.ts';
+import { download, followedTarget, integrityForm, type PackageTarget, versionTarget } from './registry.ts';
 
 export { recordFile };
 
@@ -130,11 +130,18 @@ function branchTarget(source: string, resolved: Resolved): EngineTarget {
   };
 }
 
-export async function engineTarget(source: EngineSource, request: string | null, cwd: string): Promise<EngineTarget> {
-  if (request === null)
-    return source.kind === 'package'
-      ? packageTarget(source, await latestTarget(), cwd)
-      : branchTarget(source.source, await followTarget(source.source, source.ref, cwd));
-  if (releaseParts(request) !== null) return packageTarget(source, await versionTarget(request.slice(1)), cwd);
-  return branchTarget(source.source, await requestTarget(source.source, request, cwd));
+export async function engineTarget(
+  source: EngineSource,
+  request: string | null,
+  cwd: string,
+): Promise<EngineTarget & { newMajor: string | null }> {
+  if (request === null) {
+    if (source.kind !== 'package')
+      return { ...branchTarget(source.source, await followTarget(source.source, source.ref, cwd)), newMajor: null };
+    const { target, newMajor } = await followedTarget(source.version);
+    return { ...(await packageTarget(source, target, cwd)), newMajor };
+  }
+  if (releaseParts(request) !== null)
+    return { ...(await packageTarget(source, await versionTarget(request.slice(1)), cwd)), newMajor: null };
+  return { ...branchTarget(source.source, await requestTarget(source.source, request, cwd)), newMajor: null };
 }

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
-import { releaseVersion } from '../release/release.ts';
+import { followedVersion, releaseParts, releaseVersion } from '../release/release.ts';
 import { tarballLimit } from './archive.ts';
 
 export const integrityForm = /^sha512-[A-Za-z0-9+/]{85}[AQgw]==$/;
@@ -157,9 +157,17 @@ function targetOf(document: PackageDocument, version: string): PackageTarget {
   return target;
 }
 
-export async function latestTarget(): Promise<PackageTarget> {
+export async function followedTarget(installed: string): Promise<{ target: PackageTarget; newMajor: string | null }> {
   const document = await publishedDocument();
-  return targetOf(document, document.latest);
+  const major = releaseParts(`v${installed}`)?.[0];
+  const version = major === undefined ? null : followedVersion(document.latest, document.versions.keys(), major);
+  if (major === undefined || version === null)
+    throw new HostError(
+      `update: ${registryBase()}/${packageName} has no release v${major ?? installed}.Y.Z; nothing changed`,
+      exits.prerequisite,
+    );
+  const latestMajor = releaseParts(`v${document.latest}`)?.[0] ?? major;
+  return { target: targetOf(document, version), newMajor: latestMajor > major ? document.latest : null };
 }
 
 export async function versionTarget(version: string): Promise<PackageTarget> {

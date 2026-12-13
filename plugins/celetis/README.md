@@ -640,9 +640,12 @@ It reads three parts: the engine, the Celetis plugin of Claude Code, and the Cel
 Codex. Each part follows one ref of its own source: a branch, or a release tag `v<X.Y.Z>`. The ref
 of the engine is the branch of its Git clone, or the release tag of its npm package ("First
 install"). The source and the ref of a plugin are the native marketplace source of its host. Without
-`--to`, a part on a branch moves to the head of that branch, and a part on a release tag moves to
-the newest release. `celetis update --to <ref>` moves each part to one branch or one release tag,
-and each part then follows `<ref>`.
+`--to`, a part on a branch moves to the head of that branch. A plugin on a release tag moves to the
+newest release tag of its installed major, the major of the release that it follows. The engine
+takes `dist-tags.latest` of npm when that version has the installed major. Else it takes the newest
+published version with that major. Use `celetis update --to <ref>` to move each part to one branch
+or one release tag. Each part then follows `<ref>`. Only `--to` moves a part that follows a release
+to a new major.
 [The compatibility promise](docs/compatibility.md) says what an update inside a major version keeps
 working, from v4.0.0 on. [The upgrade guide](docs/upgrade-to-v4.md) gives each break from v3.x to v4.0.0
 and the act that fixes it.
@@ -661,15 +664,18 @@ the first of these:
    `claude plugin marketplace add <source>#<ref>`, then run the update again.
 4. The engine is not installed: run "First install".
 5. No host has Celetis: install the plugin as "Wire a product project" says.
-6. The pair of the targets does not match: the plugin at its target needs a contract version that
+6. The parts that follow a release have two or more installed majors. A part on a branch does not
+   count. Nothing changed. The line names each part that follows a release, with its release, and
+   the command `celetis update --to v<X.Y.Z>` with the highest installed release. Run that command.
+7. The pair of the targets does not match: the plugin at its target needs a contract version that
    the engine at its target does not serve, or a contract file of a target is missing or invalid.
    Nothing changed. Set one compatible source and ref for the parts; with one source,
    `celetis update --to <ref>` sets one ref. One source and one ref for all parts is the usual
    setup.
 
 It exits 6 at the first stop, and 3 at each other stop. An engine installed before the feature
-folders of the engine (#340) stops at stop 6 with a line that says that it declares no served
-contract versions: run "First install" once (ADR-0114).
+folders of the engine (#340) stops at stop 7. Its line says that it declares no served
+contract versions. Run "First install" once (ADR-0114).
 [The stops](docs/install-and-update.md#the-stops-before-the-prompt) give each stop in full.
 
 When each part is at its target, the command prints `✓ Celetis is up to date (<label>).` and asks
@@ -681,6 +687,13 @@ enter `y` or `yes`, to permit that exact attempt. EOF or any other answer prints
 `celetis update` in an interactive terminal, and exits 3. No cache path, commit hash, or flag
 confirms an update.
 
+`--to` can name a major higher than the lowest installed major of the parts that follow a release.
+Then the command prints, before the question, one line for each major above that lowest installed
+major. The lines stop at the major of `<ref>`. Each line is
+`v<N> is a new major version. Read its upgrade guide first: <link>`. The link names the guide at the
+tag `v<N>.0.0`. A part on a branch has no installed major and does not count. With no part on a
+release, no such line comes.
+
 After the confirmation, it updates Claude Code, Codex, and then the engine, and prints
 `Updated. Open a fresh session to use the new skills.` The first failure stops the update: it prints
 the lists of the completed and the incomplete parts, and exits 6. When the report prints a repair
@@ -688,6 +701,13 @@ command, run it, then run `celetis update` again: a part at its target is skippe
 inside one command.
 [The prompt and the result](docs/install-and-update.md#the-prompt-and-the-result) give the output in
 full.
+
+After `✓ Celetis is up to date` or `Updated.`, a plain `celetis update` can print one more line. The
+engine must follow a release, and `dist-tags.latest` must have a higher major than the engine. The
+line is `v<X.Y.Z> is a new major version: celetis update --to v<X.Y.Z>`. Then it prints
+`Upgrade guide: <link>` for each major above the engine, up to the major of that version. Only the
+last 100 majors get a guide line. The line asks nothing and changes no exit code.
+`Nothing changed.`, a failure, `--to`, and `update check` print no such line.
 
 `celetis update check` is read-only. It prints one JSON array of the parts, and exits 0, or 6 when
 a part has an error.
@@ -699,7 +719,7 @@ check is in [the update module](references/procedures/updates.md).
 
 The update check of the board reads the engine and only the plugin hosts in the effective agent
 order of its project (`celetis agents read`). It starts no host outside that order, and its offer updates only
-those parts.
+those parts. Its offer stays in the installed major, and the board shows no line of a new major.
 
 The board gives a separate human confirmation. A direct click of a person on **Update and restart**
 approves the exact offer that that board holds, for one attempt. An agent cannot click, script, or

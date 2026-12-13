@@ -54,6 +54,7 @@ import { revision } from '../state/fields.ts';
 import { celetisName, fits, revisionText } from '../state/schemas.ts';
 import { writeAtomic } from '../state/state.ts';
 import { UpdateLock, withPluginRead } from './lock.ts';
+import { majorStop } from './majors.ts';
 import {
   type Part,
   type PluginUpdate,
@@ -389,8 +390,9 @@ const inspectArgs = (host: PluginHost, request: string | null) =>
 async function inspect(host: PluginHost, cwd: string, request: string | null): Promise<PluginUpdate> {
   const [found, policies] = await installation(host, cwd);
   const current = await resolveRef(found.source, found.ref, cwd).catch(async (error: unknown) => {
-    if (error instanceof HostError && error.code === exits.prerequisite && releaseParts(found.ref) !== null)
-      await newestTarget(found.source, cwd);
+    const parts = releaseParts(found.ref);
+    if (error instanceof HostError && error.code === exits.prerequisite && parts !== null)
+      await newestTarget(found.source, parts[0], cwd);
     throw error;
   });
   const to =
@@ -536,7 +538,8 @@ async function discoverUpdate(
   hosts: readonly PluginHost[],
   ownerPid?: number,
   changed = false,
-): Promise<{ parts: Part[]; prepared: PreparedUpdate | null; error: string | null }> {
+): Promise<{ parts: Part[]; prepared: PreparedUpdate | null; error: string | null; newMajor: string | null }> {
+  let newMajor: string | null = null;
   let engine: PreparedUpdate['engine'] | null = null;
   let serves: ReadonlyMap<number, string> | null = null;
   const plugins: PluginUpdate[] = [];
@@ -553,7 +556,9 @@ async function discoverUpdate(
             'update: installed engine link and revision disagree; repair the engine',
             exits.prerequisite,
           );
-        const { to, full, contract } = await engineTarget(source, request, cwd);
+        const target = await engineTarget(source, request, cwd);
+        const { to, full, contract } = target;
+        newMajor = target.newMajor;
         const ref = engineRefName(source);
         if (to.revision === source.revision && full !== ref)
           throw new HostError(
@@ -607,6 +612,7 @@ async function discoverUpdate(
     const target = first && 'target' in first ? first.target : undefined;
     let error: string | null = null;
     const stops = claudeStops(plugins);
+    const split = request === null ? majorStop(found) : null;
     if (found.some((part) => 'error' in part))
       error = `update: fix the errors above${changed ? '' : '; nothing changed'}`;
     else if (stops.length) error = stops.join('\n');
@@ -616,11 +622,13 @@ async function discoverUpdate(
     else if (hosts.length > 0 && !plugins.length)
       error =
         'update: no host has Celetis installed; install the plugin as plugins/celetis/README.md, "Wire a product project", says';
+    else if (split) error = split;
     else error = pairLines(serves, target, plugins, needs, changed).join('\n') || null;
     return {
       parts: found,
       prepared: !error && engine && target ? { parts: found, engine, plugins, target, request } : null,
       error,
+      newMajor: error === null ? newMajor : null,
     };
   } finally {
     if (scratch.folder) await rm(scratch.folder, { recursive: true, force: true });
@@ -632,11 +640,12 @@ export async function inspectUpdate(
   request: string | null = null,
   hosts: readonly PluginHost[] = pluginHosts,
 ): Promise<UpdateCheck> {
-  const { parts, prepared, error } = await discoverUpdate(cwd, request, hosts);
+  const { parts, prepared, error, newMajor } = await discoverUpdate(cwd, request, hosts);
   return {
     parts,
     offer: prepared?.parts.some((part) => 'installed' in part && partDiffers(part)) ? prepared : null,
     error,
+    newMajor,
   };
 }
 
@@ -1156,7 +1165,7 @@ export async function executeUpdate(
           .join('\n'),
         exits.blocked,
       );
-    return { ok: true, target: offer.target, completed, incomplete: [], error: null };
+    return { ok: true, target: offer.target, completed, incomplete: [], error: null, newMajor: final.newMajor };
   } catch (error) {
     return {
       ok: false,
@@ -1164,6 +1173,7 @@ export async function executeUpdate(
       completed,
       incomplete: pending.filter((part) => !completed.includes(part)),
       error: error instanceof Error ? error.message : String(error),
+      newMajor: null,
     };
   }
 }

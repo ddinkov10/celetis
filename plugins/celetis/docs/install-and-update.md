@@ -331,17 +331,22 @@ ref, `refs/heads/main`. The target of a part comes from its ref:
 | Ref of the part | Target of `celetis update` | Target of `celetis update --to <ref>` |
 | --- | --- | --- |
 | a branch | the head of that branch | the head of the branch `<ref>`, or the commit of the release tag `<ref>` |
-| a release tag | the commit of the newest release tag of the source | the head of the branch `<ref>`, or the commit of the release tag `<ref>` |
+| a release tag | the commit of the newest release tag of the source with the installed major | the head of the branch `<ref>`, or the commit of the release tag `<ref>` |
+
+The installed major of a part is the major of the release that it follows. Only `--to` moves a part
+that follows a release to a new major.
 
 For the engine, a release is a version of the npm package `celetis`. `BUN_CONFIG_REGISTRY` selects
 the registry, and the default is `https://registry.npmjs.org`. The target of an engine on a release
-is `dist-tags.latest` of the package, not the newest tag, also when that version is older than the
-installed version. `celetis update --to v<X.Y.Z>` selects that version of the package, and a branch
-selects Git, so `--to` moves the engine between the two kinds in both directions. These are errors
-of the engine part: a registry that is down, an error answer, a malformed document, a version that
-the registry lacks, a package whose tag `refs/tags/v<X.Y.Z>` of
-`https://github.com/ddinkov10/celetis.git` is absent or on another commit than the revision in the
-package, and a registry integrity of the installed version that differs from its record.
+is `dist-tags.latest` of the package when `latest` has the installed major. Else the target is the
+newest published version with that major. The target is not the newest tag. `latest` can be older
+than the installed version, and the target is still `latest`. With `--to v<X.Y.Z>`, the engine takes
+that version of the package. With a branch, the engine takes Git. So `--to` moves the engine between
+the two kinds in both directions. These are errors of the engine part: a registry that is down, an
+error answer, a malformed document, a version that the registry lacks, a package whose tag
+`refs/tags/v<X.Y.Z>` of `https://github.com/ddinkov10/celetis.git` is absent or on another commit
+than the revision in the package, and a registry integrity of the installed version that differs
+from its record.
 
 No Git config file, of the system or your own, applies to the read of that tag, so `http.proxy` or
 `http.sslCAInfo` there does not apply. For a proxy or a CA, set environment variables, such as
@@ -350,16 +355,18 @@ No Git config file, of the system or your own, applies to the read of that tag, 
 ### The target ref and `--to`
 
 "Newest" is the numeric order of the three numbers of the tag, and each plugin part reads the tags
-of its own source. A plugin part that follows a release on a source with no release tag is an error
-part. A host with no CLI on `PATH`, or with no Celetis, is skipped. At a stop of the list below, it
-prints one line for each part: the installed and the target revision,
-`marketplace clone <clone> -> <target>` when only the marketplace clone of the Claude part differs,
-or `up to date`, then the source and the full ref of the part, with ` -> <target ref>` when the
-target ref is another ref; or a skipped part with its reason, or the first line of an error.
+of its own source. A part that follows a release is an error part when its source has no release of
+the installed major. Its line names the major and the source. A host with no CLI on `PATH`, or with
+no Celetis, is skipped. At a stop of the list below, the command prints one line for each part. The
+line of an installed part gives the installed and the target revision, or `up to date`. It gives
+`marketplace clone <clone> -> <target>` when only the marketplace clone of the Claude part differs.
+Then it gives the source and the full ref of the part, with ` -> <target ref>` when the target ref
+is another ref. The line of a skipped part gives the reason, and the line of an error part gives the
+first line of the error.
 
 `celetis update --to <ref>` names one ref, a release tag `v<X.Y.Z>` or a branch, for all three
 parts. After the move, each part follows `<ref>`, and a later `celetis update` follows that branch
-or the release line. A move to an older release is allowed. It exits 2 with the usage line, and
+or the major of that release. A move to an older release is allowed. It exits 2 with the usage line, and
 reads no part, when `<ref>` starts with `-`, holds a control character, has the start of a release
 tag but not its exact form (such as `v01.0.0` or `v1.0.0-rc1`), or is not a valid branch name for
 `git check-ref-format --branch`. A ref that the source of a part lacks, and a tag of the source that
@@ -396,7 +403,12 @@ of a target. Then it stops with no change at the first of these:
 4. The engine is not installed: run [First install](../README.md#first-install).
 5. No host has Celetis: install the plugin as
    [Wire a product project](../README.md#wire-a-product-project) says.
-6. The pair of the targets does not match. When the engine target has no valid file of served
+6. The parts that follow a release have two or more installed majors. A part on a branch does not
+   count. The line names each part that follows a release, with its release. For example:
+   `update: the parts follow different major versions (claude v5.0.0, engine v4.1.0); run celetis update --to v5.0.0`.
+   The release in the command is the highest installed release. `celetis update --to <ref>` skips
+   this stop, so it completes a stopped move.
+7. The pair of the targets does not match. When the engine target has no valid file of served
    versions, it prints one line that says so. Else it prints one line for each plugin target whose
    version the engine target does not serve: the plugin at its target needs contract `<n>`, and the
    engine at its target serves the named versions. A plugin target that declares no valid version
@@ -423,13 +435,24 @@ when the engine follows a branch and stays on it. Else it is the target ref of t
 its short target, for example `v0.0.2 1a2b3c4d5e6f`.
 
 Else it asks `Update Celetis to <label>? Sessions keep running. [Y/n]` one time in an interactive
-terminal, with no part lines before it. The question of `celetis update --to <ref>` always names
+terminal, with no part lines before it. With `--to`, the guide lines of a new major come before it
+(below). The question of `celetis update --to <ref>` always names
 `<ref>` before the short target, also when the engine stays on that branch. When the target of the
 engine is a package, `<label>` is `v<X.Y.Z> <full revision> <sha512 integrity>`, so you confirm that
 exact package. Press Enter, or enter `y` or `yes`, to permit that exact attempt. EOF or any other
 answer leaves each part unchanged and prints `Nothing changed.` With no interactive terminal, it
 stops with a line that tells you to run `celetis update` in an interactive terminal, and exits 3. No
 cache path, commit hash, or flag confirms an update.
+
+`--to` can name a release of a higher major than the lowest installed major of the parts that follow
+a release. Then the command prints, before the question, one line for each major above that lowest
+installed major. The lines stop at the major of the release. Each line is
+`v<N> is a new major version. Read its upgrade guide first: <link>`. A move from v4 to v6 prints the
+line of v5 and the line of v6. The link is
+`https://github.com/ddinkov10/celetis/blob/v<N>.0.0/plugins/celetis/docs/upgrade-to-v<N>.md`. The
+question keeps its text and its one answer. A move to the same major, to an older major, or to a
+branch prints no such line. A part on a branch has no installed major and does not count. With no
+part on a release, no line comes.
 
 After confirmation, it updates each part that is not at its own target, not on its target ref, or
 (for Claude Code) has its marketplace clone at another commit, in this order: Claude Code, Codex,
@@ -442,6 +465,17 @@ current line of the failed part: its installed and target revision, its source, 
 its `skipped` or `error` line. There is no retry: a new attempt is a new command and a new answer.
 At the end it prints `Updated. Open a fresh session to use the new skills.` It prints no color when
 the stream is not a terminal, when `NO_COLOR` is set, or when `TERM` is `dumb`.
+
+After `✓ Celetis is up to date (<label>).` or `Updated.`, a plain `celetis update` can print one
+more line. The engine must follow a release, and `dist-tags.latest` must have a higher major than
+the engine. The line is `v<X.Y.Z> is a new major version: celetis update --to v<X.Y.Z>`. `<X.Y.Z>`
+is `dist-tags.latest`. Then it prints `Upgrade guide: <link>` for each major above the engine, up to
+the major of that version, in ascending order. The links have the form above. Only the last 100
+majors get a guide line. The guide lines before the question of `--to` have no such limit. The line
+asks nothing and changes no exit code. After `Updated.`, the value comes from the discovery that the
+apply runs again. So a new major that ships while the question is open shows its line. The confirmed
+move keeps its target. `Nothing changed.`, a failure, `--to`, and `update check` print no such line,
+and the board shows none.
 
 `celetis update check` is read-only. It prints one JSON array of the parts. An installed part gives
 its folder, source, full ref (`ref`), target ref (`to`), installed revision, and target. The Claude
@@ -568,7 +602,7 @@ or the native marketplace record sets it. A successful update starts no workflow
 
 ### The move of a ref
 
-A plugin whose target ref is another ref (a release line that has a newer
+A plugin whose target ref is another ref (a release that has a newer
 tag) moves its ref under the updater lock of its host:
 
 - Claude Code moves the ref before its update. It sets only the member `ref` of

@@ -14,6 +14,8 @@
 - [ADR-0118](0118-versioned-releases-and-a-pin-for-each-machine.md): the release tags, the ref of a part, and
   `celetis update --to <ref>` stay. The plugin parts keep their Git source and their refs, also at a release tag. The
   contract pair check stays, and this record raises no contract version.
+- [Issue #487](https://github.com/ddinkov10/celetis/issues/487): the update border of a major version. Decision 6 gives the
+  target of a plain update by the installed major.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md) stays: the pair check runs on the package
   target before the question.
 - [ADR-0115](0115-the-engine-pins-its-packages-in-a-lockfile.md) stays: a package install runs the same frozen install
@@ -125,8 +127,9 @@ Claude Code 2.1.329 with a private configuration. The plan of #251 holds the pro
    - A failed check leaves the installed engine and the launcher unchanged.
 6. **The bootstrap and the update.** `bunx celetis@latest install` runs from a package, reads its stamp, and installs
    that version through the same verified path as an update. The `bunx` cache is never the installed engine. For a
-   release machine, `celetis update` targets `dist-tags.latest`, and `celetis update --to v<X.Y.Z>` targets that
-   version, in either direction. The question names the exact version, revision, and integrity. The apply reads the
+   release machine, `celetis update` targets `dist-tags.latest` when it has the installed major (ADR-0118).
+   Else it targets the newest published version with that major. `celetis update --to v<X.Y.Z>` targets that version,
+   in either direction. The question names the exact version, revision, and integrity. The apply reads the
    package document again and refuses a changed integrity, verifies the download, unpacks into a staging folder, runs the
    frozen install with `--ignore-scripts`, writes the record, checks the identity, and renames into
    `versions/<revision>`. No code of a target runs before the person confirms it.

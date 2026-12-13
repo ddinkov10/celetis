@@ -41,16 +41,35 @@ function greater(a: Parts, b: Parts): boolean {
   return false;
 }
 
-export function newestRelease(tags: readonly string[]): string | null {
+export function newestRelease(tags: readonly string[], major?: number): string | null {
   let newest: string | null = null;
   let best: Parts | null = null;
   for (const tag of tags) {
     const parts = releaseParts(tag);
-    if (parts === null || (best !== null && !greater(parts, best))) continue;
+    if (parts === null || (major !== undefined && parts[0] !== major) || (best !== null && !greater(parts, best)))
+      continue;
     newest = tag;
     best = parts;
   }
   return newest;
+}
+
+export function followedVersion(latest: string, versions: Iterable<string>, major: number): string | null {
+  if (releaseParts(`v${latest}`)?.[0] === major) return latest;
+  const newest = newestRelease(
+    [...versions].map((version) => `v${version}`),
+    major,
+  );
+  return newest === null ? null : newest.slice(1);
+}
+
+export function splitRelease(tags: readonly string[]): string | null {
+  const majors = new Set(tags.flatMap((tag) => releaseParts(tag)?.[0] ?? []));
+  return majors.size > 1 ? newestRelease(tags) : null;
+}
+
+export function crossedMajors(from: number, to: number): number[] {
+  return Array.from({ length: Math.max(0, to - from) }, (_, index) => from + 1 + index);
 }
 
 export async function manifestVersion(root: string): Promise<string | null> {

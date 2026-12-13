@@ -67,8 +67,8 @@ the program as two artifacts. A plugin from a source that is not Git could not s
    check reads no Git source. It adds only the host lookup that finds the folder to the folder read, and that lookup
    keeps its refusals, such as a plugin that is not installed, is disabled, or is ambiguous. `run resume` has no
    check.
-3. **The update.** Each part goes to the target of its own source and ref. The target of a part that follows a
-   release is the newest release of its source (ADR-0118). Before the question and before the offer of the board,
+3. **The update.** Each part goes to the target of its own source and ref. ADR-0118 gives the target of a part that
+   follows a release, inside the installed major. Before the question and before the offer of the board,
    the update reads `contract.json` at the target of each plugin and the served set at the target of the program,
    each by one shallow fetch of the source and revision into a temporary folder and `git cat-file blob`. A part at
    its target uses the file of its installed folder. A plugin target whose version the program target does not
