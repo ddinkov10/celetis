@@ -31,7 +31,7 @@ want now.
   confirmed access, and `codex --version` reported `codex-cli 0.177.1`. The maintainer gave no reason for the deferral
   of 2026-12-13, so this record does not name the access limit as its reason.
 - The resumption landed no change of the Codex code or of a Codex part of a module. It landed the Codex wiring of this
-  repository (`b2d5035a`). The work of #495 did not land.
+  repository (`b2d5035a`), which #511 and #512 removed. The work of #495 did not land.
 - The verify gate type-checks the Codex code (`engine/lib/host/codex/`, `engine/board/chat/codex.ts`), so a change
   that breaks that code does not pass the gate.
 - Shared code and shared procedure modules still carry Codex branches and Codex parts. A change to shared text can
