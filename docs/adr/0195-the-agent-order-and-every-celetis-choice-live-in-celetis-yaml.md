@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-13
 
 ## Related
 
@@ -167,7 +167,7 @@ The maintainer picked approach B on 2026-12-10 ("B", above). Each choice of Cele
      decision of the maintainer.
    - Only `engine/setup.ts` calls `parseOldRecord` of `engine/lib/setup/record.ts`, and no other code reads the old
      record. The maintainer chose the move: "we will add migration". It is a compatibility path, against Decision 4 of ADR-0102 and the engineering rule of the maintainer. A later record removes it, as
-     ADR-0102 removed the earlier moves.
+     ADR-0102 removed the earlier moves. In a covered major the move stays (ADR-0199).
 
 ## Constitution
 
@@ -195,7 +195,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - A local order masks a later change of the team order on that machine, until the person removes the local key. The reset
   of setup runs only when the team order changes. After a reset, a local exclusion of the machine is set again on the
   board.
-- The migration of Decision 8 stays in the engine until a later record removes it.
+- The migration of Decision 8 stays in the engine until a later record removes it, in a major that is not covered
+  ([ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)).
 - This repository keeps `schema: 4` and `.claude/celetis/wiring.json` (ADR-0171, Decision 3). The maintainer answered in
   the plan session of 2026-12-10, in the plan comment of #482: "Follow ADR-0171 (Recommended)". The engine refuses a
   schema-4 file. So the `config` job of the verify gate runs on a converted copy of `.celetis.yaml`, in a temporary
@@ -212,5 +213,6 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - A second personal setting needs a local override, for example `maxAgents` or the port of the board.
 - A person needs the board to show the source of the order, to use the team order again, or to merge the two lists.
-- Each product project has run `/celetis:setup` after the update. A later record then removes the migration.
+- Each product project has run `/celetis:setup` after the update. A later record then removes the migration,
+  in a major that is not covered (ADR-0199).
 - Work starts on the Codex engine and its agent selection.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-13
 
 ## Related
 
@@ -36,7 +36,7 @@ The engine checked its records on disk by hand. Each reader had private helpers 
 4. **Rules between the fields of one record are refinements.** A rule against a value outside the record stays code after the parse, or is a schema made for that value. The folder guard of the coordinator record is such a schema, made for `startPrefix`. An ordered check of a named reason stays code where the order needs it.
 5. **Writers check with the same schema.** A writer that checks its record before a write uses the schema of that record: the run record, the step-end record, and the dispatch record. A refusal of a writer keeps its text and exit code.
 6. **The JSON-value walk stays.** The dispatch record keeps its `jsonValue` walk for a value in memory before a write, because `z.json()` throws on a cycle instead of refusing it.
-7. **Old record versions keep their readers.** The reads and conversions of old versions stay, each with a Zod schema of its old shape. Their removal is a separate decision, and the rules of ADR-0070 and ADR-0102 hold.
+7. **Old record versions keep their readers.** The reads and conversions of old versions stay, each with a Zod schema of its old shape. Their removal is a separate decision, and the rule of ADR-0070 holds. In a covered major, the reader of each version that a release of that major wrote or accepted stays ([ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)).
 8. **Out of this change.** The GitHub replies (#350) and the host output and usage capture (#351) keep their code. The board requests, the config, setup, and the updater use Zod schemas (ADR-0152). The board page and `scripts/` import no Zod directly, and the native hook bundles Zod through `core.ts` (ADR-0152).
 
 ## Constitution

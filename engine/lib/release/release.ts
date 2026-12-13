@@ -20,6 +20,20 @@ export function releaseParts(tag: string): Parts | null {
   return parts.every(Number.isSafeInteger) ? (parts as unknown as Parts) : null;
 }
 
+export const declaredMajor = 3;
+
+export const upgradeGuide = (major: number): string => `plugins/celetis/docs/upgrade-to-v${major}.md`;
+
+export function majorRefusal(version: string, declared: number, hasGuide: boolean): string | null {
+  const tag = `v${version}`;
+  const [major, minor, patch] = releaseParts(tag) ?? [];
+  if (major !== declared)
+    return `${tag} is not a release of major ${declared}, the declaredMajor of engine/lib/release/release.ts`;
+  if (minor === 0 && patch === 0 && !hasGuide)
+    return `${tag} needs its upgrade guide ${upgradeGuide(declared)}, and the commit of main has none`;
+  return null;
+}
+
 function greater(a: Parts, b: Parts): boolean {
   for (let index = 0; index < 3; index++) {
     if (a[index] !== b[index]) return (a[index] as number) > (b[index] as number);

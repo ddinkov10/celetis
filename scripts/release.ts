@@ -6,7 +6,14 @@ import { HostError } from '../engine/lib/command/errors.ts';
 import { type ExitCode, exits } from '../engine/lib/contract/contract.ts';
 import { installArgs, installDependencies } from '../engine/lib/install/dependencies.ts';
 import { bunArgs, run } from '../engine/lib/process/process.ts';
-import { manifests, newestRelease, releaseParts } from '../engine/lib/release/release.ts';
+import {
+  declaredMajor,
+  majorRefusal,
+  manifests,
+  newestRelease,
+  releaseParts,
+  upgradeGuide,
+} from '../engine/lib/release/release.ts';
 
 const nameLine = '  "name": "celetis",';
 
@@ -70,6 +77,10 @@ async function release(version: string): Promise<string> {
   const head = await git(['rev-parse', 'HEAD'], root, exits.prerequisite);
   if ((await remoteRefs(root, 'refs/heads/main')).get('refs/heads/main') !== head)
     throw refuse('main is not the same commit as origin main; pull or push first');
+
+  const guide = await git(['ls-tree', '--name-only', head, '--', upgradeGuide(declaredMajor)], root);
+  const wrongMajor = majorRefusal(version, declaredMajor, guide !== '');
+  if (wrongMajor !== null) throw refuse(wrongMajor);
 
   const tags = [...(await remoteRefs(root, 'refs/tags/v*')).keys()].map((ref) => ref.slice('refs/tags/'.length));
   const newest = newestRelease(tags);

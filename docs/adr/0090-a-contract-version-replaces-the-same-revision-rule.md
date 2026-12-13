@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-03
+2026-12-13
 
 ## Related
 
@@ -17,6 +17,7 @@
 - [ADR-0012](0012-the-harness-is-the-plugin-celetis.md): its manifest facts. The manifests on `main` have no
   `version` (ADR-0118).
 - [ADR-0079](0079-one-contract-module-declares-the-commands-and-the-exit-classes.md): the contract module.
+- [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md): when an old contract version can go.
 
 ## Context
 
@@ -86,8 +87,9 @@ the program as two artifacts. A plugin from a source that is not Git could not s
    text. The prose fields (`description`, `help`, `meaning`, `prerequisite`, `purpose`, `writes`) are not in it
    (ADR-0130). The digest of the newest served version must equal the computed one, else the gate prints the raise
    line with the new digest. The gate compares only within the tree. To pass with an unchanged version, a person
-   must overwrite a recorded digest, and that edit shows in the diff. At each raise the maintainer chooses whether
-   the old version stays served, so the plugin text of that version still runs, or goes.
+   must overwrite a recorded digest, and that edit shows in the diff. In a covered major
+   (ADR-0199), the old version stays served at each raise, so the plugin text of that version still runs. In a major
+   that is not covered, the maintainer chooses at each raise whether the old version stays served or goes.
 6. **The program and the plugin can sit at different revisions** while their contract versions match. One source and
    one ref for all parts stays the usual setup. `plugins/celetis/README.md`, "Updates", says how to set one
    compatible source and ref after a stop.

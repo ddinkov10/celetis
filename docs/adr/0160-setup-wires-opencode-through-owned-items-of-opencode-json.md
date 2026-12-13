@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-12
+2026-12-13
 
 ## Related
 
@@ -54,7 +54,7 @@ Each other host has a required wiring: the direct-merge restriction and the Supe
    - When no item has the pin and the record claims no Superpowers item, setup claims nothing: it prints the warning for each Superpowers item and adds no second item.
    - With no Superpowers item, setup adds the pin string.
    The stop for two or more items applies only when no item equals the pin and the record claims one. So a rerun after the first write stays idempotent, and a copy that the owner added by hand beside the owned pin gets a warning and no stop. This is the final behavior; it replaces the first design, which stopped whenever the file held two Superpowers items.
-6. **The pin is one commit, and the engine moves it.** The pin is the commit of the tag `v7.1.0`, so OpenCode does not update it. A later engine release changes `superpowersPin`, and the next setup run refreshes the recorded item (item 5). A project needs no Claude Code install for the Superpowers skills.
+6. **The pin is one commit, and the engine moves it.** The pin is the commit of the tag `v7.1.0`, so OpenCode does not update it. A later engine release changes `superpowersPin`, and the next setup run refreshes the recorded item (item 5). In a covered major ([ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)), a new pin does not stop the work of a project that still has the older one. A raise of the needed Superpowers version follows the exception of that record for outside tools. Today `setup status` exits 3 for the older pin, and that stops a new lane. So a new pin in a covered major first needs a change of that stop. A project needs no Claude Code install for the Superpowers skills.
 7. **Setup edits the file in place.** It uses `editJSON`, `layoutJSON`, and `jsonStyle` (ADR-0098): each byte outside a changed container stays, the layout is the common layout, and the edited text must read back to the planned value. It stops before any write on invalid UTF-8, a duplicate key, a root that is no object, a `policies` or `plugins` that is no array, and a file that `JSON.parse` refuses. A file with a comment or a trailing comma is such a file: `opencode.json` takes neither, and OpenCode reads them only in `opencode.jsonc`. The line is `opencode.json is no JSON object; fix it first`.
 8. **A root `opencode.jsonc` stops setup.** With `opencode` selected, setup stops before any write when the project root has `opencode.jsonc`, also when `opencode.json` is there. Setup cannot keep the comments of that file with its JSON editor. The owner moves its content into `opencode.json`, or removes it.
 9. **Removal.** When `opencode` leaves the hosts and the record holds its items, setup removes each `policies` item equal to the owned policy, also a product copy, because the two cannot be told apart. In `plugins`, it removes the first Superpowers item whose package equals a claimed package; with none, it removes the one Superpowers item of the file; with two or more, it stops before any write. An array that the removal empties goes, and a file that then has no member is deleted. Each other product item keeps its array and its text. Setup also removes the recorded plugin file (decision 12).

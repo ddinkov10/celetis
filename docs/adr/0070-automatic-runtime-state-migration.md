@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-13
 
 ## Related
 
@@ -10,6 +10,8 @@
 - `engine/lib/state-migration.ts`, `engine/lib/state-preparation.ts`, and the queue, session,
   and dispatch stores.
 - [The continuous queue](../../plugins/celetis/docs/workflow.md#the-continuous-queue).
+- [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md): when a change
+  may break an accepted format.
 
 ## Context
 
@@ -56,15 +58,17 @@ invalid, unsupported, or unmappable data refuses intact. Never restore backups a
 This guarantees process-interruption recovery on the exercised local filesystem, with no
 power-loss durability claim.
 
-Later changes to accepted persisted runtime formats bump their schema and supply explicit
-conversions for supported predecessors, or record why safe conversion is impossible. Arbitrary
-history and downgrade conversion are not promised. Current and missing records keep their
-normal behavior; unchanged formats need no speculative converter. A change that only adds an optional field or a state keeps its schema.
+Later changes to accepted persisted runtime formats bump their schema. In a covered major
+(ADR-0199), such a change supplies an explicit conversion for each format that a release of that
+major wrote or accepted. Only in a major that is not covered may a change instead record why safe
+conversion is impossible. Arbitrary history and downgrade conversion are not promised. Current and
+missing records keep their normal behavior; unchanged formats need no speculative converter. A change that only adds an optional field or a state keeps its schema.
 
 Product configuration, tracked content, setup and update wiring, lessons, capability profiles,
 host registries, native conversations, session-attempt archives, and prior backups are excluded.
 No product scan or real installation update is part of conversion. Product adoption remains
-independent under ADR-0031, and obsolete public CLI forms remain removed.
+independent under ADR-0031, and obsolete public CLI forms remain removed. This paragraph limits
+the conversion of #244 only. It is no rule for a later change: ADR-0199 holds that rule.
 
 ## Alternatives considered
 

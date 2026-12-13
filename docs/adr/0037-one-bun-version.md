@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-13
 
 ## Related
 
@@ -142,8 +142,11 @@ installed types, and the build of the generated files all use the same Bun.
   `scripts/build.ts` stops with `build: need Bun 1.4.4, found <version>`, and the gate fails with
   `verify: FAIL`. The gate needs exactly Bun 1.4.4, also as the `suite` of a landing of this
   repository.
-- The next Bun release changes `bunFloor`, the `bun-version` of CI, the two bootstrap blocks, and
-  the text that states the version. Then `scripts/build.ts` runs on the new Bun, and each generated
+- In a covered major, a raise of the floor follows the exception for outside tools of
+  [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md). So the
+  project moves to a newer Bun only when that exception allows it, or in a major that is not
+  covered. The next such move changes `bunFloor`, the `bun-version` of CI, the two bootstrap
+  blocks, and the text that states the version. Then `scripts/build.ts` runs on the new Bun, and each generated
   file whose bytes change is committed. The `@types/bun` pin follows `bunFloor`, so the move also
   needs an `@types/bun` release of the same version.
 - Apart from the parts that the gate runs, the runtime changes of Bun 1.4.3 and 1.4.4 have static

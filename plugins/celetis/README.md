@@ -54,6 +54,7 @@ The documents:
   `.celetis.yaml` and `.celetis.local.yaml`, and the operation values.
 - [Install and update document](docs/install-and-update.md): the requirements in detail, what the
   engine install makes, and the rules of `celetis update`.
+- [Compatibility promise](docs/compatibility.md): what an update inside a major version keeps working.
 - [Command manual](docs/commands.md): the commands, the exit classes, and the other programs.
 - [Engine document](https://github.com/ddinkov10/celetis/blob/main/engine/README.md): the daemon,
   the runs, the queue, and the event record.
@@ -640,6 +641,9 @@ install"). The source and the ref of a plugin are the native marketplace source 
 `--to`, a part on a branch moves to the head of that branch, and a part on a release tag moves to
 the newest release. `celetis update --to <ref>` moves each part to one branch or one release tag,
 and each part then follows `<ref>`.
+[The compatibility promise](docs/compatibility.md) says what an update inside a major version keeps
+working, from v4.0.0 on. [The upgrade guide](docs/upgrade-to-v4.md) gives each break from v3.x to v4.0.0
+and the act that fixes it.
 [The update rules](docs/install-and-update.md#the-parts-the-source-and-the-ref) give how each part
 finds its source and ref, and how each target comes from its ref.
 

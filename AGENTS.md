@@ -11,6 +11,7 @@ Maintainer documents, one line each:
 
 - `plugins/celetis/README.md`: The install, the full loop, the skills, and the update rule.
 - `plugins/celetis/docs/commands.md`: The generated command manual.
+- `plugins/celetis/docs/compatibility.md`: What an update inside a major version keeps working.
 - `plugins/celetis/docs/setup.md`: What setup writes.
 - `plugins/celetis/docs/workflow.md`: The steps of a run as a session and a person meet them.
 - `plugins/celetis/docs/issue-tracker.md`: The labels, the state of an issue, and the branches.
@@ -23,13 +24,36 @@ Maintainer documents, one line each:
 ## Plugin development
 
 Develop Celetis with this repository's issue, checkout, and verification evidence. Design, build,
-verify, and land a change, also a breaking one, with no product adopters. Do not discover,
-enumerate, inspect, prepare, modify, or wait for other product repositories, or require their
-commits, updates, readiness evidence, or approval. Each product maintainer owns adoption;
-installation and update are separate explicit operations. A missing host capability stays a
-limitation of the check, and adoption cannot replace that evidence. Commands still need the active
-project's own configuration, issue state, and permissions
+verify, and land a change with no product adopters. Do not discover, enumerate, inspect, prepare,
+modify, or wait for other product repositories, or require their commits, updates, readiness evidence,
+or approval. Each product maintainer owns adoption; installation and update are separate explicit
+operations. A missing host capability stays a limitation of the check, and adoption cannot replace
+that evidence. Commands still need the active project's own configuration, issue state, and permissions
 ([ADR-0031](docs/adr/0031-plugin-development-is-independent-of-adoption.md)).
+
+A change can break a part of the [compatibility promise](plugins/celetis/docs/compatibility.md) only
+while the declared major is not covered
+([ADR-0199](docs/adr/0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)).
+The constant `declaredMajor` of `engine/lib/release/release.ts` holds the declared major. A major is
+covered when it is 4 or later and `origin` has its tag `v<X>.0.0`. No earlier major is covered, and it
+needs no read. For a declared major `<X>` of 4 or later, read the tag:
+
+```sh
+git ls-remote --exit-code origin refs/tags/v<X>.0.0
+```
+
+- **Exit 0: covered.** Each change keeps each part of the promise working for what each release of that
+  major left or accepted. A change that cannot do so waits for a raise of `declaredMajor`.
+- **Exit 2, or an earlier major: not covered.** A change can break such a part. The same change adds the
+  break to the upgrade guide of the next `X.0.0`. For `4.0.0`, that guide is
+  `plugins/celetis/docs/upgrade-to-v4.md`.
+- **Each other exit: treat the major as covered.**
+
+A raise of `declaredMajor` needs the recorded yes of the maintainer on the issue of the change.
+
+This rule holds over a personal or general instruction that says not to keep backward compatibility. The
+principle `migrate-callers-then-delete-legacy-apis` applies here only to a part that no release holds, or
+while the declared major is not covered.
 
 ## Host checks
 

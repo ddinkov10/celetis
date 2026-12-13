@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-13
 
 ## Related
 
@@ -12,6 +12,8 @@
   [source repair](../../plugins/celetis/README.md#explicit-source-repair), and
   [updates](../../plugins/celetis/README.md#updates).
 - ADR-0015, ADR-0017, ADR-0025, ADR-0028, ADR-0029, and ADR-0030.
+- [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md): when a change may
+  break an older contract.
 
 ## Context
 
@@ -46,6 +48,8 @@ designed, built, verified, and landed using only this repository's issue and che
 product adopters. A plugin lane does not discover, enumerate, inspect, prepare, modify, or wait
 for other product repositories. It requires no product commit, update, readiness report, or
 approval. The root instructions state this development boundary; shared skills stay general.
+A breaking change waits for a major that is not covered (ADR-0199). That rule reads no product
+repository: the tree and the tags of this repository decide it.
 
 Each product maintainer owns adoption, wiring, and custom instructions. Installation and update
 remain separate explicit operations under their existing identity, permission, and confirmation
@@ -61,8 +65,10 @@ to use its installed plugin for its own issues.
 
 - Coordinate rollout across product repositories before plugin landing: makes independent
   development depend on access, readiness evidence, and approval from unrelated owners.
-- Preserve older contracts through compatibility readers, migrations, or fallbacks: adds
-  obsolete paths and ongoing complexity instead of publishing one current contract.
+- Preserve each older contract with no limit: adds obsolete paths and ongoing complexity. ADR-0199
+  preserves the older contracts of a covered major only.
+- Preserve no older contract: an earlier version of this decision did so. Product projects now run
+  released versions, and the maintainer promises support from v4.0.0 (ADR-0199).
 - Track adopters or per-product readiness in a registry: creates a new state store and release
   approval process without helping verify the plugin's own change.
 - Treat a real product's adoption as verification evidence: cannot establish a missing host
@@ -73,9 +79,10 @@ to use its installed plugin for its own issues.
 Plugin lanes can finish independently, and product maintainers control their own adoption.
 Current instructions and setup warnings point to local usage guidance.
 
-Breaking plugin changes can leave older product wiring unusable until its owner chooses to
-prepare it. This risk is accepted; plugin development does not wait for that work. No version
-isolation, compatibility mechanism, adoption registry, or release approval gate is added.
+A breaking change of a major that is not covered can leave older product wiring unusable until its
+owner chooses to prepare it. This risk is accepted; plugin development does not wait for that work.
+Inside a covered major, older product wiring stays usable (ADR-0199). No version isolation,
+adoption registry, or approval gate of a product owner is added.
 Shared native installations keep their current scope and resource-lifetime limits. Document
 and reference mistakes remain review risks; explicit audits and the existing gate supply the
 evidence for this change.

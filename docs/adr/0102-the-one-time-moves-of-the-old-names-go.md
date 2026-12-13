@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-13
 
 ## Related
 
@@ -78,6 +78,8 @@ mentions `scripts/celetis`. In this repository that is 12 ADRs and three current
    line `docs/lessons/_pending/` of the scope of the setup record in `.gitignore`.
 4. **No new compatibility path.** There is no alias, no fallback read, and no refusal that is special to old state. One
    exception holds: the move of the setup record `.claude/celetis/wiring.json` to `.celetis-lock.yaml` (ADR-0195).
+   This decision holds for the old names of this record only. It is no rule for a later change:
+   [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md) holds that rule.
 
 ## Alternatives considered
 

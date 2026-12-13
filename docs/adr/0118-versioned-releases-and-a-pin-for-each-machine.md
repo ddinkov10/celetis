@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-13
 
 ## Related
 
@@ -29,6 +29,8 @@
 - [ADR-0115](0115-the-engine-pins-its-packages-in-a-lockfile.md): the gate refuses a tree with no installed packages,
   so the release script installs the locked packages in its worktree before it runs the gate.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): the build changed this repository only.
+- [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md): the declared major and the upgrade
+  guide. Decision 1 names the two refusals that they add.
 
 ## Context
 
@@ -100,8 +102,9 @@ reconsider. The reason now is the stable use that the maintainer declared.
 1. **The release.** `scripts/release.ts <X.Y.Z>` makes a release. It is maintenance of this repository, not a command of
    the engine. The maintainer runs it in the main checkout. It refuses, and writes no ref, unless the argument is one
    `X.Y.Z`, the checkout is on `main`, clean, and at `origin/main`, and `vX.Y.Z` is greater than each release tag of
-   `origin`. In a detached worktree it makes one commit `release: vX.Y.Z` on top of `main`. The commit adds `"version"` to
-   the two plugin manifests. The script installs the locked packages there and runs the verify gate on that tree. Then it
+   `origin`. It also refuses a version of another major than the declared one, and an `X.0.0` whose commit has no upgrade
+   guide of major X (ADR-0199). In a detached worktree it makes one commit `release: vX.Y.Z` on top of `main`. The
+   commit adds `"version"` to the two plugin manifests. The script installs the locked packages there and runs the verify gate on that tree. Then it
    makes the annotated tag `vX.Y.Z` and pushes only that tag. `main` does not move. A failed push leaves the local tag, and
    the script prints the push command and does not retry. A release tag never moves.
 2. **The ref of a part.** The engine, the Claude marketplace, and the Codex marketplace each follow one ref: a branch,

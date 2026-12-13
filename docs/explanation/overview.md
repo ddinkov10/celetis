@@ -265,6 +265,8 @@ holds it already ([`AGENTS.md`](../../AGENTS.md), "General text").
 **This repository and its adopters.** A change to Celetis can be designed, built, verified, and
 landed with no product adopter. Each product maintainer owns adoption and wiring
 ([ADR-0031](../../docs/adr/0031-plugin-development-is-independent-of-adoption.md)).
+[The compatibility promise](../../plugins/celetis/docs/compatibility.md) says what an update inside a
+major version keeps working, from v4.0.0 on.
 
 ## The cross-cutting concerns
 

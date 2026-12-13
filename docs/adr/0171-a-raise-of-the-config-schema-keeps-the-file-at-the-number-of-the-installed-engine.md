@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-13
 
 ## Related
 
@@ -24,6 +24,8 @@
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work and no
   OpenCode work, and no Codex check ran. The entry text of those hosts stays.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): this change adds no test.
+- [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md): when a raise may rename or remove a
+  field.
 
 ## Context
 
@@ -83,7 +85,8 @@ tool, so the inputs of the repository stay readable by that release. In the sess
    additive raise needs no such step, and no stop requires it. A raise whose step in `rules` converts a field of this
    file (a rename or a removal) leaves the old file invalid under the rules of M. After the update, each reader except the
    entry of `celetis:setup` stops with `...; run /celetis:setup to convert the file` (ADR-0170, Decision 7), and that
-   act clears the stop. The gate allows such a raise, because the stop names an act that clears it.
+   act clears the stop. The gate passes such a raise, because the stop names an act that clears it. But the stop breaks a
+   covered part, so such a raise needs a major that is not covered (ADR-0199). No check enforces that limit.
 4. **A newer file in a linked worktree gets an act that clears it.** A lane file can be ahead of the installed reader by a
    hand edit, or on a branch from before this change. A linked worktree is a checkout whose root has a `.git` regular
    file, not a folder. In it, the act of the newer-schema line ends with the repair:

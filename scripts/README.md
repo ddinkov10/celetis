@@ -198,18 +198,20 @@ a digit or `/<` is refused: `docs/feat/12-x.md` and `origin/feat/12-x` give an e
 The gate refuses a tree whose plugin (`plugins/celetis/contract.json`) needs a contract version that the
 engine does not serve (`engine/lib/contract/versions.json`). It also refuses a change of the declarations
 of `engine/lib/contract/contract.ts` that keeps the digest of the newest served version. The fix is a new version:
-add the printed digest to `engine/lib/contract/versions.json`. At each raise, the maintainer chooses
-whether the old version stays served (the old plugin text still runs with the new engine) or goes (it
-cannot). Raise `plugins/celetis/contract.json` too when the plugin text needs the new version. The
-digest covers no prose field (`description`, `help`, `purpose`, `meaning`, `prerequisite`, `writes`).
+add the printed digest to `engine/lib/contract/versions.json`. In a covered major
+([ADR-0199](../docs/adr/0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)),
+the old version stays served at each raise, so the old plugin text still runs with the new engine. In a
+major that is not covered, the maintainer chooses whether the old version stays served or goes. Raise
+`plugins/celetis/contract.json` too when the plugin text needs the new version. The digest covers no prose field (`description`, `help`, `purpose`, `meaning`, `prerequisite`, `writes`).
 [ADR-0090](../docs/adr/0090-a-contract-version-replaces-the-same-revision-rule.md) records the rule and the known gaps of the digest.
 
 The gate also refuses a change of the validation of `.celetis.yaml` (`engine/lib/config/core.ts` and the value
 lists that it reads) that keeps the digest of `engine/lib/config/schema.json`. When the accepted set of the
 file changed, raise `configSchema`, add its row to `plugins/celetis/docs/configuration.md`, "Schema versions", add
 its step to `rules` of `engine/lib/config/convert.ts`, and keep `schema` of `.celetis.yaml` at the number that the
-installed engine reads; else write the printed digest under the same number. The gate refuses the file only above
-`configSchema`, or when it does not validate after the conversion of setup. The file goes to the new number after
+installed engine reads; else write the printed digest under the same number. In a covered major, a raise
+renames or removes no field: it only adds an optional one. The gate does not check that. The gate refuses
+the file only above `configSchema`, or when it does not validate after the conversion of setup. The file goes to the new number after
 the landing and `celetis update`, at the next `/celetis:setup`, or in a later change that uses a new field.
 `scripts/build.ts` writes the number to `plugins/celetis/config-schema.json`.
 
@@ -330,6 +332,11 @@ Each refusal prints `release: <reason>`. Only the failed push leaves a ref, the 
 - Exit 2: the argument is not one version `X.Y.Z`.
 - Exit 3: the folder is not the top of a checkout, the branch is not `main`, the tree is not clean,
   or `HEAD` is not the commit of `origin/main`.
+- Exit 3: `<X>` is not `declaredMajor` of `engine/lib/release/release.ts`; the line names the tag, the
+  declared major, and that file.
+- Exit 3: the version is `<X>.0.0`, and the commit of `main` has no
+  `plugins/celetis/docs/upgrade-to-v<X>.md`; the line names that path. An untracked or ignored file does
+  not count.
 - Exit 3: `v<X.Y.Z>` is not newer than the greatest release tag of `origin`; the line names that tag.
 - Exit 3: a manifest has no single line `  "name": "celetis",`, or it holds a `version` already.
 - Exit 3: the release commit has no `engine/bun.lock`, or the locked package install or the verify
@@ -345,6 +352,16 @@ A manifest that is not valid JSON gives no `release:` line: the script ends with
 JSON parse error and exit 1, and nothing was tagged.
 
 On success it prints `release: v<X.Y.Z> -> <full commit>` and exits 0.
+
+A major release needs three acts, in this order:
+
+1. Complete the upgrade guide `plugins/celetis/docs/upgrade-to-v<X>.md`. Each break adds its entry in its
+   own change, so the guide normally exists already.
+2. Raise `declaredMajor` in its own change. The issue of that change holds the recorded yes of the
+   maintainer.
+3. Run `scripts/release.ts <X>.0.0`.
+
+The script checks that the guide exists, and not that it is complete.
 
 The pushed tag runs the workflow `release.yml`. Its job checks out the tag, runs the verify gate,
 and runs `scripts/package.ts <X.Y.Z> "$RUNNER_TEMP/celetis"` at the top of that checkout. Its step
