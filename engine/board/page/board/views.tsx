@@ -206,7 +206,7 @@ const HOLD_LABEL =
   'flex-none text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase';
 const GLYPH: Record<string, string> = { needs: 'text-needs', running: 'text-working', idle: 'text-muted-foreground' };
 const COL = {
-  now: 'flex min-h-0 min-w-0 flex-none flex-col @min-[778px]:rounded-3xl @min-[778px]:border @min-[778px]:border-border @min-[778px]:bg-panel',
+  now: 'flex min-h-0 min-w-0 flex-none flex-col @min-[778px]:overflow-hidden @min-[778px]:rounded-3xl @min-[778px]:border @min-[778px]:border-border @min-[778px]:bg-panel',
   pipeline:
     'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-[min(300px,80vw)] phone:flex-none',
 };

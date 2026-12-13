@@ -30,7 +30,7 @@ const root = dirname(dirname(import.meta.dir));
 process.chdir(dirname(import.meta.dir));
 const styles = join(import.meta.dir, 'dev');
 const raw = join(styles, 'raw.css');
-const fonts = relative(styles, join(import.meta.dir, 'fonts'));
+const fonts = relative(styles, join(import.meta.dir, 'fonts')).replaceAll('\\', '/');
 // Tailwind writes no output file whose content does not change, so a stale raw.css gives no first write.
 rmSync(styles, { recursive: true, force: true });
 mkdirSync(styles);
