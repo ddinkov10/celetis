@@ -1,13 +1,13 @@
 # About the lifecycle of a change
 
-This document explains how a request becomes a change on the trunk, and why the GitHub issue holds
+This document explains how a request becomes a change on its lane base, and why the GitHub issue holds
 the state of that change. It gives the shape of the path and the reasons behind it. It is not a
 step list: [The full loop](../../plugins/celetis/README.md#the-full-loop) of the plugin README gives
 the commands, and [The Celetis workflow](../../plugins/celetis/docs/workflow.md) gives what a
 person and a session meet at each step.
 
 [About Celetis](overview.md) gives the whole product. This document covers one topic of it: the
-life of one change, from a request to the trunk.
+life of one change, from a request to the lane base.
 
 ## The path of a change
 
@@ -30,9 +30,10 @@ and `hotfix` lanes have one step. Each of them verifies, commits, and lands in o
 The landing is the last act of the lane steps. A `hotfix` session ends with a checklist of the ship
 acts of the project. The maintainer does them after the landing
 (`plugins/celetis/skills/hotfix/SKILL.md`). `celetis land`
-puts the change on the trunk and closes the issue. The `landing` field of `.celetis.yaml` chooses
-how: `pr` merges a pull request, and `merge`
-puts one squash commit on the trunk with no pull request.
+puts the change on the lane base and closes the issue. The lane base is the trunk, unless the issue or its epic names another branch.
+
+The `landing` field of `.celetis.yaml` chooses the way. With `pr`, it merges a pull request. With `merge`, it
+puts one squash commit on the lane base with no pull request.
 
 ```mermaid
 flowchart TD
@@ -43,7 +44,7 @@ flowchart TD
     plan --> implement["/celetis:implement"]
     implement --> verify["/celetis:verify"]
     verify --> land["celetis land"]
-    land --> trunk["trunk"]
+    land --> trunk["lane base"]
 
     issue[("GitHub issue")]
     intake -.-> issue

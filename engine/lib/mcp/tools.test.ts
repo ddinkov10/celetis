@@ -18,6 +18,14 @@ describe('mcp tools', () => {
     expect(new Set(mapped).size).toBe(mapped.length);
   });
 
+  test('gives issue_base', () => {
+    const base = tools.find(({ name }) => name === 'issue_base');
+    expect(base?.readOnly).toBe(false);
+    expect(
+      base?.parameters.filter(({ required, kind }) => required && kind === 'string').map(({ name }) => name),
+    ).toEqual(['n', 'branch']);
+  });
+
   // The literals below copy, by hand, the refusal lines of argumentsOf in engine/lib/mcp/tools.ts.
   test('refuses a key that is no parameter', () => {
     const result = argumentsOf(tool, { nope: 'x' }, commands);

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-09
+2026-12-14
 
 ## Related
 
@@ -65,7 +65,7 @@ trust boundary.
    run.`, and the task completes with no change and no commit. It is no hold.
 4. **The review.** The request names a focused review of the lane diff in guidance mode, with no complete audit,
    no output folder, and no report file, so the skill has no reason to ask which mode. The scope is the diff from
-   the merge base with the trunk to the start commit of the task. The review runs no product code: a fact that
+   the merge base with the lane base to the start commit of the task. The review runs no product code: a fact that
    needs a run stays `needs_validation`.
 5. **The findings.** The task fixes each `confirmed` finding of the change test-first in the lane. A `confirmed`
    finding from before the change and each `needs_validation` finding go into one issue comment headed

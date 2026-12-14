@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -111,16 +111,17 @@ refusal quotes the resolver line. An already-landed change skips the guards and 
 cleanup.
 
 **The result classes.** Each outcome of `land` has its own exit status and its own word after
-`land: `: 0 landed (also with a warning), 1 an internal error, 2 `usage`, 3 `prerequisite`,
-4 `repair`, 5 `checks`, 6 `blocked`, 7 `cleanup` (the change is on the trunk; run `land` again),
-and 128+n a signal before `land` puts the change on the trunk or finds it there. A signal after that
-gives 7. The skills read the class from the status and keep the judgment of the cause.
+`land: `. The classes are:
+0 landed (also with a warning). 1 an internal error. 2 `usage`. 3 `prerequisite`.
+4 `repair`. 5 `checks`. 6 `blocked`. 7 `cleanup` (the change is on the lane base; run `land` again).
+128+n a signal. The signal comes before `land` puts the change on the lane base or finds it there.
+A signal after that gives 7. The skills read the class from the status and keep the judgment of the cause.
 
 **The suite on the exact tip.** With `landing: merge`, `suite` in the main `.celetis.yaml` names a
 relative TypeScript file of the checkout. `land` runs that file of the lane checkout, at the tip
 that it lands, with the selected Bun, the isolated options, and the child environment of the
 worktree setup. It runs after the Git checks of the preflight and before the commit. Then the
-preflight runs again, so a changed tip, a moved trunk head, or a dirty lane refuses the landing.
+preflight runs again, so a changed tip, a moved lane base head, or a dirty lane refuses the landing.
 The session runs no full suite before `land`, and `AGENTS.md` does not name the full suite. This
 repository sets `suite: scripts/verify.ts`, so `land` runs the verify gate at the tip that it
 lands.

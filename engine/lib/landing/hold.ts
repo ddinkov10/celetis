@@ -1,4 +1,5 @@
 import { HostError } from '../command/errors.ts';
+import { printable } from '../config/core.ts';
 import { type ExitClass, exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
 import type { Services } from '../services/services.ts';
@@ -14,7 +15,7 @@ export type HoldContext = Readonly<{
   n: IssueKey;
   subject: string;
   main: string;
-  trunk: string;
+  laneBase: string;
   branch: string;
   checkout: string;
   base: string;
@@ -24,6 +25,7 @@ export type HoldContext = Readonly<{
   gitRaw(args: string[], at?: string): Promise<{ code: number; stdout: string; stderr: string }>;
   tracked<T>(call: (services: Services) => Promise<T>, quiet?: boolean): Promise<T>;
   die(outcome: ExitClass, message: string): never;
+  checkName(): Promise<void>;
 }>;
 
 const diffForm = [
@@ -79,7 +81,9 @@ export async function carriesRelease(
 }
 
 export async function holdGate(context: HoldContext): Promise<HoldGate> {
-  const { n, subject, main, trunk, branch, checkout, base, setting, signal, git, gitRaw, tracked, die } = context;
+  const { n, subject, main, laneBase, branch, checkout, base, setting, signal } = context;
+  const { git, gitRaw, tracked, die, checkName } = context;
+  const shown = printable(laneBase);
   const { data } = await tracked(({ tracker }) => tracker.read(n));
   const decision = decide(data);
   const gated =
@@ -93,10 +97,11 @@ export async function holdGate(context: HoldContext): Promise<HoldGate> {
   const merged = await mergedTree(base, tip, main, signal);
   if (merged === (await git(['rev-parse', `${base}^{tree}`]))) {
     const key = keyedSubject('', n).trimStart();
-    const subjects = await git(['log', '--format=%s', '--fixed-strings', `--grep=${key}`, `origin/${trunk}`]);
+    const subjects = await git(['log', '--format=%s', '--fixed-strings', `--grep=${key}`, `origin/${laneBase}`]);
     if (subjects.split('\n').some((line) => subjectKey(line) === n)) return { kind: 'free' };
-    return die('repair', `${branch} has no net change against ${trunk}; commit the change or discard #${n}`);
+    return die('repair', `${branch} has no net change against ${shown}; commit the change or discard #${n}`);
   }
+  await checkName();
 
   const patch = await patchId(await git(['merge-base', base, tip]), tip, main, signal);
   const { latest } = holdOf(data);
@@ -104,8 +109,8 @@ export async function holdGate(context: HoldContext): Promise<HoldGate> {
     latest?.kind === 'released' && latest.patch === patch
       ? await carriesRelease(latest.head, base, tip, main, signal)
       : 'other';
-  const refusal = `merge origin/${trunk} into ${branch}, run the verify gate of the project again, then land again`;
-  if (content === 'conflict') return die('repair', `the released change of #${n} conflicts with ${trunk}; ${refusal}`);
+  const refusal = `merge origin/${shown} into ${branch}, run the verify gate of the project again, then land again`;
+  if (content === 'conflict') return die('repair', `the released change of #${n} conflicts with ${shown}; ${refusal}`);
   if (content === 'other') {
     await tracked(async ({ tracker }) => {
       if (!data.labels.includes('hold-landing')) {
@@ -123,12 +128,12 @@ export async function holdGate(context: HoldContext): Promise<HoldGate> {
   if (contained.code > 1) throw new HostError(contained.stderr.trimEnd(), exits.blocked);
   if (contained.code === 0) return { kind: 'released', patch };
 
-  if (merged === null) return die('repair', `the released change of #${n} conflicts with ${trunk}; ${refusal}`);
+  if (merged === null) return die('repair', `the released change of #${n} conflicts with ${shown}; ${refusal}`);
   if ((await patchId(base, merged, main, signal)) !== patch)
-    return die('repair', `the merge with ${trunk} changes the released content of #${n}; ${refusal}`);
+    return die('repair', `the merge with ${shown} changes the released content of #${n}; ${refusal}`);
   if (!checkout) return die('repair', `the lane worktree of ${branch} is missing`);
   try {
-    await updateLane(checkout, branch, trunk, n);
+    await updateLane(checkout, branch, laneBase, n);
   } catch (error) {
     if (error instanceof HostError && error.code === exits.repair) die('repair', error.message);
     throw error;

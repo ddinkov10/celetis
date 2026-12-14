@@ -8,8 +8,8 @@
 
 The review of the lesson queue. "The reviewer rules" bind each reviewer: the agent child at a
 landing and the person in `lesson-review`. "Curation at a landing" is the agent review that
-starts before `land` puts a change on the trunk. "Lesson conflicts" repairs the lessons of a
-lane after a merge of the trunk. Each host has a file `<plugin>/references/procedures/lesson-curation/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`.
+starts before `land` puts a change on the lane base. "Lesson conflicts" repairs the lessons of a
+lane after a merge of the lane base. Each host has a file `<plugin>/references/procedures/lesson-curation/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`.
 It gives the sandbox access of the curation on that host.
 
 ## The reviewer rules
@@ -110,15 +110,15 @@ checkout. Make no commit yourself: `apply` makes the lesson commit on the lane b
 
 ## Lesson conflicts
 
-A merge of the trunk into a lane can conflict on a lesson file. A clean merge can also give
+A merge of the lane base into a lane can conflict on a lesson file. A clean merge can also give
 lessons that do not validate: `land <n> '<subject>'` then refuses with exit 4 and a line that names the lessons of
 the lane. Resolve each affected file: keep every incident and every review entry of both sides,
 each ID once; keep one rule text and one status, chosen by "The reviewer rules". Then
 `celetis --agent <host> lesson-store read active` must exit 0 in the lane.
 
-When no valid file results, take the trunk version of the file. It drops the lane-side review
+When no valid file results, take the lane-base version of the file. It drops the lane-side review
 entries and each other lane-side edit of the file, for example of the rule text or the status.
-Capture each lane-side incident that the trunk version lacks as one new pending proposal with the
-same incident IDs, by `<plugin>/references/procedures/lesson-capture.md`, and name the ID of each
+Capture each lane-side incident that the lane-base version lacks as one new pending proposal with the
+same incident IDs. Follow `<plugin>/references/procedures/lesson-capture.md`. Name the ID of each
 dropped review entry in its `source`. With no such incident, no record keeps the dropped review
 entries. Commit the resolution.

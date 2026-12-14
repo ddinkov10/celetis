@@ -107,7 +107,7 @@ call libraries in `engine/lib/`, which holds only feature folders. These are the
 | `engine/lib/github/` | The GitHub adapter, the one place that runs `gh` for GitHub data: the client `github.ts` and the adapters of the two ports. |
 | `engine/lib/plane/` | The Plane adapter of the tracker port: the HTTP client `client.ts`, the text form `text.ts`, and the adapter `plane.ts`. |
 | `engine/lib/services/` | `services.ts`, which makes the two ports for the tracker and the landing of the project. |
-| `engine/lib/landing/` | The landing of a change on the trunk. |
+| `engine/lib/landing/` | The landing of a change on its lane base. |
 | `engine/lib/daemon/` | The server, the client, and the landing of the master daemon. |
 | `engine/lib/run/` | The run machine of the daemon: `engine.ts`, `machine.ts`, and `activities.ts`. |
 | `engine/lib/host/` | `hosts.ts` and one adapter for each host (`claude/adapter.ts`, `codex/adapter.ts`, `opencode/adapter.ts`). |

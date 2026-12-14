@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { github, local, plane } from '../tracker/grammar.ts';
 import type { NewLabel } from '../tracker/tracker.ts';
-import { ensureLabels } from './labels.ts';
+import { clashingLabel, ensureLabels } from './labels.ts';
 
 const trackerOf = (
   found: readonly string[],
@@ -54,4 +54,19 @@ test('goes on when another process made the label first', async () => {
 test('passes on a refused create', async () => {
   const refused = trackerOf([], () => Promise.reject(new Error('HTTP 403')));
   await expect(ensureLabels(refused, ['epic'])).rejects.toThrow('HTTP 403');
+});
+
+test('a base label gets one style', async () => {
+  const tracker = trackerOf([]);
+  await ensureLabels(tracker, ['base:develop']);
+  expect(tracker.made).toEqual([
+    { name: 'base:develop', description: 'the branch that the lane starts from and lands on', color: '5319E7' },
+  ]);
+});
+
+test('on GitHub, another letter case of the branch clashes', () => {
+  const tracker = { name: github.tracker };
+  expect(clashingLabel(tracker, ['base:Develop'], 'base:develop')).toBe('base:Develop');
+  expect(clashingLabel(tracker, ['Base:develop', 'base:main'], 'base:develop')).toBeNull();
+  expect(clashingLabel({ name: plane.tracker }, ['base:Develop'], 'base:develop')).toBeNull();
 });

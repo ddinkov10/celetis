@@ -19,7 +19,7 @@ owner.
 
 No file of the plugin names a part of a product, apart from the records of `docs/adr/`. The plugin
 names a role, for example "the verify gate of the project", and the product project names the thing.
-A lane ends when the change is on the trunk, the default branch of the repository on GitHub. The
+A lane ends when the change is on its lane base, the default branch of the repository on GitHub unless the issue names another branch. The
 verify gate, the deployment, and each other part of a product stay in the product project. The
 plugin on `main` has no `version`; only the commit of a release tag holds the version of that tag.
 The plugin has no declared dependency. Shared permissions restrict direct merges, and personal host
@@ -752,8 +752,8 @@ creation. Retired claims are removed from the resulting record. An approved base
 after the managed block transformation, outside its ownership; an existing baseline keeps its
 collision warning. Each byte outside the block stays unchanged and is product content.
 
-The plugin has no role for the deployment of a project. It is a product fact, so it also goes into
-`AGENTS.md` when more than one step needs it: a lane ends when the change is on the trunk.
+The plugin has no role for the deployment of a project. That is a product fact. When more than one step
+needs it, it also goes into `AGENTS.md`: a lane ends when the change is on its lane base.
 
 With Claude selected, setup adds the correct relative import to
 each existing regular Claude instruction file: `@AGENTS.md` in root `CLAUDE.md`, and
@@ -919,8 +919,8 @@ each issue, and a dirty lane stops its own issue. The board shows no visual page
 
 ## The wiring on the trunk
 
-The wiring must be on the trunk of `origin` before the first lane. A lane branch starts at the trunk
-of `origin`, so a file that is not there is in no lane worktree: `.celetis.yaml`,
+The wiring must be on the trunk of `origin` before the first lane. A lane branch starts at its lane base on `origin`.
+The lane base is the trunk, unless the issue names another branch. A named base needs the same wiring before its first lane. A file that is not on that branch is in no lane worktree: `.celetis.yaml`,
 including a custom part and the worktree setup. A file that git does not track also makes the main
 checkout dirty, and the resolver then stops each issue.
 

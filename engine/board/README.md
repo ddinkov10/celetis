@@ -20,8 +20,8 @@ moves by hand.
   how each one ended. The daemon serves the board in its own process, and the item `Daemon` shows
   its status (the field `daemon`).
 - **Trunk:** the default branch of the repository (`origin/HEAD`). The changed lines of a session
-  count against it. The main checkout has the trust of the trunk; the branch of an issue is in a
-  lane worktree.
+  count against the lane base of the session, or against the trunk when it names no base. The main
+  checkout has the trust of the trunk; the branch of an issue is in a lane worktree.
 
 The board has two inputs:
 
@@ -187,8 +187,9 @@ in the main `.celetis.yaml` shows at the next read ("The data").
 
 - A lane worktree is `<main>/.claude/worktrees/<n>-<slug>`.
 - The name of the space of the Herdr app is the folder name of the main checkout.
-- The changed lines of a session come from
-  `git -C <folder> diff --shortstat --merge-base origin/HEAD`, with no optional locks (`engine/lib/process/git.ts`).
+- The changed lines come from
+  `git -C <folder> diff --shortstat --merge-base <base>`, with no optional locks (`engine/lib/process/git.ts`).
+  `<base>` is `refs/remotes/origin/<lane base>` of a lane with a recorded base, else `origin/HEAD`.
 
 **A prototype board with live data** runs the dev server of the board in the prototype checkout.
 That checkout first runs the install command of [`AGENTS.md`](../../AGENTS.md#verify-gate), "Verify gate",
@@ -1198,7 +1199,8 @@ Of the cards and the page:
 - Before the first good read, Pipeline has no stage column: the strip Not in a step holds each
   session of an issue.
 - A start of the server forgets the times of the Run, Resume, and Assist presses.
-- The count of changed lines is against `origin/HEAD`. A clone with no `origin/HEAD` shows no count.
+- The count of changed lines is against the lane base of a lane that names one, else `origin/HEAD`.
+  A clone with no `origin/HEAD` shows no count.
 - A notification shows only while the page is open in a tab. A browser that throttles a hidden tab
   can delay it by up to a minute.
 - The page has no login. Each program on the machine can ask the server.

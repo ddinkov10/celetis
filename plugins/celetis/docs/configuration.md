@@ -12,7 +12,7 @@ nothing after a `---` marker on its line.
 | `schema` | Required: an integer of 1 or more: the schema number that the file was written for ("Schema versions") | None: the config is refused |
 | `tracker` | Required: `github`, `local`, or `plane`: the issue tracker of the project. `local` keeps the issues in the repository. `plane` keeps them on a Plane server. Both need `landing: merge`; with `landing: pr`, the config is refused. The key form of each command follows it: a number for `github` and `plane`, the 7 hexadecimal characters of a local issue for `local` | None: the config is refused |
 | `plane` | Mapping with `url`, `workspace`, and `project`. It is required with `tracker: plane`, and another tracker refuses it. The field `url` is an http or https address of the server, with no user, query, or fragment. The field `workspace` is the workspace part of a Plane URL. The field `project` is the identifier that Plane shows before the number of an item. The engine reads the mapping from the main checkout | None: the config is refused |
-| `landing` | Required: `pr` or `merge`. `pr` squash-merges a PR when each check is green. `merge` creates one squash commit on the trunk, with no PR; a project with no PR check uses `merge` (`docs/issue-tracker.md`, "Branches, PRs, merge") | None: the config is refused |
+| `landing` | Required: `pr` or `merge`. The value `pr` squash-merges a PR when each check is green. The value `merge` creates one squash commit on the lane base, with no PR. A project with no PR check uses `merge` (`docs/issue-tracker.md`, "Branches, PRs, merge") | None: the config is refused |
 | `gates` | Mapping from `triage` and each lane name to a gate (`docs/workflow.md`, "Gates") | `manual` for each omitted key and step |
 | `agents` | Required: a mapping with `order` and an optional `steps`. `agents.order` is required: a nonempty list of distinct hosts from `claude`, `codex`, and `opencode`. It is the list of the hosts that the project is wired for, in the team order. The optional `agents.steps` maps a step name to one of these hosts: the preferred agent of that step ([Agent selection and model setup](#agent-selection-and-model-setup)) | None: the config is refused. A step with no `agents.steps` entry uses the effective order |
 | `sessions` | Mapping from a step name to a mapping with an optional `model` (`haiku`, `sonnet`, `opus`, or `fable`) and an optional `effort` (`low`, `medium`, `high`, `xhigh`, or `max`): a pin of the model, the level, or both for each step session that the daemon starts. A pinned value wins over the decision of the step before. A `--model` or `--effort` of one start wins over the pin ([Agent selection and model setup](#agent-selection-and-model-setup)) | No pin |
@@ -156,7 +156,7 @@ The worktree command checks the lane config on every entry, including a lane wit
 marker `<git dir of the worktree>/celetis-setup-done`. An unmarked lane runs setup once and
 receives the marker only after a nonempty reference succeeded, including a zero-byte file. With
 exactly `""` or missing `worktreeSetup`, the lane stays unmarked. Each entry runs setup again in
-an unmarked lane, so a reference that a merge of the trunk brings runs at the next entry. Source
+an unmarked lane, so a reference that a merge of the lane base brings runs at the next entry. Source
 edits do not clear a marker. Explicit `setup lane <path>` uses
 the main reference and target lane source, and clears an old marker before file validation or
 execution. It writes the marker again only on success. An older lane with missing source needs
@@ -167,12 +167,11 @@ retry. An invalid lane config exits 2 after that cleanup, and a failed setup scr
 failure exits 6. A refused update of an existing branch names its own reason and uses the same
 cleanup.
 
-The `suite` file is the full check of a `merge` landing. `land` runs it in the lane checkout, with
-no argument, at the tip that it lands, after the last check of the lane and before the commit on
-the trunk. Exit status 0 is a pass; any other status stops the landing with the checks failure of
-`land`. A suite
-that changes the lane or the trunk stops the landing with a repair or usage line, and the trunk
-stays as it was. `land` runs the suite again on each run. The suite is a child process of the
+The `suite` file is the full check of a `merge` landing. The landing runs it in the lane checkout, with
+no argument, at the tip that it lands. The suite runs after the last check of the lane and before the
+commit on the lane base. Exit status 0 is a pass; any other status stops the landing with the checks failure of
+`land`. A suite that changes the lane or the lane base on `origin` stops the landing with a repair or
+usage line. The landing then pushes nothing. Each run of `land` runs the suite again. The suite is a child process of the
 process that runs the landing, the master daemon or `land` itself (`docs/workflow.md`, "A
 landing"): it has no stdin, its stdout and stderr are pipes, not a terminal, and their bytes reach
 the stdout and stderr of `land` unchanged. With a daemon, it has the environment of the daemon, not
@@ -368,10 +367,12 @@ native boundary of its own ("Skill entry"), independent of runtime operations.
 
 Landing keeps the mechanism selected at its start. If the mechanism changed, it stops and
 requires a new invocation. Invalid fresh configuration also stops it. Preflight rechecks checkout,
-branch, captured tip and trunk SHAs, and PR identity where applicable. After green checks, it
+branch, captured tip and lane base SHAs, the name of the base, and PR identity where applicable. After green checks, it
 refreshes again around the final checks and PR-identity wait before its SHA-bound merge.
-Pushes remain non-forced and use captured SHAs. These boundaries give stable internal values,
-not a filesystem transaction across checkouts or a transaction with GitHub.
+Each push is a fast-forward and uses captured SHAs. The push to the lane base stops unless the
+branch on `origin` still has the captured head. So a landing never creates a lane base that went
+away. These boundaries give stable internal values, not a filesystem transaction across checkouts
+or a transaction with GitHub.
 
 ## Schema versions
 

@@ -23,6 +23,7 @@ import type { Exec } from '../terminal/terminal.ts';
 import { grammar } from '../tracker/grammar.ts';
 import { compareIssues, type IssueKey, parseKey } from '../tracker/key.ts';
 import { type Issue, type Tracker, TrackerError } from '../tracker/tracker.ts';
+import { readBase } from '../workflow/base.ts';
 import { levels } from '../workflow/effort.ts';
 import { hasPage, visualPage } from '../workflow/visual.ts';
 import {
@@ -765,10 +766,17 @@ const count = (text: string, word: string) => Number(new RegExp(`(\\d+) ${word}`
 
 export async function readDiff(main: string, folder: string, exec: Exec): Promise<Diff | null> {
   if (!isInside(main, folder)) throw new Error('board: the folder is outside the repository');
-  const { code, stdout } = await runGit(['-C', resolve(folder), 'diff', '--shortstat', '--merge-base', 'origin/HEAD'], {
-    timeout: 10_000,
-    execute: exec,
-  });
+  const cwd = resolve(folder);
+  const options = { timeout: 10_000, execute: exec };
+  const current = await runGit(['-C', cwd, 'branch', '--show-current'], options);
+  if (current.code !== 0) return null;
+  const branch = current.stdout.trim();
+  const named = branch ? await readBase(branch, cwd, options).catch(() => undefined) : null;
+  if (named === undefined) return null;
+  const { code, stdout } = await runGit(
+    ['-C', cwd, 'diff', '--shortstat', '--merge-base', named ? `refs/remotes/origin/${named}` : 'origin/HEAD'],
+    options,
+  );
   const files = count(stdout, 'files? changed');
   return code === 0 && files > 0
     ? { files, added: count(stdout, 'insertions?'), removed: count(stdout, 'deletions?') }

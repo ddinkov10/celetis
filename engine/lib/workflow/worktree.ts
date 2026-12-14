@@ -1,13 +1,14 @@
-import { realpath, writeFile } from 'node:fs/promises';
+import { realpath, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { HostError } from '../command/errors.ts';
-import { type Config, validateWorktreeSetup } from '../config/core.ts';
+import { type Config, printable, validateWorktreeSetup } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
 import { runBun } from '../process/process.ts';
 import { projectFile } from '../setup/wiring.ts';
 import { setupMarker } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import { moving, readBase, unfinishedLine, writeBase } from './base.ts';
 import { keyedSubject, prototypeGlob } from './workflow.ts';
 
 export async function markerOf(checkout: string): Promise<string> {
@@ -74,18 +75,39 @@ export async function removeCheckout(
   process.stderr.write(result.stdout + result.stderr);
 }
 
-export async function updateLane(checkout: string, branch: string, trunk: string, n: IssueKey): Promise<void> {
+async function refuseDirty(
+  checkout: string,
+  line = `the lane worktree is dirty: ${checkout}; commit first`,
+): Promise<void> {
+  const status = await runGit(['status', '--porcelain'], { cwd: checkout });
+  if (status.code !== 0) throw new HostError(status.stderr.trimEnd(), exits.blocked);
+  if (status.stdout) throw new HostError(line, exits.prerequisite);
+}
+
+export async function moveLane(checkout: string, branch: string, base: string, n: IssueKey): Promise<void> {
+  const unfinished = (await readBase(branch, checkout)) === moving;
+  await refuseDirty(checkout, unfinished ? unfinishedLine(branch, checkout) : undefined);
+  await writeBase(branch, moving, checkout);
+  await rm(await markerOf(checkout), { force: true });
+  const result = await runGit(['checkout', '-q', '--no-track', '-B', branch, `origin/${base}`], { cwd: checkout });
+  if (result.code !== 0)
+    throw new HostError(
+      `${result.stderr.trimEnd()}\n${printable(`cannot move ${branch} to origin/${base}; run celetis --agent <host> worktree ${n} again`)}`,
+      exits.blocked,
+    );
+  await writeBase(branch, base, checkout);
+}
+
+export async function updateLane(checkout: string, branch: string, base: string, n: IssueKey): Promise<void> {
   const git = (args: string[]) => runGit(args, { cwd: checkout });
-  const upstream = `origin/${trunk}`;
+  const upstream = `origin/${base}`;
   const contains = async (ancestor: string, descendant: string) => {
     const result = await git(['merge-base', '--is-ancestor', ancestor, descendant]);
     if (result.code > 1) throw new HostError(result.stderr.trimEnd(), exits.blocked);
     return result.code === 0;
   };
   if (await contains(upstream, 'HEAD')) return;
-  const status = await git(['status', '--porcelain']);
-  if (status.code !== 0) throw new HostError(status.stderr.trimEnd(), exits.blocked);
-  if (status.stdout) throw new HostError(`the lane worktree is dirty: ${checkout}; commit first`, exits.prerequisite);
+  await refuseDirty(checkout);
   const merge = (await contains('HEAD', upstream))
     ? await git(['merge', '-q', '--ff-only', upstream])
     : await git(['merge', '--no-ff', '--no-edit', '-m', keyedSubject(`Merge ${upstream} into ${branch}`, n), upstream]);
@@ -97,9 +119,11 @@ export async function updateLane(checkout: string, branch: string, trunk: string
     [
       merge.stdout.trim(),
       merge.stderr.trim(),
-      conflict
-        ? `cannot merge ${upstream} into ${branch}: a conflict; merge it in ${checkout} and commit, then run celetis --agent <host> worktree ${n} again`
-        : `cannot merge ${upstream} into ${branch}; merge it by hand and commit, then run the step again`,
+      printable(
+        conflict
+          ? `cannot merge ${upstream} into ${branch}: a conflict; merge it in ${checkout} and commit, then run celetis --agent <host> worktree ${n} again`
+          : `cannot merge ${upstream} into ${branch}; merge it by hand and commit, then run the step again`,
+      ),
     ]
       .filter(Boolean)
       .join('\n'),

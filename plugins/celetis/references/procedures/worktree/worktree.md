@@ -1,25 +1,25 @@
 # The lane worktree
 
-The entry into the worktree of an issue, which each step that works on the issue's branch runs
-first (`bug`, `chore`, `feature`, `hotfix`, `specify`, `plan`, `implement`, `verify`), a
-conflict with the trunk at the entry, the return to the main checkout, and the removal in the cases with no landing
+Each step that works on the branch of an issue runs the entry first (`bug`, `chore`, `feature`,
+`hotfix`, `specify`, `plan`, `implement`, `verify`). This module gives the entry, the lane base, and
+a conflict with it. It also gives the return to the main checkout, and the removal after no landing
 by the script.
 
 ## The entry
 
 Run `celetis --agent <host> worktree <n>`, and wait for it to exit: a new worktree runs the
 worktree setup of the project. The script re-enters the lane branch of the issue and
-brings it up to the trunk, or creates the branch from the lane and the title when the issue has
-none. Exit 4 is a conflict
-with the trunk: follow "A conflict with the trunk" below. When it refuses with another status, show
+brings it up to the lane base. When the issue has no branch, the script creates one from the lane and
+the title. Exit 4 is a conflict
+with the lane base: follow "A conflict with the lane base" below. When it refuses with another status, show
 the user its message and stop (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge", gives
 each refusal).
 
 In a recovery session (the step header has `- recovery: yes`), the script can keep the dirty lane
 that the daemon bound for the recovery. It then prints `worktree: #<n>: the quota recovery keeps
-the dirty lane; ...`, does not bring the branch up to the trunk, and prints the path. Inspect the
+the dirty lane; ...`, does not bring the branch up to the lane base, and prints the path. Inspect the
 existing changes and the issue before an edit. A later entry with a clean lane brings it up to the
-trunk.
+lane base.
 
 Bind the exact path that `worktree <n>` prints, also on exit 4, to every later command, file operation,
 instruction read, and child task: every later step runs there, and the main checkout never changes
@@ -29,19 +29,38 @@ the script's branch and worktree: only `celetis --agent <host> land` and the rem
 a lane worktree, so a session-end offer to remove it gets no. Each commit on the lane branch
 references `#<n>` in its message.
 
-## A conflict with the trunk
+## The lane base
 
-On exit 4 of `worktree <n>`, the merge of the trunk into the lane branch stopped on a conflict. The script aborted
+The lane base is the branch that the lane starts from and follows. The entry prints
+`worktree: #<n>: the base is <branch>` on stderr when the lane base is not the default branch. With no
+such line, the lane base is the default branch. To read it later, run
+`git config --get branch.<lane branch>.celetis-base` in the lane. Exit 1 of that command means that no
+base is recorded: the lane base is the default branch.
+
+The name comes from the label `base:<branch>` of the issue, else of its epic
+(`<plugin>/docs/issue-tracker.md`, "Labels"). The entry moves a lane with no work of its own to a
+new name. `worktree <n>` exits 3 in these cases:
+
+- The name changed, and the lane has work of its own.
+- The named branch is not on `origin`.
+- The labels give no clear name.
+
+Merge, move, or delete nothing to get past that exit.
+
+## A conflict with the lane base
+
+On exit 4 of `worktree <n>`, the merge of the lane base into the lane branch stopped on a conflict. The script aborted
 the merge: the branch is at its tip, the tree is clean, and no merge is in progress. Its last line
-names the trunk, the branch, and the checkout. The session resolves the conflict itself: it is
+names the lane base, the branch, and the checkout. The session resolves the conflict itself: it is
 integration work, not a task of the plan, and no stop. A skill can name another fix rule for a
 conflict after its final review. In order:
 
 1. Enter the printed checkout (`<plugin>/references/procedures/worktree/<host>.md`).
-2. Read the other side: the trunk commits after the merge base (`git log HEAD..origin/<trunk>`),
-   and each issue that their subjects name (`celetis --agent <host> issue <m> view`; exit 3 means
-   a pull request, which needs no read; on exit 6 report the `issue: blocked:` line and stop).
-3. Merge `origin/<trunk>` with the subject `Merge origin/<trunk> into <branch> (#<n>)`. Resolve
+2. Read the other side: the commits of the lane base after the merge base (`git log HEAD..origin/<lane base>`).
+   Read each issue that their subjects name with `celetis --agent <host> issue <m> view`. Exit 3 of
+   `issue <m> view` means a pull request, which needs no read. On its exit 6, report the
+   `issue: blocked:` line and stop.
+3. Merge `origin/<lane base>` with the subject `Merge origin/<lane base> into <branch> (#<n>)`. Resolve
    each conflict, and keep the behavior of both sides. Resolve a conflict on a path of
    `.celetis/lessons/` by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Lesson conflicts".
 4. Commit the merge.

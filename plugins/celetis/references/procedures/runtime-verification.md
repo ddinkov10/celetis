@@ -110,9 +110,9 @@ missing evidence. Run independent checks, then use the existing stop of the call
 ## Evidence lifetime
 
 A scenario result belongs to the full commit that it ran on and to the inputs of its scenario
-("Planning"). After each change of the lane after a result (a merge of the trunk, a conflict
-resolution, a review or landing repair, a regenerated artifact), and on re-entry, before relying
-on an earlier result, run this command for each scenario in a clean lane checkout:
+("Planning"). A change of the lane after a result can be a merge of the lane base. It can be a conflict
+resolution, a review or landing repair, or a regenerated artifact. Run this command after each such change, and on re-entry.
+Run it before you rely on an earlier result. Run it for each scenario in a clean lane checkout:
 
 ```
 git diff --name-only <commit of the result> HEAD -- <input paths>

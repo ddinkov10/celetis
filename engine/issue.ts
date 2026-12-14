@@ -22,12 +22,13 @@ import type { EpicSubmission } from './lib/epic/schemas.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
 import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
-import { ensureLabels } from './lib/setup/labels.ts';
+import { clashingLabel, ensureLabels, sameLabel } from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { plane } from './lib/tracker/grammar.ts';
 import { parseHandle } from './lib/tracker/key.ts';
 import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
 import { type Edit, type LeftSteps, type Tracker, TrackerError } from './lib/tracker/tracker.ts';
+import { type BaseLabel, baseLabel, branchOfLabel, validBranch } from './lib/workflow/base.ts';
 import { decidable, effortMarker, isLevel, isModel } from './lib/workflow/effort.ts';
 import { holdApplies, holdOf } from './lib/workflow/hold.ts';
 import {
@@ -46,6 +47,7 @@ import {
 
 type Context = Readonly<{
   host: Host;
+  gh: Tracker;
   data: IssueData;
   found: LaneOf;
   decision: Decision;
@@ -54,7 +56,12 @@ type Context = Readonly<{
   during: boolean;
   effort: string;
 }>;
-type Writes = Readonly<{ comment?: string; add?: readonly Label[]; remove?: readonly Label[] }> & Edit;
+type Writes = Readonly<{
+  comment?: string;
+  add?: readonly (Label | BaseLabel)[];
+  remove?: readonly string[];
+}> &
+  Edit;
 type Write = Readonly<{ send(): Promise<void> } & Partial<LeftSteps>>;
 type EngineAct = Exclude<
   IssueAct,
@@ -82,6 +89,16 @@ const acts: Readonly<Record<EngineAct, Act>> = {
       const label = lanes[argument as Lane].label;
       const others = Object.values(lanes).flatMap((lane) => (lane.label === label ? [] : [lane.label]));
       return { add: [label], remove: [...others, 'needs-triage'] };
+    },
+  },
+  base: {
+    ready: open,
+    writes: ({ gh, data, argument }) => {
+      const label = baseLabel(argument);
+      return {
+        add: [label],
+        remove: data.labels.filter((found) => branchOfLabel(found) !== null && !sameLabel(gh, found, label)),
+      };
     },
   },
   effort: { ready: open, writes: ({ effort, text }) => ({ comment: headed(effort, text.trim()) }) },
@@ -541,6 +558,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     return exits.done;
   }
   if (!act) die('usage', usageText('issue'));
+  if (name === 'base' && !(await validBranch(argument))) die('usage', `${argument} is not a valid Git branch name`);
   if (name === 'hold' && config.landing !== 'merge')
     die('prerequisite', `#${n} cannot hold: the landing ${config.landing} has no hold`);
   const gh = services(config, main).tracker;
@@ -565,10 +583,25 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       process.stderr.write(gh.stderr());
       return exits.done;
     }
-    const context: Context = { host: operation.host, data, found, decision, argument, text, during, effort };
+    const context: Context = { host: operation.host, gh, data, found, decision, argument, text, during, effort };
     if (!act.ready(context)) die('prerequisite', `#${n} cannot ${name}: ${lineOf(n, decision)}`);
     if (name === 'route' && leavesHold(context, config.holdLanding === true))
       die('prerequisite', `#${n} cannot route to ${argument}: only a landing or a discard ends its hold`);
+    if (name === 'base') {
+      const wanted = baseLabel(argument);
+      const present = await gh
+        .labels()
+        .catch((error: unknown) =>
+          die(
+            'blocked',
+            `#${n}: cannot read the labels of ${gh.name}; the issue did not change`,
+            ...reasons(gh, error),
+          ),
+        );
+      const clash = clashingLabel(gh, present, wanted);
+      if (clash !== null)
+        die('prerequisite', `${gh.name} reads ${clash} and ${wanted} as one label; rename or delete ${clash} first`);
+    }
     const { comment, add = [], remove = [], body, ...close } = act.writes(context);
     const adding = add.filter((label) => !data.labels.includes(label));
     const removing = remove.filter((label) => data.labels.includes(label));

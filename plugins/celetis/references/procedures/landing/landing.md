@@ -1,7 +1,8 @@
 # The landing
 
-`celetis --agent <host> land` puts the change on the trunk by `landing` in `.celetis.yaml`
-(ADR-0008 of the plugin `celetis`). It is the one landing path of an agent. The skill that cites
+`celetis --agent <host> land` puts the change on the lane base by `landing` in `.celetis.yaml`
+(ADR-0008 of the plugin `celetis`). The lane base is the branch that the lane starts from and follows.
+It is the default branch, or the branch that the issue or its epic names. It is the one landing path of an agent. The skill that cites
 this module names the step that it starts from, and its fix rule for a refusal that the change
 caused (step 4).
 
@@ -24,12 +25,12 @@ When a skill finds on re-entry that an earlier run built the change, read the la
 `## Landing refused` comment of the issue:
 
 - When the change made the cause that the comment names, fix it as step 4 says.
-- When the cause is outside the change and the trunk now holds its fix, the worktree entry brought
-  the trunk into the branch: run the verify gate of the project, so that the checks run on a new
+- When the cause is outside the change and the lane base now holds its fix, the worktree entry brought
+  that fix into the branch. Run the verify gate of the project, so that the checks run on a new
   head.
 
-For deferred runtime checks or evidence affected by the repair or trunk changes, read
-`<plugin>/references/procedures/runtime-verification.md` and apply "Evidence lifetime", "Reports
+The repair or a change of the lane base can affect evidence, and runtime checks can be deferred. For both, read
+`<plugin>/references/procedures/runtime-verification.md`. Apply "Evidence lifetime", "Reports
 and deferred checks", and "Usage-limit exception" before going to step 2.
 
 ## Step 1: the build check
@@ -54,12 +55,15 @@ Before the file below is written, sort each act by `<plugin>/references/procedur
 acts outside the session. In `verify`, post the new decisions by
 `<plugin>/references/procedures/stop/decide.md`, "The comment", before you run `before-landing`.
 
-When the change needs an act that only a human can do before it reaches the trunk, no such report
-holds the act, and either the issue has no `## Before landing` comment for this build or the act
-is an act of "During the build" that no such comment names: write a file with no heading that
-names each such act, with the report form of each act of "During the build", run
-`celetis --agent <host> issue <n> before-landing <file>`, with `--during-the-build` after the file
-when it names an act of "During the build", as the last act of the turn, and stop. The command
+The change can need an act that only a human can do before it reaches the lane base. Write a file for
+that act when no such report holds it and one of these is true:
+
+- The issue has no `## Before landing` comment for this build.
+- The act is an act of "During the build", and no such comment names it.
+
+The file has no heading. It names each such act, with the report form of each act of "During the build".
+As the last act of the turn, run `celetis --agent <host> issue <n> before-landing <file>`, and stop. Put
+`--during-the-build` after the file when it names an act of "During the build". The command
 posts the file with `## Before landing` as its first line. The maintainer supplies the
 required contribution. Assistance can record verified completion
 and clear the hold by `<plugin>/references/procedures/assisted-completion.md`; lane sessions keep this
@@ -80,11 +84,11 @@ lifetime", and "Usage-limit exception", before continuing. With that procedure s
 
 ## Step 3: the landing
 
-While the change is not on the trunk, each run of this step starts in the lane checkout, before the return to the main checkout. While the change is not on the trunk, each run also starts with the curation of the lesson queue by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing". In `verify`, while the change is not on the trunk, post the new decisions by `<plugin>/references/procedures/stop/decide.md`, "The comment". Post them in the lane checkout. A run after a refusal
+While the change is not on the lane base, each run of this step starts in the lane checkout. The return to the main checkout comes later. Each such run also starts with the curation of the lesson queue by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing". In `verify`, while the change is not on the lane base, post the new decisions by `<plugin>/references/procedures/stop/decide.md`, "The comment". Post them in the lane checkout. A run after a refusal
 curates again. An empty queue starts no child, and a curation failure goes into the report: the
-step goes on to `land`. A run of `land <n> '<subject>'` again after the change is on the trunk curates nothing:
-after exit 7, after a landing that stopped once a `land:` line said that the change is on the
-trunk, and after the run that follows a 128+n (the 128+n bullet below says why).
+step goes on to `land`. A run of `land <n> '<subject>'` again curates nothing when the change is on the lane base.
+This is so after exit 7, and after a landing that stopped once a `land:` line said that the change is there.
+It is also so after the run that follows a 128+n (the 128+n bullet below says why).
 
 The full suite runs once, on the tree that lands, so the session runs no full suite before
 `land`: with the landing `merge`, `land` runs the `suite` file of `.celetis.yaml` in the lane, at
@@ -114,13 +118,13 @@ argument.
 
 The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workflow.md`, "A landing", gives each class):
 
-- **Exit 0** ends the step: the change is on the trunk, the local worktree and branch are gone, and
-  the remote branch is gone unless a `land: warning:` line names it.
-  **An act of the maintainer** (each `land:` line other than `land: #<n> is on <trunk>` and
-  `land: <branch> and its worktree are gone`, for example
-  `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there`) is no
-  stop: quote each such line verbatim in the last message of the step, run no command for it, and
-  post no comment and add no label for it. **A check by hand** (an item of "After the landing" in
+- **Exit 0** ends the step: the change is on the lane base, and the local worktree and branch are gone.
+  The remote branch is gone unless a `land: warning:` line names it.
+  **An act of the maintainer** is each `land:` line other than `land: #<n> is on <lane base>` and
+  `land: <branch> and its worktree are gone`. An example is
+  `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there`. It is no
+  stop. Quote each such line verbatim in the last message of the step. Run no command for it, post no
+  comment, and add no label for it. **A check by hand** (an item of "After the landing" in
   `### Your steps` of the plan) is no stop either: quote that list verbatim in the last message of
   the step, after the quoted `land:` lines, run no command for it, and post no comment and add no
   label for it.
@@ -135,6 +139,12 @@ The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workf
   - `the daemon runs the engine at …` and `this engine at … is not the installed engine …`: a version skew
     of the daemon. The line names the act that ends it. Show the user the line, and stop. In a step session, hand it to the issue with a `## Stopped`
     comment by `<plugin>/references/procedures/stop/step-session.md`.
+  - `the move of <branch> to its base stopped`: run `celetis --agent <host> worktree <n>`, then run the script
+    again. It is no refusal, and step 5 does not count it.
+  - Another line about the base of the issue. The name changed after the lane started, the base is not on
+    `origin`, or the labels give no clear name. The maintainer selects the base. Show the user the line,
+    and stop. In a step session, hand it to the issue with a `## Stopped` comment by
+    `<plugin>/references/procedures/stop/step-session.md`. Change no label, branch, or record to get past it.
   - `#<n> is not ready to land`: the issue is not ready to land, and the line quotes the line of
     the resolver. Run `celetis --agent <host> issue <n> state`. Each `line:` is a stop: show the
     user the output, and stop. In a step session, hand it to the issue with a `## Stopped` comment by `<plugin>/references/procedures/stop/step-session.md`. A `## Landing refused` comment is not possible here, because that comment of step 5 needs a landing step on that line.
@@ -152,13 +162,13 @@ The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workf
 
   A second 6 with the same line is a cause outside the change (step 5).
 - **Exit 7** (`cleanup`) is **a stop after the landing** (a `land:` line that says
-  `run celetis --agent <host> land again`). It is no refusal, and step 5 does not count it: the
-  change is on the trunk, so do what the line says and run the script again. A second exit 7 with the
+  `run celetis --agent <host> land again`). It is no refusal, and step 5 does not count it. The
+  change is on the lane base, so do what the line says and run the script again. A second exit 7 with the
   same line is a cause outside the change (step 5).
 - **Exit 9** (`held`) ends the step. The change is held and nothing landed. Report that, write no
   `## Landing refused` comment, and stop. The maintainer lands or discards it on the board.
 - **Exit 128+n** is **a signal that stopped `land`**, for example the time limit of a background
-  `land`, or a stop of the daemon (143). The change can be on the trunk or not: a signal to the
+  `land`, or a stop of the daemon (143). The change can be on the lane base or not: a signal to the
   client after the push prints no cleanup line to the client. It is no refusal, and step 5 does
   not count it: run the script again once, and curate nothing on that run (the first run already
   curated the queue, and a lesson commit of the lane after the push would land again). A second
@@ -166,9 +176,11 @@ The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workf
 
 ## Step 4: a refusal that the change caused
 
-Status 4 of `land <n> '<subject>'`, or a status 5 that the diff caused, before the change is on the trunk: a check or the
-suite that fails on the diff, a conflict with the trunk, a branch that does not contain the trunk
-head, a trunk head or a lane tip that changed during the landing.
+This step applies to status 4 of `land <n> '<subject>'`, or to a status 5 that the diff caused, before the change is on the lane base:
+
+- A check or the suite fails on the diff.
+- The lane conflicts with the lane base, or does not contain its head.
+- The head of the lane base or the lane tip changed during the landing.
 
 Enter the issue's worktree again (`<plugin>/references/procedures/worktree/worktree.md`, "The entry"). Fix the
 cause by the fix rule of the skill that runs the landing and commit. Before going to step 3,
@@ -176,9 +188,9 @@ renew affected runtime confirmation and scenarios per
 `<plugin>/references/procedures/runtime-verification.md`, "Evidence lifetime", then apply its
 "Usage-limit exception" before a new runtime hold or continuation. Debug a red
 check or a failed suite with `superpowers:systematic-debugging`, and start from the test that
-failed in CI or in the suite. For a stale branch or a moved trunk, the worktree entry brought the
-trunk in: run the verify gate of the project and renew affected runtime evidence as above, then
-go to step 3. On exit 4 of `worktree <n>`, the merge is the fix. Resolve it by the fix rule of the skill and `<plugin>/references/procedures/worktree/worktree.md`, "A conflict with the trunk". Then go on as for a moved trunk. When `worktree <n>` refuses with another status, show the user its message and stop.
+failed in CI or in the suite. For a stale branch or a moved lane base, the worktree entry brought the
+lane base in. Run the verify gate of the project and renew affected runtime evidence as above, then
+go to step 3. On exit 4 of `worktree <n>`, the merge is the fix. Resolve it by the fix rule of the skill and `<plugin>/references/procedures/worktree/worktree.md`, "A conflict with the lane base". Then go on as for a moved lane base. When `worktree <n>` refuses with another status, show the user its message and stop.
 
 A refusal whose line names the lessons of the lane (`the lessons of <branch> do not validate`) is
 fixed by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Lesson conflicts"; a fix task brief
@@ -200,7 +212,7 @@ Examples of such a cause:
 - A check that fails on an advisory for a dependency that the change did not touch.
 - No check that ran, or checks that did not finish.
 - A tracker or a code host that does not answer.
-- A main checkout on the trunk that is dirty or has commits that the trunk does not have.
+- A main checkout on the lane base that is dirty or has commits that this branch on `origin` does not have.
 
 In `verify`, the refusal limit comes from `<plugin>/references/procedures/stop/decide.md`, "The repair limits".
 In `chore`, the limit is the third refusal.

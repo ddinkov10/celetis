@@ -2,12 +2,12 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
 - [Issue #403](https://github.com/ddinkov10/celetis/issues/403): the intent (the issue body). In this record, "The red repro" and "Intended behavior" name parts of its [`## Root cause` report](https://github.com/ddinkov10/celetis/issues/403#issuecomment-7260273934).
-- [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md): `land` refuses a branch that does not hold the trunk head and runs the suite on the tip that lands. This record changes neither rule.
+- [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md): `land` refuses a branch that does not hold the lane base head and runs the suite on the tip that lands. This record changes neither rule.
 - [ADR-0051](0051-explicit-host-usage-limits-can-permit-landing.md): the usage-limit exception. Its text stays as it is, and it reads the renewed evidence that this record defines.
 
 ## Context
@@ -29,7 +29,7 @@ A lane runs its Verify scenarios before the landing. The landing refuses with ex
 2. **A change decides the renewal by one command per scenario.** "Evidence lifetime" makes the session run `git diff --name-only <commit of the result> HEAD -- <input paths>` in a clean lane checkout after each change of the lane after a result, and on re-entry. An empty output with no changed outside input keeps the result for HEAD, with its target record as it was, and the renewal report names the scenario, the command, and the empty output. Any output, a changed outside input, a result on dirty source, or uncommitted changes in the lane runs the scenario again with a new record by "Confirming a target".
 3. **An instance alone changes no input.** A restart, a reload, or a new lab needs a new record only for a scenario that runs again.
 4. **The maintainer chose this rule.** In the session of the root cause report, the maintainer picked the declared-inputs option of its `## Root cause` report over a session judgment of the call path.
-5. **Nothing else changes.** `land` still refuses a branch that lacks the trunk head, the verify gate still runs after each merge, and the suite still runs on the tip that lands.
+5. **Nothing else changes.** `land` still refuses a branch that lacks the lane base head. The verify gate still runs after each merge. The suite still runs on the tip that lands.
 
 ## Constitution
 
@@ -44,11 +44,11 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 - **The session judges the call path from the diff, with no declared inputs.** It needs no new part in a plan. Rejected: the red repro shows that the same facts give different answers.
 - **Each scenario runs again after each change (the text before this record).** It is the safest rule and the slowest. Rejected: it makes one landing cost a full renewal for each landing of a parallel issue.
-- **A merge queue.** It tests each change with the latest base. Rejected: `land` already tests the tip with the trunk head, and the runtime scenarios are agent checks outside the suite.
+- **A merge queue.** It tests each change with the latest base. Rejected: `land` already tests the tip with the lane base head, and the runtime scenarios are agent checks outside the suite.
 
 ## Consequences
 
-- A lane that lands after another issue runs again only the scenarios whose inputs the merge touched, so a parallel issue lands sooner and stays in sync with the trunk head.
+- A lane that lands after another issue runs again only the scenarios whose inputs the merge touched. So a parallel issue lands sooner and stays in sync with the lane base head.
 - A kept result comes from an earlier commit (the tension of goal 3 above).
 - A list of inputs that is too narrow keeps a stale result. The maintainer accepts this risk, and "Reconsider when" names it. A scenario with no inputs line runs again, as before.
 - Each plan written before this record names no inputs, so its scenarios run again after each change.

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -134,7 +134,7 @@ maintainer started by hand counts too. A new
 commit gets new workflow runs at attempt 1, so it gets its own one re-run.
 
 **The lines.** Each refusal still prints exactly one line that starts with `land: ` and exits 1. It
-leaves the trunk, the lane branch, the worktree, the pushed branch, and the open PR as they were.
+leaves the lane base, the lane branch, the worktree, the pushed branch, and the open PR as they were.
 
 - A red check after the re-run:
   `land: PR #<pr> has a check that is not green after the re-run (<buckets>): <url>`.

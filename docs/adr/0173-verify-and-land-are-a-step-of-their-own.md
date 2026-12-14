@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -78,7 +78,7 @@ the token efficiency and to keep the quality bar the same (spec, "Problem").
    build mark, so after the gate re-run `implement` hands to `celetis:verify` in the same session.
 4. **The step `verify`.** The skill `verify` enters the lane worktree, reads the plan from the issue (or the micro-plan of a
    hotfix), runs the Verify phase, publishes the runtime report, and lands by the landing procedure. A Verify FAIL, a refusal
-   that the change caused, and a conflict with the trunk use the rule "A fix after the final review". The human holds, the
+   that the change caused, and a conflict with the lane base use the rule "A fix after the final review". The human holds, the
    landing refusal, the landing hold, and re-entry keep their rules. A stop in `verify` leaves a built change, so the next
    run of `verify` runs the Verify phase again and builds nothing. `verify` decides no effort.
 5. **The meaning of `## Built`.** It means built and reviewed, no longer built, reviewed, and verified. The runtime report is

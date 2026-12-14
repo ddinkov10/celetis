@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -55,8 +55,8 @@ the landing in its own process (ADR-0124).
 - **One at a time.** When a daemon runs, it keeps one line of landings in the order of their
   requests. A request behind another writes
   `land: #<n> waits for the landing of #<m> in the daemon PID <pid>` and then only the heartbeat. A
-  waiting landing takes no lock and does no Git or GitHub act, so the second landing reads the trunk
-  after the first moved it and fails at its start, not after its suite. `celetis daemon status`
+  waiting landing takes no lock and does no Git or GitHub act. So the second landing reads the lane base
+  after the first moved it. It fails at its start, not after its suite. `celetis daemon status`
   shows each landing of the line.
 - **The lock ref `land-<n>`.** At its turn, a landing takes the lock ref with an owner whose record
   names the daemon PID, and it releases the ref in a `finally` at its end, also after an abort,

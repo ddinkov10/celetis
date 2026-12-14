@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -43,7 +43,7 @@ stays on `origin` (ADR-0158).
 | Failed | A named branch stays | A line starts with `error: RPC failed; HTTP 403 `, or is `fatal: unable to access <url>: The requested URL returned error: 403` | Finished, with a warning for each branch that stays |
 | Failed | A named branch stays | No match | Stop |
 
-A stop after the change is on the trunk keeps exit 7 in `land`. On a refusal, the command removes the
+A stop after the change is on the lane base keeps exit 7 in `land`. On a refusal, the command removes the
 local lane and prints one warning line that names each branch that stays.
 
 ## Constitution
@@ -66,7 +66,7 @@ This decision serves "Autonomous steps": a refusal that no retry can clear no lo
 - The rule depends on the text of the Git error. When that text changes, a refusal exits 7 again,
   which is the safe result.
 - A server that puts a line break inside its own error text can still imitate a refusal. The result
-  is a visible warning and a leftover branch, on a change that is already on the trunk.
+  is a visible warning and a leftover branch, on a change that is already on the lane base.
 
 ## Reconsider when
 

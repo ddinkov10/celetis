@@ -39,7 +39,7 @@ rule of `<plugin>/references/procedures/design/design.md`, "The lane points":
 
 The extract task and the design document task
 (`<plugin>/references/procedures/design/document.md`) run this test. Read the lane diff against
-the merge base of the lane branch and the trunk. Read only the source files of the product:
+the merge base of the lane branch and the lane base. Read only the source files of the product:
 `DESIGN.md`, `PRODUCT.md`, and the files under `.impeccable/` do not count. A token is a value of
 the token or theme source. A component is a UI component of the product. The report names each file
 that you read and your decision.

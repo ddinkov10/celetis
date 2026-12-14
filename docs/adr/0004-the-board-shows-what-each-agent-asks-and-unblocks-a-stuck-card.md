@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0010. Each issue number of this record is 
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -45,7 +45,7 @@ progress. The maintainer accepted eleven upgrades and said that the system desig
   document has `gates` and `runner`. The script keeps the rules for the gate, the lock, and the
   record; the server and the page only show them.
 - **The server reads the diff of a live session, read-only.** It runs `git --no-optional-locks diff
-  --shortstat --merge-base origin/HEAD` at most each 15 seconds in the folder of a live session, only when that folder is the
+  --shortstat --merge-base <base>` at most each 15 seconds (`<base>` is `origin/<lane base>` of a lane with a recorded base, else `origin/HEAD`). It runs in the folder of a live session, only when that folder is the
   main checkout or a lane worktree.
 - **A stuck card has its own remedy.** A card with no progress leads with Resume:
   `claude --resume '#<n> <step>'` in a new focused tab, the act line it already showed. Run again

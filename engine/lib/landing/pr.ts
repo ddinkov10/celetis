@@ -1,19 +1,41 @@
 import { bucket, type CheckRun, type Pull, runBucket, type WorkflowRun } from '../code-host/code-host.ts';
 import { HostError } from '../command/errors.ts';
+import { printable } from '../config/core.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
+import { baseRefspec } from '../workflow/base.ts';
 import { branchPattern, closesLine, keyedSubject } from '../workflow/workflow.ts';
 import type { LandingContext, Mechanism } from './landing.ts';
 
+export async function mergedPull({
+  checked,
+  branch,
+  laneBase,
+  tip,
+}: Pick<LandingContext, 'checked' | 'branch' | 'laneBase' | 'tip'>): Promise<Pull | undefined> {
+  const closed = await checked(
+    ({ codeHost }) => codeHost.pulls({ head: branch, state: 'closed' }),
+    `cannot list the PRs of ${branch} on GitHub`,
+  );
+  return closed.find((pull) => pull.mergedAt && pull.base.ref === laneBase && pull.head.sha === tip);
+}
+
 export function prMechanism(context: LandingContext): Mechanism {
-  const { n, subject, main, trunk, branch, tip, base, stale, signal } = context;
-  const { git, gitRaw, tracked, checked, die, interrupted, stopped, emitError, preflight } = context;
+  const { n, subject, main, laneBase, defaultBranch, branch, tip, base, stale, signal } = context;
+  const { git, gitRaw, tracked, checked, die, interrupted, stopped, emitError, preflight, closeIssue, setCleanup } =
+    context;
+  const shown = printable(laneBase);
   const matches = (pull: Pull | null) =>
     pull?.head.sha === tip &&
     pull.head.ref === branch &&
-    pull.base.ref === trunk &&
+    pull.base.ref === laneBase &&
     pull.base.sha === base &&
     !pull.mergedAt;
   let merging: number | undefined;
+  const closeOnBase = async (url: string) => {
+    if (laneBase === defaultBranch) return;
+    setCleanup(`the change is on ${shown}, but #${n} is open; run celetis --agent <host> land again`);
+    await closeIssue(`Landed on ${shown} by ${url}.`);
+  };
   return {
     async check() {
       if (merging === undefined) return;
@@ -22,23 +44,20 @@ export function prMechanism(context: LandingContext): Mechanism {
         die('repair', `the head or base of PR #${pr} changed; ${stale}`);
     },
     async land() {
-      const merged = await checked(
-        ({ codeHost }) => codeHost.pulls({ head: branch, state: 'closed' }),
-        `cannot list the PRs of ${branch} on GitHub`,
-      );
-      if (merged.some((pull) => pull.mergedAt && pull.base.ref === trunk && pull.head.sha === tip)) return;
+      const landed = await mergedPull(context);
+      if (landed) return closeOnBase(landed.url);
       if ((await gitRaw(['merge-tree', '--write-tree', base, tip])).code !== 0)
-        die('repair', `${branch} conflicts with ${trunk}; ${stale}`);
+        die('repair', `${branch} conflicts with ${shown}; ${stale}`);
       const open = await checked(
         ({ codeHost }) => codeHost.pulls({ state: 'open' }),
         'cannot list the open PRs on GitHub',
       );
       const lane = open.filter((pull) => branchPattern(n).test(pull.head.ref));
       for (const pull of lane) {
-        if (pull.base.ref !== trunk)
+        if (pull.base.ref !== laneBase)
           die(
             'blocked',
-            `PR #${pull.number} of #${n} has the base ${pull.base.ref}, not ${trunk}; change its base, or close it: ${pull.url}`,
+            `PR #${pull.number} of #${n} has the base ${printable(pull.base.ref)}, not ${shown}; change its base, or close it: ${pull.url}`,
           );
       }
       if (lane.length > 1)
@@ -63,7 +82,7 @@ export function prMechanism(context: LandingContext): Mechanism {
         await preflight();
         url = await checked(
           ({ codeHost }) =>
-            codeHost.createPull({ base: trunk, head: branch, title: keyedSubject(subject, n), body: closesLine(n) }),
+            codeHost.createPull({ base: laneBase, head: branch, title: keyedSubject(subject, n), body: closesLine(n) }),
           `cannot open the PR of ${branch}`,
         );
         await writeRefreshHint(main, n);
@@ -111,7 +130,7 @@ export function prMechanism(context: LandingContext): Mechanism {
       const green = async (): Promise<0 | 1 | 2> => {
         const head = await tracked(({ codeHost }) => codeHost.pull(pr), true).catch(() => null);
         if (!matches(head)) {
-          buckets = `the PR head or base does not match ${branch} at ${tip} on ${trunk}`;
+          buckets = `the PR head or base does not match ${branch} at ${tip} on ${shown}`;
           return 1;
         }
         for (const id of reruns) {
@@ -207,21 +226,24 @@ export function prMechanism(context: LandingContext): Mechanism {
         `cannot merge PR #${pr} at ${tip}; the PR stays open: ${url}`,
       );
       await writeRefreshHint(main, n);
+      await closeOnBase(url);
       for (const check of flaky)
         console.log(
           `land: the check ${check.name} of PR #${pr} failed, then passed on its re-run; look for a flaky test: ${check.url}`,
         );
     },
     async after() {
-      const fetch = await gitRaw(['fetch', '-q', 'origin', trunk]);
-      const current = fetch.code === 0 ? await gitRaw(['branch', '--show-current'], main) : null;
-      if (current) process.stderr.write(current.stderr);
-      const merge =
-        current?.code === 0 && current.stdout.trimEnd() === trunk
-          ? await gitRaw(['merge', '-q', '--ff-only', `origin/${trunk}`], main)
-          : null;
-      if (merge?.code !== 0)
-        console.log(`land: the main checkout did not move to origin/${trunk}; run git pull on ${trunk} there`);
+      const fetch = await gitRaw(['fetch', '-q', 'origin', baseRefspec(laneBase)]);
+      const current = await gitRaw(['branch', '--show-current'], main);
+      process.stderr.write(current.stderr);
+      const onBase = current.code === 0 && current.stdout.trimEnd() === laneBase;
+      if (!onBase && laneBase !== defaultBranch) return;
+      const moved =
+        fetch.code === 0 &&
+        onBase &&
+        (await gitRaw(['merge', '-q', '--ff-only', `origin/${laneBase}`], main)).code === 0;
+      if (!moved)
+        console.log(`land: the main checkout did not move to origin/${shown}; run git pull on ${shown} there`);
     },
   };
 }

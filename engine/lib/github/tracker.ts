@@ -299,6 +299,7 @@ export function githubTracker(client: Client): Tracker {
       refused: true,
       uncertain: false,
       missing: n,
+      untrusted: true,
     });
   }
 

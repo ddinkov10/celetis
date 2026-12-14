@@ -1,7 +1,7 @@
 # celetis
 
 `celetis` is a general agent harness with required automation for Claude Code and Codex TUI/CLI. The
-shared flows also allow manual or inline invocation in the Codex desktop app. It takes a request from free text to a change on the trunk through one issue. The issue is on GitHub, in the local tracker, or in Plane. The steps are the intent, the lane, the spec, the plan, the build, and the landing. The issue is the state store: each result goes onto the issue,
+shared flows also allow manual or inline invocation in the Codex desktop app. It takes a request from free text to a change on the lane base through one issue. The issue is on GitHub, in the local tracker, or in Plane. The steps are the intent, the lane, the spec, the plan, the build, and the landing. The issue is the state store: each result goes onto the issue,
 and each hand-off reads the issue again.
 
 Codex remains opt-in while its required CLI workflow acceptance is incomplete. Open sessions have no
@@ -87,10 +87,10 @@ requirement in full.
   skills.
 - The commands of a lane use only the REST API of GitHub (`gh api`). The board and the auto mode of
   the daemon also use GraphQL.
-- The trunk of the main checkout is current. After each landing, `celetis --agent <host> land`
+- The branch of the main checkout is current. After each landing, `celetis --agent <host> land`
   moves it, and with the landing `merge` it first fast-forwards a clean main checkout that is only
-  behind `origin/<trunk>`. A main checkout on the trunk with uncommitted work, or with commits that
-  `origin/<trunk>` lacks, is a refusal with exit 6. After a merge by other means, run `git pull`
+  behind `origin/<lane base>`. A main checkout on the lane base with uncommitted work, or with commits that
+  `origin/<lane base>` lacks, is a refusal with exit 6. After a merge by other means, run `git pull`
   in the main checkout.
 - For Codex children with model tiers, the profile and the runtime allowlist of
   `docs/capability.md`.
@@ -412,7 +412,7 @@ fields of `.celetis.yaml`.
 
 ## The full loop
 
-One request goes from free text to a change on the trunk. The example is a feature, the lane that
+One request goes from free text to a change on the lane base. The example is a feature, the lane that
 has each step.
 
 **In a session by hand.** Start the selected host in the main checkout of the product project. In a
@@ -430,7 +430,7 @@ or select that skill in the skill selector of the host. The desktop selector is 
 | `/celetis:feature #<n>` | makes the lane worktree and runs `specify`: the design, in a conversation with you, then the model and the effort level of `plan` | an `Effort: plan <model> <level>` comment, and the spec that you approved, as the body of the issue |
 | `/celetis:plan #<n>`, in a new session | writes the plan: your steps (the human acts of the lane), the build flow, tasks with a capability score, and a Verify phase; then it picks the model and the effort level of `implement` | an `Effort: implement <model> <level>` comment; a `## Plan` comment; `ready-for-agent` unless `ready-for-human` holds the issue, in which case the human hold stays and the agent label is removed |
 | `/celetis:implement #<n>`, in a new session | builds the tasks in the flow that the `Execution:` line of the plan names (`inline`: the session builds each task and runs the verify gate of the project, then one review of the branch; `subagent`: an implementer, the verify gate of the project, and a review for each task), then the final review of the branch, and marks the change built; it picks the model and the effort level of `verify` | an `Effort: verify <model> <level>` comment; a `## Built` comment |
-| `/celetis:verify #<n>`, in a new session | runs the Verify phase of the plan on the runtime of the project, and lands the change with `celetis --agent <host> land` | the runtime report; the change on the trunk, and a closed issue |
+| `/celetis:verify #<n>`, in a new session | runs the Verify phase of the plan on the runtime of the project, and lands the change with `celetis --agent <host> land` | the runtime report; the change on the lane base, and a closed issue |
 
 - Change work updates the affected current documentation in its existing tasks and reviews. [Current
   behavior documentation](references/procedures/behavior-documentation.md) also covers repairs and
@@ -460,10 +460,10 @@ or select that skill in the skill selector of the host. The desktop selector is 
   edit, and child brief to that exact path, and reads its `AGENTS.md` files; a shell `cd` alone does
   not bind later file tools, and an app-created detached checkout does not replace the lane
   checkout. Both hosts return to the main checkout for landing.
-- The landing puts the change on the trunk by the `landing` field of `.celetis.yaml`. With `pr`,
+- The landing puts the change on the lane base by the `landing` field of `.celetis.yaml`. The lane base is the trunk, unless the issue or its epic names a branch. With `pr`,
   `celetis --agent <host> land <n> '<subject>'` waits for the checks, squash-merges the PR, and
   removes the worktree and the branch. With `merge`, it runs the `suite` file in the lane, and puts
-  the tip on the trunk as one squash commit, with no PR. When GitHub refuses the deletion of the
+  the tip on the lane base as one squash commit, with no PR. When GitHub refuses the deletion of the
   remote branch with HTTP 403, `land` prints a warning that names the branch, and finishes. When a
   daemon runs, it runs one landing at a time, and a second `land` waits for its turn; with no
   daemon, `land` runs the landing itself. `docs/issue-tracker.md`, "Branches, PRs, merge", and

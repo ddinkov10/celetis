@@ -2,7 +2,7 @@ import { constants } from 'node:os';
 import { CodeHostError } from '../code-host/code-host.ts';
 import { HostError } from '../command/errors.ts';
 import { createOperation, type HostSelection, locateCheckouts } from '../command/operation.ts';
-import type { Config } from '../config/core.ts';
+import { type Config, printable } from '../config/core.ts';
 import { type ExitClass, type ExitCode, exits, signalExit } from '../contract/contract.ts';
 import { completeEpic } from '../epic/epic.ts';
 import { hostAdapter, requireCan } from '../host/hosts.ts';
@@ -14,13 +14,14 @@ import { type Services, services } from '../services/services.ts';
 import { type LockOwner, landLock } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
-import { TrackerError } from '../tracker/tracker.ts';
+import { type Issue, TrackerError } from '../tracker/tracker.ts';
+import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin } from '../workflow/base.ts';
 import { holdApplies, holdOf } from '../workflow/hold.ts';
 import { branchGlobs, decide, landable, laneOf } from '../workflow/workflow.ts';
 import { checkoutOf, deleteRemoteBranches, refusedDeletion, removeLane } from '../workflow/worktree.ts';
 import { carriesRelease, holdGate, patchId } from './hold.ts';
 import { mergeMechanism } from './merge.ts';
-import { prMechanism } from './pr.ts';
+import { mergedPull, prMechanism } from './pr.ts';
 
 export type Landing = Readonly<{ number: IssueKey; subject: string; selection: HostSelection; from: string }>;
 export const described = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -36,7 +37,8 @@ export type LandingContext = Readonly<{
   n: IssueKey;
   subject: string;
   main: string;
-  trunk: string;
+  laneBase: string;
+  defaultBranch: string;
   branch: string;
   tip: string;
   base: string;
@@ -52,6 +54,7 @@ export type LandingContext = Readonly<{
   stopped(): ExitCode;
   emitError(error: unknown): void;
   preflight(): Promise<void>;
+  closeIssue(text: string): Promise<void>;
   setCleanup(text: string): void;
 }>;
 class Classified extends HostError {}
@@ -74,8 +77,8 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
   const n = landing.number;
   const subject = landing.subject;
   let branch = '',
-    trunk = '',
     cleanup = '';
+  let landed: Landed | null = null;
   const stopped = () =>
     signal.reason instanceof HostError ? signal.reason.code : signalExit(constants.signals.SIGTERM);
   const die = (outcome: ExitClass, message: string): never => {
@@ -148,11 +151,16 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
           ({ codeHost }) => codeHost.repository(),
           `cannot read the default branch from ${codeHostName}`,
         );
-        trunk = repo.defaultBranch;
+        const { defaultBranch } = repo;
         branch = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
         if (!branch) die('usage', `no lane branch matches #${n}; nothing to land`);
         if (branch.includes('\n'))
           die('blocked', `several branches match #${n}: ${branch.replaceAll('\n', ' ')}; keep one`);
+        const found = await landingBase(n, branch, defaultBranch, main, signal);
+        if (found.kind === 'refused') return die('prerequisite', found.reason);
+        const laneBase = found.branch;
+        const shown = printable(laneBase);
+        if (laneBase === defaultBranch) landed = { trunk: defaultBranch };
         const checkout = await checkoutOf(branch, main, signal);
         if (checkout === main) die('blocked', `switch the main checkout off ${branch} first`);
         if (checkout) {
@@ -169,28 +177,47 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
           if (await git(['status', '--porcelain'], undefined, checkout))
             die('usage', `the lane worktree is dirty: ${checkout}; commit first`);
         }
-        await git(['fetch', '-q', 'origin', trunk], ['blocked', `cannot fetch ${trunk} from origin`]);
-        const base = await git(['rev-parse', `origin/${trunk}`]);
-        if (!(await git(['rev-list', '-n', '1', `origin/${trunk}..${branch}`])))
-          die('usage', `${branch} has no commit that ${trunk} lacks; nothing to land`);
-        const gate = await holdGate({
-          n,
-          subject,
-          main,
-          trunk,
-          branch,
-          checkout,
-          base,
-          setting: config.holdLanding === true,
-          signal,
-          git,
-          gitRaw,
-          tracked,
-          die,
-        });
+        await git(['fetch', '-q', 'origin', baseRefspec(laneBase)], ['blocked', `cannot fetch ${shown} from origin`]);
+        const base = await git(['rev-parse', `origin/${laneBase}`]);
+        const merged =
+          config.landing === 'pr' &&
+          laneBase !== defaultBranch &&
+          (await mergedPull({ checked, branch, laneBase, tip: await git(['rev-parse', `refs/heads/${branch}`]) }));
+        if (!merged && !(await git(['rev-list', '-n', '1', `origin/${laneBase}..${branch}`])))
+          die('usage', `${branch} has no commit that ${shown} lacks; nothing to land`);
+        const checkName = async (read?: Issue) => {
+          const tracker = services(config, main, signal).tracker.name;
+          const issue = read ?? (await checked((gh) => gh.tracker.issue(n), `cannot read #${n} from ${tracker}`));
+          const named = await checked(
+            (gh) => namedBase(gh.tracker, issue, defaultBranch),
+            `cannot read the base of #${n} from ${tracker}`,
+          );
+          if (named.kind === 'refused') return die('prerequisite', named.reason);
+          if (named.branch !== laneBase) die('prerequisite', differsLine(n, named.branch, laneBase, branch, checkout));
+          if (laneBase !== defaultBranch && !(await onOrigin(laneBase, main, signal)))
+            die('prerequisite', missingLine(n, laneBase));
+        };
+        const gate = merged
+          ? ({ kind: 'free' } as const)
+          : await holdGate({
+              n,
+              subject,
+              main,
+              laneBase,
+              branch,
+              checkout,
+              base,
+              setting: config.holdLanding === true,
+              signal,
+              git,
+              gitRaw,
+              tracked,
+              die,
+              checkName,
+            });
         if (gate.kind === 'held') return { status: exits.held, defect: null, landed: null };
         const tip = await git(['rev-parse', `refs/heads/${branch}`]);
-        const stale = `merge origin/${trunk} into ${branch}, run the verify gate of the project again, then land again`;
+        const stale = `merge origin/${shown} into ${branch}, run the verify gate of the project again, then land again`;
         const preflight = async () => {
           const fresh = await createOperation(await locateCheckouts(main), operation.selection, 'main');
           if (fresh.mainConfig?.landing !== config.landing || suiteOf(fresh.mainConfig) !== suiteOf(config))
@@ -201,9 +228,10 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
           const read = await gh.read(n).catch(() => null);
           process.stderr.write(gh.stderr());
           interrupted();
-          const data = read ? read.data : die('blocked', `cannot read #${n} from ${gh.name}`);
+          const { issue, data } = read ?? die('blocked', `cannot read #${n} from ${gh.name}`);
           const decision = decide(data);
           if (!landable(decision)) die('prerequisite', `#${n} is not ready to land: ${lineOf(n, decision)}`);
+          await checkName(issue);
           const lane = laneOf(data.labels);
           if (lane.kind === 'lane' && holdApplies(data, lane.lane, fresh.mainConfig?.holdLanding === true)) {
             const { latest } = holdOf(data);
@@ -222,12 +250,12 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
                 ({ codeHost }) => codeHost.repository(),
                 `cannot read the default branch from ${codeHostName}`,
               )
-            ).defaultBranch !== trunk
+            ).defaultBranch !== defaultBranch
           )
-            die('blocked', `the default branch changed from ${trunk}; invoke landing again`);
-          await git(['fetch', '-q', 'origin', trunk], ['blocked', `cannot fetch ${trunk} from origin`]);
-          if ((await git(['rev-parse', `origin/${trunk}`])) !== base)
-            die('repair', `the head of ${trunk} changed; ${stale}`);
+            die('blocked', `the default branch changed from ${printable(defaultBranch)}; invoke landing again`);
+          await git(['fetch', '-q', 'origin', baseRefspec(laneBase)], ['blocked', `cannot fetch ${shown} from origin`]);
+          if ((await git(['rev-parse', `origin/${laneBase}`])) !== base)
+            die('repair', `the head of ${shown} changed; ${stale}`);
           const current = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
           if (current !== branch || (await git(['rev-parse', `refs/heads/${branch}`])) !== tip)
             die('repair', `the lane branch or its tip changed; ${stale}`);
@@ -247,7 +275,8 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
           n,
           subject,
           main,
-          trunk,
+          laneBase,
+          defaultBranch,
           branch,
           tip,
           base,
@@ -263,6 +292,13 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
           stopped,
           emitError,
           preflight,
+          closeIssue: async (text) => {
+            if ((await tracked(({ tracker }) => tracker.issue(n))).state === 'closed') return;
+            const gh = services(config, main, signal).tracker;
+            await gh.comment(n, text);
+            await gh.edit(n, { state: 'closed', state_reason: 'completed' });
+            process.stderr.write(gh.stderr());
+          },
           setCleanup: (text) => {
             cleanup = text;
           },
@@ -302,8 +338,8 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
           }
         };
         await mechanism.land();
-        cleanup = `the change is on ${trunk}, but the removal of ${branch} stopped; run celetis --agent <host> land again`;
-        console.log(`land: #${n} is on ${trunk}`);
+        cleanup = `the change is on ${shown}, but the removal of ${branch} stopped; run celetis --agent <host> land again`;
+        console.log(`land: #${n} is on ${shown}`);
         await mechanism.after();
         await completeParent();
         interrupted();
@@ -314,7 +350,7 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
         for (const name of refused) console.log(`land: warning: ${refusedDeletion(name)}`);
         if (refused.length === 0) console.log(`land: ${branch} and its worktree are gone`);
         await writeRefreshHint(main, n);
-        return { status: exits.done, defect: null, landed: { trunk } };
+        return { status: exits.done, defect: null, landed };
       })
       .catch((error: unknown) => {
         if (!started && error instanceof HostError) die('prerequisite', error.message);
@@ -325,7 +361,7 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
     if (cleanup) {
       if (!signal.aborted) emitError(error);
       console.error(`land: cleanup: ${cleanup}`);
-      return { status: exits.cleanup, defect, landed: { trunk } };
+      return { status: exits.cleanup, defect, landed };
     }
     if (signal.aborted) return { status: stopped(), defect, landed: null };
     if (error instanceof Classified || !(error instanceof HostError)) {

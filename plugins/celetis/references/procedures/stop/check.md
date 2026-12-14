@@ -3,8 +3,9 @@
 Before the step stops, sort each act that the stop would ask of the maintainer into one class:
 
 1. **Agent work.** The session can do the act within its host permissions, the approved spec, and
-   the plan: do it, and go on. Examples are a conflict with the trunk, a fix of an error of this
-   session, a re-run of a check, and a wait for a resource of this session that frees itself.
+   the plan: do it, and go on. Examples are a conflict with the lane base, and a fix of an error of
+   this session. Other examples are a re-run of a check, and a wait for a resource of this session
+   that frees itself.
 2. **A live question.** For a choice in `implement` or `verify`, first apply
    `<plugin>/references/procedures/stop/decide.md`, "The rule". Of these choices, ask only the ones that it sends here. The maintainer can settle the act with an answer in words (a yes, a no, a
    pick, or a value that the maintainer knows without an act elsewhere), and the answer lets this

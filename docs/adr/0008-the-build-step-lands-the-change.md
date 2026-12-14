@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -16,6 +16,8 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`) and ADR-0005
   (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the script, the gate rule,
   and the step-end rule
+- [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): the lane base replaces the trunk in the decision below. The lane base is
+  the branch that the issue or its epic names, else the default branch
 - ADR-0007 (`docs/adr/0007-specify-is-a-step-of-the-runner.md`): it made `specify` a step of the
   runner with its own gate, on the date of this record. With that gate and without `finish`, the
   runner has seven gates: `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`, and `implement`
@@ -118,21 +120,21 @@ The tests of this change:
   subject is a Conventional Commit subject with no issue number, and the script adds ` (#<n>)`. The
   script holds no branch name.
   - With `pr`, the script pushes the lane branch and opens the PR when the branch has none (title
-    `<subject> (#<n>)`, body `Closes #<n>`). The trunk is the default branch that GitHub reports. It then applies the merge rule of
+    `<subject> (#<n>)`, body `Closes #<n>`). The lane base is the default branch that GitHub reports, unless the issue or its epic names another branch ([ADR-0205](0205-an-issue-names-the-base-of-its-lane.md)). It then applies the merge rule of
     ADR-0001: it squash-merges at the commit that the checks ran on, only when each check passed or was skipped and at least one check passed. The merge closes
     the issue through `Closes #<n>`. The script selects a PR only by a lane branch name, so it
-    cannot take the release PR. It takes only a lane PR whose base is the trunk. An open lane PR
+    cannot take the release PR. It takes only a lane PR whose base is the lane base. An open lane PR
     of the issue on another base is a refusal that names the PR and its base, and a lane PR that
     is merged into another base does not count as this landing. The script runs with no prompt,
     and no permission rule stops a `gh pr create` with another base, so without the check of the
     base one wrong PR is enough to put a change on `production`.
-  - With `merge`, the script refuses unless the main checkout, when it is on the trunk, is clean and
-    level with the trunk on `origin`, and unless the lane branch contains the trunk head. It then makes
-    one commit on the trunk head with the tree of the branch and the subject `<subject> (#<n>)`,
-    pushes the trunk, and closes the issue with a comment that names the commit. The branch
-    contains the trunk head, so that tree is the tree that `scripts/verify.sh` checked on the
+  - With `merge`, the script refuses a main checkout on the lane base that is not clean
+    or not level with the lane base on `origin`. It also refuses unless the lane branch contains the lane base head.
+    It then makes one commit on the lane base head with the tree of the branch and the subject
+    `<subject> (#<n>)`. It pushes the lane base, and closes the issue with a comment that names the commit. The branch
+    contains the lane base head, so that tree is the tree that `scripts/verify.sh` checked on the
     branch.
-  - After the landing, with each mechanism, the script prints `land: #<n> is on <trunk>` and
+  - After the landing, with each mechanism, the script prints `land: #<n> is on <lane base>` and
     closes the parent epic. It then removes the local prototype branches of the issue, the
     lane worktree, and the lane branch, and it deletes the lane branch on `origin`. The local lane branch goes last: a
     second run finds the issue by that branch, so it completes a landing that stopped part of the
@@ -142,21 +144,22 @@ The tests of this change:
     result that the script wants. A delete that fails for another cause stops the script: `origin`
     does not answer the read after the delete, or the branch is still on `origin` and GitHub did
     not refuse the delete with HTTP 403.
-  - Each exit with a failure after the line `land: #<n> is on <trunk>` has the status 1 and
-    prints one more `land:` line, which says that the change is on the trunk, that the removal of
-    the lane branch stopped, and that the reader must run the landing script again.
-  - A refusal prints one line that starts with `land: `, exits 1, and leaves the trunk, the lane
+  - Each exit with a failure after the line `land: #<n> is on <lane base>` has the status 1 and
+    prints one more `land:` line. That line says that the change is on the lane base. It says that the removal of
+    the lane branch stopped. It says that the reader must run the landing script again.
+  - A refusal prints one line that starts with `land: ` and exits 1. It leaves the lane base, the lane
     branch, and the worktree as they were; with `pr`, the pushed branch and the open PR stay.
-    With `merge`, two exits with the status 1 come after the push of the trunk: the main checkout
-    did not move, or the issue did not close. Each says that the change is on the trunk and that
+    With `merge`, two exits with the status 1 come after the push of the lane base. In one, the main checkout
+    did not move. In the other, the issue did not close. Each says that the change is on the lane base and that
     the reader must run the script again. A usage error and a bad `landing.json` exit 2. No
     message names the path of the promote script, so a session can quote each message in a
     command.
 - **`/verify` and `/chore` end with the landing script.** A `/hotfix` session runs `implement` and
   then `verify`, and `verify` lands. The session leaves the worktree and runs the
-  script from the main checkout, as a background command. When the script refuses for a cause that
-  the change made (a check that fails on the diff, a conflict with the trunk, a branch that does
-  not contain the trunk head), the session fixes the cause and lands again; `/verify` fixes it
+  script from the main checkout, as a background command. The script can refuse for a cause that
+  the change made. One cause is a check that fails on the diff.
+  Another is a conflict with the lane base.
+  A third is a branch that does not contain the lane base head. The session then fixes the cause and lands again; `/verify` fixes it
   through its task loop. In `verify`, the third and the fourth refusal use the rule of
   [ADR-0203](0203-a-build-decides-a-small-choice-and-records-it.md) (2026-12-13), and the fifth asks. The session of a chore stops at its third refusal. Each session
   stops at once for a cause outside the change. A build stops before the landing only for a human precondition that the plan names
@@ -184,9 +187,9 @@ The tests of this change:
 
 Seven rules of the skills are not in the spec of #415:
 
-- **Re-entry after a cause outside the change.** When the `## Landing refused` comment names a
-  cause outside the change and the trunk now holds the fix of that cause, the new run of `verify` fetches
-  the trunk, merges it into the branch, and runs the gate, so that the checks run on a new head.
+- **Re-entry after a cause outside the change.** The `## Landing refused` comment can name a
+  cause outside the change. Then the lane base can hold the fix of that cause. In that case the new run of `verify` fetches
+  the lane base and merges it into the branch. It then runs the gate, so that the checks run on a new head.
   The landing script starts no check run.
 - **A fix on re-entry has a task loop.** `verify` uses the task loop of the base skill of `implement`,
   with the fix as its one task.
@@ -199,7 +202,7 @@ Seven rules of the skills are not in the spec of #415:
   subject to the script, because GitHub takes the squash subject of a PR with one commit from the
   commit (Consequences).
 - **A stop after the landing is no refusal.** A `land:` line that says
-  to run the landing script again means that the change is on the trunk: the removal of the lane
+  to run the landing script again means that the change is on the lane base. Either the removal of the lane
   stopped, or, with `merge`, the main checkout did not move or the issue did not close. The
   session does what the line says and runs the script again, and the refusal limit does
   not count it. A second stop with the same line is a cause outside the change: the session stops
@@ -256,8 +259,8 @@ them, and each has an answer:
   `merge`, the argument is the subject of the squash commit.
 - `merge` ran only in a fixture test in this repository. Its first real use is in another
   repository, where its refusals meet real state for the first time. A refusal there leaves the
-  trunk as it was. The two exits after the push of the trunk do not: the change is then on the
-  trunk of `origin`, and a second run of the script completes the landing.
+  lane base as it was. The two exits after the push of the lane base do not. The change is then on the
+  lane base of `origin`, and a second run of the script completes the landing.
 - **The end of the hold is an unverified premise.** The tests show that the job types no `/exit`
   while the lock is held. After the script ends, the job types `/exit` only when the agent works
   again. That needs a new turn of Claude Code at the end of the background command, and herdr must
@@ -274,7 +277,7 @@ them, and each has an answer:
 - Apart from the number of this record, the spec on #415 differs from it in three places. The spec
   names the removal of the lane before the close of the epic, and the script closes the epic first,
   because the local lane branch must go last. The spec selects a PR only by a lane branch name,
-  and the script also takes only a PR whose base is the trunk. The spec does not hold the seven
+  and the script also takes only a PR whose base is the lane base. The spec does not hold the seven
   rules above, or the sentence that Land takes the place of the branch-finish step: the controller
   of the #415 build added them after the reviews of the build.
 - #415 itself lands by the flow that `master` has, with `/finish`. So its own landing does not prove the new flow, and the
@@ -296,5 +299,5 @@ them, and each has an answer:
   and the step end needs another signal.
 - A repository needs a third mechanism.
 - GitHub closes a parent issue with its last sub-issue. The script then closes no epic.
-- The repository changes `squash_merge_commit_title`, or a reader of the trunk needs the issue
+- The repository changes `squash_merge_commit_title`, or a reader of the lane base needs the issue
   number in each squash subject. The script then sets the subject of the merge.

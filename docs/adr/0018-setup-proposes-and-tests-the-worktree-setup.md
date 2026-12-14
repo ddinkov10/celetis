@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -15,6 +15,7 @@
   record adds the product parts that setup writes.
 - ddinkov10/celetis#46: the second run, which replaces and removes owned entries only.
   ddinkov10/celetis#55: the review that keeps `worktreeSetup` beside Claude's `.worktreeinclude`.
+- [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): an issue can name a base other than the trunk.
 - ADR-0012 and ADR-0015: the worktree setup, its marker in the git dir, and `worktreeSetup` in
   `.celetis.yaml`.
 - `skills/setup/SKILL.md`; `try`, `lane`, and the inputs `--setup-file`, `--ignore`, and
@@ -108,7 +109,7 @@ no worktree. It makes the detached worktree `.claude/worktrees/setup-try` at `HE
 trunk, and it writes the wiring there with the code of `write`. It commits the wiring with
 plumbing (`git write-tree`, `git commit-tree --no-gpg-sign`, and `git update-ref`), with no
 signing and the fixed identity `celetis <setup@celetis.invalid>`. So the test lane holds the tree
-of a new lane after the push, and the commit needs no identity and no key of the machine. No hook
+of a new lane on the trunk after the push. The commit needs no identity and no key of the machine. No hook
 of a commit runs, from the hooks folder or from the config, before the script built the
 environment. `git worktree add` keeps its `post-checkout` hook, and each ref change keeps the
 `reference-transaction` hook, as for a real lane. `try` then runs the `worktreeSetup` of the test
@@ -214,7 +215,7 @@ git dir (ADR-0012).
 
 ## Consequences
 
-- A script reaches the trunk only after it passed its test in a lane with the tree of a new lane.
+- A script reaches the trunk only after it passed its test in a lane with the tree of a new lane on the trunk.
   After the push, a new lane gets an environment of its own and a place to find the baseline. A
   lane made before the script gets it through `lane`.
 - `write` still runs once, and it makes the labels. `try` and `lane` make no change on GitHub.
@@ -226,7 +227,8 @@ git dir (ADR-0012).
   a hand edit.
 - On a first run, the main `.gitignore` can lack `.claude/worktrees/`, so `git status` of the main
   checkout shows the test lane as untracked until `try --remove`.
-- On a no to the push, a new lane gets no setup until the wiring is on the trunk of `origin`.
+- On a no to the push, a new lane on the trunk gets no setup until the wiring is on the trunk of `origin`.
+- Setup tests no lane on another named base. That branch needs the same wiring before its first lane.
 - The risks of the spec stay open:
   - A hook can pass with nothing staged, so the session must read each hook (risk 1).
   - The stack detection is a judgment: a stack that the session does not know gets a weak
@@ -247,6 +249,5 @@ git dir (ADR-0012).
 - The git floor of the README reaches the first release with `git hook list`.
 - A later run must replace or remove a worktree setup, an ignore line, or a baseline section.
 - A lane step can compare each check with the base commit of the lane by itself.
-- A new lane starts at a base other than the trunk of `origin`, so that the test lane no longer
-  holds its tree.
+- Setup must test a lane on a named base other than the trunk.
 - A product project needs a credential file in a lane.

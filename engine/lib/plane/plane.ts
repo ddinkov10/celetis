@@ -197,6 +197,7 @@ export function planeTracker(place: PlaneProject, client: PlaneClient, acts: Act
       refused: true,
       uncertain: false,
       missing,
+      untrusted: missing !== null,
     });
   }
 

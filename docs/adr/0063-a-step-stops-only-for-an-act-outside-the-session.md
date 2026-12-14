@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-07
+2026-12-14
 
 ## Related
 
@@ -81,7 +81,7 @@ resolution. `git pull --ff-only` moves a branch only when it is behind.
    quick pick itself. A hold stays only
    for an act outside the session. The maintainer accepted that a live question holds the queue
    until the answer.
-2. **The merge stays in the step for now.** The agent resolves a conflict with the trunk itself.
+2. **The merge stays in the step for now.** The agent resolves a conflict with the lane base itself.
    A merger skill or agent is a later enhancement.
 3. **One rule in the stop module, plus targeted fixes** (approach 1 of the spec).
 
@@ -90,8 +90,8 @@ check, and each place that makes a hold or names an act of the maintainer cites 
 stop would ask of the maintainer:
 
 1. **Agent work.** The session can do the act within its host permissions, the approved spec, and
-   the plan: it does it and goes on. Examples: a conflict with the trunk, a fix of an error of the
-   session, a re-run, a wait for a resource of the session that frees itself.
+   the plan: it does it and goes on. These are examples. One is a conflict with the lane base. Another is a fix of an error of the
+   session. Others are a re-run, and a wait for a resource of the session that frees itself.
 2. **A live question.** An answer in words (a yes, a no, a pick, or a value that the maintainer
    knows) lets this session go on: the step asks in the text of its message and ends the turn, so
    that the turn shows as ended and the daemon can see it (ADR-0097). A question that a procedure
@@ -122,17 +122,17 @@ approve it, and after an approval it runs the command once more. A "no", a secon
 guard that the maintainer cannot lift in the session (a `deny` rule, the worktree guard after its
 safer form) is the `## Before landing` hold of ADR-0011.
 
-**A conflict with the trunk.** `celetis worktree <n>` exits 4 on a conflict with the trunk. It
+**A conflict with the lane base.** `celetis worktree <n>` exits 4 on a conflict with the lane base. It
 keeps the lane checkout, leaves the branch at its tip with a clean tree and no merge in progress,
-and prints the checkout path. The session merges `origin/<trunk>` there with the subject of the
-entry, reads the other side so that it keeps the behavior of both, runs the entry again, and runs
+and prints the checkout path. The session merges `origin/<lane base>` there with the subject of the
+entry. It reads the other side so that it keeps the behavior of both. It runs the entry again, and runs
 the verify gate. After the final review, the merge is a `land-<k>` fix task with its task review.
 Each other refusal of `worktree` keeps its status and its cleanup.
 
-**A main checkout behind the trunk.** With the landing `merge`, `land` fast-forwards a clean main
-checkout on the trunk whose `HEAD` is an ancestor of `origin/<trunk>`. A checkout on another branch,
-or on a detached HEAD, lands (ADR-0124). A dirty checkout on the trunk, and a checkout on the trunk
-with commits that the trunk lacks, still exit 6, and the message names that work.
+**A main checkout behind the lane base.** With the landing `merge`, `land` fast-forwards a clean main
+checkout on the lane base whose `HEAD` is an ancestor of `origin/<lane base>`. A checkout on another branch,
+or on a detached HEAD, lands (ADR-0124). A dirty checkout on the lane base still exits 6. So does a checkout on the lane base
+with commits that the lane base lacks. The message names that work.
 
 **An invalid first line of a hotfix micro-plan.** The act is agent work: the session writes the
 fixed first line itself and goes on. The line is `Execution: inline — one task`. An invalid
@@ -156,8 +156,9 @@ tab of `/permissions`, or a message that names the exact action. Codex: its own 
 
 ## Consequences
 
-- A conflict with the trunk, a main checkout that is only behind the trunk, a consent that the plan
-  can see, and a guard refusal that the maintainer can lift no longer make a hold. A hold comment
+- Four cases no longer make a hold.
+  They are a conflict with the lane base and a main checkout that is only behind the lane base.
+  They are also a consent that the plan can see and a guard refusal that the maintainer can lift. A hold comment
   names only acts outside the session.
 - **The sort is judgment.** A step can still make a hold for agent work, or ask a live question for
   an act outside the session. The list of class 3 and its examples limit this; the engine cannot

@@ -82,6 +82,7 @@ type TrackerFailure = Readonly<{
   refused: boolean;
   uncertain: boolean;
   missing: IssueKey | null;
+  untrusted?: boolean;
 }>;
 
 export class TrackerError extends Error {
@@ -91,6 +92,7 @@ export class TrackerError extends Error {
   readonly refused: boolean;
   readonly uncertain: boolean;
   readonly missing: IssueKey | null;
+  readonly untrusted: boolean;
 
   constructor(message: string, failure: TrackerFailure) {
     super(message);
@@ -100,6 +102,7 @@ export class TrackerError extends Error {
     this.refused = failure.refused;
     this.uncertain = failure.uncertain;
     this.missing = failure.missing;
+    this.untrusted = failure.untrusted ?? false;
   }
 }
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-14
 
 ## Related
 
@@ -69,9 +69,9 @@ clone can also be on a branch other than the trunk, and the merge landing refuse
 - **The signals.** The first SIGHUP, SIGINT, or SIGTERM aborts the landing, and `land` exits 128+n. A second signal
   records the `land-exit` event and exits at once. A direct landing records one `land-exit` or `land-defect` event for a
   nonzero end, and none for exit 0.
-- **A main checkout that is not on the trunk.** In the merge landing, a main checkout on another branch or on a detached
+- **A main checkout that is not on the lane base.** In the merge landing, a main checkout on another branch or on a detached
   HEAD gets no status check and no fast-forward. The landing prints the `pr` line
-  `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there` and exits 0. On the trunk, each
+  `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there` and exits 0. On the lane base, each
   check stays. The refusal `switch the main checkout off <branch> first` stays, because the landing deletes the lane
   branch.
 - **The other commands.** `requireDaemon` is unchanged: `coordinator` keeps `no daemon runs …`. A queue action needs no daemon (ADR-0182).

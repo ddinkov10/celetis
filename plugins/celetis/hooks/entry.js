@@ -11939,7 +11939,7 @@ var exitClasses = [
   {
     code: 4,
     name: "repair",
-    meaning: "The session repairs the lane, then runs the command again: a conflict with the trunk, or a branch or a checkout that moved."
+    meaning: "The session repairs the lane, then runs the command again: a conflict with the lane base, or a branch or a checkout that moved."
   },
   { code: 5, name: "checks", meaning: "A check of the change is not green." },
   {
@@ -12008,6 +12008,15 @@ var issueActs = {
     purpose: "Sets the lane of an issue to feature, bug, chore, or hotfix.",
     prerequisite: "open; not an epic; a route to `chore` or `hotfix` exits 3 while a hold is active, and when `holdLanding` is on for a built `feature` or `bug`",
     writes: "the label of the lane; it removes the other lane labels and `needs-triage`"
+  },
+  base: {
+    words: ["base", "<branch>"],
+    flags: [],
+    read: false,
+    argument: "branch",
+    purpose: "Names the base branch of an issue. On an epic, it names the base only of each child that has no base label of its own. The lane starts from it, follows it, and lands on it. The act does not check that the branch is on origin.",
+    prerequisite: "open; an epic too",
+    writes: "the label `base:<branch>`, made when missing. It removes each other `base:` label. It refuses a branch that clashes with another label."
   },
   effort: {
     words: ["effort", "<step>", "<model>", "<level>", "<file>"],
@@ -12465,7 +12474,7 @@ var commands = [
       ...changes,
       purpose: "Makes the lane worktree and the branch of an issue, or enters the one that exists, and prints its path."
     })
-  ], "Makes the lane worktree and the branch of the issue, or enters the one that is there and brings it up to the trunk, and prints its path", ["done", "repair"]),
+  ], "Makes the lane worktree and the branch of the issue, or enters the one that is there. It brings an existing branch up to the lane base, and prints the path of the worktree", ["done", "repair"]),
   entry("worktree", true, [
     form("worktree --remove <n>", [], {
       ...changes,
@@ -12475,9 +12484,9 @@ var commands = [
   entry("land", true, [
     form("land <n> '<subject>'", [], {
       ...changes,
-      purpose: "Lands the change of an issue on the trunk with the subject of its commit, by the landing of the project."
+      purpose: "Lands the change of an issue on its lane base with the subject of its commit, by the landing of the project."
     })
-  ], `Lands the change of the issue by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent. The master daemon of the repository runs the landing when one runs, and \`land\` prints its output and exits with its status; with no daemon, \`land\` runs the landing in its own process; with a daemon of another revision it exits ${exits.prerequisite}, when the daemon does not answer ${exits.blocked}, and for another refusal of the request by the daemon it exits with the code of that refusal. It refuses an issue that is not ready to land. It exits ${exits.cleanup} when the change landed and its cleanup stopped; run it again. It exits ${exits.held} when the change is held for the maintainer and nothing landed`, ["done", "repair", "checks", "cleanup", "held", "signal"]),
+  ], `Lands the change of the issue on its lane base by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent. The master daemon of the repository runs the landing when one runs, and \`land\` prints its output and exits with its status; with no daemon, \`land\` runs the landing in its own process; with a daemon of another revision it exits ${exits.prerequisite}, when the daemon does not answer ${exits.blocked}, and for another refusal of the request by the daemon it exits with the code of that refusal. It refuses an issue that is not ready to land. It exits ${exits.cleanup} when the change landed and its cleanup stopped; run it again. It exits ${exits.held} when the change is held for the maintainer and nothing landed`, ["done", "repair", "checks", "cleanup", "held", "signal"]),
   entry("issue", true, Object.values(issueActs).map((act) => form("numbered" in act ? ["issue", ...act.words] : ["issue", "<n>", ...act.words], act.flags, {
     read: act.read,
     purpose: act.purpose,

@@ -12,7 +12,7 @@
 - [Issue #380](https://github.com/ddinkov10/celetis/issues/380): the epic. Its `## Hold policy` section and its
   `## Captured` comment hold the decisions of the maintainer. #382, #383, and #384 build on this change.
 - [The build step lands the change, by the mechanism that the repository names](0008-the-build-step-lands-the-change.md):
-  `land` stays the one landing path. The Land press runs that landing, so no path to the trunk misses the hold.
+  `land` stays the one landing path. The Land press runs that landing, so no path to the lane base misses the hold.
 - [The engine enforces the lifecycle and the landing](0036-the-engine-enforces-the-lifecycle-and-the-landing.md):
   `decide()` stays the one resolver and `land` still reads the issue again before each push. The hold adds the
   stops `held` and `released` and one gate at the start of `land`.
@@ -21,14 +21,14 @@
 ## Context
 
 A finished build lands at once. The maintainer wants to try a built `feature` or `bug` change on its branch, and
-to decide when it reaches the trunk. The hold must be sticky, it must land exactly the content that the maintainer
+to decide when it reaches the lane base. The hold must be sticky, it must land exactly the content that the maintainer
 saw, and the landing must stay the normal landing with its suite. The maintainer asked for a project setting that
 is off by default, a per-issue hold, and a Land and a Discard press on the card.
 
 ## Constraints and evidence
 
-- `land` is the one path to the trunk ([ADR-0008](0008-the-build-step-lands-the-change.md)). Each caller reads
-  exit 0 as "on the trunk", so a held change needs a class of its own: exit 9, `held`.
+- `land` is the one path to the lane base ([ADR-0008](0008-the-build-step-lands-the-change.md)). Each caller reads
+  exit 0 as "on the lane base", so a held change needs a class of its own: exit 9, `held`.
 - A card press has no session. The daemon runs the landing for it, with the default host selection and the main
   checkout as `from`.
 - Probe of #381 on git 2.56.0 (macOS), a patch ID of `git diff <merge-base> <tip> | git patch-id --verbatim`:
@@ -77,12 +77,12 @@ The landing is the one enforcement point of the hold.
 3. **The identity of a release.** The patch ID is `git patch-id --verbatim` of the net diff from the merge base to
    the tip, in the encoding above. A release counts only when the patch ID matches and the tip carries the released
    content: the same head, or the same clean merge tree (`carriesRelease`). Any other content gives a new
-   `## Held` and exit 9. A conflict with the trunk after a release, or a clean merge that changes the released
+   `## Held` and exit 9. A conflict with the lane base after a release, or a clean merge that changes the released
    patch, is exit 4 (`repair`) with no record. A held branch with no net change is `repair`, unless a commit on the
-   trunk has the key of the issue in its subject.
+   lane base has the key of the issue in its subject.
 4. **The landing.** `land` starts with the gate. With no valid release it writes the label and `## Held`, prints
    `land: #<n> is held; nothing landed`, and exits 9. It writes no second record for the same head and patch. With
-   a valid release and a moved trunk, it merges the trunk into the lane worktree, and the suite runs on the merged tip.
+   a valid release and a moved lane base, it merges the lane base into the lane worktree. The suite runs on the merged tip.
    Before each push it reads the issue again and refuses a landing with no release for the content.
 5. **The Land press.** The press sends the head and the patch of the card. The daemon takes the lock `land-<n>`,
    refuses a mismatch with the latest record and with the branch, writes `## Released`, and runs the normal landing
@@ -105,8 +105,8 @@ The landing is the one enforcement point of the hold.
 
 Read: `CONSTITUTION.md`, amended 2026-11-12.
 
-- Serves: 1. Intent to release: the maintainer finishes a change over time, and it still ends on the trunk through one path.
-- Serves: 3. Verified landing: the suite runs on the exact tip that lands, also after a clean trunk merge.
+- Serves: 1. Intent to release: the maintainer finishes a change over time, and it still ends on the lane base through one path.
+- Serves: 3. Verified landing: the suite runs on the exact tip that lands, also after a clean merge with the lane base.
 - Tension: 2. Autonomous steps: a held change waits for a person. The maintainer asked for this stop, and it is off by default, so each project that does not choose it keeps its autonomous path.
 - Hard limits and non-goals: none touched.
 
@@ -116,7 +116,7 @@ The spec of #381 names three places where the engine can enforce the hold.
 
 1. **The landing is the one enforcement point (chosen).** `land` reads the setting and the label. The resolver reads
    only the issue. A setting that goes off later releases nothing, because the label and the record stay. Each path to
-   the trunk goes through `land`.
+   the lane base goes through `land`.
 2. **The resolver reads the setting.** `decide` would take the config at each call site. A change of the setting would
    release each held issue at once. This breaks the sticky rule.
 3. **The build mark writes the label.** `issue <n> built` would add the label. A build that ends with a
@@ -124,14 +124,14 @@ The spec of #381 names three places where the engine can enforce the hold.
 
 For the identity of a release, a hash of the raw tree diff would be stricter than the patch ID, but the maintainer
 decided on the patch ID, and the probe shows that it survives a clean trunk merge and changes for a nearby edit. The
-tip alone would void a release at each clean trunk merge. For the SSH command, a fixed `GIT_SSH_COMMAND` would
+tip alone would void a release at each clean merge with the lane base. For the SSH command, a fixed `GIT_SSH_COMMAND` would
 override `core.sshCommand` and `GIT_SSH`. For the author of a record, the interaction limit of GitHub ends after
 six months at most, so it cannot replace the author rule.
 
 ## Consequences
 
 - A project that turns the hold on has a stop at each `feature` and `bug` landing, and a card with Land and Discard.
-- A long hold makes a trunk conflict more likely. The landing ends with `repair`, the press writes
+- A long hold makes a conflict with the lane base more likely. The landing ends with `repair`, the press writes
   `## Landing refused`, and a new `## Held` needs a new press.
 - The patch ID needs `git patch-id --verbatim`. The probe ran on git 2.56.0 only and tested no rename. The engine
   declares no git floor.

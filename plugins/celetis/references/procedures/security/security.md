@@ -32,9 +32,9 @@ The request leaves the skill no choice of mode. It says:
 - This is a focused security review of the diff of the lane branch, in the guidance mode of the
   skill. It is not a complete audit: run no phase workflow, make no output folder, and write no
   report file.
-- The scope is the diff from the merge base with the trunk to the start commit of the task:
-  `git diff $(git merge-base origin/<trunk> <start>) <start>`, with `<start>` the commit of the
-  lane at the start of the task. The review can read the unchanged code that the diff reaches.
+- The scope is the diff from the merge base with the lane base to the start commit of the task.
+  Run `git diff $(git merge-base origin/<lane base> <start>) <start>`.
+  `<start>` is the commit of the lane at the start of the task. The review can read the unchanged code that the diff reaches.
 - Run no product code: no build, no test, no server, and no other process of the product. A
   decisive fact that only a run can settle stays `needs_validation`.
 - Give each finding its verdict (`confirmed`, `needs_validation`, or `rejected`), the boundary

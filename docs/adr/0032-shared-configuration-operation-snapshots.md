@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -66,8 +66,8 @@ the original selection inputs and captures each active session's host and exact 
 
 Landing begins fresh and repeats policy and repository preflight after asynchronous work and
 before protected actions. A changed mechanism stops the attempt and requires a new invocation.
-Recheck the captured branch, tip, trunk, PR identity, and final-green state while retaining
-SHA-bound merge requests and non-forced pushes. Stable internal values do not promise a
+Recheck the captured branch, tip, lane base, PR identity, and final-green state. Retain
+SHA-bound merge requests. Each push is a fast-forward. The push to the lane base also carries a lease on the captured tip. Stable internal values do not promise a
 cross-checkout filesystem transaction or a remote transaction with GitHub.
 
 Native entry still reads its whole optional active file through the host's permission-checked

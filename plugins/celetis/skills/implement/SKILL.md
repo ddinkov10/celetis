@@ -11,7 +11,7 @@ Superset of `superpowers:executing-plans` (the inline flow) and `superpowers:sub
 
 ## Do this
 
-1. Enter the issue's worktree with `worktree <n>` per `<plugin>/references/procedures/worktree/worktree.md`; on its exit 4, apply **A conflict with the trunk** below first. Then fetch the plan into `.celetis/scratch/plans/<n>.md`. A hotfix's micro-plan is already there, written by its lane. Every other lane's plan is the latest `## Plan` comment on the issue, which a local file from the `plan` session can lag. Fetch it with this block, on Windows in Git Bash:
+1. Enter the issue's worktree with `worktree <n>` per `<plugin>/references/procedures/worktree/worktree.md`; on its exit 4, apply **A conflict with the lane base** below first. Then fetch the plan into `.celetis/scratch/plans/<n>.md`. A hotfix's micro-plan is already there, written by its lane. Every other lane's plan is the latest `## Plan` comment on the issue, which a local file from the `plan` session can lag. Fetch it with this block, on Windows in Git Bash:
 
    ```sh
    p=.celetis/scratch/plans/<n>
@@ -90,7 +90,7 @@ On the inline flow, the session builds each task itself. It applies the comment 
 
 **The verify gate of the project at the end of each task.** On the inline flow, the limit of the repair of one task comes from `<plugin>/references/procedures/stop/decide.md`, "The repair limits". A question at that limit gives the options and the failure trail. When no answer lets this session go on, the session stops with the failure trail. On the subagent flow, the engine owns escalation and stops. In a step session, hand the stop to the issue by `<plugin>/references/procedures/stop/step-session.md`.
 
-**A conflict with the trunk.** Exit 4 of `worktree <n>` is a conflict with the trunk. On exit 4 at step 1, read the build state before any act of the merge: for each lane but a hotfix, run `celetis --agent <host> issue <n> state`; a hotfix entry at step 1 is before the final review. With `build: built`, make no act of the merge: step 1 ends `implement` as its **Re-entry** says, and `verify` resolves the conflict. With `build: planned`, or with a hotfix micro-plan, resolve the conflict by `<plugin>/references/procedures/worktree/worktree.md`, "A conflict with the trunk", in both flows. Then the build goes on. Build the final review package from `git merge-base origin/<trunk> HEAD`, so it covers the resolution. Task ranges that were reviewed before the merge keep their reviews.
+**A conflict with the lane base.** Exit 4 of `worktree <n>` is a conflict with the lane base. On exit 4 at step 1, read the build state before any act of the merge: for each lane but a hotfix, run `celetis --agent <host> issue <n> state`; a hotfix entry at step 1 is before the final review. With `build: built`, make no act of the merge: step 1 ends `implement` as its **Re-entry** says, and `verify` resolves the conflict. With `build: planned`, or with a hotfix micro-plan, resolve the conflict by `<plugin>/references/procedures/worktree/worktree.md`, "A conflict with the lane base", in both flows. Then the build goes on. Build the final review package from `git merge-base origin/<lane base> HEAD`, so it covers the resolution. Task ranges that were reviewed before the merge keep their reviews.
 
 **Tail — after every task is review-clean, in order:**
 1. `celetis:polishing-code-comments` sweep over the full branch diff (once per branch).

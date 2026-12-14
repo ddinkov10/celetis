@@ -31,14 +31,15 @@ details: the requirements, what the engine install makes, and the rules of `cele
 - The commands of a lane use only the REST API of GitHub (`gh api`), so they also work where a proxy
   refuses GraphQL, as in a Claude Code cloud session. The board and the auto mode of the daemon also
   use GraphQL.
-- The trunk of the main checkout is current. The trunk is the default branch of the repository on
-  GitHub. The config, and the custom part of a step that the script starts, come from the main
-  checkout (`configuration.md`, "Fields and defaults"). After each landing, `celetis --agent
-  <host> land` moves the trunk of the main checkout. With the landing `merge`, it also first
-  fast-forwards a clean main checkout on the trunk that is only behind `origin/<trunk>`. A checkout
-  on the trunk with uncommitted changes, or with commits that `origin/<trunk>` does not have, is a
-  refusal with exit 6 that names that work. A checkout on another branch or on a detached HEAD is no
-  refusal: with the landing `merge`, `land` lands, leaves that checkout as it is, and prints a line
+- The branch of the main checkout is current. The lane base is the default branch of the repository
+  on GitHub, unless the issue or its epic names another branch. The config, and the custom part of a
+  step that the script starts, come from the main checkout (`configuration.md`, "Fields and
+  defaults"). After each landing, `celetis --agent <host> land` moves the main checkout when it is on
+  the lane base. With the landing `merge`, it also first fast-forwards a clean main checkout on the
+  lane base that is only behind `origin/<lane base>`. A checkout on the lane base with uncommitted
+  changes is a refusal with exit 6. So is a checkout with commits that `origin/<lane base>` lacks. Each refusal
+  names that work. A checkout on another branch or on a detached HEAD is no
+  refusal. With the landing `merge`, `land` lands and leaves that checkout as it is. When the lane base is the default branch, it also prints a line
   that says that the main checkout did not move. After that line, or after a merge by other means,
   run `git pull` in the main checkout.
 - For Codex children with model tiers, the profile and the current runtime allowlist from

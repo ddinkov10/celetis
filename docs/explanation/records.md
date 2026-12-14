@@ -128,11 +128,11 @@ records why that changed. On 2026-11-04, the main checkout of this repository he
 proposals and no active lesson, so no lesson steered any work. The maintainer asked for a product
 that improves itself with no review of each lesson by a person.
 
-So an agent reviewer now curates the queue. Before `land` puts a change on the trunk, the landing
+So an agent reviewer now curates the queue. Before `land` puts a change on the lane base, the landing
 step starts one fresh child agent, not the agent that captured the incident. The child decides at
 most the five oldest proposals by the rules of
 [the reviewer rules](../../plugins/celetis/references/procedures/lesson-curation/lesson-curation.md#the-reviewer-rules):
-approve, edit, merge, supersede, retire, or reject. The new lessons land on the trunk in the same
+approve, edit, merge, supersede, retire, or reject. The new lessons land on the lane base in the same
 squash commit as the change, with the checks of the project. Curation never blocks a landing.
 
 ADR-0068 names the alternatives that the project rejected. With no judge, capture would write

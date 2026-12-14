@@ -345,9 +345,27 @@ session stays open. A session that ends while the line is still the run line of
 `/celetis:feature` moves the line too, for example to the run line of `/celetis:bug`: the session
 ends at its next idle moment, and a Run press starts that lane.
 
+### The base of an issue
+
+Name the base of an issue with `celetis --agent <host> issue <n> base <branch>`, or set the label
+`base:<branch>` in the tracker. The same label on an epic names the base of each child that has no
+label of its own. A child names the default branch to leave the base of its epic.
+
+- Name the base before the first commit of the lane. The next step then moves the lane to the branch.
+- After the lane has a commit of its own, a changed name stops the step with exit 3. To use the new
+  base, delete the lane and start again. With the landing `pr`, also close its PR and delete its branch.
+- Give related issues the same base. A closed issue counts as done, also when its change is only on
+  a long-lived branch. An issue on another base can then start before the work that it needs is there.
+- Add the branch to each workflow of the product that runs for PRs. With the landing `pr`, `land`
+  stops when no check ran on a PR to that branch.
+
 ### A landing
 
-Before `land` puts the change on the trunk, the landing curates the lesson queue in
+A landing puts the change on the lane base, the branch that the lane starts from and follows. The lane
+base is the default branch, unless the issue or its epic names another branch
+(`docs/issue-tracker.md`, "Labels"). In this section, the trunk is the default branch.
+
+Before `land` puts the change on the lane base, the landing curates the lesson queue in
 the lane (`references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing").
 
 `land` reads the daemon of the repository once. When a daemon of the same engine revision runs, it
@@ -388,13 +406,14 @@ output goes straight to its stdout and stderr, so the `land:` lines, their order
 classes equal those of a daemon landing, except the line `land: #<n> waits for the landing of #<m>`,
 which a direct landing never prints. The landing, the suite, and each `git` and `gh` call get the
 environment of the shell of `land`, `PORT` included. With no daemon, nothing puts two landings in one
-line: the second landing reads the trunk after the first moved it and ends at its trunk check with
-exit 4 or exit 6, as the landing of the daemon does at its start. A nonzero end of a direct
+line. A second landing on the same lane base reads that branch after the first moved it. It ends at its
+check of the lane base with exit 4 or exit 6, as the landing of the daemon does at its start. A nonzero end of a direct
 landing records one `land-exit` event, or one `land-defect` event for a defect, and exit 0 records
 none.
 
-In a Celetis source repository, a landing that puts its change on the trunk then installs the
-trunk copy at the fetched trunk ([The engine of a Celetis source](install-and-update.md#the-engine-of-a-celetis-source)). It prints
+In a Celetis source repository, a landing on the default branch then installs the trunk copy at the
+fetched trunk. A landing on another lane base installs none. [The engine of a Celetis source](install-and-update.md#the-engine-of-a-celetis-source)
+gives the rules of the copy. The landing prints
 `land: installs the trunk copy at <12>`, then `land: the trunk copy at <12> is installed`. A failed
 install prints `land: warning: the trunk copy at <12> did not install: <cause>; the daemon keeps <12>`,
 and the exit of `land` does not change. A daemon landing installs while it keeps its place in the
@@ -405,9 +424,9 @@ When a daemon runs, it keeps one line of landings and runs the landing at its he
 while another landing runs, or waits, goes to the end of the line, names the landing that runs
 first, then prints only the heartbeat until its turn. A waiting landing holds no lock and does no
 Git or GitHub act, so the resolver does not see it (below). A request for an issue whose landing
-runs or waits waits behind it too, and then runs as a new `land` would run after it: it finds the
-change on the trunk and completes the cleanup, or refuses as `land` refuses. So the second landing
-of a repository reads the trunk after the first moved it, and a branch that does not contain the
+runs or waits waits behind it too, and then runs as a new `land` would run after it. It finds the
+change on the lane base and completes the cleanup, or refuses as `land` refuses. So the second landing
+on a lane base reads that branch after the first moved it. A lane branch that does not contain the
 new head ends at its start with a `repair` line and exit 4, not after its suite. A waiting landing
 whose client goes away leaves the line, with the status 143 for the client. At a stop of the
 daemon, each waiting landing ends at once with a `blocked` line on stderr, which tells you to start
@@ -435,19 +454,19 @@ The client that goes away (a signal, the time limit of a background command, an 
 aborts the landing, as a stop of the daemon does
 ([The master daemon](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-master-daemon), "The stop"): the landing stops at its next check,
 as `land` stopped on a signal before. A running suite gets SIGTERM, and SIGKILL when it still runs
-10 seconds later. Before the push it ends with no change on the trunk and the
-status 143; after the push it ends with 7 and its cleanup line. Its last lines go only to the
+10 seconds later. Before the push it ends with no change on the lane base and the
+status 143. After the push it ends with 7 and its cleanup line. Its last lines go only to the
 daemon log, and the client exits 128 plus the number of its signal. At a stop of the daemon, the
 client prints the last lines of the landing and exits 143, or 7 with the cleanup line. A client
-that gets a signal after the push prints nothing more and exits 128 plus the number of its signal;
-the cleanup line goes only to the daemon log, so a 128+n can come before or after the change is on
-the trunk, and a new `land` completes it. Known limit: a client that stops reading its stream for
+that gets a signal after the push prints nothing more and exits 128 plus the number of its signal.
+The cleanup line goes only to the daemon log. So a 128+n can come before or after the change is on
+the lane base, and a new `land` completes it. Known limit: a client that stops reading its stream for
 about 10 seconds while output is unread (for example a suspended client) makes the socket server
 time out its request, which aborts the landing as a lost client does; a new `land` completes it. A
 stream that ends with no `code` line (a killed daemon, a lost socket) has an unknown outcome: the
 client prints a `blocked` line that says the daemon ended the landing with no status, and tells you
 to read `celetis daemon status` and run `land` again, and it exits 6. A new `land` finds the change
-on the trunk, or lands it.
+on the lane base, or lands it.
 
 `celetis --agent <host> land` moves the line of the issue when it merges, and it then closes the
 child and checks parent acceptance before it removes the worktree
@@ -467,24 +486,33 @@ not close the epic.
 
 Before each push, PR, re-run of a check, and merge, `land` reads the issue again, as it reads the
 Git state again, and the refusal gives the resolver line of the issue
-(`landable` in `engine/lib/workflow/workflow.ts` of the engine). A change that is already on the trunk (its
-merge tree is the tree of the trunk, or a merged PR into the trunk has the lane tip as its head)
-skips this check, so a second run after a stopped cleanup completes the cleanup on the closed
-issue.
+(`landable` in `engine/lib/workflow/workflow.ts` of the engine). At each of these checks, `land` also
+reads the name of the base again, and it does so before it holds a change. A name that differs from the
+lane base stops the landing with exit 3 and changes nothing on `origin`.
+
+A change that is already on the lane base skips these checks. Its merge tree is then the tree of
+that branch, or a merged PR into that branch has the lane tip as its head. So a second run after a stopped
+cleanup completes the cleanup on the closed issue.
+
+With the landing `merge`, a main checkout on the lane base moves to the new head. A main checkout on
+another branch stays. For a landing on the default branch, `land` then prints
+`land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there`. For another
+lane base, it prints this line only when the main checkout is on that branch and did not move.
+
 The exit status and the first word of the `land` line give the result:
 
 | Status | First word | Result | Examples |
 |---|---|---|---|
-| 0 | none | landed | the change is on the trunk; also with a warning, for example when the parent of the issue cannot be read, or when GitHub refuses the deletion of a remote branch with HTTP 403 (the warning names the branch) |
+| 0 | none | landed | The change is on the lane base. A warning does not change the status, for example when the parent of the issue cannot be read. GitHub can also refuse the deletion of a remote branch with HTTP 403: the warning names the branch |
 | 1 | none | an internal error of `land` | an unexpected exception; the 500 answer of the daemon, with its line |
 | 2 | `usage` | usage | bad arguments (the usage line); no Git checkout; a run from inside the lane worktree; a dirty lane worktree; no lane branch; nothing to land; an invalid configuration; a refusal of the request by the daemon with code 2, with its line (for example the 400 usage line of the requests, or the 413 line of a subject that makes the body more than 16 KiB) |
-| 3 | `prerequisite` | the issue is not ready to land | the landing prerequisites of `docs/issue-tracker.md`, "Branches, PRs, merge"; another live holder of `land-<n>`; a daemon at another revision (the line names the side that is old and the act that fixes that side: restart the daemon, start a fresh session, or run the installed `celetis`); a held change that has no release for its content (the line tells you to press Land on the board again) |
-| 4 | `repair` | the lane needs a repair | a conflict with the trunk; a lane branch that does not contain the head of the trunk; a trunk head, a lane branch, a lane checkout, or a PR that changed during the landing; a missing lane worktree with the landing `merge`; lane lessons that do not validate; a release that a conflict with the trunk, or a trunk edit that changes the released content, voids; a held branch with no net change against the trunk |
+| 3 | `prerequisite` | the issue is not ready to land | The landing prerequisites of `docs/issue-tracker.md`, "Branches, PRs, merge". Another live holder of `land-<n>`. The name of the base changed after the lane started: name the old base again, or delete the lane and start again. The lane base is not on `origin`. The base labels give no clear name, so `land` refuses them. A move of the lane to its base stopped: run `worktree <n>`, then `land` again. A daemon at another revision. The line names the old side and the act that fixes it: restart the daemon, start a fresh session, or run the installed `celetis`. A held change that has no release for its content: press Land on the board again |
+| 4 | `repair` | the lane needs a repair | A conflict with the lane base. A lane branch that does not contain the head of the lane base. A head of the lane base, a lane branch, a lane checkout, or a PR that changed during the landing. A missing lane worktree with the landing `merge`. Lane lessons that do not validate. A release that a conflict with the lane base voids, or that an edit there voids when it changes the released content. A held branch with no net change against the lane base |
 | 5 | `checks` | a check is not green | a failed CI check, also after its re-run; a workflow run of the PR head that failed to start, or that ended not green with no check run; a failed `suite` with the landing `merge` (`docs/configuration.md`) |
-| 6 | `blocked` | an external block | the tracker or the code host does not answer or refuses an act; a fetch or a push fails; the checks did not finish; no check ran; the main checkout is on the trunk and is dirty or has commits that the trunk does not have; the landing mechanism or the default branch changed; two branches or two PRs match; an incomplete lesson transaction (`lesson-store recover`); a lesson lock that stays busy for 10 seconds; a daemon that cannot be read (the line tells you to read `celetis daemon status`); a request during a stop of the daemon (the 503 line); a landing that waits in the line when the daemon stops; a stream with no status (above) |
-| 7 | `cleanup` | landed, the cleanup stopped | the change is on the trunk, and the removal, the pull of the main checkout, or the close of the issue stopped, also by an abort: run `land` again |
+| 6 | `blocked` | an external block | The tracker or the code host does not answer or refuses an act, also in the read of the base. A fetch or a push fails. The checks did not finish, or no check ran. The main checkout is on the lane base, and it is dirty or has commits that this branch on `origin` does not have. The landing mechanism or the default branch changed. Two branches or two PRs match. An incomplete lesson transaction (`lesson-store recover`). A lesson lock that stays busy for 10 seconds. A daemon that cannot be read: the line tells you to read `celetis daemon status`. A request during a stop of the daemon (the 503 line). A landing that waits in the line when the daemon stops. A stream with no status (above) |
+| 7 | `cleanup` | landed, the cleanup stopped | The change is on the lane base. The removal, the pull of the main checkout, or the close of the issue stopped, also by an abort: run `land` again |
 | 9 | none | held, nothing landed | the line `land: #<n> is held; nothing landed`: the hold is active, and the change has no release for its content ("A held change") |
-| 128+n | none | a signal | a signal to `land` stopped it, and the landing aborted, in the daemon or in the direct landing (after the change is on the trunk, a new `land` completes the cleanup); 143 also for a stop of the daemon before the change is on the trunk |
+| 128+n | none | a signal | A signal to `land` stopped it, and the landing aborted, in the daemon or in the direct landing. When the change is on the lane base, a new `land` completes the cleanup. The status is 143 also for a stop of the daemon before the change is on the lane base |
 
 ### A held change
 
@@ -492,8 +520,8 @@ A hold keeps a built `feature` or `bug` change on its branch until the maintaine
 
 - **The setting.** `holdLanding: true` in the main `.celetis.yaml` holds each `feature` and `bug` issue after its build (`docs/configuration.md`, "Fields and defaults"). With the landing `pr`, the config is refused. With the setting off, `celetis --agent <host> issue <n> hold` or the entry Hold landing on a card holds one issue. A `chore` and a `hotfix` are never held.
 - **The label.** `hold-landing` marks the hold. The engine makes the label in the repository when it is missing. A hold stays active while the issue has the label, has a history entry that added it, or has a `## Held` comment of the engine login. So a removal of the label by hand, and a later change of the setting to off, release nothing. Only a landing or a discard ends a hold. `issue <n> route` to `chore` or `hotfix` exits 3 while a hold is active, and also when the setting is on for a built `feature` or `bug`.
-- **The hold.** `land` reads the hold before it changes the trunk. When the change has no release for its content, `land` writes the label and a `## Held` comment with the head, the patch, and the subject. It prints `land: #<n> is held; nothing landed` and exits 9. The patch is the `git patch-id --verbatim` of the net diff from the merge base to the tip. A second `land` with the same head and patch writes no second comment. The resolver stops a held issue as `held`, and auto mode does not take it. A held branch with no net change against the trunk exits 4, unless a commit on the trunk carries the key of the issue in its subject.
-- **The release.** A `## Released` comment with the head and the patch lets the change land. Only the Land press of the board writes it. The `comment` act refuses a file that starts with `## Held` or `## Released`. A `## Held`, `## Released`, or `## Landing refused` comment counts for the hold only when its author is the login that the engine uses for the tracker. On GitHub, this is the login of `gh`. On the local tracker, it is the identity that the engine writes with. On Plane, it is the account of the key `PLANE_API_KEY`. A comment of another author counts as no record. When the engine cannot read its login, `land` exits 6, a press answers with code 6, and nothing lands. The release counts when the patch of the content is the released patch and the tip carries the released content: the same head, or the same clean merge with the trunk. A trunk that moved with no change near the lines of the change keeps the release. `land` merges the trunk into the lane worktree, and the suite runs on that tip. A conflict with the trunk, or a trunk edit that changes the released content, exits 4 and writes no record. Content that is not the released content gives a new `## Held` and exit 9.
+- **The hold.** `land` reads the hold before it changes the lane base. When the change has no release for its content, `land` writes the label and a `## Held` comment with the head, the patch, and the subject. It prints `land: #<n> is held; nothing landed` and exits 9. The patch is the `git patch-id --verbatim` of the net diff from the merge base to the tip. A second `land` with the same head and patch writes no second comment. The resolver stops a held issue as `held`, and auto mode does not take it. A held branch with no net change against the lane base exits 4. It does not when a commit there carries the key of the issue in its subject.
+- **The release.** A `## Released` comment with the head and the patch lets the change land. Only the Land press of the board writes it. The `comment` act refuses a file that starts with `## Held` or `## Released`. A `## Held`, `## Released`, or `## Landing refused` comment counts for the hold only when its author is the login that the engine uses for the tracker. On GitHub, this is the login of `gh`. On the local tracker, it is the identity that the engine writes with. On Plane, it is the account of the key `PLANE_API_KEY`. A comment of another author counts as no record. When the engine cannot read its login, `land` exits 6, a press answers with code 6, and nothing lands. The release counts when the patch of the content is the released patch and the tip carries the released content. The tip carries it as the same head, or as the same clean merge with the lane base. A lane base that moved with no change near the lines of the change keeps the release. The landing merges the lane base into the lane worktree, and the suite runs on that tip. A conflict with the lane base, or an edit there that changes the released content, exits 4 and writes no record. When the name of the base changed, a Land press writes the release, but nothing lands. Content that is not the released content gives a new `## Held` and exit 9.
 - **The Land press.** Land sends the head and the patch of the card. The daemon refuses the press when the branch tip or its patch differs from the record, and writes nothing. For a `released` issue whose lane branch has other content, the refusal names the command `celetis --agent <host> land <n> '<subject>'`, and the card shows that line. The command writes a new `## Held` for the current content and exits 9, and a new press then lands it. For a `held` issue it writes `## Released`. It then runs the normal landing with the subject of the latest `## Held`, the default host of the agent order, and the main checkout as `from`. The suite runs on the tip that lands. A landing that ends with 4 or 5 writes `## Landing refused` with its `land:` line and `ready-for-human`, so no session starts by itself. After another failure the record stays `## Released`, the board shows the line, and a new press retries. A press runs no session, so lesson curation runs when a round ends and never after a release.
 - **The Discard press.** After a confirmation, Discard needs a `held` or `released` issue and a clean lane worktree. The daemon pushes the lane branch to `origin`, closes the issue as `wontfix` with a comment that names the branch and its head, and removes the worktree. The commits stay on the `origin` branch. A failed push changes nothing else, and each act can run again after a partial failure. A press on a closed `wontfix` issue that still has its lane branch writes nothing to the issue and finishes the removal. The fetch of a Land press, and the push and the lane removal of a Discard press, take no prompt. They use the `GIT_SSH_COMMAND` of the daemon unchanged. With none, they use the `core.sshCommand` of the project with `-o BatchMode=yes` added. Else a project that sets only `GIT_SSH` keeps that program, and the press cannot add the option to it. Else they use `ssh -o BatchMode=yes`.
 - **The limit.** The press is no proof of who pressed Land. An agent with the `gh` login of the engine can still write a record.
@@ -608,7 +636,7 @@ line is the `line` of the row of `celetis daemon status` and a line of
 appears in its existing warning area after the board reads the outcome of the run in the status of the daemon. `engine/board/README.md` of the repository `celetis` gives
 the state of each issue and the card of each state.
 
-A finished issue is closed with no `wontfix` label. After a landing, the change is on the trunk.
+A finished issue is closed with no `wontfix` label. After a landing, the change is on the lane base.
 
 ## Acceptance status
 

@@ -237,14 +237,25 @@ describe('the trust', () => {
     for (const read of ['issue', 'read', 'history', 'children', 'blockers', 'epic', 'parent'] as const) {
       const { tracker } = fake([item(7, { created_by: author })]);
       const error = await failure(tracker[read](key('7')));
-      expect(error).toMatchObject({ text: line, notFound: true, refused: true, uncertain: false, missing: '7' });
+      expect(error).toMatchObject({
+        text: line,
+        notFound: true,
+        refused: true,
+        uncertain: false,
+        missing: '7',
+        untrusted: true,
+      });
       expect(tracker.stderr()).toBe(`${line}\n`);
     }
   });
 
   test('an item that Plane does not have is a missing issue', async () => {
     const { tracker } = fake([]);
-    expect(await failure(tracker.issue(key('7')))).toMatchObject({ notFound: true, missing: '7' });
+    expect(await failure(tracker.issue(key('7')))).toMatchObject({
+      notFound: true,
+      missing: '7',
+      untrusted: false,
+    });
   });
 
   test('own compares the account ID, not the name', async () => {

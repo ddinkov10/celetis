@@ -1,6 +1,7 @@
 import type { Label } from '../contract/contract.ts';
 import { plane } from '../tracker/grammar.ts';
 import type { Tracker } from '../tracker/tracker.ts';
+import { type BaseLabel, branchOfLabel } from '../workflow/base.ts';
 
 export const labelStyles = {
   'needs-triage': ['not yet classified', 'FBCA04'],
@@ -17,18 +18,27 @@ export const labelStyles = {
   'hold-landing': ['the landing waits until the maintainer lands or discards the change', 'BFD4F2'],
 } as const satisfies Record<Label, readonly [string, string]>;
 
+const baseStyle = ['the branch that the lane starts from and lands on', '5319E7'] as const;
+
 // Plane permits bug beside Bug, and GitHub refuses it.
 export const sameLabel = (tracker: Pick<Tracker, 'name'>, a: string, b: string): boolean =>
   tracker.name === plane.tracker ? a === b : a.toLowerCase() === b.toLowerCase();
 
+export const clashingLabel = (
+  tracker: Pick<Tracker, 'name'>,
+  present: readonly string[],
+  wanted: BaseLabel,
+): string | null =>
+  present.find((found) => sameLabel(tracker, found, wanted) && branchOfLabel(found) !== branchOfLabel(wanted)) ?? null;
+
 export async function ensureLabels(
   tracker: Pick<Tracker, 'name' | 'labels' | 'createLabel'>,
-  names: readonly Label[],
+  names: readonly (Label | BaseLabel)[],
 ): Promise<void> {
   const present = await tracker.labels();
   for (const name of names) {
     if (present.some((found) => sameLabel(tracker, found, name))) continue;
-    const [description, color] = labelStyles[name];
+    const [description, color] = Object.hasOwn(labelStyles, name) ? labelStyles[name as Label] : baseStyle;
     await tracker.createLabel({ name, description, color });
   }
 }
