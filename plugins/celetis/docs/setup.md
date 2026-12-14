@@ -125,7 +125,7 @@ A later release of the same major obeys these rules:
 
 The session runs `setup check` first and reuses `agents.order` of the valid `.celetis.yaml`.
 It uses tracker, landing and, with `merge`, suite from the same file. It asks only
-for an answer that the file lacks or a change explicitly requested in the invocation. After a conversion of an older file, the session asks the tracker question and the hosts question. It proposes `tracker` and `agents.order` of `config` as the defaults. An invalid present
+for an answer that the file lacks or a change explicitly requested in the invocation. After a conversion of an older file, the session asks the tracker question and the hosts question. It proposes `tracker` of `config` as the default of the tracker question. An invalid present
 answer refuses; it is not treated as absent. The lock file holds no answer. The trackers `local` and `plane` take the landing `merge`: `write` and `try`
 refuse `--tracker local --landing pr` and `--tracker plane --landing pr` as bad usage. A project with no valid
 config reads its trunk from GitHub with `gh` first. When that read fails, `check` reads the trunk
@@ -149,6 +149,14 @@ and `{"config":null}`, and the session asks the questions with no default.
 When the conversion line is there, the session then reads `<plugin>/config-schema.json`. When the
 target is above the plugin copy's number, setup stops before the write. It stops also when the file
 is missing or malformed. The update act is `celetis update`, then a new session and setup again.
+
+The hosts question is one checklist of the three agents. Each agent of `config.agents.order` has the
+words "wired now", and the question says that setup removes its earlier wiring of an unchecked
+agent. With two or more checked agents, the session asks which agent goes first, and with three
+also which goes second. In the first of these questions, the first agent of `config.agents.order` has
+"first now", when it is checked. A session with no multi-select question shows a numbered list with
+the same marks, and the person gives the numbers in priority order. A reply with no whole order gets
+the order question. An invocation that names the agents can settle the question.
 
 ## `setup try`
 

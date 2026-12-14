@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-14
 
 ## Related
 
@@ -41,8 +41,8 @@ That authority must be explicit because schema 1 holds no last-written baseline 
 Setup resolves the tracker and the ordered hosts once through `check`, from `tracker` and
 `agents.order` of the valid `.celetis.yaml`. It uses current validated
 landing and suite without confirmation. It asks for missing answers and explicit changes only. After a conversion of an older
-configuration file, it also asks the tracker and hosts questions. The defaults are the values of the
-configuration (ADR-0170, ADR-0195).
+configuration file, it also asks the tracker and hosts questions. The tracker question proposes the
+configured value, and the hosts question marks the configured agents (ADR-0160, ADR-0170, ADR-0195).
 Invalid present answers refuse. Both setup operations receive the same resolved explicit options.
 The ordered hosts of `write` become `agents.order` of `.celetis.yaml` on each run (ADR-0195).
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-14
 
 ## Related
 
@@ -110,8 +110,9 @@ older version.
    is trusted. Each other skill stops with the line of item 7. A newer file, invalid YAML, a symlink, and a field error of
    a file of the current schema stop the entry of `celetis:setup` as before.
 9. **The skill.** `plugins/celetis/skills/setup/SKILL.md` shows the conversion lines of `check` and stops on its refusal.
-   After a conversion, it asks the tracker question and the hosts question, with `tracker` and `agents.order` of `config` as the defaults.
-   With a null `config`, it gives no default. An older project was wired before OpenCode and the agent order (ADR-0195). It takes the values of `.celetis.yaml` from
+   After a conversion, it asks the tracker question and the hosts question, with `tracker` of `config` as the default of the tracker question.
+   The hosts question marks the agents of `agents.order` of `config` and has no default (ADR-0160, decision 11). With a null
+   `config`, it gives no default and no mark. An older project was wired before OpenCode and the agent order (ADR-0195). It takes the values of `.celetis.yaml` from
    `config` of `check`, and it shows the conversion with the diff of the file in its report.
 10. **The documents and the gate.** This change keeps `configSchema` at 2, because the accepted set does not change. It
     is now 3 (ADR-0173). The digest of

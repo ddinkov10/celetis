@@ -32,7 +32,32 @@ A fresh session loads changed skills; an existing session does not reload them a
    With `plane`, also resolve the URL of the Plane server, the workspace slug, and the project identifier. Use the same rules, with `config.plane` as the defaults. The identifier is the part before the number in an item name: `OPS` in `OPS-12`. Pass them to `try` and `write` as `--plane-url <url> --plane-workspace <workspace> --plane-project <project>`.
    Tell the person to set the API key of their Plane account as `PLANE_API_KEY` for their login. A new value needs a new terminal and a new session. When the variable is not set, the command `write` stops with no change. Only after that stop, end this run, and the person runs setup again in the new session. Never ask for the key. Never read, print, or write it, and pass it to no command. When the person gives the key, do not use it and do not repeat it. Say that this conversation now holds the key. Tell them to revoke it in Plane and to set a new key as `PLANE_API_KEY`.
 4. **The hosts.**
-   - After a conversion (step 2), ask Claude Code, Codex, OpenCode, or an ordered set of them. Ask it also when the invocation asks for no change. Propose `config.agents.order` as the default. With `config` `null`, propose no default. With no conversion, reuse `config.agents.order`. Ask only when `config` is `null` or the invocation explicitly requests a change that needs an answer. With two or more selected hosts, resolve their priority order.
+   - After a conversion (step 2), ask which agents to wire. Ask it also when the invocation asks for no change. With no conversion, reuse `config.agents.order`. Ask only when `config` is `null` or the invocation explicitly requests a change that needs an answer.
+   - **The checklist.** Ask one question that permits several answers, with the question tool of the host. Its options are Claude Code, Codex, and OpenCode, always all three. Add the words "wired now" to each agent of `config.agents.order`. With `config` `null`, no option has these words. Always say in the question that setup removes its earlier wiring of an unchecked agent. The checked agents are the selection. Add no agent, and drop none.
+   - **The order.** With one selected agent, ask nothing more. With two or more, ask "Which agent goes first?", with the selected agents as single choices. With three, then ask which of the other two goes second. The last agent follows. In the first order question only, add "first now" to the first agent of `config.agents.order`, when it is selected.
+   - **No multi-select question.** When the session has no question tool, or its tool permits only one answer, ask in plain text. Show a numbered list: 1 Claude Code, 2 Codex, 3 OpenCode. Add "wired now" as in the checklist. Add "first now" to the first agent of `config.agents.order`. Say that setup removes its earlier wiring of an agent with no number in the answer. Ask for the numbers in priority order. Ask the order question only when the reply states no whole order.
+   - **Each answer.** This table applies to each form of the question.
+
+     | Answer | Act |
+     | --- | --- |
+     | One or more agents checked | Take them as the selection. |
+     | Nothing checked, a dismissed or timed-out dialog, or text such as "none" | This is no answer. Say that setup needs at least one agent, and ask again. Use no default. |
+     | Checked agents, and free text that names more supported agents | Take both as the selection. |
+     | Free text alone that names supported agents, also "all of them" | Take the named agents as the selection. |
+     | Free text that also states the whole order, such as "OpenCode first, then Claude Code" | Take the order too, and ask no order question. |
+     | Free text that contradicts the checks, or is not clear | Ask again. |
+     | Text that names an agent outside the three | Name the three supported agents, and ask again. |
+     | Order question: text that states the whole order of the selected agents | Take it, and ask no second order question. |
+     | Order question: an agent that is not selected | Say that this changes the selection, and ask the checklist again. |
+     | Order question: no answer | Ask the order question again. Use no default. |
+     | An answer together with a question or another request | Take the answer. Answer the question, or do the request as usual. |
+     | A question or another request, with no answer | Answer it or do it as usual, then ask again. |
+
+   - **An invocation that names agents.** The person asks with names, so ask no checklist in these two cases:
+     - The whole selection, such as "change the agents to Claude Code and OpenCode": take the named agents.
+     - An addition or a removal, such as "wire OpenCode too" or "drop Codex": apply it to `config.agents.order`.
+
+     For an addition or a removal with `config` `null`, ask the checklist instead. Ask it also when you cannot tell which case applies, or no agent is left. With two or more agents in the result, ask the order. Skip it when the invocation states the whole order. A removal alone keeps the order of the other agents, so ask no order question after it.
    - Resolve the selection once and pass that same ordered selection to `try` and `write`.
    - Take the values of `.celetis.yaml` of the main checkout from `config` of the `check` output (step 2). Steps 5, 6, and 12 use them. Run no reader CLI for them.
    - The selected hosts configure project integration. `write` writes the selected order to `agents.order` of `.celetis.yaml`. It keeps `agents.steps`.

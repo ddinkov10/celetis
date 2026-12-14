@@ -2,12 +2,13 @@
 
 ## Date
 
-2026-12-13
+2026-12-14
 
 ## Related
 
 - [Issue #443](https://github.com/ddinkov10/celetis/issues/443): the bug that decision 12 fixes. The [`## Root cause` comment](https://github.com/ddinkov10/celetis/issues/443#issuecomment-7454436995) names the cause, and the maintainer picked the owned file of decision 12 in the [plan session](https://github.com/ddinkov10/celetis/issues/443#issuecomment-7454707696) on 2026-12-06.
 - [Issue #496](https://github.com/ddinkov10/celetis/issues/496): Superpowers `v7.1.0` changed the pin of decision 6. The decision stays.
+- [Issue #518](https://github.com/ddinkov10/celetis/issues/518): the spec of the hosts question of decision 11. The issue body holds this line. "Decided by the maintainer in the `specify` session of 2026-12-14: approach A, a checklist and then a question for the priority order."
 - [Issue #318](https://github.com/ddinkov10/celetis/issues/318): the spec (the issue body). In this record, "Design", "Approaches", "Design probes", and "Risks" name parts of that body.
 - [The plan of #318](https://github.com/ddinkov10/celetis/issues/318#issuecomment-7258868716): the tasks of the build. "Task 5" names the task that writes this record.
 - [The decision comment of #318](https://github.com/ddinkov10/celetis/issues/318#issuecomment-7259880349): the setup skill ignores the `engine` part of `update check`. It is no decision of this record, and the skill text follows it.
@@ -59,7 +60,7 @@ Each other host has a required wiring: the direct-merge restriction and the Supe
 8. **A root `opencode.jsonc` stops setup.** With `opencode` selected, setup stops before any write when the project root has `opencode.jsonc`, also when `opencode.json` is there. Setup cannot keep the comments of that file with its JSON editor. The owner moves its content into `opencode.json`, or removes it.
 9. **Removal.** When `opencode` leaves the hosts and the record holds its items, setup removes each `policies` item equal to the owned policy, also a product copy, because the two cannot be told apart. In `plugins`, it removes the first Superpowers item whose package equals a claimed package; with none, it removes the one Superpowers item of the file; with two or more, it stops before any write. An array that the removal empties goes, and a file that then has no member is deleted. Each other product item keeps its array and its text. Setup also removes the recorded plugin file (decision 12).
 10. **`setup status` checks only the part of the `--agent` host.** For OpenCode it reports the plugin file of decision 12: `missing` for no file, and `different` for other bytes. For a recorded file, the finding names the repair. It reports with the path `opencode.json`: `missing` for no file, no policy, or no pin; `different` for a Superpowers item that is not the pin, with the repair, and for each item after the first whose package equals the pin (`repeats <pin>`); `invalid` for a file that is no JSON object, a `policies` or `plugins` key whose value is no array (also `null`), a root `opencode.jsonc`, and (with a recorded claim) more than one Superpowers item. A blocked read is blocked. Status and `setup write` take the classes of the Superpowers items from one function, `superpowersItems`, so a state that the write warns about is not complete for status. A record with more hosts adds no part. The common parts stay for each host. The Claude and Codex lines are unchanged. [ADR-0200](0200-new-wiring-is-a-suggestion-and-only-broken-wiring-stops.md), decision 1, sorts each `missing` or `invalid` finding into a stop or a suggestion. With a valid record and a host that setup wired, a missing item that the record does not list is a suggestion.
-11. **The skill asks for the hosts.** The setup skill asks for Claude Code, Codex, OpenCode, or an ordered set of them, and its write form uses the new grammar. It reads no `update check` part for OpenCode, because the plugin of OpenCode is the `plugins/celetis` folder of the engine. The skill runs from Claude Code with OpenCode among the hosts. An OpenCode session that the maintainer starts loads the Celetis skills through the plugin file of decision 12.
+11. **The skill asks for the hosts with a checklist, then for the order.** One question that permits several answers shows all three agents. No question tool can check an option at the start, so each agent of `agents.order` has the words "wired now". With two or more checked agents, the skill asks which agent goes first, unless the person stated the order. With three, it also asks which goes second. A session with no such question gets a numbered list. When the skill asks, it guesses no order, and it wires and unwires no agent with no answer. The write form of the skill uses the new grammar. It reads no `update check` part for OpenCode, because the plugin of OpenCode is the `plugins/celetis` folder of the engine. The skill runs from Claude Code with OpenCode among the hosts. An OpenCode session that the maintainer starts loads the Celetis skills through the plugin file of decision 12.
 12. **Setup owns the file `.opencode/plugins/celetis.ts`, and the plugin adds the Celetis skills.** The maintainer picked this form on 2026-12-06.
     - **The file.** With `opencode` in the hosts, setup owns the whole file, as it owns the Codex rules file. The text is the file `engine/lib/host/opencode/plugin.ts` of the engine that runs setup (`opencodePluginText` of `engine/lib/setup/wiring.ts`). The record lists it in `files` (`scopes` of `engine/lib/setup/record.ts`).
     - **The write.** Setup writes an absent file and a recorded file. It adopts an unrecorded file with the same bytes, and it writes nothing. It keeps an unrecorded file with other bytes, and it claims nothing. It prints the warning `setup: warning: .opencode/plugins/celetis.ts differs from the required form; setup preserves it; the owner must review it (plugins/celetis/docs/setup.md, "OpenCode skills: .opencode/plugins/celetis.ts")`. When git ignores the file, setup stops before any write. When `opencode` leaves the hosts, setup removes the recorded file. Setup and status read each CRLF line end of the file as LF.
@@ -73,6 +74,7 @@ Each other host has a required wiring: the direct-merge restriction and the Supe
 Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: a person who starts OpenCode in a wired project can run the lane skills of Celetis.
+- Serves: 4 Product neutrality: the skill text names no host tool, and each project selects its own agents.
 - Hard limits and non-goals: none touched.
 
 ## Alternatives considered
@@ -85,6 +87,10 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - **A global `skills` folder item, a global install, or no auto-load.** The first two change a place outside the project. The third leaves the Celetis block of `AGENTS.md` with no skill to load. The maintainer picked the plugin in the bug session of #443 on 2026-12-06, and the owned file in the plan session.
 - **A plugin that replaces a skill.** No call of `setup` can do it. A later transform is a race with the start. Decision 12 states the add rule instead.
 - **A stop for two Superpowers items with each record state.** It fails on the rerun of a file that setup wrote with a copy of the owner beside the pin. The final rule warns instead and stops only where the target item is unknown.
+
+- **A prose question for an ordered set of hosts.** Decision 11 had this form before #518. The person had to type the list.
+- **A checklist only** (approach B of #518). The wired agents keep their order, and new ones go last. It is faster, but a wrong order is easy to miss.
+- **One single-choice list of ready-made orders** (approach C of #518). Three agents give 15 ordered selections, Claude Code permits four options, and the list has no checkboxes.
 
 ## Consequences
 
@@ -102,6 +108,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 ## Reconsider when
 
+- A fifth supported agent goes over the four options that one question of Claude Code takes.
 - A later OpenCode release changes the keys of `policies` or `plugins`, the order of policies, or the rule for a pinned Git spec.
 - OpenCode reads comments in `opencode.json`, or a person asks that setup edit `opencode.jsonc`. The stops of decisions 7 and 8 change.
 - OpenCode loads a local `plugins` item, or a transform of `setup` runs after the skill folders. Decision 12 can then use an item, or replace a skill of the person.
