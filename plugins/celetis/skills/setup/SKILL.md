@@ -141,3 +141,6 @@ A fresh session loads changed skills; an existing session does not reload them a
       - Then show `git status --short` with the lane path as the working directory, and continue with the next lane.
       - Leave the lane as the run made it. Name each lane that the run made dirty: the resolver stops its issue on a dirty tree, and after the wiring is on the trunk, a merge of the trunk into its branch brings the ignore lines.
     - End with the changed paths and each unresolved warning; keep the limits of step 10.
+    - After the changed paths and warnings, end the reply with this exact text, also with no `worktreeSetup`:
+
+      > Open your first issue with `/celetis:intake`. Optional: `/celetis:constitution` records the purpose and the limits of the product.
