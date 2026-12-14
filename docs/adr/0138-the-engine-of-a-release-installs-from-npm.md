@@ -60,6 +60,8 @@ Claude Code 2.1.329 with a private configuration. The plan of #251 holds the pro
   [the marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference.md)). Codex takes a local
   path or a Git URL as a marketplace source, and npm is no marketplace source
   ([the Codex plugin documents](https://developers.openai.com/codex/plugins/build)). So the plugins stay on Git.
+- npm shows the root `README.md` of a package on the page of the package
+  ([the npm documents](https://docs.npmjs.com/about-package-readme-files), issue #523).
 - Trusted publishing needs npm 11.5.1 or later, Node 22.14.0 or later, `id-token: write`, a GitHub-hosted runner, a
   publisher configured on npmjs.com, and a `repository.url` that matches the repository
   ([the npm documents](https://docs.npmjs.com/trusted-publishers)). A public package from a public repository gets
@@ -100,7 +102,8 @@ Claude Code 2.1.329 with a private configuration. The plan of #251 holds the pro
    `bunx celetis@latest install`. There is no migration. The plugin parts keep their Git source and refs.
 2. **The package.** The package is `celetis`, public, with the version of the release, `"license": "MIT"` (ADR-0154), no
    lifecycle script, and the exact dependency pins of `engine/package.json`. It holds `engine/` and `plugins/celetis/`,
-   because OpenCode reads its plugin text from the engine root. It also holds the root file `LICENSE` (ADR-0154).
+   because OpenCode reads its plugin text from the engine root. It also holds the root file `LICENSE` (ADR-0154),
+   and the root file `README.md`, which npm shows on the page of the package.
    **Assumption A1:** this narrows finding F21 of #195, which listed only the engine. `scripts/package.ts` generates the
    root `package.json` and `engine/release.json`, and neither is a tracked file.
 3. **The identity.** `engine/release.json` is the stamp: `version`, `revision` (the release commit), and `source`. The

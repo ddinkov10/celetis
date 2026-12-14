@@ -46,7 +46,7 @@ async function writePackage(root: string, stamp: ReleaseStamp, folder: string): 
   }
   const tree = join(folder, 'package');
   const tar = await git(
-    ['archive', '--format=tar', stamp.revision, '--', 'engine', 'plugins/celetis', 'LICENSE'],
+    ['archive', '--format=tar', stamp.revision, '--', 'engine', 'plugins/celetis', 'LICENSE', 'README.md'],
     root,
     exits.blocked,
     true,
@@ -81,6 +81,7 @@ async function pack(folder: string, version: string): Promise<string> {
     if (!entries.some(({ path, mode }) => path === entry && mode === 0o755))
       throw refuse(`${tarball} has no executable ${entry}`);
   if (!entries.some(({ path }) => path === 'LICENSE')) throw refuse(`${tarball} has no LICENSE`);
+  if (!entries.some(({ path }) => path === 'README.md')) throw refuse(`${tarball} has no README.md`);
   return tarball;
 }
 
