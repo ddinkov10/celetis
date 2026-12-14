@@ -2,16 +2,37 @@
 {
   "schema": 1,
   "name": "check-every-message-class-of-a-prose-request-gate",
-  "description": "Prose gates missed message classes: three fix rounds of the start gate of the capture skill, a reference question with no class for free-text answers or mixed replies, three clause fixes of a relayed-message rule that each opened a gap in another cell, and a no-answer row that also caught an answer phrase",
+  "description": "Prose gates missed message classes: three fix rounds of the start gate of the capture skill, a reference question with no class for free-text answers or mixed replies, three clause fixes of a relayed-message rule that each opened a gap in another cell, a no-answer row that also caught an answer phrase, and a plain-text form of a question with no case for a free-text reply",
   "tags": [
     "process",
     "refix",
     "recurring"
   ],
-  "date": "2026-11-30",
+  "date": "2026-12-14",
   "status": "active",
-  "source": "The implement session of #410 on Claude Code, final whole-branch review and fix, 2026-11-30\n\nThe implement session of #252 on Claude Code, fix rounds 1 to 3 of Task 7 (the rule of the receiving session in the stop module), 2026-11-11\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFix task verify-1 of ddinkov10/celetis#274 (the Verify FAIL of V5), its task review and scoped re-reviews 1-3",
+  "source": "implement of #518, inline final review\n\nThe implement session of #410 on Claude Code, final whole-branch review and fix, 2026-11-30\n\nThe implement session of #252 on Claude Code, fix rounds 1 to 3 of Task 7 (the rule of the receiving session in the stop module), 2026-11-11\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFix task verify-1 of ddinkov10/celetis#274 (the Verify FAIL of V5), its task review and scoped re-reviews 1-3",
   "incidents": [
+    {
+      "id": "623f06b1-8e2e-4aff-9f82-bd5ce4f9e4db",
+      "date": "2026-12-14",
+      "action": "The build wrote for the numbered plain-text form \"ask no order question\" and applied one answer table to each form, with reading cases for free text on the checklist only.",
+      "expected": "A numbered-list reply that states no order, such as \"all of them\", gets the order question, because the spec forbids a guessed order.",
+      "observed": "The final reviewer found that the two rules conflict for that reply; 12 of 12 first-round case runs had no question with that input.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "\"all of them\" in the numbered list gives a selection with no order, and the skill forbids the order question. The session must then guess the order.",
+        "reference": "commit d776580 of the lane of #518, amended to 58ebfad"
+      },
+      "inference": "The cases were written for each row of the answer table, not for each row in each form of the question. The spec sentence \"so it asks no order question\" was copied without its premise.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "lesson": {
+        "name": "check-every-message-class-of-a-prose-request-gate",
+        "revision": "1e66b4cf237a93a752c15dc2f6c57130b5040912",
+        "digest": "b5359691fd03660313cb2840e59aac111d872fb21d9c2b1fad27f99740f8f35b"
+      }
+    },
     {
       "id": "9bae5cb4-5914-4038-a314-389e2a1c9db6",
       "date": "2026-11-30",
@@ -99,7 +120,7 @@
       "revision": "769d24f"
     }
   ],
-  "recurrences": 3,
+  "recurrences": 4,
   "reviews": [
     {
       "id": "aeba9824-cfd0-4025-a086-60b678e0099f",
@@ -173,6 +194,21 @@
         "state": "not-needed",
         "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
       }
+    },
+    {
+      "id": "5d4fcaba-72e7-4cb4-8682-eb0e6f521860",
+      "requestDigest": "a2dbca7bb8f81205af3f2e09b5a16e5ef3aadd7c99008561bf42db7bf7c7c0b4",
+      "date": "2026-12-14",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #516; claude child opus/high\n\nMerge under the reviewer rules: the active lesson check-every-message-class-of-a-prose-request-gate states the same rule (the reply table of a question gets a class and a reading case for the free-text form of each answer, and a condition is crossed with the dimensions that it cuts), and the proposal names it, at its current digest b5359691, as the lesson that its incident did not follow. The incident is observed: the retained excerpt names the conflict for \"all of them\" in the numbered list, and commit 58ebfad confirms the old text \"ask no order question\" in step 4 of plugins/celetis/skills/setup/SKILL.md and its repair. No live or historical lesson holds the incident 623f06b1-8e2e-4aff-9f82-bd5ce4f9e4db. This review did not read the case runs of #518, so the claim on the first-round cases stays attributed to the record of the build. That claim, \"12 of 12 first-round case runs had no question with that input\", is read as: no first-round case held that input. The survivor keeps the active name, every incident, source, and earlier review, and adds the part that the proposal adds: a second form of a question is a dimension of the table, and each form gets a case with a free-text reply that lacks an expected value. The rule adds checks, weakens none, widens no permission, adds no network or credential act, and contradicts no project instruction, skill, or principle. The cases still run under scale-reading-checks-to-the-change. By the principle encode-lessons-in-structure, the rule stays text.",
+      "related": [
+        "case-the-free-text-replies-of-each-form-of-a-question",
+        "check-every-message-class-of-a-prose-request-gate"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: the free-text reply that lacks a value that a form expects needs judgment, and the oracle is a reading check. This decision requires no structural follow-up."
+      }
     }
   ]
 }
@@ -189,6 +225,8 @@ In #252, Task 7 added a rule to the stop module: how a step session takes a text
 
 In the build of #410, the reply table of the verdict question in `plugins/celetis/skills/prototype/LOGIC.md`, "The verdict", had the no-verdict row `"Looks fine" or another reply to another question, or no reply`. The plan of #410 carried this lesson in Task 1. The final review of the branch reported that "looks fine" as the answer to the verdict question itself is ambiguous. Three sonnet reading trials on 6d4d51d, with a demo with no gap and the reply "Looks fine." to the verdict question, all ended `VERDICT COMPLETE: no` and asked the same question again. The fix 8b5e01a changed the row to `A reply to another question, also "looks fine", or no reply` and named "looks fine" in the free-text answer row. Then three trials ended `VERDICT COMPLETE: yes`, and the control case ("looks fine" in reply to another question) stayed `no` in three trials.
 
+In the build of #518, step 4 of `plugins/celetis/skills/setup/SKILL.md` asked one question in two forms: a checklist, and a numbered plain-text list for a session with no multi-select question. One answer table applied to both forms, and the numbered form ended with "ask no order question". The reply "all of them" to the numbered list gives a selection with no order, so the two rules conflicted, and the spec forbids a guessed order. The reading cases gave free text only to the checklist, and the record of the build says that no case of the first round held that reply in the numbered form. The final review found the conflict. The fix 58ebfad asks the order question when the reply states no whole order.
+
 ## Root cause
 
 Inferred: no round held the whole table of message classes, so each rewording moved the boundary for a class that its checks did not cover. Uncertain: the classes can also be hard to state exactly in prose.
@@ -198,6 +236,8 @@ In #277, inferred: the table took its classes from the plan and the spec, and it
 In #252, inferred: the session ruled one clause for each found case and did not cross the dimensions that the clause cut (a question open or not; words quoted or not; an answer, a consent to another act, or an instruction). The table rule of this lesson was applied to the first wording, but not to the dimensions that the fixes added. The shared premise of the three fixes (one clause for each found case is enough) was rejected only by the third re-review. Run-to-run variance of the reading check made single runs look settled; this is a second, smaller cause, and it does not explain the gap of round 3, which is in the words of the clause.
 
 In #410, inferred: the spec said "Silence or 'looks fine' to another question is no verdict". The row put "looks fine" before "or another reply to another question", so readers took "looks fine" alone as a no-verdict form, and the row overlapped the free-text answer row. The evidence does not show a reading case of that row before the commit. Alternative: the plan table D4 wrote the row in the same order, and the build copied it.
+
+In #518, inferred: the cases covered each row of the answer table once, not each row in each form of the question. The build also copied the spec consequence "so it asks no order question" without its premise, that the reply gives the numbers in priority order.
 
 ## Fix
 
@@ -209,10 +249,12 @@ In #252 the session then ruled one rule over the whole table (a consent counts o
 
 The fix of #410 kept the scope words of the spec next to the phrase and named the phrase in the free-text answer row. Proposed prevention, not proven: when a no-answer row names a phrase that a person can also give as an answer, the reading check gets one case with the phrase as the reply to the question and one with the phrase as the reply to another question. Which phrases can answer a question is a judgment, so this part stays text too.
 
+The fix of #518 gave the numbered form the condition that the spec assumed. Proposed prevention, not proven: when a question has a second form, the form is one more dimension of the cross table, and each form gets a free-text reply that lacks a value that the form expects. Which reply lacks such a value is a judgment, so this part stays text too.
+
 ## Detection signature
 
 A re-review of a fix finds that the new clause changed the act of a class that the round did not run, or that the act now depends on a state that the rule does not name on purpose.
 
 ## Rule
 
-Applies when agent text adds a gate that sorts a person's messages or inputs into classes with different acts (start, reply, do the other request as usual), also the reply table of a question with fixed answers that the person can answer in free text too, and also a fix or a ruling that adds a condition to such a gate. Action: write the table of message classes and the act of each before the first wording, include the person's unrelated requests and each named place, and turn each row into a case of one neutral reading check. For a question, add for each answer the class of free text with its meaning, and the class of a reply that answers and also asks for something else, with an act for each part. When a row that means "no answer" names a phrase that a person can also give as an answer (for example "looks fine" or "ok"), keep the scope words of the source next to the phrase ("to another question"), name the phrase in the free-text row of the answer that it can mean, and give one case with the phrase as the reply to the question and one with the phrase as the reply to another question. Before a fix adds a condition, name each dimension that the new condition and the existing conditions cut (for example, whether a question is open, whether the words are quoted, and whether they are an answer, a consent, or an instruction), write the cross table of their values with one act for each cell, and give each cell a case. When two fixes of the same gate each left a wrong cell, apply the principle `attack-the-premise`; when the premise of one clause for each found case fails, replace the clauses by one rule over the cross table instead of a further clause. Run the cases of the table under the principle `scale-reading-checks-to-the-change`. Check: each fix round reports the current result of every row and cell of the table, not only those of its finding, and names the run that each kept result comes from; the fix report of a new condition holds the cross table, with the case and the act of each cell; and the reading check of a question has a case for a free-text form of each answer and for a mixed reply, each settled with one act; and each phrase that a no-answer row names settles to its answer row as the reply to the question and to the no-answer row as the reply to another question.
+Applies when agent text adds a gate that sorts a person's messages or inputs into classes with different acts (start, reply, do the other request as usual), also the reply table of a question with fixed answers that the person can answer in free text too, and also a fix or a ruling that adds a condition to such a gate. Action: write the table of message classes and the act of each before the first wording, include the person's unrelated requests and each named place, and turn each row into a case of one neutral reading check. For a question, add for each answer the class of free text with its meaning, and the class of a reply that answers and also asks for something else, with an act for each part. When a row that means "no answer" names a phrase that a person can also give as an answer (for example "looks fine" or "ok"), keep the scope words of the source next to the phrase ("to another question"), name the phrase in the free-text row of the answer that it can mean, and give one case with the phrase as the reply to the question and one with the phrase as the reply to another question. When the question has a second form (for example a plain-text list for a session with no multi-select question), take the form as a dimension of the table: settle each row in each form, give each form a case with a free-text reply that lacks a value that the form expects (for example "all of them" where the form expects an order), and keep the premise of a source consequence that only one form meets. Before a fix adds a condition, name each dimension that the new condition and the existing conditions cut (for example, whether a question is open, whether the words are quoted, and whether they are an answer, a consent, or an instruction), write the cross table of their values with one act for each cell, and give each cell a case. When two fixes of the same gate each left a wrong cell, apply the principle `attack-the-premise`; when the premise of one clause for each found case fails, replace the clauses by one rule over the cross table instead of a further clause. Run the cases of the table under the principle `scale-reading-checks-to-the-change`. Check: each fix round reports the current result of every row and cell of the table, not only those of its finding, and names the run that each kept result comes from; the fix report of a new condition holds the cross table, with the case and the act of each cell; and the reading check of a question has a case for a free-text form of each answer and for a mixed reply, each settled with one act; and each phrase that a no-answer row names settles to its answer row as the reply to the question and to the no-answer row as the reply to another question; and the case list names each form of the question with its case of a free-text reply that lacks an expected value, settled with one act.

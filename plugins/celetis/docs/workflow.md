@@ -189,7 +189,9 @@ session. `<terminal>` below is the hc terminal of the tab:
    the foreground runs, and saves the verified ID in the current session record
    ([ADR-0046](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0046-pending-startup-keeps-the-completion-watcher.md)).
 2. It waits until the host does not work: `hc wait <terminal> --timeout 60`. A timeout is only a
-   check-in, because hc counts a terminal with no status as working.
+   check-in, because hc counts a terminal with no status as working. The daemon ends an `hc wait`
+   that does not return 15 seconds after its timeout. A failed `hc wait` does not end the job: the
+   job prints one line for a series of failures, and goes on with item 3.
 3. It reads the current turn with `hc get <terminal>`. A turn is current when the status `app`
    names the host of the step, and the status changed at or after the start of the step
    (`status_ms`). The job verifies the host and a current `idle`, `done`, or `error` status, then
@@ -210,7 +212,8 @@ session. `<terminal>` below is the hc terminal of the tab:
    Claude Code can answer `/exit` with a dialog and keep running (below). A failed request leaves
    the session open and prints a recovery action.
 4. Otherwise it pauses five seconds and checks again. `hc wait` returns at once while the host
-   does not work, so this pause permits a new resolver check while the session remains idle.
+   does not work, so this pause permits a new resolver check while the session remains idle. An error
+   that stops the job prints one line at once, and the session stays open.
 
 Two decisions have the same result when both are a Run of the same step, or both are a stop with
 the same reason, variant, and data. The state and the lane are not part of the result. So when

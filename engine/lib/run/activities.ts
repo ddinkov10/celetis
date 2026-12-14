@@ -64,7 +64,7 @@ import {
   requestExit,
   sendText,
   TerminalError,
-  terminalLive,
+  terminalState,
   waitTerminal,
 } from '../terminal/terminal.ts';
 import type { TerminalStatus } from '../terminal/types.ts';
@@ -746,7 +746,16 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     const id = (await readSession(main, n, common, locks)).session_id ?? '';
     let retained: TurnKey | null = null;
     let reported: string | null = null;
-    while (!abort.aborted && (await waitTerminal(terminal, 60, abort))) {
+    let waitFailed = false;
+    while (!abort.aborted) {
+      const cause = await waitTerminal(terminal, 60, { signal: abort });
+      if (abort.aborted) break;
+      if (cause !== null && !waitFailed) {
+        const line = `daemon: #${n} the step end cannot wait for the session: ${cause}; it reads the session each 5 seconds`;
+        console.error(line);
+        recordEvent({ name: 'step-end-wait', message: line, issue: n });
+      }
+      waitFailed = cause !== null;
       if (await versionFolderGone(root)) {
         await removal();
       }
@@ -978,7 +987,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
       const now = performance.now();
       if (now - checked >= 1000) {
         checked = now;
-        if (!(await terminalLive(terminal)))
+        if ((await terminalState(terminal)) === 'ended')
           die(
             process.platform === 'win32'
               ? `#${n} ${host} startup: the tab ${tab} ended before its start barrier reported; start the step again`
@@ -1346,7 +1355,17 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     watchFailure,
     clearStepEnd,
     publish,
-    endWhenDone,
+    endWhenDone: (...args: Parameters<typeof endWhenDone>) =>
+      endWhenDone(...args).catch((error: unknown) => {
+        const { message } = error as Error;
+        const n = args[0];
+        if (message && !args[7].aborted) {
+          const line = `daemon: #${n} the step end stopped: ${message}; the session stays open. Exit it in the tab ${tab} when ready.`;
+          console.error(line);
+          recordEvent({ name: 'step-end-stopped', message: line, issue: n });
+        }
+        throw error;
+      }),
     closeUnreleased,
     closeTabs,
     sessionExit,

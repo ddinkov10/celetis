@@ -97,8 +97,8 @@ The design probes of #182 ran on macOS on 2026-11-01 with herdr-core 0.1.16 and 
   server starts `hc`, `herdr-app`, and `git` with no shell, and `hc read` reads the screen of a
   terminal for the detail panel. The read-only calls `hc ls`, `hc get`, and `hc read` can come
   before the 409 refusal of a Run or Resume press. The module limits each call to 15 seconds, also
-  for an executor that the board injects; `hc wait` has its own `--timeout`. It reads an error from
-  stderr and from stdout. An ID from an answer of `hc` or `herdr-app` goes into a command only when
+  for an executor that the board injects. The limit of
+  `hc wait` is its own `--timeout` plus 15 seconds. It reads an error from stderr and from stdout. An ID from an answer of `hc` or `herdr-app` goes into a command only when
   it matches `/^[\w:.][\w:.-]*$/`. There is no runner setting and no registry: a second terminal
   runner adds its calls behind the same functions.
 - **The session rule uses the foreground and the link label.** A board session is a live terminal

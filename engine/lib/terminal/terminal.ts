@@ -243,14 +243,17 @@ export async function terminalState(id: string, exec: Exec = run): Promise<Termi
   return result.code !== 0 && errorKinds(result).some(isGone) ? 'ended' : 'unknown';
 }
 
-export async function terminalLive(id: string, exec: Exec = run): Promise<boolean> {
-  return (await terminalState(id, exec)) === 'live';
-}
-
-export async function waitTerminal(id: string, seconds: number, signal?: AbortSignal): Promise<boolean> {
-  if (!isSafeId(id)) return false;
-  const { code } = await run('hc', ['wait', id, '--timeout', String(seconds), '--json'], { signal });
-  return code === 0 && !signal?.aborted;
+export async function waitTerminal(
+  id: string,
+  seconds: number,
+  { signal, exec = run }: { signal?: AbortSignal; exec?: Exec } = {},
+): Promise<string | null> {
+  if (!isSafeId(id)) return 'the terminal id is not safe';
+  const timeout = seconds * 1000 + 15_000;
+  const result = await call(exec, 'hc', ['wait', id, '--timeout', String(seconds), '--json'], { signal, timeout });
+  if (result.code === 0 || signal?.aborted || errorKinds(result).some(isGone)) return null;
+  // At a timeout kill, the stderr of run holds only the command line.
+  return result.code === 143 ? 'hc exited 143' : failure('hc', result);
 }
 
 export async function requestExit(
