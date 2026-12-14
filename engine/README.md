@@ -16,6 +16,7 @@ tools, and their versions. The engine adds these rules:
   `daemon` in [The commands](../plugins/celetis/docs/commands.md) gives the conditions). The daemon
   repeats the checks before each run starts, except that a resume does not check `gh`. A failed
   check refuses the request; for a queue wake, its line becomes the queue error.
+- With `tracker: plane`, `celetis daemon start` exits 3 when `PLANE_API_KEY` is not set in its environment, and `celetis setup write` stops with no change. The daemon checks the key at the start of a run and of an Assist session, and a resume does not check it. A step session tab checks it in its own environment ([The session tab](#the-session-tab)).
 - Complete the normal folder trust of the host before a run. The daemon never answers that prompt.
 
 ## The tracker of a process
@@ -25,7 +26,7 @@ to the command as `CELETIS_TRACKER` (`github` with no checkout or no valid file)
 the process comes from this value, so a lane worktree cannot change the grammar. The daemon, its
 runs, and its board inherit the value from `daemon start`, and the board page takes the grammar from
 `grammar` of each board document. The tracker and the code host of each command come from the
-`tracker` and the `landing` of the main config.
+`tracker` and the `landing` of the main config. With `plane`, the key `PLANE_API_KEY` comes from the environment of the process, and the config holds no key ([The Plane tracker](../plugins/celetis/docs/issue-tracker.md#the-plane-tracker)).
 
 ## The start of a step
 
@@ -294,7 +295,7 @@ terminal when the job allows it; else it ends when that terminal closes.
 The daemon gets the environment of the shell of `daemon start`, except `HC_SCOPE` (with it, the
 daemon would end at `hc kill` of its terminal) and `PORT` (only the board reads it). A later change
 of the shell environment reaches no running daemon, run, or landing: stop the daemon and start it
-again from a shell with the new value.
+again from a shell with the new value. This holds for `PLANE_API_KEY` too.
 
 **The start.** `engine/lib/daemon/server.ts` holds the order. A maintainer must keep these
 invariants of it:
@@ -754,7 +755,7 @@ The exit of the barrier is the one sign that the session ended. A missing or inv
 example after a person closed the tab, is an unknown status, and it counts as a failure: before
 issue progress, the attempt ends as `failed` with the cause Unknown ([A failed run](#a-failed-run)).
 
-The session gets the login environment of its tab, not the environment of the daemon. The barrier
+The session gets the login environment of its tab, not the environment of the daemon. In a Plane project, a step session whose tab environment has no `PLANE_API_KEY` ends before its agent starts, with the line `PLANE_API_KEY is not set; set it for your login, then start a new terminal and the daemon again`. The Assist tab skips that check. The barrier
 sets `CELETIS_SESSION_AGENT` and `CELETIS_ATTEMPT`, removes `CLAUDE_CODE_EFFORT_LEVEL` for Claude,
 sets `CODEX_HOME` to the resolved native home for Codex, and removes `OPENCODE_CONFIG_CONTENT`,
 `OPENCODE_CONFIG`, and `OPENCODE_CONFIG_DIR` for OpenCode. The daemon gives the tab its
@@ -1352,7 +1353,8 @@ only when a log file exists and the lock file does not. Three facts bound a read
 - Auto mode that runs long opens one tab for each session. A normal end closes its tab. Each tab of
   a failed end, and each tab whose daemon stopped, stays open until you close it.
 - A session gets the login environment of its tab, not the environment of the daemon or of the shell
-  of the command. When `CLAUDE_CONFIG_DIR` or `CODEX_HOME` of the daemon differs from that of the
+  of the command. In a Plane project, set `PLANE_API_KEY` for the login, not only for the shell of the daemon.
+  When `CLAUDE_CONFIG_DIR` or `CODEX_HOME` of the daemon differs from that of the
   session, the daemon looks for the saved turn in the wrong place: it warns after 60 seconds, and
   the session does not end by itself.
 - For a command in another terminal program, whether `herdr-app do pane.focus` brings the window of

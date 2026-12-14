@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -16,6 +16,8 @@
 - [A held change lands only by its released content](0143-a-held-change-lands-only-by-its-released-content.md): a
   hold record counts only when the engine login wrote it. That rule stays, and it applies to the comments that
   this rule keeps.
+- [Plane is a third tracker behind the port](0204-plane-is-a-third-tracker-behind-the-port.md): the Plane adapter has its
+  own trust rule, because Plane has no author association.
 - `plugins/celetis/docs/issue-tracker.md`, "Trusted authors", states the rule for the maintainer.
 
 ## Context
@@ -60,7 +62,7 @@ apart from turning issues off.
 4. **What stays.** Label events, the child snapshot of `epic` (it holds no text of a child, and the completion
    guard counts each child), the `comments` count, and `createIssue`, which does not refuse the issue that the
    engine wrote. The local tracker trusts each author, because each author of a local issue has push access to
-   `origin`.
+   `origin`. The Plane tracker trusts only an active member or admin of the project (ADR-0204).
 
 ## Constitution
 

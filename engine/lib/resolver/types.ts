@@ -44,7 +44,7 @@ export type IssueRow = {
   started: boolean;
   urgent: boolean;
   createdAt: string;
-  comments: number;
+  comments: number | null;
   updatedAt: string;
   path?: string;
   reason: string | null;

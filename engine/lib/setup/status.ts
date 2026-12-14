@@ -4,15 +4,16 @@ import { isDeepStrictEqual } from 'node:util';
 import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
 import { engineReader, readConfig } from '../config/config.ts';
-import { type Config, ConfigError, describeConfigError, type Host } from '../config/core.ts';
+import { type Config, ConfigError, describeConfigError, type Host, type PlaneProject } from '../config/core.ts';
 import { deprecatedFields, fieldNotices } from '../config/deprecated.ts';
 import { type ExitCode, exits, labels } from '../contract/contract.ts';
 import { loggedIn } from '../github/github.ts';
 import { runGit } from '../process/git.ts';
 import { run } from '../process/process.ts';
-import { type Choice, services } from '../services/services.ts';
+import { type Choice, planeConnection, services } from '../services/services.ts';
 import { fits } from '../state/schemas.ts';
 import { type Finding, findingLine, isStop, statusReport, type Target } from './finding.ts';
+import { planeFindings, planePlace, readPlane } from './plane.ts';
 import { parseSetupLock, type SetupRecord } from './record.ts';
 import {
   ambiguousJSON,
@@ -57,6 +58,15 @@ const localSettings = '.claude/settings.local.json';
 const marketEntry = ['extraKnownMarketplaces', 'celetis'];
 
 type Origin = Readonly<{ host: string; repository: string }>;
+
+function validConfig(checkout: string): Config | null {
+  try {
+    return readConfig(checkout);
+  } catch (error) {
+    if (error instanceof ConfigError) return null;
+    throw error;
+  }
+}
 
 const fixed: Target = { kind: 'fixed' };
 const fileAt = (path: string): Target => ({ kind: 'file', path });
@@ -137,15 +147,15 @@ class Status {
     return value;
   }
 
-  async origin(local: boolean): Promise<Origin | null> {
+  async origin(needsGitHub: boolean): Promise<Origin | null> {
     const result = await runGit(['remote', 'get-url', 'origin'], { cwd: this.root });
     if (result.code === 2) {
       this.add({
         kind: 'missing',
         subject: 'origin',
-        cause: local
-          ? 'no remote origin; add the remote of the project as origin'
-          : 'no remote origin; add the GitHub repository of the project as origin',
+        cause: needsGitHub
+          ? 'no remote origin; add the GitHub repository of the project as origin'
+          : 'no remote origin; add the remote of the project as origin',
         target: fixed,
       });
       return null;
@@ -158,7 +168,7 @@ class Status {
       });
       return null;
     }
-    if (local) return null;
+    if (!needsGitHub) return null;
     const origin = originRepository(result.stdout.trim());
     if (origin === null) {
       this.add({
@@ -572,14 +582,7 @@ class Status {
   }
 
   recordedHosts(main: string): void {
-    let order: readonly Host[];
-    try {
-      order = readConfig(main).agents.order;
-    } catch (error) {
-      if (error instanceof ConfigError) return;
-      throw error;
-    }
-    if (!order.includes(this.host))
+    if (validConfig(main)?.agents.order.includes(this.host) === false)
       this.add({
         kind: 'missing',
         subject: configFile,
@@ -595,6 +598,13 @@ class Status {
       opencode: () => this.opencode(),
     };
     return parts[this.host]();
+  }
+
+  async plane(place: PlaneProject): Promise<void> {
+    const client = planeConnection(place);
+    const read = await readPlane(place, process.env.PLANE_API_KEY, client);
+    if (read.server === 'no-answer') process.stderr.write(client.stderr());
+    this.findings.push(...planeFindings(place, read));
   }
 
   async tracker({ host, repository: name }: Origin, choice: Choice): Promise<void> {
@@ -659,7 +669,7 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   const status = new Status(checkout.active, host, true);
   const config = await status.config();
   const configFindings = status.findings.splice(0);
-  const origin = await status.origin(config?.tracker === 'local');
+  const origin = await status.origin(config === null || config.tracker === 'github');
   status.findings.push(...configFindings);
   if (config?.landing === 'merge') await status.configured('suite', config.suite);
   if (config?.worktreeSetup) await status.configured('worktreeSetup', config.worktreeSetup);
@@ -670,6 +680,8 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   await status.requiredLines('.gitignore', ignores);
   await status.requiredLines('.gitattributes', attributes);
   if (origin !== null) await status.tracker(origin, config ?? freshChoice);
+  const place = planePlace(config, validConfig(checkout.main));
+  if (place !== null) await status.plane(place);
   const { lines: report, code } = statusReport(
     status.findings,
     status.stops,

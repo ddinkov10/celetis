@@ -1,4 +1,4 @@
-export type TrackerKind = 'github' | 'local';
+export type TrackerKind = 'github' | 'local' | 'plane';
 
 export type Grammar = Readonly<{
   kind: TrackerKind;
@@ -27,10 +27,12 @@ export const local: Grammar = {
   compare: (a, b) => (a < b ? -1 : a > b ? 1 : 0),
 };
 
+export const plane: Grammar = { ...github, kind: 'plane', tracker: 'Plane' };
+
 let current = github;
 
 export function useGrammar(kind: TrackerKind): void {
-  current = kind === 'local' ? local : github;
+  current = kind === 'local' ? local : kind === 'plane' ? plane : github;
 }
 
 export function grammar(): Grammar {

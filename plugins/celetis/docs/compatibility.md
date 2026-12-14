@@ -14,7 +14,7 @@ A release of a major keeps these parts working for each earlier release of the s
    `.celetis-lock.yaml`, the wiring that setup wrote, and the record stores. Each is read with no act
    of yours. New wiring is a suggestion and never stops the work.
 2. **The issues.** An issue in flight goes on at its next step. This covers its labels, its headings, its
-   markers, its spec, its plan, and its build record. This holds for both trackers.
+   markers, its spec, its plan, and its build record. This holds for each tracker.
 3. **The machine.** Each runtime record of the engine is read, or converted with the unfinished work
    kept.
 4. **The contract.** Each contract version that a release of the major served stays served. A contract

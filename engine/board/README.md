@@ -52,7 +52,7 @@ commands, and takes its sessions from herdr-core and its tabs from the Herdr app
 - The Herdr app 0.1.18, with `herdr-app` on `PATH` and its window open, for New intake, Run, Resume,
   Assist, Make visual, Open shell, and Go.
 - `gh` on `PATH`, logged in, for the issue data of a GitHub project. The board needs no GitHub
-  credentials of its own. A project with the local tracker needs no `gh`. The read also needs `ps`
+  credentials of its own. A project with the local tracker or the Plane tracker needs no `gh`. The read also needs `ps`
   on macOS and Linux.
 - The lane worktree of the issue `<n>` at `<main>/.claude/worktrees/<n>-<slug>`, where `<main>` is
   the main checkout. This layout has no setting: an agent in a worktree at another place has no
@@ -226,7 +226,7 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
 - **The resolver, the locks, and the records of the daemon.** They give the state of each row:
   `starting` comes from the issue locks, `aside` from the set-aside record, and `stuck` from the
   no-progress record and the attempt record.
-- **The tracker.** `gh` gives a GitHub project, and git refs give a local project. An issue whose
+- **The tracker.** `gh` gives a GitHub project, git refs give a local project, and the Plane server of `plane.url` gives a Plane project. An issue whose
   line of the resolver is the epic line or the `wontfix` line has no row.
 - **The agent state.** Each `GET /api/board` reads the effective agent order, the usage records, the
   usage-limit recovery records, and the wired hosts of `.celetis.yaml` again. The field `next` is the
@@ -245,6 +245,7 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
   minutes to `<git common dir>/celetis/trend-samples.jsonl` and removes samples older than 7 days.
   The delivery read has a limit of 60 seconds, runs one at a time, and does not block a request. A
   failed read keeps the last `windows` and does not change `source.error`.
+- **The Plane tracker.** The board takes the revisions of the issues from the field `updatedAt` of the full read, as with GitHub, and polls no ref. The read sends HTTP requests to the Plane server with the key of `PLANE_API_KEY` in the environment of the daemon, and starts no `gh`. A daemon that starts with no key in a Plane project exits 3. A change of the key reaches the daemon only when it restarts ([The Plane tracker](../../plugins/celetis/docs/issue-tracker.md#the-plane-tracker)).
 - **The local tracker.** The board polls the issue refs once each second, with no optional locks (`git
   for-each-ref` on `refs/bugs/` in the main checkout). Each poll has a limit of 10 seconds. It selects the
   issues whose refs changed for a target read. A failed poll keeps the last good result. A write to
@@ -256,14 +257,14 @@ of "The trust boundary"). The refusals of a bad key, and of an issue that is mis
 its author, or a pull request, are in `engine/board/requests.ts` and `engine/board/perimeter.ts`.
 The answer is `IssueView` of `engine/lib/board-read/types.ts`.
 
-- With the GitHub tracker, `items` holds only the comments of trusted authors
-  (`plugins/celetis/docs/issue-tracker.md`, "Trusted authors").
+- With the GitHub tracker or the Plane tracker, `items` holds only the comments of trusted authors
+  (`plugins/celetis/docs/issue-tracker.md`, "Trusted authors" and "The Plane tracker").
 - `images` maps a blob hash to a `data:image/...;base64,` URL. The files of a local issue are the
   blobs that its create, comment, and comment-edit operations name, each a full hash of 40 or 64
   lowercase hex digits. The read reads only an object of the type `blob` of at most 10 MiB, and the
   blobs that it reads hold at most 32 MiB in total. A blob becomes an image only when it starts
   with the signature of PNG, JPEG, GIF, or WebP, and the images of the answer hold at most 32 MiB.
-  A blob that is not an image counts against the budget too. A GitHub issue has no files.
+  A blob that is not an image counts against the budget too. A GitHub issue and a Plane issue have no files.
 
 **The reads.** A full read reads the open issues, the open PRs, the timelines, and the reviews and
 checks of the open lane PRs. A selected read reads only the selected issues and their PRs, and each
@@ -280,7 +281,7 @@ means missing; another request failure fails the batch.
   targets; a failed selected read waits for another cause.
 - When a read fails, the cards and the history of the last good read stay, and the section `Board
   status` of Control shows `cannot read:` with one line: the first line of the config diagnostic,
-  of the resolver `stderr`, or of the message, or a line for a read that did not end in 60 seconds.
+  of the resolver `stderr`, or of the message, or a line for a read that did not end in 60 seconds. With Plane, that line adds `: the Plane server limits the requests (HTTP 429); set a higher API_KEY_RATE_LIMIT on it` when a request still waits for the limit of the server at the 60th second.
   A selected-read error shows before a full-read error. A good selected read clears only its own
   error; a good full read clears both. Selected reads do not count as a full read for the 30-second
   Assist detection period.
@@ -343,12 +344,12 @@ the active work, with no poller of its own.
   exist fails the delivery read, which keeps the last good trends and does not fail the board
   document. The result is 8 windows of 7 days that end now, each with the count of its landings and
   the median days from issue creation to the landing commit.
-- A project with the local tracker reads History and delivery from git, with no network call. Its
+- A project with the local tracker or the Plane tracker reads History and delivery from git and from its tracker, with no GitHub request. Its
   trunk comes from `refs/remotes/origin/HEAD` of the main checkout, else from the branch of the
   main checkout, else `trunk`. Its tip is `refs/remotes/origin/<trunk>` when that ref resolves to a
   commit, else `HEAD`. History keeps only the commits whose message has a line that ends with an
   issue key in parentheses, and a key that the tracker holds, open or closed, makes an entry for the
-  first commit of that key in log order. Its entries have no URL.
+  first commit of that key in log order. Its entries have no URL, except with Plane, where the URL of an entry is the URL of the issue.
 - Display links allow only absolute HTTP(S) URLs with no credentials and no control characters.
   Titles and branch names stay text.
 
@@ -490,7 +491,7 @@ sees a live session with no record during the takeover
 Waiting has the lowest issue number first, grouped by `rowHold.group`: the group of the lowest open
 blocker first and `deferred` last. A `dirty`, `stuck`, `aside`, or `starting` card keeps its place,
 also when its row is deferred. Running has the newest first. Idle has the newest created issue first
-with the local tracker, and the highest number first with GitHub. In Idle, and in each Pipeline
+with the local tracker, and the highest number first with GitHub or Plane. In Idle, and in each Pipeline
 stage for its Idle cards, the cards of one epic take one group row; Needs you, Running, and Not in
 a step never group.
 
@@ -647,7 +648,7 @@ issue for the next batch. A hint holds no issue data and authorizes no action.
   `engine/board/reads.ts`. Assist waits for an active read, then starts a fresh full read, and it
   refuses a failed fresh read, also when the last good document still has the blocked issue.
 - The five-minute timer counts from full-read starts, and selected reads do not postpone it. A full
-  read recovers each GitHub edit that has no local hint. Each issue write of the engine gives a
+  read recovers each GitHub or Plane edit that has no local hint. Each issue write of the engine gives a
   hint: each `celetis issue` act that writes, the `epic` act for each child, and a landing. An edit
   on the GitHub website or from a shell outside a session, and a `feedback` write to another
   repository, give no hint.

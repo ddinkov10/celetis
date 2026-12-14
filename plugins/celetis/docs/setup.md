@@ -39,7 +39,7 @@ repair; a new run of setup does not repair it. A permission failure is a blocked
 never a missing part. Status reads `.celetis.yaml` first. With the tracker `github`, or with no
 valid config, the tracker reads go to the repository of `origin` only: its host must be
 `github.com` or a GitHub host that `gh` is logged in to, and an SSH host alias resolves by
-`ssh -G`. With the tracker `local`, status reads no GitHub host, no `gh` login, and no label. It
+`ssh -G`. With the tracker `plane`, status reads the Plane server ([The Plane tracker](#the-plane-tracker)), and no GitHub host. With the tracker `local`, status reads no GitHub host, no `gh` login, and no label. With either, it
 needs a remote `origin` with any URL, also a bare path on disk, and reports `no remote origin; add
 the remote of the project as origin` when there is none. A missing or invalid
 [`.celetis-lock.yaml`](#the-lock-file-celetis-lockyaml) is a stop. Unlike
@@ -63,7 +63,9 @@ row that matches decides the class. "The record" is
 | Finding | Class |
 | --- | --- |
 | A part that status cannot read (`blocked`) | Stop |
-| A label that differs only in case, for example `Bug` (`invalid`) | Stop |
+| A label that differs only in case, for example `Bug` (`invalid`; GitHub only) | Stop |
+| A Plane finding of the key, a server version below 1.5.0, the project, the role, or a state group | Stop |
+| A Plane server that gives no version number (`different`) | Suggestion |
 | A part that is not in the current form (`different`) | Suggestion |
 | No checkout | Stop |
 | A missing or invalid `.celetis.yaml`, or a missing or invalid file of `suite` or `worktreeSetup` | Stop |
@@ -124,8 +126,8 @@ A later release of the same major obeys these rules:
 The session runs `setup check` first and reuses `agents.order` of the valid `.celetis.yaml`.
 It uses tracker, landing and, with `merge`, suite from the same file. It asks only
 for an answer that the file lacks or a change explicitly requested in the invocation. After a conversion of an older file, the session asks the tracker question and the hosts question. It proposes `tracker` and `agents.order` of `config` as the defaults. An invalid present
-answer refuses; it is not treated as absent. The lock file holds no answer. The tracker `local` takes the landing `merge`: `write` and `try`
-refuse `--tracker local --landing pr` as bad usage. A project with no valid
+answer refuses; it is not treated as absent. The lock file holds no answer. The trackers `local` and `plane` take the landing `merge`: `write` and `try`
+refuse `--tracker local --landing pr` and `--tracker plane --landing pr` as bad usage. A project with no valid
 config reads its trunk from GitHub with `gh` first. When that read fails, `check` reads the trunk
 from `origin` with `git ls-remote --symref origin HEAD`, so a first-time local setup needs no
 `gh`; when both reads fail, `check` prints the GitHub line and exits 6. Both `try` and `write` receive the same
@@ -215,9 +217,7 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
   files retain content outside owned scopes. Differing unowned settings and rules stay unchanged
   with exact path warnings and no new claim. Unrecorded old wiring needs
   [owner review](#review-old-wiring).
-- In `.celetis.yaml`, setup owns required `schema` (the schema number of its engine, written as an
-  integer), `tracker` (`github` or `local`), `landing`, and `suite` (with `merge`
-  only). It also owns `agents.order`, which it overwrites with the `--hosts` value. It writes no
+- In `.celetis.yaml`, setup owns these keys. They are required `schema` (the schema number of its engine, written as an integer), `tracker` (`github`, `local`, or `plane`), `landing`, and `suite` (with `merge` only). With `plane`, setup also owns the mapping `plane`. It also owns `agents.order`, which it overwrites with the `--hosts` value. It writes no
   other key of `agents`, and it removes none. The conversion from schema 4 only moves `agents.<step>`
   under `agents.steps`. With no file, it makes one with `schema`, `tracker`, `landing`, `agents.order`, and, with `merge`, `suite`. In a
   valid file, it adds missing entries, refreshes recorded owned values, and removes an obsolete
@@ -629,10 +629,68 @@ The limits:
 - On Windows, a lane reads its own `.claude/settings.local.json`, not the file of the main checkout.
   No setup run on Windows is checked.
 
+## The Plane tracker
+
+The third answer of the tracker question is `plane`. Then setup writes the three values of `plane` in `.celetis.yaml` ([Fields](configuration.md#fields-and-defaults)). `setup write` and `setup try` take them as
+`--plane-url <url>`, `--plane-workspace <workspace>`, and `--plane-project <project>`. The command refuses all three
+flags with another tracker, and it refuses `--tracker plane` without them. The tracker `plane` takes the landing
+`merge` only, as the tracker `local` does. The three values are:
+
+- **The server.** The address `plane.url` of the Plane server, with no user, query, or fragment.
+- **The workspace.** The slug `plane.workspace`, the part of an item URL after the server address.
+- **The project.** The identifier `plane.project`, the letters before the number of an item: `OPS` in `OPS-12`.
+
+Setup owns the key `plane` of `.celetis.yaml`. With another tracker, a `plane` value that setup did not write stops the
+write with `plane is unowned and blocks tracker <tracker>; remove plane by hand first`.
+
+**The server version.** Celetis needs Plane v1.5.0 or later. Celetis trusts a comment by its author (`created_by`).
+Plane before v1.5.0 takes that author from the request of a guest. So a guest of such a server can write a comment
+as another person. Status reports such a server as a stop. The command `setup write` and the start of a run do not
+read the version. Only Plane v1.5.1 was checked.
+
+**The key.** The API key of a Plane account is never in a file of the project. The engine reads it only from the
+environment variable `PLANE_API_KEY`. The skill never asks for the key, and it never reads or prints it. When a
+person pastes the key into the conversation, the conversation holds the key: revoke it in Plane and make a new one.
+Set the variable for your login, not for one terminal:
+
+- **Windows.** Open the settings of the environment variables of your account, and add the user variable
+  `PLANE_API_KEY`.
+- **macOS and Linux.** Add `export PLANE_API_KEY=<key>` to the login file and to the interactive file of your shell. For zsh, these are `~/.zprofile` and `~/.zshrc`. For bash, these are `~/.bash_profile` and `~/.bashrc`. A step session tab gets the login environment, not the environment of the daemon.
+
+A new value reaches no terminal, daemon, or session that runs. Start a new terminal. Then run `celetis --agent <host> daemon stop` and `celetis --agent <host> daemon start` in it. In a Plane project, `daemon start` exits 3 when the variable is not set. `setup write` then stops with no change. A step session whose tab has no
+key ends before its agent starts. The default environment policy of Codex removes a variable whose name holds `KEY`, so a Codex
+session may not see the key. Codex support is deferred ([ADR-0146](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md)),
+and nobody checked it.
+
+**The roles.** The account of the key needs the role member. The role member is enough only when each flow label exists in the project. Setup makes a missing label, and an act that needs a missing label stops and names the role admin. A guest is not enough: Celetis does not read the items or the comments of a guest. The account also needs
+a view of each project that holds a blocker, because Plane leaves out a blocker that the account cannot view.
+
+**The rate limit.** Plane limits each key to `API_KEY_RATE_LIMIT` requests. The default of the server is
+`60/minute`, and the board read of Celetis needs more. Set `API_KEY_RATE_LIMIT=1000/minute` on the Plane server for
+at most 200 open items and 5000 items. A read of that size takes about 750 requests (400 + 200 + 150). This number comes
+from the code, and nobody measured it. Plane answers a request over the limit with HTTP 429. The engine waits and sends it again, at most 5 attempts. When the wait is over 120 seconds, it stops at once. The printed line names `API_KEY_RATE_LIMIT`.
+
+**The checks of `setup status`.** With `tracker: plane`, status reads the server, the project, and the labels with the
+key, and it reads no GitHub host and no `gh` login. It reads the server version one time from `<plane.url>/api/instances/`, and it sends no key with this read. The server and the project come from `.celetis.yaml` of the main checkout, never from the file of a lane. When that file is not valid or has another tracker, status sends no request and reports no Plane finding. When it cannot read the server, it first prints the `Plane:` line of the fault on stderr (the method, the address, and the reason). Each finding follows. The finding of the version comes together with the findings of the project, the role, the states, and the labels. A stop has the exit 3, and a finding of `blocked` has
+the exit 6. Each finding, its class, and its remedy:
+
+| Cause | Class | Remedy |
+| --- | --- | --- |
+| `PLANE_API_KEY is not set; set it for your login, then start a new terminal and the daemon again` | Stop | Set the variable as above. |
+| `cannot read the Plane server <url>; correct the fault that the "Plane:" line above names, in plane.url or on the server` | Stop (`blocked`, exit 6) | Read the `Plane:` line, then correct `plane.url` or the server. |
+| `the Plane server <url> refuses the key of PLANE_API_KEY; set a valid API key for your login, then start a new terminal` | Stop | Make a valid key (Plane answers 403 for a wrong key), then set it again. |
+| `the Plane server <url> has the version <version>; a guest of such a server can write a comment as another person; update Plane to v1.5.0 or later` | Stop | Update the Plane server to v1.5.0 or later. |
+| `cannot tell the version of the Plane server <url>; Celetis needs v1.5.0 or later` | Suggestion | Make sure that the server has v1.5.0 or later. |
+| `the workspace <workspace> has no project <project> that the account of PLANE_API_KEY can see; correct plane of .celetis.yaml, or add the account to the project` | Stop | Correct `plane`, or add the account to the project. |
+| `the account of PLANE_API_KEY needs the role member or admin in the project <project>` | Stop | Give the account the role member or admin. |
+| `the project <project> has no state of the group <group>; add one in Plane` | Stop | Add a state of the group `started`, `completed`, or `cancelled` in the project. |
+| `the project has no such label; setup makes it`, or `a project admin makes it, or setup runs with the key of a project admin` | Suggestion | Run setup with an admin key, or ask a project admin. |
+
 ## The labels
 
 The flow uses the twelve labels of `docs/issue-tracker.md`, "Labels". With the tracker `local`, setup
-makes no label and `write` needs no `gh`. With GitHub, setup makes each label that the
+makes no label and `write` needs no `gh`. With the tracker `plane`, setup makes each missing label with the key and the role
+admin ([The Plane tracker](#the-plane-tracker)). With GitHub, setup makes each label that the
 repository does not have, with the description and the color of `labelStyles` in
 [`engine/lib/setup/labels.ts`](https://github.com/ddinkov10/celetis/blob/main/engine/lib/setup/labels.ts).
 
@@ -644,7 +702,7 @@ descriptions are the ones of GitHub. A label that is there keeps its color and i
 When another process makes a label between the list and the create of setup, GitHub refuses the create as a label that exists, and setup takes the label as it is and goes on.
 Setup ignores the case of a name: when the repository has `Bug`, setup makes no `bug`, and it
 prints a warning. The command `setup status` reports that label as an `invalid` stop. The engine cannot
-read the label, and only a person can rename it.
+read the label, and only a person can rename it. Plane keeps `bug` and `Bug` as two labels. Setup and the engine use only the exact name. A label that differs in case counts as missing, and setup makes the exact label.
 
 ## `AGENTS.md`
 

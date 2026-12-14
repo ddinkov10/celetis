@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -16,9 +16,7 @@
 ## Context
 
 The board of a local project showed its cards only, with an empty History and no delivery trends. A person could
-not read the body and the comments of an issue on the board, and a write to a local issue reached the board only with the next full read of the issues. The panel of a
-card needs one issue of either tracker, with its body, its comments, its label changes, and the images that a local
-comment attaches. A local issue lives in `refs/bugs/<id>`, and a write by the engine, by the git-bug CLI, or by
+not read the body and the comments of an issue on the board, and a write to a local issue reached the board only with the next full read of the issues. The panel of a card needs one issue of each tracker. It shows the body, the comments, the label changes, and the images that a local comment attaches. A local issue lives in `refs/bugs/<id>`, and a write by the engine, by the git-bug CLI, or by
 `issue sync` moves a ref and writes no other file that the board reads.
 
 ## Constraints and evidence
@@ -43,7 +41,7 @@ comment attaches. A local issue lives in `refs/bugs/<id>`, and a write by the en
    of the tracker accepts, else 400. A request whose `Sec-Fetch-Site` is there and is not `same-origin` gets 403
    before any read. `readIssueView` makes the tracker of the main `.celetis.yaml` and reads
    `issue`, `history`, and the new port method `files`. A key of no issue and a GitHub pull request give 404. The
-   answer is the typed `IssueView`. So the page reads both trackers through one route and one port, and the read model
+   answer is the typed `IssueView`. So the page reads each tracker through one route and one port, and the read model
    stays the only reader of engine state (ADR-0087).
 2. **Embedded images (approach 3a).** For a local issue, `files` reads only the blobs that the create, comment, and
    comment-edit operations of that issue name, each a full hash, with `git cat-file` in the main checkout. One
@@ -61,18 +59,15 @@ comment attaches. A local issue lives in `refs/bugs/<id>`, and a write by the en
    selects its key for a target read. So a write of each writer reaches the page in about 7 seconds: at most 1 second
    to the poll, the target read, and at most 5 seconds of the page poll. The page poll stays 5 seconds, with no push
    channel.
-4. **History and delivery from the trunk log.** For a local project, History and the delivery windows come from
-   `git --no-optional-locks log` of `origin/<trunk>`, else of `HEAD`, in the main checkout. `subjectKey` takes the
-   issue key from each commit subject, and the title and the creation time come from the local tracker. A key of no
-   local issue gives no row. The read starts no `gh` and makes no network read. A History row of a local project has
-   no issue link and no commit link (`url` and `commitUrl` are `null`).
+4. **History and delivery from the trunk log.** For a local project or a Plane project, History and the delivery windows come from the main checkout. The source is `git --no-optional-locks log` of `origin/<trunk>`, else of `HEAD`. `subjectKey` takes the issue key from each commit subject. The title and the creation time come from the tracker of the project. A key of no
+   issue of the tracker gives no row. The read starts no `gh` and makes no GitHub read; with Plane, the tracker read
+   goes to the Plane server (ADR-0204). A History row has no commit link (`commitUrl` is `null`). It has no issue link (`url` is `null`), except a Plane row. The `url` of a Plane row is the URL of the item.
 
 ## Constitution
 
 Read: `CONSTITUTION.md`, amended 2026-11-12.
 
-- Serves: 4. Product neutrality: a project with the local tracker gets the issue view and the live updates of the
-  board through the same tracker port as a GitHub project.
+- Serves: 4. Product neutrality: a project with the local tracker or the Plane tracker gets the issue view and the live updates. It uses the same tracker port as a GitHub project.
 - Hard limits and non-goals: none touched.
 
 ## Alternatives considered
@@ -90,7 +85,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 
 ## Consequences
 
-- The page gets one issue of either tracker with no new CSP source. The route serves only the image blobs that the
+- The page gets one issue of each tracker with no new CSP source. The route serves only the image blobs that the
   operations of the issue name, and no other blob or file of the repository.
 - An answer can hold up to 32 MiB of image bytes, about 43 MiB as base64 in the JSON.
 - A navigation, an image GET, and a no-cors GET of another page carry no `Origin`, and get 403 by their

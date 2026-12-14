@@ -80,6 +80,7 @@ function failure(error: unknown, n: IssueKey | null = null, id: string | null = 
     stderr: null,
     notFound: missing,
     refused: !(error instanceof StoreError && error.kind === 'unsettled'),
+    uncertain: false,
     missing: missing ? n : null,
   });
 }
@@ -156,7 +157,7 @@ function reasonOf(shot: Snapshot): 'completed' | 'not_planned' | null {
   return close?.[reasonKey] === 'not_planned' ? 'not_planned' : 'completed';
 }
 
-function attachment(value: string): Readonly<{ file: string; alt: string }> {
+export function attachment(value: string): Readonly<{ file: string; alt: string }> {
   const at = value.lastIndexOf('#');
   return at < 0 ? { file: value, alt: basename(value) } : { file: value.slice(0, at), alt: value.slice(at + 1) };
 }
@@ -187,7 +188,7 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
       } catch (error) {
         const { text, notFound, refused, missing } = failure(error);
         stderr += `${text}\n`;
-        throw new TrackerError(text, { text, stderr: `${text}\n`, notFound, refused, missing });
+        throw new TrackerError(text, { text, stderr: `${text}\n`, notFound, refused, uncertain: false, missing });
       }
     };
   }
@@ -284,10 +285,13 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
       return { issue, data: issueData(issue, entriesOf(shot, await store.self())) };
     }),
     issue: reported(async (n: IssueKey) => (await load(n)).issue),
-    issues: guard(async (state: Issue['state'], label?: string) =>
+    issues: guard(async (state: Issue['state'] | 'all', label?: string) =>
       (await all())
         .map(({ issue }) => issue)
-        .filter((issue) => issue.state === state && (label === undefined || issue.labels.includes(label)))
+        .filter(
+          (issue) =>
+            (state === 'all' || issue.state === state) && (label === undefined || issue.labels.includes(label)),
+        )
         .reverse(),
     ),
     history: reported(async (n: IssueKey) => {
@@ -392,6 +396,7 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
           stderr: null,
           notFound: true,
           refused: true,
+          uncertain: false,
           missing: null,
         });
       return { key: keyOf(parent), url: urlOf(keyOf(parent)) };
@@ -467,6 +472,7 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
         });
       if (ops.length > 0) await write(n, bug.id, ops);
     }),
+    start: async () => {},
     async pull(command) {
       try {
         await pullIssues(

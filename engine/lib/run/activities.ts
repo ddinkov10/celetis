@@ -941,7 +941,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
           String(process.pid),
           host,
           attempt,
-          recovery ? 'recovery' : '-',
+          recovery ? 'recovery' : work === 'assist' ? 'assist' : '-',
           ...args,
         ]),
         env: engineTabEnv(),

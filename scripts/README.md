@@ -627,6 +627,12 @@ checks", gives the rule for a check with a fixture.
 - A check of the daemon, a run, or the board takes its issues from a fake `gh` first on `PATH`.
   That `gh` answers `gh api` from local files, for a local fixture repository with no remote, so
   the check needs no GitHub repository, no real issue, and no human step.
+- A check of a Plane project takes its records from the fake Plane server. Run
+  `bun scripts/fake-plane.ts <state file> [<port>]` in the lab. It listens on 127.0.0.1 and prints
+  `fake-plane: http://127.0.0.1:<port>`. The workspace is `lab`, the project is `ABC`, and the key is
+  `fake-key`. The control paths are `GET /__fake/state`, `GET /__fake/requests`, `POST /__fake/item`,
+  `POST /__fake/comment`, and `POST /__fake/next`. The last one queues the next answers. `GET /api/instances/` needs no
+  key and gives the version `v1.5.1`. A state file with `{"version":"v1.4.0"}` gives another version.
 - The lab scenarios before the landing are the whole Herdr proof of a change, so `### Your steps`
   lists no Herdr check, also not after the landing. When `up` fails, its scenarios have no PASS
   and stay out of the maintainer's window.

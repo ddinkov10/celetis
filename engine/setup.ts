@@ -16,8 +16,10 @@ import {
   configSchema,
   formatConfigError,
   type Host,
+  type PlaneProject,
   parseConfigText,
   validateConfig,
+  validatePlane,
   validateWorktreeSetup,
 } from './lib/config/core.ts';
 import { type ConfigEdit, type ConfigPath, editConfig } from './lib/config/edit.ts';
@@ -26,9 +28,9 @@ import { hostAdapter, type Need, requireCan } from './lib/host/hosts.ts';
 import { checkClaudePolicy } from './lib/plugin/policy.ts';
 import { runGit, spawnGit } from './lib/process/git.ts';
 import { engineRelease } from './lib/release/release.ts';
-import { type Choice, services } from './lib/services/services.ts';
+import { type Choice, missingKey, services } from './lib/services/services.ts';
 import { editJSON, jsonStyle, layoutJSON } from './lib/setup/json-layout.ts';
-import { labelStyles } from './lib/setup/labels.ts';
+import { labelStyles, sameLabel } from './lib/setup/labels.ts';
 import {
   ownedOrder,
   parseOldRecord,
@@ -77,7 +79,6 @@ import {
 import { installRecorder, markDefect, passOn } from './lib/state/events.ts';
 import { fits } from './lib/state/schemas.ts';
 import { laneFolder, laneFolderName, repositoryLayout, withLock } from './lib/state/state.ts';
-import type { TrackerKind } from './lib/tracker/grammar.ts';
 import { TrackerError } from './lib/tracker/tracker.ts';
 import { markerOf, removeCheckout, runSetup, setupFile, worktrees } from './lib/workflow/worktree.ts';
 
@@ -97,8 +98,7 @@ const setupPaths = [
 ];
 type Options = {
   hosts: readonly Host[];
-  tracker: TrackerKind;
-  landing: 'pr' | 'merge';
+  choice: Choice;
   suite: string;
   setup: string;
   baseline: string;
@@ -112,6 +112,7 @@ type Command =
   | { command: 'lane'; path: string }
   | { command: 'write' | 'try'; options: Options };
 type WiringChange = { kind: 'write'; contents: string | Buffer } | { kind: 'delete' };
+const shown = (value: unknown) => (typeof value === 'object' ? JSON.stringify(value) : value);
 const appendLine = (text: string, line: string) =>
   hasLine(text, line) ? text : `${text}${text && !text.endsWith('\n') ? '\n' : ''}${line}\n`;
 function fail(message: string, code: ExitCode = exits.prerequisite): never {
@@ -140,19 +141,29 @@ function validateHosts(value: string): readonly Host[] {
   }
 }
 
+function planeProject(values: Readonly<Record<string, string>>): PlaneProject {
+  try {
+    return validatePlane({
+      url: values['--plane-url'],
+      workspace: values['--plane-workspace'],
+      project: values['--plane-project'],
+    });
+  } catch (error) {
+    if (!(error instanceof ConfigError)) throw error;
+    return fail(`--${error.field.replace('.', '-')}: ${error.message}`, exits.usage);
+  }
+}
+
 function options(argv: string[]): Options {
   const values: Record<string, string> = {};
   const ignores: string[] = [];
-  const flags = ['--hosts', '--tracker', '--landing', '--suite', '--setup-file', '--ignore', '--baseline-file'];
+  const planeFlags = ['--plane-url', '--plane-workspace', '--plane-project'];
+  const filled = ['--suite', '--setup-file', '--ignore', '--baseline-file', ...planeFlags];
+  const flags = ['--hosts', '--tracker', '--landing', ...filled];
   for (let i = 0; i < argv.length; i += 2) {
     const flag = argv[i] as string;
     const value = argv[i + 1];
-    if (
-      !flags.includes(flag) ||
-      value === undefined ||
-      (['--suite', '--setup-file', '--ignore', '--baseline-file'].includes(flag) && !value)
-    )
-      badUsage();
+    if (!flags.includes(flag) || value === undefined || (filled.includes(flag) && !value)) badUsage();
     if (flag === '--ignore') ignores.push(value);
     else values[flag] = value;
   }
@@ -160,9 +171,10 @@ function options(argv: string[]): Options {
   const tracker = values['--tracker'];
   const landing = values['--landing'];
   if (!hosts) return badUsage();
-  if (tracker !== 'github' && tracker !== 'local') return badUsage();
+  if (tracker !== 'github' && tracker !== 'local' && tracker !== 'plane') return badUsage();
   if (landing !== 'pr' && landing !== 'merge') return badUsage();
-  if (tracker === 'local' && landing === 'pr') return badUsage();
+  if (tracker !== 'github' && landing === 'pr') return badUsage();
+  if (planeFlags.filter((flag) => flag in values).length !== (tracker === 'plane' ? 3 : 0)) return badUsage();
   const suite = values['--suite'] ?? '';
   if ((landing === 'merge') !== !!suite) return badUsage();
   const setup = values['--setup-file'] ?? '';
@@ -174,8 +186,7 @@ function options(argv: string[]): Options {
   const absolute = (value = '') => (!value || isAbsolute(value) || win32.isAbsolute(value) ? value : resolve(value));
   return {
     hosts: validateHosts(hosts),
-    tracker,
-    landing,
+    choice: tracker === 'plane' ? { tracker, landing: 'merge', plane: planeProject(values) } : { tracker, landing },
     suite,
     setup,
     baseline: absolute(values['--baseline-file']),
@@ -701,7 +712,7 @@ class Setup {
     }
   }
   async planConfig(opts: Options, scratch: string): Promise<void> {
-    let original: Partial<Config> & { suite?: string } = {};
+    let original: Partial<Config> & { suite?: string; plane?: PlaneProject } = {};
     const { config: found, conversion } = await this.configOf(this.cwd, false, opts.hosts);
     if (found) {
       this.config = found;
@@ -710,18 +721,23 @@ class Setup {
     }
     const desired = { ...original };
     const updates: (readonly [ConfigPath, ConfigEdit])[] = [];
-    const wanted: (readonly ['schema' | 'tracker' | 'landing' | 'suite', string | number])[] = [
-      ['schema', configSchema],
-      ['tracker', opts.tracker],
-      ['landing', opts.landing],
-    ];
-    const landing =
-      this.claimed(configFile, { path: ['landing'] }) || original.landing === undefined
-        ? opts.landing
-        : original.landing;
+    const { choice } = opts;
+    const wanted: (readonly ['schema' | 'tracker' | 'landing' | 'suite' | 'plane', string | number | PlaneProject])[] =
+      [
+        ['schema', configSchema],
+        ['tracker', choice.tracker],
+        ['landing', choice.landing],
+      ];
+    const settled = <Key extends 'tracker' | 'landing'>(key: Key) =>
+      this.claimed(configFile, { path: [key] }) ? choice[key] : (original[key] ?? choice[key]);
+    const landing = settled('landing');
+    const tracker = settled('tracker');
     if (opts.suite && landing === 'merge') wanted.push(['suite', opts.suite]);
     if (landing === 'pr' && original.suite !== undefined && !this.claimed(configFile, { path: ['suite'] }))
       fail(`${configFile}: suite is unowned and blocks landing pr; remove suite by hand first`);
+    if (choice.tracker === 'plane' && tracker === 'plane') wanted.push(['plane', choice.plane]);
+    if (tracker !== 'plane' && original.plane !== undefined && !this.claimed(configFile, { path: ['plane'] }))
+      fail(`${configFile}: plane is unowned and blocks tracker ${tracker}; remove plane by hand first`);
     for (const entry of this.previous.entries[configFile] ?? []) {
       if (
         typeof entry !== 'string' &&
@@ -737,13 +753,20 @@ class Setup {
       }
     }
     for (const [key, value] of wanted) {
-      if (original[key] === undefined || this.claimed(configFile, { path: [key] }) || original[key] === value) {
+      if (
+        original[key] === undefined ||
+        this.claimed(configFile, { path: [key] }) ||
+        isDeepStrictEqual(original[key], value)
+      ) {
         this.own(configFile, { path: [key] });
-        if (desired[key] !== value) {
+        if (!isDeepStrictEqual(desired[key], value)) {
           Object.assign(desired, { [key]: value });
-          updates.push([[key], value]);
+          if (typeof value === 'object' && original.plane !== undefined) {
+            for (const child of ['url', 'workspace', 'project'] as const)
+              if (original.plane[child] !== value[child]) updates.push([[key, child], value[child]]);
+          } else updates.push([[key], value]);
         }
-      } else this.warn(`${configFile}: ${key} is ${original[key]}, not ${value}; setup leaves it`);
+      } else this.warn(`${configFile}: ${key} is ${shown(original[key])}, not ${shown(value)}; setup leaves it`);
     }
     desired.agents = { ...found?.agents, order: opts.hosts };
     this.own(configFile, { path: ['agents', 'order'] });
@@ -992,7 +1015,7 @@ class Setup {
     const names = await fromGitHub(tracker.labels(), 'cannot list the labels');
     for (const name of labels) {
       const [description, color] = labelStyles[name];
-      const found = names.find((existing) => existing.toLowerCase() === name.toLowerCase());
+      const found = names.find((existing) => sameLabel(tracker, existing, name));
       if (found !== undefined) {
         if (found !== name) this.warn(`the label ${found} differs in case from ${name}; setup leaves it`);
       } else {
@@ -1138,7 +1161,9 @@ class Setup {
       return exits.done;
     }
     const opts = input.options;
-    this.answers = { tracker: opts.tracker, landing: opts.landing };
+    this.answers = opts.choice;
+    const keyless = command === 'write' ? missingKey(opts.choice, process.env) : null;
+    if (keyless !== null) fail(keyless);
     this.diagnostic = command === 'try';
     const { config, conversion } = await this.configOf(main, true, opts.hosts);
     this.config = config;

@@ -24,9 +24,10 @@ import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
 import { ensureLabels } from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
+import { plane } from './lib/tracker/grammar.ts';
 import { parseHandle } from './lib/tracker/key.ts';
 import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
-import { type Edit, type Tracker, TrackerError } from './lib/tracker/tracker.ts';
+import { type Edit, type LeftSteps, type Tracker, TrackerError } from './lib/tracker/tracker.ts';
 import { decidable, effortMarker, isLevel, isModel } from './lib/workflow/effort.ts';
 import { holdApplies, holdOf } from './lib/workflow/hold.ts';
 import {
@@ -54,7 +55,7 @@ type Context = Readonly<{
   effort: string;
 }>;
 type Writes = Readonly<{ comment?: string; add?: readonly Label[]; remove?: readonly Label[] }> & Edit;
-type Write = Readonly<{ send(): Promise<void>; flags: readonly string[]; close?: boolean }>;
+type Write = Readonly<{ send(): Promise<void> } & Partial<LeftSteps>>;
 type EngineAct = Exclude<
   IssueAct,
   'epic' | 'epic-state' | 'complete-epic' | 'create' | 'comment' | 'view' | 'list' | 'link' | 'blocked-by' | 'sync'
@@ -178,6 +179,17 @@ function die(outcome: ExitClass, message: string, ...details: string[]): never {
   );
 }
 
+const onPlane = (gh: Tracker) => gh.name === plane.tracker;
+
+function reasons(gh: Tracker, error: unknown): string[] {
+  const stderr = gh.stderr();
+  const message = error instanceof Error ? error.message : String(error);
+  return onPlane(gh) && stderr.split('\n').includes(message) ? [stderr] : [stderr, message];
+}
+
+const unclearComment = (n: string, act: string) =>
+  `#${n}: the comment write has no readable answer; it can exist, so read the issue before you run ${act} again`;
+
 function today(): string {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
@@ -229,15 +241,10 @@ async function createIssue(argv: string[], explicit: string | undefined): Promis
   const gh = services(config, main).tracker;
   return synced(gh, async () => {
     await ensureLabels(gh, ['needs-triage']).catch((error: unknown) =>
-      die(
-        'blocked',
-        'cannot make the label needs-triage; no issue was written',
-        gh.stderr(),
-        error instanceof Error ? error.message : String(error),
-      ),
+      die('blocked', 'cannot make the label needs-triage; no issue was written', ...reasons(gh, error)),
     );
     const issue = await gh.createIssue({ title, body, labels: ['needs-triage'] }).catch((error: unknown) => {
-      const details = [gh.stderr(), error instanceof Error ? error.message : String(error)];
+      const details = reasons(gh, error);
       if (error instanceof TrackerError && error.refused)
         die('blocked', `${gh.name} refused the create; no issue was written`, ...details);
       die(
@@ -251,7 +258,7 @@ async function createIssue(argv: string[], explicit: string | undefined): Promis
     if (!issue.labels.includes('needs-triage'))
       die(
         'blocked',
-        `${issue.url} exists, but ${gh.name} did not set needs-triage; add the label with an account that has push access, and do not create the issue again`,
+        `${issue.url} exists, but ${gh.name} did not set needs-triage; add the label with ${onPlane(gh) ? 'an account that is a member or an admin of the Plane project' : 'an account that has push access'}, and do not create the issue again`,
         gh.stderr(),
       );
     process.stderr.write(gh.stderr());
@@ -292,9 +299,10 @@ async function commentIssue(argv: string[], explicit: string | undefined): Promi
       .catch((error: unknown) =>
         die(
           'blocked',
-          `#${n}: the comment write failed`,
-          gh.stderr(),
-          error instanceof Error ? error.message : String(error),
+          error instanceof TrackerError && error.uncertain
+            ? unclearComment(n, 'comment')
+            : `#${n}: the comment write failed`,
+          ...reasons(gh, error),
         ),
       );
     process.stdout.write(url);
@@ -407,7 +415,7 @@ async function linkIssue(argv: string[], explicit: string | undefined): Promise<
       }
       if (sub.parent !== null) die('prerequisite', `#${child} is a sub-issue of #${sub.parent}`);
       await gh.link(epic, child).catch((error: unknown) => {
-        const details = [gh.stderr(), error instanceof Error ? error.message : String(error)];
+        const details = reasons(gh, error);
         if (error instanceof TrackerError && error.refused)
           die('blocked', `${gh.name} refused the link; nothing changed`, ...details);
         die(
@@ -441,7 +449,8 @@ async function blockedByIssue(argv: string[], explicit: string | undefined): Pro
         if (issue.pull) die('prerequisite', `#${key} is a pull request; blocked-by takes an issue`);
       }
       await (remove ? gh.removeBlocker(n, blocker) : gh.addBlocker(n, blocker)).catch((error: unknown) => {
-        const details = [gh.stderr(), error instanceof Error ? error.message : String(error)];
+        if (onPlane(gh) && error instanceof HostError) die('prerequisite', error.message);
+        const details = reasons(gh, error);
         if (error instanceof TrackerError && error.refused)
           die('blocked', `${gh.name} refused the relation; nothing changed`, ...details);
         die(
@@ -568,20 +577,15 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         die(
           'blocked',
           `#${n}: cannot make the label ${adding.join(', ')}; the issue did not change`,
-          gh.stderr(),
-          error instanceof Error ? error.message : String(error),
+          ...reasons(gh, error),
         ),
       );
     const edit: Edit = { ...(body === undefined || body === data.body ? {} : { body }), ...close };
     const writes: Write[] = [
-      ...(comment === undefined ? [] : [{ send: () => gh.comment(n, comment), flags: [] }]),
-      ...(adding.length
-        ? [{ send: () => gh.addLabels(n, adding), flags: adding.map((label) => `--add-label ${label}`) }]
-        : []),
-      ...removing.map((label) => ({ send: () => gh.removeLabel(n, label), flags: [`--remove-label ${label}`] })),
-      ...(Object.keys(edit).length
-        ? [{ send: () => gh.edit(n, edit), flags: [], close: edit.state === 'closed' }]
-        : []),
+      ...(comment === undefined ? [] : [{ send: () => gh.comment(n, comment) }]),
+      ...(adding.length ? [{ send: () => gh.addLabels(n, adding), add: adding }] : []),
+      ...removing.map((label) => ({ send: () => gh.removeLabel(n, label), remove: [label] })),
+      ...(Object.keys(edit).length ? [{ send: () => gh.edit(n, edit), close: edit.state === 'closed' }] : []),
     ];
     let done = 0;
     try {
@@ -590,20 +594,33 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         done++;
       }
     } catch (error) {
-      const details = [gh.stderr(), error instanceof Error ? error.message : String(error)];
-      if (done === 0 && name === 'defer' && !(error instanceof TrackerError && error.refused))
+      const details = reasons(gh, error);
+      const uncertain = error instanceof TrackerError && error.uncertain;
+      if (done === 0 && (uncertain || (name === 'defer' && !(error instanceof TrackerError && error.refused))))
+        die('blocked', unclearComment(n, name), ...details);
+      if (done === 0 && onPlane(gh) && error instanceof TrackerError && !error.refused)
         die(
           'blocked',
-          `#${n}: the comment write has no readable answer; it can exist, so read the issue before you run defer again`,
+          `#${n}: the write has no readable answer; the change can be on the issue, so read the issue before you run ${name} again`,
           ...details,
         );
       if (done === 0) die('blocked', `#${n}: the write failed; nothing changed`, ...details);
-      const left = writes.slice(done);
-      const flags = left.flatMap((write) => write.flags);
-      const byHand = [
-        ...(flags.length ? [`gh issue edit ${n} ${flags.join(' ')}`] : []),
-        ...(left.some((write) => write.close) ? [`gh issue close ${n} --reason 'not planned'`] : []),
-      ].join(' && ');
+      const rest = writes.slice(done);
+      const left: LeftSteps = {
+        add: rest.flatMap((write) => write.add ?? []),
+        remove: rest.flatMap((write) => write.remove ?? []),
+        close: rest.some((write) => write.close),
+      };
+      const flags = [
+        ...left.add.map((label) => `--add-label ${label}`),
+        ...left.remove.map((label) => `--remove-label ${label}`),
+      ];
+      const byHand = gh.byHand
+        ? await gh.byHand(left)
+        : [
+            ...(flags.length ? [`gh issue edit ${n} ${flags.join(' ')}`] : []),
+            ...(left.close ? [`gh issue close ${n} --reason 'not planned'`] : []),
+          ].join(' && ');
       const what =
         comment === undefined
           ? 'the label change failed partway'

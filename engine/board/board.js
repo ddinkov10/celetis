@@ -25203,9 +25203,10 @@ var local = {
   accepts: () => true,
   compare: (a, b) => a < b ? -1 : a > b ? 1 : 0
 };
+var plane = { ...github, kind: "plane", tracker: "Plane" };
 var current = github;
 function useGrammar(kind) {
-  current = kind === "local" ? local : github;
+  current = kind === "local" ? local : kind === "plane" ? plane : github;
 }
 function grammar() {
   return current;

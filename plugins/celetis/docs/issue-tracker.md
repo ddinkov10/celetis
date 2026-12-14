@@ -1,6 +1,6 @@
 # Issue tracker
 
-Issues are the state store for every lane. The issue key `<n>` is the handle (`#<n>`) that carries work between commands and sessions; state lives in the issue and the repo, never in chat history. The `tracker` field of `.celetis.yaml` names the tracker: `github` (GitHub issues) or `local` ("The local tracker"). The tracker defines the issue key: for GitHub it is the number of the issue, for the local tracker the first 7 characters of the ID of the issue, and each command, file, and JSON value carries it as a string. `<n>` in this document stands for the key. The `gh` CLI infers the repo from the clone, and `{owner}/{repo}` in an API path fills itself in.
+Issues are the state store for every lane. The issue key `<n>` is the handle (`#<n>`) that carries work between commands and sessions; state lives in the issue and the repo, never in chat history. The `tracker` field of `.celetis.yaml` names the tracker: `github` (GitHub issues), `local` ("The local tracker"), or `plane` ("The Plane tracker"). The tracker defines the issue key. For GitHub and Plane, it is the number of the issue. For the local tracker, it is the first 7 characters of the ID of the issue. Each command, file, and JSON value carries it as a string. `<n>` in this document stands for the key. The `gh` CLI infers the repo from the clone, and `{owner}/{repo}` in an API path fills itself in.
 
 The state, headings, paths, and branches are shared by both hosts. `/celetis:<skill>` names the
 shared skill. Skills run each `celetis` command with the explicit `--agent claude` or `--agent
@@ -124,7 +124,7 @@ An issue of an untrusted author reads as a missing issue. Each act on it stops a
 
 The `gh` login of the engine must be the owner, a member, or a collaborator of the repository. The engine writes each record as that login, so with another login, for example a GitHub App token, the engine leaves out its own records, and the line of each issue stalls. The engine does not detect this.
 
-The local tracker trusts each author: each author of a local issue writes it with push access to `origin`.
+The local tracker trusts each author: each author of a local issue writes it with push access to `origin`. The Plane tracker has its own rule ([The Plane tracker](#the-plane-tracker)).
 
 ## The local tracker
 
@@ -214,14 +214,80 @@ and operations in pack order.
     resolver, at most once in each 60 seconds. The read acts (`view`, `list`, `state`, and
     `epic-state`) do not sync.
   - `issue sync` pulls, then pushes. It exits 6 when `origin` cannot be reached, with the git line.
-    With the GitHub tracker it writes nothing and exits 3.
+    With the GitHub tracker or the Plane tracker it writes nothing and exits 3.
+
+## The Plane tracker
+
+With `tracker: plane`, each issue is a work item of one project of a Plane server. The landing is `merge`. The
+value `plane` of `.celetis.yaml` holds `url`, `workspace`, and `project`
+([Configuration](configuration.md#fields-and-defaults)). The key comes only from the variable `PLANE_API_KEY`
+([Setup](setup.md#the-plane-tracker)). Plane Community Edition v1.5.1 is the one server version that was checked.
+
+- **The key and the URLs.** The key is the number of the item in its project, so `#12` is the item `ABC-12` of the
+  project `ABC`. The URL of an item is `<url>/<workspace>/browse/ABC-12`. The URL of a comment is the URL of its item
+  with `#comment-<id>`; `comment` prints it. In an epic snapshot, the repository is `<url>/<workspace>/browse/ABC`.
+  A blocker of another project has no key. Its reference is `XYZ-7`, with an empty title.
+- **The text form.** Plane stores text as HTML. The engine writes the exact Markdown of a body and of a comment as one block, `<pre><code class="language-markdown">…</code></pre>`, with LF line ends. It reads the text
+  back exactly when the HTML is one such block and blank nodes. A converter turns other HTML into Markdown, for example a body that a person edited in the editor. The engine never writes that Markdown back. The
+  Plane editor can change the form of a block. So do not edit a Celetis code block in the Plane editor: write the
+  change as a comment or through the command `issue`. A title is plain text, and it holds at most 255 characters. The engine refuses a title, a body, or a comment with a control character other than tab, line feed, and carriage return. It also refuses a lone surrogate, U+FFFE, and U+FFFF. The line ends with `nothing was written`.
+- **The author.** An author is trusted when it is an active member or an active admin of the project. A guest is not trusted. The author of an item is its `created_by`, and the author of a comment is its
+  `created_by`. An item of another author reads as a missing item, with the line `#<n> was opened by <name>, who
+  is not an active member or admin of the Plane project; Celetis does not read it`. A comment of another author,
+  for example a guest, is left out of each history. A guest can write comments and attachments, and Celetis does not
+  read them. A label event stays in each history. A record of the engine counts only when the account of the key wrote it.
+- **The labels.** The twelve labels of "Labels" are the labels of the project. The engine uses the exact name. On
+  Plane, `bug` and `Bug` are two labels. A label that differs from the name only in case counts as missing, and
+  setup makes the exact label. The engine adds a missing label with the create of a label, which needs the role
+  admin. A label update of Plane replaces the whole list of labels of the item. So the engine reads the list, adds or removes one name, and writes the list. Two writers of one item in the same moment can lose a label.
+- **The states.** A state of Plane belongs to one group. The groups `backlog`, `unstarted`, and `started` are an
+  open issue. The group `completed` is a closed issue with the reason `completed`, and `cancelled` is a closed issue
+  with the reason `not_planned`. Plane gives no reason of its own. When a group has several states, the engine uses
+  the state with the lowest `sequence` of the group. The close time of a closed item is its `completed_at`, else the time of its last state change, else its creation time. A close moves the item to the group `completed`, or to `cancelled` for `not_planned`. Celetis never
+  reopens an item. The project must have a state of each group `started`, `completed`, and `cancelled`.
+- **The start of work.** `worktree` moves the item from `backlog` or `unstarted` to the state of the group `started`. It does this once, after the worktree setup, when it makes a new lane branch with no remote branch. An item in
+  another group stays where it is. When the move fails, `worktree` prints `worktree: #<n>: cannot move the item to
+  a started state in Plane: <cause>; move it there by hand`, and the lane goes on. The same warning comes when `git ls-remote --heads origin` fails; its cause is `cannot read origin: <error>`. A second entry of `worktree` does not try the move again: the person moves the item.
+- **Epics and blockers.** `link` sets the field `parent` of the child. The engine scans the items for the children
+  and orders them by number. `blocked-by` uses the relation `blocked_by`. The API of Plane cannot remove a relation. `blocked-by --remove` of a relation that exists exits 3 with `remove the relation in Plane, because its API cannot remove it`. It writes nothing when the relation is not there. A relation to an item of another project needs an account that can view that project; else the blockers are unreadable. A child counts for the completion of its epic whoever its author is. A blocker of the same project has an empty title when its author is not trusted.
+- **What the reads do not see.** An archived item, an item in the state group `triage`, and a draft are not in the
+  reads. As a child of an epic, such an item does not count, also when it is open. So an epic can refuse its completion for a child that it cannot see. As a blocker, a hidden item makes the blockers of the issue unreadable.
+- **Comments with files.** Each `--attach` file goes in three calls. Plane makes the asset. The engine sends the file to the upload form. Then the engine marks the asset as uploaded. The comment then holds the text and one
+  Markdown link for each file, with `!` for an image. A refused file stops the act before the comment. The line names
+  each file that is already uploaded to the item. An upload form gets no key.
+- **The requests.** The key of an account has a limit of `API_KEY_RATE_LIMIT` requests each minute on the server
+  (60 by default). The engine sends at most 4 requests at once. It waits at most 30 seconds for an answer (120 seconds for an upload). It sends a request again only after the answer 429, at most 5 times in all. The wait is the seconds of `Retry-After`, a whole number above 0, else 60. The wait holds all requests. At the fifth attempt, or when the wait is over 120 seconds, the request fails at once. Its line is `HTTP 429`, and it names `API_KEY_RATE_LIMIT` and the seconds to wait. A failed create is never sent again. A line of a failed request is `Plane: <method> <address>: <reason>`. It names `API_KEY_RATE_LIMIT` for 429. When the answer of a create or a change is not known, the line says that the record or the change can exist. Read the item before you write again.
+  A 4xx answer says `nothing was written`. Nothing stays between two commands or two reads of the board. One tracker object reads the project, the states, the labels, the members, and the account one time.
+- **The key of the server.** The engine never writes the value of `PLANE_API_KEY`. Config, record, log, printed line, session environment file, and tab command line never hold it. It follows no redirect.
+- **Sync, history, and delivery.** `issue sync` writes nothing and exits 3, as with GitHub. History and delivery of
+  the board come from the log of the trunk, with the URL of the item on the card.
+
+### The limits of the Plane tracker
+
+- **The editor.** A text that a person edits in the Plane editor can lose its exact form. The block rule above is
+  the guard. Nobody checked that an editor edit keeps the text of a block.
+- **The server version.** Celetis needs Plane v1.5.0 or later. Plane before v1.5.0 takes the author of a comment
+  from the request of a guest. So a guest of such a server can write a comment as another person, and Celetis can
+  trust it. The command `setup status` reports such a server as a stop, and the start of a run does not read the version
+  ([Setup](setup.md#the-plane-tracker)). Only Plane v1.5.1 was checked. Another version can change a field, a limit, or a path.
+- **The label race.** Two writers of the labels of one item in the same moment can lose a label ("The labels").
+- **The activity worker.** Plane writes the label events of an item in a worker. A label event is missing until the
+  worker writes it, so a read in that time can show a finished human step as open. The next read corrects it. A
+  stopped worker keeps the step open.
+- **The hidden blocker.** An account that cannot view a related project sees no blocker of it. Use an account
+  that can view each related project.
+- **The request count.** A full read of at most 200 open items and 5000 items takes about 750 requests (400 + 200
+  + 150). This comes from the code. Nobody measured it, and nobody measured a read of the board in 60 seconds with
+  200 open items.
+- **The remote.** The landing reads `git ls-remote --symref origin HEAD`. Nobody checked it on an Azure remote. Run it
+  in the project: its first line must name the default branch.
 
 ## Labels
 
 The lane labels are `bug`, `enhancement`, `hotfix`, and `chore`, one for each lane. A routed issue
 carries exactly one lane label, or `epic` in place of a lane label. The resolver stops an issue with
 two or more lane labels until you keep one ("Resolving an issue's state"). The other labels mark
-waits and gates. Each engine write that adds a label makes it first when the repository lacks it. This covers the acts
+waits and gates. Each engine write that adds a label makes it first when the repository lacks it. On Plane, the exact name counts ("The Plane tracker"). This covers the acts
 of `issue` (also `create`), the epic definition, `land` when it holds, and the Land and Discard presses. A refused label create exits 6 for an act of `issue`, and the issue does not change.
 
 | Label | Meaning | Set by | Cleared by |

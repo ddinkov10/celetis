@@ -71,6 +71,10 @@ function parseRoot(source: string): { tokens: CST.Token[]; document: CST.Documen
 }
 const indexOf = (map: Mapping, key: string) =>
   map.items.findIndex((item) => item.key && CST.resolveAsScalar(item.key)?.value === key);
+function commentLines(tokens: CST.SourceToken[]): CST.SourceToken[] {
+  const lines = tokens.filter(({ type }) => type === 'comment' || type === 'newline');
+  return lines.filter(({ type }, at) => type === 'comment' || lines[at - 1]?.type === 'comment');
+}
 function editMapping(
   map: Mapping,
   key: string,
@@ -92,7 +96,7 @@ function editMapping(
     } else {
       const retained = [
         ...item.start.filter((token) => token.type !== 'comma'),
-        ...(item.sep ?? []).filter((token) => ['comment', 'newline'].includes(token.type)),
+        ...commentLines(item.sep ?? []),
         ...(item.value && 'end' in item.value ? (item.value.end ?? []) : []).filter((token) =>
           ['comment', 'space', 'newline'].includes(token.type),
         ),
@@ -174,8 +178,7 @@ export function editConfig(source: string, updates: ReadonlyArray<readonly [Conf
     editMapping(nested, child, value, after);
     if (!nested.items.length && nested.type === 'block-map') {
       const replacement = parsedItem(key, {}, map.indent + 2);
-      const lines = (item.sep ?? []).filter((token) => token.type === 'comment' || token.type === 'newline');
-      after(lines.filter((token, at) => token.type === 'comment' || lines[at - 1]?.type === 'comment'));
+      after(commentLines(item.sep ?? []));
       item.sep = replacement.sep;
       item.value = replacement.value;
     }

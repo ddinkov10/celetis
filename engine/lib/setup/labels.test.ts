@@ -1,11 +1,17 @@
 import { expect, test } from 'bun:test';
+import { github, local, plane } from '../tracker/grammar.ts';
 import type { NewLabel } from '../tracker/tracker.ts';
 import { ensureLabels } from './labels.ts';
 
-const trackerOf = (found: readonly string[], create: () => Promise<boolean> = async () => true) => {
+const trackerOf = (
+  found: readonly string[],
+  create: () => Promise<boolean> = async () => true,
+  name: string = github.tracker,
+) => {
   const made: NewLabel[] = [];
   return {
     made,
+    name,
     labels: async () => found,
     createLabel: async (label: NewLabel) => {
       made.push(label);
@@ -22,8 +28,18 @@ test('makes only the missing labels, with their style', async () => {
   ]);
 });
 
-test('takes a case variant as present', async () => {
-  const tracker = trackerOf(['Bug']);
+test.each([
+  [github.tracker, []],
+  [local.tracker, []],
+  [plane.tracker, ['bug']],
+])('a case variant on %s: makes %j', async (name, made) => {
+  const tracker = trackerOf(['Bug'], undefined, name);
+  await ensureLabels(tracker, ['bug']);
+  expect(tracker.made.map((label) => label.name)).toEqual(made);
+});
+
+test('makes no label that Plane has with the exact name', async () => {
+  const tracker = trackerOf(['Bug', 'bug'], undefined, plane.tracker);
   await ensureLabels(tracker, ['bug']);
   expect(tracker.made).toEqual([]);
 });

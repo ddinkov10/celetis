@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -10,7 +10,8 @@
 - [Issue #335](https://github.com/ddinkov10/celetis/issues/335): the local tracker. It adds the choice of an adapter and
   the follow-ups below.
 - [Issue #11](https://github.com/ddinkov10/celetis/issues/11) and [issue #12](https://github.com/ddinkov10/celetis/issues/12):
-  the other trackers that the ports make possible.
+  the other trackers that the ports make possible. [ADR-0204](0204-plane-is-a-third-tracker-behind-the-port.md) adds Plane
+  as the third adapter of the tracker port.
 - [The issue key is a string that the tracker defines](0117-the-issue-key-is-a-string-that-the-tracker-defines.md): the
   key type that the new acts print.
 - `engine/lib/tracker/tracker.ts` (`Tracker`, `TrackerError`, `Issue`), `engine/lib/code-host/code-host.ts` (`CodeHost`,
@@ -46,9 +47,7 @@ given first line), `list` (with no flag, the open issues with no PR; `--state cl
 ADR-0121), and `link` (a child as a sub-issue of an epic). The engine runs `gh` for the GitHub tracker, for the `pr`
 landing, and for another repository (ADR-0126).
 
-- **D1. The composition.** The port modules give no constructor. `services(choice, cwd, signal?, env?)` of
-  `engine/lib/services/services.ts` takes the choice of the project, `{ tracker, landing }`, builds the GitHub client
-  only for an adapter that needs it, and returns `{ tracker, codeHost }` (ADR-0126). A caller that needs both ports
+- **D1. The composition.** The port modules give no constructor. `services(choice, cwd, signal?, env?)` of `engine/lib/services/services.ts` takes the choice of the project, `{ tracker, landing }`. With `plane`, the choice also holds the three values of `plane`. The function builds the GitHub client only for an adapter that needs it, and returns `{ tracker, codeHost }` (ADR-0126). A caller that needs both ports
   shares one `stderr` buffer, so the order of the printed lines stays. A constructor in a port module would make a value
   import cycle.
 - **D2. The tracker issue is neutral.** `Issue` has no `apiUrl` and no `parentUrl`. It has `parent: IssueKey | null`,

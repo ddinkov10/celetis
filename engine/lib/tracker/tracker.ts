@@ -11,7 +11,7 @@ export type Issue = Readonly<{
   state: 'open' | 'closed';
   labels: readonly string[];
   body: string | null;
-  comments: number;
+  comments: number | null;
   createdAt: string;
   updatedAt: string;
   closedAt: string | null;
@@ -40,13 +40,15 @@ export type NewLabel = Readonly<{ name: string; description: string; color: stri
 export type NewIssue = Readonly<{ title: string; body: string; labels: readonly Label[] }>;
 export type IssueFile = Readonly<{ hash: string; bytes: Uint8Array | null }>;
 
+export type LeftSteps = Readonly<{ add: readonly string[]; remove: readonly string[]; close: boolean }>;
+
 export type Tracker = Readonly<{
   name: string;
   forms: EpicForms;
   project(): Promise<string>;
   read(n: IssueKey): Promise<Readonly<{ issue: Issue; data: IssueData }>>;
   issue(n: IssueKey): Promise<Issue>;
-  issues(state: Issue['state'], label?: string): Promise<readonly Issue[]>;
+  issues(state: Issue['state'] | 'all', label?: string): Promise<readonly Issue[]>;
   history(n: IssueKey): Promise<readonly Authored[]>;
   files(n: IssueKey, limit: number, total: number): Promise<readonly IssueFile[]>;
   children(n: IssueKey): Promise<readonly Child[]>;
@@ -65,6 +67,8 @@ export type Tracker = Readonly<{
   addLabels(n: IssueKey, names: readonly string[]): Promise<void>;
   removeLabel(n: IssueKey, name: string): Promise<void>;
   edit(n: IssueKey, fields: Edit): Promise<void>;
+  start(n: IssueKey): Promise<void>;
+  byHand?(left: LeftSteps): Promise<string>;
   pull(command: string): Promise<void>;
   synced<T>(command: string, work: () => Promise<T>): Promise<T>;
   sync(): Promise<boolean>;
@@ -76,6 +80,7 @@ type TrackerFailure = Readonly<{
   stderr: string | null;
   notFound: boolean;
   refused: boolean;
+  uncertain: boolean;
   missing: IssueKey | null;
 }>;
 
@@ -84,6 +89,7 @@ export class TrackerError extends Error {
   readonly stderr: string | null;
   readonly notFound: boolean;
   readonly refused: boolean;
+  readonly uncertain: boolean;
   readonly missing: IssueKey | null;
 
   constructor(message: string, failure: TrackerFailure) {
@@ -92,6 +98,7 @@ export class TrackerError extends Error {
     this.stderr = failure.stderr;
     this.notFound = failure.notFound;
     this.refused = failure.refused;
+    this.uncertain = failure.uncertain;
     this.missing = failure.missing;
   }
 }

@@ -10,7 +10,8 @@ nothing after a `---` marker on its line.
 | Field | Accepted value | Default when omitted |
 | --- | --- | --- |
 | `schema` | Required: an integer of 1 or more: the schema number that the file was written for ("Schema versions") | None: the config is refused |
-| `tracker` | Required: `github` or `local`: the issue tracker of the project. `local` keeps the issues in the repository and needs `landing: merge`; with `landing: pr`, the config is refused. The key form of each command follows it: a number for `github`, the 7 hexadecimal characters of a local issue for `local` | None: the config is refused |
+| `tracker` | Required: `github`, `local`, or `plane`: the issue tracker of the project. `local` keeps the issues in the repository. `plane` keeps them on a Plane server. Both need `landing: merge`; with `landing: pr`, the config is refused. The key form of each command follows it: a number for `github` and `plane`, the 7 hexadecimal characters of a local issue for `local` | None: the config is refused |
+| `plane` | Mapping with `url`, `workspace`, and `project`. It is required with `tracker: plane`, and another tracker refuses it. The field `url` is an http or https address of the server, with no user, query, or fragment. The field `workspace` is the workspace part of a Plane URL. The field `project` is the identifier that Plane shows before the number of an item. The engine reads the mapping from the main checkout | None: the config is refused |
 | `landing` | Required: `pr` or `merge`. `pr` squash-merges a PR when each check is green. `merge` creates one squash commit on the trunk, with no PR; a project with no PR check uses `merge` (`docs/issue-tracker.md`, "Branches, PRs, merge") | None: the config is refused |
 | `gates` | Mapping from `triage` and each lane name to a gate (`docs/workflow.md`, "Gates") | `manual` for each omitted key and step |
 | `agents` | Required: a mapping with `order` and an optional `steps`. `agents.order` is required: a nonempty list of distinct hosts from `claude`, `codex`, and `opencode`. It is the list of the hosts that the project is wired for, in the team order. The optional `agents.steps` maps a step name to one of these hosts: the preferred agent of that step ([Agent selection and model setup](#agent-selection-and-model-setup)) | None: the config is refused. A step with no `agents.steps` entry uses the effective order |
@@ -258,11 +259,11 @@ and full validation.
 Source reads require safe file access, strict UTF-8, one mapping document, string keys, unique keys,
 supported tags, finite scalars, and no aliases or merge keys. Full validation reads the root
 `schema` first. A missing `schema` gives
-`schema: required field; run /celetis:setup to convert the file to schema 5`.
+`schema: required field; run /celetis:setup to convert the file to schema 6`.
 The value must be a plain decimal integer: a quoted, float, `-0`, leading-zero, hexadecimal, or
 empty value gives `schema: need an integer`, and a value below 1 or above 2^53−1 gives
 `schema: integer is out of range`. The reader then compares the number N of the file with the
-number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 5):
+number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 6):
 
 - N equal to M: the other checks run, and an error gives the line `<field>: <message>`.
 - N above M: no other check runs. The line is
@@ -276,10 +277,7 @@ number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 5):
 - N below M: the other checks run, and an error line adds
   `; the file has schema N, and <reader> reads schema M; run /celetis:setup to convert the file`.
 
-Then full validation checks allowed fields,
-the form of each `custom` key, required `tracker` and `landing`, `landing: merge` with
-`tracker: local`, instruction literal styles, setup reference syntax, and field-specific integer
-forms and ranges. There is no YAML host projection. Host selection reads the agent order only
+Then full validation checks these parts: allowed fields, the form of each `custom` key, required `tracker` and `landing`, and `landing: pr` with `tracker: local` or `tracker: plane`. It also checks the mapping `plane` with `tracker: plane`, instruction literal styles, setup reference syntax, and field-specific integer forms and ranges. There is no YAML host projection. Host selection reads the agent order only
 for default mode. A command that needs full configuration still validates it before protected
 work, including when a host is explicit.
 
@@ -400,6 +398,7 @@ its reader. ADR-0196 records the rule.
 | 3 | Adds the step `verify` to the lanes `feature` and `bug` (#423) | Set `schema: 3`; no other field changes |
 | 4 | Adds the optional field `maxAgents` (#156) | Set `schema: 4`; no other field changes |
 | 5 | Moves `agents.<step>` to `agents.steps.<step>`, and adds the required `agents.order` (#482) | Moves each step preference; writes `agents.order` from the hosts of setup |
+| 6 | Adds the tracker `plane` and the field `plane` (#12) | Set `schema: 6`; no other field changes |
 
 ## Start the board
 

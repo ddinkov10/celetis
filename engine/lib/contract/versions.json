@@ -1,3 +1,6 @@
 {
-  "serves": [{ "contract": 25, "digest": "2cc94da2f5cb6e20f8e6abead607a26d00d68ec8b71ef32a9a33e1872d655a07" }]
+  "serves": [
+    { "contract": 25, "digest": "2cc94da2f5cb6e20f8e6abead607a26d00d68ec8b71ef32a9a33e1872d655a07" },
+    { "contract": 26, "digest": "47a17cb6e025acc4f47f011201124627fe32e430d4e61c8ca927d08a0290140f" }
+  ]
 }

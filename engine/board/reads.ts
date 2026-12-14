@@ -28,12 +28,14 @@ export const createReads = ({
   readTargets,
   hints,
   revisions,
+  delay,
   now,
 }: {
   read: (signal: AbortSignal) => Promise<Document>;
   readTargets: (keys: readonly IssueKey[], previous: Document, signal: AbortSignal) => Promise<Document>;
   hints: () => Promise<ReadonlyMap<string, IssueKey> | null>;
   revisions: (signal: AbortSignal) => Promise<ReadonlyMap<IssueKey, string>>;
+  delay: () => string | null;
   now: () => number;
 }): Reads => {
   let board: Document | null = null;
@@ -60,7 +62,12 @@ export const createReads = ({
     const from = now();
     const limit = new AbortController();
     activeRead = limit;
-    const timer = setTimeout(() => limit.abort(), STALE_MS);
+    let delayed: string | null = null;
+    const timer = setTimeout(() => {
+      // The abort ends the wait that delay() names.
+      delayed = delay();
+      limit.abort();
+    }, STALE_MS);
     // Some steps of the read (the lock reads, locateCheckouts) do not take the signal.
     const ended = new Promise<never>((_, reject) => limit.signal.addEventListener('abort', reject, { once: true }));
     try {
@@ -84,7 +91,7 @@ export const createReads = ({
     } catch (cause) {
       if (stopped) return;
       const error = limit.signal.aborted
-        ? 'the issue read did not end in 60 seconds'
+        ? `the issue read did not end in 60 seconds${delayed === null ? '' : `: ${delayed}`}`
         : firstLine(cause instanceof Error ? cause.message : String(cause)) || 'the issue read failed';
       if (full) {
         fullError = error;

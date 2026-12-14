@@ -1,4 +1,5 @@
 import type { Label } from '../contract/contract.ts';
+import { plane } from '../tracker/grammar.ts';
 import type { Tracker } from '../tracker/tracker.ts';
 
 export const labelStyles = {
@@ -16,13 +17,17 @@ export const labelStyles = {
   'hold-landing': ['the landing waits until the maintainer lands or discards the change', 'BFD4F2'],
 } as const satisfies Record<Label, readonly [string, string]>;
 
+// Plane permits bug beside Bug, and GitHub refuses it.
+export const sameLabel = (tracker: Pick<Tracker, 'name'>, a: string, b: string): boolean =>
+  tracker.name === plane.tracker ? a === b : a.toLowerCase() === b.toLowerCase();
+
 export async function ensureLabels(
-  tracker: Pick<Tracker, 'labels' | 'createLabel'>,
+  tracker: Pick<Tracker, 'name' | 'labels' | 'createLabel'>,
   names: readonly Label[],
 ): Promise<void> {
-  const present = new Set((await tracker.labels()).map((name) => name.toLowerCase()));
+  const present = await tracker.labels();
   for (const name of names) {
-    if (present.has(name.toLowerCase())) continue;
+    if (present.some((found) => sameLabel(tracker, found, name))) continue;
     const [description, color] = labelStyles[name];
     await tracker.createLabel({ name, description, color });
   }

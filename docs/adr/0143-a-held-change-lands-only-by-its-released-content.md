@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-13
+2026-12-14
 
 ## Related
 
@@ -69,7 +69,7 @@ The landing is the one enforcement point of the hold.
    parse counts as no record. A `## Held`, `## Released`, or `## Landing refused` comment counts for the hold only
    when its author is the login that the engine uses for the tracker. On GitHub that is the login of `gh api user`,
    read once per client and compared with the author of each comment on both read paths: the REST timeline, and
-   the GraphQL timeline of the board read. On the local tracker it is the identity that the engine writes with. A
+   the GraphQL timeline of the board read. On the local tracker it is the identity that the engine writes with. On Plane it is the account of the API key (ADR-0204). A
    comment of another author, or with no author, counts as no record: it makes no hold active, it is not the
    latest record, and it sets no subject. A failed read of the login ends `land` and each press as `blocked`, so
    nothing lands. This is the decision of the maintainer of 2026-11-25 (issue comment 7170817717). It is no proof

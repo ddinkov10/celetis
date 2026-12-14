@@ -43,7 +43,7 @@ import {
   sessionJobName,
 } from './lib/process/windows.ts';
 import { engineRevision } from './lib/release/release.ts';
-import { projectNeedsGh } from './lib/services/services.ts';
+import { projectMissingKey, projectNeedsGh } from './lib/services/services.ts';
 import { reasonOf } from './lib/slot/slot.ts';
 import { runsTrunkCopy } from './lib/source/source.ts';
 import { trunkCheck } from './lib/source/tip.ts';
@@ -92,9 +92,11 @@ async function report(common: string): Promise<DaemonStatus> {
 
 async function requireStart(main: string): Promise<void> {
   const gh = projectNeedsGh(main);
+  const keyless = projectMissingKey(main, process.env);
   try {
     requireBun();
     if (gh && !Bun.which('gh', { PATH: childEnv().PATH })) throw new HostError('gh is not on PATH', exits.prerequisite);
+    if (keyless !== null) throw new HostError(keyless, exits.prerequisite);
     await requireTerminals();
   } catch (error) {
     if (error instanceof TerminalError || error instanceof HostError)
@@ -433,7 +435,7 @@ async function waitingSession(args: string[]): Promise<ExitCode> {
     !isHost(host) ||
     !attempt ||
     !(attempt === '-' || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(attempt)) ||
-    !(recovery === '-' || (recovery === 'recovery' && attempt !== '-'))
+    !(recovery === '-' || ((recovery === 'recovery' || recovery === 'assist') && attempt !== '-'))
   )
     return exits.usage;
   const adapter = (await import('./lib/host/hosts.ts')).hostAdapter(host);
@@ -453,6 +455,11 @@ async function waitingSession(args: string[]): Promise<ExitCode> {
     if (attempt !== '-') source.CELETIS_ATTEMPT = attempt;
     if (recovery === 'recovery') source.CELETIS_RECOVERY = attempt;
     const env = { ...hostEnv(adapter.stepEnv(source)), ...(await adapter.homeEnv()), ...session };
+    if (attempt !== '-' && recovery !== 'assist') {
+      const { main } = await locateCheckouts(process.cwd());
+      const keyless = main === null ? null : projectMissingKey(main, env);
+      if (keyless !== null) throw new HostError(keyless, exits.prerequisite);
+    }
     const availability = hostAvailability(host, env);
     if (!availability.available) throw new HostError(availability.cause, exits.prerequisite);
     const { executable } = availability;

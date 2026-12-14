@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -55,7 +55,7 @@ its signal cannot separate, and an agent cannot forget the signal. The board doe
 - `issue <n> comment <file> [--attach <file>#<alt>]` posts an ordinary comment through the
   tracker of the project (ADR-0126). The GitHub tracker posts a comment with an upload through
   `gh issue comment --attach`, and each other comment through REST (ADR-0139). The local tracker
-  stores each upload as a blob (ADR-0126). The `## Intent` comment of `intake` and the
+  stores each upload as a blob (ADR-0126). The Plane tracker uploads each file as an attachment of the item and posts the comment with one Markdown link for each file (ADR-0204). The `## Intent` comment of `intake` and the
   `## External facts` comment of `chore` go through this act. It refuses a file whose text, after
   leading white space, starts with a lifecycle heading, `## Held`, `## Released`, or `Effort:`
   (ADR-0143), and names the act for that record. So the act is no second path for a lifecycle

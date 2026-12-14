@@ -71,14 +71,8 @@ completion criterion of a skill.
   OpenCode. Run each form as `<plugin>/references/procedures/entry/<host>.md` says. The installed engine `celetis` runs the
   command; `<plugin>` locates only the documents that the skills cite. When `celetis` is not on `PATH`, stop before the workflow command, and tell the
   person to install the engine (`<plugin>/README.md`, "First install") and to start a fresh session.
-- **Tracker.** The `tracker` of the project is `github` or `local`
-  (`<plugin>/docs/issue-tracker.md`, "The local tracker"). With either tracker, run each issue
-  write in the repository of the checkout through an act of the command `issue`:
-  `celetis --agent <host> issue <n> <act>`, `celetis --agent <host> issue create <file>` for a new
-  issue, and `celetis --agent <host> issue <n> comment <file>` for each other comment. `issue create`
-  prints the URL of the new issue first: `https://github.com/<owner>/<repo>/issues/<n>` for
-  `github`, `local:<key>` for `local`. The key of the issue is the part of the URL after the last
-  `/`, or after `local:`, and it is the `<n>` of an act. Before and after `issue create`, follow
+- **Tracker.** The `tracker` of the project is `github`, `local`, or `plane`
+  (`<plugin>/docs/issue-tracker.md`, "The local tracker" and "The Plane tracker"). With each tracker, write each issue in the repository of the checkout only through an act of the command `issue`. Do this also when the host has another tool for the tracker. The forms are `celetis --agent <host> issue <n> <act>`, `celetis --agent <host> issue create <file>` for a new issue, and `celetis --agent <host> issue <n> comment <file>` for each other comment. `issue create` prints the URL of the new issue first. The URL is `https://github.com/<owner>/<repo>/issues/<n>` for `github`, `local:<key>` for `local`, and `<url>/<workspace>/browse/<PROJECT>-<n>` for `plane`. The key of the issue is the `<n>` of an act. It is the part of the URL after the last `/`, after `local:`, or, with `plane`, after the last `-`. Before and after `issue create`, follow
   `<plugin>/references/procedures/issue-create.md`. Read an issue with
   `celetis --agent <host> issue <n> view`, or the newest comment with a given first line with
   `celetis --agent <host> issue <n> view --latest '<heading>'`, and link a child to its epic with

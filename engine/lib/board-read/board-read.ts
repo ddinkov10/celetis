@@ -51,6 +51,7 @@ import type {
   QuotaState,
 } from './types.ts';
 
+export { limitedWait as readDelay } from '../plane/client.ts';
 export { commonDir } from '../process/git.ts';
 export { mainNoRun } from '../resolver/resolver.ts';
 export { readRefreshHints } from '../tracker/refresh-hints.ts';
@@ -101,8 +102,8 @@ async function readDocument(
   const history =
     target && !data.closed
       ? target.previous.history
-      : config.tracker === 'local'
-        ? await localHistory(main, tracker, signal)
+      : config.tracker !== 'github'
+        ? await localHistory(main, config.tracker, tracker, signal)
         : await readHistory(client(main, signal), common);
   const flow: Flow = {
     lanes: Object.fromEntries(Object.entries(lanes).map(([lane, definition]) => [lane, [...definition.steps]])),
@@ -469,7 +470,12 @@ export async function readHistory(gh: Pick<Client, 'graphql'>, common: string): 
 }
 
 // The merge landing keeps the main checkout on the trunk, so its branch names the trunk with no network read.
-async function localHistory(main: string, tracker: Tracker, signal: AbortSignal): Promise<History> {
+async function localHistory(
+  main: string,
+  kind: Config['tracker'],
+  tracker: Tracker,
+  signal: AbortSignal,
+): Promise<History> {
   const { trunk, tip } = await trunkTip(main, signal);
   const issues = await issueMap(tracker);
   const entries: LandedIssue[] = [];
@@ -481,7 +487,14 @@ async function localHistory(main: string, tracker: Tracker, signal: AbortSignal)
       const issue = issues.get(key);
       if (!issue || seen.has(key)) continue;
       seen.add(key);
-      entries.push({ number: key, title: issue.title, url: null, sha, commitUrl: null, committedAt });
+      entries.push({
+        number: key,
+        title: issue.title,
+        url: kind === 'plane' ? issue.url : null,
+        sha,
+        commitUrl: null,
+        committedAt,
+      });
       if (entries.length === 20) break;
     }
   }
@@ -519,8 +532,7 @@ async function trunkTip(main: string, signal: AbortSignal): Promise<{ trunk: str
 }
 
 async function issueMap(tracker: Tracker): Promise<ReadonlyMap<IssueKey, Issue>> {
-  const [open, closed] = [await tracker.issues('open'), await tracker.issues('closed')];
-  return new Map([...open, ...closed].map((issue) => [issue.key, issue]));
+  return new Map((await tracker.issues('all')).map((issue) => [issue.key, issue]));
 }
 
 function landings(page: string, issues: ReadonlyMap<IssueKey, Issue>) {
@@ -553,8 +565,8 @@ export async function readDelivery(
   signal: AbortSignal,
 ): Promise<DeliveryWindow[]> {
   const { mainConfig } = await createOperation(await locateCheckouts(main), {}, 'main');
-  if (mainConfig?.tracker === 'local') {
-    return localDelivery(main, services(mainConfig as Config, main, signal).tracker, now, signal);
+  if (mainConfig && mainConfig.tracker !== 'github') {
+    return localDelivery(main, services(mainConfig, main, signal).tracker, now, signal);
   }
   const gh = client(main, signal);
   const from = now - walkDays * 86_400_000;

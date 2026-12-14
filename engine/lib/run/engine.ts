@@ -24,7 +24,7 @@ import {
 import { versionFolderGone } from '../install/version-folder.ts';
 import { childEnv } from '../process/process.ts';
 import { readSetAside } from '../queue/set-aside.ts';
-import { projectNeedsGh, services } from '../services/services.ts';
+import { projectMissingKey, projectNeedsGh, services } from '../services/services.ts';
 import { recordEvent } from '../state/events.ts';
 import { createLockOwner, type Identity, isRecorded, issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
 import type { RepositoryLayout } from '../state/state.ts';
@@ -120,6 +120,8 @@ export function checkPress(n: IssueKey, view: RunView, terminal: string | null, 
 export async function requireSetup(gh: boolean, main: string): Promise<void> {
   if (gh && projectNeedsGh(main) && !Bun.which('gh', { PATH: childEnv().PATH }))
     die('gh is not on PATH', exits.prerequisite);
+  const keyless = gh ? projectMissingKey(main, process.env) : null;
+  if (keyless !== null) die(keyless, exits.prerequisite);
   try {
     await requireTerminals();
   } catch (error) {

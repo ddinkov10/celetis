@@ -24,7 +24,9 @@ type Scope = {
 const scopes: Record<string, Scope> = {
   '.codex/rules/celetis.rules': { file: true },
   '.opencode/plugins/celetis.ts': { file: true },
-  '.celetis.yaml': { keys: [['schema'], ['tracker'], ['landing'], ['suite'], ['host'], ['agents', 'order']] },
+  '.celetis.yaml': {
+    keys: [['schema'], ['tracker'], ['landing'], ['suite'], ['plane'], ['host'], ['agents', 'order']],
+  },
   '.claude/settings.json': {
     keys: [
       ['extraKnownMarketplaces', 'celetis'],

@@ -40,7 +40,8 @@ export type Operation = Readonly<{
 type RequiredConfig = 'host' | 'main' | 'active';
 
 export function useProjectGrammar(): void {
-  useGrammar(process.env.CELETIS_TRACKER === 'local' ? 'local' : 'github');
+  const { CELETIS_TRACKER: kind } = process.env;
+  useGrammar(kind === 'local' || kind === 'plane' ? kind : 'github');
 }
 
 export function commandInput(argv: string[]): { args: string[]; explicit?: string } {

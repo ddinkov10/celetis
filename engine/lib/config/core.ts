@@ -2,12 +2,11 @@ import { type Document, isAlias, isMap, isScalar, isSeq, parseAllDocuments } fro
 import { z } from 'zod';
 import { type Host, hosts, isHost } from '../host/names.ts';
 import { orderVersion } from '../state/fields.ts';
-import type { TrackerKind } from '../tracker/grammar.ts';
 import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 5;
+export const configSchema = 6;
 
 type Path = (string | number)[];
 
@@ -275,6 +274,23 @@ export const reviewerShape = {
 };
 export const hostProfile = z.strictObject({ slots: modelSlots, reviewer: z.strictObject(reviewerShape) });
 
+const planeUrlLine = 'need an http or https address with no user, query, or fragment';
+const planeWorkspaceLine = 'need the workspace part of a Plane URL';
+const planeProjectLine = 'need the project identifier that Plane shows before the number of an item';
+
+const planeAddress = /^https?:\/\/[^\s/?#@\\]+(?:\/[^\s?#\\]*)?$/;
+
+const plane = z.strictObject({
+  url: z
+    .string()
+    .regex(planeAddress)
+    .pipe(z.url({ protocol: /^https?$/ })),
+  workspace: z.string().regex(/^[A-Za-z0-9_-]+$/),
+  project: z.string().regex(/^[\p{L}\p{N}_]{1,12}$/u),
+});
+
+export type PlaneProject = Frozen<z.output<typeof plane>>;
+
 const gate = z.enum(['manual', 'auto']);
 const laneGate = <S extends readonly string[]>(names: S) =>
   z
@@ -313,8 +329,9 @@ function entries<T extends z.ZodType>(key: z.ZodType<string>, entry: T) {
 
 export const configShape = z.strictObject({
   schema: z.number(),
-  tracker: z.enum(['github', 'local']),
+  tracker: z.enum(['github', 'local', 'plane']),
   landing: z.enum(['pr', 'merge']),
+  plane: plane.optional(),
   gates: gates.optional(),
   agents: z.strictObject({ order: agentOrderList, steps: stepMap(z.enum(hosts)).optional() }),
   sessions: stepMap(pin).optional(),
@@ -330,10 +347,11 @@ export const configShape = z.strictObject({
 });
 
 export type Gates = Frozen<z.output<typeof gates>>;
-export type Config = Frozen<Omit<z.output<typeof configShape>, 'tracker' | 'landing' | 'suite'>> &
+export type Config = Frozen<Omit<z.output<typeof configShape>, 'tracker' | 'landing' | 'suite' | 'plane'>> &
   (
     | Readonly<{ tracker: 'github'; landing: 'pr' }>
-    | Readonly<{ tracker: TrackerKind; landing: 'merge'; suite: string }>
+    | Readonly<{ tracker: 'github' | 'local'; landing: 'merge'; suite: string }>
+    | Readonly<{ tracker: 'plane'; landing: 'merge'; suite: string; plane: PlaneProject }>
   );
 
 function child(value: unknown, path: Path): unknown {
@@ -348,6 +366,9 @@ const textLine = (value: unknown) => (typeof value === 'string' ? 'NUL is not al
 const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['tracker', () => 'invalid value'],
   ['landing', () => 'invalid value'],
+  ['plane.url', () => planeUrlLine],
+  ['plane.workspace', () => planeWorkspaceLine],
+  ['plane.project', () => planeProjectLine],
   ['gates.triage', () => 'need manual or auto'],
   ['gates.*.*', () => 'need manual or auto'],
   ['agents.steps.*', () => 'invalid value'],
@@ -401,9 +422,20 @@ export function validateWorktreeSetup(value: unknown): string {
   return found.data;
 }
 
+export function validatePlane(value: unknown): PlaneProject {
+  const found = plane.safeParse(value);
+  if (!found.success) throw configError(found.error.issues[0] as z.core.$ZodIssue, { plane: value }, ['plane']);
+  return found.data;
+}
+
 function crossFieldError(config: z.output<typeof configShape>): ConfigError | undefined {
   if (config.tracker === 'local' && config.landing === 'pr')
     return new ConfigError(['tracker'], 'the tracker local needs the landing merge');
+  if (config.tracker === 'plane' && config.plane === undefined) return new ConfigError(['plane'], 'required field');
+  if (config.tracker !== 'plane' && config.plane !== undefined)
+    return new ConfigError(['plane'], 'only the tracker plane takes this field');
+  if (config.tracker === 'plane' && config.landing === 'pr')
+    return new ConfigError(['tracker'], 'the tracker plane needs the landing merge');
   if (config.holdLanding && config.landing === 'pr')
     return new ConfigError(['holdLanding'], 'the landing pr has no hold');
   if (config.landing === 'merge' && config.suite === undefined) return new ConfigError(['suite'], 'required field');

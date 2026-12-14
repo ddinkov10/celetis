@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-14
 
 ## Related
 
@@ -38,7 +38,7 @@ loses a key that is not a safe integer.
    safe in a branch name, a path, a tab name, and a command line.
 3. **The grammar of the tracker narrows the envelope.** `grammar()` of `engine/lib/tracker/grammar.ts` gives the
    pattern, the query pattern, the check, and the order. The GitHub grammar is `[1-9][0-9]*`, a safe-integer check, and
-   numeric order. A key is valid when the envelope and the grammar both accept it. Keys sort with `compareKeys`.
+   numeric order. The Plane tracker uses the GitHub grammar (ADR-0204). A key is valid when the envelope and the grammar both accept it. Keys sort with `compareKeys`.
 4. **The files `key.ts` and `grammar.ts` are trust files of the board.** The page bundle imports them through a fixed
    set in `scripts/build.ts`, so the page and the engine parse a key by one rule.
 5. **JSON holds the key as a JSON string.** A JSON number in a place of a key is refused. A board request with a key

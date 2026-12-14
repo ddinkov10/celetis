@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-14
 
 ## Related
 
@@ -16,13 +16,13 @@
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the lock file holds no `answers`,
   so `tracker` of `.celetis.yaml` is the only home of the tracker.
 - [Issue #336](https://github.com/ddinkov10/celetis/issues/336): the board view of local issues (ADR-0149).
-- [Issue #12](https://github.com/ddinkov10/celetis/issues/12): the next tracker. It is not part of this change.
+- [Issue #12](https://github.com/ddinkov10/celetis/issues/12): the next tracker. [ADR-0204](0204-plane-is-a-third-tracker-behind-the-port.md) adds Plane as the third adapter, and the clauses below name it.
 - [The tracker and the code host are separate ports](0120-the-tracker-and-the-code-host-are-separate-ports.md): the two
   ports and the follow-ups that this record settles.
 - [The issue key is a string that the tracker defines](0117-the-issue-key-is-a-string-that-the-tracker-defines.md): the
   key type and the grammar. This record adds the local grammar and keeps the rest of that record.
 - [Each issue write of a session goes through the command issue](0108-each-issue-write-of-a-session-goes-through-the-command-issue.md):
-  the acts of `issue` hold for both trackers. The entry rule that its "Related" section names as the bullet **GitHub.**
+  the acts of `issue` hold for each tracker. The entry rule that its "Related" section names as the bullet **GitHub.**
   is now the bullet **Tracker.** of `plugins/celetis/references/procedures/entry.md`.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the proof of this change is the verify gate and the runs of
   temporary fixtures, not tests.
@@ -69,23 +69,18 @@ no GitHub (decision 1 of the epic #11), and ADR-0036 and ADR-0120 had named the 
 
 ## Decision
 
-The project chooses its tracker, and the engine serves two adapters of the `Tracker` port: the GitHub adapter and a local
-adapter that keeps each issue as a git-bug entity in the refs of the repository, synced with `origin`. Each item names
+The project chooses its tracker. The engine serves three adapters of the `Tracker` port. The GitHub adapter is the first. The local adapter keeps each issue as a git-bug entity in the refs of the repository, synced with `origin`. The Plane adapter is in ADR-0204. Each item names
 the calls of the spec that it holds. Items 6, 9, 10, and 11, and the mechanisms of items 4 and 5, are decisions of the
 build.
 
-1. **The choice (My calls 1, 2, 11).** `.celetis.yaml` has a required field `tracker`, `github` or `local`, and setup
-   writes it. `tracker: local` with `landing: pr` is refused. This repository sets `tracker: github`.
-   `services(choice, cwd, signal?, env?)` takes `{ tracker, landing }` and returns `{ tracker, codeHost }`: the GitHub or
-   the local tracker, and the GitHub code host for `pr` or the git code host for `merge`. A command takes the choice from
-   the main config, also in a lane worktree, so a lane branch cannot change the tracker of the project. Setup passes its
+1. **The choice (My calls 1, 2, 11).** `.celetis.yaml` has a required field `tracker`: `github`, `local`, or `plane`. Setup writes it. `tracker: local` or `tracker: plane` with `landing: pr` is refused. This repository sets `tracker: github`.
+   `services(choice, cwd, signal?, env?)` takes `{ tracker, landing }` and returns `{ tracker, codeHost }`. The tracker is the GitHub, the local, or the Plane tracker. The code host is the GitHub code host for `pr` or the git code host for `merge`. A command takes the choice from the main config, also in a lane worktree. So a lane branch cannot change the tracker of the project. Setup passes its
    resolved answers, because its config can be absent or old.
 2. **The key and the URL (My calls 3, 4).** The key of a local issue is the first 7 characters of its 64-character ID.
    The local grammar is `[0-9a-f]{7}`, and there is no longer form. `issue create` makes a new nonce until no local bug has
    that prefix. A key that matches two or more local bugs after a sync is a refusal: the read prints
    `#<key> matches several local issues: <full IDs>` and exits 6. The URL of an issue is `local:<key>`, and the URL of a
-   comment is `local:<key>#<operation ID>`. The key of an act is the part of the printed URL after the last `/`, or after
-   `local:`.
+   comment is `local:<key>#<operation ID>`. The key of an act is the part of the printed URL after the last `/` or after `local:`. With `plane`, it is the number after the last `-` (ADR-0204).
 3. **The adapter (My calls 6, 7, 9, 13).** The adapter reads and writes the format with git plumbing in the main
    checkout. One write is one or more commits on the current tip and one `git update-ref <ref> <new> <old>`; when the ref
    moved, the write reads the tip again and retries, at most 5 times. The parent link is the metadata key
@@ -132,16 +127,14 @@ build.
    `gh` login, and no label, and needs only a remote `origin`. A local project reads its History and its delivery from
    the trunk log (ADR-0149), and a card has `url: null`, because the page accepts only `http` and `https` links.
    `plugins/celetis/references/procedures/ui.md` needs `gh` only for the GitHub tracker.
-9. **Setup.** `setup write` takes `--tracker github|local`, writes `tracker` into `.celetis.yaml`, and the lock file holds no
+9. **Setup.** `setup write` takes `--tracker github|local|plane`, writes `tracker` into `.celetis.yaml`, and the lock file holds no
    tracker (ADR-0195). With `local`, setup makes no label, because the format has no
    label registry. A fresh `setup check`, with no answer and no valid config, keeps the GitHub read first and reads the
    trunk with git when `gh` fails.
 10. **The contract.** The new act `sync` and the new flag `--tracker` raise the contract to 11. `engine/lib/contract/versions.json`
     serves 11 only, and `plugins/celetis/contract.json` needs 11. The plugin text of contract 10 names no `sync` act, so
     the engine does not serve it.
-11. **The agent text.** The entry rule **GitHub.** is now **Tracker.**: it names the `tracker` of the project, the form of
-    the URL that `issue create` prints for each tracker, and the key at the end of it. `gh` stays for the code host of the
-    project, where a step names it, and for another repository.
+11. **The agent text.** The entry rule **GitHub.** is now **Tracker.** It names the `tracker` of the project. It gives the form of the URL that `issue create` prints, for each of the three trackers. It also gives the key at the end of the URL. `gh` stays for the code host of the project, where a step names it. It also stays for another repository.
 
 The local issues of a repository reach the other machines through `origin`, which can be any git host. A migration of the
 issues of a project between the trackers is not part of this decision.

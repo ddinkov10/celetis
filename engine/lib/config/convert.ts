@@ -72,6 +72,7 @@ export const rules: Readonly<Record<number, readonly Rule[]>> = {
         ? { path: ['agents', 'order'], edit: hosts, change: `sets agents.order: [${hosts.map(plain).join(', ')}]` }
         : null,
   ],
+  5: [],
 };
 
 export function convertConfig(text: string, hosts: readonly Host[] | null): Conversion | null {

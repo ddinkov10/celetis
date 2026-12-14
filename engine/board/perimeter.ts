@@ -72,6 +72,7 @@ export const createBoard = ({
   readTargets,
   hints,
   revisions,
+  delay,
   common,
   readDelivery,
   adapter,
@@ -85,6 +86,7 @@ export const createBoard = ({
   readTargets: (keys: readonly IssueKey[], previous: Document, signal: AbortSignal) => Promise<Document>;
   hints: () => Promise<ReadonlyMap<string, IssueKey> | null>;
   revisions: (signal: AbortSignal) => Promise<ReadonlyMap<IssueKey, string>>;
+  delay: () => string | null;
   common: string;
   readDelivery: (signal: AbortSignal) => Promise<DeliveryWindow[]>;
   adapter: Adapter;
@@ -93,7 +95,7 @@ export const createBoard = ({
   exec?: Execute;
   now?: () => number;
 }) => {
-  const reads = createReads({ read, readTargets, hints, revisions, now });
+  const reads = createReads({ read, readTargets, hints, revisions, delay, now });
   const book = createPressBook({ now, target: reads.target });
   const coordinator = createCoordinatorReads({ adapter, exec, now, codex: () => createCodexClient(main) });
   const placer = createPlacement({

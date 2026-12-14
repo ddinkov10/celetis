@@ -33,7 +33,7 @@ export const exitClasses = [
     code: 6,
     name: 'blocked',
     meaning:
-      'A system outside the command failed or did not answer (GitHub, git, the host, the file system, access); a write can be partial.',
+      'A system outside the command failed or did not answer (GitHub, Plane, git, the host, the file system, access); a write can be partial.',
   },
   { code: 7, name: 'cleanup', meaning: 'The change landed, and its cleanup stopped.' },
   { code: 8, name: 'stop', meaning: 'The engine stops the task; the session escalates.' },
@@ -183,7 +183,10 @@ const digitNames = {
 
 const profileFlags = [optional('--profile', 'FILE'), optional('--runtime-models', 'FILE')];
 const setupOptions = [
-  required('--tracker', 'github|local'),
+  required('--tracker', 'github|local|plane'),
+  optional('--plane-url', '<url>'),
+  optional('--plane-workspace', '<workspace>'),
+  optional('--plane-project', '<project>'),
   required('--hosts', '<host>[,<host>...]'),
   required('--landing', 'pr|merge'),
   optional('--suite', '<file>'),
@@ -287,7 +290,7 @@ export const issueActs = {
     read: false,
     argument: 'none',
     numbered: false,
-    purpose: `Pulls the local issues from origin, merges them, and pushes them, on request; needs the local tracker. It exits ${exits.blocked} when origin cannot be reached, and ${exits.prerequisite} with the GitHub tracker.`,
+    purpose: `Pulls the local issues from origin, merges them, and pushes them, on request; needs the local tracker. It exits ${exits.blocked} when origin cannot be reached, and ${exits.prerequisite} with the GitHub tracker or the Plane tracker.`,
     prerequisite: 'the local tracker',
     writes: 'the local issues: it pulls them from origin, merges them, and pushes them',
   },
@@ -665,7 +668,7 @@ export const commands: readonly Entry[] = [
         purpose: `Asks the daemon to wake the quota waiter of an issue for one attempt cycle. An accepted Retry prints \`run: #<n>: Retry requested; the waiting run starts one bounded attempt cycle\` and exits ${exits.done}.`,
       }),
     ],
-    `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. Each session tab of a run opens in the background: the focus of the Herdr app does not move. A refusal prints the line of the daemon and exits with its code. The line goes to stdout for code ${exits.done} and to stderr otherwise. For example, a busy issue lock exits ${exits.prerequisite}, and a failed GitHub read of the issue exits ${exits.blocked}. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine or an update removed this engine version, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line`,
+    `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. Each session tab of a run opens in the background: the focus of the Herdr app does not move. A refusal prints the line of the daemon and exits with its code. The line goes to stdout for code ${exits.done} and to stderr otherwise. For example, a busy issue lock exits ${exits.prerequisite}, and a failed read of the issue from GitHub or Plane exits ${exits.blocked}. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine or an update removed this engine version, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line`,
   ),
   entry(
     'run',
@@ -706,7 +709,7 @@ export const commands: readonly Entry[] = [
         purpose: `Reads the current queue and its allowed actions, and prints the view of the queue as one JSON document with the field \`slots\`. The field holds \`working\`, \`max\`, \`error\`, and \`line\` of \`daemon status\`. It is null when no daemon of this engine revision answers.`,
       }),
     ],
-    `It exits ${exits.usage} for another form, an agent that differs from the agent choice of the queue, or a queue record that is not valid. It exits ${exits.blocked} when GitHub or the queue record cannot be read`,
+    `It exits ${exits.usage} for another form, an agent that differs from the agent choice of the queue, or a queue record that is not valid. It exits ${exits.blocked} when GitHub, Plane, or the queue record cannot be read`,
   ),
   entry(
     'daemon',
@@ -718,7 +721,7 @@ export const commands: readonly Entry[] = [
           'Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL.',
         ),
         ...changes,
-        purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). For each deprecated field that \`.celetis.yaml\` has, it first prints \`celetis: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\` on stderr. It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`, except for a daemon of another revision. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It also exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker, the \`pr\` landing, or no valid \`.celetis.yaml\`. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It also exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, before it spawns the daemon, it gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It also exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`,
+        purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). For each deprecated field that \`.celetis.yaml\` has, it first prints \`celetis: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\` on stderr. It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`, except for a daemon of another revision. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It also exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker, the \`pr\` landing, or no valid \`.celetis.yaml\`. It also exits ${exits.prerequisite} when \`PLANE_API_KEY\` is not set in a project with the Plane tracker. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It also exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, before it spawns the daemon, it gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It also exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`,
       }),
       form('daemon status', [], {
         ...helped(16, 'Shows the daemon, the board URL, its auto mode, and its runs.'),
@@ -984,7 +987,7 @@ export const commands: readonly Entry[] = [
         ...reads,
       }),
     ],
-    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). For each deprecated field that \`.celetis.yaml\` has, it also prints \`setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\`, which is no finding. It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
+    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. With \`tracker: plane\`, it also checks the key, the server, the project, the role of the account, the states, and the labels of Plane. It reports a Plane server before v1.5.0 as a stop. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). For each deprecated field that \`.celetis.yaml\` has, it also prints \`setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\`, which is no finding. It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
   ),
   entry(
     'agents',

@@ -1,9 +1,7 @@
 # celetis
 
 `celetis` is a general agent harness with required automation for Claude Code and Codex TUI/CLI. The
-shared flows also allow manual or inline invocation in the Codex desktop app. It takes a request
-from free text to a change on the trunk through one GitHub issue: the intent, the lane, the spec,
-the plan, the build, and the landing. The issue is the state store: each result goes onto the issue,
+shared flows also allow manual or inline invocation in the Codex desktop app. It takes a request from free text to a change on the trunk through one issue. The issue is on GitHub, in the local tracker, or in Plane. The steps are the intent, the lane, the spec, the plan, the build, and the landing. The issue is the state store: each result goes onto the issue,
 and each hand-off reads the issue again.
 
 Codex remains opt-in while its required CLI workflow acceptance is incomplete. Open sessions have no
@@ -78,6 +76,7 @@ requirement in full.
 - `gh` (logged in), Bun 1.4.4 or later, `git` 2.31 or later, and the engine `celetis` ("First
   install") on `PATH`. No jq or Perl runtime is needed. On macOS and Linux, the engine starts Bun
   through `env -S`, which busybox `env` lacks.
+- With the tracker `plane`: a Plane server of version 1.5.0 or later (only 1.5.1 was checked). The person sets the variable `PLANE_API_KEY` in the login environment ([The Plane tracker](docs/setup.md#the-plane-tracker)). `gh` is needed only for the landing `pr`, which `plane` refuses. A Plane project needs no `gh`.
 - Git credentials for GitHub that need no prompt for an https URL: a credential helper, or a
   `url.<ssh>.insteadOf` rule and an ssh key. The first install and `celetis update` read the public
   plugin repository through its https URL.
@@ -500,7 +499,7 @@ for the earliest supplied reset, or for `celetis run retry <n> <wait id>` ([Usag
 recovery](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#usage-limit-recovery)).
 [How a step runs](docs/workflow.md#how-a-step-runs) gives the facts header and the step end.
 
-The daemon works at an issue: write one with `/celetis:intake`, or open one on GitHub. Then, for the
+The daemon works at an issue: write one with `/celetis:intake`, or open one in the tracker of the project. Then, for the
 feature `#12`:
 
 ```bash

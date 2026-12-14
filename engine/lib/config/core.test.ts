@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { convertConfig } from './convert.ts';
 import { type ConfigError, configErrors, parseConfigText, readSchema, validateConfig } from './core.ts';
 
-const valid = 'schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n';
+const valid = 'schema: 6\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n';
 
 const refuse = (text: string) => {
   try {
@@ -26,13 +27,13 @@ describe('config', () => {
   });
 
   test('refuses a duplicate key', () => {
-    const error = refuse('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n  order: [claude]\n');
+    const error = refuse('schema: 6\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n  order: [claude]\n');
     expect(error.field).toBe('agents.order');
     expect(error.message).toBe('duplicate key');
   });
 
   test('refuses an alias', () => {
-    const error = refuse('schema: 5\ntracker: &t github\nlanding: pr\nagents: *t\n');
+    const error = refuse('schema: 6\ntracker: &t github\nlanding: pr\nagents: *t\n');
     expect(error.message).toBe('YAML aliases are not allowed');
   });
 
@@ -43,7 +44,7 @@ describe('config', () => {
 
   test('refuses an unknown field', () => {
     const [error] = configErrors(
-      parseConfigText('schema: 5\ntracker: github\nlanding: pr\nsurprise: 1\nagents:\n  order: [claude]\n'),
+      parseConfigText('schema: 6\ntracker: github\nlanding: pr\nsurprise: 1\nagents:\n  order: [claude]\n'),
     );
     expect(error?.field).toBe('surprise');
     expect(error?.message).toBe('unknown field');
@@ -79,7 +80,7 @@ describe('config', () => {
   });
 
   test('refuses the cross fields', () => {
-    const tracker = refuse('schema: 5\ntracker: local\nlanding: pr\nagents:\n  order: [claude]\n');
+    const tracker = refuse('schema: 6\ntracker: local\nlanding: pr\nagents:\n  order: [claude]\n');
     expect(tracker.field).toBe('tracker');
     expect(tracker.message).toBe('the tracker local needs the landing merge');
     const suite = refuse(`${valid}suite: scripts/verify.ts\n`);
@@ -96,8 +97,118 @@ describe('config', () => {
   });
 
   test('refuses a schema above the reader', () => {
-    const error = refuse('schema: 6\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
-    expect(error.message).toBe('the file has schema 6, a newer one');
-    expect(error.schema).toBe(6);
+    const error = refuse('schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
+    expect(error.message).toBe('the file has schema 7, a newer one');
+    expect(error.schema).toBe(7);
+  });
+});
+
+const planeText = (
+  landing = 'merge',
+  tracker = 'plane',
+  lines = '  url: http://localhost:8080\n  workspace: my-team\n  project: ABC\n',
+) =>
+  `schema: 6\ntracker: ${tracker}\nlanding: ${landing}\nsuite: scripts/verify.ts\nagents:\n  order: [claude]\nplane:\n${lines}`;
+const withField = (name: string, value: string) =>
+  planeText(
+    'merge',
+    'plane',
+    ['url', 'workspace', 'project']
+      .map(
+        (key) =>
+          `  ${key}: ${key === name ? value : key === 'url' ? 'http://host' : key === 'workspace' ? 'my-team' : 'ABC'}\n`,
+      )
+      .join(''),
+  );
+
+describe('the tracker plane', () => {
+  test('reads the three values', () => {
+    const config = validateConfig(parseConfigText(planeText()));
+    expect(config.tracker === 'plane' && config.plane).toEqual({
+      url: 'http://localhost:8080',
+      workspace: 'my-team',
+      project: 'ABC',
+    });
+  });
+
+  test.each([
+    [
+      'plane is missing',
+      `schema: 6\ntracker: plane\nlanding: merge\nsuite: scripts/verify.ts\nagents:\n  order: [claude]\n`,
+      'plane',
+      'required field',
+    ],
+    ['plane with github', planeText('merge', 'github'), 'plane', 'only the tracker plane takes this field'],
+    ['plane with local', planeText('merge', 'local'), 'plane', 'only the tracker plane takes this field'],
+    ['landing pr', planeText('pr'), 'tracker', 'the tracker plane needs the landing merge'],
+    ['url is missing', planeText('merge', 'plane', '  workspace: w\n  project: P\n'), 'plane.url', 'required field'],
+    ['plane is null', planeText('merge', 'plane', '').replace('plane:\n', 'plane: null\n'), 'plane', 'need an object'],
+    ['plane is a list', planeText('merge', 'plane', '').replace('plane:\n', 'plane: [a]\n'), 'plane', 'need an object'],
+    [
+      'plane has an own __proto__',
+      planeText('merge', 'plane', '  url: http://h\n  workspace: w\n  project: P\n  __proto__: x\n'),
+      'plane.__proto__',
+      'unknown field',
+    ],
+    [
+      'url is null',
+      withField('url', 'null'),
+      'plane.url',
+      'need an http or https address with no user, query, or fragment',
+    ],
+    [
+      'url is a number',
+      withField('url', '8080'),
+      'plane.url',
+      'need an http or https address with no user, query, or fragment',
+    ],
+    ['workspace is null', withField('workspace', 'null'), 'plane.workspace', 'need the workspace part of a Plane URL'],
+    [
+      'project is a list',
+      withField('project', '[A]'),
+      'plane.project',
+      'need the project identifier that Plane shows before the number of an item',
+    ],
+  ])('refuses: %s', (_name, text, field, message) => {
+    expect(refuse(text)).toMatchObject({ field, message });
+  });
+
+  test.each([
+    '"http://u:p@host"',
+    '"http://host?a=1"',
+    '"http://host#a"',
+    '"http://host?"',
+    '"ftp://host"',
+    '"host:8080"',
+    '"http://ho st"',
+    '""',
+    '"http://"',
+    '"http://:"',
+    '" http://host"',
+    '"http://host "',
+    '"http://ho\\tst"',
+    '"http://host/a\\nb"',
+    '"http://host:abc"',
+    '"http://host:99999"',
+    '"http://["',
+  ])('refuses the url %p', (url) => expect(refuse(withField('url', url)).field).toBe('plane.url'));
+
+  test.each(['http://host', 'https://host/plane', 'https://host/plane/'])('accepts the url %p', (url) => {
+    const config = validateConfig(parseConfigText(withField('url', url)));
+    expect(config.tracker === 'plane' && config.plane.url).toBe(url);
+  });
+
+  test.each(['""', 'a b', 'ABCDEFGHIJKLM', 'A-B', 'A/B'])('refuses the project %p', (project) =>
+    expect(refuse(withField('project', project.includes(' ') ? `"${project}"` : project)).field).toBe('plane.project'),
+  );
+
+  test.each(['""', '"a b"', '"a/b"'])('refuses the workspace %p', (workspace) =>
+    expect(refuse(withField('workspace', workspace)).field).toBe('plane.workspace'),
+  );
+
+  test('a schema 5 file converts with no other change', () => {
+    expect(
+      convertConfig('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
+    ).toEqual(['sets schema: 6']);
   });
 });

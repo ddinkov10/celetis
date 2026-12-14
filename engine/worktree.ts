@@ -11,6 +11,7 @@ import { RecoveryError, validateRecovery } from './lib/run/quota-recovery.ts';
 import { services } from './lib/services/services.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { laneFolder } from './lib/state/state.ts';
+import { plane } from './lib/tracker/grammar.ts';
 import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
 import { TrackerError } from './lib/tracker/tracker.ts';
 import { branchGlobs, branchPattern, laneBranch, laneOf, prototypeGlob } from './lib/workflow/workflow.ts';
@@ -146,12 +147,20 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const trunk = (await fromGitHub(codeHost.repository(), `cannot read the default branch from ${codeHost.name}`))
     .defaultBranch;
   await git(['fetch', '-q', 'origin', trunk], true);
+  let start: 'move' | 'skip' | string = 'skip';
   if (current) path = current;
   else if (hasBranch) await git(['worktree', 'add', path, branch], true);
   else if (fromPr) {
     await git(['fetch', '-q', 'origin', branch], true);
     await git(['worktree', 'add', '--track', '-b', branch, path, `origin/${branch}`], true);
-  } else await git(['worktree', 'add', '--no-track', '-b', branch, path, `origin/${trunk}`], true);
+  } else {
+    if (tracker.name === plane.tracker) {
+      const remote = await runGit(['ls-remote', '--heads', 'origin', ...branchGlobs(n)], { cwd });
+      if (remote.code !== 0) start = `cannot read origin: ${remote.stderr.trim()}`;
+      else if (remote.stdout.trim() === '') start = 'move';
+    }
+    await git(['worktree', 'add', '--no-track', '-b', branch, path, `origin/${trunk}`], true);
+  }
   const discard = async () => {
     if (current) return;
     await removeCheckout(path, main, true).catch((failure: Error) => console.error(failure.message));
@@ -189,6 +198,19 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     }
     await discard();
     throw new HostError(`worktree setup failed: ${detail}`, error instanceof HostError ? error.code : exits.internal);
+  }
+  if (start !== 'skip') {
+    const cause =
+      start === 'move'
+        ? await tracker.start(n).then(
+            () => null,
+            (error: unknown) => (error instanceof Error ? error.message : String(error)),
+          )
+        : start;
+    if (cause !== null)
+      console.error(
+        `worktree: #${n}: cannot move the item to a started state in Plane: ${cause.trim()}; move it there by hand`,
+      );
   }
   process.stdout.write(`${setupRan ? '\n' : ''}${worktreePathLine(path)}\n`);
   return exits.done;

@@ -240,6 +240,7 @@ function trackerError(error: GitHubError): TrackerError {
     stderr: error.stderr,
     notFound: error.notFound,
     refused: error.stderr !== null && /\bHTTP 4\d\d\b/.test(error.stderr),
+    uncertain: false,
     missing: error.notFound && read ? parseKey(read[1] as string) : null,
   });
 }
@@ -251,7 +252,7 @@ export function githubTracker(client: Client): Tracker {
   async function timelines(issues: readonly Issue[]): Promise<ReadonlyMap<IssueKey, readonly Entry[]>> {
     const result = new Map<IssueKey, readonly Entry[]>(issues.map((issue) => [issue.key, []]));
     for (const chunk of chunks(
-      issues.filter((issue) => issue.comments > 0),
+      issues.filter((issue) => issue.comments !== 0),
       50,
     )) {
       const self = await login();
@@ -291,7 +292,14 @@ export function githubTracker(client: Client): Tracker {
     if (trusted(author_association)) return;
     const line = `#${n} was opened by ${parse(author, user) ?? 'an unknown user'}, who is not the owner, a member, or a collaborator of the repository; Celetis does not read it`;
     appendStderr(`${line}\n`);
-    throw new TrackerError(line, { text: line, stderr: `${line}\n`, notFound: true, refused: true, missing: n });
+    throw new TrackerError(line, {
+      text: line,
+      stderr: `${line}\n`,
+      notFound: true,
+      refused: true,
+      uncertain: false,
+      missing: n,
+    });
   }
 
   function readable(n: IssueKey, raw: unknown): Issue {
@@ -345,7 +353,10 @@ export function githubTracker(client: Client): Tracker {
         parse(
           issue.refine(
             (value) =>
-              value.key === n && value.url === url && Number.isSafeInteger(value.comments) && value.comments >= 0,
+              value.key === n &&
+              value.url === url &&
+              Number.isSafeInteger(value.comments) &&
+              Number(value.comments) >= 0,
           ),
           rawParent,
         ),
@@ -422,7 +433,7 @@ export function githubTracker(client: Client): Tracker {
       });
     },
     issue: (n: IssueKey) => get(`issues/${n}`, (raw) => readable(n, raw)),
-    issues: async (state: Issue['state'], label?: string) =>
+    issues: async (state: Issue['state'] | 'all', label?: string) =>
       (
         await getAll(
           `issues?state=${state}${label === undefined ? '' : `&labels=${encodeURIComponent(label)}`}&per_page=100`,
@@ -478,6 +489,7 @@ export function githubTracker(client: Client): Tracker {
     async edit(n: IssueKey, fields: Edit) {
       await send('PATCH', `issues/${n}`, { fields });
     },
+    start: async () => {},
     pull: async () => {},
     synced: (_command, work) => work(),
     sync: async () => false,

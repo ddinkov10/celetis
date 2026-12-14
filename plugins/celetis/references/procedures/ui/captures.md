@@ -20,8 +20,7 @@ inventory at each size, with no variants. The build beside the pick uses it too 
 **The tools check.** Run it before the build, and before the first capture of a repro. Get the
 `tracker` of the project from the reader CLI
 (`<plugin>/references/procedures/reader-cli.md`). The two `gh` lines hold only for the
-tracker `github`. With the tracker `local`, the check is only the capture tool, because the engine
-stores a capture as a blob: the check runs no `gh` and does not stop for a missing `gh`.
+tracker `github`. With the tracker `local` or `plane`, the check is only the capture tool. The engine stores a capture as a blob, or uploads it to the Plane server. The check runs no `gh` and does not stop for a missing `gh`.
 
 - With the tracker `github`: `gh --version` prints 2.99.0 or later. The `--attach` flag came in 2.99.0.
 - With the tracker `github`: `gh repo view --json url --jq .url` prints a URL that starts with
