@@ -6,7 +6,7 @@ working.
 
 ## The working files move to `.celetis/scratch/`
 
-**What breaks.** Celetis now keeps its working files in `.celetis/scratch/`. It does not read `docs/superpowers/` or `.superpowers/`. Before the setup run, git does not ignore `.celetis/scratch/`, so the new files make the checkout dirty. A dirty main checkout stops each issue. A dirty lane stops its own issue. In a project that v3.x wired, `setup status` exits 0 and prints this line:
+**What breaks.** Celetis now keeps its working files in `.celetis/scratch/`. It does not read `docs/superpowers/` or `.superpowers/`. Before the setup run, git does not ignore `.celetis/scratch/`, so the new files make the checkout dirty. A dirty main checkout stops each issue. A dirty lane stops its own issue. The command `/celetis:setup` stops with exit 3 while the main checkout holds old files that only the old ignore lines hide. It lists the files and changes nothing. The release v4.0.0 has no such stop. There, the old files make the checkout dirty after the setup run. In a project that v3.x wired, `setup status` exits 0 and prints this line:
 
 ```text
 setup: suggestion: .gitignore: no line .celetis/scratch/; setup adds it

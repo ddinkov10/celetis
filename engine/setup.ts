@@ -29,6 +29,7 @@ import { checkClaudePolicy } from './lib/plugin/policy.ts';
 import { runGit, spawnGit } from './lib/process/git.ts';
 import { engineRelease } from './lib/release/release.ts';
 import { type Choice, missingKey, services } from './lib/services/services.ts';
+import { exposedFiles, exposedRefusal, parentFolders, retiredIgnores, withoutLines } from './lib/setup/exposed.ts';
 import { editJSON, jsonStyle, layoutJSON } from './lib/setup/json-layout.ts';
 import { labelStyles, sameLabel } from './lib/setup/labels.ts';
 import {
@@ -399,6 +400,49 @@ class Setup {
     const dirty = await this.changedPaths();
     if (dirty.length) fail(`commit or drop the uncommitted changes of these files first: ${dirty.join(' ')}`);
     await this.checkStaged();
+    await this.checkExposed(record);
+  }
+  private async checkExposed(record: SetupRecord): Promise<void> {
+    const retired = retiredIgnores(record, await this.get('.gitignore'));
+    if (!retired.length) return;
+    const listing = ['ls-files', '-z', '-o', '--exclude-standard'];
+    const candidates = exposedFiles(
+      await this.git(listing),
+      await this.git([...listing, ...retired.map((line) => `--exclude=!${line}`)]),
+    );
+    if (!candidates.length) return;
+    const files = await this.notIgnoredWithout(retired, candidates);
+    if (files.length) fail(exposedRefusal(retired, files));
+  }
+  // `--exclude=!` also overrides the other ignore rules, so ask git again with only the retired lines gone.
+  private async notIgnoredWithout(retired: readonly string[], paths: readonly string[]): Promise<string[]> {
+    const gitDir = await this.git(['rev-parse', '--path-format=absolute', '--git-dir']);
+    // A relative core.excludesFile would resolve against the mirror.
+    const configured = await runGit(['config', '--path', '--get', 'core.excludesFile'], { cwd: this.cwd });
+    if (configured.code > 1) fail(`cannot check the ignore rules: ${configured.stderr.trimEnd()}`, exits.blocked);
+    const excludes = configured.stdout.trim();
+    const settings = excludes ? ['-c', `core.excludesFile=${resolve(this.cwd, excludes)}`] : [];
+    const mirror = await mkdtemp(join(tmpdir(), 'celetis-ignore.'));
+    try {
+      for (const folder of parentFolders(paths)) {
+        await mkdir(join(mirror, folder), { recursive: true });
+        const file = folder ? `${folder}/.gitignore` : '.gitignore';
+        const rules = await this.get(file);
+        const kept = folder ? rules : withoutLines(rules, retired);
+        await writeFile(join(mirror, file), kept, this.byteFile(file) ? 'latin1' : 'utf8');
+      }
+      for (const path of paths.filter((item) => item.endsWith('/')))
+        await mkdir(join(mirror, path), { recursive: true });
+      const result = await runGit(
+        [...settings, `--git-dir=${gitDir}`, `--work-tree=${mirror}`, 'check-ignore', '--no-index', '-z', '--stdin'],
+        { cwd: mirror, input: paths.map((path) => `${path}\0`).join('') },
+      );
+      if (result.code > 1) fail(`cannot check the ignore rules: ${result.stderr.trimEnd()}`, exits.blocked);
+      const ignored = new Set(result.stdout.split('\0'));
+      return paths.filter((path) => !ignored.has(path));
+    } finally {
+      await rm(mirror, { recursive: true, force: true });
+    }
   }
   async get(path: string): Promise<string> {
     await this.checkDestination(path);

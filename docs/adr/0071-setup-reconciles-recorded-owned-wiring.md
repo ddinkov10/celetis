@@ -2,11 +2,13 @@
 
 ## Date
 
-2026-12-14
+2026-12-15
 
 ## Related
 
 - [#46](https://github.com/ddinkov10/celetis/issues/46): the approved saved-answer and owned-refresh contract.
+- [#526](https://github.com/ddinkov10/celetis/issues/526): its `## Root cause` comment holds the refusal of a removal
+  that shows untracked files.
 - [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md): required integration scope.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): independent product adoption.
 - [ADR-0061](0061-setup-owns-a-marked-instruction-block.md): marker authority and byte preservation.
@@ -55,7 +57,11 @@ requirements can be adopted; differing unowned values stay unchanged with exact 
 no new claim. Markers retain their independent bounded authority.
 
 The planner refreshes current requirements and removes obsolete owned scopes, including a
-removed host's dedicated integration and a recorded Celetis marketplace entry (ADR-0118). A setup
+removed host's dedicated integration and a recorded Celetis marketplace entry (ADR-0118). A recorded
+ignore line goes only when Git shows no new untracked file without it. Else `check`, `try`, and `write`
+stop with exit 3 before any change, and list the files. The preflight compares two listings of untracked
+files: the current rules, and the same rules with each retired line negated. A negation also overrides
+the other ignore rules. So Git checks each new file again, with only the retired lines gone. A setup
 record that claims `scripts/celetis` is refused (ADR-0102). Shared requirements still needed
 by a selected host stay. The resulting record retains current claims only. Unchanged committed
 repeats skip equal writes. Product source, worktree setup references, extra ignores, baseline,
@@ -72,6 +78,15 @@ one final commit-and-push question. No separate cleanup question is added. Stage
 wiring paths. Report exact unresolved warnings; change no unowned
 caller. An unresolved collision prevents a current-wiring claim; no diff establishes native policy loading.
 
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Serves: 1 Intent to release: files that a retired line hides no longer make the main checkout dirty after
+  a setup run.
+- Serves: 2 Autonomous steps: the stop is in the setup run, which a person starts, not in each step of the daemon.
+- Hard limits and non-goals: none touched.
+
 ## Alternatives considered
 
 - Keep report-only cleanup and historical claims: does not meet the approved removal behavior.
@@ -80,11 +95,14 @@ caller. An unresolved collision prevents a current-wiring claim; no diff establi
 - Ask for each owned overwrite or removal: repeats a decision the approved scope rule already
   makes. The complete diff and existing final question expose the actual resulting change.
 - Treat every matching phrase as owned: cannot protect product additions or bound record input.
+- Keep a retired ignore line that still hides files, and warn: the obsolete claim stays, and no run has to
+  end it.
+- Warn, and ask in the skill: a direct `setup write` then removes the line with no question.
 
 ## Consequences
 
 Repeated setup can refresh owned wiring without repeated answer questions or manual retirement
-of owned entries. Manual edits inside owned keys or files are deliberately replaced or removed;
+of owned entries. A maintainer with old working files moves or deletes them once before setup runs. Manual edits inside owned keys or files are deliberately replaced or removed;
 maintainers must keep product content outside those scopes. Differing unowned values still need
 owner action. Effective native policy remains an explicit limit.
 

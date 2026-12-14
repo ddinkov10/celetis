@@ -880,7 +880,9 @@ For the main checkout, use this order:
 
 1. Update Celetis.
 2. Run the command below at the root of the main checkout.
-3. Run `/celetis:setup`. It replaces the old ignore lines that it owns with `.celetis/scratch/`.
+3. Run `/celetis:setup`. It replaces the old ignore lines that it owns with `.celetis/scratch/`. Setup stops
+   with exit 3 while the main checkout holds an untracked file that only these lines hide. It changes
+   nothing, and it lists the files.
 
 For an open lane, use this order after the new ignore line is on the trunk:
 
@@ -913,9 +915,10 @@ move .superpowers .celetis/scratch ':!.superpowers/sdd'
 - A failed move prints an error, and the old file stays.
 - It removes only empty folders. A second run is safe.
 
-Without the move, the old files stay in the old folders, and the new ignore line does not cover them.
-An old file that no other ignore rule covers makes its checkout dirty. A dirty main checkout stops
-each issue, and a dirty lane stops its own issue. The board shows no visual page for an old landing.
+In an open lane, and in another clone that pulls the new ignore line, no command checks for old files.
+The new ignore line does not cover them. An old file that no other ignore rule covers makes its
+checkout dirty. A dirty main checkout stops each issue, and a dirty lane stops its own issue. Without
+the move, the board shows no visual page for an old landing.
 
 ## The wiring on the trunk
 
@@ -925,7 +928,9 @@ including a custom part and the worktree setup. A file that git does not track a
 checkout dirty, and the resolver then stops each issue.
 
 Setup stops before any write when the index holds a staged change, or when an affected setup path
-has an uncommitted change, including a planned deletion. Validated obsolete owned paths are in the
+has an uncommitted change, including a planned deletion. It also stops while a retired ignore line
+hides an untracked file of the main checkout ([Move the old working files](#move-the-old-working-files)).
+Validated obsolete owned paths are in the
 plan and commit; starter documents stay product content. Setup stages only validated planned wiring
 paths and excludes unrelated product changes. After a failed write, the report shows the failing
 path, `git status --short`, the complete diff of each changed or deleted setup path, and every new
