@@ -1170,60 +1170,73 @@ td.mono {
 <script data-part="module">
 function LandingModule() {
   const { setup, assign } = XState;
-  const start = [
-    { guard: 'issueOpen', target: '.stopped', actions: assign({ cause: 'an open issue names develop' }) },
-    { guard: 'conflicts', target: '.stopped', actions: assign({ cause: 'develop conflicts with main' }) },
-    { guard: 'allOnMain', target: 'onMain', actions: assign({ cause: 'none' }) },
-    { guard: 'workToLand', target: 'checking', actions: assign({ cause: 'none', developMoved: false, mainMoved: false }) },
-  ];
+  const check = (remove) => ({ target: 'checking', actions: assign({ remove, cause: 'none', developMoved: false, mainMoved: false }) });
+  const stop = (cause) => ({ target: 'waiting.stopped', actions: assign({ cause }) });
+  const changed = (c) => c.developMoved || c.mainMoved || (c.remove && c.issueOpen);
+  const used = (c) => c.newWork || c.issueOpen;
+  const landed = { onMain: true, newWork: false, uncheckedOnMain: ({ context }) => context.developMoved || context.mainMoved };
   const machine = setup({
     guards: {
       issueOpen: ({ context }) => context.issueOpen,
-      conflicts: ({ context }) => !context.issueOpen && context.conflict,
-      allOnMain: ({ context }) => !context.issueOpen && !context.conflict && !context.newWork,
-      workToLand: ({ context }) => !context.issueOpen && !context.conflict && context.newWork,
       noIssueOpen: ({ context }) => !context.issueOpen,
       hasConflict: ({ context }) => context.conflict,
-      noConflict: ({ context }) => !context.conflict && context.newWork,
-      changed: ({ context }) => context.developMoved || context.mainMoved || context.issueOpen,
-      unchanged: ({ context }) => !(context.developMoved || context.mainMoved || context.issueOpen),
-      stillUsed: ({ context }) => context.newWork || context.issueOpen,
-      notUsed: ({ context }) => !context.newWork && !context.issueOpen,
+      canConflict: ({ context }) => !context.conflict && context.newWork,
+      workToLand: ({ context }) => !context.conflict && context.newWork,
+      conflictOnly: ({ context }) => !context.issueOpen && context.conflict,
+      allOnMain: ({ context }) => !context.issueOpen && !context.conflict && !context.newWork,
+      workAndNoIssue: ({ context }) => !context.issueOpen && !context.conflict && context.newWork,
+      changed: ({ context }) => changed(context),
+      sameAndKeep: ({ context }) => !changed(context) && !context.remove,
+      sameAndRemove: ({ context }) => !changed(context) && context.remove,
+      stillUsed: ({ context }) => used(context),
+      notUsed: ({ context }) => !used(context),
     },
   }).createMachine({
     id: 'branchLanding',
     initial: 'waiting',
-    context: { newWork: true, onMain: false, issueOpen: false, conflict: false, developMoved: false, mainMoved: false, uncheckedOnMain: false, removed: false, cause: 'none' },
+    context: { newWork: true, onMain: false, issueOpen: false, conflict: false, developMoved: false, mainMoved: false, remove: false, uncheckedOnMain: false, removed: false, cause: 'none' },
     on: {
       ISSUE_OPENED: { guard: 'noIssueOpen', actions: assign({ issueOpen: true }) },
       ISSUE_LANDED: { guard: 'issueOpen', actions: assign({ issueOpen: false, newWork: true, developMoved: true }) },
       ISSUE_MOVED_TO_MAIN: { guard: 'issueOpen', actions: assign({ issueOpen: false }) },
       MAIN_CHANGED: { actions: assign({ mainMoved: true }) },
-      MAIN_CONFLICTED: { guard: 'noConflict', actions: assign({ mainMoved: true, conflict: true }) },
+      MAIN_CONFLICTED: { guard: 'canConflict', actions: assign({ mainMoved: true, conflict: true }) },
       CONFLICT_REPAIRED: { guard: 'hasConflict', actions: assign({ conflict: false, newWork: true, developMoved: true }) },
     },
     states: {
       waiting: {
         initial: 'collecting',
-        on: { LANDING_STARTED: start },
+        on: {
+          LANDING_STARTED: [
+            { guard: 'workToLand', ...check(false) },
+            { guard: 'hasConflict', ...stop('develop conflicts with main'), target: '.stopped' },
+          ],
+          LANDING_WITH_REMOVAL_STARTED: [
+            { guard: 'issueOpen', ...stop('an open issue names develop'), target: '.stopped' },
+            { guard: 'conflictOnly', ...stop('develop conflicts with main'), target: '.stopped' },
+            { guard: 'allOnMain', target: 'removing', actions: assign({ remove: true, cause: 'none' }) },
+            { guard: 'workAndNoIssue', ...check(true) },
+          ],
+        },
         states: {
           collecting: { meta: { stage: 'Develop collects work', kind: 'idle' } },
           stopped: { meta: { stage: 'Stopped, nothing new landed', kind: 'you' } },
-          kept: { meta: { stage: 'On main, develop still exists', kind: 'you' } },
+          kept: { meta: { stage: 'On main, develop stays', kind: 'ok', meaning: 'Main holds the work of develop, and develop still exists.' } },
         },
       },
       checking: {
         meta: { stage: 'The landing runs the checks', kind: 'run' },
         on: {
           CHECKS_PASSED: [
-            { guard: 'changed', target: 'waiting.stopped', actions: assign({ cause: 'a branch or an issue changed during the checks' }) },
-            { guard: 'unchanged', target: 'onMain', actions: assign({ onMain: true, newWork: false, uncheckedOnMain: ({ context }) => context.developMoved || context.mainMoved }) },
+            { guard: 'changed', ...stop('a branch or an issue changed during the checks') },
+            { guard: 'sameAndKeep', target: 'waiting.kept', actions: assign(landed) },
+            { guard: 'sameAndRemove', target: 'removing', actions: assign(landed) },
           ],
-          CHECKS_FAILED: { target: 'waiting.stopped', actions: assign({ cause: 'the checks failed' }) },
-          PROCESS_ENDED: { target: 'waiting.stopped', actions: assign({ cause: 'the landing process ended' }) },
+          CHECKS_FAILED: stop('the checks failed'),
+          PROCESS_ENDED: stop('the landing process ended'),
         },
       },
-      onMain: {
+      removing: {
         meta: { stage: 'On main, the removal runs', kind: 'run' },
         on: {
           REMOVAL_STARTED: [
@@ -1238,6 +1251,7 @@ function LandingModule() {
   });
   const events = [
     ['LANDING_STARTED', 'You start the landing of develop'],
+    ['LANDING_WITH_REMOVAL_STARTED', 'You start the landing of develop with its removal'],
     ['CHECKS_PASSED', 'The checks pass'],
     ['CHECKS_FAILED', 'The checks fail'],
     ['REMOVAL_STARTED', 'Celetis starts the removal of develop'],
@@ -1251,43 +1265,49 @@ function LandingModule() {
   ];
   const guardText = {
     issueOpen: 'if an open issue names develop',
-    conflicts: 'if develop conflicts with main',
-    allOnMain: 'if main already has all the work',
-    workToLand: 'if develop has work to land and nothing blocks it',
     noIssueOpen: 'if no open issue names develop',
     hasConflict: 'if develop conflicts with main',
-    noConflict: 'if develop has work and there is no conflict yet',
-    changed: 'if a branch or an issue changed during the checks',
-    unchanged: 'if nothing changed during the checks',
+    canConflict: 'if develop has work and there is no conflict yet',
+    workToLand: 'if develop has work to land and no conflict',
+    conflictOnly: 'if develop conflicts with main',
+    allOnMain: 'if main already has all the work',
+    workAndNoIssue: 'if develop has work to land and nothing blocks it',
+    changed: 'if something changed during the checks',
+    sameAndKeep: 'if nothing changed and develop stays',
+    sameAndRemove: 'if nothing changed and develop goes away',
     stillUsed: 'if develop has new work or an open issue',
     notUsed: 'if develop has no new work and no open issue',
   };
   const guardReasons = {
     issueOpen: 'no open issue names develop',
-    conflicts: 'develop does not conflict with main',
-    allOnMain: 'develop has work that main lacks',
-    workToLand: 'develop has nothing to land, or something blocks it',
     noIssueOpen: 'an open issue names develop already',
     hasConflict: 'there is no conflict',
-    noConflict: 'there is a conflict already, or develop has no work',
+    canConflict: 'there is a conflict already, or develop has no work',
+    workToLand: 'develop has nothing to land',
+    conflictOnly: 'there is no conflict',
+    allOnMain: 'develop has work that main lacks',
+    workAndNoIssue: 'develop has nothing to land, or something blocks it',
     changed: 'nothing changed',
-    unchanged: 'something changed',
+    sameAndKeep: 'something changed, or develop goes away',
+    sameAndRemove: 'something changed, or develop stays',
     stillUsed: 'develop is not used',
     notUsed: 'develop is still used',
   };
   const rules = [
+    { id: 'asked-removal', text: 'Celetis removes develop only when you ask for it.', check: (s) => (s.context.removed && !s.context.remove ? 'develop is gone and you did not ask for it' : null) },
     { id: 'no-lost-work', text: 'Celetis removes develop only when main has all its work.', check: (s) => (s.context.removed && s.context.newWork ? 'develop is gone with work that main lacks' : null) },
     { id: 'no-lost-base', text: 'Celetis removes develop only when no open issue names it.', check: (s) => (s.context.removed && s.context.issueOpen ? 'an open issue lost its branch' : null) },
     { id: 'checked-content', text: 'Main gets only the content that passed the checks.', check: (s) => (s.context.uncheckedOnMain ? 'main got content that the checks did not see' : null) },
   ];
   const yes = (v) => (v ? 'yes' : 'no');
   const fields = [
-    { id: 'on-main', label: 'The work of develop landed on main', value: (s) => yes(s.context.onMain) },
+    { id: 'on-main', label: 'Work of develop landed on main', value: (s) => yes(s.context.onMain) },
     { id: 'new-work', label: 'Develop has work that main lacks', value: (s) => yes(s.context.newWork) },
     { id: 'develop-exists', label: 'Develop exists', value: (s) => yes(!s.context.removed) },
     { id: 'open-issue', label: 'An open issue names develop', value: (s) => yes(s.context.issueOpen) },
     { id: 'conflict', label: 'Develop conflicts with main', value: (s) => yes(s.context.conflict) },
     { id: 'cause', label: 'Cause of the last stop', value: (s) => s.context.cause },
+    { id: 'asked', label: 'You asked for the removal', value: (s) => yes(s.context.remove), check: true },
     { id: 'unchecked', label: 'Main has content with no check', value: (s) => yes(s.context.uncheckedOnMain), check: true },
   ];
   return { machine, events, guardText, guardReasons, rules, fields };
@@ -1300,19 +1320,76 @@ function LandingModule() {
 const FLOWS = [{ key: 'landing', name: 'Landing of a long-lived branch', module: LandingModule }];
 const DEMO = {
   "title": "How a long-lived branch lands on main",
-  "subtitle": "A branch such as develop lands on main as a whole, and then Celetis removes it. PROTOTYPE: this page is throwaway.",
+  "subtitle": "A branch such as develop lands on main as a whole. Celetis removes it only when you ask for that. PROTOTYPE: this page is throwaway.",
   "freeStory": "Develop holds finished work. Click any step that the flow allows now.",
-  "groups": {"waiting": ["No landing runs", "No landing"]},
+  "groups": {
+    "waiting": [
+      "No landing runs",
+      "No landing"
+    ]
+  },
   "scenarios": [
     {
-      "key": "land-develop",
-      "tab": "Land develop",
+      "key": "land-and-keep",
+      "tab": "Land, and develop stays",
       "kind": "happy",
-      "story": "The last issue lands on develop. You start the landing, the checks pass, and develop goes away.",
+      "story": "You start the landing and ask for no removal. Develop stays, collects more work, and lands again later.",
       "actions": [
+        "landing-started",
+        "checks-passed",
         "issue-opened",
         "issue-landed",
         "landing-started",
+        "checks-passed"
+      ]
+    },
+    {
+      "key": "land-and-remove",
+      "tab": "Land, and remove develop",
+      "kind": "happy",
+      "story": "You start the landing and ask for the removal. Develop lands, and then it goes away.",
+      "actions": [
+        "landing-with-removal-started",
+        "checks-passed",
+        "removal-started"
+      ]
+    },
+    {
+      "key": "remove-later",
+      "tab": "Remove develop later",
+      "kind": "edge",
+      "story": "Develop landed and stayed. Later you ask for its removal. Main has all its work, so no check runs again.",
+      "actions": [
+        "landing-started",
+        "checks-passed",
+        "landing-with-removal-started",
+        "removal-started"
+      ]
+    },
+    {
+      "key": "open-issue-keep",
+      "tab": "Open issue, develop stays",
+      "kind": "edge",
+      "story": "An open issue still names develop. Develop stays, so the finished work lands and the issue continues.",
+      "actions": [
+        "issue-opened",
+        "landing-started",
+        "checks-passed",
+        "issue-landed",
+        "landing-started",
+        "checks-passed"
+      ]
+    },
+    {
+      "key": "open-issue-remove",
+      "tab": "Open issue, with the removal",
+      "kind": "edge",
+      "story": "You ask for the removal while an open issue still names develop. Nothing lands until you deal with that issue.",
+      "actions": [
+        "issue-opened",
+        "landing-with-removal-started",
+        "issue-moved-to-main",
+        "landing-with-removal-started",
         "checks-passed",
         "removal-started"
       ]
@@ -1325,22 +1402,7 @@ const DEMO = {
       "actions": [
         "main-changed",
         "landing-started",
-        "checks-passed",
-        "removal-started"
-      ]
-    },
-    {
-      "key": "open-issue",
-      "tab": "An issue is still open",
-      "kind": "edge",
-      "story": "You start the landing while an open issue still names develop. It lands only after you deal with that issue.",
-      "actions": [
-        "issue-opened",
-        "landing-started",
-        "issue-moved-to-main",
-        "landing-started",
-        "checks-passed",
-        "removal-started"
+        "checks-passed"
       ]
     },
     {
@@ -1353,8 +1415,7 @@ const DEMO = {
         "landing-started",
         "conflict-repaired",
         "landing-started",
-        "checks-passed",
-        "removal-started"
+        "checks-passed"
       ]
     },
     {
@@ -1377,8 +1438,8 @@ const DEMO = {
       "kind": "staleness",
       "story": "An issue lands on develop while the checks run. The checks did not see that work.",
       "actions": [
-        "landing-started",
         "issue-opened",
+        "landing-started",
         "issue-landed",
         "checks-passed",
         "landing-started",
@@ -1395,34 +1456,33 @@ const DEMO = {
         "main-changed",
         "checks-passed",
         "landing-started",
-        "checks-passed",
-        "removal-started"
+        "checks-passed"
       ]
     },
     {
       "key": "late-issue",
       "tab": "New work before the removal",
       "kind": "concurrency",
-      "story": "Develop landed on main, but a new issue lands on develop before the removal.",
+      "story": "You asked for the removal, and develop is on main. A new issue lands on develop before the removal.",
       "actions": [
-        "landing-started",
+        "landing-with-removal-started",
         "checks-passed",
         "issue-opened",
         "issue-landed",
         "removal-started",
-        "landing-started"
+        "landing-with-removal-started"
       ]
     },
     {
       "key": "process-ends",
       "tab": "The process ends before the removal",
       "kind": "lifecycle",
-      "story": "Develop is on main when the landing process ends. You start the landing again.",
+      "story": "Develop is on main when the landing process ends. You start the landing with the removal again.",
       "actions": [
-        "landing-started",
+        "landing-with-removal-started",
         "checks-passed",
         "process-ended",
-        "landing-started",
+        "landing-with-removal-started",
         "removal-started"
       ]
     },
@@ -1430,12 +1490,12 @@ const DEMO = {
       "key": "started-twice",
       "tab": "Landing started twice",
       "kind": "repeat",
-      "story": "You start the landing two times. The second start is refused while the first one runs.",
+      "story": "You start the landing two times. The second start is refused while the first one runs, and after it there is nothing to land.",
       "actions": [
         "landing-started",
         "landing-started",
         "checks-passed",
-        "removal-started"
+        "landing-started"
       ]
     },
     {
@@ -1445,14 +1505,14 @@ const DEMO = {
       "story": "Something tries to remove develop before its work is on main.",
       "actions": [
         "removal-started",
-        "landing-started",
+        "landing-with-removal-started",
         "removal-started",
         "checks-passed",
         "removal-started"
       ]
     }
   ],
-  "about": "The name develop is only an example. Today Celetis has no landing for a long-lived branch, so there is one flow and no comparison. Each hard-case kind has a scenario. The end state is the one state with no way out, on purpose: develop is gone. A process that ends during the checks lands nothing, and you start again."
+  "about": "The name develop is only an example. Today Celetis has no landing for a long-lived branch, so there is one flow and no comparison. Each hard-case kind has a scenario. The one end state is there on purpose: develop is gone. A process that ends during the checks lands nothing, and you start again."
 };
 </script>
 <!-- end of slot: config -->
