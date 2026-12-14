@@ -2,5 +2,7 @@
 
 The call of `worktree <n>` waits for its result, also when it moves to a background task
 (`<plugin>/references/procedures/entry/claude.md`). Enter the exact printed checkout with
-`EnterWorktree`, unless already there. Before a landing or
-a removal, use `ExitWorktree` with keep, then verify the main checkout.
+`EnterWorktree`, unless already there. Directly before that call, run `cd '<checkout>'` in the
+shell, with the checkout of the entry as `<checkout>`. The tool takes the repository of the shell
+folder, and an earlier `cd` into `<plugin>` can leave the shell in another repository. Before a
+landing or a removal, use `ExitWorktree` with keep, then verify the main checkout.
