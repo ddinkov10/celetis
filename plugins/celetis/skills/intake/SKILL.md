@@ -12,6 +12,7 @@ Raw-idea entry point that sits before `/celetis:triage`. Two jobs: write the int
 
 **Where it writes:** the issue. Draft the template in `.celetis/scratch/intents/YYYY-MM-DD-<slug>-intent.md` (gitignored scratch), then post it:
 free text → apply `<plugin>/references/procedures/new-issue.md`. With a new key, continue with it.
+With a stop, end the intake.
 With a picked key, take the path of an existing `#<n>` with that key: only when the picked issue has
 no intent (no body that starts with `# Intent:` and no `## Intent` comment), fill the intent again
 with that issue as the source, and post it. Then go to Step 2 with that key;
@@ -23,8 +24,9 @@ first line — never rewrite the reporter's body.
 ```
 Reads:   raw request (chat, pasted text, crash link) or an existing issue #<n>
 Writes:  the intent onto the issue (a new issue's body, or a `## Intent` comment); nothing, on a
-         picked issue that holds an intent
-Stops:   when the human rejects the proposal; in a step session, after the intent
+         picked issue that holds an intent; the base of a new issue, as its label
+Stops:   when the human rejects the proposal, also before the issue exists; in a step session,
+         after the intent
 Never:   classify type, gate, write a spec, write code
 ```
 
@@ -35,7 +37,9 @@ rules.
 
 ## Step 2 — handoff question
 
-Read the intent back. Ask "proceed?" and wait for the answer. On no, stop. On yes, invoke `/celetis:triage #<n>`. Triage owns the type decision.
+When the person already answered "proceed?" in `<plugin>/references/procedures/new-issue.md`, invoke `/celetis:triage #<n>` at once, with no second question.
+
+Else read the intent back. Ask "proceed?" and wait for the answer. On no, stop. On yes, invoke `/celetis:triage #<n>`. Triage owns the type decision.
 
 In a step session, ask nothing: stop after the intent is on the issue, and leave triage to the daemon, which starts it in a fresh session.
 
@@ -55,7 +59,7 @@ Intake fires BEFORE any other action on a raw request. These rules are absolute:
 - **Fill `Repro` completely.** The intent is the reproduction source of truth. Copy every
   replication input from the source into `Repro` — site URL, script URL, username, password,
   steps — verbatim.
-- **Stop at "proceed?".** After writing the intent, do nothing else: Step 2 holds the question, the wait, the answers, and the stop of a step session.
+- **Stop at "proceed?".** After the intent is on the issue and the base is settled, do nothing else. Step 2 holds the question, the wait, the answers, and the stop of a step session. It also says when the person already answered.
 
 ## Red Flags — STOP
 

@@ -41,7 +41,9 @@ export async function runSetup(checkout: string, config: Config, main: string): 
   return code;
 }
 
-export async function worktrees(cwd: string, signal?: AbortSignal): Promise<{ path: string; branch?: string }[]> {
+export type Tree = { path: string; branch?: string; prunable: boolean };
+
+export async function worktrees(cwd: string, signal?: AbortSignal): Promise<Tree[]> {
   signal?.throwIfAborted();
   const result = await runGit(['worktree', 'list', '--porcelain', '-z'], { cwd, signal });
   signal?.throwIfAborted();
@@ -54,8 +56,27 @@ export async function worktrees(cwd: string, signal?: AbortSignal): Promise<{ pa
       return {
         path: resolve((fields.find((field) => field.startsWith('worktree ')) as string).slice(9)),
         branch: fields.find((field) => field.startsWith('branch refs/heads/'))?.slice(18),
+        prunable: fields.some((field) => field.startsWith('prunable')),
       };
     });
+}
+
+export async function pullLine(
+  base: string,
+  main: string,
+  signal?: AbortSignal,
+  list: (cwd: string, signal?: AbortSignal) => Promise<Tree[]> = worktrees,
+): Promise<string | null> {
+  try {
+    const tree = (await list(main, signal)).find(
+      (item) => item.branch === base && !item.prunable && item.path !== resolve(main),
+    );
+    return tree
+      ? printable(`land: the worktree ${tree.path} is on ${base} and did not move; run git pull there`)
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function checkoutOf(branch: string, cwd = process.cwd(), signal?: AbortSignal): Promise<string> {

@@ -307,7 +307,9 @@ of `issue` (also `create`), the epic definition, `land` when it holds, and the L
 | `hold-landing` | the landing of a `feature` or `bug` waits until the maintainer lands or discards the change. A hold is active while the issue has the label, a history entry that added it, or a `## Held` comment of the engine login | `land` when it holds a change, `issue <n> hold`, or Hold landing on the board | no act: it goes with the closed issue, and a removal by hand releases nothing |
 | `base:<branch>` | the branch that the lane starts from, follows, and lands on. It is not one of the twelve labels | `issue <n> base <branch>` | `issue <n> base <other>` replaces it, or a removal by hand |
 
-The label `base:<branch>` names the base of one issue. An issue with no base label takes the label of its epic. An issue
+The label `base:<branch>` names the base of one issue. A person names the base by hand with the act
+`base`. A new free-text request saves its confirmed base with the same act
+([The base of an issue](workflow.md#the-base-of-an-issue)). An issue with no base label takes the label of its epic. An issue
 and its epic with no base label use the default branch. A child that must use the default branch carries the label
 `base:<default branch>`. To remove a name, delete the label from the issue or from the epic. The act `base` makes the
 label when it is missing, and removes each other `base:` label. On GitHub, two labels that differ only in case are one

@@ -351,6 +351,18 @@ Name the base of an issue with `celetis --agent <host> issue <n> base <branch>`,
 `base:<branch>` in the tracker. The same label on an epic names the base of each child that has no
 label of its own. A child names the default branch to leave the base of its epic.
 
+A new free-text request gets a proposed base from the first source that applies:
+
+1. The branch that the request names for the work.
+2. The base of the epic that the request names.
+3. The folder, by `celetis base`. A lane worktree gives its lane base. Another branch that is on
+   `origin` gives itself, except a `prototype/` branch. Another branch that is not on `origin` gives
+   the default branch, with no line about the base.
+
+When the proposal is not the default branch, the session shows it and asks before it creates the issue.
+Confirm it, or name another branch. The session then creates the issue. It saves the base with the act
+above when the issue does not get that base already.
+
 - Name the base before the first commit of the lane. The next step then moves the lane to the branch.
 - After the lane has a commit of its own, a changed name stops the step with exit 3. To use the new
   base, delete the lane and start again. With the landing `pr`, also close its PR and delete its branch.
@@ -498,6 +510,8 @@ With the landing `merge`, a main checkout on the lane base moves to the new head
 another branch stays. For a landing on the default branch, `land` then prints
 `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there`. For another
 lane base, it prints this line only when the main checkout is on that branch and did not move.
+For another lane base, `land` also prints `land: the worktree <path> is on <base> and did not move; run git pull there`.
+The line names a worktree of that base, other than the main checkout, with a folder on disk. `land` never moves that worktree.
 
 The exit status and the first word of the `land` line give the result:
 

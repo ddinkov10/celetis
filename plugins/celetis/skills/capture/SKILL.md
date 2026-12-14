@@ -58,8 +58,9 @@ change. Input: `#<n>`, or the request in free text.
      the person's words, save it as `.celetis/scratch/intents/YYYY-MM-DD-<slug>-intent.md`, and
      apply `<plugin>/references/procedures/new-issue.md`. With a new key, tell the person the key
      at once: a retry after an interruption uses that `#<n>` and creates no second issue. With a
-     picked key, start again at step 1 with the picked key as the input `#<n>`, and keep the
-     decided work of this chat: each step runs again, also the confirmation of step 3.
+     stop, post no record and do not hand on. With a picked key, start again at step 1 with the
+     picked key as the input `#<n>`, and keep the decided work of this chat: each step runs again,
+     also the confirmation of step 3.
    - `#<n>` on the `run /celetis:triage` row with no intent (no `## Intent` comment, and a body
      that does not start with `# Intent:`): fill the intent as above, but from the issue when the key
      came from a pick, and post it first with
@@ -72,8 +73,9 @@ change. Input: `#<n>`, or the request in free text.
    `.celetis/scratch/captures/YYYY-MM-DD-<n>-record.md`, with `## Captured` as its first line, and
    post it with `celetis --agent <host> issue <n> comment <record>`.
 6. **Hand on** by the states table. For free text, first read the intent back and ask
-   "proceed?"; on no, stop, and the issue keeps its intent and its record. Invoke a lane skill as
-   the entry contract says, with `#<n>`.
+   "proceed?"; on no, stop, and the issue keeps its intent and its record. Ask no such question when
+   the person already answered it in `<plugin>/references/procedures/new-issue.md`. Invoke a lane
+   skill as the entry contract says, with `#<n>`.
 
 ## The states table
 

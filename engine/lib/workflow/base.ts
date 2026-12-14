@@ -4,7 +4,7 @@ import { exits } from '../contract/contract.ts';
 import { type GitOptions, runGit } from '../process/git.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type Issue, type Tracker, TrackerError } from '../tracker/tracker.ts';
-import { branchPattern } from './workflow.ts';
+import { branchPattern, isLaneBranch, laneKey } from './workflow.ts';
 
 export type BaseLabel = `base:${string}`;
 
@@ -89,6 +89,26 @@ export async function writeBase(branch: string, base: string, cwd: string): Prom
 export async function onOrigin(base: string, cwd: string, signal?: AbortSignal): Promise<boolean> {
   const args = ['ls-remote', '--exit-code', '--', 'origin', `refs/heads/${base}`];
   return (await read(args, 2, { cwd, signal })) !== null;
+}
+
+export function folderBase(branch: string, record: string | null, defaultBranch: string): string {
+  if (branch === '' || branch === defaultBranch || branch.startsWith('prototype/')) return defaultBranch;
+  return isLaneBranch(branch) ? (record ?? defaultBranch) : branch;
+}
+
+export async function proposedBase(cwd: string, defaultBranch: string): Promise<string> {
+  const branch = (await read(['branch', '--show-current'], null, { cwd })) ?? '';
+  const record = isLaneBranch(branch) ? await readBase(branch, cwd) : null;
+  if (record === moving)
+    throw new HostError(
+      printable(
+        `the move of ${branch} to its base stopped; run celetis --agent <host> worktree ${laneKey(branch) ?? '<n>'}`,
+      ),
+      exits.prerequisite,
+    );
+  const candidate = folderBase(branch, record, defaultBranch);
+  if (candidate === defaultBranch) return candidate;
+  return (await onOrigin(candidate, cwd)) ? candidate : defaultBranch;
 }
 
 export const baseRefspec = (base: string): string => `+refs/heads/${base}:refs/remotes/origin/${base}`;

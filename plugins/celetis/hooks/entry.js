@@ -12497,6 +12497,12 @@ var commands = [
     form("next-step <n>", [], { ...reads, purpose: "Reads the next step of one issue." }),
     form("next-step", [required2("--open")], { ...reads, purpose: "Reads the next step of each open issue." })
   ], "The resolver: the next step of one issue, or of each open issue"),
+  entry("base", true, [
+    form("base", [], {
+      ...reads,
+      purpose: "Reads the proposed base of a new issue from the checkout, and the default branch."
+    })
+  ], 'Prints one JSON document, {"base":"<branch>","default":"<branch>"}, with the base that the checkout proposes for a new issue and the default branch. It writes nothing, asks nothing, and reads no issue'),
   entry("events", true, [
     form("events", [optional2("--after", "<id>")], {
       ...reads,
@@ -12612,6 +12618,7 @@ var helpText = [
 `);
 var hinted = new Set([
   "assist",
+  "base",
   "capscore",
   "coordinator",
   "attempts",

@@ -107,6 +107,7 @@ export type CommandName =
   | 'agents'
   | 'assist'
   | 'attempts'
+  | 'base'
   | 'capscore'
   | 'config'
   | 'coordinator'
@@ -883,6 +884,17 @@ export const commands: readonly Entry[] = [
     'The resolver: the next step of one issue, or of each open issue',
   ),
   entry(
+    'base',
+    true,
+    [
+      form('base', [], {
+        ...reads,
+        purpose: 'Reads the proposed base of a new issue from the checkout, and the default branch.',
+      }),
+    ],
+    'Prints one JSON document, {"base":"<branch>","default":"<branch>"}, with the base that the checkout proposes for a new issue and the default branch. It writes nothing, asks nothing, and reads no issue',
+  ),
+  entry(
     'events',
     true,
     [
@@ -1110,6 +1122,7 @@ export const helpText = [
 
 const hinted: ReadonlySet<CommandName> = new Set([
   'assist',
+  'base',
   'capscore',
   'coordinator',
   'attempts',

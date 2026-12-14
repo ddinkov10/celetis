@@ -18,7 +18,7 @@ import { type Issue, TrackerError } from '../tracker/tracker.ts';
 import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin } from '../workflow/base.ts';
 import { holdApplies, holdOf } from '../workflow/hold.ts';
 import { branchGlobs, decide, landable, laneOf } from '../workflow/workflow.ts';
-import { checkoutOf, deleteRemoteBranches, refusedDeletion, removeLane } from '../workflow/worktree.ts';
+import { checkoutOf, deleteRemoteBranches, pullLine, refusedDeletion, removeLane } from '../workflow/worktree.ts';
 import { carriesRelease, holdGate, patchId } from './hold.ts';
 import { mergeMechanism } from './merge.ts';
 import { mergedPull, prMechanism } from './pr.ts';
@@ -341,6 +341,10 @@ export async function runLanding(landing: Landing, main: string, signal: AbortSi
         cleanup = `the change is on ${shown}, but the removal of ${branch} stopped; run celetis --agent <host> land again`;
         console.log(`land: #${n} is on ${shown}`);
         await mechanism.after();
+        if (laneBase !== defaultBranch) {
+          const pull = await pullLine(laneBase, main, signal);
+          if (pull !== null) console.log(pull);
+        }
         await completeParent();
         interrupted();
         const refused = await deleteRemoteBranches([branch], main, signal);

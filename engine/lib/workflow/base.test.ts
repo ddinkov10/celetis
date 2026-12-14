@@ -7,6 +7,7 @@ import {
   baseLabel,
   branchOfLabel,
   differsLine,
+  folderBase,
   missingLine,
   moving,
   namedBase,
@@ -188,5 +189,21 @@ describe('the lines of a refusal', () => {
       'the base a\\u202eb of #7 is not on origin; push that branch, or name another base',
     );
     expect(unfinishedLine('feat/7-x', '/a\u{202e}b')).toContain('git worktree remove --force /a\\u202eb,');
+  });
+});
+
+describe('folderBase', () => {
+  test.each([
+    ['main', null, 'main'],
+    ['', null, 'main'],
+    ['feat/7-export', 'develop', 'develop'],
+    ['feat/7-Export', 'develop', 'develop'],
+    ['feat/7-export', null, 'main'],
+    ['prototype/7-export', null, 'main'],
+    ['develop', null, 'develop'],
+    ['release/1.0', null, 'release/1.0'],
+    ['feat/export', null, 'feat/export'],
+  ])('the folder on %p with the record %p gives %p', (branch, record, base) => {
+    expect(folderBase(branch, record, 'main')).toBe(base);
   });
 });

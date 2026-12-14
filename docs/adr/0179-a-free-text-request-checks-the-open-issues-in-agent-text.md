@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-06
+2026-12-14
 
 ## Related
 
@@ -11,6 +11,8 @@
   gaps".
 - [`plugins/celetis/references/procedures/new-issue.md`](../../plugins/celetis/references/procedures/new-issue.md):
   the module of the decision.
+- [ADR-0206](0206-the-start-folder-proposes-the-base-of-a-new-issue.md): the base of the lane, the second question of the
+  module.
 - [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md): the engine enforces the lifecycle and the
   landing. A reader can ask why this check is not in the engine.
 - [ADR-0144](0144-the-github-tracker-reads-only-the-text-of-trusted-authors.md): the GitHub tracker reads only the
@@ -37,10 +39,15 @@ asked for the "best long term solution".
 ## Decision
 
 The check of the open issues before the create of a free-text issue is agent text in one shared procedure module,
-`new-issue.md`, not a check of the engine in `issue create`. The module owns the whole act: the read of the open
-issues, the view of each title that can share the reason, one question to the person on a match, and the create.
-`intake`, the lane start, and `capture` cite it in place of their own `issue create` line, and each names where
-it goes on with a new key or with the key that the person picked.
+`new-issue.md`, not a check of the engine in `issue create`. The module owns the whole act, in this order:
+
+1. The read of the open issues, and the view of each title that can share the reason.
+2. One question to the person on a match.
+3. The base of the lane, with a question when the base is not the default branch (ADR-0206).
+4. The create, and directly after it the save of the base.
+
+The callers are `intake`, the lane start, and `capture`. They cite the module in place of their own
+`issue create` line. Each names where it goes on with a new key or with the key that the person picked.
 
 The match needs judgment of meaning: a keyword match, as in approach B, misses a reason in other words. The module
 keeps `ideate`, the epic children, and `feedback` unchanged, so no caller with no free text pays for the check.

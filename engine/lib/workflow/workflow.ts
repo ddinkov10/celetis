@@ -73,6 +73,10 @@ export function laneKey(ref: string): IssueKey | null {
   return captured(new RegExp(`^(?:${prefixes()})/(${keySource()})-[a-z0-9][a-z0-9-]*$`).exec(ref));
 }
 
+export function isLaneBranch(ref: string): boolean {
+  return new RegExp(`^(?:${prefixes()})/${keySource()}-`).test(ref);
+}
+
 export function branchGlobs(key: IssueKey): string[] {
   return laneNames.map((lane) => `${lanes[lane].prefix}/${key}-*`);
 }
