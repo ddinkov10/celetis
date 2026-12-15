@@ -264,7 +264,7 @@ export const favicon = (
   colors: Readonly<{ tile: string; mark: string; needs: string; works: string }>,
 ) => {
   const fill = badge === 'needs' || badge === 'works' ? colors[badge] : null;
-  const dot = fill ? `<circle cx="24" cy="8" r="6" fill="${fill}" stroke="${colors.tile}" stroke-width="2"/>` : '';
+  const dot = fill ? `<circle cx="24" cy="16" r="4" fill="${fill}"/>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colors.tile}"/><path d="${LOGO_PATH}" transform="translate(6 6) scale(1.25)" fill="${colors.mark}"/>${dot}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 };

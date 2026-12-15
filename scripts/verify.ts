@@ -83,6 +83,7 @@ export const fileRoles: Record<string, string> = {
   LICENSE: 'the MIT licence text of the repository; stays unchanged',
   'engine/board/fonts/geist.woff2': 'binary font delivery asset',
   'engine/board/fonts/geist-mono.woff2': 'binary font delivery asset',
+  'plugins/celetis/.claude-plugin/icon.png': 'binary plugin listing icon',
   'engine/board/index.html': 'HTML remains exempt until stable Biome HTML checking, per issue 83',
   'engine/board/dev.html':
     'HTML remains exempt until stable Biome HTML checking, per issue 83; engine/board/dev.ts serves it as an HTML import',
