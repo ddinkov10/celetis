@@ -168,7 +168,8 @@ const variants: [string, string, string, () => void][] = [
   ['2', 'Summary', 'density: medium, one row per part and the 5 newest changes', summary],
   ['3', 'Quiet', 'density: low, one sentence and 3 changes', quiet],
 ];
-for (const [key, name, axis, show] of variants) {
+const only = process.argv[2];
+for (const [key, name, axis, show] of variants.filter(([key]) => only === undefined || key === only)) {
   console.log(`\n${bold(`${key} · ${name}: ${axis}`)}`);
   show();
 }
