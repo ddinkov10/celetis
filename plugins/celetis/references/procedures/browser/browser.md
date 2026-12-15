@@ -27,6 +27,15 @@ Each browser is a browser of the session's own ("The session's own browser").
   Playwright MCP server with `--isolated` and `--headless`. Two other tools count when they show no window. One is a script with a headless browser, for a capture of `<plugin>/references/procedures/ui/captures.md`. The other is a remote browser tool of the host, which runs its browser on another machine, for rung 4 of `<plugin>/references/procedures/component-research/component-research.md`, "The ladder". The CSP-bypass call of `<plugin>/references/procedures/design/page-csp.md` and the design review of `<plugin>/references/procedures/design/review.md` need the named form. They need it because they use `browser_run_code_unsafe` and the other tools of the Playwright MCP server.
 - **The window browser** is a Playwright MCP server with `--isolated` and no `--headless`. It shows
   a window. It does only the `generate` pick of `<plugin>/references/procedures/design/pick.md`, "The pick", and the sign-in for that pick ("A page behind a sign-in").
+  The page of each tab takes the size and the pixel ratio of its window. So the session sets no
+  viewport, screen, or device scale on a tab of this browser. It calls no `browser_resize`, and no
+  `setViewportSize` or `Emulation.setDeviceMetricsOverride` in `browser_run_code_unsafe`. A sized
+  check runs in the background browser. Before the first navigation of each tab, maximize the window
+  of that tab with `browser_run_code_unsafe` and this call:
+
+  `async (page) => { const cdp = await page.context().newCDPSession(page); const { windowId } = await cdp.send('Browser.getWindowForTarget'); await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'maximized' } }); }`
+
+  A failed or refused maximize call is no stop. The act goes on in the window at its size.
 
 A tool that shows a window does no agent check: a Playwright MCP server with no `--headless`, and
 the browser pane of the host. A server with `--extension`, `--cdp-endpoint`, or
@@ -40,6 +49,8 @@ The read starts no browser. The role of each server comes from its arguments:
 - A server whose mode the arguments do not show has no role, and the agent does not use it: for
   example a mode in the environment of the server (`PLAYWRIGHT_MCP_HEADLESS`) or in a `--config`
   file.
+- A server with no `--headless` and with `--viewport-size` or `--device` in the arguments has no
+  role: its pages do not follow the window.
 - For each other server, `--headless` in the arguments makes the background browser, and no
   `--headless` makes the window browser.
 
@@ -76,7 +87,7 @@ element counts and the in-page scans of that scenario take the Verify row.
 
 The setup action of a missing background browser is: add a Playwright MCP server with `--isolated`
 and `--headless`. The setup action of a missing window browser is: add a Playwright MCP server with
-`--isolated` and no `--headless`.
+`--isolated`, and with no `--headless`, no `--viewport-size`, and no `--device`.
 
 ## A page behind a sign-in
 

@@ -127,8 +127,9 @@ new element of a screen, takes its own pick by this section.
    no browser pane of the host and no `--open`. Do these acts in this order:
    1. Print `design: a Chrome window opens now for the pick.` just before the first window-browser
       call.
-   2. Open the tab, and make the call of `<plugin>/references/procedures/design/page-csp.md`. Do not go
-      to the page yet.
+   2. Open the tab, and make the call of `<plugin>/references/procedures/design/page-csp.md`. Then make
+      the maximize call of `<plugin>/references/procedures/browser/browser.md`, "The two browsers". Do
+      not go to the page yet.
    3. Start the UI command in the prototype checkout by
       `<plugin>/references/procedures/ui/platform-rows.md`, "The UI command", unless the session
       already started it there. The origin of the URL of that instance is the `--dev-url` of
@@ -149,7 +150,8 @@ new element of a screen, takes its own pick by this section.
    after the terminal answer (item 6).
 5. **The terminal question.** Ask in the terminal (the item "The question" of `<plugin>/references/procedures/design/<host>.md`): accept or discard the variants in the
    overlay of the window browser, then answer. The question says that the overlay is in that window,
-   asks the maintainer to stay on the product page there, and names the model of each variant. The
+   asks the maintainer to stay on the product page there, and names the model of each variant. After a
+   failed or refused maximize call of act 2, the question also says that the window did not maximize. The
    options are "I accepted a variant", "I discarded them", and "The overlay did not show".
 6. **The read of the choice.** After "I accepted a variant" or "I discarded them", run
    `live-poll --timeout=5000` once. This replaces the long wait of Step 3:
@@ -174,5 +176,5 @@ structured question channel of `<impeccable>/reference/new-work-world.md`. The c
 the pick.
 
 `generate` has no such channel. When `generate` cannot start, or the overlay did not show, stop the
-look decision (`<plugin>/references/procedures/stop/stop.md`, "The two modes"). The message of the stop names the exact failure and one setup action, which ends with "then start the step again". The setup action is the act that lets the overlay show on the page. An example is a start of the UI command of the product, or the window browser of `<plugin>/references/procedures/browser/browser.md`, "The two browsers". When the host refuses a call on the window browser at the pick, or the call fails, it is this stop too. The setup action is the one of `<plugin>/references/procedures/design/design.md`, "Missing". Before each stop of `generate`, run `live-server stop` when `impeccable live`
+look decision (`<plugin>/references/procedures/stop/stop.md`, "The two modes"). The message of the stop names the exact failure and one setup action, which ends with "then start the step again". The setup action is the act that lets the overlay show on the page. An example is a start of the UI command of the product, or the window browser of `<plugin>/references/procedures/browser/browser.md`, "The two browsers". When the host refuses a call on the window browser at the pick, or the call fails, it is this stop too. The maximize call is the exception: `<plugin>/references/procedures/browser/browser.md`, "The two browsers", gives its act. The setup action is the one of `<plugin>/references/procedures/design/design.md`, "Missing". Before each stop of `generate`, run `live-server stop` when `impeccable live`
 has started. Then stop the UI command as `<plugin>/references/procedures/ui/platform-rows.md`, "The UI command", says. The prototype checkout stays.

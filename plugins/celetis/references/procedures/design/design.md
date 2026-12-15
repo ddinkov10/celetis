@@ -91,8 +91,8 @@ start the step again":
   the product.
 - The read finds no background browser, or the call fails on it: add a Playwright MCP server with
   `--isolated` and `--headless`.
-- The read finds no window browser, or a call fails on it at the pick: add a Playwright MCP server
-  with `--isolated` and no `--headless`.
+- No window browser, or a failed call on it at the pick: add a Playwright MCP server with
+  `--isolated`, without `--headless`, `--viewport-size`, or `--device`.
 - Either browser is busy, or is not the session's. Then the message names the cause and the page or the busy message of `<plugin>/references/procedures/browser/browser.md`, "The session's own browser", in place of a setup action.
 - The host refused the `browser_run_code_unsafe` call: approve the call in the review of the host,
   or add a permission rule of the host for it. The plugin recommends no allow rule: the tool is

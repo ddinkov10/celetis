@@ -2,12 +2,15 @@
 
 ## Date
 
-2026-12-10
+2026-12-15
 
 ## Related
 
 - [Issue #277](https://github.com/ddinkov10/celetis/issues/277): handle the gaps of the UI proposal
   prototypes. Its first gap is the Content-Security-Policy of the product page.
+- [Issue #532](https://github.com/ddinkov10/celetis/issues/532): the pick window rendered cut off
+  after a session set a viewport size on the pick tab. The window browser now gets no viewport
+  emulation, and the pick maximizes its window.
 - [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): `impeccable`
   gives the options, and a browser pick is a question in the terminal. The pick in the overlay of
   the Playwright window keeps that question.
@@ -64,6 +67,16 @@ own, and the text gave no rule.
 - **The premises of the build** (2026-11-08). The bypass also covers a page whose CSP is only in a
   `<meta http-equiv="Content-Security-Policy">` tag. A tab with no call signed in, and a later
   bypassed tab sent its cookie, so the tabs of the default context of `--isolated` share cookies.
+- **The pick window** (2026-12-15, #532; `@playwright/mcp` 0.0.87, playwright-core
+  1.66.0-alpha-2026-12-10, Chrome 158, macOS). The window browser has no `--viewport-size`, so its
+  pages have `viewport: null` and follow the window. The #451 pick called `page.setViewportSize` on
+  its pick tab. The page rendered at 1536×864 CSS px with devicePixelRatio 1 in a 1200×737 window.
+  It was cut off and not sharp (capture repro of #532). The probe `max.mjs` ran
+  `Browser.setWindowBounds` with `windowState: 'maximized'` through `newCDPSession`. The window took
+  the 1440×781 available area. The page became 1440×694 CSS px at devicePixelRatio 2. On a closed
+  page, the call threw `browserContext.newCDPSession: page: no object with guid ...`. With a bad
+  window id, it threw `Protocol error (Browser.setWindowBounds): Browser window not found`. The tab
+  stayed usable.
 - **The tool.** `browser_run_code_unsafe` of Playwright MCP is "RCE-equivalent": it runs code in
   the server process. Claude Code defers MCP tools until ToolSearch loads them; Codex calls them
   with no discovery step. `@playwright/mcp@latest` floats.
@@ -80,27 +93,40 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
   loads, one fixed call runs: `browser_run_code_unsafe` with
   `async (page) => { const cdp = await page.context().newCDPSession(page); await cdp.send('Page.setBypassCSP', { enabled: true }); }`.
   The pick always uses that tab, with or without a CSP on the page, so no session needs to detect
-  a CSP.
+  a CSP. On the window browser, the maximize call of `browser.md`, "The two browsers", follows
+  the bypass call before the page loads. The session sets no viewport size on that tab (#532).
+  A failed or refused maximize call is no stop, because the pick still works in a window of the
+  default size.
 - **No other way.** The session asks no CSP question, edits no CSP source, and builds no proxy, no
   frozen copy, and no hand-built variants because of the CSP. On `config_missing` it writes the
   whole live config with `cspChecked: true`, and skips only the CSP section of live setup. For its
   tab, this replaces the advice of `live.md` against a change of browser security.
 - **The tab rules.** A bypassed tab opens only `http://127.0.0.1:<port>` and
   `http://localhost:<port>` pages of the checkout, and the session compares the origin after each
-  navigation. The sign-in of the pick happens in a tab of the window browser with no call, by the
-  maintainer; the session never enters a credential. A Verify scenario, an after-fix capture, a measurement of the component research, and Assessment A never get the call.
+  navigation. The maintainer signs in for the pick in a tab of the window browser with no
+  CSP-bypass call. That tab gets only the maximize call. The session never enters a credential. A Verify scenario, an after-fix capture, a measurement of the component research, and Assessment A never get the call.
   The one exception is the in-page scan of the `detect` scenario (ADR-0193). The URL scans of that scenario run their own browser.
   The session closes each bypassed tab when its use ends. One agent at a time uses each server:
   Assessment B runs after Assessment A, and its brief cites these rules.
 - **The check and the stops.** On the `generate` path, "The check" runs the call once on a blank tab
   of the background browser, before any page or prototype checkout, and the window browser gets no
   call before the pick (ADR-0100). Missing tools or a failed server give the stop, and its setup
-  action names the missing browser (ADR-0100); a refused call gives the stop with "approve the call
-  in the review of the host, or add a permission rule of the host for it", and the plugin recommends
-  no allow rule. In the design review, a tool problem or a page off loopback is one line,
+  action names the missing browser (ADR-0100). A refused CSP-bypass call gives the stop. Its
+  setup action is "approve the call in the review of the host, or add a permission rule of the host for
+  it". The plugin recommends no allow rule. In the design review, a tool problem or a page off loopback is one line,
   `design: the page CSP blocks the in-page scan; <cause>.`, and the review goes on. In the `detect` scenario, such a state has no PASS.
 - **The captures** hide the bar through the `style` property of its element, which the CSP does not
   block, so a capture tab needs no call.
+
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Serves: 1 Intent to release: the maintainer sees the variants of `generate` at the size of the
+  display and picks one.
+- Serves: 4 Product neutrality: the rules name only the two browser roles and the pick, no part of
+  a product.
+- Hard limits and non-goals: none touched.
 
 ## Alternatives considered
 
@@ -115,6 +141,13 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
   no tests. Rejected.
 - **A header proxy** (the pattern of Cypress). The page gets the origin of the proxy, so the Host
   and Origin checks and the cookies of a product can break. Rejected.
+- **The pick window at the default size of Chrome, with no size rule** (before #532). A session
+  could call `browser_resize` or `page.setViewportSize` on the pick tab, which emulates a viewport
+  at devicePixelRatio 1 that the window does not follow. Dropped for the no-emulation rule and
+  the maximize call.
+- **A fixed size for the pick window** (`--viewport-size` of the server, or a size call). The page
+  then follows no window that the maintainer drags. Rejected; a
+  window-browser server with `--viewport-size` or `--device` has no role.
 - **A frozen static copy** (#235). `generate` writes its variants into the source file of the
   element, which a copy does not serve. Rejected.
 
@@ -125,7 +158,8 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
 - A look decision on the `generate` path needs the window browser and the background browser
   (ADR-0100), and the host reviews each `browser_run_code_unsafe` call. A Codex session with no
   Playwright tools now stops on that path, where it used `--open` of `generate.md` before. A
-  stricter permission mode can ask the maintainer or refuse; a refusal is the stop.
+  stricter permission mode can ask the maintainer or refuse; a refusal of the CSP-bypass call is
+  the stop.
 - The maintainer picks in the Playwright window, not in the usual browser. No click of a person in
   that window was tested by the build; "After the landing" of the plan of #277 checks it.
 - The CSP is off on the pick tab. A variant that needs inline styles works in the overlay. The
@@ -151,6 +185,8 @@ The maintainer chose "#3 Playwright bypass" on 2026-11-07, after the design prob
 
 ## Reconsider when
 
+- Playwright MCP gets a maximize tool or a window-size option of its own, or Chrome drops the
+  experimental `Browser.setWindowBounds`.
 - Playwright MCP renames `browser_run_code_unsafe`, or gets a CSP option of its own (for example a
   `bypassCSP` context option that a session can set with no code call).
 - `impeccable` loads its overlay and its scan with no script injection, or handles a header CSP

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-10
+2026-12-15
 
 ## Related
 
@@ -64,7 +64,8 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   browser shows no window and does each agent check. Its named form is a Playwright MCP server with
   `--isolated` and `--headless`. A script with a headless browser counts too for a capture. A
   remote browser tool of the host counts too for rung 4 of the component research. The window browser is a
-  Playwright MCP server with `--isolated` and no `--headless`. It does only the `generate` pick and
+  Playwright MCP server with `--isolated` and no `--headless`, `--viewport-size`, or `--device`, so
+  its pages follow the window (ADR-0080, #532). It does only the `generate` pick and
   its sign-in. A tool that shows a window (the window browser, the browser pane of the host) does no
   agent check. A server with `--extension`, `--cdp-endpoint`, or `--shared-browser-context` is
   neither role.
@@ -121,7 +122,7 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   pick, after the prototype checkout exists. The maintainer accepted this cost.
 - Both servers run `@playwright/mcp@latest` through npx, and each npx cache can resolve another
   version. The call of "The check" on the background browser does not prove the version of the
-  window browser. A failed call at the pick is the stop of `generate`.
+  window browser. A failed call at the pick is the stop of `generate`, except the maximize call of ADR-0080.
 - The background browser closes after one hour with no completed call and loses its tabs. An act
   that waits longer opens its page again, as "The session's own browser" of `browser.md` says. A
   wait of an hour was not probed; the text rests on the option text of `@playwright/mcp` 0.0.85.
