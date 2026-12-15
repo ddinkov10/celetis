@@ -738,11 +738,11 @@ class Setup {
           );
           for (const change of conversion.changes) this.output(`setup: ${configFile}: ${change}\n`);
         }
-        if (hosts === null) {
+        const errors = configErrors(parseConfigText(conversion.text));
+        if (hosts === null && errors.some((error) => error.field.startsWith('agents'))) {
           this.output(`setup: ${configFile}: agents.order: setup writes it from --hosts\n`);
           return { config: null, conversion };
         }
-        const errors = configErrors(parseConfigText(conversion.text));
         if (errors.length) {
           for (const error of errors) console.error(`setup: ${configFile}: ${error.field}: ${error.message}`);
           fail(`${configFile}: edit these fields by hand, then run setup again`, exits.usage);
