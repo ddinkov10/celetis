@@ -517,13 +517,20 @@ function pairLines(
   });
 }
 
-function claudeStops(plugins: PluginUpdate[]): string[] {
+export function entryStop(layer: string, user: string, request: string | null): string {
+  const then = request === null ? 'celetis update' : `celetis update --to ${request}`;
+  const kind = layer.split(/[\\/]/).pop();
+  const fix =
+    kind === 'settings.json'
+      ? `run /celetis:setup in this project (it removes an entry that it owns; remove another entry by hand), then run ${then}`
+      : `remove that entry, then run ${then}`;
+  return `update: ${layer} declares the marketplace celetis with another source or ref than ${user}; ${fix}`;
+}
+
+function claudeStops(plugins: PluginUpdate[], request: string | null): string[] {
   return plugins.flatMap((plugin) => {
     if (plugin.host !== 'claude') return [];
-    if (plugin.layer !== null && plugin.user !== null)
-      return [
-        `update: ${plugin.layer} declares the marketplace celetis with another source or ref than ${plugin.user.path}; remove that entry (setup removes an entry that it owns), then run celetis update again`,
-      ];
+    if (plugin.layer !== null && plugin.user !== null) return [entryStop(plugin.layer, plugin.user.path, request)];
     if (plugin.user === null && plugin.to !== plugin.resolvedRef)
       return [
         `update: the user settings of Claude Code hold no marketplace celetis; add it as plugins/celetis/README.md, "Each machine: Claude Code", says: claude plugin marketplace add ${plugin.source}#${plugin.toRef.name}`,
@@ -611,7 +618,7 @@ async function discoverUpdate(
     const first = found[0];
     const target = first && 'target' in first ? first.target : undefined;
     let error: string | null = null;
-    const stops = claudeStops(plugins);
+    const stops = claudeStops(plugins, request);
     const split = request === null ? majorStop(found) : null;
     if (found.some((part) => 'error' in part))
       error = `update: fix the errors above${changed ? '' : '; nothing changed'}`;

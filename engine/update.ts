@@ -8,6 +8,7 @@ import { runGit } from './lib/process/git.ts';
 import { releaseParts } from './lib/release/release.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { guideWarnings, majorNotice } from './lib/update/majors.ts';
+import { checkHost, checkProject } from './lib/update/project.ts';
 import { executeUpdate, inspectUpdate, line, short, type UpdateCheck } from './lib/update/updater.ts';
 
 async function check(cwd: string): Promise<ExitCode> {
@@ -17,7 +18,7 @@ async function check(cwd: string): Promise<ExitCode> {
   return checked.parts.some((part) => 'error' in part) ? exits.blocked : exits.done;
 }
 
-export async function update(checked: UpdateCheck): Promise<ExitCode> {
+export async function update(checked: UpdateCheck, selected: string | undefined): Promise<ExitCode> {
   if (checked.error) {
     console.log(checked.parts.map(line).join('\n'));
     throw new HostError(
@@ -38,6 +39,7 @@ export async function update(checked: UpdateCheck): Promise<ExitCode> {
   if (!offer) {
     console.log(`${styleText('green', '✓')} Celetis is up to date (${label}).`);
     for (const notice of majorNotice(checked.parts, checked.newMajor)) console.log(notice);
+    await checkProject(process.cwd(), checkHost(checked.parts, selected));
     return exits.done;
   }
   for (const warning of guideWarnings(checked.parts)) console.log(warning);
@@ -86,6 +88,7 @@ export async function update(checked: UpdateCheck): Promise<ExitCode> {
   }
   console.log(`${styleText('green', 'Updated.')} Open a fresh session to use the new skills.`);
   for (const notice of majorNotice(checked.parts, result.newMajor)) console.log(notice);
+  await checkProject(process.cwd(), checkHost(checked.parts, selected));
   return exits.done;
 }
 
@@ -105,11 +108,11 @@ async function requested(text: string | undefined): Promise<string | null> {
 export async function main(argv: string[]): Promise<ExitCode> {
   try {
     requireBun();
-    const { args } = commandInput(argv);
+    const { args, explicit } = commandInput(argv);
     if (args.length === 1 && args[0] === 'check') return await check(process.cwd());
     const request = args.length === 2 && args[0] === '--to' ? await requested(args[1]) : null;
     if (args.length && request === null) throw new HostError(usage('update'), exits.usage);
-    return await update(await inspectUpdate(process.cwd(), request));
+    return await update(await inspectUpdate(process.cwd(), request), explicit ?? process.env.CELETIS_AGENT);
   } catch (error) {
     markDefect(error);
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

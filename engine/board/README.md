@@ -96,8 +96,9 @@ The daemon gives that `PORT` to its board only, not to a run or a landing.
 
 **A start that fails** stops the daemon before its takeover: it releases its lock `daemon`, and
 `daemon start` prints the exit code of the daemon and the path of its log, and exits 6. The daemon
-log has the cause. An error in the main `.celetis.yaml` gives the daemon exit 2. A port that cannot
-bind gives exit 6: the exact `PORT` of a start is in use (a successor searches instead), every
+log has the cause. Before the spawn, `daemon start` refuses an error in the main `.celetis.yaml`
+with exit 3. A port that cannot bind gives exit 6: the exact `PORT` of a start is in use (a
+successor searches instead), every
 automatic candidate is occupied, or the server cannot listen for another cause, for example
 `PORT=99999`. [The master daemon](../README.md#the-master-daemon) gives each other refusal of
 `daemon start`.

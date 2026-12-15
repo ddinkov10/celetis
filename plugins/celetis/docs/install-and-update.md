@@ -392,8 +392,10 @@ of a target. Then it stops with no change at the first of these:
 2. A project or local settings layer of the current folder (`.claude/settings.json` of the checkout,
    or a `.claude/settings.local.json` that the policy check reads) declares the marketplace
    `celetis` with another source or ref than the user entry after the update (the user entry at the
-   target ref, when the Claude part moves its ref). The line tells you to remove that entry (setup
-   removes an entry that it owns), then to run `celetis update` again. On a machine that follows
+   target ref, when the Claude part moves its ref). For `.claude/settings.json`, the line tells you to
+   run `/celetis:setup` in the project. Setup removes an entry that it owns; remove another entry by
+   hand. For `.claude/settings.local.json`, the line tells you to remove that entry. Then run
+   `celetis update` again, with the same `--to <ref>` if you gave one. On a machine that follows
    `main`, a layer with the source of the user entry and no ref is no stop for `celetis update`,
    and a stop for `celetis update --to v<X.Y.Z>`. On a pinned machine, it is a stop until that
    entry is removed. The step start checks of the daemon do not read this rule.
@@ -477,6 +479,17 @@ asks nothing and changes no exit code. After `Updated.`, the value comes from th
 apply runs again. So a new major that ships while the question is open shows its line. The confirmed
 move keeps its target. `Nothing changed.`, a failure, `--to`, and `update check` print no such line,
 and the board shows none.
+
+After `✓ Celetis is up to date (<label>).` or `Updated.`, the update checks the project. The main checkout of
+the current folder must hold a `.celetis.yaml` file. The update then runs `celetis setup status` of the
+installed engine, and it waits at most 60 seconds. The host is `--agent`, then `CELETIS_AGENT`. With
+neither, it is `claude` when installed, else the first installed plugin host. With no installed plugin
+host, no check runs. Exit 3 prints `update: this project needs /celetis:setup: open a fresh session in
+<main checkout>, run /celetis:setup, then run celetis daemon start`. Then it prints the report of
+`setup status` unchanged. Each other end prints `update: the check of this project did not complete; run celetis setup status in
+<main checkout>`. No end in 60 seconds prints the same line. Exit 0 prints nothing. These
+lines come after the lines above and change no exit code. `Nothing changed.`, a failure, and
+`update check` run no check.
 
 `celetis update check` is read-only. It prints one JSON array of the parts. An installed part gives
 its folder, source, full ref (`ref`), target ref (`to`), installed revision, and target. The Claude

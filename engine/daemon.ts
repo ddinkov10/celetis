@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { confirm } from './lib/command/confirm.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts, useProjectGrammar } from './lib/command/operation.ts';
-import { readConfig } from './lib/config/config.ts';
-import { ConfigError } from './lib/config/core.ts';
+import { engineReader, readConfig } from './lib/config/config.ts';
+import { ConfigError, describeConfigError } from './lib/config/core.ts';
 import { deprecatedFields, fieldNotices } from './lib/config/deprecated.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import {
@@ -44,7 +44,7 @@ import {
   sessionJobName,
 } from './lib/process/windows.ts';
 import { engineRevision } from './lib/release/release.ts';
-import { projectMissingKey, projectNeedsGh } from './lib/services/services.ts';
+import { missingKey, needsGh, projectMissingKey } from './lib/services/services.ts';
 import { reasonOf } from './lib/slot/slot.ts';
 import { runsTrunkCopy } from './lib/source/source.ts';
 import { trunkCheck } from './lib/source/tip.ts';
@@ -92,14 +92,20 @@ async function report(common: string): Promise<DaemonStatus> {
 }
 
 async function requireStart(main: string): Promise<void> {
-  const gh = projectNeedsGh(main);
-  const keyless = projectMissingKey(main, process.env);
   try {
+    const config = readConfig(main);
     requireBun();
-    if (gh && !Bun.which('gh', { PATH: childEnv().PATH })) throw new HostError('gh is not on PATH', exits.prerequisite);
+    if (needsGh(config) && !Bun.which('gh', { PATH: childEnv().PATH }))
+      throw new HostError('gh is not on PATH', exits.prerequisite);
+    const keyless = missingKey(config, process.env);
     if (keyless !== null) throw new HostError(keyless, exits.prerequisite);
     await requireTerminals();
   } catch (error) {
+    if (error instanceof ConfigError)
+      throw new HostError(
+        `daemon: .celetis.yaml: ${describeConfigError(error, await engineReader(main))}`,
+        exits.prerequisite,
+      );
     if (error instanceof TerminalError || error instanceof HostError)
       throw new HostError(`daemon: ${error.message}`, error.code);
     throw error;

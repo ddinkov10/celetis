@@ -99,6 +99,34 @@ test('statusReport keeps the suggestions beside a blocked stop', () => {
   });
 });
 
+test('statusReport prints each control character of a finding as an escape', () => {
+  const hostile: Finding = {
+    kind: 'missing',
+    subject: '\x1b[2Jx\x9b.ts',
+    cause: 'a\u{202e}b',
+    target: { kind: 'fixed' },
+  };
+  const { lines } = report([hostile, { ...hostile, target: { kind: 'label' } }]);
+  expect(lines.slice(0, 2)).toEqual([
+    'setup: missing: \\u001b[2Jx\\u009b.ts: a\\u202eb',
+    'setup: suggestion: \\u001b[2Jx\\u009b.ts: a\\u202eb',
+  ]);
+});
+
+test('statusReport keeps a cause of several lines on one line', () => {
+  const git: Finding = {
+    kind: 'missing',
+    subject: 's',
+    cause: 'fatal: detected dubious ownership\n\t\r\nTo add an exception run:\n\tgit config',
+    target: { kind: 'fixed' },
+  };
+  const { lines } = report([git, { ...git, target: { kind: 'label' } }]);
+  expect(lines.slice(0, 2)).toEqual([
+    'setup: missing: s: fatal: detected dubious ownership To add an exception run: git config',
+    'setup: suggestion: s: fatal: detected dubious ownership To add an exception run: git config',
+  ]);
+});
+
 test('statusReport puts the deprecated lines between the stops and the suggestions', () => {
   expect(report([], [notice])).toEqual({ lines: [complete, `setup: deprecated: ${notice}`], code: 0 });
   expect(report([suggestion, missing], [notice])).toEqual({

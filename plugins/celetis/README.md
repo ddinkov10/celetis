@@ -658,8 +658,10 @@ the first of these:
 
 1. A part has an error: its line names the cause.
 2. A project or local settings layer of the current folder declares the marketplace `celetis`
-   with another source or ref than the user entry. Remove that entry (setup removes an entry that
-   it owns), then run `celetis update` again.
+   with another source or ref than the user entry. For `.claude/settings.json`, run `/celetis:setup`
+   in the project. Setup removes an entry that it owns; remove another entry by hand. For
+   `.claude/settings.local.json`, remove that entry. Then run `celetis update` again, with the same
+   `--to <ref>` if you gave one.
 3. The Claude part moves its ref, and the user settings hold no entry
    `extraKnownMarketplaces.celetis`: add it as "Each machine: Claude Code" says, with
    `claude plugin marketplace add <source>#<ref>`, then run the update again.
@@ -709,6 +711,13 @@ line is `v<X.Y.Z> is a new major version: celetis update --to v<X.Y.Z>`. Then it
 `Upgrade guide: <link>` for each major above the engine, up to the major of that version. Only the
 last 100 majors get a guide line. The line asks nothing and changes no exit code.
 `Nothing changed.`, a failure, `--to`, and `update check` print no such line.
+
+After `✓ Celetis is up to date` or `Updated.`, the update checks the project, when the main checkout of
+the current folder holds a `.celetis.yaml` file. It runs `celetis setup status` of the installed engine.
+Exit 3 prints `update: this project needs /celetis:setup: open a fresh session in <main checkout>, run
+/celetis:setup, then run celetis daemon start`, and then the report. Another end, or no end in 60
+seconds, prints `update: the check of this project did not complete; run celetis setup status in <main
+checkout>`. The check changes no exit code.
 
 `celetis update check` is read-only. It prints one JSON array of the parts, and exits 0, or 6 when
 a part has an error.

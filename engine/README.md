@@ -12,8 +12,8 @@ of the records and of the requests are the types and the schemas of `engine/lib/
 [Requirements](../plugins/celetis/README.md#requirements) of the plugin names the platforms, the
 tools, and their versions. The engine adds these rules:
 
-- `celetis daemon start` checks the terminal parts and `gh` before it spawns the daemon (the row of
-  `daemon` in [The commands](../plugins/celetis/docs/commands.md) gives the conditions). The daemon
+- `celetis daemon start` reads `.celetis.yaml`, then checks the terminal parts and `gh` before
+  it spawns the daemon (the row of `daemon` in [The commands](../plugins/celetis/docs/commands.md) gives the conditions). The daemon
   repeats the checks before each run starts, except that a resume does not check `gh`. A failed
   check refuses the request; for a queue wake, its line becomes the queue error.
 - With `tracker: plane`, `celetis daemon start` exits 3 when `PLANE_API_KEY` is not set in its environment, and `celetis setup write` stops with no change. The daemon checks the key at the start of a run and of an Assist session, and a resume does not check it. A step session tab checks it in its own environment ([The session tab](#the-session-tab)).

@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { printable } from '../config/core.ts';
 import { type ExitCode, exits, setupStatusClosing } from '../contract/contract.ts';
 import type { SetupEntry, SetupRecord } from './record.ts';
 import { claimedSuperpowers, codexRules, opencodeConfig, opencodePlugin, settings } from './wiring.ts';
@@ -40,7 +41,9 @@ export function isStop(finding: Finding, record: SetupRecord | null, rulesThere:
   return listed.some((entry) => isDeepStrictEqual(entry, target.entry));
 }
 
-export const findingLine = ({ kind, subject, cause }: Finding) => `setup: ${kind}: ${subject}: ${cause}`;
+const shown = (text: string) => printable(text.replace(/[\t\r\n]+/g, ' '));
+
+export const findingLine = ({ kind, subject, cause }: Finding) => `setup: ${kind}: ${shown(subject)}: ${shown(cause)}`;
 
 export function statusReport(
   findings: readonly Finding[],
@@ -53,7 +56,7 @@ export function statusReport(
   const lines = [
     ...(stopping.length ? stopping.map(findingLine) : ['setup: the required wiring is complete']),
     ...deprecated.map((notice) => `setup: deprecated: ${notice}`),
-    ...suggestions.map(({ subject, cause }) => `setup: suggestion: ${subject}: ${cause}`),
+    ...suggestions.map(({ subject, cause }) => `setup: suggestion: ${shown(subject)}: ${shown(cause)}`),
     ...(findings.length ? [setupStatusClosing(main)] : []),
   ];
   if (!stopping.length) return { lines, code: exits.done };
