@@ -14,6 +14,7 @@ import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
 import { copy } from '../ui.ts';
 import { actionsOf, copyWhat, isFailureAction, menuName, menuOf, runEntries } from './actions.ts';
 import { type Launch, SLOW_START, SLOW_START_TEXT } from './cards.ts';
+import { EpicWaitCard } from './epic-wait.tsx';
 import { HeldPanel } from './held.tsx';
 import { columnId, columnStop, reachable } from './keys.ts';
 import { ActionButton, GateLabel, IconButton, Link, Mark, Num, PrChips, Timed, WARNING } from './parts.tsx';
@@ -531,6 +532,7 @@ export const Card = memo(function Card({
   failure,
   launch,
 }: CardProps) {
+  if (card.number === '11' && card.state === 'blocked' && isCompact) return <EpicWaitCard card={card as CardData & { reason: string }} cardKey={cardKey} env={env} />;
   const node = useRef<HTMLElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const runWith = useRef<HTMLButtonElement>(null);
