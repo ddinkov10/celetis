@@ -257,13 +257,15 @@ export const tone = (
   return board.columns.running.some((card) => card.state === 'works') ? 'works' : 'calm';
 };
 
+export const LOGO_PATH = 'M.5 8.25V3.5L6.5 0H13L16 4H8Z M.5 10.5 5.5 7.6V10.5L8.25 12H16L13 16H6.5L.5 12.5Z';
+
 export const favicon = (
   badge: string,
-  colors: Readonly<{ tile: string; bar: string; needs: string; works: string }>,
+  colors: Readonly<{ tile: string; mark: string; needs: string; works: string }>,
 ) => {
   const fill = badge === 'needs' || badge === 'works' ? colors[badge] : null;
   const dot = fill ? `<circle cx="24" cy="8" r="6" fill="${fill}" stroke="${colors.tile}" stroke-width="2"/>` : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colors.tile}"/><rect x="7" y="7" width="7.5" height="18" rx="2.25" fill="${colors.bar}"/><rect x="17.5" y="7" width="7.5" height="11" rx="2.25" fill="${colors.bar}"/>${dot}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colors.tile}"/><path d="${LOGO_PATH}" transform="translate(6 6) scale(1.25)" fill="${colors.mark}"/>${dot}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 };
 

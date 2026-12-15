@@ -1,4 +1,5 @@
 import type { Host } from '../../lib/host/names.ts';
+import { LOGO_PATH } from '../view.ts';
 import { toast } from './toast/toast.ts';
 
 const CODEX_ICON =
@@ -16,10 +17,7 @@ const ring = (extra: Record<string, string> = {}): [string, Record<string, strin
   { cx: 8, cy: 8, r: 6, ...extra },
 ];
 export const ICONS: Record<string, [string, Record<string, string | number>][]> = {
-  logo: [
-    ['rect', { x: 1.5, y: 1.5, width: 5.5, height: 13, rx: 1.75, class: 'fill' }],
-    ['rect', { x: 9, y: 1.5, width: 5.5, height: 8, rx: 1.75, class: 'fill' }],
-  ],
+  logo: [['path', { d: LOGO_PATH, class: 'fill' }]],
   'col-needs': [ring(), ['circle', { cx: 8, cy: 8, r: 2.6, class: 'fill core' }]],
   'col-running': [ring({ class: 'track' }), ['path', { d: 'M8 4.6a3.4 3.4 0 0 1 0 6.8Z', class: 'fill' }]],
   'col-idle': [ring({ 'stroke-dasharray': '2.6 2.2' })],

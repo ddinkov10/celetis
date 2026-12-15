@@ -312,6 +312,8 @@ The page is one full-height application frame: the sidebar at the left and the w
 beside it. The page itself does not scroll; each list or column scrolls inside its own box, and Needs
 you keeps a line for the cards below the fold.
 
+- The **Fold** logo is a C with a diagonal gap. The sidebar, phone header, browser tab, and
+  notifications use the same shape. Only the status dot changes color.
 - **Sidebar:** 232px wide from 1100px, with a right hairline on the page background. From the top:
   the logo and the folder name; New intake and Search as 32px rows, apart from the destinations by
   a hairline; the five destinations Home, Board, Coordinator, Control, and Throughput as 34px rows,

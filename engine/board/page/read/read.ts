@@ -51,7 +51,7 @@ const { seenTurn } = screen;
 const faviconColors = () => {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string) => style.getPropertyValue(name).trim();
-  return { tile: token('--card'), bar: token('--fg'), needs: token('--needs'), works: token('--working') };
+  return { tile: token('--card'), mark: token('--fg'), needs: token('--needs'), works: token('--working') };
 };
 
 const drawFavicon = () => {

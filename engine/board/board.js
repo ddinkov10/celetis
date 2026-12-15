@@ -25423,10 +25423,11 @@ var tone = (board, seen, isCounted) => {
     return "needs";
   return board.columns.running.some((card) => card.state === "works") ? "works" : "calm";
 };
+var LOGO_PATH = "M.5 8.25V3.5L6.5 0H13L16 4H8Z M.5 10.5 5.5 7.6V10.5L8.25 12H16L13 16H6.5L.5 12.5Z";
 var favicon = (badge, colors) => {
   const fill = badge === "needs" || badge === "works" ? colors[badge] : null;
   const dot = fill ? `<circle cx="24" cy="8" r="6" fill="${fill}" stroke="${colors.tile}" stroke-width="2"/>` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colors.tile}"/><rect x="7" y="7" width="7.5" height="18" rx="2.25" fill="${colors.bar}"/><rect x="17.5" y="7" width="7.5" height="11" rx="2.25" fill="${colors.bar}"/>${dot}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colors.tile}"/><path d="${LOGO_PATH}" transform="translate(6 6) scale(1.25)" fill="${colors.mark}"/>${dot}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 };
 var who = (card) => card.number === null ? card.title ? `Human session "${card.title}"` : "A human session" : `#${card.number}`;
@@ -27790,10 +27791,7 @@ var ring = (extra = {}) => [
   { cx: 8, cy: 8, r: 6, ...extra }
 ];
 var ICONS = {
-  logo: [
-    ["rect", { x: 1.5, y: 1.5, width: 5.5, height: 13, rx: 1.75, class: "fill" }],
-    ["rect", { x: 9, y: 1.5, width: 5.5, height: 8, rx: 1.75, class: "fill" }]
-  ],
+  logo: [["path", { d: LOGO_PATH, class: "fill" }]],
   "col-needs": [ring(), ["circle", { cx: 8, cy: 8, r: 2.6, class: "fill core" }]],
   "col-running": [ring({ class: "track" }), ["path", { d: "M8 4.6a3.4 3.4 0 0 1 0 6.8Z", class: "fill" }]],
   "col-idle": [ring({ "stroke-dasharray": "2.6 2.2" })],
@@ -49490,7 +49488,7 @@ var { seenTurn: seenTurn2 } = screen;
 var faviconColors = () => {
   const style = getComputedStyle(document.documentElement);
   const token = (name) => style.getPropertyValue(name).trim();
-  return { tile: token("--card"), bar: token("--fg"), needs: token("--needs"), works: token("--working") };
+  return { tile: token("--card"), mark: token("--fg"), needs: token("--needs"), works: token("--working") };
 };
 var drawFavicon = () => {
   const board = screen.board();
