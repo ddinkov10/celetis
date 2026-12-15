@@ -455,10 +455,15 @@ and it finds `actionlint` on `PATH`.
 
 `scripts/release.ts <X.Y.Z>` makes a release. The maintainer runs it at the top of the main checkout,
 on `main`, with a clean tree and `HEAD` equal to `origin/main`. It makes a detached worktree in the
-OS temporary folder, adds `"version": "<X.Y.Z>"` to the two plugin manifests, commits that as
-`release: v<X.Y.Z>`, installs the locked packages of the engine there, runs the verify gate on that
-commit, and then tags it `v<X.Y.Z>` and pushes the tag. `main` and each other branch do not move.
+OS temporary folder. There it adds `"version": "<X.Y.Z>"` to the two plugin manifests and adds a section to
+`plugins/celetis/CHANGELOG.md`. It commits that as `release: v<X.Y.Z>` and installs the locked packages of the engine.
+It runs the verify gate on that commit. Then it tags the commit `v<X.Y.Z>` and pushes the tag.
+`main` and each other branch do not move.
 The tag form is `v<int>.<int>.<int>` with no leading zero and no pre-release part.
+
+The new section of `plugins/celetis/CHANGELOG.md` goes first. It lists the titles of the commits of `main` since the newest
+release tag of `origin`. The titles follow the rule of `plainTitle` in `engine/lib/release/changelog.ts`: the type goes, and the scope
+stays. `main` never holds that file. The script fetches the newest tag object for each release, and a failed fetch is exit 6.
 
 Each refusal prints `release: <reason>`. Only the failed push leaves a ref, the local tag:
 

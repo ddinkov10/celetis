@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-13
+2026-12-15
 
 ## Related
 
@@ -33,6 +33,8 @@
   guide. Decision 1 names the two refusals that they add.
 - [Issue #487](https://github.com/ddinkov10/celetis/issues/487): the update border of a major version (the body of the
   issue, `Spec: 2026-12-13`). It sets the target rule of Decision 2 and the acts of Decision 4 for a new major.
+- [Issue #530](https://github.com/ddinkov10/celetis/issues/530): the output of `celetis update`. It adds the changelog
+  section to the release commit (Decision 1).
 
 ## Context
 
@@ -46,7 +48,7 @@ reconsider. The reason now is the stable use that the maintainer declared.
 ## Constraints and evidence
 
 - On Claude Code a manifest `version` keeps users on a copy until the string changes (External facts of the spec). A
-  `version` on `main` would stop a machine that follows `main`. So the version lives on the release commit only, and
+  `version` on `main` would stop a machine that follows `main`. So the version and the changelog live on the release commit only. And
   that commit is a child of a `main` commit that no branch merges.
 - The probe of the spec (Claude Code 2.1.328, codex-cli 0.167.0, a fixture repository, macOS, 2026-11-19) found a path
   on each host that moves a ref and keeps the plugin installed. Claude: set the ref of the user entry, add the
@@ -106,7 +108,9 @@ reconsider. The reason now is the stable use that the maintainer declared.
    `X.Y.Z`, the checkout is on `main`, clean, and at `origin/main`, and `vX.Y.Z` is greater than each release tag of
    `origin`. It also refuses a version of another major than the declared one, and an `X.0.0` whose commit has no upgrade
    guide of major X (ADR-0199). In a detached worktree it makes one commit `release: vX.Y.Z` on top of `main`. The
-   commit adds `"version"` to the two plugin manifests. The script installs the locked packages there and runs the verify gate on that tree. Then it
+   commit adds `"version"` to the two plugin manifests. It also adds a section to `plugins/celetis/CHANGELOG.md`. The section lists the titles
+   of the commits of `main` since the newest release tag of `origin`. `main` never holds that file. A machine on a
+   release shows its sections as the changes of an offer. The script installs the locked packages there and runs the verify gate on that tree. Then it
    makes the annotated tag `vX.Y.Z` and pushes only that tag. `main` does not move. A failed push leaves the local tag, and
    the script prints the push command and does not retry. A release tag never moves.
 2. **The ref of a part.** The engine, the Claude marketplace, and the Codex marketplace each follow one ref: a branch,
@@ -169,8 +173,7 @@ reconsider. The reason now is the stable use that the maintainer declared.
    SHA-bound target first, and then runs `codex plugin marketplace remove celetis` and
    `codex plugin marketplace add <source> --ref <ref>`. The engine installs the target: a Git folder holds the branch,
    and a package folder holds a stamp and a record (ADR-0138). The first failure stops the move. The report names the
-   completed and the incomplete parts, and the current line of the failed part: its revision, its source, and its ref,
-   or its `skipped` or `error` line. A failed marketplace add, for each host, prints the command that repairs it. A part
+   part that failed and the cause, and prints one row for each completed and each incomplete part: `updated`, `not updated`, or `error`. A failed marketplace add, for each host, prints the command that repairs it. A part
    that is at its target is skipped, so the same command again completes a move that stopped. A Claude part whose
    catalog ref differs from the ref of the user entry is an `error` part with the add command that repairs it.
 6. **The settings of a product.** Setup writes no `extraKnownMarketplaces.celetis`. It removes an entry that its record
@@ -190,7 +193,7 @@ reconsider. The reason now is the stable use that the maintainer declared.
 
 ## Constitution
 
-Read: `CONSTITUTION.md`, amended 2026-11-12.
+Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: Celetis gets a release step, and a machine runs a known release of the harness.
 - Serves: 3 Verified landing: a release is cut only from `main`, which passed the gate at each landing, and the release
@@ -238,7 +241,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - One tag versions the engine, the Claude plugin, and the Codex plugin. A source that has no release tag gives an `error`
   part to each plugin part that follows a release (ADR-0138).
 - The engine serves only contract 7, so a plugin that declares contract 6 cannot pair with it.
-- The package is published to npm (ADR-0138). GitHub Release objects and release notes stay open.
+- The package is published to npm (ADR-0138). GitHub Release objects stay open.
 
 ## Reconsider when
 

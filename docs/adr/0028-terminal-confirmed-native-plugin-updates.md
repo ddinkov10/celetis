@@ -2,12 +2,13 @@
 
 ## Date
 
-2026-12-02
+2026-12-15
 
 ## Related
 
 - [Updates](../../plugins/celetis/README.md#updates)
 - [Prior update policy](0027-celetis-updates-require-one-chat-approval.md)
+- [Issue #530](https://github.com/ddinkov10/celetis/issues/530): the output of `celetis update`.
 
 ## Context
 
@@ -26,8 +27,10 @@ installed skills and tools. A live process is not evidence that its cache resour
 
 ## Decision
 
-Expose the update as a terminal operation. Discover and display the native home, source and full
-revisions of each host, then ask for confirmation with a default decline. Only affirmative input
+Expose the update as a terminal operation. Discover the native home, source and full revisions of
+each host. Display each part by its release or its branch. Show the changes of the offer: the commit
+titles of a branch, or the changelog of a release. Display no revision and no integrity value. Then
+ask for confirmation with a default decline. Only affirmative input
 from an interactive terminal permits one exact attempt, except an update that a person starts from
 the board (ADR-0048). Keep `check` read-only for agents; agents never supply terminal
 confirmation on a person's behalf.
@@ -43,6 +46,12 @@ the updater mutex for the session's lifetime.
 Remove native process scanning and consumer lifetime admission. Open sessions, runners, boards
 and daemons are not stopped or killed. Native hosts manage replacement; Celetis does not add
 package copies, a new installer, a waiting daemon or automatic retry.
+
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Hard limits and non-goals: none touched. A person still confirms the update, and no agent approves it.
 
 ## Alternatives considered
 

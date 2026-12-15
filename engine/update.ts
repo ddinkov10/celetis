@@ -7,20 +7,38 @@ import { requireBun } from './lib/host/host.ts';
 import { runGit } from './lib/process/git.ts';
 import { releaseParts } from './lib/release/release.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
+import type { Changes, PartName } from './lib/update/changes.ts';
 import { guideWarnings, majorNotice } from './lib/update/majors.ts';
+import {
+  failureLines,
+  offerLines,
+  type Paint,
+  partName,
+  partRow,
+  question,
+  safeText,
+  updated,
+  upToDate,
+} from './lib/update/output.ts';
 import { checkHost, checkProject } from './lib/update/project.ts';
-import { executeUpdate, inspectUpdate, line, short, type UpdateCheck } from './lib/update/updater.ts';
+import { executeUpdate, inspectUpdate, offerUpdate, type UpdateCheck } from './lib/update/updater.ts';
+
+const paint: Paint = (style, text) => styleText(style, text);
+const errorPaint: Paint = (style, text) => styleText(style, text, { stream: process.stderr });
 
 async function check(cwd: string): Promise<ExitCode> {
   const checked = await inspectUpdate(cwd);
   console.log(JSON.stringify(checked.parts, null, 2));
-  if (checked.error !== null) console.error(checked.error);
+  if (checked.error !== null) console.error(safeText(checked.error));
   return checked.parts.some((part) => 'error' in part) ? exits.blocked : exits.done;
 }
 
-export async function update(checked: UpdateCheck, selected: string | undefined): Promise<ExitCode> {
+export async function update(
+  { check: checked, changes }: { check: UpdateCheck; changes: Changes[] },
+  selected: string | undefined,
+): Promise<ExitCode> {
   if (checked.error) {
-    console.log(checked.parts.map(line).join('\n'));
+    console.log(checked.parts.map((part) => partRow(part, [])).join('\n'));
     throw new HostError(
       checked.error,
       checked.parts.some((part) => 'error' in part) ? exits.blocked : exits.prerequisite,
@@ -29,21 +47,15 @@ export async function update(checked: UpdateCheck, selected: string | undefined)
   const engine = checked.parts.find((part) => part.part === 'engine');
   if (!engine || !('to' in engine)) throw new HostError('update: no installed engine was inspected', exits.blocked);
   const offer = checked.offer;
-  const to = offer?.engine.to;
-  const label =
-    to?.kind === 'package'
-      ? `v${to.version} ${to.revision} ${to.integrity}`
-      : engine.to.startsWith('refs/heads/') && engine.to === engine.ref && !offer?.request
-        ? short(engine.target)
-        : `${engine.to.replace(/^refs\/(heads|tags)\//, '')} ${short(engine.target)}`;
   if (!offer) {
-    console.log(`${styleText('green', '✓')} Celetis is up to date (${label}).`);
+    console.log(upToDate(checked.parts, paint));
     for (const notice of majorNotice(checked.parts, checked.newMajor)) console.log(notice);
     await checkProject(process.cwd(), checkHost(checked.parts, selected));
     return exits.done;
   }
+  console.log(offerLines(checked.parts, changes, paint).join('\n'));
   for (const warning of guideWarnings(checked.parts)) console.log(warning);
-  const answer = await confirm(`Update Celetis to ${styleText('bold', label)}? Sessions keep running. [Y/n] `);
+  const answer = await confirm(question(checked.parts, changes, paint));
   if (answer === 'no-terminal')
     throw new HostError(
       'update: run celetis update in an interactive terminal to review and confirm the update',
@@ -53,7 +65,7 @@ export async function update(checked: UpdateCheck, selected: string | undefined)
     console.log(styleText('dim', 'Nothing changed.'));
     return exits.done;
   }
-  const row = { started: false, open: '' };
+  const row: { started: boolean; open: PartName | null } = { started: false, open: null };
   const result = await executeUpdate(
     offer,
     ({ part, state }) => {
@@ -63,12 +75,12 @@ export async function update(checked: UpdateCheck, selected: string | undefined)
         row.open = part;
         return;
       }
-      process.stdout.write(` ${styleText('green', '✓')} ${part}`);
-      row.open = '';
+      process.stdout.write(` ${styleText('green', '✓')} ${partName(part)}`);
+      row.open = null;
     },
     process.pid,
   );
-  if (row.open) process.stdout.write(` ${styleText('red', '✗')} ${row.open}`);
+  if (row.open) process.stdout.write(` ${styleText('red', '✗')} ${partName(row.open)}`);
   if (row.started) process.stdout.write('\n');
   if (!result.ok) {
     const failed = row.open
@@ -76,17 +88,21 @@ export async function update(checked: UpdateCheck, selected: string | undefined)
           (part) => part.part === row.open,
         )
       : undefined;
-    process.stderr.write(
-      `${[
-        styleText('red', result.error ?? '', { stream: process.stderr }),
-        `update: completed: ${result.completed.join(', ') || 'none'}`,
-        `update: incomplete: ${result.incomplete.join(', ') || 'none'}`,
-        ...(failed ? [`update: failed part now: ${line(failed).trimStart()}`] : []),
-      ].join('\n')}\n`,
+    const lines = failureLines(
+      {
+        parts: checked.parts,
+        error: result.error ?? '',
+        open: row.open,
+        now: failed,
+        completed: result.completed,
+        incomplete: result.incomplete,
+      },
+      errorPaint,
     );
+    process.stderr.write(`${lines.join('\n')}\n`);
     return exits.blocked;
   }
-  console.log(`${styleText('green', 'Updated.')} Open a fresh session to use the new skills.`);
+  console.log(updated(checked.parts, changes, paint));
   for (const notice of majorNotice(checked.parts, result.newMajor)) console.log(notice);
   await checkProject(process.cwd(), checkHost(checked.parts, selected));
   return exits.done;
@@ -112,10 +128,10 @@ export async function main(argv: string[]): Promise<ExitCode> {
     if (args.length === 1 && args[0] === 'check') return await check(process.cwd());
     const request = args.length === 2 && args[0] === '--to' ? await requested(args[1]) : null;
     if (args.length && request === null) throw new HostError(usage('update'), exits.usage);
-    return await update(await inspectUpdate(process.cwd(), request), explicit ?? process.env.CELETIS_AGENT);
+    return await update(await offerUpdate(process.cwd(), request), explicit ?? process.env.CELETIS_AGENT);
   } catch (error) {
     markDefect(error);
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(`${safeText(error instanceof Error ? error.message : String(error))}\n`);
     return error instanceof HostError ? error.code : exits.internal;
   }
 }

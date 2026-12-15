@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-15
 
 ## Related
 
@@ -33,10 +33,10 @@ more. `engine/board/` and `engine/board/page/` had three smaller groups of the s
 - The command scripts `engine/<command>.ts` keep their names: the contract maps each command to its file, and the
   lock owner check matches `daemon.ts` in a command line (`AGENTS.md`, "Traps").
 - A running updater reads `servedContractsFile` at the target revision of the engine with `git ls-tree`. A missing
-  path gives no served set, and `pairLines` of the updater then prints `update: the engine at <short target> declares
+  path gives no served set. `pairLines` of the updater prints `update: the engine at <target> declares
   no served contract versions; nothing changed; set one compatible source and ref for the parts
-  (plugins/celetis/README.md, "Updates")`. `celetis update` then exits 3 before its question, and `update check`
-  prints the line on stderr. `contractDigest` of `scripts/verify.ts` does not read the path, so the path needs no
+  (plugins/celetis/README.md, "Updates")`. Then `celetis update` exits 3 before its question. `update check`
+  prints the line on stderr. The `contractDigest` of `scripts/verify.ts` does not read the path, so the path needs no
   new contract version.
 - A check of the build installed the engine at the base into a temporary `CELETIS_HOME` from a local source, then
   moved the branch of the source to the lane commit. At the lane commit, `git ls-tree` gives nothing for

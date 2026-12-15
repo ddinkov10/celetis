@@ -1,6 +1,7 @@
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { HostError, NotInstalled } from '../command/errors.ts';
@@ -44,8 +45,9 @@ import {
   nativePath,
 } from '../plugin/metadata.ts';
 import { checkClaudePolicy, claudePolicy, type PolicyRecord, requireUpdatePolicy } from '../plugin/policy.ts';
-import { git } from '../process/git.ts';
+import { git, gitPrefix, runGit } from '../process/git.ts';
 import { bunArgs, childEnv, run } from '../process/process.ts';
+import { changelogFile } from '../release/changelog.ts';
 import { releaseParts } from '../release/release.ts';
 import { editJSON, jsonStyle } from '../setup/json-layout.ts';
 import { ambiguousJSON } from '../setup/wiring.ts';
@@ -53,6 +55,7 @@ import { installRecorder, markDefect } from '../state/events.ts';
 import { revision } from '../state/fields.ts';
 import { celetisName, fits, revisionText } from '../state/schemas.ts';
 import { writeAtomic } from '../state/state.ts';
+import { type Changes, type Range, ranges, refLabel, releaseChanges, releaseOf } from './changes.ts';
 import { UpdateLock, withPluginRead } from './lock.ts';
 import { majorStop } from './majors.ts';
 import {
@@ -63,6 +66,7 @@ import {
   type UpdateCheck,
   type UpdateResult,
 } from './offer.ts';
+import { partName, partRow } from './output.ts';
 import { partDiffers, pendingParts } from './pending.ts';
 import { followTarget, newestTarget, requestTarget, resolveRef } from './target.ts';
 import type { UpdateStage } from './types.ts';
@@ -474,45 +478,59 @@ async function fileOnDisk(path: string): Promise<string | null> {
   }
 }
 
-async function fileAt(scratch: Scratch, source: string, revision: string, path: string): Promise<string | null> {
+// The first fetch of a source and revision decides its form: a history fetch holds each commit and no tree.
+async function fetchAt(scratch: Scratch, source: string, revision: string, history: boolean): Promise<string> {
+  if (!scratch.folder) scratch.folder = await mkdtemp(join(tmpdir(), 'celetis-contract.'));
+  const folder = scratch.folder;
+  const fetched = JSON.stringify([source, revision]);
+  if (!scratch.fetched.has(fetched)) {
+    if (!scratch.fetched.size) await git(['init', '-q'], folder, slow);
+    // Git refuses a promisor remote whose name is a path, so a partial fetch names a local source by its URL.
+    const from = history && source.startsWith('/') ? pathToFileURL(source).href : source;
+    const form = history ? ['--filter=tree:0'] : ['--depth', '1'];
+    await git(['fetch', '-q', ...form, '--no-tags', '--', from, revision], folder, slow);
+    scratch.fetched.add(fetched);
+  }
+  return folder;
+}
+
+async function fileAt(
+  scratch: Scratch,
+  source: string,
+  revision: string,
+  path: string,
+  label: string,
+  history: boolean,
+): Promise<string | null> {
   try {
-    if (!scratch.folder) scratch.folder = await mkdtemp(join(tmpdir(), 'celetis-contract.'));
-    const folder = scratch.folder;
-    const fetched = JSON.stringify([source, revision]);
-    if (!scratch.fetched.has(fetched)) {
-      if (!scratch.fetched.size) await git(['init', '-q'], folder, slow);
-      await git(['fetch', '-q', '--depth', '1', '--no-tags', '--', source, revision], folder, slow);
-      scratch.fetched.add(fetched);
-    }
+    const folder = await fetchAt(scratch, source, revision, history);
     if (!/^100(644|755) blob /.test(await git(['ls-tree', revision, '--', path], folder, slow))) return null;
     return await git(['cat-file', 'blob', `${revision}:${path}`], folder, slow);
   } catch (error) {
     const [first, reason] = (error as Error).message.split('\n');
-    throw new HostError(
-      `update: cannot read ${path} of ${source} at ${short(revision)}: ${reason || first}`,
-      exits.blocked,
-    );
+    throw new HostError(`update: cannot read ${path} of ${source} at ${label}: ${reason || first}`, exits.blocked);
   }
 }
 
-function pairLines(
+export function pairLines(
   serves: ReadonlyMap<number, string> | null,
-  target: string,
+  engineLabel: string,
   plugins: PluginUpdate[],
   needs: Map<PluginHost, number | null>,
   changed: boolean,
 ): string[] {
   const action = `${changed ? '' : 'nothing changed; '}set one compatible source and ref for the parts (plugins/celetis/README.md, "Updates")`;
-  if (!serves) return [`update: the engine at ${short(target)} declares no served contract versions; ${action}`];
+  if (!serves) return [`update: the engine at ${engineLabel} declares no served contract versions; ${action}`];
   const list = [...serves.keys()].sort((a, b) => a - b).join(', ');
-  return plugins.flatMap(({ host, target: at }) => {
+  return plugins.flatMap(({ host, to }) => {
+    const at = refLabel(to);
     const needed = needs.get(host) ?? null;
     if (needed === null)
-      return [`update: the ${host} plugin at ${short(at)} declares no valid contract version; ${action}`];
+      return [`update: the ${partName(host)} at ${at} declares no valid contract version; ${action}`];
     return serves.has(needed)
       ? []
       : [
-          `update: the ${host} plugin at ${short(at)} needs contract ${needed} and the engine at ${short(target)} serves ${list}; ${action}`,
+          `update: the ${partName(host)} at ${at} needs contract ${needed}, and the engine at ${engineLabel} serves ${list}; ${action}`,
         ];
   });
 }
@@ -545,7 +563,14 @@ async function discoverUpdate(
   hosts: readonly PluginHost[],
   ownerPid?: number,
   changed = false,
-): Promise<{ parts: Part[]; prepared: PreparedUpdate | null; error: string | null; newMajor: string | null }> {
+  withChanges = false,
+): Promise<{
+  parts: Part[];
+  prepared: PreparedUpdate | null;
+  error: string | null;
+  newMajor: string | null;
+  changes: Changes[];
+}> {
   let newMajor: string | null = null;
   let engine: PreparedUpdate['engine'] | null = null;
   let serves: ReadonlyMap<number, string> | null = null;
@@ -569,7 +594,7 @@ async function discoverUpdate(
         const ref = engineRefName(source);
         if (to.revision === source.revision && full !== ref)
           throw new HostError(
-            `update: the engine follows ${ref} at ${short(source.revision)}, and ${full} is the same commit; the engine cannot move between two refs at one commit`,
+            `update: the engine follows ${refLabel(ref)}, and ${refLabel(full)} is the same commit; the engine cannot move between two refs at one commit`,
             exits.prerequisite,
           );
         const folder = join(enginePaths().versions, to.revision);
@@ -587,7 +612,14 @@ async function discoverUpdate(
             ? await fileOnDisk(join(installed.root, servedContractsFile))
             : to.kind === 'package'
               ? contract
-              : await fileAt(scratch, to.source, to.revision, servedContractsFile);
+              : await fileAt(
+                  scratch,
+                  to.source,
+                  to.revision,
+                  servedContractsFile,
+                  refLabel(full),
+                  withChanges && to.kind === 'git',
+                );
         serves = text === null ? null : servedContracts(text);
         engine = { installed, source, to };
         return {
@@ -609,7 +641,14 @@ async function discoverUpdate(
           const text =
             inspected.installed === inspected.target
               ? await fileOnDisk(join(inspected.root, pluginContractFile))
-              : await fileAt(scratch, inspected.source, inspected.target, `plugins/celetis/${pluginContractFile}`);
+              : await fileAt(
+                  scratch,
+                  inspected.source,
+                  inspected.target,
+                  `plugins/celetis/${pluginContractFile}`,
+                  refLabel(inspected.to),
+                  withChanges && inspected.toRef.kind === 'branch',
+                );
           needs.set(host, text === null ? null : pluginContract(text));
           plugins.push(inspected);
           return pluginPart(inspected);
@@ -630,30 +669,98 @@ async function discoverUpdate(
       error =
         'update: no host has Celetis installed; install the plugin as plugins/celetis/README.md, "Wire a product project", says';
     else if (split) error = split;
-    else error = pairLines(serves, target, plugins, needs, changed).join('\n') || null;
+    else {
+      const engineLabel = first && 'to' in first ? refLabel(first.to) : '';
+      error = pairLines(serves, engineLabel, plugins, needs, changed).join('\n') || null;
+    }
+    const changes: Changes[] = [];
+    if (withChanges && error === null)
+      for (const range of ranges(found))
+        changes.push(
+          releaseOf(range.to)
+            ? await fileAt(scratch, range.source, range.target, changelogFile, refLabel(range.to), false).then(
+                (text) => releaseChanges(range, text),
+                (failure: unknown) => unread(range, 'changelog', failure),
+              )
+            : await commitChanges(scratch, range),
+        );
     return {
       parts: found,
       prepared: !error && engine && target ? { parts: found, engine, plugins, target, request } : null,
       error,
       newMajor: error === null ? newMajor : null,
+      changes,
     };
   } finally {
     if (scratch.folder) await rm(scratch.folder, { recursive: true, force: true });
   }
 }
 
+const firstLine = (failure: unknown) =>
+  (failure instanceof Error ? failure.message : String(failure)).split('\n')[0] ?? '';
+
+const unread = (range: Range, what: 'commits' | 'changelog', failure: unknown): Changes => ({
+  kind: 'unavailable',
+  parts: range.parts,
+  what,
+  to: refLabel(range.to),
+  cause: firstLine(failure),
+});
+
+async function commitChanges(scratch: Scratch, range: Range): Promise<Changes> {
+  const { parts, source, installed, target } = range;
+  const to = refLabel(range.to);
+  try {
+    const folder = await fetchAt(scratch, source, target, true);
+    const local = ['--no-lazy-fetch'];
+    const status = (args: string[]) => runGit([...gitPrefix, ...local, ...args], { cwd: folder, ...slow });
+    if ((await status(['cat-file', '-e', `${installed}^{commit}`])).code !== 0)
+      return unread(range, 'commits', `the installed commit is not in the history of ${to}`);
+    const ahead = await status(['merge-base', '--is-ancestor', installed, target]);
+    if (ahead.code === 1)
+      return (await status(['merge-base', '--is-ancestor', target, installed])).code === 0
+        ? { kind: 'older', parts }
+        : unread(range, 'commits', `the installed commit and ${to} have diverged`);
+    if (ahead.code !== 0) return unread(range, 'commits', ahead.stderr);
+    const span = `${installed}..${target}`;
+    const count = Number(await git([...local, 'rev-list', '--count', span], folder, slow));
+    const log = await git([...local, 'log', '-z', '-n', '5', '--format=%s', span], folder, slow);
+    return {
+      kind: 'commits',
+      parts,
+      source,
+      from: releaseOf(range.ref) ? refLabel(range.ref) : null,
+      to,
+      count,
+      titles: log === '' ? [] : log.replace(/\0$/, '').split('\0'),
+    };
+  } catch (failure) {
+    return unread(range, 'commits', failure);
+  }
+}
+
+const asCheck = ({ parts, prepared, error, newMajor }: Awaited<ReturnType<typeof discoverUpdate>>): UpdateCheck => ({
+  parts,
+  offer: prepared?.parts.some((part) => 'installed' in part && partDiffers(part)) ? prepared : null,
+  error,
+  newMajor,
+});
+
 export async function inspectUpdate(
   cwd: string,
   request: string | null = null,
   hosts: readonly PluginHost[] = pluginHosts,
 ): Promise<UpdateCheck> {
-  const { parts, prepared, error, newMajor } = await discoverUpdate(cwd, request, hosts);
-  return {
-    parts,
-    offer: prepared?.parts.some((part) => 'installed' in part && partDiffers(part)) ? prepared : null,
-    error,
-    newMajor,
-  };
+  return asCheck(await discoverUpdate(cwd, request, hosts));
+}
+
+export async function offerUpdate(
+  cwd: string,
+  request: string | null,
+): Promise<{ check: UpdateCheck; changes: Changes[] }> {
+  const found = await discoverUpdate(cwd, request, pluginHosts, undefined, false, true);
+  const check = asCheck(found);
+  return { check, changes: check.offer ? found.changes : [] };
 }
 
 async function replaceClaudeMarketplace(
@@ -1095,18 +1202,6 @@ async function updatePlugin(
   }
 }
 
-export const short = (revision: string) => revision.slice(0, 12);
-
-export function line(part: Part): string {
-  if ('error' in part) return `  ${part.part}  error: ${part.error.split('\n')[0]}`;
-  if ('skipped' in part) return `  ${part.part}  skipped: ${part.skipped}`;
-  const from = part.ref === part.to ? `${part.source} ${part.ref}` : `${part.source} ${part.ref} -> ${part.to}`;
-  if (!partDiffers(part)) return `  ${part.part}  up to date  ${short(part.installed)}  ${from}`;
-  if (part.installed === part.target && part.ref === part.to && 'clone' in part && part.clone)
-    return `  ${part.part}  marketplace clone ${short(part.clone)} -> ${short(part.target)}  ${from}`;
-  return `  ${part.part}  ${short(part.installed)} -> ${short(part.target)}  ${from}`;
-}
-
 export async function executeUpdate(
   offer: PreparedUpdate,
   stage: (value: UpdateStage) => void,
@@ -1165,7 +1260,7 @@ export async function executeUpdate(
       throw new HostError(
         [
           'update: final installation validation found a changed identity, inventory, or target; check again',
-          ...final.parts.map((part) => ('error' in part ? part.error : line(part))),
+          ...final.parts.map((part) => ('error' in part ? part.error : partRow(part, []))),
           final.error,
         ]
           .filter(Boolean)

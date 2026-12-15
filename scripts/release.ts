@@ -7,6 +7,7 @@ import { type ExitCode, exits } from '../engine/lib/contract/contract.ts';
 import { installArgs, installDependencies } from '../engine/lib/install/dependencies.ts';
 import { bunArgs, run } from '../engine/lib/process/process.ts';
 import { baselineFile, exceptionsFile, hasBaseline, removalRefusal } from '../engine/lib/release/baseline.ts';
+import { addRelease, changelogFile } from '../engine/lib/release/changelog.ts';
 import {
   declaredMajor,
   majorRefusal,
@@ -96,15 +97,22 @@ async function release(version: string): Promise<string> {
   if ((await run('git', ['rev-parse', '-q', '--verify', `refs/tags/${tag}`], { cwd: root })).code === 0)
     throw refuse(`the local tag ${tag} exists; push it: git push origin refs/tags/${tag}`);
 
-  const newestMajor = newest === null ? undefined : releaseParts(newest)?.[0];
-  if (newest !== null && newestMajor !== undefined && hasBaseline(newestMajor) && newestMajor < declaredMajor) {
-    const id = tagRefs.get(`refs/tags/${newest}`) as string;
+  const newestId = newest === null ? null : (tagRefs.get(`refs/tags/${newest}`) as string);
+  if (newestId !== null)
     // Without the empty --refmap, a configured tag refspec overwrites a local tag.
-    await git(['fetch', '-q', '--no-tags', '--no-write-fetch-head', '--refmap=', 'origin', id], root);
+    await git(['fetch', '-q', '--no-tags', '--no-write-fetch-head', '--refmap=', 'origin', newestId], root);
+  const newestMajor = newest === null ? undefined : releaseParts(newest)?.[0];
+  if (
+    newest !== null &&
+    newestId !== null &&
+    newestMajor !== undefined &&
+    hasBaseline(newestMajor) &&
+    newestMajor < declaredMajor
+  ) {
     const unmarked = removalRefusal({
       tag,
       newest,
-      base: await show(root, id, baselineFile),
+      base: await show(root, newestId, baselineFile),
       tree: await show(root, head, baselineFile),
       exceptions: await show(root, head, exceptionsFile),
     });
@@ -116,6 +124,17 @@ async function release(version: string): Promise<string> {
   try {
     await git(['worktree', 'add', '-q', '--detach', tree, head], root);
     await addVersion(tree, version);
+    const previous = newestId === null ? null : await show(root, newestId, changelogFile);
+    const subjects = newestId === null ? '' : await git(['log', '-z', '--format=%s', `${newestId}..${head}`], root);
+    await writeFile(
+      join(tree, changelogFile),
+      addRelease(
+        previous,
+        tag,
+        subjects.split('\0').filter((subject) => subject !== ''),
+      ),
+    );
+    await git(['add', '--', changelogFile], tree);
     await git(['commit', '-q', '-a', '-m', `release: ${tag}`], tree);
     const commit = await git(['rev-parse', 'HEAD'], tree);
     const dependencies = await installDependencies(tree, 'development');

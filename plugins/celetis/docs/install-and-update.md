@@ -359,12 +359,13 @@ No Git config file, of the system or your own, applies to the read of that tag, 
 "Newest" is the numeric order of the three numbers of the tag, and each plugin part reads the tags
 of its own source. A part that follows a release is an error part when its source has no release of
 the installed major. Its line names the major and the source. A host with no CLI on `PATH`, or with
-no Celetis, is skipped. At a stop of the list below, the command prints one line for each part. The
-line of an installed part gives the installed and the target revision, or `up to date`. It gives
-`marketplace clone <clone> -> <target>` when only the marketplace clone of the Claude part differs.
-Then it gives the source and the full ref of the part, with ` -> <target ref>` when the target ref
-is another ref. The line of a skipped part gives the reason, and the line of an error part gives the
-first line of the error.
+no Celetis, is skipped. At a stop of the list below, the command prints one row for each part, with
+the part name and its state. The state of an installed part is its release or branch, for example
+`main`. It is `up to date: <label>` when the part is at its target. It is
+`<label>, the marketplace copy is refreshed` when only the marketplace clone of the Claude part
+differs. It is `<ref> → <target ref>` when the target ref is another ref. The row of a skipped part
+gives `skipped: <reason>`, and the row of an error part gives `error:` and the first line of the
+error.
 
 `celetis update --to <ref>` names one ref, a release tag `v<X.Y.Z>` or a branch, for all three
 parts. After the move, each part follows `<ref>`, and a later `celetis update` follows that branch
@@ -433,20 +434,46 @@ sets one ref. One source and one ref for all parts is the usual setup.
 
 ### The prompt and the result
 
-When each part and the marketplace clone of the Claude part are at their target, the command prints
-`✓ Celetis is up to date (<label>).` and asks nothing. `<label>` is the short target of the engine
-when the engine follows a branch and stays on it. Else it is the target ref of the engine and then
-its short target, for example `v0.0.2 1a2b3c4d5e6f`.
+A part is named by its release or its branch, for example `v4.1.0` or `main`. A label drops
+`refs/tags/` and `refs/heads/`. A commit ID and an integrity value stand in no label. A row is the
+part name (`engine`, `Claude Code plugin`, or `Codex plugin`) and its state.
 
-Else it asks `Update Celetis to <label>? Sessions keep running. [Y/n]` one time in an interactive
-terminal, with no part lines before it. With `--to`, the guide lines of a new major come before it
-(below). The question of `celetis update --to <ref>` always names
-`<ref>` before the short target, also when the engine stays on that branch. When the target of the
-engine is a package, `<label>` is `v<X.Y.Z> <full revision> <sha512 integrity>`, so you confirm that
-exact package. Press Enter, or enter `y` or `yes`, to permit that exact attempt. EOF or any other
-answer leaves each part unchanged and prints `Nothing changed.` With no interactive terminal, it
-stops with a line that tells you to run `celetis update` in an interactive terminal, and exits 3. No
-cache path, commit hash, or flag confirms an update.
+The command asks nothing and prints `✓ Celetis is up to date: <label>.` when each part and the
+marketplace clone of the Claude part are at their target. The label `<label>` is the release or the branch that
+the parts follow. When they follow different refs, it names each part:
+`engine v4.1.0, Claude Code plugin main`.
+
+Else it prints the offer: `An update of Celetis is available:`, and one row for each part that
+changes. The state is `v4.0.0 → v4.1.0` for a move to another ref. It is `main, 7 new changes` for a
+branch. It is `main, another commit` when no list of changes is available. It is
+`v4.2.0 → v4.1.0, an older version` for a move to an older release, and that move has no list.
+
+Below the rows, the offer shows what the update brings. A part on a branch shows the titles of the
+new commits of that branch, the newest first: `7 changes, the newest first:`, or `1 change:`. The
+type of a title goes, and its scope stays. A part on a release shows the changelog of each release
+after the installed one, up to the target: `Changelog of v4.1.0, 12 changes:`, or
+`Changelog of v4.0.1 to v4.1.0, 3 changes, the newest first:`. The release commit holds that
+changelog (ADR-0118). A list shows at most 5 entries. When it has more, the line `  and <N> more`
+follows, with a link when the source is on GitHub. The link is the compare view of a branch that
+starts at a release, or the changelog file of the target tag. When two parts have two ranges, each
+list starts with the part names, for example `engine, 2 changes, the newest first:`.
+
+A release that came before the changelog has no file. Then one line replaces the list:
+`The changelog of v4.0.0 is not available: the release has no changelog.`
+A branch can lack its list too. Then the line is, for example,
+`The list of changes is not available: the installed commit is not in the history of main.`
+The update goes on in both cases.
+
+Then it asks `Update Celetis to <target>? Sessions keep running. [Y/n]` one time in an interactive
+terminal. `<target>` is the release, for example `v4.1.0`. For a branch it is
+`main with these 7 changes`, `main with this change`, or `the checked commit of main` when no list
+is available. When the parts have different targets, the question is
+`Update the parts above? Sessions keep running. [Y/n]`. With `--to`, the guide lines of a new major
+come after the offer and before the question (below). Press Enter, or enter `y` or `yes`, to permit
+that exact attempt. The command checks again the revisions that it read before it changes a part.
+EOF or any other answer leaves each part unchanged and prints `Nothing changed.`
+With no interactive terminal, it stops and exits 3. The stop line tells you to run `celetis update`
+in an interactive terminal. No cache path, commit ID, or flag confirms an update.
 
 `--to` can name a release of a higher major than the lowest installed major of the parts that follow
 a release. Then the command prints, before the question, one line for each major above that lowest
@@ -463,25 +490,31 @@ After confirmation, it updates each part that is not at its own target, not on i
 and then the engine. A plugin whose target ref is another ref moves that ref ("The move of a ref"
 below). It prints one progress row: `Updating`, then ` ✓ <part>` for each part that it completes,
 and ` ✗ <part>` for a part that fails. Then it checks the installed parts and their contract pair
-again. The first failure stops the update: it prints the message and the lists of the completed and
-the incomplete parts on stderr, and exits 6. It then prints `update: failed part now: <line>`, the
-current line of the failed part: its installed and target revision, its source, and its full ref, or
-its `skipped` or `error` line. There is no retry: a new attempt is a new command and a new answer.
-At the end it prints `Updated. Open a fresh session to use the new skills.` It prints no color when
+again. The first failure stops the update and exits 6. It prints on stderr
+`update: the <part> did not update: <cause>`. When no part was open, the line is
+`update: the update stopped: <cause>`. The other lines of the cause follow. Then one row for each
+completed part and each incomplete part. A row is the part name, padded to 20 columns, and
+`<label> updated` or `<label> not updated`. The label of a part that is not updated is the ref that the part
+follows now. A part that is now in an error state gives `error: <first line>`. The last line is
+`Run celetis update again. A part that is already updated is skipped.` There is no retry: a new
+attempt is a new command and a new answer.
+At the end it prints `Updated to <target>. Open a fresh session to use the new skills.` `<target>`
+is the target of the question. `Updated the parts above.` replaces it when the question named
+the parts. It prints no color when
 the stream is not a terminal, when `NO_COLOR` is set, or when `TERM` is `dumb`.
 
-After `✓ Celetis is up to date (<label>).` or `Updated.`, a plain `celetis update` can print one
+After `✓ Celetis is up to date: <label>.` or the `Updated` line, a plain `celetis update` can print one
 more line. The engine must follow a release, and `dist-tags.latest` must have a higher major than
 the engine. The line is `v<X.Y.Z> is a new major version: celetis update --to v<X.Y.Z>`. `<X.Y.Z>`
 is `dist-tags.latest`. Then it prints `Upgrade guide: <link>` for each major above the engine, up to
 the major of that version, in ascending order. The links have the form above. Only the last 100
 majors get a guide line. The guide lines before the question of `--to` have no such limit. The line
-asks nothing and changes no exit code. After `Updated.`, the value comes from the discovery that the
+asks nothing and changes no exit code. After the `Updated` line, the value comes from the discovery that the
 apply runs again. So a new major that ships while the question is open shows its line. The confirmed
 move keeps its target. `Nothing changed.`, a failure, `--to`, and `update check` print no such line,
 and the board shows none.
 
-After `✓ Celetis is up to date (<label>).` or `Updated.`, the update checks the project. The main checkout of
+After `✓ Celetis is up to date: <label>.` or the `Updated` line, the update checks the project. The main checkout of
 the current folder must hold a `.celetis.yaml` file. The update then runs `celetis setup status` of the
 installed engine, and it waits at most 60 seconds. The host is `--agent`, then `CELETIS_AGENT`. With
 neither, it is `claude` when installed, else the first installed plugin host. With no installed plugin
@@ -640,11 +673,9 @@ tag) moves its ref under the updater lock of its host:
 - The engine installs the target as [First install](../README.md#first-install) says, and its
   version folder holds the ref.
 
-The first failure stops the update with the report above. After a failed Codex add, the line of the
-failed part is
-`codex  skipped: Celetis is not installed in codex`. After a failed Claude add, it is the error line
-of "The
-catalog ref" below. Run the repair command that the report prints, when it prints one. A part at its
+The first failure stops the update with the report above. After a failed Codex add, the row of the
+Codex part is `Codex plugin        <label> not updated`. After a failed Claude add, the row of the
+Claude part is the `error:` row of "The catalog ref" below. Run the repair command that the report prints, when it prints one. A part at its
 target is skipped, so the same command again then completes a move that stopped.
 
 ### The catalog ref

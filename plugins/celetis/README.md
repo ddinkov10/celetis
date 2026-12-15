@@ -681,14 +681,17 @@ folders of the engine (#340) stops at stop 7. Its line says that it declares no 
 contract versions. Run "First install" once (ADR-0114).
 [The stops](docs/install-and-update.md#the-stops-before-the-prompt) give each stop in full.
 
-When each part is at its target, the command prints `✓ Celetis is up to date (<label>).` and asks
-nothing. Else it asks `Update Celetis to <label>? Sessions keep running. [Y/n]` one time in an
-interactive terminal. When the target of the engine is a package, `<label>` is
-`v<X.Y.Z> <full revision> <sha512 integrity>`, so you confirm that exact package. Press Enter, or
-enter `y` or `yes`, to permit that exact attempt. EOF or any other answer prints
-`Nothing changed.` With no interactive terminal, it stops with a line that tells you to run
-`celetis update` in an interactive terminal, and exits 3. No cache path, commit hash, or flag
-confirms an update.
+The command asks nothing and prints `✓ Celetis is up to date: <label>.` when each part is at its
+target. The label `<label>` is the release or the branch that the parts follow, for example `v4.1.0`. Else it
+prints the offer: one row for each part that changes, named by its release or its branch, and what
+the update brings. A part on a branch shows the titles of its new commits. A part on a release shows
+the changelog of each release that the update brings. A list shows at most 5 entries, then a count
+of the others. When a list is not available, one line says so, and the update goes on. Then it asks
+`Update Celetis to <target>? Sessions keep running. [Y/n]` one time in an interactive terminal.
+`<target>` is the release, or the branch with its new changes. Press Enter, or enter `y` or `yes`,
+to permit that exact attempt. EOF or any other answer prints `Nothing changed.` With no interactive
+terminal, it stops and exits 3. The stop line tells you to run `celetis update` in an interactive
+terminal. No cache path, commit ID, or flag confirms an update.
 
 `--to` can name a major higher than the lowest installed major of the parts that follow a release.
 Then the command prints, before the question, one line for each major above that lowest installed
@@ -698,21 +701,21 @@ tag `v<N>.0.0`. A part on a branch has no installed major and does not count. Wi
 release, no such line comes.
 
 After the confirmation, it updates Claude Code, Codex, and then the engine, and prints
-`Updated. Open a fresh session to use the new skills.` The first failure stops the update: it prints
-the lists of the completed and the incomplete parts, and exits 6. When the report prints a repair
-command, run it, then run `celetis update` again: a part at its target is skipped. There is no retry
-inside one command.
+`Updated to <target>. Open a fresh session to use the new skills.` The first failure stops the update and
+exits 6. The report names the part that did not update and the cause. It prints one row for each
+part with its state. When the report prints a repair command, run it. Then run `celetis update` again. A part at its
+target is skipped. There is no retry inside one command.
 [The prompt and the result](docs/install-and-update.md#the-prompt-and-the-result) give the output in
 full.
 
-After `✓ Celetis is up to date` or `Updated.`, a plain `celetis update` can print one more line. The
+After `✓ Celetis is up to date` or the `Updated` line, a plain `celetis update` can print one more line. The
 engine must follow a release, and `dist-tags.latest` must have a higher major than the engine. The
 line is `v<X.Y.Z> is a new major version: celetis update --to v<X.Y.Z>`. Then it prints
 `Upgrade guide: <link>` for each major above the engine, up to the major of that version. Only the
 last 100 majors get a guide line. The line asks nothing and changes no exit code.
 `Nothing changed.`, a failure, `--to`, and `update check` print no such line.
 
-After `✓ Celetis is up to date` or `Updated.`, the update checks the project, when the main checkout of
+After `✓ Celetis is up to date` or the `Updated` line, the update checks the project, when the main checkout of
 the current folder holds a `.celetis.yaml` file. It runs `celetis setup status` of the installed engine.
 Exit 3 prints `update: this project needs /celetis:setup: open a fresh session in <main checkout>, run
 /celetis:setup, then run celetis daemon start`, and then the report. Another end, or no end in 60
