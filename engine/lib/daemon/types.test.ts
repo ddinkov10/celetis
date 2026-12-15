@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { landingOf, parseRequest, parseStatus } from './types.ts';
+import { landingOf, parseBoard, parseRequest, parseStatus } from './types.ts';
 
 const from = process.platform === 'win32' ? 'C:\\main' : '/main';
 const issue = { number: '7', subject: 'feat(x): add y', selection: {}, from };
@@ -67,5 +67,29 @@ describe('the landing rows of the status', () => {
     ['neither', { state: 'runs', changedMs: 1 }],
   ])('refuses a row with %s', (_, row) => {
     expect(() => parseStatus(status([row]))).toThrow('invalid landing');
+  });
+});
+
+describe('the board of a status of another revision', () => {
+  const board = 'http://127.0.0.1:4404';
+
+  test('accepts a status with an unknown field', () => {
+    expect(parseBoard({ schema: 1, board, later: true })).toBe(board);
+  });
+
+  test.each([
+    ['schema 2', { schema: 2, board }],
+    ['a missing board', { schema: 1 }],
+  ])('refuses %s', (_, value) => {
+    expect(() => parseBoard(value)).toThrow('invalid status');
+  });
+
+  test.each([
+    ['a newline', `${board}\n`],
+    ['another host', 'http://example.com:4404'],
+    ['https', 'https://127.0.0.1:4404'],
+    ['a number', 4404],
+  ])('refuses a board with %s', (_, value) => {
+    expect(() => parseBoard({ schema: 1, board: value })).toThrow('invalid status');
   });
 });

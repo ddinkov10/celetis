@@ -13,6 +13,7 @@ import {
   askDaemon,
   type Found,
   findDaemon,
+  readBoard,
   readStatus,
   requestSelection,
   revisionRefusal,
@@ -80,7 +81,7 @@ async function runsLine(identity: DaemonIdentity): Promise<string> {
     : `${line}; this engine is at ${shortRevision(revision)}; it was not replaced`;
 }
 
-const boardLine = (status: DaemonStatus) => `daemon: board ${status.board}`;
+const boardLine = (board: string) => `daemon: board ${board}`;
 
 async function report(common: string): Promise<DaemonStatus> {
   try {
@@ -184,7 +185,8 @@ async function start(common: string, main: string): Promise<ExitCode> {
   if (found.kind === 'unknown') throw answerless(found);
   if (found.kind === 'runs') {
     console.log(await runsLine(found.identity));
-    if ((await revisionRefusal(found.identity, 'daemon')) === null) console.log(boardLine(await report(common)));
+    if ((await revisionRefusal(found.identity, 'daemon')) === null)
+      console.log(boardLine((await report(common)).board));
     if (await runsTrunkCopy(root, main, common)) await moveRunning(common, main, found.identity.revision);
     return exits.done;
   }
@@ -224,8 +226,11 @@ async function start(common: string, main: string): Promise<ExitCode> {
     const now = await findDaemon(common);
     if (now.kind === 'runs') {
       const started = now.identity.pid === child.pid && now.identity.revision === spawned.revision;
-      const status = now.identity.revision === own ? await readStatus(common).catch(() => null) : undefined;
-      if (status !== null) {
+      const board =
+        now.identity.revision === own
+          ? ((await readStatus(common).catch(() => null))?.board ?? null)
+          : await readBoard(common).catch(() => undefined);
+      if (board !== null) {
         console.log(
           started ? `daemon: started PID ${now.identity.pid} on ${paths.socket}` : await runsLine(now.identity),
         );
@@ -233,7 +238,7 @@ async function start(common: string, main: string): Promise<ExitCode> {
           console.error(
             'daemon: this terminal does not let the daemon leave its job; the daemon ends when this terminal closes',
           );
-        if (status) console.log(boardLine(status));
+        if (board) console.log(boardLine(board));
         return exits.done;
       }
     } else if (child.exitCode() !== null) {
@@ -264,7 +269,7 @@ async function status(common: string): Promise<ExitCode> {
   console.log(
     `daemon: PID ${daemon.pid} at ${shortRevision(daemon.revision)}, main ${daemon.main}, socket ${daemon.socket}`,
   );
-  console.log(boardLine(read));
+  console.log(boardLine(read.board));
   console.log(`daemon: auto mode ${read.auto}`);
   const { slots } = read;
   console.log(`daemon: agents ${slots.working} of ${slots.max ?? '?'} work`);

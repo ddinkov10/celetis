@@ -16,6 +16,7 @@ import {
   daemonPaths,
   daemonSocket,
   parseAnswer,
+  parseBoard,
   parseIdentity,
   parseStatus,
   requestPaths,
@@ -119,6 +120,14 @@ export async function readStatus(common: string, signal?: AbortSignal): Promise<
   if (response.status !== 200)
     throw new HostError(`daemon: the daemon answered status ${response.status} to the status request`, exits.blocked);
   return parseStatus(value);
+}
+
+export async function readBoard(common: string, signal?: AbortSignal): Promise<string> {
+  const response = await call(common, '/status', { method: 'GET' }, signal);
+  const value = await json(response);
+  if (response.status !== 200)
+    throw new HostError(`daemon: the daemon answered status ${response.status} to the status request`, exits.blocked);
+  return parseBoard(value);
 }
 
 export const shortRevision = (revision: string) => revision.slice(0, 12);

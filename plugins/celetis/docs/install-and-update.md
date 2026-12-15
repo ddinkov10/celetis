@@ -222,7 +222,8 @@ is a strict ancestor of the tip, the command asks
   `update: <12> is not the remote trunk tip <12>; check again` when the remote trunk moved after
   the question. A daemon that does not answer in 120 seconds gives `daemon: warning: <cause>; the daemon stays at <12>`.
   With no daemon, the command installs the trunk copy at the tip, moves `current` to it, and starts
-  the daemon on it. A failed install prints
+  the daemon on it. It then prints `daemon: board http://127.0.0.1:<port>`, the line that
+  `celetis daemon status` prints. A failed install prints
   `daemon: warning: the install of <12> failed: <error>; the daemon starts at <12>`, and the daemon
   starts from the engine of the command.
 - `n`, other text, or the end of the input moves nothing.

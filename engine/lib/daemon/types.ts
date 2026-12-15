@@ -332,6 +332,12 @@ export function parseLandingRecord(line: string): LandingRecord | null {
   return parsed.success ? parsed.data : null;
 }
 
+const boardRead = z.object({ schema: z.literal(1), board: z.string().regex(boardUrl) });
+
+export function parseBoard(value: unknown): string {
+  return checked(boardRead, value, 'status').board;
+}
+
 export function parseStatus(value: unknown): DaemonStatus {
   const top = checked(statusShape, value, 'status');
   return {
