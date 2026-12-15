@@ -7,6 +7,7 @@ import { exits } from '../../contract/contract.ts';
 import { runGit } from '../../process/git.ts';
 import type { IssueKey } from '../../tracker/key.ts';
 import type { Issue } from '../../tracker/tracker.ts';
+import { alsoLabel, markedBranches } from '../../workflow/also.ts';
 import { namedBranches, parentLabels } from '../../workflow/base.ts';
 import { deleteBranchAt, type Tree, worktrees } from '../../workflow/worktree.ts';
 import { described, type LandingTools } from '../frame.ts';
@@ -41,6 +42,8 @@ export function removalStops(state: RemovalState): readonly string[] {
       lines.push(
         `#${issue.key} names ${shown} as its base; run celetis issue ${issue.key} base <branch> to name another`,
       );
+    if (markedBranches(issue.labels).includes(branch))
+      lines.push(`#${issue.key} has the mark ${printable(alsoLabel(branch))}; land it, or remove the label from it`);
   }
   for (const lane of state.lanes)
     if (lane.base === branch && lane.work)

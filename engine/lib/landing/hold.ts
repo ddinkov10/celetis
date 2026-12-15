@@ -6,12 +6,13 @@ import type { Services } from '../services/services.ts';
 import { ensureLabels } from '../setup/labels.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { heldComment, holdApplies, holdOf } from '../workflow/hold.ts';
-import { decide, keyedSubject, laneOf, subjectKey } from '../workflow/workflow.ts';
+import { decide, type IssueData, keyedSubject, laneOf, subjectKey } from '../workflow/workflow.ts';
 import { updateLane } from '../workflow/worktree.ts';
 
 export type HoldGate = Readonly<{ kind: 'free' } | { kind: 'held' } | { kind: 'released'; patch: string }>;
 export type ReleaseContent = 'same' | 'other' | 'conflict';
 export type HoldContext = Readonly<{
+  data: IssueData;
   n: IssueKey;
   subject: string;
   main: string;
@@ -81,10 +82,9 @@ export async function carriesRelease(
 }
 
 export async function holdGate(context: HoldContext): Promise<HoldGate> {
-  const { n, subject, main, laneBase, branch, checkout, base, setting, signal } = context;
+  const { data, n, subject, main, laneBase, branch, checkout, base, setting, signal } = context;
   const { git, gitRaw, tracked, die, checkName } = context;
   const shown = printable(laneBase);
-  const { data } = await tracked(({ tracker }) => tracker.read(n));
   const decision = decide(data);
   const gated =
     decision.kind === 'run'

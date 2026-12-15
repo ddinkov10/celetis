@@ -31,6 +31,7 @@ function die(message: string, code: ExitCode = exits.blocked): never {
 export const issueLock = (key: IssueKey): string => `issue-${key}`;
 export const landLock = (key: IssueKey): string => `land-${key}`;
 export const branchLandLock = (hash: string): string => `land-branch-${hash}`;
+export const updateLandLock = (hash: string): string => `land-update-${hash}`;
 
 const ref = (name: string) => `refs/celetis/locks/${name}`;
 const recordPath = async (common: string) => repositoryLayout(common).noProgress;

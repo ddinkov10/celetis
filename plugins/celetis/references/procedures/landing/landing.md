@@ -13,6 +13,7 @@ change caused (step 4).
 - **Step 2: the human precondition:** an act that only a human can do before the landing.
 - **Step 3: the landing:** the curation of the lesson queue, the run of `land`, and each exit
   status.
+- **A back-merge that stops:** a stop line of a marked branch, in `<plugin>/references/procedures/landing/back-merge.md`.
 - **Step 4: a refusal that the change caused:** the fix, then a new landing.
 - **Step 5: the refusal limit, or a cause outside the change:** `## Landing refused`, and the stop.
 - **The part of each host:** the return to the main checkout and the run of `land` on each host,
@@ -116,7 +117,7 @@ the issue key: the script adds ` (#<n>)`. When the lane branch holds one commit,
 subject of that commit: the squash commit can take the subject of that commit in place of the
 argument.
 
-The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workflow.md`, "A landing", gives each class):
+The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workflow.md`, "A landing", gives each class). A stop line that starts with `land: the change of #<n> is on` goes to `<plugin>/references/procedures/landing/back-merge.md`. The exits below hold for the landing on the default branch.
 
 - **Exit 0** ends the step: the change is on the lane base, and the local worktree and branch are gone.
   The remote branch is gone unless a `land: warning:` line names it.

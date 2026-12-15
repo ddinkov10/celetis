@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0007. Each issue number of this record is 
 
 ## Date
 
-2026-12-02
+2026-12-15
 
 ## Related
 
@@ -22,13 +22,13 @@ The maintainer runs the agent flow from herdr-board and wants the card of an iss
 
 - A merge reaches `master`, which deploys to staging only (ddinkov10/fwrh_calculator ADR-0005). Production moves only when the maintainer runs the promote script, and only that script merges the release-please PR (ddinkov10/fwrh_calculator ADR-0006).
 - The repository is private on a personal plan: `allow_auto_merge` is `false`, and the branch-protection API answers 403. GitHub can neither require checks nor merge a PR by itself (read on 2026-10-04).
-- The repository allows only squash merges. A merged lane PR closes its issue through `Closes #<n>`.
+- The repository allows only squash merges. A merged lane PR closes its issue through `Closes #<n>`. The PR of a marked issue has `Refs #<n>` ([ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md)).
 - gh 2.100.0: `gh pr checks --json bucket` sorts each check into `pass`, `fail`, `pending`, `skipping`, or `cancel`, and `gh pr merge --match-head-commit <sha>` merges only when the PR head is that commit.
 - Claude Code evaluates permission rules in the order deny, ask, allow, on the text of the command that the agent writes. A rule does not see the commands that a script runs.
 
 ## Decision
 
-An agent merges each lane PR, and the human gate moves to promotion. An agent has one merge path for the PRs of issues. The landing of a long-lived branch with `pr` merges a PR of a temporary branch, only when the maintainer asks for it ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)). It selects the one open PR whose head branch is a lane branch of the issue (`feat/<n>-…`, `fix/<n>-…`, `hotfix/<n>-…`, `chore/<n>-…`), waits for its checks, and squash-merges it only when every check passed or was skipped and at least one check passed. It merges the commit that the checks ran on, and nothing newer. The release-please PR has no lane branch name, so the merge path cannot select it.
+An agent merges each lane PR, and the human gate moves to promotion. An agent has one merge path for the PRs of issues. The landing of a long-lived branch with `pr` merges a PR of a temporary branch, only when the maintainer asks for it ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)). It selects the one open PR whose head branch is a lane branch of the issue (`feat/<n>-…`, `fix/<n>-…`, `hotfix/<n>-…`, `chore/<n>-…`), waits for its checks, and squash-merges it only when every check passed or was skipped and at least one check passed. It merges the commit that the checks ran on, and nothing newer. The release-please PR has no lane branch name, so the merge path cannot select it. With the landing `pr`, the back-merge of a marked issue and `land --update` merge a PR of a temporary branch by a merge commit ([ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md)).
 
 `.claude/settings.json` denies `gh pr merge` to every agent session and allows the merge path. Every check must be green, the `security` job too.
 

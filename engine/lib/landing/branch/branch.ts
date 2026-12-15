@@ -6,8 +6,8 @@ import { services } from '../../services/services.ts';
 import { laneFolder } from '../../state/state.ts';
 import { baseRefspec, validBranch } from '../../workflow/base.ts';
 import { issueBranch } from '../../workflow/workflow.ts';
-import { checkLessons, moveMain } from '../checkout.ts';
-import { described, framed, type LandingEnd } from '../frame.ts';
+import { checkLessons, moveMain, readyMain } from '../checkout.ts';
+import { described, framed, type LandingEnd, type LandingTools } from '../frame.ts';
 import { againCommand, type BranchLanding, shownTarget, targetOf, temporaryNames } from '../target.ts';
 import { mergeBranch } from './merge.ts';
 import { prBranch } from './pr.ts';
@@ -24,8 +24,8 @@ import {
 } from './removal.ts';
 
 export type Combined = Readonly<{
-  branch: string;
-  defaultBranch: string;
+  target: string;
+  source: string;
   base: string;
   tip: string;
   tree: string;
@@ -43,28 +43,82 @@ export type BranchMechanism = Readonly<{
   put(commit: string): Promise<void>;
 }>;
 
-const onOrigin = (branch: string) => `refs/remotes/origin/${branch}`;
+export const onOrigin = (branch: string): string => `refs/remotes/origin/${branch}`;
+
+export async function namedBranch(
+  tools: LandingTools,
+  branch: string,
+): Promise<Readonly<{ defaultBranch: string; readDefault(): Promise<string> }>> {
+  const { config, main, signal, checked, die } = tools;
+  const shown = printable(branch);
+  if (!(await validBranch(branch))) die('usage', `${shown} is no valid branch name`);
+  if (issueBranch(branch)) die('usage', `${shown} is the branch of an issue; land that issue`);
+  const readDefault = async () => {
+    const read = await checked(
+      ({ codeHost }) => codeHost.repository(),
+      `cannot read the default branch from ${services(config, main, signal).codeHost.name}`,
+    );
+    return read.defaultBranch;
+  };
+  const defaultBranch = await readDefault();
+  if (branch === defaultBranch) die('usage', `${shown} is the default branch; name another branch`);
+  return { defaultBranch, readDefault };
+}
+
+export async function mergeTree(
+  tools: LandingTools,
+  base: string,
+  tip: string,
+): Promise<Readonly<{ tree: string; files: readonly string[]; conflict: boolean }>> {
+  const merge = await tools.gitRaw(['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', base, tip]);
+  const [tree, ...files] = merge.stdout.split('\0').filter(Boolean);
+  if (merge.code > 1 || tree === undefined) throw new HostError(merge.stderr.trimEnd(), exits.blocked);
+  return { tree, files, conflict: merge.code === 1 };
+}
+
+export function mechanismOf(
+  tools: LandingTools,
+  combined: Combined,
+  pull: Readonly<{ ref: string; again: string }>,
+): BranchMechanism {
+  const { config } = tools;
+  return config.landing === 'merge' ? mergeBranch(tools, combined, config) : prBranch(tools, combined, pull);
+}
+
+// The commit goes to the target only when `final` gives true right before the put.
+export async function checkAndPut(
+  tools: LandingTools,
+  combined: Combined,
+  mechanism: BranchMechanism,
+  commit: string,
+  shown: string,
+  final: () => Promise<boolean>,
+): Promise<string | null> {
+  const { worktree } = combined;
+  try {
+    await tools.git(['worktree', 'add', '-q', '--detach', worktree, commit]);
+    await checkLessons(tools, worktree, shown);
+    await mechanism.check(commit);
+    if (!(await final())) return null;
+    await mechanism.put(commit);
+    return commit;
+  } finally {
+    await dropWorktree(worktree, tools.main).catch((error: unknown) =>
+      console.log(`land: warning: cannot remove the temporary worktree ${worktree}: ${described(error)}`),
+    );
+  }
+}
 
 export async function runBranchLanding(landing: BranchLanding, main: string, signal: AbortSignal): Promise<LandingEnd> {
   const { branch, remove, from } = landing;
   const shown = shownTarget(targetOf(landing));
   const again = `run ${againCommand(landing)} again`;
   return framed(landing.selection, main, signal, async (tools) => {
-    const { config, git, gitRaw, checked, die, sameSettings, setCleanup, setLanded } = tools;
-    if (!(await validBranch(branch))) die('usage', `${shown} is no valid branch name`);
-    if (issueBranch(branch)) die('usage', `${shown} is the branch of an issue; land that issue`);
-    const readDefault = async () => {
-      const read = await checked(
-        ({ codeHost }) => codeHost.repository(),
-        `cannot read the default branch from ${services(config, main, signal).codeHost.name}`,
-      );
-      return read.defaultBranch;
-    };
-    const defaultBranch = await readDefault();
+    const { config, git, die, sameSettings, setCleanup, setLanded } = tools;
+    const { defaultBranch, readDefault } = await namedBranch(tools, branch);
     const shownDefault = printable(defaultBranch);
-    if (branch === defaultBranch) die('usage', `${shown} is the default branch; name another branch`);
 
-    const names = temporaryNames(branch);
+    const names = temporaryNames(branch, 'land');
     const worktree = join(laneFolder(main), names.folder);
     await dropWorktree(worktree, main).catch((error: unknown) =>
       die('blocked', `cannot remove the worktree ${worktree} of an earlier landing: ${described(error)}`),
@@ -101,9 +155,7 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
     };
     if (remove) await refuseStops();
 
-    const merge = await gitRaw(['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', base, tip]);
-    const [tree, ...files] = merge.stdout.split('\0').filter(Boolean);
-    if (merge.code > 1 || tree === undefined) throw new HostError(merge.stderr.trimEnd(), exits.blocked);
+    const { tree, files, conflict } = await mergeTree(tools, base, tip);
     const subject = `chore: merge ${branch} into ${defaultBranch}`;
     const preflight = async () => {
       await sameSettings();
@@ -126,33 +178,37 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
       return false;
     };
     const make = () => git(['commit-tree', tree, '-p', base, '-p', tip, '-m', subject]);
-    const combined = { branch, defaultBranch, base, tip, tree, subject, worktree, make, preflight, arrived };
-    const mechanism = config.landing === 'merge' ? mergeBranch(tools, combined, config) : prBranch(tools, combined);
+    const combined = {
+      target: defaultBranch,
+      source: branch,
+      base,
+      tip,
+      tree,
+      subject,
+      worktree,
+      make,
+      preflight,
+      arrived,
+    };
+    const mechanism = mechanismOf(tools, combined, { ref: names.ref, again: `land ${shown} again` });
+    if (config.landing === 'merge') await readyMain(tools, defaultBranch, base);
     await mechanism.ready();
-    if (merge.code === 1)
+    if (conflict)
       die(
         'repair',
-        `${shown} conflicts with ${shownDefault} in ${files.map(printable).join(', ')}; land an issue on ${shown} that takes the text of ${shownDefault}, or merge ${shownDefault} into ${shown} by hand and push it; then ${again}`,
+        `${shown} conflicts with ${shownDefault} in ${files.map(printable).join(', ')}; run celetis land --update ${shown} to merge ${shownDefault} into ${shown}; then ${again}`,
       );
-    const commit = await mechanism.commit();
-    try {
-      await git(['worktree', 'add', '-q', '--detach', worktree, commit]);
-      await checkLessons(tools, worktree, shown);
-      await mechanism.check(commit);
+    await checkAndPut(tools, combined, mechanism, await mechanism.commit(), shown, async () => {
       await preflight();
-      await mechanism.put(commit);
-      setLanded({ trunk: defaultBranch });
-      setCleanup(
-        remove
-          ? `${shown} is on ${shownDefault}, but its removal stopped; ${again}`
-          : `${shown} is on ${shownDefault}, but the landing stopped; run git pull on ${shownDefault} in the main checkout`,
-      );
-      console.log(`land: ${shown} is on ${shownDefault}`);
-    } finally {
-      await dropWorktree(worktree, main).catch((error: unknown) =>
-        console.log(`land: warning: cannot remove the temporary worktree ${worktree}: ${described(error)}`),
-      );
-    }
+      return true;
+    });
+    setLanded({ trunk: defaultBranch });
+    setCleanup(
+      remove
+        ? `${shown} is on ${shownDefault}, but its removal stopped; ${again}`
+        : `${shown} is on ${shownDefault}, but the landing stopped; run git pull on ${shownDefault} in the main checkout`,
+    );
+    console.log(`land: ${shown} is on ${shownDefault}`);
     if (!(await moveMain(tools, defaultBranch)).moved)
       console.log(
         `land: the main checkout did not move to origin/${shownDefault}; run git pull on ${shownDefault} there`,

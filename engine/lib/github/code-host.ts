@@ -14,6 +14,7 @@ import {
   type Review,
   type WorkflowRun,
 } from '../code-host/code-host.ts';
+import { printable } from '../config/core.ts';
 import { isCommit } from '../state/fields.ts';
 import {
   type Client,
@@ -35,6 +36,8 @@ const count = z
 
 const ref: z.ZodType<Ref> = z.object({ ref: z.string(), sha: z.string() });
 
+const link = z.string().refine((url) => printable(url) === url);
+
 const repository: z.ZodType<Repository> = z
   .object({
     full_name: z.string(),
@@ -52,7 +55,7 @@ const repository: z.ZodType<Repository> = z
 const pull: z.ZodType<Pull> = z
   .object({
     number: z.int(),
-    html_url: z.string(),
+    html_url: link,
     head: ref,
     base: ref,
     state: z.enum(['open', 'closed']),
@@ -60,6 +63,8 @@ const pull: z.ZodType<Pull> = z
     draft: z.boolean().optional(),
     requested_reviewers: count,
     requested_teams: count,
+    body: z.string().nullish(),
+    merge_commit_sha: z.string().refine(isCommit).nullish(),
   })
   .transform((raw) => ({
     number: raw.number,
@@ -70,6 +75,8 @@ const pull: z.ZodType<Pull> = z
     mergedAt: raw.merged_at,
     draft: raw.draft ?? false,
     requestedReviewers: raw.requested_reviewers + raw.requested_teams,
+    body: raw.body ?? '',
+    mergeCommit: raw.merge_commit_sha ?? null,
   }));
 
 const slug = z
@@ -167,7 +174,9 @@ const commit = z.object({
   checkSuites: connection,
 });
 
-const createdPull = z.object({ html_url: z.string() });
+const createdPull = z.object({ html_url: link });
+
+const mergeAnswer = z.object({ sha: z.string().refine(isCommit) });
 
 const codeHostError = (error: GitHubError) => new CodeHostError(error.text, error.stderr, error.message);
 
@@ -262,9 +271,16 @@ export function githubCodeHost(client: Client): CodeHost {
       const raw = await send('POST', 'pulls', { fields, silent: false });
       return parsed('pulls', () => parse(createdPull, json(raw)).html_url);
     },
+    async editPull(n: number, fields: Readonly<{ body: string }>) {
+      await send('PATCH', `pulls/${n}`, { fields });
+    },
     async mergePull(n: number, sha: string, how: MergeMethod) {
       const title = how.method === 'merge' ? { commit_title: how.title } : {};
-      await send('PUT', `pulls/${n}/merge`, { fields: { merge_method: how.method, sha, ...title } });
+      const raw = await send('PUT', `pulls/${n}/merge`, {
+        fields: { merge_method: how.method, sha, ...title },
+        silent: false,
+      });
+      return parsed('pulls', () => parse(mergeAnswer, json(raw)));
     },
     checkRuns: (sha: string) =>
       getAll(`commits/${sha}/check-runs?per_page=100`, (raw) => parse(checkRun, raw), 'check_runs'),

@@ -4,6 +4,7 @@ import { landingOf, parseRequest, parseStatus } from './types.ts';
 const from = process.platform === 'win32' ? 'C:\\main' : '/main';
 const issue = { number: '7', subject: 'feat(x): add y', selection: {}, from };
 const branch = { branch: 'develop', remove: false, selection: {}, from };
+const update = { update: 'develop', selection: {}, from };
 
 describe('the body of /land', () => {
   test('takes the landing of an issue', () => {
@@ -15,6 +16,10 @@ describe('the body of /land', () => {
     expect(parseRequest('POST', '/land', { ...branch, remove: true })).toMatchObject({ remove: true });
   });
 
+  test('takes the update of a branch', () => {
+    expect(parseRequest('POST', '/land', update)).toMatchObject({ kind: 'land', update: 'develop' });
+  });
+
   test.each([
     ['both targets', { ...issue, branch: 'develop', remove: false }],
     ['no remove', { branch: 'develop', selection: {}, from }],
@@ -23,6 +28,9 @@ describe('the body of /land', () => {
     ['a branch with a carriage return', { ...branch, branch: 'dev\relop' }],
     ['no target', { selection: {}, from }],
     ['a relative path', { ...branch, from: 'main' }],
+    ['an update with a branch', { ...update, branch: 'develop' }],
+    ['an update with remove', { ...update, remove: false }],
+    ['an update with a newline', { ...update, update: 'dev\nelop' }],
   ])('refuses %s with 400', (_, body) => {
     expect(parseRequest('POST', '/land', body)).toMatchObject({ status: 400 });
   });
@@ -40,20 +48,22 @@ describe('the landing rows of the status', () => {
     slots: { working: 0, max: null, error: null, line: [] },
   });
 
-  test('accepts a row of a branch and a row of an issue', () => {
+  test('accepts a row of a branch, a row of an update, and a row of an issue', () => {
     const read = parseStatus(
       status([
         { branch: 'develop', state: 'waits', changedMs: 1 },
+        { update: 'develop', state: 'waits', changedMs: 1 },
         { issue: '7', state: 'runs', changedMs: 2 },
       ]),
     );
-    expect(read.landings).toHaveLength(2);
+    expect(read.landings).toHaveLength(3);
     expect(landingOf(read.landings, '7' as never)).toMatchObject({ state: 'runs' });
     expect(landingOf(read.landings, '8' as never)).toBeUndefined();
   });
 
   test.each([
     ['both', { issue: '7', branch: 'develop', state: 'runs', changedMs: 1 }],
+    ['an update and a branch', { update: 'develop', branch: 'develop', state: 'runs', changedMs: 1 }],
     ['neither', { state: 'runs', changedMs: 1 }],
   ])('refuses a row with %s', (_, row) => {
     expect(() => parseStatus(status([row]))).toThrow('invalid landing');

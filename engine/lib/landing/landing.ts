@@ -1,26 +1,38 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { type Config, printable } from '../config/core.ts';
-import { exits } from '../contract/contract.ts';
+import { type ExitCode, exits } from '../contract/contract.ts';
 import { completeEpic } from '../epic/epic.ts';
 import { lineOf } from '../resolver/lines.ts';
 import { services } from '../services/services.ts';
 import type { LockOwner } from '../state/locks.ts';
+import { laneFolder } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
 import { type Issue, TrackerError } from '../tracker/tracker.ts';
+import { markedBranches } from '../workflow/also.ts';
 import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin } from '../workflow/base.ts';
 import { holdApplies, holdOf } from '../workflow/hold.ts';
-import { branchGlobs, decide, landable, laneOf } from '../workflow/workflow.ts';
+import { landedCommit, readMarks } from '../workflow/landed.ts';
+import { branchGlobs, decide, type IssueData, landable, laneOf } from '../workflow/workflow.ts';
 import { checkoutOf, deleteRemoteBranches, pullLine, refusedDeletion, removeLane } from '../workflow/worktree.ts';
-import { runBranchLanding } from './branch/branch.ts';
+import { backMerge, runUpdateLanding } from './backmerge/backmerge.ts';
+import { finalStop, type Left, leftOf, type Outcome } from './backmerge/left.ts';
+import { onOrigin as remoteRef, runBranchLanding } from './branch/branch.ts';
 import { checkLessons } from './checkout.ts';
 import { described, framed, type Landed, type LandingEnd, type LandingTools } from './frame.ts';
 import { carriesRelease, holdGate, patchId } from './hold.ts';
 import { mergeMechanism } from './merge.ts';
 import { mergedPull, prMechanism } from './pr.ts';
-import { againCommand, type IssueLanding, type Landing, targetLock, targetOf } from './target.ts';
+import { againCommand, type IssueLanding, type Landing, targetLock, targetOf, temporaryNames } from './target.ts';
 
-export type Mechanism = Readonly<{ check(): Promise<void>; land(): Promise<void>; after(): Promise<void> }>;
+export type Mechanism = Readonly<{
+  check(): Promise<void>;
+  land(): Promise<string | null>;
+  lateMarks(): readonly string[];
+  after(): Promise<void>;
+}>;
 export type LandingContext = LandingTools &
   Readonly<{
     n: IssueKey;
@@ -32,7 +44,8 @@ export type LandingContext = LandingTools &
     base: string;
     checkout: string;
     stale: string;
-    preflight(): Promise<void>;
+    marked: boolean;
+    preflight(): Promise<IssueData>;
     closeIssue(text: string): Promise<void>;
   }>;
 
@@ -49,12 +62,29 @@ function select(config: Config, context: LandingContext): Mechanism {
   }
 }
 
-export async function runLanding(landing: IssueLanding, main: string, signal: AbortSignal): Promise<LandingEnd> {
+export async function runLanding(
+  landing: IssueLanding,
+  main: string,
+  owner: LockOwner,
+  signal: AbortSignal,
+): Promise<LandingEnd> {
   const n = landing.number;
   const subject = landing.subject;
   return framed(landing.selection, main, signal, async (tools) => {
-    const { common, config, git, gitRaw, tracked, checked, die, interrupted, sameSettings, setCleanup, setLanded } =
-      tools;
+    const {
+      common,
+      config,
+      git,
+      gitRaw,
+      tracked,
+      checked,
+      die,
+      interrupted,
+      sameSettings,
+      setCleanup,
+      setLanded,
+      keepLanded,
+    } = tools;
     let started = false;
     return await services(config, main, signal)
       .tracker.synced('land', async (): Promise<LandingEnd> => {
@@ -66,7 +96,17 @@ export async function runLanding(landing: IssueLanding, main: string, signal: Ab
         );
         const { defaultBranch } = repo;
         const branch = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
-        if (!branch) die('usage', `no lane branch matches #${n}; nothing to land`);
+        if (!branch) {
+          const { data } = await tracked(({ tracker }) => tracker.read(n));
+          const marks = markedBranches(data.labels);
+          const close = data.state === 'closed' ? '' : `, then close #${n}`;
+          die(
+            'usage',
+            marks.length === 0
+              ? `no lane branch matches #${n}; nothing to land`
+              : `no lane branch matches #${n}; run ${marks.map((mark) => `celetis land --update ${printable(mark)}`).join(', ')}${close}`,
+          );
+        }
         if (branch.includes('\n'))
           die('blocked', `several branches match #${n}: ${branch.replaceAll('\n', ' ')}; keep one`);
         const found = await landingBase(n, branch, defaultBranch, main, signal);
@@ -92,6 +132,210 @@ export async function runLanding(landing: IssueLanding, main: string, signal: Ab
           (await mergedPull({ checked, branch, laneBase, tip: await git(['rev-parse', `refs/heads/${branch}`]) }));
         if (!merged && !(await git(['rev-list', '-n', '1', `origin/${laneBase}..${branch}`])))
           die('usage', `${branch} has no commit that ${shown} lacks; nothing to land`);
+        const read = merged ? null : await tracked(({ tracker }) => tracker.read(n));
+        const marks = read === null ? [] : markedBranches(read.data.labels);
+        const landedAt =
+          read !== null && (config.landing === 'merge' || marks.length > 0)
+            ? await landedCommit({
+                branch,
+                defaultBranch,
+                landing: config.landing,
+                cwd: main,
+                signal,
+                codeHost: services(config, main, signal).codeHost,
+              })
+            : null;
+        const markedIssue = async () =>
+          leftOf({
+            state: read?.issue.state ?? 'open',
+            landed: landedAt,
+            laneBase,
+            defaultBranch,
+            mergeCommits: config.landing === 'pr' ? repo.mergeCommits : null,
+            marks: await readMarks(marks, landedAt, main, signal),
+          });
+        const left: Left | null =
+          read === null || (landedAt === null && (marks.length === 0 || read.issue.state === 'closed'))
+            ? null
+            : await markedIssue();
+        const closeIssue = async (text: string) => {
+          if ((await tracked(({ tracker }) => tracker.issue(n))).state === 'closed') return;
+          const gh = services(config, main, signal).tracker;
+          await gh.comment(n, text);
+          await gh.edit(n, { state: 'closed', state_reason: 'completed' });
+          process.stderr.write(gh.stderr());
+        };
+        const completeParent = async () => {
+          let parent: IssueKey;
+          try {
+            interrupted();
+            const { tracker } = services(config, main, signal);
+            const found = await tracker.parent(n);
+            parent = found.key;
+            const located = tracker.forms.issueKey(found.url);
+            if (located === null) throw new Error(`${found.url}: need a canonical issue URL`);
+            const project = config.landing === 'pr' ? tracker.forms.repository(repo.url) : await tracker.project();
+            if (located.repository !== project) {
+              console.log(
+                `land: parent ${found.url} is in another repository; run /celetis:accept-epic #${parent} in that repository's main checkout`,
+              );
+              return;
+            }
+          } catch (error) {
+            if (!(error instanceof TrackerError && error.notFound))
+              console.log(
+                `land: warning: cannot read the parent of #${n}: ${error instanceof TrackerError ? error.text : described(error)}`,
+              );
+            return;
+          }
+          try {
+            const result = await completeEpic(config, main, common, parent, undefined, signal);
+            if (result.kind === 'pending')
+              console.log(`land: parent #${parent} remains open: ${result.reason}; run ${result.nextAction}`);
+          } catch (error) {
+            console.log(
+              `land: warning: cannot complete parent #${parent}; run /celetis:accept-epic #${parent}: ${described(error)}`,
+            );
+          }
+        };
+        const removal = `the change is on ${shown}, but the removal of ${branch} stopped; run celetis --agent <host> land again`;
+        const shownDefault = printable(defaultBranch);
+        const again = `run ${againCommand(landing)} again`;
+        const mergeInto = async (target: string, commit: string): Promise<Outcome> => {
+          const lock = targetLock({ update: target });
+          const stop = (code: ExitCode, text: string): Outcome => {
+            const line = `land: the change of #${n} is on ${shownDefault}; ${text.replace(/^land: /, '')}`;
+            console.error(line);
+            const repair = join(laneFolder(main), temporaryNames(target, 'repair').folder);
+            return {
+              branch: target,
+              kind: 'stopped',
+              code,
+              repair: (code === exits.repair || code === exits.checks) && existsSync(repair) ? repair : null,
+              line,
+            };
+          };
+          const holder = await owner.take(lock);
+          if (holder !== null)
+            return stop(
+              exits.prerequisite,
+              `the lock ${lock} has the owner PID ${holder}; wait until that landing ends, then ${again}`,
+            );
+          try {
+            const end = await backMerge(tools, {
+              branch: target,
+              defaultBranch,
+              landed: commit,
+              again,
+              stillWanted: async () =>
+                markedBranches((await tracked(({ tracker }) => tracker.read(n))).data.labels).includes(target),
+            });
+            return end.kind === 'done'
+              ? { branch: target, kind: 'done', commit: end.commit }
+              : { branch: target, kind: 'dropped' };
+          } catch (error) {
+            interrupted();
+            if (!(error instanceof HostError)) throw error;
+            return stop(error.code, error.message);
+          } finally {
+            const cause = await owner.release(lock);
+            if (cause !== null) console.log(`land: warning: cannot release the lock ${lock}: ${cause}`);
+          }
+        };
+        const finish = async (
+          commit: string,
+          outcomes: readonly Outcome[],
+          marks: readonly string[],
+        ): Promise<LandingEnd> => {
+          setCleanup(removal);
+          const lines: string[] = [];
+          const kept = marks.filter(
+            (mark) => !outcomes.some((each) => each.branch === mark && each.kind === 'dropped'),
+          );
+          if (kept.length > 0)
+            await git(
+              ['fetch', '-q', 'origin', ...kept.map(baseRefspec)],
+              ['blocked', `cannot fetch ${kept.map(printable).join(' ')} from origin`],
+            );
+          for (const mark of marks)
+            lines.push(
+              `- ${mark}: ${kept.includes(mark) ? await git(['rev-parse', remoteRef(mark)]) : 'no longer marked'}`,
+            );
+          await closeIssue(
+            [`Landed on ${defaultBranch} in ${commit}.`, ...(lines.length > 0 ? ['', ...lines] : [])].join('\n'),
+          );
+          await completeParent();
+          return removeAll();
+        };
+        const removeAll = async (): Promise<LandingEnd> => {
+          interrupted();
+          const refused = await deleteRemoteBranches([branch], main, signal);
+          interrupted();
+          await removeLane(n, branch, checkout, main, signal);
+          interrupted();
+          for (const name of refused) console.log(`land: warning: ${refusedDeletion(name)}`);
+          if (refused.length === 0) console.log(`land: ${branch} and its worktree are gone`);
+          await writeRefreshHint(main, n);
+          return { status: exits.done, defect: null, landed };
+        };
+        const mergeAll = async (
+          waiting: readonly string[],
+          commit: string,
+          marks: readonly string[],
+        ): Promise<LandingEnd> => {
+          setCleanup('');
+          keepLanded();
+          const outcomes: Outcome[] = [];
+          try {
+            for (const target of waiting.toSorted()) outcomes.push(await mergeInto(target, commit));
+          } catch (error) {
+            console.error(`land: the change of #${n} is on ${shownDefault}; ${again}`);
+            throw error;
+          }
+          const stop = finalStop(outcomes);
+          if (stop !== null) return { status: stop.code, defect: null, landed };
+          return finish(commit, outcomes, marks);
+        };
+        const waitComment = (commit: string, waiting: readonly string[]) =>
+          tracked(({ tracker }) =>
+            tracker.comment(
+              n,
+              `Landed on ${defaultBranch} in ${commit}. These branches wait for the change: ${waiting.join(', ')}.`,
+            ),
+          );
+        const resume = async (
+          found: Exclude<Left, { kind: 'land' }>,
+          commit: string,
+          resumed: readonly string[],
+          fresh: boolean,
+          commented: boolean,
+        ): Promise<LandingEnd> => {
+          switch (found.kind) {
+            case 'refused':
+              for (const line of found.lines) console.error(`land: prerequisite: ${line}`);
+              return { status: exits.prerequisite, defect: null, landed: fresh ? landed : null };
+            case 'closed':
+              setCleanup(removal);
+              for (const mark of found.update)
+                console.log(
+                  `land: #${n} is closed, and ${printable(mark)} lacks its change; run celetis land --update ${printable(mark)}`,
+                );
+              return removeAll();
+            case 'close':
+              return finish(commit, [], resumed);
+            case 'backMerge':
+              if (!commented) await waitComment(commit, found.waiting);
+              return mergeAll(found.waiting, commit, resumed);
+          }
+        };
+        if (left !== null && left.kind !== 'land') {
+          const commented =
+            read?.data.history.some(
+              (entry) =>
+                entry.kind === 'comment' && entry.body.startsWith(`Landed on ${defaultBranch} in ${landedAt}.`),
+            ) === true;
+          return resume(left, landedAt as string, marks, false, commented);
+        }
         const checkName = async (read?: Issue) => {
           const tracker = services(config, main, signal).tracker.name;
           const issue = read ?? (await checked((gh) => gh.tracker.issue(n), `cannot read #${n} from ${tracker}`));
@@ -104,24 +348,26 @@ export async function runLanding(landing: IssueLanding, main: string, signal: Ab
           if (laneBase !== defaultBranch && !(await onOrigin(laneBase, main, signal)))
             die('prerequisite', missingLine(n, laneBase));
         };
-        const gate = merged
-          ? ({ kind: 'free' } as const)
-          : await holdGate({
-              n,
-              subject,
-              main,
-              laneBase,
-              branch,
-              checkout,
-              base,
-              setting: config.holdLanding === true,
-              signal,
-              git,
-              gitRaw,
-              tracked,
-              die,
-              checkName,
-            });
+        const gate =
+          read === null
+            ? ({ kind: 'free' } as const)
+            : await holdGate({
+                data: read.data,
+                n,
+                subject,
+                main,
+                laneBase,
+                branch,
+                checkout,
+                base,
+                setting: config.holdLanding === true,
+                signal,
+                git,
+                gitRaw,
+                tracked,
+                die,
+                checkName,
+              });
         if (gate.kind === 'held') return { status: exits.held, defect: null, landed: null };
         const tip = await git(['rev-parse', `refs/heads/${branch}`]);
         const stale = `merge origin/${shown} into ${branch}, run the verify gate of the project again, then land again`;
@@ -168,6 +414,7 @@ export async function runLanding(landing: IssueLanding, main: string, signal: Ab
             die('usage', `the lane worktree is dirty: ${checkout}; commit first`);
           await mechanism.check();
           await sameSettings();
+          return data;
         };
         const context: LandingContext = {
           ...tools,
@@ -180,53 +427,35 @@ export async function runLanding(landing: IssueLanding, main: string, signal: Ab
           base,
           checkout,
           stale,
+          marked: left !== null,
           preflight,
-          closeIssue: async (text) => {
-            if ((await tracked(({ tracker }) => tracker.issue(n))).state === 'closed') return;
-            const gh = services(config, main, signal).tracker;
-            await gh.comment(n, text);
-            await gh.edit(n, { state: 'closed', state_reason: 'completed' });
-            process.stderr.write(gh.stderr());
-          },
+          closeIssue,
         };
         const mechanism = select(config, context);
-        const completeParent = async () => {
-          let parent: IssueKey;
-          try {
-            interrupted();
-            const { tracker } = services(config, main, signal);
-            const found = await tracker.parent(n);
-            parent = found.key;
-            const located = tracker.forms.issueKey(found.url);
-            if (located === null) throw new Error(`${found.url}: need a canonical issue URL`);
-            const project = config.landing === 'pr' ? tracker.forms.repository(repo.url) : await tracker.project();
-            if (located.repository !== project) {
-              console.log(
-                `land: parent ${found.url} is in another repository; run /celetis:accept-epic #${parent} in that repository's main checkout`,
-              );
-              return;
-            }
-          } catch (error) {
-            if (!(error instanceof TrackerError && error.notFound))
-              console.log(
-                `land: warning: cannot read the parent of #${n}: ${error instanceof TrackerError ? error.text : described(error)}`,
-              );
-            return;
+        const commit = await mechanism.land();
+        const late = left === null && laneBase === defaultBranch ? mechanism.lateMarks() : [];
+        if (left !== null || late.length > 0) {
+          if (!commit) return die('blocked', `cannot read the commit of #${n} on ${shown}; ${again}`);
+          setCleanup(`the change is on ${shown}, but #${n} is open; ${again}`);
+          console.log(`land: #${n} is on ${shown}`);
+          await mechanism.after();
+          if (left !== null) {
+            await waitComment(commit, left.waiting);
+            return mergeAll(left.waiting, commit, marks);
           }
-          try {
-            const result = await completeEpic(config, main, common, parent, undefined, signal);
-            if (result.kind === 'pending')
-              console.log(`land: parent #${parent} remains open: ${result.reason}; run ${result.nextAction}`);
-          } catch (error) {
-            console.log(
-              `land: warning: cannot complete parent #${parent}; run /celetis:accept-epic #${parent}: ${described(error)}`,
-            );
-          }
-        };
-        await mechanism.land();
-        setCleanup(
-          `the change is on ${shown}, but the removal of ${branch} stopped; run celetis --agent <host> land again`,
-        );
+          keepLanded();
+          const found = leftOf({
+            state: 'open',
+            landed: commit,
+            laneBase,
+            defaultBranch,
+            mergeCommits: repo.mergeCommits,
+            marks: await readMarks(late, commit, main, signal),
+          });
+          if (found.kind === 'land') throw new Error('a landed commit cannot leave the landing before the merge');
+          return resume(found, commit, late, true, false);
+        }
+        setCleanup(removal);
         console.log(`land: #${n} is on ${shown}`);
         await mechanism.after();
         if (laneBase !== defaultBranch) {
@@ -234,15 +463,7 @@ export async function runLanding(landing: IssueLanding, main: string, signal: Ab
           if (pull !== null) console.log(pull);
         }
         await completeParent();
-        interrupted();
-        const refused = await deleteRemoteBranches([branch], main, signal);
-        interrupted();
-        await removeLane(n, branch, checkout, main, signal);
-        interrupted();
-        for (const name of refused) console.log(`land: warning: ${refusedDeletion(name)}`);
-        if (refused.length === 0) console.log(`land: ${branch} and its worktree are gone`);
-        await writeRefreshHint(main, n);
-        return { status: exits.done, defect: null, landed };
+        return removeAll();
       })
       .catch((error: unknown) => {
         if (!started && error instanceof HostError) die('prerequisite', error.message);
@@ -266,9 +487,9 @@ export async function lockedLanding(
       );
       return { status: exits.prerequisite, defect: null, landed: null };
     }
-    return 'branch' in landing
-      ? await runBranchLanding(landing, main, signal)
-      : await runLanding(landing, main, signal);
+    if ('branch' in landing) return await runBranchLanding(landing, main, signal);
+    if ('update' in landing) return await runUpdateLanding(landing, main, signal);
+    return await runLanding(landing, main, owner, signal);
   } catch (error) {
     if (!(error instanceof HostError)) {
       console.error(described(error));

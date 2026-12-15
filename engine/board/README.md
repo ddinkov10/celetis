@@ -336,8 +336,8 @@ the active work, with no poller of its own.
   `<git common dir>/celetis/trend-cache.jsonl`, and ask GitHub only for the commits that it does not
   hold. A cache line that does not parse counts as absent.
 - A direct Celetis Conventional Commit has an issue suffix. For a PR landing, the commit must match
-  a merged lane PR's merge SHA, base branch, and repository identities, and the lane issue number
-  must agree with its `Closes #<n>` body reference. A nonempty PR association never falls back to
+  a merged lane PR's merge SHA, base branch, and repository identities. The lane issue number
+  must agree with its `Closes #<n>` or `Refs #<n>` body reference. A nonempty PR association never falls back to
   the subject's suffix. Ambiguous or unsupported associations are omitted; request and
   malformed-data failures fail the entire read.
 - The delivery read walks the commits of the remote default branch of the last 56 days, maps them to

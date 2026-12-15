@@ -10,7 +10,7 @@ by the script.
 Run `celetis --agent <host> worktree <n>`, and wait for it to exit: a new worktree runs the
 worktree setup of the project. The script re-enters the lane branch of the issue and
 brings it up to the lane base. When the issue has no branch, the script creates one from the lane and
-the title. Exit 4 is a conflict
+the title. The entry can print `the change is on <trunk> in <commit>; only the back-merge of the marked branches is left`. That line is no stop. Run no task, no Verify scenario, no gate, and no plan read. Go directly to step 3 of `<plugin>/references/procedures/landing/landing.md`. Exit 4 is a conflict
 with the lane base: follow "A conflict with the lane base" below. When it refuses with another status, show
 the user its message and stop (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge", gives
 each refusal).

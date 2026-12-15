@@ -33,6 +33,7 @@ export type LandingTools = Readonly<{
   sameSettings(): Promise<Config>;
   setCleanup(text: string): void;
   setLanded(landed: Landed | null): void;
+  keepLanded(): void;
 }>;
 class Classified extends HostError {}
 const suiteOf = (config: Config | undefined) => (config?.landing === 'merge' ? config.suite : undefined);
@@ -45,6 +46,7 @@ export async function framed(
 ): Promise<LandingEnd> {
   let cleanup = '';
   let landed: Landed | null = null;
+  let onTrunk = false;
   const stopped = () =>
     signal.reason instanceof HostError ? signal.reason.code : signalExit(constants.signals.SIGTERM);
   const die = (outcome: ExitClass, message: string): never => {
@@ -135,22 +137,26 @@ export async function framed(
       setLanded: (value) => {
         landed = value;
       },
+      keepLanded: () => {
+        onTrunk = true;
+      },
     });
   } catch (error) {
     const defect = error instanceof HostError || signal.aborted ? null : { error };
+    const kept = onTrunk ? landed : null;
     if (cleanup) {
       if (!signal.aborted) emitError(error);
       if (signal.aborted || !(error instanceof Classified && error.code === exits.cleanup))
         console.error(`land: cleanup: ${cleanup}`);
       return { status: exits.cleanup, defect, landed };
     }
-    if (signal.aborted) return { status: stopped(), defect, landed: null };
+    if (signal.aborted) return { status: stopped(), defect, landed: kept };
     if (error instanceof Classified || !(error instanceof HostError)) {
       emitError(error);
-      return { status: error instanceof HostError ? error.code : exits.internal, defect, landed: null };
+      return { status: error instanceof HostError ? error.code : exits.internal, defect, landed: kept };
     }
     const outcome: ExitClass = error.code === exits.usage ? 'usage' : 'blocked';
     emitError(`land: ${outcome}: ${error.message}`);
-    return { status: exits[outcome], defect, landed: null };
+    return { status: exits[outcome], defect, landed: kept };
   }
 }

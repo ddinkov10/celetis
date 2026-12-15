@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { type Config, printable } from '../../config/core.ts';
 import { streamBun } from '../../process/process.ts';
 import { runSetup } from '../../workflow/worktree.ts';
-import { readyMain } from '../checkout.ts';
 import type { LandingTools } from '../frame.ts';
 import type { BranchMechanism, Combined } from './branch.ts';
 
@@ -12,13 +11,11 @@ export function mergeBranch(
   config: Extract<Config, { landing: 'merge' }>,
 ): BranchMechanism {
   const { main, signal, gitRaw, die, interrupted } = tools;
-  const { defaultBranch, base, worktree, make, arrived } = combined;
+  const { target, base, worktree, make, arrived } = combined;
   const { suite } = config;
-  const shown = printable(defaultBranch);
+  const shown = printable(target);
   return {
-    async ready() {
-      await readyMain(tools, defaultBranch, base);
-    },
+    async ready() {},
     commit: make,
     async check(commit) {
       const setup = await runSetup(worktree, config, main, (file, args, cwd) => streamBun(file, args, cwd, signal));
@@ -29,7 +26,7 @@ export function mergeBranch(
       if (status !== 0) die('checks', `the suite ${suite} failed with status ${status} at ${commit}`);
     },
     async put(commit) {
-      const ref = `refs/heads/${defaultBranch}`;
+      const ref = `refs/heads/${target}`;
       const push = await gitRaw(['push', '-q', `--force-with-lease=${ref}:${base}`, 'origin', `${commit}:${ref}`]);
       process.stderr.write(push.stderr);
       if (push.code !== 0 && !(await arrived(commit)))

@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
 
 ## Date
 
-2026-12-14
+2026-12-15
 
 ## Related
 
@@ -16,6 +16,7 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`) and ADR-0005
   (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the script, the gate rule,
   and the step-end rule
+- [ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md): a marked issue lands on the default branch, then merges it into each marked branch, and closes after the last one. The landing and close clauses below hold for an issue with no mark.
 - [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): the lane base replaces the trunk in the decision below. The lane base is
   the branch that the issue or its epic names, else the default branch
 - ADR-0007 (`docs/adr/0007-specify-is-a-step-of-the-runner.md`): it made `specify` a step of the
@@ -119,10 +120,10 @@ The tests of this change:
   permission rules of the project allow it, and `gh pr merge` stays denied. The
   subject is a Conventional Commit subject with no issue number, and the script adds ` (#<n>)`. The
   script holds no branch name.
-  - With `pr`, the script pushes the lane branch and opens the PR when the branch has none (title
-    `<subject> (#<n>)`, body `Closes #<n>`). The lane base is the default branch that GitHub reports, unless the issue or its epic names another branch ([ADR-0205](0205-an-issue-names-the-base-of-its-lane.md)). It then applies the merge rule of
+  - With `pr`, the script pushes the lane branch and opens the PR when the branch has none. The title is
+    `<subject> (#<n>)`. The body is `Closes #<n>`. A marked issue has `Refs #<n>` in its place ([ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md)). The lane base is the default branch that GitHub reports, unless the issue or its epic names another branch ([ADR-0205](0205-an-issue-names-the-base-of-its-lane.md)). It then applies the merge rule of
     ADR-0001: it squash-merges at the commit that the checks ran on, only when each check passed or was skipped and at least one check passed. The merge closes
-    the issue through `Closes #<n>`. The script selects a PR only by a lane branch name, so it
+    the issue through `Closes #<n>`; a marked issue stays open until each marked branch has the change. The script selects a PR only by a lane branch name, so it
     cannot take the release PR. It takes only a lane PR whose base is the lane base. An open lane PR
     of the issue on another base is a refusal that names the PR and its base, and a lane PR that
     is merged into another base does not count as this landing. The script runs with no prompt,
@@ -131,12 +132,12 @@ The tests of this change:
   - With `merge`, the script refuses a main checkout on the lane base that is not clean
     or not level with the lane base on `origin`. It also refuses unless the lane branch contains the lane base head.
     It then makes one commit on the lane base head with the tree of the branch and the subject
-    `<subject> (#<n>)`. It pushes the lane base, and closes the issue with a comment that names the commit. The branch
+    `<subject> (#<n>)`. It pushes the lane base, and closes the issue with a comment that names the commit. A marked issue closes after its last back-merge. The branch
     contains the lane base head, so that tree is the tree that `scripts/verify.sh` checked on the
     branch.
   - After the landing, with each mechanism, the script prints `land: #<n> is on <lane base>` and
     closes the parent epic. It then removes the local prototype branches of the issue, the
-    lane worktree, and the lane branch, and it deletes the lane branch on `origin`. The local lane branch goes last: a
+    lane worktree, and the lane branch, and it deletes the lane branch on `origin`. A marked issue does these acts after its last back-merge. The local lane branch goes last: a
     second run finds the issue by that branch, so it completes a landing that stopped part of the
     way.
   - No read comes before the delete of the lane branch on `origin`. GitHub deletes the branch of

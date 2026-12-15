@@ -340,9 +340,11 @@ recorded choice refuses another named host and uses the recorded choice.
 
 A `/land` request answers a stream of the output of the landing and its last status
 (`engine/lib/daemon/landing.ts`). Its body is `{number, subject, selection, from}` for an issue, or
-`{branch, remove, selection, from}` for a long-lived branch. The landing of an issue and the landing of a
-branch share one line, and the daemon runs one landing at a time. A request for a branch that is
-already in the line gets status 409 and exit 3. A landing of a branch writes no issue.
+`{branch, remove, selection, from}` for a long-lived branch, or `{update, selection, from}` for the back-merge
+of `land --update`. The landings of an issue, a branch, and an update share one line, and the daemon runs
+one landing at a time. A request for a branch or an update target that is already in the line gets status 409
+and exit 3. A landing of a branch or an update writes no issue. The back-merge of a marked issue runs inside
+the landing of that issue, under the same line.
 
 `from` is the top-level folder of the checkout of the client. The
 landing uses it only to refuse a run from inside the lane worktree. `/held-land` and `/held-discard`
@@ -1323,8 +1325,9 @@ and the successor continues the same run ID with `run.started` with `adopted` `t
 live session gives no `step.ended`.
 
 **The landing entries.** A landing of an issue has `issue` set. A landing of a branch has `issue` `null`
-and the field `branch`. The entry `landing.waits` names the landing ahead in `ahead` (an issue) or
-`aheadBranch` (a branch).
+and the field `branch`. A landing of `land --update` has `issue` `null` and the field `update`. The entry
+`landing.waits` names the landing ahead in `ahead` (an issue), `aheadBranch` (a branch), or `aheadUpdate`
+(an update).
 
 **The order.** The file order is the write order, and the entries of two runs interleave in the
 order that they happened. A `run.status` entry can come before the `run.transition` of the same

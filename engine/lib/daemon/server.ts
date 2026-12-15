@@ -17,7 +17,7 @@ import { actionsOf, causeLabels } from '../failure/failure.ts';
 import { type Engine, engineBranch, enginePaths } from '../install/installation.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
 import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand } from '../landing/press.ts';
-import { shownTarget, targetTag } from '../landing/target.ts';
+import { shownTarget, targetOf, targetTag } from '../landing/target.ts';
 import { type ProcessState, processStart, processState } from '../process/identity.ts';
 import { childEnv } from '../process/process.ts';
 import { holdFolder, makePrivateFolder, privateFolderProblem } from '../process/windows.ts';
@@ -906,12 +906,12 @@ async function serve(
       case 'queue-reconcile':
         return changeQueue('read', {}, (operation) => reconcileQueue(operation));
       case 'land': {
-        if ('branch' in parsed) {
-          const { branch } = parsed;
-          return landings.rows().some((row) => 'branch' in row && row.branch === branch)
+        if (!('number' in parsed)) {
+          const target = targetOf(parsed);
+          return landings.rows().some((row) => targetTag(row) === targetTag(target))
             ? refusal(
                 409,
-                `daemon: the landing of ${shownTarget({ branch })} runs or waits; wait for its end`,
+                `daemon: the landing of ${shownTarget(target)} runs or waits; wait for its end`,
                 exits.prerequisite,
               )
             : landings.answer(parsed, request.signal);

@@ -4,7 +4,7 @@ import { exits, signalExit } from '../contract/contract.ts';
 import type { Engine } from '../install/installation.ts';
 import { described, type LandingEnd } from '../landing/frame.ts';
 import { lockedLanding } from '../landing/landing.ts';
-import { againCommand, type LandingTarget, shownTarget } from '../landing/target.ts';
+import { againCommand, type LandingTarget, shownTarget, targetOf } from '../landing/target.ts';
 import { installLanded } from '../source/stage.ts';
 import { recordEvent } from '../state/events.ts';
 import { createLockOwner } from '../state/locks.ts';
@@ -67,7 +67,7 @@ export function createLandings(context: Context): Landings {
   return {
     answer(request, signal) {
       const ahead = line[0];
-      const target: LandingTarget = 'branch' in request ? { branch: request.branch } : { issue: request.number };
+      const target = targetOf(request);
       const place: Place = {
         target,
         again: againCommand(request),
@@ -109,12 +109,21 @@ export function createLandings(context: Context): Landings {
       if (!ahead) place.first.resolve();
       line.push(place);
       const site =
-        'branch' in target ? { run: null, issue: null, branch: target.branch } : { run: null, issue: target.issue };
+        'issue' in target
+          ? { run: null, issue: target.issue }
+          : 'branch' in target
+            ? { run: null, issue: null, branch: target.branch }
+            : { run: null, issue: null, update: target.update };
       if (ahead) {
         context.lifecycle.record(site, () => [
           {
             type: 'landing.waits',
-            data: 'branch' in ahead.target ? { aheadBranch: ahead.target.branch } : { ahead: ahead.target.issue },
+            data:
+              'issue' in ahead.target
+                ? { ahead: ahead.target.issue }
+                : 'branch' in ahead.target
+                  ? { aheadBranch: ahead.target.branch }
+                  : { aheadUpdate: ahead.target.update },
           },
         ]);
         context.enter(
@@ -172,14 +181,14 @@ export function createLandings(context: Context): Landings {
               ? {
                   name: 'land-defect',
                   message: described(end.defect.error),
-                  issue: 'branch' in request ? null : request.number,
+                  issue: 'number' in request ? request.number : null,
                   code: end.status,
                   error: end.defect.error,
                 }
               : {
                   name: 'land-exit',
                   message: Buffer.from(last, 'latin1').toString('utf8'),
-                  issue: 'branch' in request ? null : request.number,
+                  issue: 'number' in request ? request.number : null,
                   code: end.status,
                 },
           );

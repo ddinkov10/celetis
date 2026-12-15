@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import type { Config, Host } from './lib/config/core.ts';
+import { printable } from './lib/config/core.ts';
 import {
   deferredMarker,
   type ExitClass,
@@ -22,12 +23,13 @@ import type { EpicSubmission } from './lib/epic/schemas.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
 import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
-import { clashingLabel, ensureLabels, sameLabel } from './lib/setup/labels.ts';
+import { clashRefusal, ensureLabels, sameLabel } from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { plane } from './lib/tracker/grammar.ts';
 import { parseHandle } from './lib/tracker/key.ts';
 import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
 import { type Edit, type LeftSteps, type Tracker, TrackerError } from './lib/tracker/tracker.ts';
+import { type AlsoLabel, alsoLabel, markedBranches } from './lib/workflow/also.ts';
 import { type BaseLabel, baseLabel, branchOfLabel, validBranch } from './lib/workflow/base.ts';
 import { decidable, effortMarker, isLevel, isModel } from './lib/workflow/effort.ts';
 import { holdApplies, holdOf } from './lib/workflow/hold.ts';
@@ -58,7 +60,7 @@ type Context = Readonly<{
 }>;
 type Writes = Readonly<{
   comment?: string;
-  add?: readonly (Label | BaseLabel)[];
+  add?: readonly (Label | BaseLabel | AlsoLabel)[];
   remove?: readonly string[];
 }> &
   Edit;
@@ -100,6 +102,12 @@ const acts: Readonly<Record<EngineAct, Act>> = {
         remove: data.labels.filter((found) => branchOfLabel(found) !== null && !sameLabel(gh, found, label)),
       };
     },
+  },
+  also: {
+    ready: (context) => open(context) && context.found.kind !== 'epic',
+    writes: ({ data, argument }) => ({
+      add: markedBranches(data.labels).includes(argument) ? [] : [alsoLabel(argument)],
+    }),
   },
   effort: { ready: open, writes: ({ effort, text }) => ({ comment: headed(effort, text.trim()) }) },
   'needs-info': { ready: open, writes: ({ text }) => ({ comment: text, add: ['needs-info'] }) },
@@ -558,7 +566,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     return exits.done;
   }
   if (!act) die('usage', usageText('issue'));
-  if (name === 'base' && !(await validBranch(argument))) die('usage', `${argument} is not a valid Git branch name`);
+  if ((name === 'base' || name === 'also') && !(await validBranch(argument)))
+    die('usage', `${printable(argument)} is not a valid Git branch name`);
   if (name === 'hold' && config.landing !== 'merge')
     die('prerequisite', `#${n} cannot hold: the landing ${config.landing} has no hold`);
   const gh = services(config, main).tracker;
@@ -587,8 +596,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     if (!act.ready(context)) die('prerequisite', `#${n} cannot ${name}: ${lineOf(n, decision)}`);
     if (name === 'route' && leavesHold(context, config.holdLanding === true))
       die('prerequisite', `#${n} cannot route to ${argument}: only a landing or a discard ends its hold`);
-    if (name === 'base') {
-      const wanted = baseLabel(argument);
+    if (name === 'base' || name === 'also') {
+      const wanted = name === 'base' ? baseLabel(argument) : alsoLabel(argument);
       const present = await gh
         .labels()
         .catch((error: unknown) =>
@@ -598,9 +607,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
             ...reasons(gh, error),
           ),
         );
-      const clash = clashingLabel(gh, present, wanted);
-      if (clash !== null)
-        die('prerequisite', `${gh.name} reads ${clash} and ${wanted} as one label; rename or delete ${clash} first`);
+      const refusal = clashRefusal(gh, present, wanted);
+      if (refusal !== null) die('prerequisite', refusal);
     }
     const { comment, add = [], remove = [], body, ...close } = act.writes(context);
     const adding = add.filter((label) => !data.labels.includes(label));
@@ -609,7 +617,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       await ensureLabels(gh, adding).catch((error: unknown) =>
         die(
           'blocked',
-          `#${n}: cannot make the label ${adding.join(', ')}; the issue did not change`,
+          `#${n}: cannot make the label ${adding.map(printable).join(', ')}; the issue did not change`,
           ...reasons(gh, error),
         ),
       );
@@ -645,8 +653,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         close: rest.some((write) => write.close),
       };
       const flags = [
-        ...left.add.map((label) => `--add-label ${label}`),
-        ...left.remove.map((label) => `--remove-label ${label}`),
+        ...left.add.map((label) => `--add-label ${printable(label)}`),
+        ...left.remove.map((label) => `--remove-label ${printable(label)}`),
       ];
       const byHand = gh.byHand
         ? await gh.byHand(left)

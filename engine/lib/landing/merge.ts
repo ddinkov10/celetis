@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { type Config, printable } from '../config/core.ts';
 import { streamBun } from '../process/process.ts';
+import { landedKey } from '../workflow/landed.ts';
 import { keyedSubject } from '../workflow/workflow.ts';
 import { onBranch, readyMain } from './checkout.ts';
 import type { LandingContext, Mechanism } from './landing.ts';
@@ -8,7 +9,7 @@ import type { LandingContext, Mechanism } from './landing.ts';
 export function mergeMechanism(context: LandingContext, config: Extract<Config, { landing: 'merge' }>): Mechanism {
   const { suite } = config;
   const { n, subject, main, laneBase, defaultBranch, branch, tip, base, checkout, stale, signal } = context;
-  const { git, gitRaw, die, interrupted, preflight, closeIssue, setCleanup } = context;
+  const { marked, git, gitRaw, die, interrupted, preflight, closeIssue, setCleanup } = context;
   const shown = printable(laneBase);
   let offBase = false;
   return {
@@ -22,9 +23,12 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
       const merge = await gitRaw(['merge-tree', '--write-tree', base, tip]);
       const tree = merge.code === 0 ? merge.stdout.trimEnd() : '';
       const open = `the change is on ${shown}, but #${n} is open; run celetis --agent <host> land again`;
+      const record = async (commit: string) => {
+        if (marked && commit) await git(['config', landedKey(branch), commit]);
+      };
       let commit: string;
       if (tree === (await git(['rev-parse', `${base}^{tree}`]))) {
-        setCleanup(open);
+        if (!marked) setCleanup(open);
         commit = await git([
           'log',
           '-n',
@@ -34,6 +38,10 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
           `--grep=${keyedSubject('', n).trimStart()}`,
           `origin/${laneBase}`,
         ]);
+        if (marked && !commit)
+          die('blocked', `cannot read the commit of #${n} on ${shown}; run celetis --agent <host> land again`);
+        setCleanup(open);
+        await record(commit);
       } else {
         await preflight();
         if (!checkout) die('repair', `the lane worktree of ${branch} is missing`);
@@ -42,6 +50,7 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
         if (status !== 0) die('checks', `the suite ${suite} failed with status ${status} at ${tip}`);
         commit = await git(['commit-tree', `${tip}^{tree}`, '-p', base, '-m', keyedSubject(subject, n)]);
         await preflight();
+        await record(commit);
         await git(
           [
             'push',
@@ -60,8 +69,10 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
         }
         setCleanup(open);
       }
-      await closeIssue(`Landed on ${shown}${commit ? ` in ${commit}` : ''}.`);
+      if (!marked) await closeIssue(`Landed on ${shown}${commit ? ` in ${commit}` : ''}.`);
+      return commit || null;
     },
+    lateMarks: () => [],
     async after() {
       const onBase = await onBranch(context, laneBase);
       if ((offBase || !onBase) && (onBase || laneBase === defaultBranch))

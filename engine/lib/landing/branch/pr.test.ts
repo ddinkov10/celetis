@@ -10,3 +10,10 @@ test.each([
   expect(body).toContain(text);
   expect(body).not.toMatch(/\b(?:close|fix|resolve)/i);
 });
+
+test('the body of the PR of an update names both branches', () => {
+  const body = pullBody('main', 'develop');
+  expect(body).toContain('`main`');
+  expect(body).toContain('`develop`');
+  expect(body.indexOf('`main`')).toBeLessThan(body.indexOf('`develop`'));
+});

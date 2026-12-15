@@ -3,7 +3,6 @@ import { printable } from '../../config/core.ts';
 import { baseRefspec } from '../../workflow/base.ts';
 import { printFlaky, pullNumber, waitForGreen } from '../checks.ts';
 import { described, type LandingTools } from '../frame.ts';
-import { temporaryNames } from '../target.ts';
 import type { BranchMechanism, Combined } from './branch.ts';
 import { dropTemporary, originTip } from './removal.ts';
 
@@ -16,16 +15,19 @@ const code = (text: string) => {
   return `${fence}${space}${text}${space}${fence}`;
 };
 
-export const pullBody = (branch: string, defaultBranch: string): string =>
-  `This PR lands the branch ${code(branch)} on ${code(defaultBranch)} as one merge commit.`;
+export const pullBody = (source: string, target: string): string =>
+  `This PR lands the branch ${code(source)} on ${code(target)} as one merge commit.`;
 
 const refused = (error: unknown) => /\bHTTP 4\d\d\b/.test(described(error));
 
-export function prBranch(tools: LandingTools, combined: Combined): BranchMechanism {
+export function prBranch(
+  tools: LandingTools,
+  combined: Combined,
+  { ref, again }: Readonly<{ ref: string; again: string }>,
+): BranchMechanism {
   const { git, gitRaw, tracked, checked, die, interrupted, emitError } = tools;
-  const { branch, defaultBranch, base, tip, tree, subject, make, preflight, arrived } = combined;
-  const { ref } = temporaryNames(branch);
-  const shown = printable(defaultBranch);
+  const { target, source, base, tip, tree, subject, make, preflight, arrived } = combined;
+  const shown = printable(target);
   let lease = '';
   let waited: Waited;
 
@@ -35,10 +37,10 @@ export function prBranch(tools: LandingTools, combined: Combined): BranchMechani
         ({ codeHost }) => codeHost.pulls({ head: ref, state: 'all' }),
         `cannot list the PRs of ${ref} on GitHub`,
       )
-    ).find((pull) => pull.state === 'open' && pull.head.ref === ref && pull.base.ref === defaultBranch);
+    ).find((pull) => pull.state === 'open' && pull.head.ref === ref && pull.base.ref === target);
 
   const createPull = async (): Promise<Readonly<{ pr: number; url: string }>> => {
-    const fields = { base: defaultBranch, head: ref, title: subject, body: pullBody(branch, defaultBranch) };
+    const fields = { base: target, head: ref, title: subject, body: pullBody(source, target) };
     let url: string;
     try {
       url = await tracked(({ codeHost }) => codeHost.createPull(fields));
@@ -66,7 +68,7 @@ export function prBranch(tools: LandingTools, combined: Combined): BranchMechani
       if (mergeCommits === false)
         die(
           'prerequisite',
-          `the repository does not permit merge commits; turn on the setting "Allow merge commits" on GitHub, then land ${printable(branch)} again`,
+          `the repository does not permit merge commits; turn on the setting "Allow merge commits" on GitHub, then ${again}`,
         );
     },
     async commit() {
@@ -95,10 +97,14 @@ export function prBranch(tools: LandingTools, combined: Combined): BranchMechani
         pull?.head.sha === commit &&
         pull.head.ref === ref &&
         pull.base.sha === base &&
-        pull.base.ref === defaultBranch &&
+        pull.base.ref === target &&
         !pull.mergedAt;
       const mismatch = `the PR head or base does not match ${ref} at ${commit} on ${shown}; close the PR, then land again`;
-      waited = { pr, url, ...(await waitForGreen(tools, { pr, url, sha: commit, mismatch, matches }, preflight)) };
+      waited = {
+        pr,
+        url,
+        ...(await waitForGreen(tools, { pr, url, sha: commit, mismatch, onMismatch: preflight, matches }, preflight)),
+      };
     },
     async put(commit) {
       const { pr, url, confirm, flaky } = waited;

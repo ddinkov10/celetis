@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { CodeHostError, type Pull } from './lib/code-host/code-host.ts';
+import { type CodeHost, CodeHostError, type Pull } from './lib/code-host/code-host.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import { type Config, printable } from './lib/config/core.ts';
@@ -14,6 +14,7 @@ import { laneFolder } from './lib/state/state.ts';
 import { plane } from './lib/tracker/grammar.ts';
 import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
 import { type Issue, TrackerError } from './lib/tracker/tracker.ts';
+import { markedBranches } from './lib/workflow/also.ts';
 import {
   baseRefspec,
   differsLine,
@@ -25,6 +26,7 @@ import {
   verdictOf,
   writeBase,
 } from './lib/workflow/base.ts';
+import { landedCommit, readMarks } from './lib/workflow/landed.ts';
 import { branchGlobs, branchPattern, laneBranch, laneOf, prototypeGlob } from './lib/workflow/workflow.ts';
 import {
   checkoutOf,
@@ -44,6 +46,18 @@ async function fromGitHub<T>(call: Promise<T>, message: string): Promise<T> {
     if (!(error instanceof TrackerError || error instanceof CodeHostError)) throw error;
     throw new HostError([(error.stderr ?? error.text).trimEnd(), message].filter(Boolean).join('\n'), exits.blocked);
   });
+}
+
+async function landedOnDefault(
+  config: Config,
+  codeHost: CodeHost,
+  issue: Issue,
+  branch: string,
+  defaultBranch: string,
+  cwd: string,
+): Promise<string | null> {
+  if (issue.state === 'closed' || markedBranches(issue.labels).length === 0) return null;
+  return landedCommit({ branch, defaultBranch, landing: config.landing, cwd, codeHost });
 }
 
 async function recovered(main: string, n: IssueKey, path: string): Promise<boolean> {
@@ -124,6 +138,30 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const hasBranch = (await runGit(['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], { cwd })).code === 0;
   if (current === main) throw new HostError(`switch the main checkout off ${branch} first`, exits.prerequisite);
   if (remove) {
+    issue = await readIssue();
+    const marks = markedBranches(issue.labels);
+    if (issue.state === 'open' && marks.length > 0) {
+      const defaultBranch = (
+        await fromGitHub(codeHost.repository(), `cannot read the default branch from ${codeHost.name}`)
+      ).defaultBranch;
+      const landedAt = await landedOnDefault(
+        operation.mainConfig as Config,
+        codeHost,
+        issue,
+        branch,
+        defaultBranch,
+        main,
+      );
+      const lacking =
+        landedAt === null ? [] : (await readMarks(marks, landedAt, main)).filter((mark) => !mark.hasChange);
+      if (lacking.length > 0)
+        throw new HostError(
+          printable(
+            `#${n} is on ${defaultBranch} but ${lacking.map((mark) => mark.branch).join(' ')} lacks the change; run celetis land ${n}, or remove its mark, before you remove the lane`,
+          ),
+          exits.prerequisite,
+        );
+    }
     const pulls = await fromGitHub(
       codeHost.pulls({ head: branch, state: 'all' }),
       `cannot list the PRs of ${branch} on ${codeHost.name}`,
@@ -139,7 +177,6 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
           exits.prerequisite,
         );
     } else {
-      issue = await readIssue();
       if (issue.state !== 'closed' && laneOf(issue.labels).kind !== 'epic')
         throw new HostError(
           `#${n} is open and ${branch} has no merged PR; remove its worktree after the merge, or after the issue closes`,
@@ -197,6 +234,9 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const base = recovery && lane !== null && lane !== moving ? lane : named.branch;
   if (base !== trunk) console.error(printable(`worktree: #${n}: the base is ${base}`));
   await git(['fetch', '-q', 'origin', baseRefspec(base)], true);
+  const landedAt = hasBranch
+    ? await landedOnDefault(operation.mainConfig as Config, codeHost, issue, branch, trunk, main)
+    : null;
   let start: 'move' | 'skip' | string = 'skip';
   if (hasBranch) {
     if (!current) await git(['worktree', 'add', path, branch], true);
@@ -224,6 +264,12 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   };
   try {
     if (recovery) console.error(`worktree: #${n}: ${recoveryLine}`);
+    else if (landedAt !== null)
+      console.error(
+        printable(
+          `worktree: #${n}: the change is on ${trunk} in ${landedAt}; only the back-merge of the marked branches is left`,
+        ),
+      );
     else await (verdict === 'move' ? moveLane : updateLane)(path, branch, base, n);
   } catch (error) {
     if (error instanceof HostError && error.code === exits.repair) process.stdout.write(`${worktreePathLine(path)}\n`);

@@ -26,7 +26,15 @@ describe('mcp tools', () => {
     ).toEqual(['n', 'branch']);
   });
 
-  test('gives the two forms of land in one tool', () => {
+  test('gives issue_also', () => {
+    const also = tools.find(({ name }) => name === 'issue_also');
+    expect(also?.readOnly).toBe(false);
+    expect(
+      also?.parameters.filter(({ required, kind }) => required && kind === 'string').map(({ name }) => name),
+    ).toEqual(['n', 'branch']);
+  });
+
+  test('gives the forms of land in one tool', () => {
     const land = tools.find(({ name }) => name === 'land');
     if (land === undefined) throw new Error('no tool land');
     expect(argumentsOf(land, { branch: 'develop', remove: true }, commands)).toEqual({
@@ -35,6 +43,11 @@ describe('mcp tools', () => {
     });
     expect(argumentsOf(land, { n: '7', subject: 'feat: x', branch: 'develop' }, commands).kind).toBe('refused');
     expect(argumentsOf(land, { remove: true }, commands).kind).toBe('refused');
+    expect(argumentsOf(land, { update: 'develop' }, commands)).toEqual({
+      kind: 'argv',
+      argv: ['land', '--update', 'develop'],
+    });
+    expect(argumentsOf(land, { update: 'develop', branch: 'develop' }, commands).kind).toBe('refused');
   });
 
   test('gives base', () => {

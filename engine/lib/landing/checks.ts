@@ -7,6 +7,7 @@ export type CheckedPull = Readonly<{
   url: string;
   sha: string;
   mismatch: string;
+  onMismatch?: () => Promise<unknown>;
   matches(pull: Pull | null): boolean;
 }>;
 
@@ -27,10 +28,10 @@ export function printFlaky(pr: number, flaky: readonly CheckRun[]): void {
 export async function waitForGreen(
   tools: LandingTools,
   pull: CheckedPull,
-  preflight: () => Promise<void>,
+  preflight: () => Promise<unknown>,
 ): Promise<Readonly<{ confirm(): Promise<void>; flaky: readonly CheckRun[] }>> {
   const { tracked, checked, die, interrupted, stopped, emitError, signal } = tools;
-  const { pr, url, sha: tip, mismatch } = pull;
+  const { pr, url, sha: tip, mismatch, onMismatch } = pull;
   let buckets = '';
   let reruns: number[] = [];
   let flaky: CheckRun[] = [];
@@ -69,6 +70,7 @@ export async function waitForGreen(
   const green = async (): Promise<0 | 1 | 2> => {
     const head = await tracked(({ codeHost }) => codeHost.pull(pr), true).catch(() => null);
     if (!pull.matches(head)) {
+      await onMismatch?.();
       buckets = mismatch;
       return 1;
     }

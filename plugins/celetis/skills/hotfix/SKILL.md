@@ -26,7 +26,7 @@ little time for the lane → the change does not ship tonight.
 1. **Confirm classification.** Fire needing ship-now → continue. No fire → `/celetis:bug`. New behavior →
    `/celetis:feature`. Zero behavior change → `/celetis:chore`. Then start the issue per
    `<plugin>/references/procedures/lane-start.md`, "Start the issue", with `hotfix` as `<lane>`.
-2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`.
+2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`. For the back-merge line of the entry, do the act of "The entry" in that module.
 3. **Explore project context.** Read the project context per
    `<plugin>/references/procedures/project-context.md`, then explore per
    `<plugin>/references/procedures/diagnosis.md`, "The explore".

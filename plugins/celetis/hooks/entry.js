@@ -12018,6 +12018,15 @@ var issueActs = {
     prerequisite: "open; an epic too",
     writes: "the label `base:<branch>`, made when missing. It removes each other `base:` label. It refuses a branch that clashes with another label."
   },
+  also: {
+    words: ["also", "<branch>"],
+    flags: [],
+    read: false,
+    argument: "branch",
+    purpose: "Marks a branch that also gets the change of an issue. After the landing, the landing merges the default branch into that branch. Run it only when the maintainer asks for that branch.",
+    prerequisite: "open; not an epic",
+    writes: "the label `also:<branch>`, made when missing. It removes no label. A mark that is there writes nothing. It refuses a branch that clashes with another label. The act does not check that the branch is on origin."
+  },
   effort: {
     words: ["effort", "<step>", "<model>", "<level>", "<file>"],
     flags: [],
@@ -12486,13 +12495,17 @@ var commands = [
       ...changes,
       purpose: "Lands the change of an issue on its lane base with the subject of its commit, by the landing of the project."
     })
-  ], `Lands the change of the issue on its lane base by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent for an issue. The master daemon of the repository runs the landing when one runs, and \`land\` prints its output and exits with its status; with no daemon, \`land\` runs the landing in its own process; with a daemon of another revision it exits ${exits.prerequisite}, when the daemon does not answer ${exits.blocked}, and for another refusal of the request by the daemon it exits with the code of that refusal. It refuses an issue that is not ready to land. It exits ${exits.cleanup} when the change landed and its cleanup stopped; run it again. It exits ${exits.held} when the change is held for the maintainer and nothing landed`, ["done", "repair", "checks", "cleanup", "held", "signal"]),
+  ], `Lands the change of the issue on its lane base by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent for an issue. The master daemon runs the landing when one runs, else the command runs it. The command prints the output and exits with its status. It exits ${exits.prerequisite} for a daemon of another revision, ${exits.blocked} for no answer, and the code of another daemon refusal. It refuses an issue that is not ready. It exits ${exits.cleanup} when the change landed and its close, removal, or pull stopped; run it again. It exits ${exits.held} when the change is held. A marked issue (label \`also:<branch>\`) also merges the default branch into each marked branch. Such a stop keeps its exit class; a conflict or failed checks keeps the repair worktree \`repair-<hash>\``, ["done", "repair", "checks", "cleanup", "held", "signal"]),
   entry("land", true, [
     form("land", [required2("--branch", "<branch>"), optional2("--remove")], {
       ...changes,
       purpose: "Lands a long-lived branch on the default branch as one merge commit, after the checks of that commit. `--remove` then removes the branch on origin, its worktrees, and the local branch, and it only removes a branch that has nothing to land. Run it only when the maintainer asks for the landing of that branch by name. No step of a lane runs it."
+    }),
+    form("land", [required2("--update", "<branch>")], {
+      ...changes,
+      purpose: "Merges the default branch into a long-lived branch as one merge commit, after the checks of that commit. The default branch does not move. Run it only when the maintainer asks for the update of that branch by name. No step of a lane runs it."
     })
-  ], `Lands the commits that the branch has on \`origin\`, by the \`landing\` field of \`.celetis.yaml\`. It writes no issue. It exits ${exits.usage} for the default branch, for the branch of an issue, and with nothing to land. It exits ${exits.prerequisite} when \`--remove\` names a branch that something still uses, and ${exits.repair} for a conflict or a head that moved. It exits ${exits.cleanup} when the work landed and the removal stopped; run it again`, ["done", "repair", "checks", "cleanup", "signal"]),
+  ], `Lands the commits that the branch has on \`origin\`, by the \`landing\` field of \`.celetis.yaml\`. It writes no issue. It exits ${exits.usage} for the default branch, for the branch of an issue, and with nothing to land. It exits ${exits.prerequisite} when \`--remove\` names a branch that something still uses, and ${exits.repair} for a conflict or a head that moved. It exits ${exits.cleanup} when the work landed and the removal stopped; run it again. With \`--update\`, it exits ${exits.usage} for a branch that is not on \`origin\`. It exits ${exits.done} when the branch has all of the default branch. It exits ${exits.prerequisite} when a repair worktree is not ready, and ${exits.repair} or ${exits.checks} with a kept repair worktree`, ["done", "repair", "checks", "cleanup", "signal"]),
   entry("issue", true, Object.values(issueActs).map((act) => form("numbered" in act ? ["issue", ...act.words] : ["issue", "<n>", ...act.words], act.flags, {
     read: act.read,
     purpose: act.purpose,

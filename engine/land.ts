@@ -12,7 +12,14 @@ import { requireCan } from './lib/host/hosts.ts';
 import { isHost } from './lib/host/names.ts';
 import { described } from './lib/landing/frame.ts';
 import { lockedLanding } from './lib/landing/landing.ts';
-import { againCommand, branchArguments, type Landing, shownTarget, targetOf } from './lib/landing/target.ts';
+import {
+  againCommand,
+  branchArguments,
+  type Landing,
+  shownTarget,
+  targetOf,
+  updateArguments,
+} from './lib/landing/target.ts';
 import { runGit } from './lib/process/git.ts';
 import { runBun } from './lib/process/process.ts';
 import { engineRevision } from './lib/release/release.ts';
@@ -47,10 +54,13 @@ export async function main(argv: string[]): Promise<ExitCode> {
 async function execute(argv: string[], explicit: string | undefined): Promise<ExitCode> {
   const key = parseHandle(argv[0] ?? '');
   const subject = argv[1] ?? '';
+  const update = updateArguments(argv);
   const target =
     argv.length === 2 && key !== null && landingSubject(key, subject)
       ? { number: key, subject }
-      : branchArguments(argv);
+      : update !== null
+        ? { update }
+        : branchArguments(argv);
   if (target === null) {
     console.error(usage('land'));
     return exits.usage;
@@ -228,7 +238,7 @@ async function landDirectly(landing: Landing, main: string, common: string): Pro
   // Bun's console does not wait behind a queued write of the forwarded suite output.
   console.log = (...args: unknown[]) => process.stdout.write(`${format(...args)}\n`);
   console.error = (...args: unknown[]) => process.stderr.write(`${format(...args)}\n`);
-  const issue = 'branch' in landing ? null : landing.number;
+  const issue = 'number' in landing ? landing.number : null;
   const exited = (code: ExitCode) => recordEvent({ name: 'land-exit', message: last, issue, code });
   const abort = new AbortController();
   for (const signal of ['SIGHUP', 'SIGINT', 'SIGTERM'] as const)

@@ -15,6 +15,8 @@ export type Pull = Readonly<{
   mergedAt: string | null;
   draft: boolean;
   requestedReviewers: number;
+  body: string;
+  mergeCommit: string | null;
 }>;
 export type CheckRun = Readonly<{
   name: string;
@@ -47,7 +49,8 @@ export type CodeHost = Readonly<{
   pull(n: number): Promise<Pull>;
   pullDetails(pulls: readonly Pull[]): Promise<ReadonlyMap<number, PullDetails>>;
   createPull(fields: NewPull): Promise<string>;
-  mergePull(n: number, sha: string, how: MergeMethod): Promise<void>;
+  editPull(n: number, fields: Readonly<{ body: string }>): Promise<void>;
+  mergePull(n: number, sha: string, how: MergeMethod): Promise<Readonly<{ sha: string }>>;
   checkRuns(sha: string): Promise<readonly CheckRun[]>;
   statuses(sha: string): Promise<readonly CommitStatus[]>;
   workflowRuns(sha: string): Promise<readonly WorkflowRun[]>;

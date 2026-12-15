@@ -131,8 +131,31 @@ export function closesLine(key: IssueKey): string {
   return `Closes #${key}`;
 }
 
-export function closedKeys(body: string): IssueKey[] {
-  return [...body.matchAll(new RegExp(`\\bCloses\\s+#(${keySource()})\\b`, 'gi'))].flatMap((match) => {
+export function referenceLine(key: IssueKey): string {
+  return `Refs #${key}`;
+}
+
+export function linkLine(key: IssueKey, marked: boolean): string {
+  return marked ? referenceLine(key) : closesLine(key);
+}
+
+export function relinkedBody(body: string, key: IssueKey, marked: boolean): string | null {
+  const number = `#${RegExp.escape(key)}\\b`;
+  const closing = `(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\\s+${number}`;
+  const reference = `refs\\s+${number}`;
+  const has = (link: string) => new RegExp(`\\b${link}`, 'i').test(body);
+  if (marked ? !has(closing) && has(reference) : !has(reference)) return null;
+  const link = `\\b(?:${closing}|${reference})`;
+  const rest = body
+    .replace(new RegExp(`^[ \\t]*${link}[ \\t]*(?:\\r?\\n|$)`, 'gim'), '')
+    .replace(new RegExp(link, 'gi'), '')
+    .trim();
+  const line = linkLine(key, marked);
+  return rest === '' ? line : `${line}\n\n${rest}`;
+}
+
+export function linkedKeys(body: string): IssueKey[] {
+  return [...body.matchAll(new RegExp(`\\b(?:Closes|Refs)\\s+#(${keySource()})\\b`, 'gi'))].flatMap((match) => {
     const key = parseKey(match[1] as string);
     return key === null ? [] : [key];
   });

@@ -61,6 +61,26 @@ describe('what keeps a branch', () => {
     expect(line).toContain('celetis issue 3 base <branch>');
   });
 
+  test.each([
+    ['another letter case of the branch', ['also:Develop']],
+    ['another branch with the same start', ['also:develop-2']],
+  ])('the mark with %s: no line', (_name, labels) => expect(stops({ issues: [open('8', labels)] })).toEqual([]));
+
+  test.each([
+    ['the mark', ['also:develop']],
+    ['another letter case of the prefix', ['Also:develop']],
+  ])('an open issue with %s', (_name, labels) => {
+    const [line, ...rest] = stops({ issues: [open('8', labels)] });
+    expect(rest).toEqual([]);
+    expect(line).toContain('#8');
+    expect(line).toContain('also:develop');
+  });
+
+  test('an open issue under an epic with the mark', () =>
+    expect(stops({ issues: [open('8', [], '3')], parents: new Map([[key('3'), ['epic', 'also:develop']]]) })).toEqual(
+      [],
+    ));
+
   test('a lane with work', () =>
     expect(stops({ lanes: [{ branch: 'feat/9-x', base: 'develop', work: true }] })).toEqual([
       expect.stringContaining('feat/9-x'),

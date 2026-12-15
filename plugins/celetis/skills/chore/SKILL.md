@@ -29,7 +29,7 @@ observable changes, mid-lane or not, the work belongs in `/celetis:bug` or `/cel
 1. **Confirm the zero-behavior-change claim.** Any behavior delta → redirect: misbehaviour → `/celetis:bug`,
    new behavior → `/celetis:feature`. Proceed only if nothing observable changes. Then start the
    issue per `<plugin>/references/procedures/lane-start.md`, "Start the issue", with `chore` as `<lane>`.
-2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`.
+2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`. For the back-merge line of the entry, do the act of "The entry" in that module.
    **Re-entry.** When the branch already holds the commit of the chore and the tree is clean, an
    earlier run built the change. In this order:
    - Run `celetis --agent <host> issue <n> state`.

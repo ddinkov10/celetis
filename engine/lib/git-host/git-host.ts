@@ -45,6 +45,7 @@ export function gitCodeHost(main: string, signal?: AbortSignal): CodeHost {
     pullDetails: async () => new Map<number, PullDetails>(),
     pull: unsupported,
     createPull: unsupported,
+    editPull: unsupported,
     mergePull: unsupported,
     checkRuns: unsupported,
     statuses: unsupported,

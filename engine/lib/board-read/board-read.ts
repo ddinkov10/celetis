@@ -27,13 +27,13 @@ import { readBase } from '../workflow/base.ts';
 import { levels } from '../workflow/effort.ts';
 import { hasPage, visualPage } from '../workflow/visual.ts';
 import {
-  closedKeys,
   folderPrefix,
   gateOf,
   type Lane,
   lands,
   laneKey,
   lanes,
+  linkedKeys,
   stages,
   steps,
   subjectKey,
@@ -335,7 +335,7 @@ async function readIssues(
   }
 }
 
-function association(
+export function association(
   trunk: string,
   name: string,
   sha: string,
@@ -347,7 +347,7 @@ function association(
   for (const raw of pulls) {
     const pull = parse(pullNode, raw);
     const lane = laneKey(pull.headRefName);
-    const closes = closedKeys(pull.body ?? '');
+    const linked = linkedKeys(pull.body ?? '');
     if (
       pull.mergedAt &&
       pull.mergeCommit?.oid === sha &&
@@ -355,8 +355,8 @@ function association(
       pull.baseRepository?.nameWithOwner === name &&
       pull.headRepository?.nameWithOwner === name &&
       lane &&
-      closes.length > 0 &&
-      closes.every((key) => key === lane)
+      linked.length > 0 &&
+      linked.every((key) => key === lane)
     )
       candidates.add(lane);
   }
