@@ -2,11 +2,12 @@ import { constants } from 'node:os';
 import { HostError } from '../command/errors.ts';
 import { exits, signalExit } from '../contract/contract.ts';
 import type { Engine } from '../install/installation.ts';
-import { described, type LandingEnd, lockedLanding } from '../landing/landing.ts';
+import { described, type LandingEnd } from '../landing/frame.ts';
+import { lockedLanding } from '../landing/landing.ts';
+import { againCommand, type LandingTarget, shownTarget } from '../landing/target.ts';
 import { installLanded } from '../source/stage.ts';
 import { recordEvent } from '../state/events.ts';
 import { createLockOwner } from '../state/locks.ts';
-import type { IssueKey } from '../tracker/key.ts';
 import type { Lifecycle } from './lifecycle.ts';
 import type { DaemonRequest, LandingRow } from './types.ts';
 
@@ -20,7 +21,7 @@ type Context = Readonly<{
   start: string;
   pid: number;
   lifecycle: Lifecycle;
-  enter<T>(issue: IssueKey, sink: Sink, work: () => T): T;
+  enter<T>(target: LandingTarget, sink: Sink, work: () => T): T;
   installed(engine: Engine): void;
   idle(): void;
 }>;
@@ -29,15 +30,21 @@ export type Landings = Readonly<{
   rows(): LandingRow[];
   stop(): Promise<void>;
 }>;
-type Place = LandingRow & { abort: AbortController; first: PromiseWithResolvers<void>; reason: HostError | null };
+type Place = Readonly<{ target: LandingTarget; again: string }> & {
+  state: LandingRow['state'];
+  changedMs: number;
+  abort: AbortController;
+  first: PromiseWithResolvers<void>;
+  reason: HostError | null;
+};
 type Running = { place: Place; done: Promise<void> };
 
 const heartbeat = 5_000;
 const drain = 5_000;
 const encoder = new TextEncoder();
 const aborted = () => new HostError('', signalExit(constants.signals.SIGTERM));
-const stopped = (issue: IssueKey) =>
-  new HostError(`the daemon stops; start it again, then run celetis --agent <host> land ${issue} again`, exits.blocked);
+const stopped = (again: string) =>
+  new HostError(`the daemon stops; start it again, then run ${again} again`, exits.blocked);
 const aborts = (signal: AbortSignal) =>
   new Promise<void>((resolve) =>
     signal.aborted ? resolve() : signal.addEventListener('abort', () => resolve(), { once: true }),
@@ -60,8 +67,10 @@ export function createLandings(context: Context): Landings {
   return {
     answer(request, signal) {
       const ahead = line[0];
+      const target: LandingTarget = 'branch' in request ? { branch: request.branch } : { issue: request.number };
       const place: Place = {
-        issue: request.number,
+        target,
+        again: againCommand(request),
         state: ahead ? 'waits' : 'runs',
         changedMs: Date.now(),
         abort: new AbortController(),
@@ -99,15 +108,21 @@ export function createLandings(context: Context): Landings {
       const beat = setInterval(() => push('\n'), heartbeat);
       if (!ahead) place.first.resolve();
       line.push(place);
-      const site = { run: null, issue: request.number };
+      const site =
+        'branch' in target ? { run: null, issue: null, branch: target.branch } : { run: null, issue: target.issue };
       if (ahead) {
-        context.lifecycle.record(site, () => [{ type: 'landing.waits', data: { ahead: ahead.issue } }]);
+        context.lifecycle.record(site, () => [
+          {
+            type: 'landing.waits',
+            data: 'branch' in ahead.target ? { aheadBranch: ahead.target.branch } : { ahead: ahead.target.issue },
+          },
+        ]);
         context.enter(
-          request.number,
+          target,
           (kind, text) => sink(kind, text, false),
           () =>
             console.log(
-              `land: #${place.issue} waits for the landing of #${ahead.issue} in the daemon PID ${context.pid}`,
+              `land: ${shownTarget(target)} waits for the landing of ${shownTarget(ahead.target)} in the daemon PID ${context.pid}`,
             ),
         );
       }
@@ -119,13 +134,13 @@ export function createLandings(context: Context): Landings {
           const { reason } = place;
           if (reason) {
             if (reason.code === exits.blocked)
-              context.enter(request.number, sink, () => console.error(`land: blocked: ${reason.message}`));
+              context.enter(target, sink, () => console.error(`land: blocked: ${reason.message}`));
             end = { status: reason.code, defect: null, landed: null };
           } else {
             place.state = 'runs';
             place.changedMs = Date.now();
             context.lifecycle.record(site, () => [{ type: 'landing.started', data: {} }]);
-            end = await context.enter(request.number, sink, () =>
+            end = await context.enter(target, sink, () =>
               lockedLanding(request, context.main, createLockOwner(context.main, context.start), place.abort.signal),
             );
           }
@@ -134,7 +149,7 @@ export function createLandings(context: Context): Landings {
         }
         const { landed } = end;
         if (landed) {
-          const engine = await context.enter(request.number, sink, () =>
+          const engine = await context.enter(target, sink, () =>
             installLanded({
               main: context.main,
               common: context.common,
@@ -157,14 +172,14 @@ export function createLandings(context: Context): Landings {
               ? {
                   name: 'land-defect',
                   message: described(end.defect.error),
-                  issue: request.number,
+                  issue: 'branch' in request ? null : request.number,
                   code: end.status,
                   error: end.defect.error,
                 }
               : {
                   name: 'land-exit',
                   message: Buffer.from(last, 'latin1').toString('utf8'),
-                  issue: request.number,
+                  issue: 'branch' in request ? null : request.number,
                   code: end.status,
                 },
           );
@@ -182,10 +197,10 @@ export function createLandings(context: Context): Landings {
       entry.done = settle();
       return new Response(body, { status: 200, headers: { 'content-type': 'application/x-ndjson' } });
     },
-    rows: () => line.map(({ issue, state, changedMs }) => ({ issue, state, changedMs })),
+    rows: () => line.map(({ target, state, changedMs }) => ({ ...target, state, changedMs })),
     async stop() {
       halt.abort();
-      for (const { place } of running) abortWith(place, place.state === 'waits' ? stopped(place.issue) : aborted());
+      for (const { place } of running) abortWith(place, place.state === 'waits' ? stopped(place.again) : aborted());
       await Promise.all([...running].map(({ done }) => done));
     },
   };

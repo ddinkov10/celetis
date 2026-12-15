@@ -17,6 +17,7 @@ import { actionsOf, causeLabels } from '../failure/failure.ts';
 import { type Engine, engineBranch, enginePaths } from '../install/installation.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
 import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand } from '../landing/press.ts';
+import { shownTarget, targetTag } from '../landing/target.ts';
 import { type ProcessState, processStart, processState } from '../process/identity.ts';
 import { childEnv } from '../process/process.ts';
 import { holdFolder, makePrivateFolder, privateFolderProblem } from '../process/windows.ts';
@@ -57,7 +58,7 @@ import { runsTrunkCopy } from '../source/source.ts';
 import { nextStage } from '../source/stage.ts';
 import { installTrunkCopy, moveTrunkCopy } from '../source/trunk.ts';
 import { installRecorder, recordEvent } from '../state/events.ts';
-import { createLockOwner, type Identity, issueLock, type LockOwner, landLock } from '../state/locks.ts';
+import { createLockOwner, type Identity, issueLock, type LockOwner } from '../state/locks.ts';
 import { daemonSockets, ensureFolder, privateState, type RepositoryLayout, writeAtomic } from '../state/state.ts';
 import { readTerminal } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -76,6 +77,7 @@ import {
   type DaemonRequest,
   type DaemonStatus,
   daemonPaths,
+  landingOf,
   parseRequest,
   type QueueAnswer,
   type RunRow,
@@ -438,7 +440,7 @@ async function serve(
     start,
     pid: process.pid,
     lifecycle,
-    enter: (issue, sink, work) => frames.run({ tag: landLock(issue), last: null, sink }, work),
+    enter: (target, sink, work) => frames.run({ tag: targetTag(target), last: null, sink }, work),
     installed: (engine) => {
       staged = engine;
     },
@@ -797,7 +799,7 @@ async function serve(
     return answerRun(begin({ kind: 'resume', number, selection: {} }, false));
   };
   const freshRun = async (number: IssueKey, terminal: string | null) => {
-    if (landings.rows().some(({ issue }) => issue === number))
+    if (landingOf(landings.rows(), number))
       return refusal(
         409,
         `daemon: a landing of #${number} runs. Wait for the landing to end, then press again.`,
@@ -842,7 +844,7 @@ async function serve(
     config,
     owner: createLockOwner(main, start),
     busy: (number) =>
-      landings.rows().some(({ issue }) => issue === number) ||
+      landingOf(landings.rows(), number) ||
       [...entries.values()].some(({ handle, outcome }) => outcome === null && handle.view().issue === number)
         ? `daemon: #${number} has a landing or a run now; wait for its end, then press again`
         : null,
@@ -904,6 +906,16 @@ async function serve(
       case 'queue-reconcile':
         return changeQueue('read', {}, (operation) => reconcileQueue(operation));
       case 'land': {
+        if ('branch' in parsed) {
+          const { branch } = parsed;
+          return landings.rows().some((row) => 'branch' in row && row.branch === branch)
+            ? refusal(
+                409,
+                `daemon: the landing of ${shownTarget({ branch })} runs or waits; wait for its end`,
+                exits.prerequisite,
+              )
+            : landings.answer(parsed, request.signal);
+        }
         const line = landingStopRefusal(
           parsed.number,
           [...entries.values()].map(({ handle }) => handle.view()),
@@ -971,7 +983,7 @@ async function serve(
           number,
           entry?.handle.view() ?? null,
           entry?.handle.input.kind ?? null,
-          landings.rows().some(({ issue }) => issue === number),
+          landingOf(landings.rows(), number) !== undefined,
           terminal,
         );
         if (line !== null) return refusal(409, `daemon: ${line}`, exits.prerequisite);

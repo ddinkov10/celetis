@@ -37,7 +37,7 @@ acts of the project. The maintainer does them after the landing
 puts the change on the lane base and closes the issue. The lane base is the trunk, unless the issue or its epic names another branch.
 
 The `landing` field of `.celetis.yaml` chooses the way. With `pr`, it merges a pull request. With `merge`, it
-puts one squash commit on the lane base with no pull request.
+puts one squash commit on the lane base with no pull request. A second form, `celetis land --branch <branch>`, lands a long-lived branch on the default branch as one merge commit. The maintainer runs it, and no lane step does.
 
 ```mermaid
 flowchart TD

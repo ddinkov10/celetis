@@ -11,6 +11,8 @@ import {
   missingLine,
   moving,
   namedBase,
+  namedBranches,
+  parentLabels,
   readBase,
   unfinishedLine,
   validBranch,
@@ -113,6 +115,44 @@ describe('the named base', () => {
   ])('refused: %j, parent %j', async (labels, parent, reason) => {
     const { result } = named(labels, parent && issue('3', parent));
     expect(await result).toEqual({ kind: 'refused', reason });
+  });
+});
+
+describe('the branches of the labels', () => {
+  test('each base label gives its branch', () =>
+    expect(namedBranches(['bug', 'base:develop', 'Base:next', 'database:x'])).toEqual(['develop', 'next']));
+
+  test('the labels of a parent', async () =>
+    expect(await parentLabels({ issue: async () => issue('3', ['epic', 'base:develop']) }, key('3'))).toEqual([
+      'epic',
+      'base:develop',
+    ]));
+
+  test('a missing parent has no labels', async () =>
+    expect(
+      await parentLabels(
+        {
+          issue: async () => {
+            throw failed(true);
+          },
+        },
+        key('3'),
+      ),
+    ).toEqual([]));
+
+  test.each([
+    ['an untrusted parent', failed(true, true)],
+    ['a failed read', failed(false)],
+  ])('%s is rejected', async (_name, error) => {
+    const caught = await parentLabels(
+      {
+        issue: async () => {
+          throw error;
+        },
+      },
+      key('3'),
+    ).catch((rejected: unknown) => rejected);
+    expect(caught).toBe(error);
   });
 });
 

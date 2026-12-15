@@ -354,7 +354,7 @@ required skill stops its lane. A Claude Code or Codex install does not give Supe
 ### Personal landing permission
 
 The last step of a lane (`verify`, `chore`, or `hotfix`) ends with `celetis --agent <host> land <n> '<subject>'`. On each machine that lands,
-give each host one personal allow rule for `land`. One rule serves each issue and each subject:
+give each host one personal allow rule for `land`. One rule serves each issue, each subject, and the form `land --branch`:
 
 - Claude Code: add `mcp__plugin_celetis_celetis__land`, the MCP tool of `land`, to
   `permissions.allow` of the untracked `.claude/settings.local.json` of the product. Keep the other
@@ -469,7 +469,7 @@ or select that skill in the skill selector of the host. The desktop selector is 
   remote branch with HTTP 403, `land` prints a warning that names the branch, and finishes. When a
   daemon runs, it runs one landing at a time, and a second `land` waits for its turn; with no
   daemon, `land` runs the landing itself. `docs/issue-tracker.md`, "Branches, PRs, merge", and
-  `references/procedures/landing/landing.md` give the steps.
+  `references/procedures/landing/landing.md` give the steps. `land --branch <branch>` lands a long-lived branch. The maintainer names the branch, and no step runs it (`docs/workflow.md`, "A landing of a long-lived branch").
 - The other lanes are shorter. `/celetis:bug` finds the root cause, posts it as a `## Root cause`
   comment, and hands on to `plan`. `/celetis:chore` makes a change with no change of behavior: it
   verifies, commits, and lands in one session. `/celetis:hotfix` fixes broken production in one

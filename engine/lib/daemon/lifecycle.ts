@@ -20,7 +20,7 @@ export type LifecycleData = {
   'step.ended': { step: SessionWork; host: Host; event: Event['kind']; code: number | null };
   'run.ended': { end: RunEnd['kind'] | 'failed'; code: ExitCode; reason: string };
   'run.refused': { reason: string; moved: string | null; session: ProcessState | null };
-  'landing.waits': { ahead: IssueKey };
+  'landing.waits': { ahead: IssueKey } | { aheadBranch: string };
   'landing.started': Record<never, never>;
   'landing.ended': { code: ExitCode };
 };
@@ -30,7 +30,7 @@ export type LifecycleNote = {
 }[keyof LifecycleData];
 
 type Cut = 'data.reason' | 'data.numbers';
-type Site = Readonly<{ run: string | null; issue: IssueKey | null }>;
+type Site = Readonly<{ run: string | null; issue: IssueKey | null; branch?: string }>;
 type Daemon = Readonly<{ pid: number; revision: string }>;
 type Head = Readonly<{ schema: 1; id: string; time: string; seq: number; daemon: Daemon }>;
 
@@ -43,6 +43,7 @@ export type LifecycleEntry = LifecycleNote &
     daemon: Daemon;
     run: string | null;
     issue: IssueKey | null;
+    branch?: string;
     truncated?: Cut[];
   }>;
 
@@ -57,6 +58,7 @@ function serialize(note: LifecycleNote, head: Head, at: Site): string {
       type: note.type,
       run: at.run,
       issue: at.issue,
+      ...(at.branch === undefined ? {} : { branch: at.branch }),
       data,
       ...(truncated.length ? { truncated } : {}),
     });

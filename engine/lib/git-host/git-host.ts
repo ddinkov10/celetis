@@ -35,7 +35,7 @@ export function gitCodeHost(main: string, signal?: AbortSignal): CodeHost {
     if (branch === undefined)
       throw new CodeHostError('origin HEAD names no branch', head.trimEnd() || null, 'origin HEAD names no branch');
     const url = (await git(['remote', 'get-url', 'origin'])).trimEnd();
-    return { fullName: fullName(url), defaultBranch: branch, url };
+    return { fullName: fullName(url), defaultBranch: branch, url, mergeCommits: null };
   }
 
   return {

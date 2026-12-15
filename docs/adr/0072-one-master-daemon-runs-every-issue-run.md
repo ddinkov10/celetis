@@ -64,7 +64,7 @@ end-to-end cycle of the factory."
   environment of the daemon never selects a host.
 - **The runner commands and the board presses are clients of the daemon** (ADR-0073, ADR-0076).
 - **When a daemon runs, it runs each landing** in its own process, with the lock ref `land-<n>`
-  (ADR-0078). With no daemon, `land` runs the landing (ADR-0124).
+  (ADR-0078). With no daemon, `land` runs the landing (ADR-0124). A landing of a long-lived branch takes a lock ref of its own ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)).
 - **Sessions live outside the daemon.** A stop detaches each run: it ends the step-end watch and
   the usage watch, removes the step-end record, and keeps the released session, its tab, the owner
   record of its lock (the daemon and the session, for the adoption), the queue record, and the

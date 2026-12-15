@@ -2,9 +2,9 @@
 
 `celetis --agent <host> land` puts the change on the lane base by `landing` in `.celetis.yaml`
 (ADR-0008 of the plugin `celetis`). The lane base is the branch that the lane starts from and follows.
-It is the default branch, or the branch that the issue or its epic names. It is the one landing path of an agent. The skill that cites
-this module names the step that it starts from, and its fix rule for a refusal that the change
-caused (step 4).
+It is the default branch, or the branch that the issue or its epic names. The form `land <n> '<subject>'` is the one landing path of an agent for an issue. The form `land --branch <branch> [--remove]` lands a long-lived branch. An agent runs it only when the maintainer names that branch. No step runs it. The skill that cites
+this module names the step that it starts from. It also names its fix rule for a refusal that the
+change caused (step 4).
 
 ## Contents
 

@@ -16,6 +16,7 @@ import {
   codexStopLine,
   type DaemonStatus,
   type LandingRow,
+  landingOf,
   type RunRow,
   stopKeptLine,
   unprovedStopAct,
@@ -219,7 +220,7 @@ const PLACERS: Record<
       reason: issue.reason,
       act: issue.act,
       held: issue.held,
-      landing: landings.find((row) => row.issue === issue.number)?.state ?? null,
+      landing: landingOf(landings, issue.number)?.state ?? null,
     }),
   ],
   ready: (issue, { flow, isOpen }) => [
@@ -250,7 +251,7 @@ const placeSession = (
 ): [Column, Card] => {
   const status = STATUSES[session.status];
   const row = runs.find((each) => each.issue === session.issue && each.terminal === session.sessionId);
-  const stoppable = row && STOPPABLE.has(row.state) && !landings.some((each) => each.issue === session.issue);
+  const stoppable = row && STOPPABLE.has(row.state) && !(session.issue !== null && landingOf(landings, session.issue));
   const keptLine = session.issue === null ? null : stopKeptLine(session.issue);
   const kept = keptLine !== null && row?.line?.endsWith(keptLine) ? keptLine : null;
   const failure = row?.failure && row.state !== 'stopping' ? row.failure : null;

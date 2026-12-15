@@ -7,10 +7,12 @@ import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { classOf, type ExitClass, type ExitCode, exits, signalExit, usage } from './lib/contract/contract.ts';
 import { type Found, findDaemon, requestSelection, revisionRefusal, unanswered } from './lib/daemon/client.ts';
 import { dueSuccessor } from './lib/daemon/handover.ts';
-import { daemonSocket, landingSubject, parseAnswer, parseLandingRecord, type Selection } from './lib/daemon/types.ts';
+import { daemonSocket, landingSubject, parseAnswer, parseLandingRecord } from './lib/daemon/types.ts';
 import { requireCan } from './lib/host/hosts.ts';
 import { isHost } from './lib/host/names.ts';
-import { described, type Landing, lockedLanding } from './lib/landing/landing.ts';
+import { described } from './lib/landing/frame.ts';
+import { lockedLanding } from './lib/landing/landing.ts';
+import { againCommand, branchArguments, type Landing, shownTarget, targetOf } from './lib/landing/target.ts';
 import { runGit } from './lib/process/git.ts';
 import { runBun } from './lib/process/process.ts';
 import { engineRevision } from './lib/release/release.ts';
@@ -26,7 +28,7 @@ import {
 } from './lib/state/events.ts';
 import { createLockOwner } from './lib/state/locks.ts';
 import { repositoryLayout } from './lib/state/state.ts';
-import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
+import { parseHandle } from './lib/tracker/key.ts';
 
 const successorWait = 120_000;
 const restartLine = 'the daemon restarts and takes no request yet; run the land again after its start';
@@ -45,7 +47,11 @@ export async function main(argv: string[]): Promise<ExitCode> {
 async function execute(argv: string[], explicit: string | undefined): Promise<ExitCode> {
   const key = parseHandle(argv[0] ?? '');
   const subject = argv[1] ?? '';
-  if (argv.length !== 2 || key === null || !landingSubject(key, subject)) {
+  const target =
+    argv.length === 2 && key !== null && landingSubject(key, subject)
+      ? { number: key, subject }
+      : branchArguments(argv);
+  if (target === null) {
     console.error(usage('land'));
     return exits.usage;
   }
@@ -87,7 +93,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   }
   const layout = repositoryLayout(common);
   const due = found.kind === 'none' && (await dueSuccessor(layout)) !== null;
-  if (found.kind === 'none' && !due) return await landDirectly({ number: key, subject, selection, from }, main, common);
+  const request = { ...target, selection, from };
+  if (found.kind === 'none' && !due) return await landDirectly(request, main, common);
   const abort = new AbortController();
   for (const signal of ['SIGHUP', 'SIGINT', 'SIGTERM'] as const)
     process.on(signal, () => {
@@ -95,7 +102,6 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       if (!delegated) process.exit(signalExit(constants.signals[signal]));
     });
   let delegated = false;
-  const request = { number: key, subject, selection, from };
   const own = await engineRevision(resolve(import.meta.dir, '..'));
   let sent = due ? { busy: restartLine } : await postLand(common, request, abort.signal);
   if (typeof sent === 'number') return sent;
@@ -136,7 +142,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
 
 async function postLand(
   common: string,
-  request: { number: IssueKey; subject: string; selection: Selection; from: string },
+  request: Landing,
   signal: AbortSignal,
 ): Promise<ExitCode | { busy: string } | { unreachable: string }> {
   let response: Response;
@@ -176,7 +182,7 @@ async function postLand(
   const lost = async (cause: string) => {
     written.err = new Promise((done) =>
       process.stderr.write(
-        `land: blocked: the daemon ended the landing of #${request.number} with no status: ${cause}; read celetis daemon status, then run celetis --agent <host> land ${request.number} again\n`,
+        `land: blocked: the daemon ended the landing of ${shownTarget(targetOf(request))} with no status: ${cause}; read celetis daemon status, then run ${againCommand(request)} again\n`,
         () => done(),
       ),
     );
@@ -222,7 +228,8 @@ async function landDirectly(landing: Landing, main: string, common: string): Pro
   // Bun's console does not wait behind a queued write of the forwarded suite output.
   console.log = (...args: unknown[]) => process.stdout.write(`${format(...args)}\n`);
   console.error = (...args: unknown[]) => process.stderr.write(`${format(...args)}\n`);
-  const exited = (code: ExitCode) => recordEvent({ name: 'land-exit', message: last, issue: landing.number, code });
+  const issue = 'branch' in landing ? null : landing.number;
+  const exited = (code: ExitCode) => recordEvent({ name: 'land-exit', message: last, issue, code });
   const abort = new AbortController();
   for (const signal of ['SIGHUP', 'SIGINT', 'SIGTERM'] as const)
     process.on(signal, () => {
@@ -248,7 +255,7 @@ async function landDirectly(landing: Landing, main: string, common: string): Pro
     recordEvent({
       name: 'land-defect',
       message: described(end.defect.error),
-      issue: landing.number,
+      issue,
       code: end.status,
       error: end.defect.error,
     });

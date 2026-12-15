@@ -79,6 +79,7 @@ approach (issue #388, "Approaches", approach 2, 2026-11-24).
   records no transition. The trace of the transitions goes to the lifecycle log. So the refusal of ADR-0103 and its
   "Reconsider when" line stay true.
 - **Not logged:** the coordinator session, the board, the queue record, and the direct landing.
+- **A landing of a long-lived branch** writes its entries with `issue` `null` and the field `branch` ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)).
 
 The event record stays the record of failures (ADR-0066).
 

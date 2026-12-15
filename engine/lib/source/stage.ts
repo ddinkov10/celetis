@@ -1,6 +1,6 @@
 import { shortRevision } from '../daemon/client.ts';
 import type { Engine } from '../install/installation.ts';
-import { described, type Landed } from '../landing/landing.ts';
+import { described, type Landed } from '../landing/frame.ts';
 import { git } from '../process/git.ts';
 import { isSourceCheckout } from './source.ts';
 import { fetchTrunkTip } from './tip.ts';

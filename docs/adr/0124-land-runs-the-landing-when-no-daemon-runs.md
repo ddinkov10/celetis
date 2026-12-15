@@ -111,7 +111,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   checks.
 - On POSIX, a suite that traps SIGTERM can keep running after a second signal ends a direct landing, because the SIGKILL
   timer of the abort ends with the `land` process. This was not observed.
-- A second signal leaves the ref `land-<n>`. It reads as free once the process ends. It records one `land-exit` event.
+- A second signal leaves the ref `land-<n>`, or the lock ref of a landing of a long-lived branch (ADR-0207). It reads as free once the process ends. It records one `land-exit` event.
 - The release warning of a direct landing names the restart of the daemon, because the line is the same for both
   processes.
 - With no daemon, two landings are not in one line. The second ends at its trunk check with exit 4 or exit 6. This is

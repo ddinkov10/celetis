@@ -43,6 +43,7 @@ Execute no recommended action and invoke no other skill.
 | migrate the decision records to current records | `/celetis:record-architecture-decisions migrate` |
 | write or amend the constitution of the product | `/celetis:constitution [the change]` |
 | prove work is done before claiming it | the verify gate of the project (`AGENTS.md` names it) after each change, and the full suite once, on the tree that lands |
+| land a long-lived branch on the default branch, for example `develop` after a month of work | you: `celetis --agent <host> land --branch <branch>` in the main checkout, and `--remove` to remove the branch after it lands. An agent runs it only when you name the branch (`<plugin>/docs/workflow.md`, "A landing of a long-lived branch") |
 | merge a PR by hand | you: `gh pr merge --squash` in your own shell, or on GitHub; an agent lands a change only with `celetis --agent <host> land`, which the skill `verify` or `chore` runs |
 
 The principle skills `attack-the-premise`, `boundary-discipline`, `encode-lessons-in-structure`, `explain-the-number`, `make-operations-idempotent`, `model-the-domain`, `separate-before-serializing-shared-state`, `test-behavior-not-implementation`, and `type-system-discipline` are not commands: the agent loads each one when its trigger applies. A goal that one of them serves has no command, so say that, and do not send it to `/celetis:intake`.

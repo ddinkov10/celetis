@@ -32,11 +32,11 @@ export async function setupFile(checkout: string, reference: string): Promise<st
   }
 }
 
-export async function runSetup(checkout: string, config: Config, main: string): Promise<number> {
+export async function runSetup(checkout: string, config: Config, main: string, run = runBun): Promise<number> {
   const setup = config.worktreeSetup ?? '';
   if (setup === '') return exits.done;
   const file = await setupFile(checkout, setup);
-  const code = await runBun(file, [resolve(main)], checkout);
+  const code = await run(file, [resolve(main)], checkout);
   if (code === 0) await writeFile(await markerOf(checkout), '', { flag: 'a' });
   return code;
 }
@@ -177,6 +177,36 @@ export async function deleteRemoteBranches(
   const staying = branches.filter((branch) => listed.has(`refs/heads/${branch}`));
   if (staying.length > 0 && !refusedWith403(deletion.stderr)) throw failed;
   return staying;
+}
+
+export type Deletion = 'gone' | 'moved' | 'refused';
+
+export async function deleteBranchAt(
+  branch: string,
+  tip: string,
+  cwd: string,
+  signal?: AbortSignal,
+): Promise<Deletion> {
+  const ref = `refs/heads/${branch}`;
+  signal?.throwIfAborted();
+  const deletion = await runGit(['push', '-q', `--force-with-lease=${ref}:${tip}`, 'origin', '--delete', ref], {
+    cwd,
+    signal,
+  });
+  signal?.throwIfAborted();
+  if (deletion.code === 0) return 'gone';
+  const left = await runGit(['ls-remote', '--heads', 'origin', ref], { cwd, signal });
+  signal?.throwIfAborted();
+  const failed = new HostError(`${deletion.stdout}${deletion.stderr}`.trimEnd(), exits.blocked);
+  if (left.code !== 0) throw failed;
+  const now = left.stdout
+    .split('\n')
+    .map((line) => line.split('\t'))
+    .find(([, name]) => name === ref);
+  if (now === undefined) return 'gone';
+  if (now[0] !== tip) return 'moved';
+  if (refusedWith403(deletion.stderr)) return 'refused';
+  throw failed;
 }
 
 export async function removeLane(

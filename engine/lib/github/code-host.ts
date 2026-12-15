@@ -4,6 +4,7 @@ import {
   type CodeHost,
   CodeHostError,
   type CommitStatus,
+  type MergeMethod,
   type NewPull,
   type Pull,
   type PullDetails,
@@ -35,11 +36,17 @@ const count = z
 const ref: z.ZodType<Ref> = z.object({ ref: z.string(), sha: z.string() });
 
 const repository: z.ZodType<Repository> = z
-  .object({ full_name: z.string(), default_branch: z.string().min(1), html_url: z.string() })
-  .transform(({ full_name, default_branch, html_url }) => ({
+  .object({
+    full_name: z.string(),
+    default_branch: z.string().min(1),
+    html_url: z.string(),
+    allow_merge_commit: z.boolean().nullish(),
+  })
+  .transform(({ full_name, default_branch, html_url, allow_merge_commit }) => ({
     fullName: full_name,
     defaultBranch: default_branch,
     url: html_url,
+    mergeCommits: allow_merge_commit ?? null,
   }));
 
 const pull: z.ZodType<Pull> = z
@@ -255,8 +262,9 @@ export function githubCodeHost(client: Client): CodeHost {
       const raw = await send('POST', 'pulls', { fields, silent: false });
       return parsed('pulls', () => parse(createdPull, json(raw)).html_url);
     },
-    async mergePull(n: number, sha: string) {
-      await send('PUT', `pulls/${n}/merge`, { fields: { merge_method: 'squash', sha } });
+    async mergePull(n: number, sha: string, how: MergeMethod) {
+      const title = how.method === 'merge' ? { commit_title: how.title } : {};
+      await send('PUT', `pulls/${n}/merge`, { fields: { merge_method: how.method, sha, ...title } });
     },
     checkRuns: (sha: string) =>
       getAll(`commits/${sha}/check-runs?per_page=100`, (raw) => parse(checkRun, raw), 'check_runs'),

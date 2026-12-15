@@ -1,9 +1,8 @@
 import { join } from 'node:path';
-import { HostError } from '../command/errors.ts';
 import { type Config, printable } from '../config/core.ts';
-import { exits } from '../contract/contract.ts';
 import { streamBun } from '../process/process.ts';
 import { keyedSubject } from '../workflow/workflow.ts';
+import { onBranch, readyMain } from './checkout.ts';
 import type { LandingContext, Mechanism } from './landing.ts';
 
 export function mergeMechanism(context: LandingContext, config: Extract<Config, { landing: 'merge' }>): Mechanism {
@@ -14,35 +13,7 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
   let offBase = false;
   return {
     async check() {
-      offBase = (await git(['branch', '--show-current'], undefined, main)) !== laneBase;
-      if (!offBase) {
-        const [firstChange, ...otherChanges] = (await git(['status', '--porcelain'], undefined, main))
-          .split('\n')
-          .filter(Boolean);
-        if (firstChange !== undefined)
-          die(
-            'blocked',
-            `the main checkout has uncommitted changes, your work: ${main}: ${firstChange.slice(3)}${otherChanges.length ? ` and ${otherChanges.length} more` : ''}; commit or stash them there, then land again`,
-          );
-        const head = await git(['rev-parse', 'HEAD'], undefined, main);
-        if (head !== base) {
-          const ancestry = await gitRaw(['merge-base', '--is-ancestor', 'HEAD', base], main);
-          process.stderr.write(ancestry.stderr);
-          if (ancestry.code === 0)
-            await git(
-              ['merge', '-q', '--ff-only', base],
-              ['blocked', `cannot fast-forward the main checkout to origin/${shown}: ${main}`],
-              main,
-            );
-          else if (ancestry.code === 1) {
-            const ahead = (await git(['log', '--format=%h %s', `${base}..HEAD`], undefined, main)).split('\n');
-            die(
-              'blocked',
-              `the main checkout has ${ahead.length} commit(s) that origin/${shown} does not have, your work: ${main}: ${ahead[0]}; push them, or move them to a branch there, then land again`,
-            );
-          } else throw new HostError(ancestry.stderr.trimEnd(), exits.blocked);
-        }
-      }
+      offBase = await readyMain(context, laneBase, base);
       const ancestor = await gitRaw(['merge-base', '--is-ancestor', base, tip]);
       process.stderr.write(ancestor.stderr);
       if (ancestor.code !== 0) die('repair', `${branch} does not contain the head of ${shown}; ${stale}`);
@@ -92,9 +63,7 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
       await closeIssue(`Landed on ${shown}${commit ? ` in ${commit}` : ''}.`);
     },
     async after() {
-      const current = await gitRaw(['branch', '--show-current'], main);
-      process.stderr.write(current.stderr);
-      const onBase = current.code === 0 && current.stdout.trimEnd() === laneBase;
+      const onBase = await onBranch(context, laneBase);
       if ((offBase || !onBase) && (onBase || laneBase === defaultBranch))
         console.log(`land: the main checkout did not move to origin/${shown}; run git pull on ${shown} there`);
     },

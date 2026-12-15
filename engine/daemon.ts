@@ -32,6 +32,7 @@ import {
 import { hostAvailability, requireBun } from './lib/host/host.ts';
 import { isHost } from './lib/host/names.ts';
 import { engineBranch } from './lib/install/installation.ts';
+import { shownTarget } from './lib/landing/target.ts';
 import { daemonScript, processAlive, processStart, processState } from './lib/process/identity.ts';
 import { bunArgs, childEnv, hostEnv } from './lib/process/process.ts';
 import {
@@ -271,7 +272,7 @@ async function status(common: string): Promise<ExitCode> {
     console.log(`daemon: coordinator at ${shortRevision(read.coordinatorRevision)}`);
   else if (read.coordinator) console.log('daemon: coordinator');
   for (const row of read.landings)
-    console.log(`daemon: landing #${row.issue} ${row.state} since ${clock(row.changedMs)}`);
+    console.log(`daemon: landing ${shownTarget(row)} ${row.state} since ${clock(row.changedMs)}`);
   return exits.done;
 }
 

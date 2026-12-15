@@ -28,7 +28,7 @@ The maintainer runs the agent flow from herdr-board and wants the card of an iss
 
 ## Decision
 
-An agent merges each lane PR, and the human gate moves to promotion. An agent has one merge path. It selects the one open PR whose head branch is a lane branch of the issue (`feat/<n>-…`, `fix/<n>-…`, `hotfix/<n>-…`, `chore/<n>-…`), waits for its checks, and squash-merges it only when every check passed or was skipped and at least one check passed. It merges the commit that the checks ran on, and nothing newer. The release-please PR has no lane branch name, so the merge path cannot select it.
+An agent merges each lane PR, and the human gate moves to promotion. An agent has one merge path for the PRs of issues. The landing of a long-lived branch with `pr` merges a PR of a temporary branch, only when the maintainer asks for it ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)). It selects the one open PR whose head branch is a lane branch of the issue (`feat/<n>-…`, `fix/<n>-…`, `hotfix/<n>-…`, `chore/<n>-…`), waits for its checks, and squash-merges it only when every check passed or was skipped and at least one check passed. It merges the commit that the checks ran on, and nothing newer. The release-please PR has no lane branch name, so the merge path cannot select it.
 
 `.claude/settings.json` denies `gh pr merge` to every agent session and allows the merge path. Every check must be green, the `security` job too.
 

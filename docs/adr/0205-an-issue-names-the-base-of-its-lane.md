@@ -63,6 +63,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - A workflow of the product that runs only for PRs to the default branch runs no check on a PR to another base. The landing `pr` then stops.
 - A person who can set a label chooses where a change lands. The checks of the landing still apply.
 - A very long branch name may not fit in a label.
+- Celetis deletes no long-lived branch by itself. `land --branch <branch> --remove` removes one when the maintainer asks ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)).
 
 ## Reconsider when
 

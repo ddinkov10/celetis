@@ -115,7 +115,7 @@ The tests of this change:
   mechanism is a property of the repository, not of a machine. There is no default: with no file,
   or with another value, the script exits 2 with a message. This repository names `pr`. No skill
   names a mechanism: each build step runs the script.
-- **The landing script, with `<n> '<subject>'`, is the one landing path of an agent.** The
+- **The landing script, with `<n> '<subject>'`, is the one landing path of an agent for an issue.** The form `--branch` lands a long-lived branch, only when the maintainer asks for it ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)). The
   permission rules of the project allow it, and `gh pr merge` stays denied. The
   subject is a Conventional Commit subject with no issue number, and the script adds ` (#<n>)`. The
   script holds no branch name.

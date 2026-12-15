@@ -44,7 +44,7 @@ stays on `origin` (ADR-0158).
 | Failed | A named branch stays | No match | Stop |
 
 A stop after the change is on the lane base keeps exit 7 in `land`. On a refusal, the command removes the
-local lane and prints one warning line that names each branch that stays.
+local lane and prints one warning line that names each branch that stays. The removal of a long-lived branch by `land --branch --remove` treats HTTP 403 the same way ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)).
 
 ## Constitution
 

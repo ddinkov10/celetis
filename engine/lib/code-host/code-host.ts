@@ -1,5 +1,11 @@
 export type Ref = Readonly<{ ref: string; sha: string }>;
-export type Repository = Readonly<{ fullName: string; defaultBranch: string; url: string }>;
+export type Repository = Readonly<{
+  fullName: string;
+  defaultBranch: string;
+  url: string;
+  mergeCommits: boolean | null;
+}>;
+export type MergeMethod = Readonly<{ method: 'squash' }> | Readonly<{ method: 'merge'; title: string }>;
 export type Pull = Readonly<{
   number: number;
   url: string;
@@ -41,7 +47,7 @@ export type CodeHost = Readonly<{
   pull(n: number): Promise<Pull>;
   pullDetails(pulls: readonly Pull[]): Promise<ReadonlyMap<number, PullDetails>>;
   createPull(fields: NewPull): Promise<string>;
-  mergePull(n: number, sha: string): Promise<void>;
+  mergePull(n: number, sha: string, how: MergeMethod): Promise<void>;
   checkRuns(sha: string): Promise<readonly CheckRun[]>;
   statuses(sha: string): Promise<readonly CommitStatus[]>;
   workflowRuns(sha: string): Promise<readonly WorkflowRun[]>;

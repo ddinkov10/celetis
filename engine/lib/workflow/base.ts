@@ -29,7 +29,19 @@ export async function validBranch(branch: string): Promise<boolean> {
   return (await read(['check-ref-format', `refs/heads/${branch}`], 1)) !== null;
 }
 
-const baseLabels = (issue: Pick<Issue, 'labels'>) => issue.labels.filter((label) => branchOfLabel(label) !== null);
+const baseLabels = (labels: readonly string[]) => labels.filter((label) => branchOfLabel(label) !== null);
+
+export const namedBranches = (labels: readonly string[]): readonly string[] =>
+  baseLabels(labels).map((label) => branchOfLabel(label) as string);
+
+export const parentLabels = (tracker: Pick<Tracker, 'issue'>, parent: IssueKey): Promise<readonly string[]> =>
+  tracker.issue(parent).then(
+    (issue) => issue.labels,
+    (error: unknown) => {
+      if (error instanceof TrackerError && error.notFound && !error.untrusted) return [];
+      throw error;
+    },
+  );
 
 export async function namedBase(
   tracker: Pick<Tracker, 'issue'>,
@@ -38,13 +50,10 @@ export async function namedBase(
   valid = validBranch,
 ): Promise<NamedBase> {
   let holder = issue.key;
-  let found = baseLabels(issue);
+  let found = baseLabels(issue.labels);
   if (found.length === 0 && issue.parent !== null) {
     holder = issue.parent;
-    found = await tracker.issue(holder).then(baseLabels, (error: unknown) => {
-      if (error instanceof TrackerError && error.notFound && !error.untrusted) return [];
-      throw error;
-    });
+    found = baseLabels(await parentLabels(tracker, holder));
   }
   const refused = (reason: string): NamedBase => ({ kind: 'refused', reason: printable(`#${holder} ${reason}`) });
   const [label] = found;

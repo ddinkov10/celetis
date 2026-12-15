@@ -339,7 +339,12 @@ agent choice of the queue. An Add uses the request selection; each other action 
 recorded choice refuses another named host and uses the recorded choice.
 
 A `/land` request answers a stream of the output of the landing and its last status
-(`engine/lib/daemon/landing.ts`). `from` is the top-level folder of the checkout of the client; the
+(`engine/lib/daemon/landing.ts`). Its body is `{number, subject, selection, from}` for an issue, or
+`{branch, remove, selection, from}` for a long-lived branch. The landing of an issue and the landing of a
+branch share one line, and the daemon runs one landing at a time. A request for a branch that is
+already in the line gets status 409 and exit 3. A landing of a branch writes no issue.
+
+`from` is the top-level folder of the checkout of the client. The
 landing uses it only to refuse a run from inside the lane worktree. `/held-land` and `/held-discard`
 come only from the board. They hold the lock `land-<n>` and refuse when a landing or a run of the
 issue is active. `/held-land` requires the decision `held` or `released` and refuses, and writes
@@ -412,12 +417,12 @@ states, and each state except `finished` waits for one thing:
 
 **The status object.** `engine/lib/daemon/types.ts` holds its schema. A finished run, also a refused
 run request, stays in the status with its outcome until the daemon stops. The status label has eleven
-values and a landing row is `runs` or `waits`; the `attention` field is in "The coordinator
+values. A landing row is `runs` or `waits`, and has `issue` or `branch`. The `attention` field is in "The coordinator
 session". The field `slots` holds the count of the sessions that work, the
 maximum, the error of the config, and the line ("The maximum of agents").
 
 **The output.** Each line that the daemon writes starts with the time and a tag (the first 8
-characters of the run ID, `land-<n>`, or `daemon`). Apart from the lifecycle log ([The lifecycle
+characters of the run ID, `land-<n>`, `land-<branch>`, or `daemon`). Apart from the lifecycle log ([The lifecycle
 log](#the-lifecycle-log)), the daemon writes no log file: the process that starts it decides where
 its stdout and stderr go. A run that ends with a nonzero code adds the event `run-exit` to the event
 record, and a landing that ends with a nonzero status adds `land-exit` or `land-defect` ([The event
@@ -1316,6 +1321,10 @@ that a takeover adopts gives no `step.started` for its live session in the log o
 the daemon before wrote it. A detached run at a daemon stop gives `run.ended` with `end` `detached`,
 and the successor continues the same run ID with `run.started` with `adopted` `true`. A detached
 live session gives no `step.ended`.
+
+**The landing entries.** A landing of an issue has `issue` set. A landing of a branch has `issue` `null`
+and the field `branch`. The entry `landing.waits` names the landing ahead in `ahead` (an issue) or
+`aheadBranch` (a branch).
 
 **The order.** The file order is the write order, and the entries of two runs interleave in the
 order that they happened. A `run.status` entry can come before the `run.transition` of the same

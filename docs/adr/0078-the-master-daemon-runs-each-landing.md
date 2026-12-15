@@ -57,12 +57,12 @@ the landing in its own process (ADR-0124).
   `land: #<n> waits for the landing of #<m> in the daemon PID <pid>` and then only the heartbeat. A
   waiting landing takes no lock and does no Git or GitHub act. So the second landing reads the lane base
   after the first moved it. It fails at its start, not after its suite. `celetis daemon status`
-  shows each landing of the line.
+  shows each landing of the line. A landing of a long-lived branch joins the same line ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)).
 - **The lock ref `land-<n>`.** At its turn, a landing takes the lock ref with an owner whose record
   names the daemon PID, and it releases the ref in a `finally` at its end, also after an abort,
   while the daemon lives. A direct landing names the `land` process as the session and releases the
   ref while that process lives (ADR-0124). The resolver reads the landing from this ref, and nothing
-  reads or writes a separate `land-<n>.lock` file.
+  reads or writes a separate `land-<n>.lock` file. A landing of a long-lived branch takes a lock ref of its own ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)).
 - **The abort.** A client that goes away aborts its landing, as in Bazel and Gradle. A stop of the
   daemon aborts the running landing and waits for its end before it closes the socket, as Buck2
   `kill` does; the client gets 143. The abort sends SIGTERM to the suite and SIGKILL 10 seconds
