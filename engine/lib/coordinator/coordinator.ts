@@ -255,7 +255,7 @@ export function createCoordinator(
   runs: () => readonly RunFacts[],
   exec: Exec = run,
 ): Coordinator {
-  const { main, common, state, root } = place;
+  const { main, top, common, state, root } = place;
   const path = state.coordinator;
   let current: CoordinatorRecord | null = null;
   let forgetting: Promise<void> = Promise.resolve();
@@ -386,7 +386,7 @@ export function createCoordinator(
       const env = { ...engineTabEnv(), CELETIS_COORDINATOR: token };
       try {
         terminal = await openTab(
-          { repository: { main, common }, folder: main, name: tab, argv, env, focus: !quiet, keepShell: false },
+          { repository: { top, common }, folder: main, name: tab, argv, env, focus: !quiet, keepShell: false },
           exec,
         );
       } catch (error) {

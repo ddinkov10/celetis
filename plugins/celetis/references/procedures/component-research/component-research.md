@@ -79,7 +79,7 @@ Do the five rungs in order. Each rung lists its sources in order; a missing sour
    talks with the maintainer, before the reference question. A child agent that gets the ladder gets
    rungs 2 to 5, and its brief carries the record of rung 1 and the reply. Read each source in order; the
    two code sources are alternatives. The sources:
-   - `DESIGN.md` at the root of the product, its `## Components` section, when the file exists.
+   - `DESIGN.md` at the root of the project, its `## Components` section, when the file exists.
    - The code of the product, when the skill list of the session holds `impeccable`. Invoke it as the
      item "The check" of `<plugin>/references/procedures/design/<host>.md` says. Run `extract` by
      `<impeccable>/reference/extract.md` as an inventory. The Celetis changes:

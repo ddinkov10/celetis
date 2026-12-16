@@ -68,6 +68,7 @@ export const run: Execute = (file, args, options = {}) =>
 
 export const createBoard = ({
   main,
+  top,
   read,
   readTargets,
   hints,
@@ -82,6 +83,7 @@ export const createBoard = ({
   now = Date.now,
 }: {
   main: string;
+  top: string;
   read: (signal: AbortSignal) => Promise<Document>;
   readTargets: (keys: readonly IssueKey[], previous: Document, signal: AbortSignal) => Promise<Document>;
   hints: () => Promise<ReadonlyMap<string, IssueKey> | null>;
@@ -100,6 +102,7 @@ export const createBoard = ({
   const coordinator = createCoordinatorReads({ adapter, exec, now, codex: () => createCodexClient(main) });
   const placer = createPlacement({
     main,
+    top,
     reads,
     presses: book,
     status: () => adapter.status(),
@@ -120,7 +123,7 @@ export const createBoard = ({
     readDelivery,
     now,
   });
-  const presses = createPresses({ main, reads, book, placer, adapter, exec, now });
+  const presses = createPresses({ main, top, reads, book, placer, adapter, exec, now });
 
   const readBody = async (request: IncomingMessage, limit: number): Promise<unknown> => {
     let text = '';

@@ -472,6 +472,7 @@ export type Placer = {
 
 export const createPlacement = ({
   main,
+  top,
   reads,
   presses,
   status,
@@ -482,6 +483,7 @@ export const createPlacement = ({
   now,
 }: {
   main: string;
+  top: string;
   reads: Reads;
   presses: PressView;
   status: () => Promise<DaemonStatus>;
@@ -521,7 +523,7 @@ export const createPlacement = ({
   };
 
   const sessionsIn = (terminals: Terminal[]) =>
-    sessionsOf(terminals, (path) => isInside(main, path), stepsOf(reads.document?.flow));
+    sessionsOf(terminals, (path) => isInside(main, top, path), stepsOf(reads.document?.flow));
   const readSessions = async () => sessionsIn(await listTerminals(exec).catch(refused));
 
   const watchSessions = async () => {
@@ -550,7 +552,8 @@ export const createPlacement = ({
     if (await hasVisualPage(main, row.sha)) return 'ready';
     if (isPressed) return 'starting';
     const link = visualLink(row.number);
-    if (terminals.some((terminal) => terminal.labels[LINK] === link && isInside(main, terminal.cwd))) return 'making';
+    if (terminals.some((terminal) => terminal.labels[LINK] === link && isInside(main, top, terminal.cwd)))
+      return 'making';
     return 'none';
   };
 
@@ -587,7 +590,7 @@ export const createPlacement = ({
   const diffOf = async (cwd: string) => {
     const known = diffs.get(cwd);
     if (known && now() - known.at < DIFF_MS) return known.value;
-    const value = await readDiff(main, cwd, exec, trunkField());
+    const value = await readDiff(main, top, cwd, exec, trunkField());
     diffs.set(cwd, { at: now(), value });
     return value;
   };
@@ -651,10 +654,10 @@ export const createPlacement = ({
       cards
         .filter((card) => card.sessionId)
         .map(async (card) => {
-          const folder = (card.number !== null && (await laneOf(main, card.number))) || card.cwd;
-          if (!isInside(main, folder)) return;
+          const folder = (card.number !== null && (await laneOf(top, card.number))) || card.cwd;
+          if (!isInside(main, top, folder)) return;
           card.diff = await diffOf(folder);
-          card.cwd = relative(main, resolve(folder)) || '.';
+          card.cwd = relative(top, resolve(folder)) || '.';
         }),
     );
     const history = await historyOf(terminals);
@@ -685,7 +688,7 @@ export const createPlacement = ({
       terminal: health,
       coordinator: coordinatorView,
       source: { readAt: reads.readAt, error: readError() },
-      repo: basename(main),
+      repo: basename(top),
       trends: trends(),
       revisions:
         kind === 'local'

@@ -23,7 +23,7 @@ lane base.
 
 Bind the exact path that `worktree <n>` prints, also on exit 4, to every later command, file operation,
 instruction read, and child task: every later step runs there, and the main checkout never changes
-branch. Reuse the binding when the session is already in that worktree, as it is after a
+branch. For a project in a subfolder, that path is the project root in the lane. Reuse the binding when the session is already in that worktree, as it is after a
 same-session handoff. Read the applicable `AGENTS.md` files of that checkout before editing. Keep
 the script's branch and worktree: only `celetis --agent <host> land` and the removal below remove
 a lane worktree, so a session-end offer to remove it gets no. Each commit on the lane branch
@@ -73,13 +73,13 @@ When the two sides change one behavior in mutually exclusive ways, check the spe
 
 ## Before a landing or a removal
 
-Return to the main checkout, keeping the lane, and check that the session is in the main
+Return to the main checkout, keeping the lane. Check that the session is in the project root of the main
 checkout before `land` or `worktree --remove`.
 
 ## The removal
 
 When the issue ends with no landing by the script (`specify` closes it as `wontfix`, or makes it
-an epic), run `celetis --agent <host> worktree --remove <n>` from the main checkout. It deletes the
+an epic), run `celetis --agent <host> worktree --remove <n>`. Run it from the project root of the main checkout. It deletes the
 worktree, the lane branch, and the issue's local `prototype/<n>-*` branches; their pushed copies
 stay on `origin`. The script refuses → show
 the user its message and keep the worktree.

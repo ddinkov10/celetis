@@ -357,9 +357,10 @@ async function serve(
   if (checkout.main === null || checkout.common === null)
     throw new HostError('celetis: need a Git checkout', exits.usage);
   const { main, common } = checkout;
+  const top = checkout.mainTop as string;
   const paths = await daemonPaths(common);
   const { layout } = paths;
-  const place: Place = { main, common, state: layout, root };
+  const place: Place = { main, top, common, state: layout, root };
   ensureFolder(layout.root);
   for (const folder of [layout.daemon, layout.runs, privateState, daemonSockets]) ensureFolder(folder);
   if (process.platform === 'win32') {
@@ -435,6 +436,7 @@ async function serve(
   let staged: Engine | null = null;
   const landings = createLandings({
     main,
+    top,
     common,
     kept: () => staged?.revision ?? identity.revision,
     start,
@@ -454,12 +456,12 @@ async function serve(
     });
     if (staged && stage === 'restarting.handover') restart(staged, common);
   };
-  const trunkMove: TrunkMove | null = (await runsTrunkCopy(root, main, common))
+  const trunkMove: TrunkMove | null = (await runsTrunkCopy(root, top, common))
     ? createTrunkMove({
-        main,
+        main: top,
         own: identity.revision,
         install: async (revision) =>
-          installTrunkCopy({ main, common, branch: (await engineBranch(main)).name, revision }),
+          installTrunkCopy({ main: top, common, branch: (await engineBranch(top)).name, revision }),
         staged: () => staged,
         landing: () => landings.rows().length > 0,
         stage: (engine) => {
@@ -841,6 +843,7 @@ async function serve(
   };
   const pressIo = (config: Config): PressIo => ({
     main,
+    top,
     config,
     owner: createLockOwner(main, start),
     busy: (number) =>
@@ -1064,7 +1067,7 @@ async function serve(
     delete process.env.PORT;
     // The record is read before the board opens, so no read of the board sees a live session with no record.
     await coordinator.adopt();
-    board = await startBoard(main, port, await celetisAdapter(main, dispatcher), {
+    board = await startBoard(main, top, port, await celetisAdapter(main, dispatcher), {
       env,
       revision: identity.revision,
       handover: handover.after !== null,

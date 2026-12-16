@@ -7,7 +7,7 @@ spec, the plan, the `## Root cause` report, or the ADR) holds the result.
 
 ## The read
 
-Read `CONSTITUTION.md` at the root of the checkout of the step, whole, in one read, when it exists.
+Read `CONSTITUTION.md` at the project root of the checkout of the step, whole, in one read, when it exists.
 In a lane, that checkout is the lane worktree. With no file, the step does no check and writes no
 section.
 

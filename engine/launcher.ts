@@ -16,8 +16,9 @@ import { execConsumer } from './lib/update/lock.ts';
 
 async function projectTracker(): Promise<TrackerKind> {
   try {
-    const { main } = await locateCheckouts(process.cwd());
-    return main === null ? 'github' : readConfig(main).tracker;
+    const { main, mainTop, others } = await locateCheckouts(process.cwd(), 'start');
+    if (main === null || mainTop === null) return 'github';
+    return readConfig(others[0] === undefined ? main : join(mainTop, others[0])).tracker;
   } catch (error) {
     if (error instanceof HostError || error instanceof ConfigError) return 'github';
     throw error;

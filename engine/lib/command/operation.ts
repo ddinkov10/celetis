@@ -1,6 +1,6 @@
 import { lstatSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { readAgentOrder } from '../agent/order.ts';
 import { engineReader, readConfigSource } from '../config/config.ts';
 import {
@@ -15,6 +15,7 @@ import { exits } from '../contract/contract.ts';
 import { selectHost } from '../host/host.ts';
 import { hostChoices } from '../host/names.ts';
 import { commonDir, mainCheckout, runGit } from '../process/git.ts';
+import { findProject } from '../project/project.ts';
 import { useGrammar } from '../tracker/grammar.ts';
 import { HostError } from './errors.ts';
 
@@ -22,6 +23,9 @@ export type CheckoutIdentity = Readonly<{
   cwd: string;
   main: string | null;
   active: string | null;
+  mainTop: string | null;
+  activeTop: string | null;
+  folder: string | null;
   common: string | null;
 }>;
 export type HostSelection = Readonly<{
@@ -54,20 +58,45 @@ export function commandInput(argv: string[]): { args: string[]; explicit?: strin
   return { args: args.slice(2), explicit };
 }
 
-export async function locateCheckouts(cwd: string): Promise<CheckoutIdentity> {
+export async function locateCheckouts(cwd: string, unwired?: 'stop'): Promise<CheckoutIdentity>;
+export async function locateCheckouts(
+  cwd: string,
+  unwired: 'start',
+): Promise<CheckoutIdentity & Readonly<{ others: readonly string[] }>>;
+export async function locateCheckouts(
+  cwd: string,
+  unwired: 'stop' | 'start' = 'stop',
+): Promise<CheckoutIdentity & Readonly<{ others?: readonly string[] }>> {
   cwd = await realpath(cwd);
-  const active = await runGit(['rev-parse', '--show-toplevel'], { cwd });
-  if (active.code !== 0) {
-    if (active.code === 128 && active.stderr.startsWith('fatal: not a git repository'))
-      return Object.freeze({ cwd, main: null, active: null, common: null });
-    throw new HostError(active.stderr.trimEnd(), exits.blocked);
+  const found = await runGit(['rev-parse', '--show-toplevel'], { cwd });
+  if (found.code !== 0) {
+    if (found.code === 128 && found.stderr.startsWith('fatal: not a git repository'))
+      return Object.freeze({
+        cwd,
+        main: null,
+        active: null,
+        mainTop: null,
+        activeTop: null,
+        folder: null,
+        common: null,
+        ...(unwired === 'start' && { others: [] }),
+      });
+    throw new HostError(found.stderr.trimEnd(), exits.blocked);
   }
   const common = await realpath(await commonDir(cwd));
+  const activeTop = await realpath(found.stdout.replace(/\n$/, ''));
+  const mainTop = await mainCheckout(cwd);
+  const { root: active, others } = await findProject(cwd, activeTop, unwired);
+  const folder = relative(activeTop, active).split(sep).join('/');
   return Object.freeze({
     cwd,
-    main: await mainCheckout(cwd),
-    active: await realpath(active.stdout.replace(/\n$/, '')),
+    main: folder ? join(mainTop, folder) : mainTop,
+    active,
+    mainTop,
+    activeTop,
+    folder,
     common,
+    ...(unwired === 'start' && { others }),
   });
 }
 

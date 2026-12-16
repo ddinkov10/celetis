@@ -9,7 +9,7 @@ import type { LandingContext, Mechanism } from './landing.ts';
 export function mergeMechanism(context: LandingContext, config: Extract<Config, { landing: 'merge' }>): Mechanism {
   const { suite } = config;
   const { n, subject, main, laneBase, trunk, branch, tip, base, checkout, stale, signal } = context;
-  const { marked, git, gitRaw, die, interrupted, preflight, closeIssue, setCleanup } = context;
+  const { folder, marked, git, gitRaw, die, interrupted, preflight, closeIssue, setCleanup } = context;
   const shown = printable(laneBase);
   let offBase = false;
   return {
@@ -45,7 +45,8 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
       } else {
         await preflight();
         if (!checkout) die('repair', `the lane worktree of ${branch} is missing`);
-        const status = await streamBun(join(checkout, suite), [], checkout, signal);
+        const root = join(checkout, folder);
+        const status = await streamBun(join(root, suite), [], root, signal);
         interrupted();
         if (status !== 0) die('checks', `the suite ${suite} failed with status ${status} at ${tip}`);
         commit = await git(['commit-tree', `${tip}^{tree}`, '-p', base, '-m', keyedSubject(subject, n)]);

@@ -391,10 +391,10 @@ of a target. Then it stops with no change at the first of these:
 
 1. A part has an error. A failed fetch or read of a contract file is an error of its part, and its
    line names the path, the source, the target, and the reason.
-2. A project or local settings layer of the current folder (`.claude/settings.json` of the checkout,
-   or a `.claude/settings.local.json` that the policy check reads) declares the marketplace
-   `celetis` with another source or ref than the user entry after the update (the user entry at the
-   target ref, when the Claude part moves its ref). For `.claude/settings.json`, the line tells you to
+2. A project or local settings layer of the current folder declares the marketplace `celetis` with
+   another source or ref than the user entry. The layer is `.claude/settings.json` of the project
+   root, or a `.claude/settings.local.json` that the policy check reads. The user entry is the entry
+   after the update, at the target ref when the Claude part moves its ref. For `.claude/settings.json`, the line tells you to
    run `/celetis:setup` in the project. Setup removes an entry that it owns; remove another entry by
    hand. For `.claude/settings.local.json`, the line tells you to remove that entry. Then run
    `celetis update` again, with the same `--to <ref>` if you gave one. On a machine that follows

@@ -766,20 +766,26 @@ export async function readStepEnds(
   );
 }
 
-export async function laneOf(main: string, number: IssueKey): Promise<string | null> {
-  const dir = laneFolder(main);
+export async function laneOf(top: string, number: IssueKey): Promise<string | null> {
+  const dir = laneFolder(top);
   const name = (await readdir(dir).catch(() => [])).find((entry) => entry.startsWith(folderPrefix(number)));
   return name ? join(dir, name) : null;
 }
 
-export function isInside(main: string, path: unknown): path is string {
-  return typeof path === 'string' && (resolve(path) === main || resolve(path).startsWith(`${laneFolder(main)}${sep}`));
+export function isInside(main: string, top: string, path: unknown): path is string {
+  return typeof path === 'string' && (resolve(path) === main || resolve(path).startsWith(`${laneFolder(top)}${sep}`));
 }
 
 const count = (text: string, word: string) => Number(new RegExp(`(\\d+) ${word}`).exec(text)?.[1] ?? 0);
 
-export async function readDiff(main: string, folder: string, exec: Exec, field: string | null): Promise<Diff | null> {
-  if (!isInside(main, folder)) throw new Error('board: the folder is outside the repository');
+export async function readDiff(
+  main: string,
+  top: string,
+  folder: string,
+  exec: Exec,
+  field: string | null,
+): Promise<Diff | null> {
+  if (!isInside(main, top, folder)) throw new Error('board: the folder is outside the repository');
   const cwd = resolve(folder);
   const options = { timeout: 10_000, execute: exec };
   const current = await runGit(['-C', cwd, 'branch', '--show-current'], options);

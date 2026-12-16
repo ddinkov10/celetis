@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { type Finding, isStop, statusReport, type Target } from './finding.ts';
+import { type Finding, importTarget, isStop, statusReport, type Target } from './finding.ts';
 import type { SetupEntry, SetupRecord } from './record.ts';
 import { codexRules, opencodeConfig, opencodePlugin, opencodePolicy, settings, superpowersPin } from './wiring.ts';
 
@@ -18,6 +18,7 @@ const record: SetupRecord = {
   },
 };
 const bare: SetupRecord = { files: [], entries: {} };
+const claude: SetupRecord = { files: [], entries: { [settings]: [deny], 'CLAUDE.md': ['@AGENTS.md'] } };
 const find = (kind: 'missing' | 'invalid', target: Target): Finding => ({ kind, subject: 's', cause: 'c', target });
 const file = (path: string): Target => ({ kind: 'file', path });
 const part = (path: string, entry: SetupEntry): Target => ({ kind: 'part', path, entry });
@@ -63,6 +64,16 @@ test.each<[string, Finding, SetupRecord | null, boolean, boolean]>([
   ['an invalid recorded rules file', find('invalid', file(codexRules)), record, true, true],
 ])('%s', (_, finding, saved, rulesThere, stop) => {
   expect(isStop(finding, saved, rulesThere)).toBe(stop);
+});
+
+test.each<[string, string, string, SetupRecord, boolean]>([
+  ['a subfolder project with no record of the import', 'android', 'CLAUDE.md', bare, true],
+  ['a subfolder project with a record of the import', 'android', 'CLAUDE.md', claude, true],
+  ['a subfolder project and a later Claude file', 'android', '.claude/CLAUDE.md', bare, false],
+  ['a whole-repository project with no record of the import', '', 'CLAUDE.md', bare, false],
+  ['a whole-repository project with a record of the import', '', 'CLAUDE.md', claude, true],
+])('a missing import of %s', (_, folder, path, saved, stop) => {
+  expect(isStop(find('missing', importTarget(folder, path, '@AGENTS.md')), saved, true)).toBe(stop);
 });
 
 const suggestion = find('missing', { kind: 'label' });

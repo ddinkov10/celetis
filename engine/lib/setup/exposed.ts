@@ -1,10 +1,13 @@
 import { printable } from '../config/core.ts';
 import type { SetupRecord } from './record.ts';
-import { hasLine, ignores } from './wiring.ts';
+import { hasLine } from './wiring.ts';
 
-export const retiredIgnores = (record: SetupRecord, gitignore: string): string[] =>
+export const folderExclude = (folder: string, line: string): string =>
+  folder && line.replace(/\/$/, '').includes('/') ? `${folder}/${line.replace(/^\//, '')}` : line;
+
+export const retiredIgnores = (record: SetupRecord, gitignore: string, kept: readonly string[]): string[] =>
   (record.entries['.gitignore'] ?? []).filter(
-    (entry): entry is string => typeof entry === 'string' && !ignores.includes(entry) && hasLine(gitignore, entry),
+    (entry): entry is string => typeof entry === 'string' && !kept.includes(entry) && hasLine(gitignore, entry),
   );
 
 export function exposedFiles(before: string, after: string): string[] {

@@ -3,7 +3,7 @@ import { HostError } from '../command/errors.ts';
 import type { Host } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { codexHome, configHome } from '../host/homes.ts';
-import { mainCheckout, runGit } from '../process/git.ts';
+import { projectFolders } from '../project/project.ts';
 import { jsonFile, object } from './metadata.ts';
 
 export interface PolicyRecord {
@@ -37,8 +37,7 @@ export function checkClaudePolicy(records: PolicyRecord[]): void {
 }
 
 export async function claudePolicy(cwd: string): Promise<PolicyRecord[]> {
-  const lookup = await runGit(['rev-parse', '--show-toplevel'], { cwd });
-  const checkout = lookup.code === 0 ? lookup.stdout.trimEnd() : cwd;
+  const project = await projectFolders(cwd);
   const managed =
     process.platform === 'darwin'
       ? '/Library/Application Support/ClaudeCode'
@@ -48,17 +47,11 @@ export async function claudePolicy(cwd: string): Promise<PolicyRecord[]> {
   const paths = [
     join(configHome('claude'), 'plugins/known_marketplaces.json'),
     join(configHome('claude'), 'settings.json'),
-    join(checkout, '.claude/settings.json'),
+    join(project?.root ?? cwd, '.claude/settings.json'),
     ...new Set([
-      join(checkout, '.claude/settings.local.json'),
+      join(project?.top ?? cwd, '.claude/settings.local.json'),
       join(cwd, '.claude/settings.local.json'),
-      join(
-        await mainCheckout(cwd).catch((error) => {
-          if (error instanceof HostError && error.message.startsWith('fatal: not a git repository')) return checkout;
-          throw error;
-        }),
-        '.claude/settings.local.json',
-      ),
+      join(project?.mainTop ?? cwd, '.claude/settings.local.json'),
     ]),
     join(managed, 'managed-settings.json'),
   ];

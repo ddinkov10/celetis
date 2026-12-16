@@ -20,6 +20,8 @@ export type LandingEnd = Readonly<{
 
 export type LandingTools = Readonly<{
   main: string;
+  top: string;
+  folder: string;
   common: string;
   config: Config;
   signal: AbortSignal;
@@ -122,6 +124,8 @@ export async function framed(
     };
     return await work({
       main,
+      top: operation.checkout.mainTop as string,
+      folder: operation.checkout.folder as string,
       common,
       config,
       signal,

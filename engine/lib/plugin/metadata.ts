@@ -9,8 +9,9 @@ import { exits } from '../contract/contract.ts';
 import { codexRequest } from '../host/codex/app-server.ts';
 import { codexHome, configHome } from '../host/homes.ts';
 import type { PluginHost } from '../host/names.ts';
-import { git, mainCheckout } from '../process/git.ts';
+import { git } from '../process/git.ts';
 import { childEnv, run, updateDescriptor } from '../process/process.ts';
+import { projectFolders } from '../project/project.ts';
 import { revision } from '../state/fields.ts';
 import { celetisName, fits, named } from '../state/schemas.ts';
 
@@ -247,12 +248,8 @@ export async function claudeInstallation(
   const missing =
     'celetis: no enabled Celetis installation; run: claude plugin marketplace add ddinkov10/celetis && claude plugin install celetis@celetis';
   if (!fits(array, list)) throw new HostError('celetis: invalid Claude installation list', exits.blocked);
-  const project = await realpath(
-    await mainCheckout(cwd).catch((error) => {
-      if (error instanceof HostError && error.message.startsWith('fatal: not a git repository')) return cwd;
-      throw error;
-    }),
-  );
+  const found = await projectFolders(cwd);
+  const projects = found ? [found.main, found.mainTop] : [await realpath(cwd)];
   const records: Record<string, unknown>[] = [];
   const roots = new Set<string>();
   for (const item of list) {
@@ -264,7 +261,7 @@ export async function claudeInstallation(
           exits.prerequisite,
         );
       const applicable = await realpath(item.projectPath).catch(() => null);
-      if (applicable !== project) continue;
+      if (applicable === null || !projects.includes(applicable)) continue;
     }
     if (item.enabled === false) continue;
     if (item.enabled !== true) throw new HostError(missing, exits.prerequisite);

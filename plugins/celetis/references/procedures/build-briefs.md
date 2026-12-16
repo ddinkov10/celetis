@@ -43,7 +43,7 @@ Append each block below to every implementer prompt that the session writes, ver
 
 These rules hold for the task and for each repair of it. The sheet gives `<plugin>` and `<host>`.
 
-1. **Project instructions.** Before the build, read the `AGENTS.md` file at the root of the checkout. Read also each `AGENTS.md` file in a folder that holds a path of the task. Apply each rule that holds for the work of the task. When the task names a skill, use that skill.
+1. **Project instructions.** Before the build, read the `AGENTS.md` file at the project root of the checkout. Read also each `AGENTS.md` file in a folder that holds a path of the task. Apply each rule that holds for the work of the task. When the task names a skill, use that skill.
 2. **Read first.** Before the build, read each file of the list "Read first" of the task. With no list, read none. Apply a principle when its `Applies when` holds, with its `Check`. When the list names `<plugin>/references/procedures/ui/quality-bar.md`, read it only by item 5 of `<plugin>/references/procedures/design/build.md`, "The build tasks".
 3. **Lesson rules.** Apply the lesson rules of the sheet. When a rule contradicts the task or needs work outside it, keep the scope of the task. Then report `NEEDS_CONTEXT` with the lesson path and the conflict.
 4. **Method.** Build the task by TDD.
@@ -61,7 +61,7 @@ These rules need no child agent. Only the finish review of `<plugin>/references/
 
 These rules hold for the review and for each re-review. The sheet gives `<plugin>` and `<host>`.
 
-1. **Project instructions.** Before the review, read the `AGENTS.md` file at the root of the checkout. Read also each `AGENTS.md` file in a folder that holds a changed path. Check the diff against each rule that holds for it. When the task names a skill for the review, use that skill.
+1. **Project instructions.** Before the review, read the `AGENTS.md` file at the project root of the checkout. Read also each `AGENTS.md` file in a folder that holds a changed path. Check the diff against each rule that holds for it. When the task names a skill for the review, use that skill.
 2. **Read first.** Before the review, read each file of the list "Read first" of the task. With no list, read none. Check the diff against each principle whose `Applies when` holds, with its `Check`.
 3. **Web and design.** When the list names `<plugin>/references/procedures/web-guidance/web-guidance.md`, apply "The review" of that file. When it names `<plugin>/references/procedures/design/build.md`, check the report line and the diff by "The build tasks". Read `<plugin>/references/procedures/ui/quality-bar.md` only by item 5 of that section.
 4. **Lesson rules.** Check the diff against the lesson rules of the sheet.

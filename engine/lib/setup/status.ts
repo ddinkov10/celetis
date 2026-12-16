@@ -19,9 +19,9 @@ import { runGit } from '../process/git.ts';
 import { run } from '../process/process.ts';
 import { type Choice, planeConnection, services } from '../services/services.ts';
 import { fits } from '../state/schemas.ts';
-import { type Finding, findingLine, isStop, statusReport, type Target } from './finding.ts';
+import { type Finding, findingLine, importTarget, isStop, statusReport, type Target } from './finding.ts';
 import { planeFindings, planePlace, readPlane } from './plane.ts';
-import { parseSetupLock, type SetupRecord } from './record.ts';
+import { parseSetupLock, placedRecord, type SetupRecord } from './record.ts';
 import {
   ambiguousJSON,
   attributes,
@@ -34,7 +34,7 @@ import {
   destinationProblem,
   hasLine,
   holdsEntry,
-  ignores,
+  ignoreLines,
   instructionFiles,
   isOpencodePolicy,
   lines,
@@ -56,6 +56,7 @@ import {
   settingsObject,
   superpowersItems,
   superpowersPin,
+  topPath,
   trackingProblem,
 } from './wiring.ts';
 
@@ -108,6 +109,7 @@ class Status {
     readonly root: string,
     readonly host: Host,
     readonly tracking: boolean,
+    readonly folder = '',
   ) {}
 
   readonly stops = (finding: Finding): boolean => isStop(finding, this.saved, this.rulesThere);
@@ -280,11 +282,12 @@ class Status {
         cause: 'the Celetis block is not the current pointer; setup refreshes it',
       });
     if (this.host !== 'claude') return;
-    for (const file of files.imports) {
+    const absent = this.folder !== '' && !(await lstat(join(this.root, 'CLAUDE.md')).catch(() => null));
+    for (const file of absent ? [...files.imports, 'CLAUDE.md'] : files.imports) {
       const text = await this.read(file);
-      if (!text) continue;
+      if (text === undefined || (text === null && !absent)) continue;
       const required = claudeImport(file);
-      const found = lines(text.toString('utf8'))
+      const found = lines(text?.toString('utf8') ?? '')
         .map(normal)
         .filter((line) => /^@(?:\.\.?\/)*AGENTS\.md$/.test(line));
       const wrong = found.filter((line) => line !== required);
@@ -299,7 +302,7 @@ class Status {
           kind: 'missing',
           subject: file,
           cause: `no ${required} import; setup adds it`,
-          target: { kind: 'part', path: file, entry: required },
+          target: importTarget(this.folder, file, required),
         });
     }
     for (const link of files.links)
@@ -577,7 +580,10 @@ class Status {
       return;
     }
     try {
-      this.saved = parseSetupLock(new TextDecoder('utf-8', { fatal: true }).decode(source), lockFile);
+      this.saved = placedRecord(
+        parseSetupLock(new TextDecoder('utf-8', { fatal: true }).decode(source), lockFile),
+        this.folder,
+      );
     } catch {
       this.add({
         kind: 'invalid',
@@ -673,7 +679,7 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   }
   out(`setup: checkout ${checkout.active}`);
   out(`setup: host ${host}`);
-  const status = new Status(checkout.active, host, true);
+  const status = new Status(checkout.active, host, true, checkout.folder ?? '');
   const config = await status.config();
   if (config?.trunk !== undefined) out(`setup: trunk: ${printable(config.trunk)}`);
   const configFindings = status.findings.splice(0);
@@ -685,7 +691,9 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   status.recordedHosts(checkout.main);
   await status.instructions();
   await status.hostPart();
-  await status.requiredLines('.gitignore', ignores);
+  const ignored = ignoreLines(status.folder);
+  await status.requiredLines('.gitignore', ignored.project);
+  if (status.folder) await status.requiredLines(topPath(status.folder), ignored.top);
   await status.requiredLines('.gitattributes', attributes);
   if (origin !== null) await status.tracker(origin, config ?? freshChoice);
   const place = planePlace(config, validConfig(checkout.main));

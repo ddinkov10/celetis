@@ -1,6 +1,6 @@
 # Setup of a product project
 
-`/celetis:setup` wires one product project in its main checkout
+`/celetis:setup` wires one product project at its project root, in its main checkout
 ([ADR-0071](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0071-setup-reconciles-recorded-owned-wiring.md)).
 The installs of [Wire a product project](../README.md#wire-a-product-project) stay by hand on each
 machine. Setup writes the required integration and the product additions that you approve. Its
@@ -17,6 +17,17 @@ owner.
 
 ## What a product project holds
 
+The project root is the Git top level or one subfolder
+([Operation values and freshness](configuration.md#operation-values-and-freshness)). Setup wires the
+project root of the folder where it starts. With no `.celetis.yaml` on the way up to the Git top
+level, that root is the start folder. So start setup in the folder of the product. Each path of this document is relative to the project root.
+For a project root in a subfolder, setup prints `setup: project root <path>` first.
+
+Setup stops when no `.celetis.yaml` is on the way up, and another folder has one that Git does not
+ignore. It
+then exits 3 with `celetis: this folder is outside the project root <path>; start there`, and writes
+no file. That line names each such folder.
+
 No file of the plugin names a part of a product, apart from the records of `docs/adr/`. The plugin
 names a role, for example "the verify gate of the project", and the product project names the thing.
 A lane ends when the change is on its lane base. The lane base is the trunk unless the issue names another branch. The trunk is the field `trunk`, else the default branch of the repository on GitHub. The
@@ -32,8 +43,8 @@ Each skill starts with one entry line. `references/procedures/entry.md` and
 
 ## `setup status`
 
-`celetis --agent <host> setup status` reads that required set in the active checkout, for the
-selected host only, and writes nothing. It reports each missing, invalid, different, or blocked
+`celetis --agent <host> setup status` reads that required set at the project root of the active
+checkout, for the selected host only, and writes nothing. It reports each missing, invalid, different, or blocked
 part with its path or label name, as a stop or a suggestion ([The two classes](#the-two-classes)). A line for content that setup preserves names the owner
 repair; a new run of setup does not repair it. A permission failure is a blocked observation,
 never a missing part. Status reads `.celetis.yaml` first. With the tracker `github`, or with no
@@ -76,6 +87,7 @@ row that matches decides the class. "The record" is
 | An unrelated symbolic link at a Claude instruction file | Stop |
 | Broken Celetis markers | Stop |
 | A missing or invalid item of the host part, when setup never wired that host | Stop |
+| A missing `@AGENTS.md` import of `CLAUDE.md` in a project root in a subfolder, with Claude | Stop |
 | A missing part or file that the record lists | Stop |
 | A missing part or file that the record does not list | Suggestion |
 | An invalid file, when the record lists the file or a part of it | Stop |
@@ -92,7 +104,7 @@ These rules complete the table:
 - The Superpowers item counts as listed when the record claims any Superpowers item, also an older pin.
 - With no valid record, each missing or invalid part of the wiring files is a stop.
 - The record does not list the import of a Claude instruction file that you add after setup. So the
-  missing import is a suggestion.
+  missing import is a suggestion, except in `CLAUDE.md` of a project root in a subfolder.
 
 ### The report of `setup status`
 
@@ -184,8 +196,9 @@ behind and ahead checks compare the local branch with `origin/<trunk>`.
 ## `setup try`
 
 After the landing, when `.celetis.yaml` has no `worktreeSetup`, the session proposes the
-worktree setup: a normal root-relative `.ts` file, such as `scripts/worktree-setup.ts`, from the
-manifests, lockfiles, version pins, and CI workflows of the project. It shows the path and
+worktree setup. It is a normal `.ts` file relative to the project root, such as
+`scripts/worktree-setup.ts`. The session writes it from the manifests, lockfiles, version pins, and
+CI workflows of the project. It shows the path and
 complete script, each ignored file that the script copies, each
 credential path that it does not copy, each tool that each machine needs, and the checks that
 the test runs. A `worktreeSetup` that is there, also an empty one, stays as it is, and setup
@@ -195,15 +208,15 @@ Before the detached wiring test, the product owner approves, creates, and commit
 required helpers on the local trunk in a separate product change. `setup try` and
 `setup write --setup-file <path>` require the entry in local trunk HEAD, with an unchanged index
 and working file; missing or uncommitted source stops the test. They resolve the option from the
-main root and add only the reference. Setup creates, copies, stages, owns, commits, and pushes no
+project root of the main checkout and add only the reference. Setup creates, copies, stages, owns, commits, and pushes no
 application source to make its test possible. A changed proposal requires another owner source
 commit before retry.
 
 Before any wiring write, `celetis --agent <host> setup try --setup-file <path>` takes the exact
-root-relative reference and runs the committed file in a test lane,
-`.claude/worktrees/setup-try`: a detached worktree at the local trunk plus a commit of the
-wiring, which is the tree of a new lane after the push. There, the session runs the checks of
-the project, and it checks the import of the package of the project, a clean `git status`, and
+reference relative to the project root. It runs the committed file in a test lane,
+`.claude/worktrees/setup-try` of the Git top level. The test lane is a detached worktree at the
+local trunk plus a commit of the wiring. It is the tree of a new lane after the push. The command
+prints the project root in the test lane. There, the session runs the checks of the project, and it checks the import of the package of the project, a clean `git status`, and
 the hooks. `setup try` keeps the test lane after its run, also after a failure, and replaces an
 existing test lane at its start. After the checks, and when `setup try` prints no path, the
 session removes the test lane with `celetis --agent <host> setup try --remove`. A dirty path becomes a proposed `.gitignore` line. A
@@ -288,7 +301,7 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
 
 ## The lock file `.celetis-lock.yaml`
 
-Setup records the parts that it owns in `.celetis-lock.yaml` at the root of the project. Only setup
+Setup records the parts that it owns in `.celetis-lock.yaml` at the project root. Only setup
 writes this file, and the push commits it with the wiring. Its first line is
 `# Written by /celetis:setup. Do not edit by hand.` It holds no answer and no choice of the
 maintainer, and it does not list itself. For example:
@@ -322,6 +335,8 @@ owns:
   each character, also a `.` or an `@`.
 - `items` lists the owned `values` of the list at `path`.
 - `lines` lists the owned lines of `.gitignore`, `.gitattributes`, or a Claude instruction file.
+- `:/.gitignore` is the `.gitignore` of the Git top level, for a project root in a subfolder. Its
+  `lines` hold only `.claude/worktrees/`.
 - `block` is the marked Celetis block of an instruction file.
 
 Setup reads the file with the strict YAML reader of `.celetis.yaml`. It refuses an unknown field,
@@ -426,7 +441,7 @@ changes no JSON value writes no byte of either file.
 
 ## OpenCode permissions: `opencode.json`
 
-Setup owns two items of `opencode.json` in the root of the project: the direct-merge policy in
+Setup owns two items of `opencode.json` in the project root: the direct-merge policy in
 `policies` and the Superpowers plugin in `plugins`. A new file holds these bytes:
 
 ```json
@@ -472,7 +487,7 @@ When no item holds the pin and the record claims no Superpowers item, setup clai
 Setup edits the file in place, with the layout, the kept bytes, and the stops of
 [Claude permissions](#claude-permissions-claudesettingsjson). It also stops when `policies` or
 `plugins` is no array. `opencode.json` takes no comment and no trailing comma; OpenCode reads those
-only in `opencode.jsonc`. When you select OpenCode and the root of the project holds
+only in `opencode.jsonc`. When you select OpenCode and the project root holds
 `opencode.jsonc`, setup stops before any write, also when `opencode.json` is there: setup does not
 edit JSONC. Move its content into `opencode.json`, or remove it by hand.
 
@@ -564,6 +579,10 @@ loading also needs the native host's project trust.
 .celetis.local.yaml
 ..celetis.local.yaml.*
 ```
+
+For a project root in a subfolder, setup writes `.claude/worktrees/` into the `.gitignore` of the Git
+top level, because the lane worktrees are there. It writes the other lines into the `.gitignore` of
+the project root. It writes `.claude/settings.local.json` into no file.
 
 `.claude/worktrees/` holds the lane worktrees (`docs/issue-tracker.md`, "What lives on the
 issue"). `.claude/settings.local.json` holds the settings of one person for the project.
@@ -781,7 +800,8 @@ needs it, it also goes into `AGENTS.md`: a lane ends when the change is on its l
 With Claude selected, setup adds the correct relative import to
 each existing regular Claude instruction file: `@AGENTS.md` in root `CLAUDE.md`, and
 `@../AGENTS.md` in `.claude/CLAUDE.md`. Imports resolve from the containing file
-([Claude Code memory documentation](https://code.claude.com/docs/en/memory)). Setup creates no Claude instruction file just for an import. A wrong existing
+([Claude Code memory documentation](https://code.claude.com/docs/en/memory)). Setup creates no Claude instruction file just for an import, except in a project root in a subfolder.
+There, setup creates a missing `CLAUDE.md` with only `@AGENTS.md`. A wrong existing
 unowned import stays unchanged and gets an exact manual action. Obsolete recorded imports are
 removed. Codex-only setup adds no Claude import.
 Direct native loading depends on the host's instruction precedence and settings. Generated files
@@ -799,14 +819,14 @@ Three rules give each output of Celetis its place in a product project:
 
 1. A record that the product owns and people read lives at the conventional path of the product.
    The ADR store stays `docs/adr/`.
-2. A store that the engine owns lives in `.celetis/` at the root of the product project. The engine
+2. A store that the engine owns lives in `.celetis/` at the project root. The engine
    owns a store when an engine command defines its format, validates each file, and refuses a file
    that it does not know. The lesson store is the one such store: `.celetis/lessons/`. Only that
    folder is the store: a file of the product beside it in `.celetis/` is not refused.
 3. The scratch of the steps lives in `.celetis/scratch/`, and git ignores it. The wiring keeps its
    paths. The wiring is each wiring file that this document names, with the config
    `.celetis.yaml` and the setup lock file `.celetis-lock.yaml` among them. The lane worktrees stay
-   in `.claude/worktrees/`. An engine command validates the config and the setup lock file too. Each is
+   in `.claude/worktrees/` of the Git top level. An engine command validates the config and the setup lock file too. Each is
    one file, not a folder of records.
 
 Git must not ignore `.celetis/lessons/`. With an ignore rule that covers it, for example

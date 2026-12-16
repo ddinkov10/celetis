@@ -21,9 +21,13 @@ The entry of each skill of the plugin `celetis`, and the contract of the whole i
 Make the entry before any step or response. Each entry makes its own reads: the result of an
 earlier entry does not replace them.
 
-1. **The checkout.** Find the nearest Git checkout of the active binding, also when the cwd of a
-   tool process differs: the bound folder, or the nearest folder above it, with a `.git` folder or
-   a `.git` file (a linked worktree). With no checkout, the entry has no custom text.
+1. **The project root.** Start at the bound folder, also when the cwd of a
+   tool process differs. Go up to the Git top level. It is the nearest folder with a `.git` folder or a
+   `.git` file (a linked worktree). With no Git top level, the entry has no custom text. The
+   project root is the first folder on that way that holds an entry named `.celetis.yaml`. The top
+   level counts. A symlink or a folder of that name counts too: the stops below give its refusal.
+   With no such folder, the project root is the Git top level. Below, `<checkout>` is the project
+   root.
 2. **The file.** Find `<checkout>/.celetis.yaml` first. With no file at that path, the entry has
    no custom text. Else read the file whole, once, by the part of the host below. A step header, a
    runtime snapshot, or the validated values of another command do not replace this read

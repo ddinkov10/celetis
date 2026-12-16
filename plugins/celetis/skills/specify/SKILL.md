@@ -58,7 +58,7 @@ Where the upstream skill tells the session to build, or to do the request, the s
 
 **After the person accepts the Visual Companion, start its mockup server with the command below.** It replaces "Starting a Session", "Cleaning Up", and the restart step of "The Loop". `<brainstorming>` is the folder of the loaded `superpowers:brainstorming` skill.
 
-- Run it as a background command of the host, at the root of the checkout. On Windows, use Git Bash.
+- Run it as a background command of the host, at the project root of the checkout. On Windows, use Git Bash.
 
   ```sh
   umask 077; BRAINSTORM_DIR="$PWD/.celetis/scratch/brainstorm/$(date +%Y%m%d-%H%M%S)" node "<brainstorming>/scripts/server.cjs"

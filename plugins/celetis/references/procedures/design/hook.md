@@ -1,8 +1,8 @@
 # The hook check
 
 The hook check tests if the design hook of `impeccable` can run on this machine. Setup runs it in
-the main checkout, and the look decision runs it in the lane worktree. The check runs in the
-checkout of the session. It writes nothing. Its result is one line of "The lines". The first cause
+the main checkout, and the look decision runs it in the lane worktree. The check runs at the
+project root. It writes nothing. Its result is one line of "The lines". The first cause
 that a step finds ends the check with its line.
 
 ## The host gate
@@ -12,7 +12,7 @@ check". Else print the host line, with no other result.
 
 ## Step 1: the state
 
-Run the CLI verb `hooks status` in the checkout of the session, as Setup step 1 of the loaded
+Run the CLI verb `hooks status` at the project root, as Setup step 1 of the loaded
 `SKILL.md` says. Its reference is `<impeccable>/reference/hooks.md`.
 
 - When the CLI answers `Unknown command`, the cause is `hooks is not in the CLI`.

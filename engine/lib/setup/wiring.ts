@@ -36,6 +36,19 @@ export const ignores = [
   '.celetis.local.yaml',
   '..celetis.local.yaml.*',
 ];
+export const topIgnore = ':/.gitignore';
+export const topPath = (folder: string): string =>
+  `${folder
+    .split('/')
+    .map(() => '..')
+    .join('/')}/.gitignore`;
+export function ignoreLines(folder: string): Readonly<{ project: readonly string[]; top: readonly string[] }> {
+  if (!folder) return { project: ignores, top: [] };
+  return {
+    project: ignores.filter((line) => line !== laneIgnore && line !== '.claude/settings.local.json'),
+    top: [laneIgnore],
+  };
+}
 export const attributes = ['.celetis.yaml text eol=lf', '.celetis-lock.yaml text eol=lf'];
 export const claudeInstructions = ['CLAUDE.md', '.claude/CLAUDE.md'];
 export const markerRepair = 'repair the Celetis markers; use one standalone START line before one standalone END line';
@@ -252,8 +265,11 @@ export async function projectFile(checkout: string, reference: string): Promise<
     }
   }
   await access(target, constants.R_OK);
-  const result = await runGit(['rev-parse', '--show-toplevel'], { cwd: dirname(target) });
-  if (result.code !== 0) throw new Error(result.stderr.trimEnd());
-  if ((await realpath(result.stdout.trimEnd())) !== root) throw new Error('file belongs to another checkout');
+  const top = async (cwd: string) => {
+    const result = await runGit(['rev-parse', '--show-toplevel'], { cwd });
+    if (result.code !== 0) throw new Error(result.stderr.trimEnd());
+    return await realpath(result.stdout.trimEnd());
+  };
+  if ((await top(dirname(target))) !== (await top(root))) throw new Error('file belongs to another checkout');
   return target;
 }

@@ -92,8 +92,8 @@ const locate = async (cwd: string) => {
 
 export async function sourceCommon(folder: string): Promise<string | null> {
   const checkout = await locate(folder);
-  if (checkout?.active == null || checkout.main === null) return null;
-  return (await isSourceCheckout(checkout.active, checkout.main)) ? checkout.common : null;
+  if (checkout?.activeTop == null || checkout.mainTop === null) return null;
+  return (await isSourceCheckout(checkout.activeTop, checkout.mainTop)) ? checkout.common : null;
 }
 
 export async function inSourceCheckout(folder: string): Promise<boolean> {
@@ -113,7 +113,7 @@ export async function selectEngine(
   )
     return own;
   const checkout = await locate(at.cwd);
-  const { main, active, common } = checkout ?? { main: null, active: null, common: null };
+  const { mainTop: main, activeTop: active, common } = checkout ?? { mainTop: null, activeTop: null, common: null };
   if (main === null || active === null || common === null || !(await isSourceCheckout(active, main))) return own;
   const lane = active !== main && !daemonCommands.has(name) && (await isLane(active, main, common));
   const root = lane ? active : await trunkRoot(main, common);

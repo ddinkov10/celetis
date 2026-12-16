@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-16
 
 ## Related
 
@@ -12,6 +12,7 @@
 - `scripts/board.sh`, `docs/configuration.md`, and `docs/hosts/entry.md`.
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the agent order is a field of
   `.celetis.yaml`, with a local override in `.celetis.local.yaml`.
+- [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): the project root is the folder of the nearest `.celetis.yaml`.
 - agent-board v2.2.1: tag object `87ac68cdbfb8dc81d8ead968ae832f375534c3db`,
   commit `2014361f365e03e18169ed75d602b729e25e03bb`.
 
@@ -38,14 +39,14 @@ native configuration and permissions.
 
 ## Decision
 
-Store Celetis-owned repository setup in `.celetis.yaml` at the checkout root. The schema owns
+Store Celetis-owned repository setup in `.celetis.yaml` at the project root of the checkout. The project root is the first folder that holds `.celetis.yaml`, going up from the start folder to the Git top level. Else it is the Git top level. The schema owns
 `landing`, `gates`, `board`, `worktreeSetup`, `custom`, and `codexProfiles`. No Codex profile
 is bundled. Use literal blocks for multiline instructions, with their
 parsed newlines intact. Reject invalid supplied config rather than substitute defaults.
 
 Keep `--agent` above `CELETIS_AGENT`, above the first host of the agent order (`.celetis.local.yaml`, else
 `.celetis.yaml`; ADR-0067, ADR-0195), above `claude`. Claude applies outside a Git checkout and when the main checkout
-has no `.celetis.yaml`. Old project Git settings have no effect. Keep saved-record keys named `host`. Resume selects the saved
+has no `.celetis.yaml` in a folder that Git lists. Old project Git settings have no effect. Keep saved-record keys named `host`. Resume selects the saved
 host and exact session ID and rejects an explicit conflict.
 
 Native entry reads the whole active file once for each skill invocation, then applies only
@@ -64,6 +65,7 @@ is the setup command (ADR-0017).
 
 ## Alternatives considered
 
+- Keep `.celetis.yaml` at the Git top level only. This is one fixed place. A product that is one subfolder of a shared repository cannot scope its setup. Dropped for such a product (ADR-0210).
 - Keep the separate files and Git defaults: fewer parser changes, but the maintainer still has
   several sources to coordinate and host-specific storage for shared setup.
 - Put script and instruction strings in one JSON file: uses the existing parser, but multiline

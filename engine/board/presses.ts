@@ -158,6 +158,7 @@ export const createPressBook = ({
 
 export const createPresses = ({
   main,
+  top,
   reads,
   book,
   placer,
@@ -166,6 +167,7 @@ export const createPresses = ({
   now,
 }: {
   main: string;
+  top: string;
   reads: Reads;
   book: PressBook;
   placer: Placer;
@@ -179,7 +181,7 @@ export const createPresses = ({
 
   const openTab = async (request: Omit<OpenTab, 'repository' | 'keepShell' | 'env'>) =>
     openTerminalTab(
-      { repository: { main, common: await commonDir(main) }, keepShell: false, env: {}, ...request },
+      { repository: { top, common: await commonDir(main) }, keepShell: false, env: {}, ...request },
       exec,
     ).catch(refused);
 
@@ -421,7 +423,7 @@ export const createPresses = ({
   const shell = async (number: IssueKey) => {
     const card = await issueCardOf(number);
     const folder = card?.state === 'dirty-tree' ? card.act : card?.state === 'set-aside' ? card.path : null;
-    if (!folder || !isInside(main, folder) || resolve(folder) === main)
+    if (!folder || !isInside(main, top, folder) || resolve(folder) === main)
       throw new Refusal(409, `#${number} has no dirty worktree`);
     await openTab({ folder: resolve(folder), name: tabLabel(number, 'shell'), argv: null, focus: true });
   };

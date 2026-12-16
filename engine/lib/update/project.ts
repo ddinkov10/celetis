@@ -27,7 +27,7 @@ export async function checkProject(cwd: string, host: string | null): Promise<vo
   let code = 1;
   let report = '';
   try {
-    const checkout = await locateCheckouts(cwd);
+    const checkout = await locateCheckouts(cwd, 'start');
     if (checkout.main === null || !existsSync(join(checkout.main, '.celetis.yaml'))) return;
     main = checkout.main;
     const engine = await readEngine();

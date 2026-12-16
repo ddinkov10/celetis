@@ -1,6 +1,6 @@
 # The build folder
 
-The files of a build go in `.celetis/scratch/` at the root of the checkout that does the work. The two upstream build skills write to `.superpowers/` by default. This module replaces those paths. `<n>` is the number of the issue, and `<N>` is the number of a task.
+The files of a build go in `.celetis/scratch/` at the project root of the checkout that does the work. The two upstream build skills write to `.superpowers/` by default. This module replaces those paths. `<n>` is the number of the issue, and `<N>` is the number of a task.
 
 ## The folder
 
@@ -27,7 +27,7 @@ The files of a build go in `.celetis/scratch/` at the root of the checkout that 
 
 Start the task with `task-brief`. Give it the plan, the number `<N>`, and the output file `.celetis/scratch/build/<n>/task-<N>-brief.md`. Then run `git rev-parse HEAD`. The result is the base of the task.
 
-End the task with this block, at the root of the checkout. On Windows, run it in Git Bash. `<base>` is the base of the task.
+End the task with this block, at the project root of the checkout. On Windows, run it in Git Bash. `<base>` is the base of the task.
 
 ```sh
 (

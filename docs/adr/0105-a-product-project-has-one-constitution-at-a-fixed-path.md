@@ -2,11 +2,12 @@
 
 ## Date
 
-2026-12-05
+2026-12-16
 
 ## Related
 
 - [Issue #291](https://github.com/ddinkov10/celetis/issues/291): the spec (the body of the issue).
+- [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): the project root holds the file.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): the placement rule. The constitution check is a shared
   procedure, so it is one module; the constitution form is read by one skill, so it is a file of that skill's folder.
 - [ADR-0095](0095-the-shared-agent-text-lives-in-references.md): the layout of `references/` and of the skill folders.
@@ -50,7 +51,7 @@ The product project owns the text. A product that has no file gets no check and 
 
 ## Decision
 
-1. **The file.** A product project keeps `CONSTITUTION.md` at the root of its checkout. The plugin fixes the path and
+1. **The file.** A product project keeps `CONSTITUTION.md` at the project root of its checkout (ADR-0210). The plugin fixes the path and
    the form, in this order: what it is, who it serves, the goals in priority order, the hard limits, the non-goals,
    and the amendments. Each goal has a reason. The first amendment line records the adoption. The constitution has no
    version number. The date of the last amendment line identifies the text that a decision read. Spec Kit uses a

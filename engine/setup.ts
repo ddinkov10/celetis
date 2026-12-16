@@ -1,7 +1,7 @@
 import { constants as fsConstants } from 'node:fs';
 import { access, lstat, mkdir, mkdtemp, readFile, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve, sep, win32 } from 'node:path';
+import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { localOrderFile, readLocalOrder, removeLocalOrder, validateAgentOrder } from './lib/agent/order.ts';
 import { CodeHostError } from './lib/code-host/code-host.ts';
@@ -28,15 +28,25 @@ import { type ExitCode, exits, labels, usage } from './lib/contract/contract.ts'
 import { hostAdapter, type Need, requireCan } from './lib/host/hosts.ts';
 import { checkClaudePolicy } from './lib/plugin/policy.ts';
 import { runGit, spawnGit } from './lib/process/git.ts';
+import { elsewhereLine } from './lib/project/project.ts';
 import { engineRelease } from './lib/release/release.ts';
 import { type Choice, missingKey, services } from './lib/services/services.ts';
-import { exposedFiles, exposedRefusal, parentFolders, retiredIgnores, withoutLines } from './lib/setup/exposed.ts';
+import {
+  exposedFiles,
+  exposedRefusal,
+  folderExclude,
+  parentFolders,
+  retiredIgnores,
+  withoutLines,
+} from './lib/setup/exposed.ts';
 import { editJSON, jsonStyle, layoutJSON } from './lib/setup/json-layout.ts';
 import { labelStyles, sameLabel } from './lib/setup/labels.ts';
 import {
+  movedEntries,
   ownedOrder,
   parseOldRecord,
   parseSetupLock,
+  placedRecord,
   type SetupEntry,
   type SetupRecord,
   setupLockText,
@@ -55,7 +65,7 @@ import {
   destinationProblem,
   hasLine,
   holdsEntry,
-  ignores,
+  ignoreLines,
   instructionFiles,
   isOpencodePolicy,
   lines,
@@ -76,6 +86,8 @@ import {
   superpowersItems,
   superpowersPackage,
   superpowersPin,
+  topIgnore,
+  topPath,
   trackingProblem,
 } from './lib/setup/wiring.ts';
 import { installRecorder, markDefect, passOn } from './lib/state/events.ts';
@@ -236,6 +248,7 @@ class Setup {
   config: Config | null;
   answers: Choice | null = null;
   top = '';
+  folder = '';
   testLane = '';
   trunk = '';
   writeTrunk = false;
@@ -312,8 +325,12 @@ class Setup {
       (await this.git(['rev-parse', '--path-format=absolute', '--git-common-dir']))
     )
       fail(`run setup in the main checkout, not in a linked worktree: ${this.top}`);
-    this.cwd = this.top;
+    this.folder = this.operation.checkout.folder ?? '';
+    this.cwd = join(this.top, this.folder);
     this.testLane = join(laneFolder(this.top), 'setup-try');
+    if (!this.folder) return;
+    this.affected.add(topPath(this.folder));
+    this.output(`setup: project root ${this.cwd}\n`);
   }
   async checkTrunk(): Promise<void> {
     await this.checkMain();
@@ -373,7 +390,7 @@ class Setup {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i] as string;
       if (!row) continue;
-      paths.push(row.slice(3));
+      paths.push(posix.relative(this.folder, row.slice(3)));
       if (row[0] === 'R' || row[0] === 'C') i++;
     }
     return paths;
@@ -383,7 +400,7 @@ class Setup {
     if (result.code !== 0) fail('the index holds staged changes; commit or unstage them first');
   }
   private async checkSetupSource(reference: string): Promise<void> {
-    await setupFile(this.top, reference);
+    await setupFile(this.cwd, reference);
     const tracked = await runGit(
       ['--literal-pathspecs', 'ls-files', '--stage', '--error-unmatch', '-z', '--', reference],
       { cwd: this.cwd },
@@ -430,12 +447,12 @@ class Setup {
     await this.checkExposed(record);
   }
   private async checkExposed(record: SetupRecord): Promise<void> {
-    const retired = retiredIgnores(record, await this.get('.gitignore'));
+    const retired = retiredIgnores(record, await this.get('.gitignore'), ignoreLines(this.folder).project);
     if (!retired.length) return;
     const listing = ['ls-files', '-z', '-o', '--exclude-standard'];
     const candidates = exposedFiles(
       await this.git(listing),
-      await this.git([...listing, ...retired.map((line) => `--exclude=!${line}`)]),
+      await this.git([...listing, ...retired.map((line) => `--exclude=!${folderExclude(this.folder, line)}`)]),
     );
     if (!candidates.length) return;
     const files = await this.notIgnoredWithout(retired, candidates);
@@ -450,23 +467,33 @@ class Setup {
     const excludes = configured.stdout.trim();
     const settings = excludes ? ['-c', `core.excludesFile=${resolve(this.cwd, excludes)}`] : [];
     const mirror = await mkdtemp(join(tmpdir(), 'celetis-ignore.'));
+    const placed = (path: string) => posix.join(this.folder, path);
     try {
+      for (const above of parentFolders([`${this.folder}/`]).filter((folder) => folder !== this.folder)) {
+        await mkdir(join(mirror, above), { recursive: true });
+        const file = posix.join(posix.relative(this.folder, above), '.gitignore');
+        await writeFile(
+          join(mirror, above, '.gitignore'),
+          await this.get(file),
+          this.byteFile(file) ? 'latin1' : 'utf8',
+        );
+      }
       for (const folder of parentFolders(paths)) {
-        await mkdir(join(mirror, folder), { recursive: true });
+        await mkdir(join(mirror, this.folder, folder), { recursive: true });
         const file = folder ? `${folder}/.gitignore` : '.gitignore';
         const rules = await this.get(file);
         const kept = folder ? rules : withoutLines(rules, retired);
-        await writeFile(join(mirror, file), kept, this.byteFile(file) ? 'latin1' : 'utf8');
+        await writeFile(join(mirror, this.folder, file), kept, this.byteFile(file) ? 'latin1' : 'utf8');
       }
       for (const path of paths.filter((item) => item.endsWith('/')))
-        await mkdir(join(mirror, path), { recursive: true });
+        await mkdir(join(mirror, this.folder, path), { recursive: true });
       const result = await runGit(
         [...settings, `--git-dir=${gitDir}`, `--work-tree=${mirror}`, 'check-ignore', '--no-index', '-z', '--stdin'],
-        { cwd: mirror, input: paths.map((path) => `${path}\0`).join('') },
+        { cwd: mirror, input: paths.map((path) => `${placed(path)}\0`).join('') },
       );
       if (result.code > 1) fail(`cannot check the ignore rules: ${result.stderr.trimEnd()}`, exits.blocked);
       const ignored = new Set(result.stdout.split('\0'));
-      return paths.filter((path) => !ignored.has(path));
+      return paths.filter((path) => !ignored.has(placed(path)));
     } finally {
       await rm(mirror, { recursive: true, force: true });
     }
@@ -504,7 +531,7 @@ class Setup {
   }
   async readRecord(): Promise<SetupRecord> {
     const lock = await this.text(lockFile);
-    if (lock !== undefined) return parseSetupLock(lock, lockFile);
+    if (lock !== undefined) return placedRecord(parseSetupLock(lock, lockFile), this.folder);
     const old = await this.text(oldRecord);
     if (old === undefined) return { files: [], entries: {} };
     const { hosts, ...record } = parseOldRecord(old, oldRecord);
@@ -525,7 +552,10 @@ class Setup {
     );
   }
   byteFile(path: string): boolean {
-    return ['AGENTS.md', 'CLAUDE.md', '.claude/CLAUDE.md', '.gitignore', '.gitattributes'].includes(path);
+    return (
+      ['AGENTS.md', 'CLAUDE.md', '.claude/CLAUDE.md', '.gitignore', '.gitattributes'].includes(path) ||
+      (this.folder !== '' && path === topPath(this.folder))
+    );
   }
   claimed(path: string, entry: SetupEntry): boolean {
     return (this.previous.entries[path] ?? []).some((old) => isDeepStrictEqual(old, entry));
@@ -876,7 +906,8 @@ class Setup {
       const retiring = entries
         .filter((entry): entry is string => typeof entry === 'string')
         .filter((entry) => {
-          if (path === '.gitignore') return !ignores.includes(entry);
+          if (path === '.gitignore') return !ignoreLines(this.folder).project.includes(entry);
+          if (this.folder && path === topPath(this.folder)) return !ignoreLines(this.folder).top.includes(entry);
           if (path === '.gitattributes') return !attributes.includes(entry);
           if (recordedPath === 'CLAUDE.md' || recordedPath === '.claude/CLAUDE.md')
             return (
@@ -944,6 +975,7 @@ class Setup {
     if (dirty.length) fail(`commit or drop the uncommitted changes of these files first: ${dirty.join(' ')}`);
     const baseline = opts.baseline ? await readFile(opts.baseline, 'utf8') : '';
     const touched = [configFile, lockFile, '.gitignore', '.gitattributes'];
+    if (this.folder) touched.push(topPath(this.folder));
     if (opts.hosts.includes('codex')) touched.push(codexRules);
     if (opts.hosts.includes('claude') || (await this.there(settings))) touched.push(settings);
     if (opencode) touched.push(opencodeConfig);
@@ -951,7 +983,8 @@ class Setup {
     for (const path of touched) await this.checkDestination(path);
     const instructions = await instructionFiles(this.cwd, opts.hosts.includes('claude'));
     const agentsPath = instructions.destination;
-    const claudeFiles = instructions.imports;
+    const claudeFiles =
+      this.folder && !(await this.there('CLAUDE.md')) ? [...instructions.imports, 'CLAUDE.md'] : instructions.imports;
     touched.push(agentsPath);
     if (opts.hosts.includes('claude')) touched.push(...claudeFiles);
     this.affected.add(agentsPath);
@@ -1004,7 +1037,9 @@ class Setup {
       (await this.there('.codex/rules/celetis.rules'))
     )
       this.review('.codex/rules/celetis.rules', 'integration for the unselected Codex host');
-    await this.ownLines('.gitignore', ignores);
+    const ignored = ignoreLines(this.folder);
+    await this.ownLines('.gitignore', [...ignored.project]);
+    if (this.folder) await this.ownLines(topPath(this.folder), [...ignored.top]);
     await this.ownLines('.gitignore', opts.ignores, false);
     await this.ownLines('.gitattributes', attributes);
     if (baseline) {
@@ -1044,8 +1079,8 @@ class Setup {
       files: [...new Set(this.owned.files)].sort(),
       entries: Object.fromEntries(Object.entries(this.owned.entries).map(([file, items]) => [file, ownedOrder(items)])),
     };
-    const contents = setupLockText(record);
-    const written = parseSetupLock(contents, lockFile);
+    const contents = setupLockText(this.folder ? movedEntries(record, topPath(this.folder), topIgnore) : record);
+    const written = placedRecord(parseSetupLock(contents, lockFile), this.folder);
     if (!(await this.there(lockFile)) || !isDeepStrictEqual(written, this.previous)) this.put(lockFile, contents);
     if (await this.there(oldRecord)) this.files.set(oldRecord, { kind: 'delete' });
     for (const path of this.files.keys()) this.affected.add(path);
@@ -1111,9 +1146,9 @@ class Setup {
     await this.checkStaged();
     const current = await this.readRecord();
     let previous: SetupRecord = { files: [], entries: {} };
-    const lock = await runGit(['show', `HEAD:${lockFile}`], { cwd: this.cwd });
-    const old = lock.code === 0 ? null : await runGit(['show', `HEAD:${oldRecord}`], { cwd: this.cwd });
-    if (lock.code === 0) previous = parseSetupLock(lock.stdout, `HEAD:${lockFile}`);
+    const lock = await runGit(['show', `HEAD:./${lockFile}`], { cwd: this.cwd });
+    const old = lock.code === 0 ? null : await runGit(['show', `HEAD:./${oldRecord}`], { cwd: this.cwd });
+    if (lock.code === 0) previous = placedRecord(parseSetupLock(lock.stdout, `HEAD:${lockFile}`), this.folder);
     else if (old?.code === 0) previous = parseOldRecord(old.stdout, `HEAD:${oldRecord}`);
     for (const path of [
       ...current.files,
@@ -1200,7 +1235,7 @@ class Setup {
     const config = this.operation.mainConfig;
     if (!config?.worktreeSetup) fail(`the main ${configFile} has no worktreeSetup to run`);
     await rm(await markerOf(path), { force: true });
-    const code = await runSetup(path, config, this.top).catch((error: unknown) => {
+    const code = await runSetup(join(path, this.folder), config, this.cwd).catch((error: unknown) => {
       if (!(error instanceof HostError)) throw error;
       console.error(error.message);
       return fail(`the worktree setup failed in ${path}`, error.code);
@@ -1252,8 +1287,7 @@ class Setup {
       if (command === 'try') {
         await this.removeTestLane();
         await this.live(['worktree', 'add', '--detach', this.testLane, 'HEAD']);
-        const checkout = await locateCheckouts(this.testLane);
-        this.cwd = checkout.active as string;
+        this.cwd = join(this.testLane, this.folder);
         this.config = (await this.configOf(this.cwd, false, opts.hosts)).config;
       }
       await this.plan(opts, scratch);
@@ -1292,9 +1326,9 @@ class Setup {
       await this.commitWiring();
       const config = this.config as Config;
       try {
-        return passOn(await runSetup(this.testLane, config, this.top));
+        return passOn(await runSetup(this.cwd, config, join(this.top, this.folder)));
       } finally {
-        process.stdout.write(`${config.worktreeSetup ? '\n' : ''}${this.testLane}\n`);
+        process.stdout.write(`${config.worktreeSetup ? '\n' : ''}${this.cwd}\n`);
       }
     } finally {
       await rm(scratch, { recursive: true, force: true });
@@ -1308,13 +1342,15 @@ export async function main(argv: string[]): Promise<ExitCode> {
   try {
     const { args, explicit } = commandInput(argv);
     const input = parseCommand(args);
-    const checkout = await locateCheckouts(process.cwd());
     const selection = { explicit, environment: process.env.CELETIS_AGENT };
     if (input.command === 'status') {
-      const status = await createOperation(checkout, selection, 'host');
+      const status = await createOperation(await locateCheckouts(process.cwd()), selection, 'host');
       requireCan(status.host, need, 'celetis');
       return await setupStatus(status);
     }
+    const checkout = await locateCheckouts(process.cwd(), 'start');
+    if (checkout.others.length)
+      throw new HostError(elsewhereLine(checkout.activeTop as string, checkout.others), exits.prerequisite);
     const config = input.command === 'lane' && checkout.main !== null && (await hasConfig(checkout.main));
     const operation = await createOperation(checkout, selection, config ? 'main' : 'host');
     requireCan(operation.host, need, 'celetis');

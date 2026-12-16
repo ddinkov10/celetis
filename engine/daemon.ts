@@ -179,7 +179,7 @@ function warnDeprecatedFields(main: string): void {
   }
 }
 
-async function start(common: string, main: string): Promise<ExitCode> {
+async function start(common: string, main: string, top: string): Promise<ExitCode> {
   warnDeprecatedFields(main);
   const found = await findDaemon(common);
   if (found.kind === 'unknown') throw answerless(found);
@@ -187,7 +187,7 @@ async function start(common: string, main: string): Promise<ExitCode> {
     console.log(await runsLine(found.identity));
     if ((await revisionRefusal(found.identity, 'daemon')) === null)
       console.log(boardLine((await report(common)).board));
-    if (await runsTrunkCopy(root, main, common)) await moveRunning(common, main, found.identity.revision);
+    if (await runsTrunkCopy(root, top, common)) await moveRunning(common, top, found.identity.revision);
     return exits.done;
   }
   await requireStart(main);
@@ -206,7 +206,7 @@ async function start(common: string, main: string): Promise<ExitCode> {
     }
   }
   const own = await engineRevision(root);
-  const spawned = await startRoot(common, main, own);
+  const spawned = await startRoot(common, top, own);
   const env = childEnv();
   delete env.HC_SCOPE; // hc kill ends each process whose environment carries the scope of the closed terminal
   let child: Detached;
@@ -376,7 +376,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
     if (checkout.common === null || checkout.main === null)
       throw new HostError('daemon: this folder is no Git checkout', exits.usage);
     if (form === 'events') return events(checkout.common, args[2] ?? null);
-    if (form === 'start') return await start(checkout.common, checkout.main);
+    if (form === 'start') return await start(checkout.common, checkout.main, checkout.mainTop as string);
     if (form === 'status') return await status(checkout.common);
     if (form === 'auto') return await auto(checkout.common, word === 'on', explicit);
     return await stop(checkout.common);

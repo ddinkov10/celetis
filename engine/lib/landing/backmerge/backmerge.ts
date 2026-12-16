@@ -25,12 +25,12 @@ export async function backMerge(
   tools: LandingTools,
   request: BackMerge,
 ): Promise<Readonly<{ kind: 'done'; commit: string | null } | { kind: 'dropped' }>> {
-  const { main, signal, git, die, sameSettings } = tools;
+  const { main, top, signal, git, die, sameSettings } = tools;
   const { branch, trunk, defaultBranch, again, stillWanted } = request;
   const shown = printable(branch);
   const shownTrunk = printable(trunk);
   const names = temporaryNames(branch, 'update');
-  const worktree = join(laneFolder(main), names.folder);
+  const worktree = join(laneFolder(top), names.folder);
   await dropWorktree(worktree, main).catch((error: unknown) =>
     die('blocked', `cannot remove the worktree ${worktree} of an earlier merge into ${shown}: ${described(error)}`),
   );
@@ -121,7 +121,7 @@ export async function backMerge(
   if (await contains(tools, commit, tip)) console.log(`land: ${shownTrunk} is on ${shown}`);
   else console.log(`land: ${shown} has the repair, and lacks newer commits of ${shownTrunk}; ${again}`);
   await dropRepair(tools, branch);
-  const pull = await pullLine(branch, main, signal);
+  const pull = await pullLine(branch, top, signal);
   if (pull !== null) console.log(pull);
   if (await onBranch(tools, branch))
     console.log(`land: the main checkout did not move to origin/${shown}; run git pull on ${shown} there`);

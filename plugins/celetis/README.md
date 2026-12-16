@@ -405,8 +405,12 @@ codex execpolicy check --rules ~/.codex/rules/celetis-land.rules celetis --agent
 
 ### Wire the project
 
-The parts above stay by hand on each machine. Then run `/celetis:setup` in the main checkout of the
-product project. The [setup document](docs/setup.md) gives what setup writes, owns, preserves, and
+The parts above stay by hand on each machine. Then start the host at the project root, in the main
+checkout of the product project, and run `/celetis:setup` there. For a product in a subfolder of the
+repository, the project root is that subfolder. A session at the Git top level of such a repository
+reads no `.celetis.yaml`. A `celetis` command there that reads its checkout stops, except `celetis update`. Its message holds
+`celetis: this folder is outside the project root <path>; start there`
+([Operation values and freshness](docs/configuration.md#operation-values-and-freshness)). The [setup document](docs/setup.md) gives what setup writes, owns, preserves, and
 reports, and the review of old wiring. The [configuration document](docs/configuration.md) gives the
 fields of `.celetis.yaml`.
 

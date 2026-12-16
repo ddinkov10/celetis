@@ -10,7 +10,7 @@ export function mergeBranch(
   combined: Combined,
   config: Extract<Config, { landing: 'merge' }>,
 ): BranchMechanism {
-  const { main, signal, gitRaw, die, interrupted } = tools;
+  const { main, folder, signal, gitRaw, die, interrupted } = tools;
   const { target, base, worktree, make, arrived } = combined;
   const { suite } = config;
   const shown = printable(target);
@@ -18,10 +18,11 @@ export function mergeBranch(
     async ready() {},
     commit: make,
     async check(commit) {
-      const setup = await runSetup(worktree, config, main, (file, args, cwd) => streamBun(file, args, cwd, signal));
+      const root = join(worktree, folder);
+      const setup = await runSetup(root, config, main, (file, args, cwd) => streamBun(file, args, cwd, signal));
       interrupted();
       if (setup !== 0) die('checks', `the setup ${config.worktreeSetup} failed with status ${setup} at ${commit}`);
-      const status = await streamBun(join(worktree, suite), [], worktree, signal);
+      const status = await streamBun(join(root, suite), [], root, signal);
       interrupted();
       if (status !== 0) die('checks', `the suite ${suite} failed with status ${status} at ${commit}`);
     },

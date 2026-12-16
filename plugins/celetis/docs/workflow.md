@@ -404,7 +404,7 @@ diff and the history of the board use it too. With no field, each of them keeps 
 
 - The field names a trunk, and the main checkout is on another branch. The refusal says:
   `the main checkout is on <branch>, and the trunk is <trunk>; run celetis land --branch <branch>, then switch the main checkout to <trunk>`.
-- `origin/<trunk>` has no `.celetis.yaml`. When the main checkout is on another branch, the line is
+- `origin/<trunk>` has no `.celetis.yaml` at the project root. When the main checkout is on another branch, the line is
   `<trunk> has no wiring; land <branch> on <trunk> first`. When it is on the trunk, the line is
   `<trunk> has no wiring on origin; push the setup commit to origin/<trunk> first`.
 
@@ -638,7 +638,7 @@ celetis --agent <host> land --branch <branch> --remove   the branch goes away af
 - **What lands.** The commits that the branch has on `origin`. A local commit that is not on `origin` does not land. Without `--remove`, `land` prints a warning line with the number of such commits.
 - **The combined commit.** One merge commit with two parents: the tip of the trunk, then the tip of the branch. Its tree is the clean merge of the two. Its subject is `chore: merge <branch> into <trunk>`. The commit of each issue stays visible on the trunk. You can revert it there. The branch itself never moves.
 - **The steps.** `land` fetches both branches and removes the temporary worktree of an earlier run. It stops when nothing is left to land. It makes the combined commit and checks it out in a temporary worktree. It checks the lessons there. It runs the checks of the landing on that commit. It reads both tips and the settings again, and then puts the commit on the trunk. A changed tip, trunk, or default branch stops the landing at that read. A new stop of the removal does the same. Nothing lands. Then `land` moves a clean main checkout that is on the trunk. In a Celetis source it also installs the trunk copy when the trunk is the default branch ("A landing"). A failure of this last part is a warning line, and the exit does not change. The line for the main checkout says to run `git pull` there. With `--remove`, the removal comes last.
-- **The landing `merge`.** `land` runs the worktree setup and the `suite` of `.celetis.yaml` in the temporary worktree. It then pushes the commit to the trunk with no force, at the tip that it read. The rules of the main checkout of `merge` apply: it must be clean, with no local commit.
+- **The landing `merge`.** `land` runs the worktree setup and the `suite` of `.celetis.yaml` at the project root of the temporary worktree. It then pushes the commit to the trunk with no force, at the tip that it read. The rules of the main checkout of `merge` apply: it must be clean, with no local commit.
 - **The landing `pr`.** `land` pushes the combined commit to a temporary branch of its own on `origin` (`celetis-land/<hash>`). It opens a PR from that branch to the trunk. The PR names the long-lived branch. The wait, the rule of green checks, and the one re-run of a failed check are as for an issue. Then `land` merges the PR with the method "merge commit" at the checked commit. Then it deletes the temporary branch. A failed deletion is a warning line that names the branch. GitHub adds a merge commit of its own above the combined commit. So the trunk gets two merge commits with `pr` and one with `merge`. Both have the same tree.
   - The temporary branch is the head of the PR. A push to the long-lived branch does not change the PR. The setting of GitHub that deletes the head branch after a merge cannot delete the long-lived branch.
   - A second run uses the open PR again when its head has both current tips as parents. Else it updates the temporary branch and the same PR.
@@ -966,6 +966,10 @@ gap. An observed version is no minimum version.
 
 ## Limits
 
+- One repository holds one Celetis product. Its project root is the Git top level or one subfolder
+  (`docs/configuration.md`, "Operation values and freshness"). A command that reads the checkout stops
+  when it starts outside the project root and another folder has the project root. The message
+  names that project root. `celetis update` reads the checkout and does not stop there. No guard stops a lane that changes files outside the project root.
 - The REST API of GitHub lists a commit status only after the status reports. So the list does not
   show a status that branch protection requires until that status reports. Until then,
   `celetis --agent <host> land` can read `pass` and ask for the merge. GitHub then refuses the merge, and

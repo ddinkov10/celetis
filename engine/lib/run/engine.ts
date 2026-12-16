@@ -37,7 +37,7 @@ import { transitionNotes } from './lifecycle.ts';
 import { type Effect, type Event, initial, on, type RunFacts, type State, type Working } from './machine.ts';
 import type { RunRecord } from './record.ts';
 
-export type Place = Readonly<{ main: string; common: string; state: RepositoryLayout; root: string }>;
+export type Place = Readonly<{ main: string; top: string; common: string; state: RepositoryLayout; root: string }>;
 export type RunInput =
   | Readonly<{
       kind: 'number';

@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { gitPrefix, runGit } from '../process/git.ts';
@@ -31,7 +32,7 @@ export async function resolveCommit(cwd: string, value: string): Promise<CommitI
 }
 
 async function committedBlobs(root: string, commit: CommitId): Promise<Map<string, string>> {
-  const listed = await read(root, ['ls-tree', '-r', '-z', '--full-tree', commit, '--', lessonsPath]);
+  const listed = await read(root, ['ls-tree', '-r', '-z', commit, '--', lessonsPath]);
   const blobs = new Map<string, string>();
   for (const line of listed.split('\0')) {
     const tab = line.indexOf('\t');
@@ -42,7 +43,9 @@ async function committedBlobs(root: string, commit: CommitId): Promise<Map<strin
 
 async function diskBlobs(root: string, paths: readonly string[]): Promise<Map<string, string>> {
   if (!paths.length) return new Map();
-  const ids = (await read(root, ['hash-object', '--no-filters', '--stdin-paths'], paths.join('\n'))).split('\n');
+  const ids = (
+    await read(root, ['hash-object', '--no-filters', '--stdin-paths'], paths.map((path) => join(root, path)).join('\n'))
+  ).split('\n');
   return new Map(paths.map((path, i) => [path, ids[i] as string]));
 }
 

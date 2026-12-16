@@ -30,7 +30,7 @@ compares its bytes. The hook runtime has no Node and no DOM: a module that the h
   marked text is the last block; in a child agent, a block must come before it. A tool row binds
   only as one block. When the hook cannot bind the marked text of a Celetis skill, the stop line
   names the door, the origin, the block kinds, and the marked positions.
-  A main loop starts from the session root, and a child agent from its cwd. The hook uses no
+  A main loop and a child agent start from the cwd of the session. The hook uses no
   `$.fs.read`, because its permission semantics are not documented. It parses and validates the
   text of the `Read` with `parseConfigText` and `validateConfig` of `engine/lib/config/core.ts`,
   the full validation of the reader CLI. After the validation, it stats

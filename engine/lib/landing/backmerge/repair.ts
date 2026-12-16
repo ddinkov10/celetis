@@ -20,7 +20,7 @@ export type Repair = Readonly<
 
 const placeOf = (tools: LandingTools, branch: string) => {
   const { folder, ref } = temporaryNames(branch, 'repair');
-  return { worktree: join(laneFolder(tools.main), folder), local: ref };
+  return { worktree: join(laneFolder(tools.top), folder), local: ref };
 };
 
 export const nextAct = (again: string) => `fix it there, commit, run the verify gate, then ${again}`;
@@ -110,13 +110,13 @@ export async function keepRepair(
     files = await conflicted(tools, worktree);
     if (merge.code !== 0 && files === '') throw new HostError(merge.stderr.trimEnd(), exits.blocked);
   }
-  const setup = await runSetup(worktree, config, main, (file, args, cwd) => streamBun(file, args, cwd, signal)).catch(
-    (error: unknown) => {
-      tools.interrupted();
-      tools.emitError(error);
-      return -1;
-    },
-  );
+  const setup = await runSetup(join(worktree, tools.folder), config, main, (file, args, cwd) =>
+    streamBun(file, args, cwd, signal),
+  ).catch((error: unknown) => {
+    tools.interrupted();
+    tools.emitError(error);
+    return -1;
+  });
   tools.interrupted();
   const setupLine = setup === 0 ? '' : `; its setup ${config.worktreeSetup} failed with status ${setup}`;
   if (from.conflict)

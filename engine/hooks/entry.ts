@@ -143,12 +143,14 @@ async function read<T>(
   return outcome.value as T;
 }
 
-async function checkout($: NativeTools, reader: Reader, cache: Map<string, Cached>, agentId?: string) {
-  let folder = agentId === undefined ? await $.session.root() : await $.session.cwd();
+async function checkout($: NativeTools, reader: Reader, cache: Map<string, Cached>) {
+  let folder = await $.session.cwd();
+  let project: string | undefined;
   while (true) {
+    if (project === undefined && (await metadata($, joined(folder, '.celetis.yaml')))) project = folder;
     const path = joined(folder, '.git');
     const stat = await metadata($, path);
-    if (stat?.kind === 'dir') return { root: folder, linked: false };
+    if (stat?.kind === 'dir') return { root: project ?? folder, linked: false, top: folder };
     if (stat) {
       if (stat.kind !== 'file' || stat.isLink !== false) throw new Error(`${path} <document>: invalid Git boundary`);
       const directory = await read(reader, path, stat, cache, (content) => {
@@ -158,7 +160,7 @@ async function checkout($: NativeTools, reader: Reader, cache: Map<string, Cache
       });
       if ((await metadata($, directory))?.kind !== 'dir')
         throw new Error(`${path} <document>: invalid gitdir directory`);
-      return { root: folder, linked: true };
+      return { root: project ?? folder, linked: true, top: folder };
     }
     const above = parent(folder);
     if (above === folder) return null;
@@ -213,7 +215,7 @@ function copySchema(content: string) {
   return value;
 }
 
-async function skewAct($: NativeTools, reader: Reader, cache: Map<string, Cached>, root: string | null, newer: number) {
+async function skewAct($: NativeTools, reader: Reader, cache: Map<string, Cached>, folders: string[], newer: number) {
   try {
     const plugin = trimmed($.plugin.root);
     const config = /^(.*)\/plugins\/cache\/[^/]+\/[^/]+\/[^/]+$/.exec(plugin)?.[1];
@@ -222,9 +224,9 @@ async function skewAct($: NativeTools, reader: Reader, cache: Map<string, Cached
     const stat = await metadata($, path);
     if (!stat) throw new Error(`${path}: no such file`);
     const records = await read(reader, path, stat, cache, (content) => parsed(path, () => installRecords(content)));
-    const checkout = root === null ? undefined : trimmed(root);
+    const projects = folders.map(trimmed);
     const roots = records
-      .filter((record) => record.user || (checkout !== undefined && record.project === checkout))
+      .filter((record) => record.user || (record.project !== undefined && projects.includes(record.project)))
       .map((record) => record.installPath);
     if (!roots.length) throw new Error(`${path}: no celetis@celetis record applies to this checkout`);
     if (roots.includes(plugin)) return updateAct;
@@ -243,10 +245,10 @@ async function skewAct($: NativeTools, reader: Reader, cache: Map<string, Cached
   }
 }
 
-async function load($: NativeTools, name: string, reader: Reader, cache: Map<string, Cached>, agentId?: string) {
-  const found = await checkout($, reader, cache, agentId);
+async function load($: NativeTools, name: string, reader: Reader, cache: Map<string, Cached>) {
+  const found = await checkout($, reader, cache);
   if (!found) return { root: null, custom: '' };
-  const { root, linked } = found;
+  const { root, linked, top } = found;
   const path = joined(root, '.celetis.yaml');
   const stat = await metadata($, path);
   if (!stat) return { root, custom: '' };
@@ -270,7 +272,7 @@ async function load($: NativeTools, name: string, reader: Reader, cache: Map<str
     },
   );
   if ('newer' in outcome) {
-    const skew = await skewAct($, reader, cache, root, outcome.schema);
+    const skew = await skewAct($, reader, cache, [root, top], outcome.schema);
     const act = linked && skew !== reloadAct ? laneAct(skew) : skew;
     throw new Error(`${path} ${describeConfigError(outcome.newer, { part, act })}`);
   }
@@ -415,7 +417,6 @@ export function register(on: NativeOn) {
           request.name,
           (path) => $.tool.call({ tool: 'Read', file_path: path }),
           cache,
-          e.agentId,
         );
         if (loops.get(e.agentId) !== entry || entry.error)
           throw new Error(entry.error || 'entry changed while loading');

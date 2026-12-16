@@ -66,7 +66,7 @@ the changed screen. It also has each state that shows an element that the change
    with no call. A scan of a page with no such element is no evidence for that state. The task
    report names that state.
 2. A state with only a URL gets `detect --json --viewport <W>x<H>` on that URL. Run `detect` and
-   `ignores` at the root of the product checkout.
+   `ignores` at the root of the product project.
 3. A state with an act gets "The in-page scan of a state", in Assessment B.
 4. A finding of a rule with `advisory: true` in `detect --list-rules --json` never fails a state.
 
@@ -112,7 +112,7 @@ whole app", defines it. The world path needs no other rule.
 1. Capture the rest state of each other top-level screen with the CLI verb `shot`, run at the root of
    the product. Its form is `shot <url> --viewport <W>x<H>,<W>x<H> --out <dir>` (`impeccable` 4.13.1).
    Give it each size of the platform row. Use the folder `.celetis/scratch/captures/design-review/<other-screen>`, the kebab-case key of that screen.
-2. Run `detect --json --viewport <W>x<H>` at the root of the product checkout, on the URL of each such
+2. Run `detect --json --viewport <W>x<H>` at the root of the product project, on the URL of each such
    screen at each size.
 3. A view that a URL opens, also by a fragment, gets steps 1 and 2 on that URL.
 4. A view with no URL of its own is not a screen for `shot`. Reach it by its controls from the page
@@ -139,7 +139,7 @@ whole app", defines it. The world path needs no other rule.
 
 An ignore in `.impeccable/config.json` waives findings of `detect`. Each ignore stays narrow: one rule, one value, and
 one page, with the source of its decision. Run each `detect` and `ignores` call at the root of the product
-checkout.
+project.
 
 The pages of the review are the changed screen and each screen of "The other screens". A page that the change
 touches is the changed screen, or a screen whose code the change edits. An ignore matches a page by the glob rule of

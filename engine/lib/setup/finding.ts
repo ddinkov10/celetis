@@ -17,6 +17,9 @@ export type Finding = Readonly<{ subject: string; cause: string }> &
     | Readonly<{ kind: 'missing' | 'invalid'; target: Target }>
   );
 
+export const importTarget = (folder: string, path: string, entry: string): Target =>
+  folder && path === 'CLAUDE.md' ? { kind: 'fixed' } : { kind: 'part', path, entry };
+
 const isBlock = (entry: SetupEntry) => typeof entry !== 'string' && 'start' in entry;
 
 function hostUnwired(path: string, { files, entries }: SetupRecord, rulesThere: boolean): boolean {

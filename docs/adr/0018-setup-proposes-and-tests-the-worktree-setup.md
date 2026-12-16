@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-14
+2026-12-16
 
 ## Related
 
@@ -225,8 +225,8 @@ git dir (ADR-0012).
 - The three parts are not in the record, so a stale script, ignore line, or baseline stays until
   the maintainer changes it by hand. A `worktreeSetup` that is there and fails its test also needs
   a hand edit.
-- On a first run, the main `.gitignore` can lack `.claude/worktrees/`, so `git status` of the main
-  checkout shows the test lane as untracked until `try --remove`.
+- On a first run, the `.gitignore` at the Git top level can lack `.claude/worktrees/` (ADR-0210).
+  Then `git status` of the main checkout shows the test lane as untracked until `try --remove`.
 - On a no to the push, a new lane on the trunk gets no setup until the wiring is on the trunk of `origin`.
 - Setup tests no lane on another named base. That branch needs the same wiring before its first lane.
 - The risks of the spec stay open:

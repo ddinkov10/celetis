@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-16
 
 ## Related
 
@@ -11,6 +11,7 @@
 - [ADR-0054](0054-product-owned-setup-files.md): product ownership of application setup source.
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the setup record is
   `.celetis-lock.yaml`.
+- [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): a subfolder project has a `CLAUDE.md` that imports `@AGENTS.md`.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): independent plugin development and product adoption.
 - `managedInstructions` and `Setup.plan` in `engine/setup.ts`; `README.md`, "`AGENTS.md`".
 
@@ -49,13 +50,14 @@ The lock file `.celetis-lock.yaml` (ADR-0195) identifies the marker pair under t
 It makes no new whole-file claim, and the record keeps only current claims (ADR-0071). Approved
 baseline text follows the block transformation and remains product-owned outside the block.
 
-Claude imports remain limited to existing eligible instruction files. Supported instruction links
+Claude imports remain limited to existing eligible instruction files, except the `CLAUDE.md` of a subfolder project (ADR-0210). Supported instruction links
 select their regular root or nested destination without a write through the link or a self-import.
-Setup creates no Claude instruction file as a loading fallback and changes no user setting.
+Setup creates no Claude instruction file as a loading fallback and changes no user setting. A subfolder project is the exception: setup makes sure that `<project root>/CLAUDE.md` imports `@AGENTS.md` (ADR-0210).
 ADR-0054's application-source ownership and independent product adoption remain unchanged.
 
 ## Alternatives considered
 
+- **No Claude file for a subfolder project.** A folder above the project root can hold a `CLAUDE.md` on one machine and not on another. Then `AGENTS.md` and its block load on some machines only. Dropped for a subfolder project (ADR-0210).
 - **Visible begin/end text.** Ansible and conda demonstrate the ownership model, but visible
   shell-style delimiters add noise to Markdown without improving the boundary.
 - **Create only when absent.** This is smaller but does not meet the approved add-and-refresh

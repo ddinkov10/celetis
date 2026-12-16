@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 # constitution
 
-The constitution is `CONSTITUTION.md` at the root of the current checkout: the purpose, the ranked
+The constitution is `CONSTITUTION.md` at the project root of the checkout: the purpose, the ranked
 goals, the hard limits, and the non-goals of the product. In a lane, the current checkout is the
 lane worktree. Each later design decision of the product steers by this text, so it holds only text
 that the maintainer approved in this invocation.

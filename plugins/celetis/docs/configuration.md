@@ -1,9 +1,10 @@
 # Repository configuration
 
-Store Celetis setup in one regular, readable `.celetis.yaml` at the checkout root. A symlink is not
-allowed. Each reader reads only `<checkout>/.celetis.yaml`; no reader searches a parent folder for
-it or combines files. Use one YAML 1.2 document with a mapping root. Comments are allowed. Put
-nothing after a `---` marker on its line.
+Store Celetis setup in one regular, readable `.celetis.yaml` at the project root. A symlink is not
+allowed. The project root is the folder of the nearest `.celetis.yaml`, from the start folder up to
+the Git top level. A whole-repository project has its file at the Git top level. Each reader reads
+only `<project root>/.celetis.yaml` and combines no files. Use one YAML 1.2 document with a mapping
+root. Comments are allowed. Put nothing after a `---` marker on its line.
 
 ## Fields and defaults
 
@@ -19,8 +20,8 @@ nothing after a `---` marker on its line.
 | `autoLanes` | A sequence with one or more of `triage`, `feature`, `bug`, `chore`, and `hotfix`: the lanes that auto mode of the daemon takes. `triage` stands for an issue with no lane (`docs/workflow.md`, "Gates") | Auto mode takes each lane and each issue with no lane |
 | `maxAgents` | An integer from 1 to 16: the most step sessions that work at once | `3` |
 | `board` | Mapping with optional `port`, an integer from 1024 to 65535: the first port to try for the board ("Start the board") | Search starts at 4403 |
-| `worktreeSetup` | A root-relative `.ts` file reference, for example `"scripts/worktree-setup.ts"`, or exactly `""` ("Setup file and instruction text") | No setup |
-| `suite` | A relative path of a TypeScript file in the checkout: the full check of a `merge` landing ("Setup file and instruction text"); required with `landing: merge`, refused with `landing: pr` | With `merge`, the config is refused |
+| `worktreeSetup` | A `.ts` file reference relative to the project root, for example `"scripts/worktree-setup.ts"`, or exactly `""` ("Setup file and instruction text") | No setup |
+| `suite` | A path relative to the project root of a TypeScript file: the full check of a `merge` landing ("Setup file and instruction text"). It is required with `landing: merge` and refused with `landing: pr` | With `merge`, the config is refused |
 | `trunk` | Optional: the branch where each lane with no `base:` label starts and lands. It is a valid Git branch name. It is not `HEAD`, a lane branch, or a `prototype/` branch of an issue. The engine reads it from the main checkout | The default branch of `origin`. A value equal to the default branch changes nothing. The move steps are in `docs/workflow.md` |
 | `holdLanding` | A boolean. `true` holds each built `feature` and `bug` issue on its branch until the maintainer lands or discards it on the board (`docs/workflow.md`, "A held change"). `true` with `landing: pr` is refused | `false`: no issue is held; one issue can still be held by `celetis --agent <host> issue <n> hold` or the board |
 | `custom` | Mapping from a skill name of the plugin to an instruction string: an addition to the procedure of that skill | No addition for an omitted skill |
@@ -28,8 +29,9 @@ nothing after a `---` marker on its line.
 | `opencodeProfiles` | Mapping from a runtime identity to its profile, as for `codexProfiles` | No OpenCode dispatch: an OpenCode scoring call refuses |
 
 The engine reads `tracker`, `landing`, `suite`, `holdLanding`, `gates`, `agents`, `sessions`, `autoLanes`, `board`,
-`codexProfiles`, and `opencodeProfiles` from the main checkout, also when a command starts in a lane or a subfolder.
-The engine also reads `maxAgents` from the main checkout.
+`codexProfiles`, and `opencodeProfiles` from the project root of the main checkout. It reads them
+there also when a command starts in a lane or in a folder below the project root.
+The engine also reads `maxAgents` from the project root of the main checkout.
 The worktree command reads `worktreeSetup` from the lane checkout. At a skill entry, the active
 checkout supplies only the selected `custom.<skill>`
 ([ADR-0032](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0032-shared-configuration-operation-snapshots.md)).
@@ -107,8 +109,8 @@ scoring.
 ## Setup file and instruction text
 
 `worktreeSetup` names a normal TypeScript file of the product. Use `/` separators and a
-case-sensitive `.ts` suffix. The value is root-relative, also when a command starts in a
-subfolder. Celetis preserves accepted characters exactly: it does not trim, expand variables or
+case-sensitive `.ts` suffix. The value is relative to the project root, also when a command starts in a
+folder below it. Celetis preserves accepted characters exactly: it does not trim, expand variables or
 `~`, split arguments, or interpret the value as code. A literal `$` or `~` stays literal.
 
 Validation rejects absolute, rooted, drive, and UNC paths; backslashes; colons; empty, `.`, `..`,
@@ -135,21 +137,21 @@ custom:
 ```
 
 Immediately before execution, the reference must identify a readable regular file inside the
-canonical target checkout. Celetis rejects final and ancestor symlinks below that root,
+project root of the canonical target checkout. Celetis rejects final and ancestor symlinks below that root,
 directories, special files, outside targets, nested repositories, submodules, and other
-worktrees. An invalid target starts no setup child. A canonical alias of the checkout root is
+worktrees. An invalid target starts no setup child. A canonical alias of the project root is
 accepted. The trusted-checkout boundary is not a file-swap transaction and adds no restrictions
 to transitive imports.
 
-The selected Bun executes the lane file directly, with cwd at the lane root, also after a
-subfolder invocation. The file keeps its source path and ordinary sibling imports. It needs no executable bit or exported-function API.
-`process.argv[2]` is one absolute main-checkout argument. Stdin, stdout, and stderr stay
+The selected Bun executes the lane file directly, with cwd at the project root of the lane. This
+holds also after a start in a folder below it. The file keeps its source path and ordinary sibling imports. It needs no executable bit or exported-function API.
+`process.argv[2]` is one absolute argument: the project root of the main checkout. Stdin, stdout, and stderr stay
 inherited. Product `.env`, Bun configuration, preloads, macros, automatic package installation,
 and transpiler cache remain disabled. A setup file passes each external executable and its
 arguments as an array, checks each status, and stops on failure. Signals stop the owned child. The
-worktree command adds an LF separator after nonempty setup output and prints the final absolute
-lane path.
-`setup try` prints its path even when preparation or execution fails, and returns the child
+worktree command adds an LF separator after nonempty setup output. It then prints the final absolute
+lane path: the project root of the lane.
+The command `setup try` prints its path even when preparation or execution fails, and returns the child
 status. For the life of its test lane, see `docs/setup.md`, "`setup try`". `worktree` and `setup lane` report setup failure as
 exit 6.
 
@@ -168,7 +170,7 @@ retry. An invalid lane config exits 2 after that cleanup, and a failed setup scr
 failure exits 6. A refused update of an existing branch names its own reason and uses the same
 cleanup.
 
-The `suite` file is the full check of a `merge` landing. The landing runs it in the lane checkout, with
+The `suite` file is the full check of a `merge` landing. The landing runs it at the project root of the lane checkout, with
 no argument, at the tip that it lands. The suite runs after the last check of the lane and before the
 commit on the lane base. Exit status 0 is a pass; any other status stops the landing with the checks failure of
 `land`. A suite that changes the lane or the lane base on `origin` stops the landing with a repair or
@@ -183,8 +185,11 @@ seconds later. A `pr` landing runs no suite: its checks are the checks of the PR
 ## Skill entry
 
 Each skill invocation is an entry of its own, also a same-session handoff and an invocation in a
-child agent. On Claude Code, the native entry hook (`engine/hooks/entry.ts`) makes one native `Read`
-of the whole file of the active checkout at each invocation, when the file exists and is no symlink.
+child agent. On Claude Code, the native entry hook (`engine/hooks/entry.ts`) starts at the current
+folder of the session, also in a child agent. It goes up to the Git boundary, the first folder with
+a `.git` entry. The first folder on the way with a `.celetis.yaml` entry of any kind is the project
+root. With no such entry, the project root is the Git boundary. The hook makes one native `Read`
+of the whole file of the project root at each invocation, when the file exists and is no symlink.
 It parses and validates the returned text with `parseConfigText` and `validateConfig`, the full
 validation of the reader below, and checks each `custom` key against the skills of the plugin with
 `checkSkills`, as the reader CLI does. It puts only `custom.<skill>`, with its parsed string intact,
@@ -200,22 +205,22 @@ what makes the session current. When the plugin root has the form
 `<config>/plugins/cache/<marketplace>/<plugin>/<version>`, the hook makes two more
 permission-checked `Read`s: the install record `<config>/plugins/installed_plugins.json` of Claude
 Code, and `config-schema.json` of the installed copy that a record names. A record of
-`celetis@celetis` applies when its `scope` is `user` or its `projectPath` is the checkout; the
-paths compare with `/` separators and no final slash. A record that names the loaded root gives
+`celetis@celetis` applies when its `scope` is `user`, or when its `projectPath` is the project root or the Git
+boundary. The paths compare with `/` separators and no final slash. A record that names the loaded root gives
 `run celetis update, then /reload-plugins`. A record that names another copy gives
 `run /reload-plugins, or start a new session` when that copy reads the schema of the file or a
 newer one, and the update act when it reads an older one or has no `config-schema.json`. Another
 root, no applicable record, a missing or malformed file, and a denied or failed read give the update
 act followed by `the installed copy could not be checked: <cause>`; the entry stops in each case.
-When the root of the checkout has a `.git` file, the update act and the "could not be checked" act
-end with `; when this branch raised the schema, set schema: M in .celetis.yaml of this checkout`
+When the Git boundary has a `.git` file, the update act and the "could not be checked" act
+get an end. The end is `; when this branch raised the schema, set schema: M in .celetis.yaml of this checkout`
 (`M` is the schema that the plugin copy reads); `run /reload-plugins, or start a new session` gets no
 such end.
 The hook makes these reads only at a newer-schema stop, and again at each such entry, also when the
 native `Read` answers that the config is unchanged.
 
 Each `SKILL.md` holds one entry line. Bind `<plugin>` from the path of the loaded skill and `<host>` to the running host. Read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md` before any step or answer. On Claude Code, the hook puts its
-facts block in place of that line before the model sees the skill. The block gives the host, the plugin root, and the checkout. It gives the contract of `references/procedures/entry.md` with `references/procedures/entry/claude.md`, and the custom text of the skill. It has no host manual and no raw YAML. The hook also makes its own permission-checked `Read`
+facts block in place of that line before the model sees the skill. The block gives the host, the plugin root, and the project root as the checkout. It gives the contract of `references/procedures/entry.md` with `references/procedures/entry/claude.md`, and the custom text of the skill. It has no host manual and no raw YAML. The hook also makes its own permission-checked `Read`
 of the Git boundary, and it consumes no runtime snapshot (ADR-0013, ADR-0047).
 
 A step that the daemon starts runs in the main checkout; a later skill entered in a lane reads the
@@ -326,13 +331,31 @@ waits, and exits with its status. The command consumes the forwarded `--agent`, 
 arguments, and creates its operation. `daemon.ts` retains its process identity for lock-owner
 checks.
 
-`locateCheckouts(cwd)` in `engine/lib/command/operation.ts` resolves canonical active, main, and common
-Git paths. A subfolder has its checkout's identity. When the Git directory equals the common
-directory, the active top level identifies main, including a checkout with a separate Git directory.
-For a linked worktree, Git's first worktree record must resolve to a main top level whose own Git
-directory is that common directory. Git's `core.worktree` can supply this binding for a separate
-Git directory. If Git cannot identify main, discovery fails before any configuration read.
-It never uses an adjacent or parent directory as a policy source.
+`locateCheckouts(cwd)` in `engine/lib/command/operation.ts` resolves canonical Git paths. The fields
+`activeTop` and `mainTop` are the Git top levels of the active checkout and the main checkout, and `common` is the
+common Git directory. When the Git directory equals the common directory, the active top level
+identifies main, including a checkout with a separate Git directory. For a linked worktree, Git's
+first worktree record must resolve to a main top level whose own Git directory is that common
+directory. Git's `core.worktree` can supply this binding for a separate Git directory. If Git cannot
+identify main, discovery fails before any configuration read.
+
+The walk to the project root starts at `cwd` and stops at `activeTop`. It stops at the first folder
+that has an entry with the name `.celetis.yaml`, of each file type. It never reads above the Git top
+level. It never reads the `.celetis.yaml` of another folder as configuration. The field `active` is that folder, and `folder` is its path relative to `activeTop` (empty
+for a whole-repository project). The field `main` is the same folder in the main checkout. The
+config, the stores, and the cwd of each command and session use `main` and `active`. The lane worktrees, the Git acts,
+and the engine state in the common Git directory use the Git top levels. The trust mark of a Celetis
+source and the names of the Herdr space and the board also use them.
+
+When the walk finds no `.celetis.yaml`, the engine lists each tracked or untracked file with that
+name that Git does not ignore. With none, the Git top level is the project root. Setup is the exception: with none, its start
+folder is the project root. With one or more,
+`locateCheckouts` stops with exit 3 and `celetis: this folder is outside the project root <path>;
+start there`. The line names each such project root, separated by a space. A command that reads
+its checkout stops with exit 3 and this line. The launcher reads the tracker of the one other
+project root, so a local, a Plane, or a GitHub key reaches that stop.
+The engine selection of a Celetis source catches the stop. It then runs the engine that started.
+`celetis update` does not stop there, and it checks no project.
 
 `createOperation(checkout, selection, required)`
 captures these identities, the original selection inputs, derived `choice`, selected control host, and required validated

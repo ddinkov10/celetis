@@ -12,7 +12,7 @@ import type { DialogKind, Terminal, TerminalStatus } from './types.ts';
 type Result = { code: number; stdout: string; stderr: string };
 type CallOptions = { signal?: AbortSignal; env?: NodeJS.ProcessEnv; timeout?: number };
 export type Exec = (file: string, args: string[], options?: CallOptions) => Promise<Result>;
-export type Repository = { main: string; common: string };
+export type Repository = { top: string; common: string };
 export type OpenTab = {
   repository: Repository;
   folder: string;
@@ -399,7 +399,7 @@ async function runTerminal(exec: Exec, options: string[], argv: string[]): Promi
 }
 
 async function startTab(request: OpenTab, exec: Exec): Promise<string> {
-  const name = basename(request.repository.main);
+  const name = basename(request.repository.top);
   const found = spaceNamed(await readSpaces(exec), name)?.id;
   const space = found ?? `celetis-${randomUUID()}`;
   const id = await runTerminal(

@@ -16,6 +16,7 @@ export type Sink = (stream: 'out' | 'err', text: string, own: boolean) => void;
 type LandRequest = Extract<DaemonRequest, { kind: 'land' }>;
 type Context = Readonly<{
   main: string;
+  top: string;
   common: string;
   kept(): string;
   start: string;
@@ -160,7 +161,7 @@ export function createLandings(context: Context): Landings {
         if (landed) {
           const engine = await context.enter(target, sink, () =>
             installLanded({
-              main: context.main,
+              main: context.top,
               common: context.common,
               landed,
               kept: context.kept(),

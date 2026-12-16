@@ -104,7 +104,7 @@ function reader(operation: Operation, signal?: AbortSignal) {
   }
 
   async function lanes(n?: IssueKey): Promise<string[]> {
-    const parent = laneFolder(checkout);
+    const parent = laneFolder(operation.checkout.mainTop as string);
     return (await readdir(parent).catch(() => []))
       .filter((name) => (n === undefined ? folderKey(name) !== null : name.startsWith(folderPrefix(n))))
       .sort()

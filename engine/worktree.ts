@@ -86,6 +86,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     'main',
   );
   const main = operation.checkout.main as string;
+  const top = operation.checkout.mainTop as string;
   await hostAdapter(operation.host).checkHome();
   const git = async (args: string[], output = false) => {
     const result = await runGit(args, { cwd });
@@ -135,9 +136,10 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     }
   }
   const current = await checkoutOf(branch, cwd);
-  const path = current || join(laneFolder(main), branch.slice(branch.indexOf('/') + 1));
+  const path = current || join(laneFolder(top), branch.slice(branch.indexOf('/') + 1));
+  const root = join(path, operation.checkout.folder as string);
   const hasBranch = (await runGit(['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], { cwd })).code === 0;
-  if (current === main) throw new HostError(`switch the main checkout off ${branch} first`, exits.prerequisite);
+  if (current === top) throw new HostError(`switch the main checkout off ${branch} first`, exits.prerequisite);
   if (remove) {
     issue = await readIssue();
     const marks = markedBranches(issue.labels);
@@ -249,7 +251,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       if (fetched.code !== 0 && field !== null) throw new HostError(missingLine(n, trunk), exits.prerequisite);
       if (fetched.code !== 0) throw new HostError(fetched.stderr.trimEnd(), exits.blocked);
     }
-    const wired = (await runGit(['cat-file', '-e', `refs/remotes/origin/${trunk}:.celetis.yaml`], { cwd })).code === 0;
+    const wired =
+      (await runGit(['cat-file', '-e', `refs/remotes/origin/${trunk}:./.celetis.yaml`], { cwd: main })).code === 0;
     const checkout = (await runGit(['branch', '--show-current'], { cwd: main })).stdout.trim();
     const started = laneStart({ field, trunk, checkout, wired });
     if (started.kind === 'refused') throw new HostError(printable(started.line), exits.prerequisite);
@@ -279,21 +282,21 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       );
     else await (verdict === 'move' ? moveLane : updateLane)(path, branch, base, n);
   } catch (error) {
-    if (error instanceof HostError && error.code === exits.repair) process.stdout.write(`${worktreePathLine(path)}\n`);
+    if (error instanceof HostError && error.code === exits.repair) process.stdout.write(`${worktreePathLine(root)}\n`);
     else await discard();
     throw error;
   }
   let setupRan = false;
   let validatingConfig = false;
   try {
-    const checkout = await locateCheckouts(path);
+    const checkout = await locateCheckouts(root);
     validatingConfig = true;
     const target = await createOperation(checkout, operation.selection, 'active');
     validatingConfig = false;
     const config = target.activeConfig as Config;
     if (!(await stat(await markerOf(path)).catch(() => null))?.isFile()) {
       setupRan = (config.worktreeSetup ?? '') !== '';
-      const status = await runSetup(path, config, main);
+      const status = await runSetup(root, config, main);
       if (status !== 0) throw new HostError('.celetis.yaml worktreeSetup', exits.blocked);
     }
   } catch (error) {
@@ -318,7 +321,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         `worktree: #${n}: cannot move the item to a started state in Plane: ${cause.trim()}; move it there by hand`,
       );
   }
-  process.stdout.write(`${setupRan ? '\n' : ''}${worktreePathLine(path)}\n`);
+  process.stdout.write(`${setupRan ? '\n' : ''}${worktreePathLine(root)}\n`);
   return exits.done;
 }
 

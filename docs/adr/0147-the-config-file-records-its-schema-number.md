@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-16
 
 ## Related
 
@@ -11,6 +11,7 @@
   "R3" name parts of "Design" of the spec, and "Task N" names a task of the plan.
 - [ADR-0015](0015-one-repository-yaml-config.md): its Decision lists the root fields of the schema at its date. `schema`
   is now a required root field.
+- [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): the project root of the checkout.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the manner of the digest. The gate of this
   record follows it. The contract digest still covers no config field (Decision 6).
 - [ADR-0024](0024-the-config-read-runs-on-bun.md) and [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): the
@@ -96,8 +97,8 @@ act of each failed part.
 4. **The stale-session check of the hook.** The hook names the plugin copy that it loaded: `the plugin copy <plugin.root>`.
    Only at a stop on a newer `schema`, when `plugin.root` has the form `<config>/plugins/cache/<marketplace>/<plugin>/<version>`,
    it reads `<config>/plugins/installed_plugins.json` and `config-schema.json` of an installed copy, each with its own
-   permission-checked `Read`. A record of `celetis@celetis` applies when its `scope` is `user` or its `projectPath` is the
-   checkout. The paths compare with `/` separators and no final slash.
+   permission-checked `Read`. A record of `celetis@celetis` applies in two cases. Its `scope` is `user`, or its `projectPath` is the
+   project root or the Git top level of the active checkout. The paths compare with `/` separators and no final slash.
    - A record that names the loaded root: the session already runs the installed copy, so the copy is too old:
      `run celetis update, then /reload-plugins`.
    - A record that names another copy: `run /reload-plugins, or start a new session` when that copy reads the schema of

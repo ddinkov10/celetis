@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { printable } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
@@ -62,9 +63,9 @@ export async function moveMain(
 }
 
 export async function checkLessons(tools: LandingTools, checkout: string, branch: string): Promise<void> {
-  const { die } = tools;
+  const { die, folder } = tools;
   try {
-    await readLessons(checkout, 'active');
+    await readLessons(join(checkout, folder), 'active');
   } catch (error) {
     if (!(error instanceof LessonError)) throw error;
     if (error.code === exits.usage)

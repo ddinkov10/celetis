@@ -147,7 +147,7 @@ export async function readRemoval(tools: LandingTools, removal: Removal): Promis
   );
   return {
     branch,
-    main: tools.main,
+    main: tools.top,
     from: removal.from,
     unpushed: await unpushedOf(branch),
     issues,

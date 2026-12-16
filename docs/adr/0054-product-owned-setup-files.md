@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-16
 
 ## Related
 
@@ -11,8 +11,9 @@
   checkout selection.
 - [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md): required wiring and
   preserved product ownership.
-- `validateWorktreeSetup` in `engine/lib/config-core.ts`, `setupFile` and `runSetup` in
-  `engine/lib/worktree.ts`, and `Setup.checkSetupSource` in `engine/setup.ts`.
+- `validateWorktreeSetup` in `engine/lib/config/core.ts`, `setupFile` and `runSetup` in
+  `engine/lib/workflow/worktree.ts`, and `Setup.checkSetupSource` in `engine/setup.ts`.
+- [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): the project root is the cwd and the base of the path.
 - [mise file tasks](https://mise.jdx.dev/tasks/file-tasks.html#working-directory): normal file
   tasks use the project configuration root as cwd. This is a behavior reference, not a dependency.
 
@@ -38,15 +39,15 @@ a new lane will receive, rather than uncommitted files copied from main.
 
 ## Decision
 
-Store one exact root-relative `.ts` file reference in `worktreeSetup`, for example
+Store one exact `.ts` file reference, relative to the project root, in `worktreeSetup`, for example
 `"scripts/worktree-setup.ts"`. Omission or exactly `""` means no setup. Validate the reference
 lexically at every full config boundary. Before execution, require a readable regular file
-inside the canonical target checkout, with no final or ancestor symlink below its root and no
+inside the canonical target checkout. The path has no final or ancestor symlink below the project root and no
 nested repository, submodule, or other worktree boundary. Run that file directly on the selected
-isolated Bun with cwd at the target root and one absolute main-checkout argument. Preserve
+isolated Bun with cwd at the project root of the target checkout. Pass one absolute argument, the project root of the main checkout. Preserve
 normal imports and source identity. No execute bit or exported function is required.
 
-The setup skill proposes the root-relative path and complete contents. The owner approves,
+The setup skill proposes the path relative to the project root and complete contents. The owner approves,
 creates, and commits the entry and required helpers on local trunk in a separate product change
 before the detached wiring test. A changed failed proposal requires a new source commit before
 retry. `try` and `write` require the entry in local trunk HEAD with an unchanged index and working

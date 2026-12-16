@@ -8,7 +8,7 @@ if (!main || !name) {
 }
 try {
   const terminal = await openTab({
-    repository: { main, common: join(main, '.git') },
+    repository: { top: main, common: join(main, '.git') },
     folder: main,
     name,
     argv: argv.length ? argv : null,

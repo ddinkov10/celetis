@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { format } from 'node:util';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts } from './lib/command/operation.ts';
-import { classOf, type ExitClass, type ExitCode, exits, signalExit, usage } from './lib/contract/contract.ts';
+import { classOf, type ExitCode, exits, signalExit, usage } from './lib/contract/contract.ts';
 import { type Found, findDaemon, requestSelection, revisionRefusal, unanswered } from './lib/daemon/client.ts';
 import { dueSuccessor } from './lib/daemon/handover.ts';
 import { daemonSocket, landingSubject, parseAnswer, parseLandingRecord } from './lib/daemon/types.ts';
@@ -66,6 +66,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     return exits.usage;
   }
   let main: string;
+  let mainTop: string;
   let common: string;
   let from: string;
   try {
@@ -73,6 +74,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     if (checkout.main === null || checkout.common === null)
       throw new HostError('celetis: need a Git checkout', exits.usage);
     main = checkout.main;
+    mainTop = checkout.mainTop as string;
     common = checkout.common;
     const top = await runGit(['rev-parse', '--show-toplevel'], { cwd: process.cwd() });
     if (top.code !== 0) throw new HostError(top.stderr.trimEnd(), exits.blocked);
@@ -83,9 +85,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       console.error(error instanceof Error ? error.message : String(error));
       return exits.internal;
     }
-    const outcome: ExitClass = error.code === exits.usage ? 'usage' : 'blocked';
-    console.error(`land: ${outcome}: ${error.message}`);
-    return exits[outcome];
+    console.error(`land: ${classOf(error.code)}: ${error.message}`);
+    return error.code;
   }
   const selection = requestSelection(explicit);
   const chosen = selection.explicit ?? selection.environment;
@@ -104,7 +105,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const layout = repositoryLayout(common);
   const due = found.kind === 'none' && (await dueSuccessor(layout)) !== null;
   const request = { ...target, selection, from };
-  if (found.kind === 'none' && !due) return await landDirectly(request, main, common);
+  if (found.kind === 'none' && !due) return await landDirectly(request, main, mainTop, common);
   const abort = new AbortController();
   for (const signal of ['SIGHUP', 'SIGINT', 'SIGTERM'] as const)
     process.on(signal, () => {
@@ -135,7 +136,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       if (typeof again === 'number') return again;
       continue;
     }
-    const entry = await daemonEntry(main, common, next.identity.revision);
+    const entry = await daemonEntry(mainTop, common, next.identity.revision);
     if (entry !== null) {
       delegated = true;
       return passOn(
@@ -226,7 +227,7 @@ async function postLand(
   return await lost('the answer ended before its status');
 }
 
-async function landDirectly(landing: Landing, main: string, common: string): Promise<ExitCode> {
+async function landDirectly(landing: Landing, main: string, top: string, common: string): Promise<ExitCode> {
   let last = '';
   for (const stream of [process.stdout, process.stderr]) {
     const write = stream.write;
@@ -254,7 +255,7 @@ async function landDirectly(landing: Landing, main: string, common: string): Pro
   const end = await lockedLanding(landing, main, createLockOwner(main, undefined, 'session'), abort.signal);
   if (end.landed)
     await installLanded({
-      main,
+      main: top,
       common,
       landed: end.landed,
       kept: await engineRevision(resolve(import.meta.dir, '..')).catch(() => 'unknown'),

@@ -2,8 +2,7 @@
 
 A look decision is each change to what a person sees on screen, or to how the screen behaves. It
 includes a change whose look the issue already describes. The **kind** is the platform of the
-product: web, mobile, desktop, or terminal. The **design document** is `DESIGN.md` at the root of
-the product, when it exists. `impeccable` reads and writes the same file.
+product: web, mobile, desktop, or terminal. The **design document** is `DESIGN.md` at the project root, when it exists. `impeccable` reads and writes the same file.
 
 The **brief** is one sentence that names the context in which each variant renders, for example
 "the empty state of the list" or "the list with typical data". The session takes it from the issue

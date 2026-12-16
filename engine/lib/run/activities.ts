@@ -246,7 +246,7 @@ function steered(session: Facts): Steered & Readonly<{ barrier: Identity; starte
 }
 
 export function createIo(place: Place, input: RunInput, options: Options, from: RunRecord | undefined) {
-  const { main, common, state, root } = place;
+  const { main, top, common, state, root } = place;
   const { hooks, locks, filter } = options;
   const id = from?.id ?? randomUUID();
   let admit: (admission: Admission) => void = () => {};
@@ -941,7 +941,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     }
     try {
       terminal = await openTab({
-        repository: { main, common },
+        repository: { top, common },
         folder: main,
         name: tab,
         argv: daemonArgv(root, [

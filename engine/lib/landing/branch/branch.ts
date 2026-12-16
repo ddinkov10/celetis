@@ -124,12 +124,12 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
   const shown = shownTarget(targetOf(landing));
   const again = `run ${againCommand(landing)} again`;
   return framed(landing.selection, main, signal, async (tools) => {
-    const { config, git, die, sameSettings, setCleanup, setLanded } = tools;
+    const { top, config, git, die, sameSettings, setCleanup, setLanded } = tools;
     const { defaultBranch, trunk, readDefault } = await namedBranch(tools, branch);
     const shownTrunk = printable(trunk);
 
     const names = temporaryNames(branch, 'land');
-    const worktree = join(laneFolder(main), names.folder);
+    const worktree = join(laneFolder(top), names.folder);
     await dropWorktree(worktree, main).catch((error: unknown) =>
       die('blocked', `cannot remove the worktree ${worktree} of an earlier landing: ${described(error)}`),
     );

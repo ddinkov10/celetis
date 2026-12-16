@@ -74,6 +74,7 @@ export async function runLanding(
   const subject = landing.subject;
   return framed(landing.selection, main, signal, async (tools) => {
     const {
+      top,
       common,
       config,
       git,
@@ -119,7 +120,7 @@ export async function runLanding(
         const landed: Landed | null = laneBase === defaultBranch ? { trunk: defaultBranch } : null;
         setLanded(landed);
         const checkout = await checkoutOf(branch, main, signal);
-        if (checkout === main) die('blocked', `switch the main checkout off ${branch} first`);
+        if (checkout === top) die('blocked', `switch the main checkout off ${branch} first`);
         if (checkout) {
           if (landing.from === checkout)
             die('usage', `leave ${checkout} first: run celetis --agent <host> land from the main checkout`);
@@ -210,7 +211,7 @@ export async function runLanding(
           const stop = (code: ExitCode, text: string): Outcome => {
             const line = `land: the change of #${n} is on ${shownTrunk}; ${text.replace(/^land: /, '')}`;
             console.error(line);
-            const repair = join(laneFolder(main), temporaryNames(target, 'repair').folder);
+            const repair = join(laneFolder(top), temporaryNames(target, 'repair').folder);
             return {
               branch: target,
               kind: 'stopped',
@@ -465,7 +466,7 @@ export async function runLanding(
         console.log(`land: #${n} is on ${shown}`);
         await mechanism.after();
         if (laneBase !== trunk) {
-          const pull = await pullLine(laneBase, main, signal);
+          const pull = await pullLine(laneBase, top, signal);
           if (pull !== null) console.log(pull);
         }
         await completeParent();

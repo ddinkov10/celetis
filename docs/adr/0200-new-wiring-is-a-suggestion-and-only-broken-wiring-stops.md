@@ -2,13 +2,14 @@
 
 ## Date
 
-2026-12-13
+2026-12-16
 
 ## Related
 
 - [Issue #484](https://github.com/ddinkov10/celetis/issues/484): the spec (the body of the issue, `Spec: 2026-12-13`).
   In this record, "The two classes", "Approaches", "Risks and limits", and "Assumptions of the session" name parts of
   it. [Issue #481](https://github.com/ddinkov10/celetis/issues/481) is its parent.
+- [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): a start outside the project root, and the import of a subfolder project.
 - [Issue #483](https://github.com/ddinkov10/celetis/issues/483): the spec of the compatibility promise.
   [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md) records its decision. The
   compatibility promise,
@@ -75,6 +76,7 @@ maintainer does no act.
    | The record is missing or invalid | Stop |
    | `agents.order` lacks the host | Stop |
    | A root `opencode.jsonc`, an unrelated symbolic link at a Claude instruction file, and Celetis markers that are broken | Stop |
+   | A subfolder project with Claude as a host, whose `CLAUDE.md` lacks the line `@AGENTS.md` | Stop |
    | A missing or invalid item of the host part, when setup never wired that host | Stop |
    | A missing part or file that the record lists | Stop |
    | A missing part or file that the record does not list | Suggestion |
@@ -82,10 +84,10 @@ maintainer does no act.
    | An invalid file, of which the record lists nothing | Suggestion |
    | A missing label | Suggestion |
 
-   With no checkout, `setup status` ends at once with exit 3 and sorts nothing.
+   With no checkout, `setup status` ends at once with exit 3 and sorts nothing. A start outside the project root ends the same way, before the table applies ([ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md)).
 
 2. **The record tells new wiring from removed wiring.** A missing item that the record lists was removed, so it stops
-   the work. A missing item that the record does not list is new, so it is a suggestion. Each wired project has the
+   the work. A missing item that the record does not list is new, so it is a suggestion. The `@AGENTS.md` import of a subfolder project is the exception (ADR-0210). Each wired project has the
    record already, and a later release has nothing to mark. A new item in `ignores`, `attributes`,
    `settingsForm()`, or `labels` gets its class from the record with no other edit.
 3. **The parts of a host** are these. For `claude`, the parts of `.claude/settings.json`. For `codex`, the file
@@ -168,7 +170,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   accepts it from now on.
 - **A later Claude instruction file gets a suggestion.** The record is valid, and a maintainer adds a Claude
   instruction file after setup. The record does not list its import, so the import is a suggestion. This is an
-  accepted limit of approach A.
+  accepted limit of approach A. A subfolder project is the exception: its `CLAUDE.md` needs the import, so a missing import stops (ADR-0210).
 - **A shared project with two engine versions can stop.** The record reader refuses an unknown part. When one person
   runs setup with a newer release, an older engine on another machine reads the record as invalid and stops until its
   update. The promise of #483 does not cover an older release that reads what a newer one wrote.

@@ -19,6 +19,7 @@ export type HeldPress = Readonly<{ number: IssueKey; head: string; patch: string
 export type PressAnswer = Readonly<{ ok: true } | { ok: false; line: string; code: ExitCode }>;
 export type PressIo = Readonly<{
   main: string;
+  top: string;
   config: Config;
   owner: LockOwner;
   busy(number: IssueKey): string | null;
@@ -149,7 +150,7 @@ export async function pressLand(press: HeldPress, io: PressIo): Promise<PressAns
 }
 
 async function discard(n: IssueKey, io: PressIo): Promise<PressAnswer> {
-  const { main } = io;
+  const { main, top } = io;
   const { tracker } = clients(io);
   const { data } = await tracker.read(n);
   const decision = decide(data);
@@ -161,7 +162,7 @@ async function discard(n: IssueKey, io: PressIo): Promise<PressAnswer> {
   const branch = oneBranch(n, found);
   if (typeof branch !== 'string') return branch;
   const checkout = await checkoutOf(branch, main);
-  if (checkout === main) return refuse(`press: switch the main checkout off ${branch} first`);
+  if (checkout === top) return refuse(`press: switch the main checkout off ${branch} first`);
   if (checkout && (await git(checkout, ['status', '--porcelain'])))
     return refuse(`press: the lane worktree is dirty: ${checkout}; commit first`);
   if (data.state === 'open') {

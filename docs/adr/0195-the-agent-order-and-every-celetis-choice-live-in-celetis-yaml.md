@@ -2,12 +2,13 @@
 
 ## Date
 
-2026-12-13
+2026-12-16
 
 ## Related
 
 - [Issue #482](https://github.com/ddinkov10/celetis/issues/482): the spec (the body of the issue, `Spec: 2026-12-10`) and
   the plan comment. In this record, "approach A" to "approach C" name approaches of that spec.
+- [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): the files of this record sit at the project root of the checkout.
 - [ADR-0067](0067-local-agent-priority-and-usage-recovery.md): this record replaces the store of the order, the file
   `celetis/agents.json` of the Git common directory. It also replaces the initial order `claude`, `codex`, the
   initialization from `--hosts`, and the private-file validation of the store. The ordered unique list, the version
@@ -109,13 +110,13 @@ The maintainer picked approach B on 2026-12-10 ("B", above). Each choice of Cele
 
 1. **The fields.** `agents.order` of `.celetis.yaml` is required, so `configSchema` is 5. It is a nonempty list of
    distinct hosts, in the team order. It is also the list of hosts that the project is wired for. The field
-   `agents.steps` is the preference of each step of ADR-0069, which was `agents.<step>`. The local file sits in the main
+   `agents.steps` is the preference of each step of ADR-0069, which was `agents.<step>`. The local file sits in the project root of the main
    checkout and accepts `schema` and `agents.order`. The reader refuses each other key as `<field>: unknown field`.
 2. **The effective order** is `agents.order` of the local file when that file has it, else `agents.order` of
-   `.celetis.yaml`. Both files are read from the main checkout. The selection, the usage recovery, the quota wait, the
+   `.celetis.yaml`. Both files are read from the project root of the main checkout. The selection, the usage recovery, the quota wait, the
    interactive host, the control commands, the board read, and the update worker read it. The preference of a step works
    on it as ADR-0069 states. A host that `.celetis.yaml` lists and the local order leaves out is excluded on this machine.
-3. **The wired hosts** are `agents.order` of `.celetis.yaml` of the main checkout. This is the record predicate of
+3. **The wired hosts** are `agents.order` of `.celetis.yaml` of the project root of the main checkout. This is the record predicate of
    ADR-0175. A host of the local order that `.celetis.yaml` lacks is not wired, and the refusal of ADR-0175 applies to it.
    The start check of ADR-0175 stays.
 4. **The writers.** `setup write --hosts` writes `agents.order` of `.celetis.yaml` on each run, also over an existing
@@ -143,14 +144,15 @@ The maintainer picked approach B on 2026-12-10 ("B", above). Each choice of Cele
    questions with no default.
 6. **The default host of an operation.** The spec says that no built-in default order exists for a project with a
    schema-5 `.celetis.yaml`. The function `createOperation` applies this to each operation with no explicit choice. Its
-   host is the first host of the effective order. In a Git checkout whose main checkout has no `.celetis.yaml`, the host is Claude,
+   host is the first host of the effective order. If the main checkout has no `.celetis.yaml` in a folder that Git lists, the host is Claude,
    as it is outside a Git checkout. A present but invalid file refuses. This is a ruling of the build of #482, not a
-   decision of the maintainer.
+   decision of the maintainer. The words "in a folder that Git lists" are a call of the session of #533 (ADR-0210),
+   not a decision of the maintainer.
 7. **The setup lock file `.celetis-lock.yaml`** replaces `.claude/celetis/wiring.json`. It sits in the root of the
    project, setup alone writes it, and the push commits it. Its first line is
    `# Written by /celetis:setup. Do not edit by hand.` It holds `schema: 2`, the optional `release`, and the files that
    setup owns whole. It also holds the owned parts of each shared file, grouped by that file (`keys`, `items`, `lines`,
-   `block`). A key is a list of path parts, so a `.` or an `@` in a part survives. It holds no `answers` and no choice,
+   `block`). A key is a list of path parts, so a `.` or an `@` in a part survives. The destination `:/.gitignore` names the `.gitignore` at the Git top level of a subfolder project (ADR-0210). It holds no `answers` and no choice,
    and it does not list itself. The strict reader of `.celetis.yaml` reads it. It refuses an unknown field, an alias, a
    duplicate key, an unsupported tag, and a part outside the finite scope. Setup compares its value, not its bytes, and
    writes it whole.

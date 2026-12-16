@@ -7,7 +7,7 @@ import { ConfigError, type Host, parseConfigText, printable, sourceValue } from 
 import { exits } from '../contract/contract.ts';
 import { releaseParts } from '../release/release.ts';
 import { laneIgnore } from '../state/state.ts';
-import { type OpencodePolicy, object, oldRecord, opencodePolicy } from './wiring.ts';
+import { type OpencodePolicy, object, oldRecord, opencodePolicy, topIgnore, topPath } from './wiring.ts';
 
 type Scope = {
   file?: true;
@@ -57,6 +57,7 @@ const scopes: Record<string, Scope> = {
       '..celetis.local.yaml.*',
     ],
   },
+  [topIgnore]: { lines: [laneIgnore] },
   '.gitattributes': { lines: ['.celetis.yaml text eol=lf', '.celetis-lock.yaml text eol=lf'] },
   'AGENTS.md': { marker: true },
   'CLAUDE.md': { marker: true, lines: ['@AGENTS.md'] },
@@ -357,6 +358,14 @@ export function parseSetupLock(source: string, path: string): SetupRecord {
   const { files, release: version } = found.data;
   return { files, entries: ordered(checked.data), ...(version && { release: version }) };
 }
+
+export function movedEntries(record: SetupRecord, from: string, to: string): SetupRecord {
+  const { [from]: moved, ...kept } = record.entries;
+  return moved === undefined ? record : { ...record, entries: { ...kept, [to]: moved } };
+}
+
+export const placedRecord = (record: SetupRecord, folder: string): SetupRecord =>
+  folder ? movedEntries(record, topIgnore, topPath(folder)) : record;
 
 export function setupLockText(record: SetupRecord): string {
   const doc = new Document();

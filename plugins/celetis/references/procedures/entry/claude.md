@@ -13,9 +13,10 @@
     `lesson-store read active` is `mcp__plugin_celetis_celetis__lesson-store_read`, and
     `worktree --remove <n>` is `mcp__plugin_celetis_celetis__worktree`.
   - Each placeholder, enum word, and flag is a parameter of the tool, by the name that its schema
-    gives. The parameter `checkout` is the absolute path of the checkout of the act: the checkout
-    of the entry (the `- checkout:` line of the block), the lane worktree after its entry, or the
-    main checkout where a step names it (for example for `land`).
+    gives. The parameter `checkout` is the absolute path of the project root of the act. For the
+    entry, it is the `- checkout:` line of the block. After the lane entry, it is the printed path.
+    Where a step names the main checkout (for example for `land`), it is the project root of that
+    checkout.
   - Pass each file argument as an absolute path: the form runs in `checkout`, not in the folder of
     the session.
   - When the tool is deferred, load it with `ToolSearch` before its first call.
@@ -43,4 +44,4 @@
   again once, with the same command and cwd and with `dangerouslyDisableSandbox: true`, before you
   report a setup stop. The retry goes through the permission review of Claude Code: a prompt, auto
   mode, or an allow rule. A refused or ignored retry is a setup stop.
-- **Session recovery.** Give the person `claude --resume '#<n> <step>'` from the main checkout.
+- **Session recovery.** Give the person `claude --resume '#<n> <step>'` from the project root of the main checkout.

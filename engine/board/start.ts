@@ -35,6 +35,7 @@ export type BoardHandle = Readonly<{
 
 export async function startBoard(
   main: string,
+  top: string,
   configured: number,
   adapter: Adapter,
   context: BoardStart,
@@ -51,6 +52,7 @@ export async function startBoard(
   let state: 'selecting' | 'ready' | 'closing' = 'selecting';
   const server = createBoard({
     main,
+    top,
     read: (signal) => readBoard(main, adapter.reconcileQueue, AbortSignal.any([signal, work.signal])),
     readTargets: (keys, previous, signal) =>
       readBoardTargets(main, adapter.reconcileQueue, keys, previous, AbortSignal.any([signal, work.signal])),

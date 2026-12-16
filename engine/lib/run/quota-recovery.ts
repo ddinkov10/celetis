@@ -7,7 +7,7 @@ import { HostError } from '../command/errors.ts';
 import type { Host } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { hosts } from '../host/names.ts';
-import { commonDir, runGit } from '../process/git.ts';
+import { commonDir, mainCheckout, runGit } from '../process/git.ts';
 import { daemonScript, processRunsScript, processState } from '../process/identity.ts';
 import { isSessionId, uuid } from '../state/fields.ts';
 import { issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
@@ -318,7 +318,7 @@ async function laneState(path: string): Promise<Omit<NonNullable<LaneBinding>, '
 }
 
 export async function snapshotLane(main: string, issue: IssueKey): Promise<LaneBinding> {
-  const parent = laneFolder(main);
+  const parent = laneFolder(await mainCheckout(main));
   const names = (await readdir(parent).catch(() => [] as string[])).filter((name) =>
     name.startsWith(folderPrefix(issue)),
   );
@@ -347,7 +347,10 @@ export async function validateRecovery(main: string, issue: IssueKey, attemptId:
   if ((await lockHolder(canonical, record.lock)) !== String(record.daemon.pid))
     refuse('its daemon does not hold the issue lock');
   const lane = record.lane ?? refuse('no dirty lane is bound');
-  if (dirname(lane.path) !== laneFolder(canonical) || !basename(lane.path).startsWith(folderPrefix(issue)))
+  if (
+    dirname(lane.path) !== laneFolder(await mainCheckout(canonical)) ||
+    !basename(lane.path).startsWith(folderPrefix(issue))
+  )
     refuse('the bound lane is not a lane of this issue');
   if ((await realpath(lane.path).catch(() => null)) !== lane.path) refuse('the bound lane is missing');
   const laneCommon = await git(lane.path, ['rev-parse', '--path-format=absolute', '--git-common-dir']);

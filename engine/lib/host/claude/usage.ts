@@ -231,7 +231,8 @@ export async function receiveClaudeUsage(captureDirectory: string, attemptId: st
   if (
     !parsed.success ||
     parsed.data.session_id !== attempt.sessionId ||
-    (await mainCheckout(parsed.data.cwd).catch(() => null)) !== attempt.main ||
+    (await mainCheckout(parsed.data.cwd).catch(() => null)) !==
+      (await mainCheckout(attempt.main).catch(() => undefined)) ||
     Date.now() < attempt.startedAt
   )
     return;

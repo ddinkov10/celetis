@@ -75,7 +75,11 @@ export async function main(argv: string[]): Promise<ExitCode> {
     if (since === null)
       throw new LessonError(exits.usage, 'index', `revision ${index?.since} is not a commit of this checkout`);
     const checkout = await locateCheckouts(cwd).catch((error: unknown) => {
-      throw new LessonError(exits.blocked, cwd, error instanceof Error ? error.message : String(error));
+      throw new LessonError(
+        error instanceof HostError ? error.code : exits.blocked,
+        cwd,
+        error instanceof Error ? error.message : String(error),
+      );
     });
     await createOperation(checkout, { explicit: selected.explicit }, 'host');
     for (const root of new Set([checkout.main, checkout.active]))

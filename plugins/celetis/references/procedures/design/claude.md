@@ -17,7 +17,7 @@
 - **The hook check.** The check of `<plugin>/references/procedures/design/hook.md` reads these
   settings files, in this order:
   1. the account `settings.json` in `$CLAUDE_CONFIG_DIR`, else in `~/.claude`;
-  2. `.claude/settings.json` of the checkout of the session;
+  2. `.claude/settings.json` of the root of the project;
   3. `.claude/settings.local.json` at the main checkout root on macOS and Linux, and in the
      checkout of the session on Windows. The main checkout root is the parent of
      `git rev-parse --path-format=absolute --git-common-dir`.
