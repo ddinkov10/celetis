@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { convertConfig } from './convert.ts';
-import { type ConfigError, configErrors, parseConfigText, readSchema, validateConfig } from './core.ts';
+import { type ConfigError, configErrors, configSchema, parseConfigText, readSchema, validateConfig } from './core.ts';
 
-const valid = 'schema: 6\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n';
+const valid = 'schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n';
 
 const refuse = (text: string) => {
   try {
@@ -27,13 +27,13 @@ describe('config', () => {
   });
 
   test('refuses a duplicate key', () => {
-    const error = refuse('schema: 6\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n  order: [claude]\n');
+    const error = refuse('schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n  order: [claude]\n');
     expect(error.field).toBe('agents.order');
     expect(error.message).toBe('duplicate key');
   });
 
   test('refuses an alias', () => {
-    const error = refuse('schema: 6\ntracker: &t github\nlanding: pr\nagents: *t\n');
+    const error = refuse('schema: 7\ntracker: &t github\nlanding: pr\nagents: *t\n');
     expect(error.message).toBe('YAML aliases are not allowed');
   });
 
@@ -44,7 +44,7 @@ describe('config', () => {
 
   test('refuses an unknown field', () => {
     const [error] = configErrors(
-      parseConfigText('schema: 6\ntracker: github\nlanding: pr\nsurprise: 1\nagents:\n  order: [claude]\n'),
+      parseConfigText('schema: 7\ntracker: github\nlanding: pr\nsurprise: 1\nagents:\n  order: [claude]\n'),
     );
     expect(error?.field).toBe('surprise');
     expect(error?.message).toBe('unknown field');
@@ -80,7 +80,7 @@ describe('config', () => {
   });
 
   test('refuses the cross fields', () => {
-    const tracker = refuse('schema: 6\ntracker: local\nlanding: pr\nagents:\n  order: [claude]\n');
+    const tracker = refuse('schema: 7\ntracker: local\nlanding: pr\nagents:\n  order: [claude]\n');
     expect(tracker.field).toBe('tracker');
     expect(tracker.message).toBe('the tracker local needs the landing merge');
     const suite = refuse(`${valid}suite: scripts/verify.ts\n`);
@@ -97,9 +97,9 @@ describe('config', () => {
   });
 
   test('refuses a schema above the reader', () => {
-    const error = refuse('schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
-    expect(error.message).toBe('the file has schema 7, a newer one');
-    expect(error.schema).toBe(7);
+    const error = refuse('schema: 8\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
+    expect(error.message).toBe('the file has schema 8, a newer one');
+    expect(error.schema).toBe(8);
   });
 });
 
@@ -108,7 +108,7 @@ const planeText = (
   tracker = 'plane',
   lines = '  url: http://localhost:8080\n  workspace: my-team\n  project: ABC\n',
 ) =>
-  `schema: 6\ntracker: ${tracker}\nlanding: ${landing}\nsuite: scripts/verify.ts\nagents:\n  order: [claude]\nplane:\n${lines}`;
+  `schema: 7\ntracker: ${tracker}\nlanding: ${landing}\nsuite: scripts/verify.ts\nagents:\n  order: [claude]\nplane:\n${lines}`;
 const withField = (name: string, value: string) =>
   planeText(
     'merge',
@@ -134,7 +134,7 @@ describe('the tracker plane', () => {
   test.each([
     [
       'plane is missing',
-      `schema: 6\ntracker: plane\nlanding: merge\nsuite: scripts/verify.ts\nagents:\n  order: [claude]\n`,
+      `schema: 7\ntracker: plane\nlanding: merge\nsuite: scripts/verify.ts\nagents:\n  order: [claude]\n`,
       'plane',
       'required field',
     ],
@@ -209,6 +209,28 @@ describe('the tracker plane', () => {
   test('a schema 5 file converts with no other change', () => {
     expect(
       convertConfig('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 6']);
+    ).toEqual(['sets schema: 7']);
+  });
+
+  test('accepts a trunk', () => {
+    expect(validateConfig(parseConfigText(`${valid}trunk: celetis-trial\n`)).trunk).toBe('celetis-trial');
+    expect(validateConfig(parseConfigText(`${valid}trunk: main\n`)).trunk).toBe('main');
+    expect(validateConfig(parseConfigText(valid)).trunk).toBeUndefined();
+  });
+
+  test.each(['HEAD', 'feat/12-x', 'prototype/12-x', '-x', 'a..b', '2024', '""', '[main]'])(
+    'refuses trunk: %s',
+    (value) => {
+      const error = refuse(`${valid}trunk: ${value}\n`);
+      expect(error.field).toBe('trunk');
+      expect(error.message).toBe('not a valid branch name of the trunk; name a long-lived branch, or remove the field');
+    },
+  );
+
+  test('the schema is 7 and a schema 6 file converts with no other change', () => {
+    expect(configSchema).toBe(7);
+    expect(
+      convertConfig('schema: 6\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
+    ).toEqual(['sets schema: 7']);
   });
 });

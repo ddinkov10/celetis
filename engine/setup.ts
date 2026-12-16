@@ -18,6 +18,7 @@ import {
   type Host,
   type PlaneProject,
   parseConfigText,
+  printable,
   validateConfig,
   validatePlane,
   validateWorktreeSetup,
@@ -81,6 +82,7 @@ import { installRecorder, markDefect, passOn } from './lib/state/events.ts';
 import { fits } from './lib/state/schemas.ts';
 import { laneFolder, laneFolderName, repositoryLayout, withLock } from './lib/state/state.ts';
 import { TrackerError } from './lib/tracker/tracker.ts';
+import { setupTrunk } from './lib/trunk/trunk.ts';
 import { markerOf, removeCheckout, runSetup, setupFile, worktrees } from './lib/workflow/worktree.ts';
 
 const subject = 'chore(celetis): wire the project for the celetis lanes';
@@ -104,6 +106,7 @@ type Options = {
   setup: string;
   baseline: string;
   ignores: string[];
+  trunk: string | null;
 };
 type Command =
   | { command: 'check' }
@@ -159,7 +162,7 @@ function options(argv: string[]): Options {
   const values: Record<string, string> = {};
   const ignores: string[] = [];
   const planeFlags = ['--plane-url', '--plane-workspace', '--plane-project'];
-  const filled = ['--suite', '--setup-file', '--ignore', '--baseline-file', ...planeFlags];
+  const filled = ['--suite', '--setup-file', '--ignore', '--baseline-file', '--trunk', ...planeFlags];
   const flags = ['--hosts', '--tracker', '--landing', ...filled];
   for (let i = 0; i < argv.length; i += 2) {
     const flag = argv[i] as string;
@@ -192,6 +195,7 @@ function options(argv: string[]): Options {
     setup,
     baseline: absolute(values['--baseline-file']),
     ignores,
+    trunk: values['--trunk'] ?? null,
   };
 }
 
@@ -234,6 +238,10 @@ class Setup {
   top = '';
   testLane = '';
   trunk = '';
+  writeTrunk = false;
+  trunkAnswer: string | null = null;
+  trunkForm: 'check' | 'write' = 'write';
+  trunkFacts: { branch: string; default: string; named: string | null } | null = null;
   ahead = 0;
   diagnostic = false;
   files = new Map<string, WiringChange>();
@@ -244,16 +252,26 @@ class Setup {
   owned: { files: string[]; entries: Record<string, SetupEntry[]> } = { files: [], entries: {} };
   affected = new Set(setupPaths);
 
-  async choice(): Promise<Choice> {
-    const known = this.answers ?? this.config;
-    if (known !== null) return known;
+  async savedConfig(): Promise<Config | null> {
+    if (this.config !== null) return this.config;
     if (await hasConfig(this.cwd))
       try {
         return readConfig(this.cwd);
       } catch (error) {
         if (!(error instanceof ConfigError)) throw error;
       }
-    return freshChoice;
+    return null;
+  }
+  async choice(): Promise<Choice> {
+    return this.answers ?? (await this.savedConfig()) ?? freshChoice;
+  }
+  async onOrigin(branch: string): Promise<boolean> {
+    const result = await runGit(['ls-remote', '--exit-code', '--heads', 'origin', `refs/heads/${branch}`], {
+      cwd: this.cwd,
+    });
+    if (result.code === 2) return false;
+    if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
+    return true;
   }
 
   output(text: string): void {
@@ -316,12 +334,21 @@ class Setup {
           .codeHost.repository()
           .catch(() => fromGitHub(Promise.reject(first), message));
       }
-    this.trunk = repo.defaultBranch;
+    const defaultBranch = repo.defaultBranch;
     const branch = await this.git(['branch', '--show-current']);
-    if (branch !== this.trunk)
-      fail(
-        `the main checkout is on ${branch || 'a detached HEAD'}, not on ${this.trunk}; switch to ${this.trunk} first`,
-      );
+    const named = (await this.savedConfig())?.trunk ?? null;
+    const decision = setupTrunk({
+      branch,
+      defaultBranch,
+      named,
+      answer: this.trunkAnswer,
+      onOrigin: named !== null || branch === '' || branch === defaultBranch || (await this.onOrigin(branch)),
+      form: this.trunkForm,
+    });
+    if (decision.kind === 'refused') fail(printable(decision.line), exits[decision.exit]);
+    this.trunk = decision.kind === 'ask' ? decision.branch : decision.trunk;
+    this.writeTrunk = decision.kind === 'wired' && decision.write;
+    this.trunkFacts = { branch, default: defaultBranch, named };
     await this.live(['fetch', '-q', 'origin', this.trunk], `cannot fetch ${this.trunk} from origin`);
     if (Number(await this.git(['rev-list', '--count', `HEAD..origin/${this.trunk}`])) !== 0)
       fail(`the local ${this.trunk} is behind origin/${this.trunk} or has diverged from it; run git pull first`);
@@ -766,12 +793,14 @@ class Setup {
     const desired = { ...original };
     const updates: (readonly [ConfigPath, ConfigEdit])[] = [];
     const { choice } = opts;
-    const wanted: (readonly ['schema' | 'tracker' | 'landing' | 'suite' | 'plane', string | number | PlaneProject])[] =
-      [
-        ['schema', configSchema],
-        ['tracker', choice.tracker],
-        ['landing', choice.landing],
-      ];
+    const wanted: (readonly [
+      'schema' | 'tracker' | 'landing' | 'suite' | 'plane' | 'trunk',
+      string | number | PlaneProject,
+    ])[] = [
+      ['schema', configSchema],
+      ['tracker', choice.tracker],
+      ['landing', choice.landing],
+    ];
     const settled = <Key extends 'tracker' | 'landing'>(key: Key) =>
       this.claimed(configFile, { path: [key] }) ? choice[key] : (original[key] ?? choice[key]);
     const landing = settled('landing');
@@ -780,6 +809,7 @@ class Setup {
     if (landing === 'pr' && original.suite !== undefined && !this.claimed(configFile, { path: ['suite'] }))
       fail(`${configFile}: suite is unowned and blocks landing pr; remove suite by hand first`);
     if (choice.tracker === 'plane' && tracker === 'plane') wanted.push(['plane', choice.plane]);
+    if (this.writeTrunk) wanted.push(['trunk', this.trunk]);
     if (tracker !== 'plane' && original.plane !== undefined && !this.claimed(configFile, { path: ['plane'] }))
       fail(`${configFile}: plane is unowned and blocks tracker ${tracker}; remove plane by hand first`);
     for (const entry of this.previous.entries[configFile] ?? []) {
@@ -1183,12 +1213,13 @@ class Setup {
     const main = this.operation.checkout.main as string;
     if (input.command === 'check') {
       this.diagnostic = true;
+      this.trunkForm = 'check';
       await this.checkMain();
       await this.readRecord();
       const { config } = await this.configOf(main, true, this.previousHosts);
       this.config = config;
       await this.check();
-      process.stdout.write(`${JSON.stringify({ config })}\n`);
+      process.stdout.write(`${JSON.stringify({ config, trunk: this.trunkFacts })}\n`);
       return exits.done;
     }
     if (input.command === 'push') {
@@ -1206,6 +1237,7 @@ class Setup {
     }
     const opts = input.options;
     this.answers = opts.choice;
+    this.trunkAnswer = opts.trunk;
     const keyless = command === 'write' ? missingKey(opts.choice, process.env) : null;
     if (keyless !== null) fail(keyless);
     this.diagnostic = command === 'try';
@@ -1246,6 +1278,7 @@ class Setup {
           },
         );
         if (removed) this.output(`setup: removed ${legacy}; ${configFile} holds the agent order\n`);
+        if (this.writeTrunk) this.output(`setup: trunk: ${printable(this.trunk)}\n`);
         const paths = await this.changedPaths();
         this.output(
           paths.length ? paths.map((path) => `setup: changed ${path}\n`).join('') : 'setup: no file changed\n',

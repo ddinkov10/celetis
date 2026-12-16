@@ -21,7 +21,7 @@ export const labelStyles = {
 } as const satisfies Record<Label, readonly [string, string]>;
 
 const baseStyle = ['the branch that the lane starts from and lands on', '5319E7'] as const;
-const alsoStyle = ['a branch that gets the change after it lands on the default branch', 'C5DEF5'] as const;
+const alsoStyle = ['a branch that gets the change after it lands on the trunk', 'C5DEF5'] as const;
 const branchPart = (label: string) => label.slice(label.indexOf(':') + 1);
 
 // Plane permits bug beside Bug, and GitHub refuses it.

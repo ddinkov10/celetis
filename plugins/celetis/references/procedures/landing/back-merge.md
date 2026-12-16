@@ -1,9 +1,9 @@
 # A back-merge that stops
 
 The issue has the mark `also:<branch>`. Step 3 of `<plugin>/references/procedures/landing/landing.md`
-puts the change on the default branch. Then `land` merges the default branch into each marked branch.
-A stop of that merge prints `land: the change of #<n> is on <default branch>; <text>`. The change is
-on the default branch, and the issue stays open. The change did not cause the stop, so step 4 of the
+puts the change on the trunk. Then `land` merges the trunk into each marked branch.
+A stop of that merge prints `land: the change of #<n> is on <trunk>; <text>`. The change is
+on the trunk, and the issue stays open. The change did not cause the stop, so step 4 of the
 landing does not apply to it.
 
 ## The act for each line

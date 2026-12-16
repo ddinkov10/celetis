@@ -51,11 +51,11 @@ const conflicted = async (tools: LandingTools, worktree: string) =>
 // A repair that lacks the moved branch takes its new tip by a merge, so the put never drops a commit of the branch.
 export async function readRepair(
   tools: LandingTools,
-  request: Pick<BackMerge, 'branch' | 'defaultBranch' | 'landed' | 'again'>,
+  request: Pick<BackMerge, 'branch' | 'trunk' | 'landed' | 'again'>,
   branchTip: string,
 ): Promise<Repair> {
   const { git, gitRaw, die } = tools;
-  const { branch, defaultBranch, landed, again } = request;
+  const { branch, trunk, landed, again } = request;
   const { worktree } = placeOf(tools, branch);
   if (!(await present(worktree))) return { kind: 'none' };
   const pending = (cause: string): Repair => ({ kind: 'pending', worktree, cause });
@@ -66,7 +66,7 @@ export async function readRepair(
   let tip = await git(['rev-parse', 'HEAD'], undefined, worktree);
   if (landed !== null && !(await contains(tools, tip, landed)))
     return pending(
-      `it lacks the landed commit ${landed}; merge ${printable(defaultBranch)} into the repair there and commit it`,
+      `it lacks the landed commit ${landed}; merge ${printable(trunk)} into the repair there and commit it`,
     );
   if (!(await contains(tools, tip, branchTip)) && !(await contains(tools, branchTip, tip))) {
     const shown = printable(branch);
@@ -88,13 +88,13 @@ export async function readRepair(
 
 export async function keepRepair(
   tools: LandingTools,
-  request: Pick<BackMerge, 'branch' | 'defaultBranch' | 'again'>,
+  request: Pick<BackMerge, 'branch' | 'trunk' | 'again'>,
   from: Readonly<{ conflict: true; base: string; source: string } | { conflict: false; commit: string }>,
 ): Promise<never> {
   const { main, config, signal, git, gitRaw, die } = tools;
-  const { branch, defaultBranch, again } = request;
+  const { branch, trunk, again } = request;
   const shown = printable(branch);
-  const shownDefault = printable(defaultBranch);
+  const shownTrunk = printable(trunk);
   const { worktree, local } = placeOf(tools, branch);
   const path = printable(worktree);
   await dropWorktree(worktree, main).catch((error: unknown) =>
@@ -104,7 +104,7 @@ export async function keepRepair(
   let files = '';
   if (from.conflict) {
     const merge = await gitRaw(
-      ['merge', '--no-ff', '-q', '-m', `chore: merge ${defaultBranch} into ${branch}`, from.source],
+      ['merge', '--no-ff', '-q', '-m', `chore: merge ${trunk} into ${branch}`, from.source],
       worktree,
     );
     files = await conflicted(tools, worktree);
@@ -122,11 +122,11 @@ export async function keepRepair(
   if (from.conflict)
     die(
       'repair',
-      `${shownDefault} conflicts with ${shown} in ${files}; the repair worktree ${path} holds the started merge${setupLine}; ${nextAct(again)}`,
+      `${shownTrunk} conflicts with ${shown} in ${files}; the repair worktree ${path} holds the started merge${setupLine}; ${nextAct(again)}`,
     );
   return die(
     'checks',
-    `the repair worktree ${path} holds the merge of ${shownDefault} into ${shown} that failed the checks${setupLine}; ${nextAct(again)}`,
+    `the repair worktree ${path} holds the merge of ${shownTrunk} into ${shown} that failed the checks${setupLine}; ${nextAct(again)}`,
   );
 }
 

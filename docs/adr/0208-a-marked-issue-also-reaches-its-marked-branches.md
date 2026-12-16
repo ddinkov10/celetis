@@ -2,13 +2,14 @@
 
 ## Date
 
-2026-12-15
+2026-12-16
 
 ## Related
 
 - [Issue #521](https://github.com/ddinkov10/celetis/issues/521) holds the intent and the spec. Its sections "Approaches" and "Logic demo" hold the pick and the replies that this record names.
 - [ADR-0207](0207-one-command-lands-a-long-lived-branch.md): the form `land --branch`, the combined commit, and the stops of the removal. This record replaces its limit and adds a stop.
 - [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): the lane base. A marked issue lands only on the default branch.
+- [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): the field `trunk`. Where this record says "the default branch" as the landing of a marked issue and the source of a back-merge, it means the trunk. The lines of the refusals name the trunk when it differs from the default branch.
 - [ADR-0008](0008-the-build-step-lands-the-change.md) and [ADR-0001](0001-agents-merge-lane-prs.md): the landing of an issue and the merge of its PR. They hold for an issue with no mark.
 - [ADR-0143](0143-a-held-change-lands-only-by-its-released-content.md): the hold. It applies to the landing on the default branch, and `land --update` ignores it.
 - `plugins/celetis/docs/workflow.md`, "A landing" and "A landing of a long-lived branch", states the rules for the maintainer.

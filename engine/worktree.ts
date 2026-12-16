@@ -14,6 +14,7 @@ import { laneFolder } from './lib/state/state.ts';
 import { plane } from './lib/tracker/grammar.ts';
 import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
 import { type Issue, TrackerError } from './lib/tracker/tracker.ts';
+import { laneStart, trunkOf } from './lib/trunk/trunk.ts';
 import { markedBranches } from './lib/workflow/also.ts';
 import {
   baseRefspec,
@@ -48,16 +49,16 @@ async function fromGitHub<T>(call: Promise<T>, message: string): Promise<T> {
   });
 }
 
-async function landedOnDefault(
+async function landedOnTrunk(
   config: Config,
   codeHost: CodeHost,
   issue: Issue,
   branch: string,
-  defaultBranch: string,
+  trunk: string,
   cwd: string,
 ): Promise<string | null> {
   if (issue.state === 'closed' || markedBranches(issue.labels).length === 0) return null;
-  return landedCommit({ branch, defaultBranch, landing: config.landing, cwd, codeHost });
+  return landedCommit({ branch, trunk, landing: config.landing, cwd, codeHost });
 }
 
 async function recovered(main: string, n: IssueKey, path: string): Promise<boolean> {
@@ -141,23 +142,17 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     issue = await readIssue();
     const marks = markedBranches(issue.labels);
     if (issue.state === 'open' && marks.length > 0) {
-      const defaultBranch = (
-        await fromGitHub(codeHost.repository(), `cannot read the default branch from ${codeHost.name}`)
-      ).defaultBranch;
-      const landedAt = await landedOnDefault(
-        operation.mainConfig as Config,
-        codeHost,
-        issue,
-        branch,
-        defaultBranch,
-        main,
+      const trunk = trunkOf(
+        operation.mainConfig,
+        (await fromGitHub(codeHost.repository(), `cannot read the default branch from ${codeHost.name}`)).defaultBranch,
       );
+      const landedAt = await landedOnTrunk(operation.mainConfig as Config, codeHost, issue, branch, trunk, main);
       const lacking =
         landedAt === null ? [] : (await readMarks(marks, landedAt, main)).filter((mark) => !mark.hasChange);
       if (lacking.length > 0)
         throw new HostError(
           printable(
-            `#${n} is on ${defaultBranch} but ${lacking.map((mark) => mark.branch).join(' ')} lacks the change; run celetis land ${n}, or remove its mark, before you remove the lane`,
+            `#${n} is on ${trunk} but ${lacking.map((mark) => mark.branch).join(' ')} lacks the change; run celetis land ${n}, or remove its mark, before you remove the lane`,
           ),
           exits.prerequisite,
         );
@@ -204,12 +199,14 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     return exits.done;
   }
   issue ??= await readIssue();
-  const trunk = (await fromGitHub(codeHost.repository(), `cannot read the default branch from ${codeHost.name}`))
-    .defaultBranch;
+  const defaultBranch = (
+    await fromGitHub(codeHost.repository(), `cannot read the default branch from ${codeHost.name}`)
+  ).defaultBranch;
+  const trunk = trunkOf(operation.mainConfig, defaultBranch);
   const named = await fromGitHub(namedBase(tracker, issue, trunk), `cannot read #${issue.parent} on ${tracker.name}`);
   if (named.kind === 'refused') throw new HostError(named.reason, exits.prerequisite);
   if (fromPr) await git(['fetch', '-q', 'origin', baseRefspec(branch)], true);
-  const lane = fromPr ? fromPr.base.ref : hasBranch ? ((await readBase(branch, cwd)) ?? trunk) : null;
+  const lane = fromPr ? fromPr.base.ref : hasBranch ? ((await readBase(branch, cwd)) ?? defaultBranch) : null;
   const ownCommits = async () => {
     if (lane === null || lane === named.branch) return false;
     const upstream = `refs/remotes/origin/${lane}`;
@@ -225,17 +222,17 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     : verdictOf({
         named: named.branch,
         lane,
-        onOrigin: named.branch === trunk || (await onOrigin(named.branch, cwd)),
+        onOrigin: named.branch === defaultBranch || (await onOrigin(named.branch, cwd)),
         ownCommits: await ownCommits(),
       });
   if (verdict === 'missing') throw new HostError(missingLine(n, named.branch), exits.prerequisite);
   if (verdict === 'differs')
     throw new HostError(differsLine(n, named.branch, lane as string, branch, current), exits.prerequisite);
   const base = recovery && lane !== null && lane !== moving ? lane : named.branch;
-  if (base !== trunk) console.error(printable(`worktree: #${n}: the base is ${base}`));
+  if (base !== defaultBranch) console.error(printable(`worktree: #${n}: the base is ${base}`));
   await git(['fetch', '-q', 'origin', baseRefspec(base)], true);
   const landedAt = hasBranch
-    ? await landedOnDefault(operation.mainConfig as Config, codeHost, issue, branch, trunk, main)
+    ? await landedOnTrunk(operation.mainConfig as Config, codeHost, issue, branch, trunk, main)
     : null;
   let start: 'move' | 'skip' | string = 'skip';
   if (hasBranch) {
@@ -246,6 +243,16 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     const mapped = ['-c', `remote.origin.fetch=${baseRefspec(branch)}`];
     await git([...mapped, 'worktree', 'add', '--track', '-b', branch, path, `origin/${branch}`], true);
   } else {
+    const field = operation.mainConfig?.trunk ?? null;
+    if (base !== trunk) {
+      const fetched = await runGit(['fetch', '-q', 'origin', baseRefspec(trunk)], { cwd });
+      if (fetched.code !== 0 && field !== null) throw new HostError(missingLine(n, trunk), exits.prerequisite);
+      if (fetched.code !== 0) throw new HostError(fetched.stderr.trimEnd(), exits.blocked);
+    }
+    const wired = (await runGit(['cat-file', '-e', `refs/remotes/origin/${trunk}:.celetis.yaml`], { cwd })).code === 0;
+    const checkout = (await runGit(['branch', '--show-current'], { cwd: main })).stdout.trim();
+    const started = laneStart({ field, trunk, checkout, wired });
+    if (started.kind === 'refused') throw new HostError(printable(started.line), exits.prerequisite);
     if (tracker.name === plane.tracker) {
       const remote = await runGit(['ls-remote', '--heads', 'origin', ...branchGlobs(n)], { cwd });
       if (remote.code !== 0) start = `cannot read origin: ${remote.stderr.trim()}`;

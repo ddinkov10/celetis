@@ -2,7 +2,7 @@
 
 `celetis --agent <host> land` puts the change on the lane base by `landing` in `.celetis.yaml`
 (ADR-0008 of the plugin `celetis`). The lane base is the branch that the lane starts from and follows.
-It is the default branch, or the branch that the issue or its epic names. The form `land <n> '<subject>'` is the one landing path of an agent for an issue. The form `land --branch <branch> [--remove]` lands a long-lived branch. An agent runs it only when the maintainer names that branch. No step runs it. The skill that cites
+It is the trunk, or the branch that the issue or its epic names. The form `land <n> '<subject>'` is the one landing path of an agent for an issue. The form `land --branch <branch> [--remove]` lands a long-lived branch. An agent runs it only when the maintainer names that branch. No step runs it. The skill that cites
 this module names the step that it starts from. It also names its fix rule for a refusal that the
 change caused (step 4).
 
@@ -117,7 +117,7 @@ the issue key: the script adds ` (#<n>)`. When the lane branch holds one commit,
 subject of that commit: the squash commit can take the subject of that commit in place of the
 argument.
 
-The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workflow.md`, "A landing", gives each class). A stop line that starts with `land: the change of #<n> is on` goes to `<plugin>/references/procedures/landing/back-merge.md`. The exits below hold for the landing on the default branch.
+The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workflow.md`, "A landing", gives each class). A stop line that starts with `land: the change of #<n> is on` goes to `<plugin>/references/procedures/landing/back-merge.md`. The exits below hold for the landing on the trunk.
 
 - **Exit 0** ends the step: the change is on the lane base, and the local worktree and branch are gone.
   The remote branch is gone unless a `land: warning:` line names it.

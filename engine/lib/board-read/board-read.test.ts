@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { IssueRow } from '../resolver/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { association, mergeRows } from './board-read.ts';
+import { association, mergeRows, readTrunk } from './board-read.ts';
 
 const key = (value: string) => value as IssueKey;
 const sha = 'a'.repeat(40);
@@ -33,4 +33,51 @@ test('a selected read drops a replaced previous row and keeps an unrelated one',
     ['4', 'new 4'],
     ['7', 'issue 7'],
   ]);
+});
+
+const answer = (ref: unknown) => ({
+  repository: {
+    nameWithOwner: 'o/r',
+    url: 'https://github.com/o/r',
+    defaultBranchRef: ref,
+  },
+});
+const tip = {
+  name: 'celetis-trial',
+  target: { oid: sha, history: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } },
+};
+const fake = (ref: unknown) => {
+  const sent: { query: string; variables: unknown }[] = [];
+  return {
+    sent,
+    graphql: async (query: string, variables?: Readonly<Record<string, string | number>>) => {
+      sent.push({ query, variables });
+      return answer(ref);
+    },
+  };
+};
+
+test('with no trunk field the trunk read asks for the default branch', async () => {
+  const gh = fake({ ...tip, name: 'main' });
+  expect((await readTrunk(gh, 'history', null)).trunk).toBe('main');
+  expect(gh.sent).toHaveLength(1);
+  expect(gh.sent[0]?.query).toContain('defaultBranchRef { name');
+  expect(gh.sent[0]?.query).not.toContain('qualifiedName');
+  expect(gh.sent[0]?.variables).toBeUndefined();
+});
+
+test('a trunk field reads that branch through a variable', async () => {
+  const gh = fake(tip);
+  const read = await readTrunk(gh, 'history', 'celetis-trial');
+  expect(read.trunk).toBe('celetis-trial');
+  expect(read.head).toBe(sha);
+  expect(gh.sent[0]?.query).toContain('ref(qualifiedName: $trunk)');
+  expect(gh.sent[0]?.query).toContain('$trunk: String!');
+  expect(gh.sent[0]?.query).not.toContain('celetis-trial');
+  expect(gh.sent[0]?.variables).toEqual({ trunk: 'refs/heads/celetis-trial' });
+});
+
+test('a trunk field that GitHub does not have fails as a missing default branch does', async () => {
+  await expect(readTrunk(fake(null), 'history', null)).rejects.toThrow('malformed GitHub history');
+  await expect(readTrunk(fake(null), 'history', 'celetis-trial')).rejects.toThrow('malformed GitHub history');
 });

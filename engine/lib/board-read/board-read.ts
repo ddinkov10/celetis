@@ -114,8 +114,8 @@ async function readDocument(
     target && !data.closed
       ? target.previous.history
       : config.tracker !== 'github'
-        ? await localHistory(main, config.tracker, tracker, signal)
-        : await readHistory(client(main, signal), common);
+        ? await localHistory(main, config.tracker, tracker, signal, config.trunk ?? null)
+        : await readHistory(client(main, signal), common, config.trunk ?? null);
   const flow: Flow = {
     lanes: Object.fromEntries(Object.entries(lanes).map(([lane, definition]) => [lane, [...definition.steps]])),
     stages: stages.map((stage) => ({ name: stage.name, steps: [...stage.steps] })),
@@ -264,12 +264,16 @@ async function loadCache(common: string): Promise<Cache> {
   return cache;
 }
 
-async function readTrunk(gh: Pick<Client, 'graphql'>, history: string) {
+export async function readTrunk(gh: Pick<Client, 'graphql'>, history: string, field: string | null) {
+  const ref = `{ name target { ... on Commit { oid ${history} } } }`;
   const { repository } = parse(
     trunkOf,
-    await gh.graphql(
-      graphqlQuery(`nameWithOwner url defaultBranchRef { name target { ... on Commit { oid ${history} } } }`),
-    ),
+    field === null
+      ? await gh.graphql(graphqlQuery(`nameWithOwner url defaultBranchRef ${ref}`))
+      : await gh.graphql(
+          graphqlQuery(`nameWithOwner url defaultBranchRef: ref(qualifiedName: $trunk) ${ref}`, '$trunk: String!'),
+          { trunk: `refs/heads/${field}` },
+        ),
   );
   const { name: trunk, target } = repository.defaultBranchRef;
   return {
@@ -432,8 +436,8 @@ async function answerIssues(
   }
 }
 
-export async function readHistory(gh: Pick<Client, 'graphql'>, common: string): Promise<History> {
-  const { trunk, name, repoUrl, head, page: first } = await readTrunk(gh, historyOf(''));
+export async function readHistory(gh: Pick<Client, 'graphql'>, common: string, field: string | null): Promise<History> {
+  const { trunk, name, repoUrl, head, page: first } = await readTrunk(gh, historyOf(''), field);
   const url = `${parse(link, repoUrl).replace(/\/$/, '')}/commits/${encodeURIComponent(trunk)}`;
   const cache = await loadCache(common);
   const entries: LandedIssue[] = [];
@@ -481,8 +485,9 @@ async function localHistory(
   kind: Config['tracker'],
   tracker: Tracker,
   signal: AbortSignal,
+  field: string | null,
 ): Promise<History> {
-  const { trunk, tip } = await trunkTip(main, signal);
+  const { trunk, tip } = await trunkTip(main, signal, field);
   const issues = await issueMap(tracker);
   const entries: LandedIssue[] = [];
   const seen = new Set<IssueKey>();
@@ -528,10 +533,14 @@ export async function readRevisions(main: string, signal: AbortSignal): Promise<
   return new Map([...names].map(([key, list]) => [key, list.sort().join(',')]));
 }
 
-async function trunkTip(main: string, signal: AbortSignal): Promise<{ trunk: string; tip: string }> {
+async function trunkTip(
+  main: string,
+  signal: AbortSignal,
+  field: string | null,
+): Promise<{ trunk: string; tip: string }> {
   const branch = async (ref: string) => (await git(main, signal, ['symbolic-ref', '--quiet', '--short', ref])).trim();
   const trunk =
-    (await branch('refs/remotes/origin/HEAD')).replace(/^origin\//, '') || (await branch('HEAD')) || 'trunk';
+    field ?? ((await branch('refs/remotes/origin/HEAD')).replace(/^origin\//, '') || (await branch('HEAD')) || 'trunk');
   const commitOf = async (ref: string) =>
     (await git(main, signal, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])).trim();
   return { trunk, tip: (await commitOf(`refs/remotes/origin/${trunk}`)) || (await commitOf('HEAD')) };
@@ -549,8 +558,8 @@ function landings(page: string, issues: ReadonlyMap<IssueKey, Issue>) {
   });
 }
 
-async function localDelivery(main: string, tracker: Tracker, now: number, signal: AbortSignal) {
-  const { tip } = await trunkTip(main, signal);
+async function localDelivery(main: string, tracker: Tracker, now: number, signal: AbortSignal, field: string | null) {
+  const { tip } = await trunkTip(main, signal, field);
   const issues = await issueMap(tracker);
   const since = `--since=${new Date(now - walkDays * 86_400_000).toISOString()}`;
   const page = tip ? await git(main, signal, ['log', ...keyedLog(), since, tip]) : '';
@@ -572,12 +581,12 @@ export async function readDelivery(
 ): Promise<DeliveryWindow[]> {
   const { mainConfig } = await createOperation(await locateCheckouts(main), {}, 'main');
   if (mainConfig && mainConfig.tracker !== 'github') {
-    return localDelivery(main, services(mainConfig, main, signal).tracker, now, signal);
+    return localDelivery(main, services(mainConfig, main, signal).tracker, now, signal, mainConfig.trunk ?? null);
   }
   const gh = client(main, signal);
   const from = now - walkDays * 86_400_000;
   const since = `, since: "${new Date(from).toISOString()}"`;
-  const { trunk, name, head, page: first } = await readTrunk(gh, historyOf('', since));
+  const { trunk, name, head, page: first } = await readTrunk(gh, historyOf('', since), mainConfig?.trunk ?? null);
   const walked: Commit[] = [];
   let page = first;
   for (;;) {
@@ -769,7 +778,7 @@ export function isInside(main: string, path: unknown): path is string {
 
 const count = (text: string, word: string) => Number(new RegExp(`(\\d+) ${word}`).exec(text)?.[1] ?? 0);
 
-export async function readDiff(main: string, folder: string, exec: Exec): Promise<Diff | null> {
+export async function readDiff(main: string, folder: string, exec: Exec, field: string | null): Promise<Diff | null> {
   if (!isInside(main, folder)) throw new Error('board: the folder is outside the repository');
   const cwd = resolve(folder);
   const options = { timeout: 10_000, execute: exec };
@@ -778,8 +787,9 @@ export async function readDiff(main: string, folder: string, exec: Exec): Promis
   const branch = current.stdout.trim();
   const named = branch ? await readBase(branch, cwd, options).catch(() => undefined) : null;
   if (named === undefined) return null;
+  const base = named || field;
   const { code, stdout } = await runGit(
-    ['-C', cwd, 'diff', '--shortstat', '--merge-base', named ? `refs/remotes/origin/${named}` : 'origin/HEAD'],
+    ['-C', cwd, 'diff', '--shortstat', '--merge-base', base ? `refs/remotes/origin/${base}` : 'origin/HEAD'],
     options,
   );
   const files = count(stdout, 'files? changed');

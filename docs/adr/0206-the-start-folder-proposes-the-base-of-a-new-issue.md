@@ -2,12 +2,13 @@
 
 ## Date
 
-2026-12-14
+2026-12-16
 
 ## Related
 
 - [Issue #522](https://github.com/ddinkov10/celetis/issues/522) holds the intent and the spec. Its sections "Approaches", "Risks", and "Logic demo" hold the pick and the replies that this record names.
 - [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): the label `base:<branch>`, the act that saves it, and the record of the lane base.
+- [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): the trunk replaces the default branch in decisions 1, 3, 4, and 5 and in the consequences below. `celetis base` also prints the trunk. With no field, the two are the same branch.
 - [ADR-0179](0179-a-free-text-request-checks-the-open-issues-in-agent-text.md): the module `new-issue.md`, which now also gets and saves the base.
 - `plugins/celetis/docs/workflow.md`, "The base of an issue", states the rules for the maintainer.
 

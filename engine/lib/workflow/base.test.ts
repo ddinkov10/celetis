@@ -246,4 +246,14 @@ describe('folderBase', () => {
   ])('the folder on %p with the record %p gives %p', (branch, record, base) => {
     expect(folderBase(branch, record, 'main')).toBe(base);
   });
+
+  test.each([
+    ['celetis-trial', null, 'celetis-trial'],
+    ['feat/7-export', null, 'celetis-trial'],
+    ['main', null, 'main'],
+    ['prototype/7-export', null, 'celetis-trial'],
+    ['feat/7-export', 'develop', 'develop'],
+  ])('the folder on %p with the record %p gives %p on the trunk celetis-trial', (branch, record, base) => {
+    expect(folderBase(branch, record, 'celetis-trial')).toBe(base);
+  });
 });

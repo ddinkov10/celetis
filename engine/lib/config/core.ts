@@ -2,11 +2,12 @@ import { type Document, isAlias, isMap, isScalar, isSeq, parseAllDocuments } fro
 import { z } from 'zod';
 import { type Host, hosts, isHost } from '../host/names.ts';
 import { orderVersion } from '../state/fields.ts';
+import { trunkName } from '../trunk/trunk.ts';
 import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 6;
+export const configSchema = 7;
 
 type Path = (string | number)[];
 
@@ -248,6 +249,7 @@ function firstRuleError(
 const isMapping = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const trunkLine = 'not a valid branch name of the trunk; name a long-lived branch, or remove the field';
 const pathLine = 'need a relative path of a .ts file in the checkout';
 const skillLine = 'need a skill name: a lowercase letter, then lowercase letters, digits, or -';
 const laneGateLine = 'need manual, auto, or a mapping from a step of the lane to manual or auto';
@@ -340,6 +342,7 @@ export const configShape = z.strictObject({
   board: z.strictObject({ port: z.int().min(1024).max(65535).optional() }).optional(),
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: z.boolean().optional(),
+  trunk: z.string().refine(trunkName).optional(),
   suite: nulFree.optional(),
   custom: entries(z.string().regex(skillName), nulFree).optional(),
   codexProfiles: entries(z.string().min(1), hostProfile).optional(),
@@ -378,6 +381,7 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['maxAgents', integerLine],
   ['worktreeSetup', (value) => (typeof value === 'string' ? pathLine : 'need a string')],
   ['holdLanding', () => 'need a boolean'],
+  ['trunk', () => trunkLine],
   ['suite', textLine],
   ['custom.*', textLine],
   ['codexProfiles.*.reviewer.rank', integerLine],

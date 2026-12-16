@@ -8,7 +8,7 @@ import type { LandingContext, Mechanism } from './landing.ts';
 
 export function mergeMechanism(context: LandingContext, config: Extract<Config, { landing: 'merge' }>): Mechanism {
   const { suite } = config;
-  const { n, subject, main, laneBase, defaultBranch, branch, tip, base, checkout, stale, signal } = context;
+  const { n, subject, main, laneBase, trunk, branch, tip, base, checkout, stale, signal } = context;
   const { marked, git, gitRaw, die, interrupted, preflight, closeIssue, setCleanup } = context;
   const shown = printable(laneBase);
   let offBase = false;
@@ -75,7 +75,7 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
     lateMarks: () => [],
     async after() {
       const onBase = await onBranch(context, laneBase);
-      if ((offBase || !onBase) && (onBase || laneBase === defaultBranch))
+      if ((offBase || !onBase) && (onBase || laneBase === trunk))
         console.log(`land: the main checkout did not move to origin/${shown}; run git pull on ${shown} there`);
     },
   };

@@ -7,6 +7,7 @@ export type MarkedIssue = Readonly<{
   state: 'open' | 'closed';
   landed: string | null;
   laneBase: string;
+  trunk: string;
   defaultBranch: string;
   mergeCommits: boolean | null;
   marks: readonly Mark[];
@@ -30,16 +31,17 @@ type Stopped = Extract<Outcome, { kind: 'stopped' }>;
 const names = (marks: readonly Mark[]) => marks.map((mark) => mark.branch);
 
 function beforeLanding(issue: MarkedIssue): Left {
-  const { marks, defaultBranch } = issue;
+  const { marks, trunk } = issue;
   if (marks.length === 0) return { kind: 'land', waiting: [] };
+  const role = trunk === issue.defaultBranch ? 'the default branch' : 'the trunk';
   const lines: string[] = [];
-  if (issue.laneBase !== defaultBranch)
+  if (issue.laneBase !== trunk)
     lines.push(
-      `the lane base ${printable(issue.laneBase)} is not the default branch ${printable(defaultBranch)}; a marked issue lands on the default branch`,
+      `the lane base ${printable(issue.laneBase)} is not ${role} ${printable(trunk)}; a marked issue lands on ${role}`,
     );
   for (const { branch, valid, onOrigin } of marks) {
     const shown = printable(branch);
-    if (branch === defaultBranch) lines.push(`the mark also:${shown} names the default branch; remove the mark`);
+    if (branch === trunk) lines.push(`the mark also:${shown} names ${role}; remove the mark`);
     else if (!valid) lines.push(`the mark also:${shown} is not a valid branch name; remove the mark`);
     else if (!onOrigin) lines.push(`the branch ${shown} is not on origin; push it or remove the mark`);
   }

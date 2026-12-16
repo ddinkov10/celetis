@@ -12,6 +12,7 @@ import { requireWired } from './lib/setup/status.ts';
 import { installRecorder, markDefect, passOn } from './lib/state/events.ts';
 import { isCommit } from './lib/state/fields.ts';
 import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
+import { trunkOf } from './lib/trunk/trunk.ts';
 import { hasPage, partialPage, visualFolder, visualLink, visualPage } from './lib/workflow/visual.ts';
 
 const claudeInstall =
@@ -80,12 +81,13 @@ export async function main(argv: string[]): Promise<ExitCode> {
     }
     process.chdir(main);
     const remote = await runGit(['ls-remote', '--symref', 'origin', 'HEAD'], { cwd: main });
-    const trunk = /^ref: refs\/heads\/(\S+)\tHEAD$/.exec(firstLine(remote.stdout))?.[1];
-    if (remote.code !== 0 || !trunk)
+    const named = /^ref: refs\/heads\/(\S+)\tHEAD$/.exec(firstLine(remote.stdout))?.[1];
+    if (remote.code !== 0 || !named)
       throw new HostError(
         `celetis-visual: cannot read the default branch of origin: ${firstLine(remote.stderr)}`,
         exits.blocked,
       );
+    const trunk = trunkOf(operation.mainConfig, named);
     const fetched = await runGit(['fetch', '-q', 'origin', `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`], {
       cwd: main,
     });

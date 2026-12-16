@@ -2,13 +2,14 @@
 
 ## Date
 
-2026-12-15
+2026-12-16
 
 ## Related
 
 - [Issue #520](https://github.com/ddinkov10/celetis/issues/520) holds the intent and the spec. Its sections "Approaches" and "Logic demo" hold the pick and the replies that this record names.
 - [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): the label `base:<branch>`, which the stops of the removal read.
 - [ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md): the label `also:<branch>`, the form `land --update`, and the way out of a conflict. It replaces decision 7 and adds a stop of the removal.
+- [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): the field `trunk`. Where this record says "the default branch" as the target of `land --branch`, it means the trunk. The form refuses the trunk, and its line says to set the trunk to the default branch first when the field names the branch. This is the move of the work from a trial branch.
 - [ADR-0001](0001-agents-merge-lane-prs.md), [ADR-0008](0008-the-build-step-lands-the-change.md), [ADR-0072](0072-one-master-daemon-runs-every-issue-run.md), [ADR-0078](0078-the-master-daemon-runs-each-landing.md), [ADR-0124](0124-land-runs-the-landing-when-no-daemon-runs.md), [ADR-0137](0137-land-finishes-when-github-refuses-a-branch-deletion.md), [ADR-0141](0141-the-daemon-keeps-a-lifecycle-log-of-its-own.md): each had one clause that named the landing of an issue as the only landing. Each clause now says "for an issue" or names this record.
 - `plugins/celetis/docs/workflow.md`, "A landing of a long-lived branch", states the rules for the maintainer.
 - Matches of the search that stay unchanged. Each speaks of the squash or the one landing path of an issue. That stays true. The records are ADR-0009, ADR-0020, ADR-0062, ADR-0068, ADR-0102, ADR-0110, ADR-0111, ADR-0120, ADR-0125, ADR-0126, ADR-0130, ADR-0157, ADR-0158, ADR-0160, ADR-0161, ADR-0162, ADR-0187, ADR-0206, and `docs/explanation/overview.md` and `records.md`. ADR-0035 holds evidence of a lock file. ADR-0143 holds the hold. A landing of a branch ignores it, because a held change is on no branch.

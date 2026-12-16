@@ -14,6 +14,7 @@ import { dropRepair, keepRepair, nextAct, readRepair } from './repair.ts';
 
 export type BackMerge = Readonly<{
   branch: string;
+  trunk: string;
   defaultBranch: string;
   landed: string | null;
   again: string;
@@ -25,9 +26,9 @@ export async function backMerge(
   request: BackMerge,
 ): Promise<Readonly<{ kind: 'done'; commit: string | null } | { kind: 'dropped' }>> {
   const { main, signal, git, die, sameSettings } = tools;
-  const { branch, defaultBranch, again, stillWanted } = request;
+  const { branch, trunk, defaultBranch, again, stillWanted } = request;
   const shown = printable(branch);
-  const shownDefault = printable(defaultBranch);
+  const shownTrunk = printable(trunk);
   const names = temporaryNames(branch, 'update');
   const worktree = join(laneFolder(main), names.folder);
   await dropWorktree(worktree, main).catch((error: unknown) =>
@@ -35,12 +36,12 @@ export async function backMerge(
   );
   const fetchBoth = () =>
     git(
-      ['fetch', '-q', 'origin', baseRefspec(defaultBranch), baseRefspec(branch)],
-      ['blocked', `cannot fetch ${shownDefault} and ${shown} from origin`],
+      ['fetch', '-q', 'origin', baseRefspec(trunk), baseRefspec(branch)],
+      ['blocked', `cannot fetch ${shownTrunk} and ${shown} from origin`],
     );
   await fetchBoth();
   const base = await git(['rev-parse', onOrigin(branch)]);
-  const tip = await git(['rev-parse', onOrigin(defaultBranch)]);
+  const tip = await git(['rev-parse', onOrigin(trunk)]);
   let repair = await readRepair(tools, request, base);
   if (repair.kind === 'pending')
     die('prerequisite', `the repair worktree ${printable(repair.worktree)} is not ready: ${repair.cause}; ${again}`);
@@ -59,17 +60,17 @@ export async function backMerge(
     repaired === null
       ? await mergeTree(tools, base, tip)
       : { tree: await git(['rev-parse', `${repaired}^{tree}`]), conflict: false };
-  const subject = `chore: merge ${defaultBranch} into ${branch}`;
+  const subject = `chore: merge ${trunk} into ${branch}`;
   const moved = () => die('repair', `the head of ${shown} changed, and ${shown} is as it was; ${again}`);
   const preflight = async () => {
-    await sameSettings();
+    await sameSettings(defaultBranch);
     await fetchBoth();
     if ((await git(['rev-parse', onOrigin(branch)])) !== base) moved();
   };
   const arrived = async (commit: string) => {
     await git(
       ['fetch', '-q', 'origin', baseRefspec(branch)],
-      ['blocked', `cannot read ${shown} from origin, so ${shownDefault} can be on it; ${again}`],
+      ['blocked', `cannot read ${shown} from origin, so ${shownTrunk} can be on it; ${again}`],
     );
     const head = await git(['rev-parse', onOrigin(branch)]);
     if (await contains(tools, head, commit)) return true;
@@ -85,7 +86,7 @@ export async function backMerge(
   const make = async () => repaired ?? git(['commit-tree', tree, '-p', base, '-p', tip, '-m', subject]);
   const combined: Combined = {
     target: branch,
-    source: defaultBranch,
+    source: trunk,
     base,
     tip,
     tree,
@@ -104,7 +105,7 @@ export async function backMerge(
     combined,
     mechanism,
     made,
-    `the merge of ${shownDefault} into ${shown}`,
+    `the merge of ${shownTrunk} into ${shown}`,
     async () => {
       await preflight();
       return stillWanted();
@@ -117,8 +118,8 @@ export async function backMerge(
     return keepRepair(tools, request, { conflict: false, commit: made });
   });
   if (commit === null) return dropped();
-  if (await contains(tools, commit, tip)) console.log(`land: ${shownDefault} is on ${shown}`);
-  else console.log(`land: ${shown} has the repair, and lacks newer commits of ${shownDefault}; ${again}`);
+  if (await contains(tools, commit, tip)) console.log(`land: ${shownTrunk} is on ${shown}`);
+  else console.log(`land: ${shown} has the repair, and lacks newer commits of ${shownTrunk}; ${again}`);
   await dropRepair(tools, branch);
   const pull = await pullLine(branch, main, signal);
   if (pull !== null) console.log(pull);
@@ -131,17 +132,19 @@ export async function runUpdateLanding(landing: UpdateLanding, main: string, sig
   const branch = landing.update;
   const shown = printable(branch);
   return framed(landing.selection, main, signal, async (tools) => {
-    const { defaultBranch } = await namedBranch(tools, branch);
+    const { defaultBranch, trunk } = await namedBranch(tools, branch);
+    if (branch === defaultBranch) tools.die('usage', `${shown} is the default branch; name another branch`);
     if ((await originTip(tools, branch)) === null) tools.die('usage', `${shown} is not on origin; nothing to update`);
     const end = await backMerge(tools, {
       branch,
+      trunk,
       defaultBranch,
       landed: null,
       again: `run ${againCommand(landing)} again`,
       stillWanted: async () => true,
     });
     if (end.kind === 'done' && end.commit === null)
-      console.log(`land: ${shown} has all of ${printable(defaultBranch)}; nothing to merge`);
+      console.log(`land: ${shown} has all of ${printable(trunk)}; nothing to merge`);
     return { status: exits.done, defect: null, landed: null };
   });
 }

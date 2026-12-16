@@ -47,7 +47,7 @@ It ends with a new key, a picked key, or a stop; the caller says where it goes o
    An answer that also asks for something else: act on the answer by the table, then do the other
    request as usual.
 4. **Choose the base.** Run `celetis --agent <host> base` in the checkout of the entry. On exit 0, it
-   prints `{"base":"<branch>","default":"<branch>"}`. When the request names an epic, also run
+   prints `{"base":"<branch>","default":"<branch>","trunk":"<branch>"}`. When the request names an epic, also run
    `celetis --agent <host> issue <epic> view`. Exit 6 of that view is the stop of step 2. The first
    source that applies gives the base:
    1. The request names a branch for the work, for example "do this on develop". A mention of a
@@ -56,7 +56,7 @@ It ends with a new key, a picked key, or a stop; the caller says where it goes o
    3. The field `base` of the output. Run `git branch --show-current` there: when it prints another
       branch than the base, the base is the one of the lane of this checkout.
 
-   When the base equals `default`, go to step 6, with no base line and no new question. In each other
+   When the base equals `trunk`, go to step 6, with no base line and no new question. In each other
    case, go to step 5, also when the command failed.
 5. **Ask for the base.** Show the intent and this line. Ask "proceed?" and wait for the answer:
 
@@ -84,9 +84,9 @@ It ends with a new key, a picked key, or a stop; the caller says where it goes o
 7. **Save the base.** Run `celetis --agent <host> issue <n> base <branch>` with the new key, before
    each other act on the issue. The branch is the one that the answer named, else the one of step 4:
    do not read the folder again.
-   - When the branch equals `default`, run no save. There is one exception: the request names an
+   - When the branch equals `trunk`, run no save. There is one exception: the request names an
      epic, and the view of that epic shows the label of another base. Then save the branch.
-   - When the command `base` failed, always save, because the default branch is not known.
+   - When the command `base` failed, always save, because the trunk is not known.
    - On a nonzero exit of the save, start no route, no `triage`, no record, and no lane. Give the
      person the key and the failure, and wait: the act is not at its end. After the cause is gone,
      run the save again, then go on with the new key. A branch that the person names then replaces

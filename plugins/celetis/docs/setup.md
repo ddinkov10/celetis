@@ -19,7 +19,7 @@ owner.
 
 No file of the plugin names a part of a product, apart from the records of `docs/adr/`. The plugin
 names a role, for example "the verify gate of the project", and the product project names the thing.
-A lane ends when the change is on its lane base, the default branch of the repository on GitHub unless the issue names another branch. The
+A lane ends when the change is on its lane base. The lane base is the trunk unless the issue names another branch. The trunk is the field `trunk`, else the default branch of the repository on GitHub. The
 verify gate, the deployment, and each other part of a product stay in the product project. The
 plugin on `main` has no `version`; only the commit of a release tag holds the version of that tag.
 The plugin has no declared dependency. Shared permissions restrict direct merges, and personal host
@@ -96,15 +96,17 @@ These rules complete the table:
 
 ### The report of `setup status`
 
-The stops come first, then the deprecated lines, then the suggestions, then the closing line:
+The trunk line comes first, then the stops, then the deprecated lines, then the suggestions, then the closing line:
 
 ```text
+setup: trunk: <trunk>
 setup: <kind>: <subject>: <cause>
 setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it
 setup: suggestion: <subject>: <cause>
 Run /celetis:setup in the main checkout: <path>
 ```
 
+The trunk line is there only when `.celetis.yaml` has the field `trunk`. It is no finding, and it never changes the exit.
 With no stop, the line `setup: the required wiring is complete` comes before the suggestions. A deprecated line
 names a field of `.celetis.yaml` that a later major version removes. It is no finding: it adds no closing
 line, and it never changes the exit. With no finding, that line and the deprecated lines end the report. With no checkout, the closing line is
@@ -139,8 +141,9 @@ it converts the file in memory by the rules of
 `setup: .celetis.yaml: schema <number, or none>: setup converts the file to schema <current>` and
 one line for each change, and changes no file; `try` prints the same lines. A field error that
 is left after the conversion prints one line for each field, and `check` exits 2. Its output is
-one JSON line `{"config":...}`. The value `config` is the validated configuration, after the
-conversion of an older file, or `null` with no file. A schema-4 file has no `agents.order`.
+one JSON line `{"config":...,"trunk":{"branch":...,"default":...,"named":...}}`. The value `config` is the validated configuration, after the
+conversion of an older file, or `null` with no file. The value `trunk` holds the current branch of the main
+checkout, the default branch, and the field `trunk` of `.celetis.yaml`, or `null` with no field. A schema-4 file has no `agents.order`.
 `check` takes the order from `answers.hosts` of an
 [old record that setup moves](#the-migration-of-the-old-record). With no old record, `check` cannot
 know the hosts. It exits 0, prints `setup: .celetis.yaml: agents.order: setup writes it from --hosts`
@@ -157,6 +160,26 @@ also which goes second. In the first of these questions, the first agent of `con
 "first now", when it is checked. A session with no multi-select question shows a numbered list with
 the same marks, and the person gives the numbers in priority order. A reply with no whole order gets
 the order question. An invocation that names the agents can settle the question.
+
+### The trunk question
+
+`check` stops on a detached HEAD, and when `.celetis.yaml` names a trunk that the main checkout is not
+on: `the main checkout is on <branch>, not on <trunk>; switch to <trunk> first`. With no field, on a
+branch that is not the default branch:
+
+- When the branch has the lane branch form of an issue or a `prototype/` form, the session asks no
+  question. The commands `check`, `write`, and `try` stop with
+  `the main checkout is on <branch>, not on <default>; switch to <default> first`.
+- When the branch is not on `origin`, `check` stops before any write:
+  `<branch> is not on origin; push <branch> first, or switch to <default>`.
+- When the branch is on `origin`, `check` exits 0, and the session asks one question before any
+  write: wire Celetis on that branch? The default branch does not change. A yes passes
+  `--trunk <branch>` to `try` and `write`. A no stops with
+  `the main checkout is on <branch>, not on <default>; switch to <default> first`, and writes nothing.
+
+`write` and `try` with no `--trunk` stop with that line too. A `--trunk` value that is not the
+current branch exits 2. When the field names the current branch, a rerun asks no question. The
+behind and ahead checks compare the local branch with `origin/<trunk>`.
 
 ## `setup try`
 
@@ -225,7 +248,7 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
   files retain content outside owned scopes. Differing unowned settings and rules stay unchanged
   with exact path warnings and no new claim. Unrecorded old wiring needs
   [owner review](#review-old-wiring).
-- In `.celetis.yaml`, setup owns these keys. They are required `schema` (the schema number of its engine, written as an integer), `tracker` (`github`, `local`, or `plane`), `landing`, and `suite` (with `merge` only). With `plane`, setup also owns the mapping `plane`. It also owns `agents.order`, which it overwrites with the `--hosts` value. It writes no
+- In `.celetis.yaml`, setup owns these keys. They are required `schema` (the schema number of its engine, written as an integer), `tracker` (`github`, `local`, or `plane`), `landing`, and `suite` (with `merge` only). With `plane`, setup also owns the mapping `plane`. With `--trunk <branch>`, or when the field names the current branch, setup owns `trunk` and prints `setup: trunk: <trunk>` ([The trunk question](#the-trunk-question)). It also owns `agents.order`, which it overwrites with the `--hosts` value. It writes no
   other key of `agents`, and it removes none. The conversion from schema 4 only moves `agents.<step>`
   under `agents.steps`. With no file, it makes one with `schema`, `tracker`, `landing`, `agents.order`, and, with `merge`, `suite`. In a
   valid file, it adds missing entries, refreshes recorded owned values, and removes an obsolete
@@ -936,7 +959,8 @@ paths and excludes unrelated product changes. After a failed write, the report s
 path, `git status --short`, the complete diff of each changed or deleted setup path, and every new
 setup file in full. Partial writes need owner review and a commit or restore before retry; setup
 claims no success and makes no automatic push. After a successful write, setup asks one question:
-commit and push to the trunk of `origin`?
+commit and push to the trunk of `origin`? The trunk is the field `trunk` of `.celetis.yaml` that the
+write left, else the default branch.
 
 - On a yes, setup commits the files that it changed, with the subject
   `chore(celetis): wire the project for the celetis lanes`, and it pushes the trunk. The push also

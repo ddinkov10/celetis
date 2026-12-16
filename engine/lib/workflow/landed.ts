@@ -8,7 +8,7 @@ import { keyedSubject, laneKey } from './workflow.ts';
 
 export type LandedInput = Readonly<{
   branch: string;
-  defaultBranch: string;
+  trunk: string;
   landing: 'merge' | 'pr';
   cwd: string;
   signal?: AbortSignal;
@@ -59,7 +59,7 @@ export async function readMarks(
 }
 
 export async function landedCommit(input: LandedInput): Promise<string | null> {
-  const { branch, defaultBranch, landing, cwd, signal, codeHost } = input;
+  const { branch, trunk, landing, cwd, signal, codeHost } = input;
   const read = async (args: readonly string[], absent: number | null = null): Promise<string | null> => {
     const result = await runGit(args, { cwd, signal });
     signal?.throwIfAborted();
@@ -67,10 +67,10 @@ export async function landedCommit(input: LandedInput): Promise<string | null> {
     if (result.code === absent && !result.stderr) return null;
     throw new HostError(result.stderr.trimEnd() || `git ${args[0]} failed (exit ${result.code})`, exits.blocked);
   };
-  const onDefault = `refs/remotes/origin/${defaultBranch}`;
+  const onTrunk = `refs/remotes/origin/${trunk}`;
   const contained = async (commit: string) => {
-    await read(['fetch', '-q', 'origin', baseRefspec(defaultBranch)]);
-    return (await read(['merge-base', '--is-ancestor', commit, onDefault], 1)) !== null;
+    await read(['fetch', '-q', 'origin', baseRefspec(trunk)]);
+    return (await read(['merge-base', '--is-ancestor', commit, onTrunk], 1)) !== null;
   };
   if (landing === 'merge') {
     const recorded = await read(['config', '--get', landedKey(branch)], 1);
@@ -82,7 +82,7 @@ export async function landedCommit(input: LandedInput): Promise<string | null> {
     if (error instanceof CodeHostError) throw new HostError(error.text, exits.blocked);
     throw error;
   });
-  const pull = closed.find((each) => each.mergedAt && each.base.ref === defaultBranch && each.head.sha === tip);
+  const pull = closed.find((each) => each.mergedAt && each.base.ref === trunk && each.head.sha === tip);
   if (!pull) return null;
   if (pull.mergeCommit && (await contained(pull.mergeCommit))) return pull.mergeCommit;
   const n = laneKey(branch);
@@ -96,11 +96,11 @@ export async function landedCommit(input: LandedInput): Promise<string | null> {
           '--format=%H',
           '--fixed-strings',
           `--grep=${keyedSubject('', n).trimStart()}`,
-          onDefault,
+          onTrunk,
         ]);
   if (!found)
     throw new HostError(
-      `PR #${pull.number} is merged, but origin/${printable(defaultBranch)} has no commit of ${printable(branch)}: ${pull.url}`,
+      `PR #${pull.number} is merged, but origin/${printable(trunk)} has no commit of ${printable(branch)}: ${pull.url}`,
       exits.blocked,
     );
   return found;

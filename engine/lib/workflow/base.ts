@@ -46,7 +46,7 @@ export const parentLabels = (tracker: Pick<Tracker, 'issue'>, parent: IssueKey):
 export async function namedBase(
   tracker: Pick<Tracker, 'issue'>,
   issue: Pick<Issue, 'key' | 'labels' | 'parent'>,
-  defaultBranch: string,
+  trunk: string,
   valid = validBranch,
 ): Promise<NamedBase> {
   let holder = issue.key;
@@ -57,7 +57,7 @@ export async function namedBase(
   }
   const refused = (reason: string): NamedBase => ({ kind: 'refused', reason: printable(`#${holder} ${reason}`) });
   const [label] = found;
-  if (label === undefined) return { kind: 'branch', branch: defaultBranch };
+  if (label === undefined) return { kind: 'branch', branch: trunk };
   if (found.length > 1) return refused(`has several base labels (${found.join(' ')}); keep one`);
   const branch = branchOfLabel(label) as string;
   if (!(await valid(branch))) return refused(`has the label ${label}, which names no valid branch; correct it`);
@@ -100,12 +100,12 @@ export async function onOrigin(base: string, cwd: string, signal?: AbortSignal):
   return (await read(args, 2, { cwd, signal })) !== null;
 }
 
-export function folderBase(branch: string, record: string | null, defaultBranch: string): string {
-  if (branch === '' || branch === defaultBranch || branch.startsWith('prototype/')) return defaultBranch;
-  return isLaneBranch(branch) ? (record ?? defaultBranch) : branch;
+export function folderBase(branch: string, record: string | null, trunk: string): string {
+  if (branch === '' || branch === trunk || branch.startsWith('prototype/')) return trunk;
+  return isLaneBranch(branch) ? (record ?? trunk) : branch;
 }
 
-export async function proposedBase(cwd: string, defaultBranch: string): Promise<string> {
+export async function proposedBase(cwd: string, trunk: string): Promise<string> {
   const branch = (await read(['branch', '--show-current'], null, { cwd })) ?? '';
   const record = isLaneBranch(branch) ? await readBase(branch, cwd) : null;
   if (record === moving)
@@ -115,9 +115,9 @@ export async function proposedBase(cwd: string, defaultBranch: string): Promise<
       ),
       exits.prerequisite,
     );
-  const candidate = folderBase(branch, record, defaultBranch);
-  if (candidate === defaultBranch) return candidate;
-  return (await onOrigin(candidate, cwd)) ? candidate : defaultBranch;
+  const candidate = folderBase(branch, record, trunk);
+  if (candidate === trunk) return candidate;
+  return (await onOrigin(candidate, cwd)) ? candidate : trunk;
 }
 
 export const baseRefspec = (base: string): string => `+refs/heads/${base}:refs/remotes/origin/${base}`;

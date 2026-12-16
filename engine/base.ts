@@ -6,6 +6,7 @@ import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
 import { services } from './lib/services/services.ts';
 import { installRecorder } from './lib/state/events.ts';
+import { trunkOf } from './lib/trunk/trunk.ts';
 import { proposedBase } from './lib/workflow/base.ts';
 
 export async function main(argv: string[]): Promise<ExitCode> {
@@ -32,7 +33,8 @@ export async function main(argv: string[]): Promise<ExitCode> {
         exits.blocked,
       );
     });
-    console.log(JSON.stringify({ base: await proposedBase(cwd, defaultBranch), default: defaultBranch }));
+    const trunk = trunkOf(operation.mainConfig, defaultBranch);
+    console.log(JSON.stringify({ base: await proposedBase(cwd, trunk), default: defaultBranch, trunk }));
     return exits.done;
   } catch (error) {
     if (error instanceof HostError) {

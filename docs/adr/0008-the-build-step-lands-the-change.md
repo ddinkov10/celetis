@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
 
 ## Date
 
-2026-12-15
+2026-12-16
 
 ## Related
 
@@ -17,6 +17,7 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
   (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the script, the gate rule,
   and the step-end rule
 - [ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md): a marked issue lands on the default branch, then merges it into each marked branch, and closes after the last one. The landing and close clauses below hold for an issue with no mark.
+- [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): a lane with no label has the trunk of `.celetis.yaml` as its base, else the default branch. A landing on a trunk that is not the default branch closes the issue by Celetis.
 - [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): the lane base replaces the trunk in the decision below. The lane base is
   the branch that the issue or its epic names, else the default branch
 - ADR-0007 (`docs/adr/0007-specify-is-a-step-of-the-runner.md`): it made `specify` a step of the

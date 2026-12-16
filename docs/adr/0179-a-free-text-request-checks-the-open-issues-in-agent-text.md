@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-14
+2026-12-16
 
 ## Related
 
@@ -13,6 +13,8 @@
   the module of the decision.
 - [ADR-0206](0206-the-start-folder-proposes-the-base-of-a-new-issue.md): the base of the lane, the second question of the
   module.
+- [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): the trunk replaces the default branch in
+  the question of the base (item 3 of "Decision"). With no field, the two are the same branch.
 - [ADR-0036](0036-the-engine-enforces-the-lifecycle-and-the-landing.md): the engine enforces the lifecycle and the
   landing. A reader can ask why this check is not in the engine.
 - [ADR-0144](0144-the-github-tracker-reads-only-the-text-of-trusted-authors.md): the GitHub tracker reads only the

@@ -425,7 +425,7 @@ or select that skill in the skill selector of the host. The desktop selector is 
 
 | You type | The session | It leaves on the issue |
 |---|---|---|
-| `/celetis:intake <the request>` | writes the intent in your words, looks for an open issue with the same reason and asks you on a match, and asks "proceed?". When the base is not the default branch, it shows the base and asks before the issue exists | a new issue `#<n>` with the intent and the label `needs-triage`, or the open issue with the same reason that you pick |
+| `/celetis:intake <the request>` | writes the intent in your words, looks for an open issue with the same reason and asks you on a match, and asks "proceed?". When the base is not the trunk, it shows the base and asks before the issue exists | a new issue `#<n>` with the intent and the label `needs-triage`, or the open issue with the same reason that you pick |
 | `/celetis:triage #<n>` | picks the lane and the model and the effort level of its first step, and asks whether to go on | an `Effort: specify <model> <level>` comment with its reason, and the lane label, here `enhancement` |
 | `/celetis:feature #<n>` | makes the lane worktree and runs `specify`: the design, in a conversation with you, then the model and the effort level of `plan` | an `Effort: plan <model> <level>` comment, and the spec that you approved, as the body of the issue |
 | `/celetis:plan #<n>`, in a new session | writes the plan: your steps (the human acts of the lane), the build flow, tasks with a capability score, and a Verify phase; then it picks the model and the effort level of `implement` | an `Effort: implement <model> <level>` comment; a `## Plan` comment; `ready-for-agent` unless `ready-for-human` holds the issue, in which case the human hold stays and the agent label is removed |
@@ -469,7 +469,7 @@ or select that skill in the skill selector of the host. The desktop selector is 
   remote branch with HTTP 403, `land` prints a warning that names the branch, and finishes. When a
   daemon runs, it runs one landing at a time, and a second `land` waits for its turn; with no
   daemon, `land` runs the landing itself. `docs/issue-tracker.md`, "Branches, PRs, merge", and
-  `references/procedures/landing/landing.md` give the steps. `land --branch <branch>` lands a long-lived branch. The maintainer names the branch, and no step runs it (`docs/workflow.md`, "A landing of a long-lived branch"). A marked issue (`issue <n> also <branch>`) also reaches its marked branches. `land --update <branch>` merges the default branch into one branch with no issue (`docs/workflow.md`, "A marked issue").
+  `references/procedures/landing/landing.md` give the steps. `land --branch <branch>` lands a long-lived branch. The maintainer names the branch, and no step runs it (`docs/workflow.md`, "A landing of a long-lived branch"). A marked issue (`issue <n> also <branch>`) also reaches its marked branches. `land --update <branch>` merges the trunk into one branch with no issue (`docs/workflow.md`, "A marked issue").
 - The other lanes are shorter. `/celetis:bug` finds the root cause, posts it as a `## Root cause`
   comment, and hands on to `plan`. `/celetis:chore` makes a change with no change of behavior: it
   verifies, commits, and lands in one session. `/celetis:hotfix` fixes broken production in one

@@ -21,6 +21,7 @@ nothing after a `---` marker on its line.
 | `board` | Mapping with optional `port`, an integer from 1024 to 65535: the first port to try for the board ("Start the board") | Search starts at 4403 |
 | `worktreeSetup` | A root-relative `.ts` file reference, for example `"scripts/worktree-setup.ts"`, or exactly `""` ("Setup file and instruction text") | No setup |
 | `suite` | A relative path of a TypeScript file in the checkout: the full check of a `merge` landing ("Setup file and instruction text"); required with `landing: merge`, refused with `landing: pr` | With `merge`, the config is refused |
+| `trunk` | Optional: the branch where each lane with no `base:` label starts and lands. It is a valid Git branch name. It is not `HEAD`, a lane branch, or a `prototype/` branch of an issue. The engine reads it from the main checkout | The default branch of `origin`. A value equal to the default branch changes nothing. The move steps are in `docs/workflow.md` |
 | `holdLanding` | A boolean. `true` holds each built `feature` and `bug` issue on its branch until the maintainer lands or discards it on the board (`docs/workflow.md`, "A held change"). `true` with `landing: pr` is refused | `false`: no issue is held; one issue can still be held by `celetis --agent <host> issue <n> hold` or the board |
 | `custom` | Mapping from a skill name of the plugin to an instruction string: an addition to the procedure of that skill | No addition for an omitted skill |
 | `codexProfiles` | Mapping from a runtime identity to its profile: four ordered model slots and the reviewer minimum for that dispatch surface | Each Codex child keeps the parent's model |
@@ -400,6 +401,7 @@ its reader. ADR-0196 records the rule.
 | 4 | Adds the optional field `maxAgents` (#156) | Set `schema: 4`; no other field changes |
 | 5 | Moves `agents.<step>` to `agents.steps.<step>`, and adds the required `agents.order` (#482) | Moves each step preference; writes `agents.order` from the hosts of setup |
 | 6 | Adds the tracker `plane` and the field `plane` (#12) | Set `schema: 6`; no other field changes |
+| 7 | Adds the optional field `trunk` (#534) | Set `schema: 7`; no other field changes |
 
 ## Start the board
 

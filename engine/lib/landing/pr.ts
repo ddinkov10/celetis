@@ -22,7 +22,7 @@ export async function mergedPull({
 }
 
 export function prMechanism(context: LandingContext): Mechanism {
-  const { n, subject, main, laneBase, defaultBranch, branch, tip, base, stale } = context;
+  const { n, subject, main, laneBase, trunk, defaultBranch, branch, tip, base, stale } = context;
   const { git, gitRaw, tracked, checked, die, interrupted, emitError, preflight, closeIssue, setCleanup } = context;
   const shown = printable(laneBase);
   const matches = (pull: Pull | null) =>
@@ -132,7 +132,7 @@ export function prMechanism(context: LandingContext): Mechanism {
     lateMarks: () => late,
     async after() {
       const { onBase, moved } = await moveMain(context, laneBase);
-      if (!onBase && laneBase !== defaultBranch) return;
+      if (!onBase && laneBase !== trunk) return;
       if (!moved)
         console.log(`land: the main checkout did not move to origin/${shown}; run git pull on ${shown} there`);
     },

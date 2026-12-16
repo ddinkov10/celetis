@@ -12,7 +12,7 @@ import { namedBranches, parentLabels } from '../../workflow/base.ts';
 import { deleteBranchAt, type Tree, worktrees } from '../../workflow/worktree.ts';
 import { described, type LandingTools } from '../frame.ts';
 
-export type Removal = Readonly<{ branch: string; defaultBranch: string; from: string }>;
+export type Removal = Readonly<{ branch: string; trunk: string; from: string }>;
 
 export type RemovalState = Readonly<{
   branch: string;
@@ -86,7 +86,7 @@ export async function originTip(tools: LandingTools, branch: string): Promise<st
 
 async function fetchTips(tools: LandingTools, removal: Removal, tip: string | null): Promise<void> {
   const refspec = (name: string) => `+refs/heads/${name}:refs/remotes/origin/${name}`;
-  const names = tip === null ? [removal.defaultBranch] : [removal.defaultBranch, removal.branch];
+  const names = tip === null ? [removal.trunk] : [removal.trunk, removal.branch];
   await read(tools, ['fetch', '-q', 'origin', ...names.map(refspec)]);
 }
 
@@ -101,7 +101,7 @@ async function dirty(tools: LandingTools, { path, prunable }: Tree): Promise<boo
 }
 
 export async function readRemoval(tools: LandingTools, removal: Removal): Promise<RemovalState> {
-  const { branch, defaultBranch } = removal;
+  const { branch, trunk } = removal;
   const { issues, parents } = await tools.tracked(async ({ tracker }) => {
     await tracker.sync();
     const open = (await tracker.issues('open')).filter((issue) => !issue.pull);
@@ -121,7 +121,7 @@ export async function readRemoval(tools: LandingTools, removal: Removal): Promis
       .filter((tree) => tree.branch === branch)
       .map(async (tree) => ({ path: tree.path, dirty: await dirty(tools, tree) })),
   );
-  const tips = [...(tip === null ? [] : [`refs/remotes/origin/${branch}`]), `refs/remotes/origin/${defaultBranch}`];
+  const tips = [...(tip === null ? [] : [`refs/remotes/origin/${branch}`]), `refs/remotes/origin/${trunk}`];
   const unpushedOf = async (name: string) =>
     (await sha(tools, `refs/heads/${name}`)) === null
       ? 0
@@ -196,7 +196,7 @@ export const stopText = (branch: string, causes: readonly string[], landed: bool
 };
 
 export async function removeBranch(tools: LandingTools, removal: Removal, landed: boolean): Promise<void> {
-  const { branch, defaultBranch } = removal;
+  const { branch, trunk } = removal;
   const shown = printable(branch);
   const stop = (causes: readonly string[]): never =>
     tools.die(landed ? 'cleanup' : 'prerequisite', stopText(branch, causes, landed));
@@ -209,9 +209,9 @@ export async function removeBranch(tools: LandingTools, removal: Removal, landed
   const tip = await originTip(tools, branch);
   await fetchTips(tools, removal, tip);
   const stops = [...removalStops(state)];
-  const defaultRef = `refs/remotes/origin/${defaultBranch}`;
-  if (tip !== null && !(await contains(tools, defaultRef, tip)))
-    stops.push(`origin/${shown} has commits that ${printable(defaultBranch)} lacks; land them first`);
+  const trunkRef = `refs/remotes/origin/${trunk}`;
+  if (tip !== null && !(await contains(tools, trunkRef, tip)))
+    stops.push(`origin/${shown} has commits that ${printable(trunk)} lacks; land them first`);
   if (stops.length > 0) stop(stops);
   const deletion = tip === null ? 'gone' : await deleteBranchAt(branch, tip, tools.main, tools.signal).catch(failed);
   if (deletion === 'moved') stop([`origin/${shown} got a new commit before the deletion`]);
@@ -226,10 +226,10 @@ export async function removeBranch(tools: LandingTools, removal: Removal, landed
     }
     const local = await sha(tools, `refs/heads/${branch}`);
     if (local === null) return false;
-    if (!(await contains(tools, defaultRef, local))) return true;
+    if (!(await contains(tools, trunkRef, local))) return true;
     await read(tools, ['branch', '-q', '-D', '--', branch]);
     return false;
   })().catch(failed);
-  if (lacking) stop([`the local ${shown} has commits that ${printable(defaultBranch)} lacks`]);
+  if (lacking) stop([`the local ${shown} has commits that ${printable(trunk)} lacks`]);
   if (deletion === 'gone') console.log(`land: ${shown} and its worktrees are gone`);
 }

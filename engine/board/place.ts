@@ -11,6 +11,7 @@ import {
   readQueueState,
   readStepEnds,
 } from '../lib/board-read/board-read.ts';
+import { readConfig } from '../lib/config/config.ts';
 import type { CoordinatorFacts } from '../lib/coordinator/types.ts';
 import {
   codexStopLine,
@@ -575,10 +576,18 @@ export const createPlacement = ({
     screens = new Map(read);
   };
 
+  const trunkField = () => {
+    try {
+      return readConfig(main).trunk ?? null;
+    } catch {
+      return null;
+    }
+  };
+
   const diffOf = async (cwd: string) => {
     const known = diffs.get(cwd);
     if (known && now() - known.at < DIFF_MS) return known.value;
-    const value = await readDiff(main, cwd, exec);
+    const value = await readDiff(main, cwd, exec, trunkField());
     diffs.set(cwd, { at: now(), value });
     return value;
   };

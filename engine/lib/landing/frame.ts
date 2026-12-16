@@ -8,6 +8,7 @@ import { hostAdapter, requireCan } from '../host/hosts.ts';
 import { runGit } from '../process/git.ts';
 import { type Services, services } from '../services/services.ts';
 import { TrackerError } from '../tracker/tracker.ts';
+import { trunkOf } from '../trunk/trunk.ts';
 
 export const described = (error: unknown) => (error instanceof Error ? error.message : String(error));
 export type Landed = Readonly<{ trunk: string }>;
@@ -30,7 +31,7 @@ export type LandingTools = Readonly<{
   interrupted(): void;
   stopped(): ExitCode;
   emitError(error: unknown): void;
-  sameSettings(): Promise<Config>;
+  sameSettings(defaultBranch: string): Promise<Config>;
   setCleanup(text: string): void;
   setLanded(landed: Landed | null): void;
   keepLanded(): void;
@@ -109,10 +110,12 @@ export async function framed(
         return die('blocked', message);
       }
     };
-    const sameSettings = async (): Promise<Config> => {
+    const sameSettings = async (defaultBranch: string): Promise<Config> => {
       const fresh = await createOperation(await locateCheckouts(main), operation.selection, 'main');
       if (fresh.mainConfig?.landing !== config.landing || suiteOf(fresh.mainConfig) !== suiteOf(config))
         die('blocked', 'the landing mechanism changed; invoke landing again');
+      if (trunkOf(fresh.mainConfig, defaultBranch) !== trunkOf(config, defaultBranch))
+        die('blocked', 'the trunk changed; invoke landing again');
       if (fresh.checkout.main !== operation.checkout.main || fresh.checkout.common !== common)
         die('blocked', 'the checkout changed; invoke landing again');
       return fresh.mainConfig as Config;

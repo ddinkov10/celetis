@@ -349,7 +349,7 @@ ends at its next idle moment, and a Run press starts that lane.
 
 Name the base of an issue with `celetis --agent <host> issue <n> base <branch>`, or set the label
 `base:<branch>` in the tracker. The same label on an epic names the base of each child that has no
-label of its own. A child names the default branch to leave the base of its epic.
+label of its own. A child names the trunk to leave the base of its epic.
 
 A new free-text request gets a proposed base from the first source that applies:
 
@@ -357,9 +357,9 @@ A new free-text request gets a proposed base from the first source that applies:
 2. The base of the epic that the request names.
 3. The folder, by `celetis base`. A lane worktree gives its lane base. Another branch that is on
    `origin` gives itself, except a `prototype/` branch. Another branch that is not on `origin` gives
-   the default branch, with no line about the base.
+   the trunk, with no line about the base.
 
-When the proposal is not the default branch, the session shows it and asks before it creates the issue.
+When the proposal is not the trunk, the session shows it and asks before it creates the issue.
 Confirm it, or name another branch. The session then creates the issue. It saves the base with the act
 above when the issue does not get that base already.
 
@@ -371,11 +371,69 @@ above when the issue does not get that base already.
 - Add the branch to each workflow of the product that runs for PRs. With the landing `pr`, `land`
   stops when no check ran on a PR to that branch.
 
+### The trunk setting and the move
+
+The trunk is the branch where a lane with no `base:` label starts and lands. It is the field `trunk` of
+the `.celetis.yaml` of the main checkout, else the default branch of `origin`
+(`docs/configuration.md`, "Fields and defaults"). The label `base:<branch>` of one issue keeps its rules.
+
+**Wire a branch that is not the default branch.** Run setup in a main checkout that is on that branch,
+for example `celetis-trial`. The default branch does not change.
+
+- The branch must be on `origin`. Else setup stops before it writes:
+  `<branch> is not on origin; push <branch> first, or switch to <default>`.
+- The setup skill asks whether to wire Celetis on the branch. A yes writes `trunk: celetis-trial`. The
+  commit and the push of setup go to that branch.
+- A no stops setup with `the main checkout is on <branch>, not on <default>; switch to <default> first`.
+  Nothing is written.
+- A rerun of setup on the trunk of the field asks nothing again.
+
+**What the trunk changes.** These parts use the trunk. The commands are `worktree <n>`, `celetis base`, `land <n>`, `land --branch`,
+and `land --update`. The marks `also:<branch>` and the landing `pr` use it. `celetis-visual` and the
+diff and the history of the board use it too. With no field, each of them keeps its behavior. The default branch stays for five things:
+
+- The close by a closing keyword. Celetis closes the issue itself after a landing on a trunk that is not the default
+  branch, and it completes the epic.
+- A lane with no base record. Each new lane records its base, so this is an older lane.
+- The line `worktree: #<n>: the base is <base>`. It prints only when the base is not the default branch.
+- The trunk copy of a Celetis source.
+- The check that the default branch did not change during a landing.
+
+**The refusals of a start.** A new lane starts only from a branch that holds the wiring. A start by
+`worktree <n>` and a start by the daemon refuse in two states. Each refusal is exit 3.
+
+- The field names a trunk, and the main checkout is on another branch. The refusal says:
+  `the main checkout is on <branch>, and the trunk is <trunk>; run celetis land --branch <branch>, then switch the main checkout to <trunk>`.
+- `origin/<trunk>` has no `.celetis.yaml`. When the main checkout is on another branch, the line is
+  `<trunk> has no wiring; land <branch> on <trunk> first`. When it is on the trunk, the line is
+  `<trunk> has no wiring on origin; push the setup commit to origin/<trunk> first`.
+
+**The move.** To move the work to the default branch, here `main`, do these steps in order:
+
+1. Change the field to the default branch (`trunk: main`) in a normal lane. That lane lands on the
+   trial branch.
+2. Run `celetis --agent <host> land --branch celetis-trial` in the main checkout. It lands the trial
+   branch on `main`, with the checks of "A landing of a long-lived branch".
+3. Switch the main checkout to `main` and run `git pull`.
+
+- After step 1, no new lane starts until step 3. The first refusal above stops it.
+- `land --branch` refuses the trunk. While the field still names the trial branch, the line is
+  `celetis-trial is the trunk; set the trunk to main first`. With no field, a branch that is the default
+  branch gives `<branch> is the default branch; name another branch`.
+- The field `trunk: main` can stay on `main`. A later change can remove it. For another branch, use the same
+  steps with that branch.
+- A lane that is open across the move recorded the trial branch as its base. Its landing stops with
+  exit 3. Name the trial branch again with `celetis issue <n> base celetis-trial`, or delete the lane.
+- Add the trial branch to each workflow of the product that runs for PRs. With the landing `pr`, `land`
+  stops when no check ran on a PR to that branch.
+
 ### A landing
 
 A landing puts the change on the lane base, the branch that the lane starts from and follows. The lane
-base is the default branch, unless the issue or its epic names another branch
-(`docs/issue-tracker.md`, "Labels"). In this section, the trunk is the default branch.
+base is the trunk, unless the issue or its epic names another branch
+(`docs/issue-tracker.md`, "Labels"). The trunk is the field `trunk` of `.celetis.yaml`, else the default
+branch of `origin` ("The trunk setting and the move"). The trunk copy of a Celetis source is a copy of the
+default branch.
 
 Before `land` puts the change on the lane base, the landing curates the lesson queue in
 the lane (`references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing").
@@ -424,7 +482,7 @@ landing records one `land-exit` event, or one `land-defect` event for a defect, 
 none.
 
 In a Celetis source repository, a landing on the default branch then installs the trunk copy at the
-fetched trunk. A landing on another lane base installs none. [The engine of a Celetis source](install-and-update.md#the-engine-of-a-celetis-source)
+fetched head of the default branch. A landing on another lane base installs none. This includes a trunk that is not the default branch. [The engine of a Celetis source](install-and-update.md#the-engine-of-a-celetis-source)
 gives the rules of the copy. The landing prints
 `land: installs the trunk copy at <12>`, then `land: the trunk copy at <12> is installed`. A failed
 install prints `land: warning: the trunk copy at <12> did not install: <cause>; the daemon keeps <12>`,
@@ -507,7 +565,7 @@ that branch, or a merged PR into that branch has the lane tip as its head. So a 
 cleanup completes the cleanup on the closed issue.
 
 With the landing `merge`, a main checkout on the lane base moves to the new head. A main checkout on
-another branch stays. For a landing on the default branch, `land` then prints
+another branch stays. For a landing on the trunk, `land` then prints
 `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there`. For another
 lane base, it prints this line only when the main checkout is on that branch and did not move.
 For another lane base, `land` also prints `land: the worktree <path> is on <base> and did not move; run git pull there`.
@@ -517,24 +575,24 @@ The line names a worktree of that base, other than the main checkout, with a fol
 (`docs/issue-tracker.md`, "Labels"). An issue with no mark lands as this section says, with no change.
 
 - **The mark.** The maintainer adds it with `celetis --agent <host> issue <n> also <branch>`. A mark counts only on its issue. A person removes it by hand.
-- **Before the landing.** `land` reads the marks first. It stops with exit 3, and nothing lands, when the lane base is not the default branch. It stops when a mark names the default branch or an invalid name. It stops when a marked branch is not on `origin`. With `pr`, it stops when the repository setting says that it refuses merge commits.
-- **The two parts.** The change lands on the default branch first. `land` posts one comment with the landed commit and the waiting branches. Then it runs the back-merge for each marked branch, in the order of the names. A stop of one branch does not stop the next.
-- **The back-merge.** It makes one merge commit with two parents: the tip of the branch, then the tip of the default branch. Its subject is `chore: merge <default branch> into <branch>`. The checks of the landing run on that commit. The default branch never moves in this part.
+- **Before the landing.** `land` reads the marks first. It stops with exit 3, and nothing lands, when the lane base is not the trunk. It stops when a mark names the trunk or an invalid name. It stops when a marked branch is not on `origin`. With `pr`, it stops when the repository setting says that it refuses merge commits.
+- **The two parts.** The change lands on the trunk first. `land` posts one comment with the landed commit and the waiting branches. Then it runs the back-merge for each marked branch, in the order of the names. A stop of one branch does not stop the next.
+- **The back-merge.** It makes one merge commit with two parents: the tip of the branch, then the tip of the trunk. Its subject is `chore: merge <trunk> into <branch>`. The checks of the landing run on that commit. The trunk never moves in this part.
   - With `merge`, `land` checks out the commit in a temporary worktree and pushes it with a lease on the tip that it read. With `pr`, it opens a PR from the temporary branch `celetis-update/<hash>` into the marked branch. It merges that PR with the method "merge commit".
   - A change of the marked branch during the checks stops the back-merge with exit 4. The branch is as it was.
   - A mark that the maintainer removes during the checks is read again before the push or the merge. The branch is then as it was. At a conflict, the landing reads the mark again before it keeps a repair worktree.
-  - A branch that has all of the default branch needs no merge.
-  - All of the default branch comes along. A conflict can come from a change of another issue.
+  - A branch that has all of the trunk needs no merge.
+  - All of the trunk comes along. A conflict can come from a change of another issue.
 - **The close.** While a branch waits, the issue stays open, and the lane and its worktree stay. When each marked branch has the change, `land` closes the issue, completes the parent epic, and removes the lane. The close comment names each branch and its commit.
 - **The PR of the issue.** With `pr`, the PR of a marked issue has the body `Refs #<n>`, so GitHub does not close the issue at the merge. Right before the merge, `land` changes only the link of a body that disagrees with the marks. For an issue with no mark, it changes only a body with `Refs #<n>`. Right before the merge, `land` can read a mark that the start did not read. The run then goes on as a marked issue, as a next start would. The history of the board reads `Refs #<n>` as it reads `Closes #<n>`.
 - **The next start.** A `land` after an end of the process reads what is left, and it lands nothing again. A branch that has the change is done, also after a merge by hand. `docs/issue-tracker.md`, "Branches, PRs, merge", gives the record of the landed commit. The entry of such a lane prints `the change is on <trunk> in <commit>; only the back-merge of the marked branches is left`. The step then runs no task and goes directly to the landing.
-  - A hold applies only to the landing on the default branch. The back-merge needs no second release.
+  - A hold applies only to the landing on the trunk. The back-merge needs no second release.
   - A closed issue gets no back-merge. `land` removes the lane and prints one line `celetis land --update <branch>` for each branch that lacks the change.
   - A marked branch that is not on `origin` is exit 3.
   - `celetis worktree <n>` changes nothing in a lane that waits. `worktree --remove` refuses that lane.
   - `land <n>` for a lane that is not on this machine refuses. Its line names `celetis land --update <branch>`.
-- **The stops.** A back-merge that stops prints `land: the change of #<n> is on <default branch>; <text>`. The change is on the default branch, and the issue stays open. The stop keeps its exit class (3, 4, 5, or 6). Exit 7 is only for a close, a removal, or a pull that stopped. With several stops, the exit is that of the first of these: a repair (4 or 5), a changed branch (4), each other stop. Each stopped branch has its own line. The press of Land on the board writes `## Landing refused` and `ready-for-human` for exit 4 or 5.
-- **The repair.** A conflict of the default branch with the branch is exit 4. Checks that fail on the combined commit are exit 5. Each keeps a worktree `repair-<hash>` in the folder of the lane worktrees, with the local branch `celetis-repair/<hash>`. The line names the path.
+- **The stops.** A back-merge that stops prints `land: the change of #<n> is on <trunk>; <text>`. The change is on the trunk, and the issue stays open. The stop keeps its exit class (3, 4, 5, or 6). Exit 7 is only for a close, a removal, or a pull that stopped. With several stops, the exit is that of the first of these: a repair (4 or 5), a changed branch (4), each other stop. Each stopped branch has its own line. The press of Land on the board writes `## Landing refused` and `ready-for-human` for exit 4 or 5.
+- **The repair.** A conflict of the trunk with the branch is exit 4. Checks that fail on the combined commit are exit 5. Each keeps a worktree `repair-<hash>` in the folder of the lane worktrees, with the local branch `celetis-repair/<hash>`. The line names the path.
   - Repair there. Read the other side, resolve each conflict, and keep the behavior of both sides. Commit the merge, run the verify gate of the project there, and run the same `land` again.
   - `land` accepts the repair when its worktree is clean and has no started merge. Its tip must hold the branch tip and the landed commit. Else the exit is 3, and the line names the cause.
   - A branch that moved is merged into the repair. A new conflict then stops the landing with exit 4.
@@ -542,8 +600,8 @@ The line names a worktree of that base, other than the main checkout, with a fol
   - After the branch has the change, `land` removes the repair. To drop a repair, remove its folder with `git worktree remove` and delete its branch. The next start begins again.
 - **`land --update <branch>`.** It runs the back-merge and the repair for one branch with no issue. The maintainer starts it. An agent runs it only when the maintainer names that branch. No step of a lane, no run, and no auto mode starts it. Use it for an issue that closed with no mark. Use it for a regular update of a long-lived branch. Use it to repair a conflict before `land --branch`.
   - It takes no issue and no subject. It writes no issue and ignores each hold. It excludes `--branch`. It uses the line of landings, the signals, and the exits of `land --branch`.
-  - Exit 2: an invalid name, the default branch, the branch of an issue or a prototype branch, or a branch that is not on `origin`.
-  - Exit 0 with `land: <branch> has all of <default branch>; nothing to merge`: nothing is left.
+  - Exit 2: an invalid name, the trunk, the default branch, a branch of an issue or a prototype, or a branch not on `origin`.
+  - Exit 0 with `land: <branch> has all of <trunk>; nothing to merge`: nothing is left.
 - **The risks.**
   - **Two check runs.** A marked landing runs the checks two times and holds the line of landings for both parts.
   - **A forgotten mark.** An issue with no mark closes as today. Nothing says that the branch lacks the change. Run `land --update`.
@@ -562,14 +620,14 @@ The exit status and the first word of the `land` line give the result:
 | 3 | `prerequisite` | the issue is not ready to land | The landing prerequisites of `docs/issue-tracker.md`, "Branches, PRs, merge". A refusal of the marks before a marked landing, and a repair worktree that is not ready ("A marked issue"). Another live holder of `land-<n>`. The name of the base changed after the lane started: name the old base again, or delete the lane and start again. The lane base is not on `origin`. The base labels give no clear name, so `land` refuses them. A move of the lane to its base stopped: run `worktree <n>`, then `land` again. A daemon at another revision. The line names the old side and the act that fixes it: restart the daemon, start a fresh session, or run the installed `celetis`. A held change that has no release for its content: press Land on the board again |
 | 4 | `repair` | the lane needs a repair | A conflict with the lane base. A lane branch that does not contain the head of the lane base. A head of the lane base, a lane branch, a lane checkout, or a PR that changed during the landing. A missing lane worktree with the landing `merge`. Lane lessons that do not validate. A release that a conflict with the lane base voids, or that an edit there voids when it changes the released content. A held branch with no net change against the lane base |
 | 5 | `checks` | a check is not green | a failed CI check, also after its re-run; a workflow run of the PR head that failed to start, or that ended not green with no check run; a failed `suite` with the landing `merge` (`docs/configuration.md`) |
-| 6 | `blocked` | an external block | The tracker or the code host does not answer or refuses an act, also in the read of the base. A fetch or a push fails. The checks did not finish, or no check ran. The main checkout is on the lane base, and it is dirty or has commits that this branch on `origin` does not have. The landing mechanism or the default branch changed. Two branches or two PRs match. An incomplete lesson transaction (`lesson-store recover`). A lesson lock that stays busy for 10 seconds. A daemon that cannot be read: the line tells you to read `celetis daemon status`. A request during a stop of the daemon (the 503 line). A landing that waits in the line when the daemon stops. A stream with no status (above) |
+| 6 | `blocked` | an external block | The tracker or the code host does not answer or refuses an act, also in the read of the base. A fetch or a push fails. The checks did not finish, or no check ran. The main checkout is on the lane base, and it is dirty or has commits that this branch on `origin` does not have. The landing mechanism, the trunk, or the default branch changed. Two branches or two PRs match. An incomplete lesson transaction (`lesson-store recover`). A lesson lock that stays busy for 10 seconds. A daemon that cannot be read: the line tells you to read `celetis daemon status`. A request during a stop of the daemon (the 503 line). A landing that waits in the line when the daemon stops. A stream with no status (above) |
 | 7 | `cleanup` | landed, the cleanup stopped | The change is on the lane base. The removal, the pull of the main checkout, or the close of the issue stopped, also by an abort. Run `land` again. A stop of a back-merge is never exit 7 |
 | 9 | none | held, nothing landed | the line `land: #<n> is held; nothing landed`: the hold is active, and the change has no release for its content ("A held change") |
 | 128+n | none | a signal | A signal to `land` stopped it, and the landing aborted, in the daemon or in the direct landing. When the change is on the lane base, a new `land` completes the cleanup. The status is 143 also for a stop of the daemon before the change is on the lane base |
 
 ### A landing of a long-lived branch
 
-A long-lived branch holds the work of many issues. Each issue landed on it through its base label ("The base of an issue"). Two kinds exist. A feature-type branch, for example `develop`, collects work for some weeks, goes to the default branch, and is then removed. A brand-type branch, for example `brand-1`, differs from the default branch and stays. The maintainer lands either kind with one command in the main checkout:
+A long-lived branch holds the work of many issues. Each issue landed on it through its base label ("The base of an issue"). Two kinds exist. A feature-type branch, for example `develop`, collects work for some weeks, goes to the trunk, and is then removed. A brand-type branch, for example `brand-1`, differs from the trunk and stays. The maintainer lands either kind with one command in the main checkout:
 
 ```text
 celetis --agent <host> land --branch <branch>            the branch stays
@@ -578,16 +636,16 @@ celetis --agent <host> land --branch <branch> --remove   the branch goes away af
 
 - **Who starts it.** The maintainer. An agent runs it only when the maintainer names that branch. No step of a lane, no run, and no auto mode starts it. The engine has no guard for this rule. It has none for who starts `land <n> '<subject>'` either. The form takes no issue and no subject. It writes no issue and closes no issue or epic. It ignores each hold, because each issue closed when it landed on the branch.
 - **What lands.** The commits that the branch has on `origin`. A local commit that is not on `origin` does not land. Without `--remove`, `land` prints a warning line with the number of such commits.
-- **The combined commit.** One merge commit with two parents: the tip of the default branch, then the tip of the branch. Its tree is the clean merge of the two. Its subject is `chore: merge <branch> into <default branch>`. The commit of each issue stays visible on the default branch. You can revert it there. The branch itself never moves.
-- **The steps.** `land` fetches both branches and removes the temporary worktree of an earlier run. It stops when nothing is left to land. It makes the combined commit and checks it out in a temporary worktree. It checks the lessons there. It runs the checks of the landing on that commit. It reads both tips and the settings again, and then puts the commit on the default branch. A changed tip, a changed default branch, or a new stop of the removal stops the landing at that read, and nothing lands. Then `land` moves a clean main checkout that is on the default branch. In a Celetis source it also installs the trunk copy ("A landing"). A failure of this last part is a warning line, and the exit does not change. The line for the main checkout says to run `git pull` there. With `--remove`, the removal comes last.
-- **The landing `merge`.** `land` runs the worktree setup and the `suite` of `.celetis.yaml` in the temporary worktree. It then pushes the commit to the default branch with no force, at the tip that it read. The rules of the main checkout of `merge` apply: it must be clean, with no local commit.
-- **The landing `pr`.** `land` pushes the combined commit to a temporary branch of its own on `origin` (`celetis-land/<hash>`). It opens a PR from that branch to the default branch. The PR names the long-lived branch. The wait, the rule of green checks, and the one re-run of a failed check are as for an issue. Then `land` merges the PR with the method "merge commit" at the checked commit. Then it deletes the temporary branch. A failed deletion is a warning line that names the branch. GitHub adds a merge commit of its own above the combined commit. So the default branch gets two merge commits with `pr` and one with `merge`. Both have the same tree.
+- **The combined commit.** One merge commit with two parents: the tip of the trunk, then the tip of the branch. Its tree is the clean merge of the two. Its subject is `chore: merge <branch> into <trunk>`. The commit of each issue stays visible on the trunk. You can revert it there. The branch itself never moves.
+- **The steps.** `land` fetches both branches and removes the temporary worktree of an earlier run. It stops when nothing is left to land. It makes the combined commit and checks it out in a temporary worktree. It checks the lessons there. It runs the checks of the landing on that commit. It reads both tips and the settings again, and then puts the commit on the trunk. A changed tip, trunk, or default branch stops the landing at that read. A new stop of the removal does the same. Nothing lands. Then `land` moves a clean main checkout that is on the trunk. In a Celetis source it also installs the trunk copy when the trunk is the default branch ("A landing"). A failure of this last part is a warning line, and the exit does not change. The line for the main checkout says to run `git pull` there. With `--remove`, the removal comes last.
+- **The landing `merge`.** `land` runs the worktree setup and the `suite` of `.celetis.yaml` in the temporary worktree. It then pushes the commit to the trunk with no force, at the tip that it read. The rules of the main checkout of `merge` apply: it must be clean, with no local commit.
+- **The landing `pr`.** `land` pushes the combined commit to a temporary branch of its own on `origin` (`celetis-land/<hash>`). It opens a PR from that branch to the trunk. The PR names the long-lived branch. The wait, the rule of green checks, and the one re-run of a failed check are as for an issue. Then `land` merges the PR with the method "merge commit" at the checked commit. Then it deletes the temporary branch. A failed deletion is a warning line that names the branch. GitHub adds a merge commit of its own above the combined commit. So the trunk gets two merge commits with `pr` and one with `merge`. Both have the same tree.
   - The temporary branch is the head of the PR. A push to the long-lived branch does not change the PR. The setting of GitHub that deletes the head branch after a merge cannot delete the long-lived branch.
   - A second run uses the open PR again when its head has both current tips as parents. Else it updates the temporary branch and the same PR.
-  - The repository must allow merge commits ("Allow merge commits" in its settings). When it does not, `land` stops with exit 3 before it opens a PR and names the setting. It never falls back to a squash. Another refusal of the merge, with the default branch as `land` read it, is exit 6, and the PR stays open. When GitHub does not report the setting, `land` goes on. A refused merge then stops the landing after the checks, with exit 6, or with exit 4 when the default branch moved.
-  - When the head or the base of the PR does not match the checked commit, `land` reads the target again first. A moved default branch stops with exit 4 at once. A mismatch that this read does not explain stops with exit 6 after the wait. Close the PR, then land again.
-  - **The window.** `land` reads both tips and the settings again right before the merge. The merge itself is a request to GitHub. The field `sha` of that request binds only the head of the PR. The default branch can move after the last read. GitHub then merges the head into the new default branch. The result is a tree that no check read. The documents of GitHub name an option that closes the window: "Require branches to be up to date before merging". It is an option of the branch protection setting "Require status checks before merging". It closes the window only when it applies to the login of `gh`, because `land` merges with that login. By default, a branch protection rule does not apply to a login with admin permissions. The setting "Do not allow bypassing the above settings" makes it apply. By those documents, GitHub then refuses the merge of a PR whose base moved. `land` reads the default branch again. It stops with exit 4 (the head of the default branch changed), and the PR stays open. Land again. No run of Celetis observed this refusal or this exit on a real repository. A project that lands long-lived branches with `pr` turns both settings on for the default branch. Else start the landing when no run lands on the default branch. The landing `merge` has no window, because its push has a lease on the tip that `land` read.
-- **Limit.** An issue lands as a squash, so a conflict with the default branch can stay after such a repair. Run `celetis --agent <host> land --update <branch>` first. It merges the default branch into the branch as a merge commit and keeps a repair worktree for a conflict ("A marked issue"). Then land the branch again.
+  - The repository must allow merge commits ("Allow merge commits" in its settings). When it does not, `land` stops with exit 3 before it opens a PR and names the setting. It never falls back to a squash. Another refusal of the merge, with the trunk as `land` read it, is exit 6, and the PR stays open. When GitHub does not report the setting, `land` goes on. A refused merge then stops the landing after the checks, with exit 6, or with exit 4 when the trunk moved.
+  - When the head or the base of the PR does not match the checked commit, `land` reads the target again first. A moved trunk stops with exit 4 at once. A mismatch that this read does not explain stops with exit 6 after the wait. Close the PR, then land again.
+  - **The window.** `land` reads both tips and the settings again right before the merge. The merge itself is a request to GitHub. The field `sha` of that request binds only the head of the PR. The trunk can move after the last read. GitHub then merges the head into the new trunk. The result is a tree that no check read. The documents of GitHub name an option that closes the window: "Require branches to be up to date before merging". It is an option of the branch protection setting "Require status checks before merging". It closes the window only when it applies to the login of `gh`, because `land` merges with that login. By default, a branch protection rule does not apply to a login with admin permissions. The setting "Do not allow bypassing the above settings" makes it apply. By those documents, GitHub then refuses the merge of a PR whose base moved. `land` reads the trunk again. It stops with exit 4 (the head of the trunk changed), and the PR stays open. Land again. No run of Celetis observed this refusal or this exit on a real repository. A project that lands long-lived branches with `pr` turns both settings on for the trunk. Else start the landing when no run lands on the trunk. The landing `merge` has no window, because its push has a lease on the tip that `land` read.
+- **Limit.** An issue lands as a squash, so a conflict with the trunk can stay after such a repair. Run `celetis --agent <host> land --update <branch>` first. It merges the trunk into the branch as a merge commit and keeps a repair worktree for a conflict ("A marked issue"). Then land the branch again.
 
 **The removal.** `--remove` is optional. It stops with exit 3 before the checks, and nothing lands, when one of these is true. The line lists each one:
 
@@ -597,7 +655,7 @@ celetis --agent <host> land --branch <branch> --remove   the branch goes away af
 - A worktree that has the branch checked out has uncommitted changes. Or the local branch has commits that are not on `origin`. Ignored files of such a worktree do not stop the removal, and they go with the worktree.
 - The main checkout is on the branch. Or the command starts inside a worktree of the branch.
 
-A failed read of a stop is exit 6. It never counts as "no issue". Right before the removal, `land` makes these checks again. It also reads whether the default branch contains the tip of the branch. When one check fails, or the branch has new work, the branch stays. The exit is 7 when this run put the work on the default branch, else 3. The line gives the cause and says to run the command with `--remove` again. Else `land` removes the worktrees of the branch, the branch on `origin`, and the local branch. It deletes the branch on `origin` only at the tip that it checked. A push at the last moment makes the deletion fail and loses nothing. When the default branch already has the whole branch, the same removal runs with no checks and no suite. Each stop is then exit 3. A second run completes a removal that stopped. It skips each part that is gone. It removes the local branch only when the default branch contains it. A local branch with other commits stays, and the exit is 3. When GitHub refuses the deletion with HTTP 403, `land` prints a warning that names the branch and exits 0. The label `base:<branch>` stays in the tracker. A later issue that names the removed branch gets the stop of "The base of an issue" for a missing branch.
+A failed read of a stop is exit 6. It never counts as "no issue". Right before the removal, `land` makes these checks again. It also reads whether the trunk contains the tip of the branch. When one check fails, or the branch has new work, the branch stays. The exit is 7 when this run put the work on the trunk, else 3. The line gives the cause and says to run the command with `--remove` again. Else `land` removes the worktrees of the branch, the branch on `origin`, and the local branch. It deletes the branch on `origin` only at the tip that it checked. A push at the last moment makes the deletion fail and loses nothing. When the trunk already has the whole branch, the same removal runs with no checks and no suite. Each stop is then exit 3. A second run completes a removal that stopped. It skips each part that is gone. It removes the local branch only when the trunk contains it. A local branch with other commits stays, and the exit is 3. When GitHub refuses the deletion with HTTP 403, `land` prints a warning that names the branch and exits 0. The label `base:<branch>` stays in the tracker. A later issue that names the removed branch gets the stop of "The base of an issue" for a missing branch.
 
 **The line.** The landing of a branch uses the one line of landings of the daemon. With no daemon, it runs in the process of `land`. The output of `celetis daemon status`, the line that names the landing ahead, and the lifecycle log name the branch in place of an issue. A second request for the same branch is exit 3 while the first one waits or runs. Signals and the end of the client act as for an issue. A landing that ends during the checks lands nothing.
 
@@ -606,20 +664,20 @@ A failed read of a stop is exit 6. It never counts as "no issue". Right before t
 | Status | Result of `land --branch` |
 |---|---|
 | 0 | The branch landed, or the removal that was asked for is complete. A warning does not change it, also HTTP 403 on the deletion |
-| 2 | An invalid branch name. The default branch. The branch of an issue or a prototype branch. A branch that is not on `origin` (with `--remove`, not when a part of it is still on this machine). Nothing to land without `--remove` |
+| 2 | An invalid branch name. The trunk. When the field `trunk` names the branch, the line says to set the trunk to the default branch first. The branch of an issue or a prototype branch. A branch that is not on `origin` (with `--remove`, not when a part of it is still on this machine). Nothing to land without `--remove` |
 | 3 | A stop of the removal, before anything landed or when this run landed nothing. The repository does not allow merge commits (`pr`). A second request for the same branch |
-| 4 | A conflict with the default branch: the line names the files. A tip that changed during the checks, also when GitHub refuses the merge because the default branch moved. Lessons that do not validate. Land again |
+| 4 | A conflict with the trunk: the line names the files. A tip that changed during the checks, also when GitHub refuses the merge because the trunk moved. Lessons that do not validate. Land again |
 | 5 | A failed `suite`, or a red check of the PR |
-| 6 | A failed read, fetch, or push. A refused merge of the PR with the default branch unchanged, or a PR that does not match the checked commit. Checks that did not finish |
-| 7 | The work is on the default branch, and the removal or a step after it stopped. Follow the last line: run the same command again for a removal, else `git pull` in the main checkout |
-| 128+n | A signal. A landing that ends during the checks lands nothing. After a signal during the merge or the push, the work can be on the default branch. Read the default branch before another act: run `git fetch`, then compare `origin/<default branch>` with `origin/<branch>`. Then run the same command again. With the work there, it gives exit 2, or with `--remove` it goes on to the removal |
+| 6 | A failed read, fetch, or push. A refused merge of the PR with the trunk unchanged, or a PR that does not match the checked commit. Checks that did not finish |
+| 7 | The work is on the trunk, and the removal or a step after it stopped. Follow the last line: run the same command again for a removal, else `git pull` in the main checkout |
+| 128+n | A signal. A landing that ends during the checks lands nothing. After a signal during the merge or the push, the work can be on the trunk. Read the trunk before another act: run `git fetch`, then compare `origin/<trunk>` with `origin/<branch>`. Then run the same command again. With the work there, it gives exit 2, or with `--remove` it goes on to the removal |
 
 Read these before you start:
 
-- A landing puts the whole difference of the branch on the default branch. A brand-type branch lands only when all of its content belongs on the default branch.
+- A landing puts the whole difference of the branch on the trunk. A brand-type branch lands only when all of its content belongs on the trunk.
 - Look for open PRs that people opened to the branch by hand before you use `--remove`. `land` does not check them. This text did not read what GitHub does with them after the deletion.
-- Land when no run lands on the default branch or on the branch. Each change of either tip during the checks stops the landing.
-- The board reads the default branch. After the landing it can show the commits of the issues with their own dates. With `pr`, an issue that landed on the branch by a PR can be missing there.
+- Land when no run lands on the trunk or on the branch. Each change of either tip during the checks stops the landing.
+- The board reads the trunk. After the landing it can show the commits of the issues with their own dates. With `pr`, an issue that landed on the branch by a PR can be missing there.
 
 ### A held change
 

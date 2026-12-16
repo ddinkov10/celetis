@@ -4,7 +4,14 @@ import { isDeepStrictEqual } from 'node:util';
 import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
 import { engineReader, readConfig } from '../config/config.ts';
-import { type Config, ConfigError, describeConfigError, type Host, type PlaneProject } from '../config/core.ts';
+import {
+  type Config,
+  ConfigError,
+  describeConfigError,
+  type Host,
+  type PlaneProject,
+  printable,
+} from '../config/core.ts';
 import { deprecatedFields, fieldNotices } from '../config/deprecated.ts';
 import { type ExitCode, exits, labels } from '../contract/contract.ts';
 import { loggedIn } from '../github/github.ts';
@@ -668,6 +675,7 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   out(`setup: host ${host}`);
   const status = new Status(checkout.active, host, true);
   const config = await status.config();
+  if (config?.trunk !== undefined) out(`setup: trunk: ${printable(config.trunk)}`);
   const configFindings = status.findings.splice(0);
   const origin = await status.origin(config === null || config.tracker === 'github');
   status.findings.push(...configFindings);

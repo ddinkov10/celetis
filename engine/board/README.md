@@ -19,7 +19,8 @@ moves by hand.
 - **Daemon:** `engine/daemon.ts` of the engine. Its runs start the sessions of the steps and know
   how each one ended. The daemon serves the board in its own process, and the item `Daemon` shows
   its status (the field `daemon`).
-- **Trunk:** the default branch of the repository (`origin/HEAD`). The changed lines of a session
+- **Trunk:** the branch that the field `trunk` of `.celetis.yaml` names, else the default branch
+  of the repository (`origin/HEAD`). The changed lines of a session
   count against the lane base of the session, or against the trunk when it names no base. The main
   checkout has the trust of the trunk; the branch of an issue is in a lane worktree.
 
@@ -189,8 +190,9 @@ in the main `.celetis.yaml` shows at the next read ("The data").
 - A lane worktree is `<main>/.claude/worktrees/<n>-<slug>`.
 - The name of the space of the Herdr app is the folder name of the main checkout.
 - The changed lines come from
-  `git -C <folder> diff --shortstat --merge-base <base>`, with no optional locks (`engine/lib/process/git.ts`).
-  `<base>` is `refs/remotes/origin/<lane base>` of a lane with a recorded base, else `origin/HEAD`.
+  `git -C <folder> diff --shortstat --merge-base <base>`. It uses no optional locks (`engine/lib/process/git.ts`).
+  `<base>` is `refs/remotes/origin/<lane base>` of a lane with a recorded base. With no record, it is
+  `refs/remotes/origin/<trunk>` when the field `trunk` is set, else `origin/HEAD`.
 
 **A prototype board with live data** runs the dev server of the board in the prototype checkout.
 That checkout first runs the install command of [`AGENTS.md`](../../AGENTS.md#verify-gate), "Verify gate",
@@ -341,7 +343,7 @@ selected read that finds a closed issue, reads History once; other selected read
 is null until the first good document, and it follows the refresh, timeout, and failure behavior of
 the active work, with no poller of its own.
 
-- The read walks back from the head of the remote default branch until it finds 20 distinct issues
+- The read walks back from the head of the remote trunk until it finds 20 distinct issues
   or reaches the end. It keeps the traversal order and the newest occurrence of each issue, with no
   closure-time cutoff. History and the delivery read share a commit-to-issue cache,
   `<git common dir>/celetis/trend-cache.jsonl`, and ask GitHub only for the commits that it does not
@@ -351,13 +353,13 @@ the active work, with no poller of its own.
   must agree with its `Closes #<n>` or `Refs #<n>` body reference. A nonempty PR association never falls back to
   the subject's suffix. Ambiguous or unsupported associations are omitted; request and
   malformed-data failures fail the entire read.
-- The delivery read walks the commits of the remote default branch of the last 56 days, maps them to
-  issues as History does, and counts each issue once, at its newest commit. A number that does not
+- The delivery read walks the commits of the remote trunk of the last 56 days and maps them to
+  issues as History does. It counts each issue once, at its newest commit. A number that does not
   exist fails the delivery read, which keeps the last good trends and does not fail the board
   document. The result is 8 windows of 7 days that end now, each with the count of its landings and
   the median days from issue creation to the landing commit.
 - A project with the local tracker or the Plane tracker reads History and delivery from git and from its tracker, with no GitHub request. Its
-  trunk comes from `refs/remotes/origin/HEAD` of the main checkout, else from the branch of the
+  trunk is the field `trunk`, else it comes from `refs/remotes/origin/HEAD` of the main checkout, else from the branch of the
   main checkout, else `trunk`. Its tip is `refs/remotes/origin/<trunk>` when that ref resolves to a
   commit, else `HEAD`. History keeps only the commits whose message has a line that ends with an
   issue key in parentheses, and a key that the tracker holds, open or closed, makes an entry for the
@@ -1213,8 +1215,8 @@ Of the cards and the page:
 - Before the first good read, Pipeline has no stage column: the strip Not in a step holds each
   session of an issue.
 - A start of the server forgets the times of the Run, Resume, and Assist presses.
-- The count of changed lines is against the lane base of a lane that names one, else `origin/HEAD`.
-  A clone with no `origin/HEAD` shows no count.
+- The count of changed lines is against the lane base of a lane that names one, else the trunk.
+  With no field `trunk`, a clone with no `origin/HEAD` shows no count.
 - A notification shows only while the page is open in a tab. A browser that throttles a hidden tab
   can delay it by up to a minute.
 - The page has no login. Each program on the machine can ask the server.

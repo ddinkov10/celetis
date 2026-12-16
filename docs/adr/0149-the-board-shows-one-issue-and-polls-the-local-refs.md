@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-14
+2026-12-16
 
 ## Related
 
@@ -11,6 +11,7 @@
 - [The board reads engine state through one read model](0087-the-board-reads-engine-state-through-one-read-model.md)
 - [The tracker and the code host are separate ports](0120-the-tracker-and-the-code-host-are-separate-ports.md)
 - [A local tracker in the git-bug format](0126-a-local-tracker-in-the-git-bug-format.md), the format of the operations and their blobs
+- [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): the field `trunk`. The history and the delivery read the trunk of the project, which is the default branch with no field.
 - `engine/lib/board-read/board-read.ts` (`readIssueView`, `readRevisions`, `localHistory`, `localDelivery`), `engine/board/requests.ts` (`parseIssueQuery`), `engine/board/perimeter.ts`, `engine/board/reads.ts`, `engine/board/README.md` ("The data", "The trust boundary")
 
 ## Context

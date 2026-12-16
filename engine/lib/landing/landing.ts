@@ -11,6 +11,7 @@ import { laneFolder } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
 import { type Issue, TrackerError } from '../tracker/tracker.ts';
+import { trunkOf } from '../trunk/trunk.ts';
 import { markedBranches } from '../workflow/also.ts';
 import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin } from '../workflow/base.ts';
 import { holdApplies, holdOf } from '../workflow/hold.ts';
@@ -38,6 +39,7 @@ export type LandingContext = LandingTools &
     n: IssueKey;
     subject: string;
     laneBase: string;
+    trunk: string;
     defaultBranch: string;
     branch: string;
     tip: string;
@@ -95,6 +97,7 @@ export async function runLanding(
           `cannot read the default branch from ${codeHostName}`,
         );
         const { defaultBranch } = repo;
+        const trunk = trunkOf(config, defaultBranch);
         const branch = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
         if (!branch) {
           const { data } = await tracked(({ tracker }) => tracker.read(n));
@@ -138,7 +141,7 @@ export async function runLanding(
           read !== null && (config.landing === 'merge' || marks.length > 0)
             ? await landedCommit({
                 branch,
-                defaultBranch,
+                trunk,
                 landing: config.landing,
                 cwd: main,
                 signal,
@@ -150,6 +153,7 @@ export async function runLanding(
             state: read?.issue.state ?? 'open',
             landed: landedAt,
             laneBase,
+            trunk,
             defaultBranch,
             mergeCommits: config.landing === 'pr' ? repo.mergeCommits : null,
             marks: await readMarks(marks, landedAt, main, signal),
@@ -199,12 +203,12 @@ export async function runLanding(
           }
         };
         const removal = `the change is on ${shown}, but the removal of ${branch} stopped; run celetis --agent <host> land again`;
-        const shownDefault = printable(defaultBranch);
+        const shownTrunk = printable(trunk);
         const again = `run ${againCommand(landing)} again`;
         const mergeInto = async (target: string, commit: string): Promise<Outcome> => {
           const lock = targetLock({ update: target });
           const stop = (code: ExitCode, text: string): Outcome => {
-            const line = `land: the change of #${n} is on ${shownDefault}; ${text.replace(/^land: /, '')}`;
+            const line = `land: the change of #${n} is on ${shownTrunk}; ${text.replace(/^land: /, '')}`;
             console.error(line);
             const repair = join(laneFolder(main), temporaryNames(target, 'repair').folder);
             return {
@@ -224,6 +228,7 @@ export async function runLanding(
           try {
             const end = await backMerge(tools, {
               branch: target,
+              trunk,
               defaultBranch,
               landed: commit,
               again,
@@ -262,7 +267,7 @@ export async function runLanding(
               `- ${mark}: ${kept.includes(mark) ? await git(['rev-parse', remoteRef(mark)]) : 'no longer marked'}`,
             );
           await closeIssue(
-            [`Landed on ${defaultBranch} in ${commit}.`, ...(lines.length > 0 ? ['', ...lines] : [])].join('\n'),
+            [`Landed on ${trunk} in ${commit}.`, ...(lines.length > 0 ? ['', ...lines] : [])].join('\n'),
           );
           await completeParent();
           return removeAll();
@@ -289,7 +294,7 @@ export async function runLanding(
           try {
             for (const target of waiting.toSorted()) outcomes.push(await mergeInto(target, commit));
           } catch (error) {
-            console.error(`land: the change of #${n} is on ${shownDefault}; ${again}`);
+            console.error(`land: the change of #${n} is on ${shownTrunk}; ${again}`);
             throw error;
           }
           const stop = finalStop(outcomes);
@@ -300,7 +305,7 @@ export async function runLanding(
           tracked(({ tracker }) =>
             tracker.comment(
               n,
-              `Landed on ${defaultBranch} in ${commit}. These branches wait for the change: ${waiting.join(', ')}.`,
+              `Landed on ${trunk} in ${commit}. These branches wait for the change: ${waiting.join(', ')}.`,
             ),
           );
         const resume = async (
@@ -331,8 +336,7 @@ export async function runLanding(
         if (left !== null && left.kind !== 'land') {
           const commented =
             read?.data.history.some(
-              (entry) =>
-                entry.kind === 'comment' && entry.body.startsWith(`Landed on ${defaultBranch} in ${landedAt}.`),
+              (entry) => entry.kind === 'comment' && entry.body.startsWith(`Landed on ${trunk} in ${landedAt}.`),
             ) === true;
           return resume(left, landedAt as string, marks, false, commented);
         }
@@ -340,7 +344,7 @@ export async function runLanding(
           const tracker = services(config, main, signal).tracker.name;
           const issue = read ?? (await checked((gh) => gh.tracker.issue(n), `cannot read #${n} from ${tracker}`));
           const named = await checked(
-            (gh) => namedBase(gh.tracker, issue, defaultBranch),
+            (gh) => namedBase(gh.tracker, issue, trunk),
             `cannot read the base of #${n} from ${tracker}`,
           );
           if (named.kind === 'refused') return die('prerequisite', named.reason);
@@ -372,7 +376,7 @@ export async function runLanding(
         const tip = await git(['rev-parse', `refs/heads/${branch}`]);
         const stale = `merge origin/${shown} into ${branch}, run the verify gate of the project again, then land again`;
         const preflight = async () => {
-          const fresh = await sameSettings();
+          const fresh = await sameSettings(defaultBranch);
           const gh = services(config, main, signal).tracker;
           const read = await gh.read(n).catch(() => null);
           process.stderr.write(gh.stderr());
@@ -413,7 +417,7 @@ export async function runLanding(
           if (checkout && (await git(['status', '--porcelain'], undefined, checkout)))
             die('usage', `the lane worktree is dirty: ${checkout}; commit first`);
           await mechanism.check();
-          await sameSettings();
+          await sameSettings(defaultBranch);
           return data;
         };
         const context: LandingContext = {
@@ -421,6 +425,7 @@ export async function runLanding(
           n,
           subject,
           laneBase,
+          trunk,
           defaultBranch,
           branch,
           tip,
@@ -433,7 +438,7 @@ export async function runLanding(
         };
         const mechanism = select(config, context);
         const commit = await mechanism.land();
-        const late = left === null && laneBase === defaultBranch ? mechanism.lateMarks() : [];
+        const late = left === null && laneBase === trunk ? mechanism.lateMarks() : [];
         if (left !== null || late.length > 0) {
           if (!commit) return die('blocked', `cannot read the commit of #${n} on ${shown}; ${again}`);
           setCleanup(`the change is on ${shown}, but #${n} is open; ${again}`);
@@ -448,6 +453,7 @@ export async function runLanding(
             state: 'open',
             landed: commit,
             laneBase,
+            trunk,
             defaultBranch,
             mergeCommits: repo.mergeCommits,
             marks: await readMarks(late, commit, main, signal),
@@ -458,7 +464,7 @@ export async function runLanding(
         setCleanup(removal);
         console.log(`land: #${n} is on ${shown}`);
         await mechanism.after();
-        if (laneBase !== defaultBranch) {
+        if (laneBase !== trunk) {
           const pull = await pullLine(laneBase, main, signal);
           if (pull !== null) console.log(pull);
         }

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-16
 
 ## Related
 
@@ -14,6 +14,7 @@
   `.celetis-lock.yaml` and holds no answer.
 - ddinkov10/celetis#46: the second run, which replaces and removes owned entries. #42 and #43:
   the later children, the worktree setup and the agent board.
+- [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): setup also wires a branch that is not the default branch. It asks first, and the field `trunk` records the answer.
 - ADR-0012: the plugin, the wiring by hand in layer 1, and the order of the later issues.
   ADR-0014: the explicit host operations.
 - `skills/setup/SKILL.md`, `scripts/setup.sh`, `tests/setup.test.sh`, and `README.md`, "Wire a

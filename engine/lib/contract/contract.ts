@@ -195,6 +195,7 @@ const setupOptions = [
   optional('--setup-file', '<file>'),
   repeated(optional('--ignore', '<line>')),
   optional('--baseline-file', '<file>'),
+  optional('--trunk', '<branch>'),
 ];
 
 export const issueStateKeys = ['lane', 'line', 'build', 'plan', 'open', 'refusal'] as const;
@@ -248,7 +249,7 @@ export const issueActs = {
     read: false,
     argument: 'branch',
     purpose:
-      'Marks a branch that also gets the change of an issue. After the landing, the landing merges the default branch into that branch. Run it only when the maintainer asks for that branch.',
+      'Marks a branch that also gets the change of an issue. After the landing, the landing merges the trunk into that branch. Run it only when the maintainer asks for that branch.',
     prerequisite: 'open; not an epic',
     writes:
       'the label `also:<branch>`, made when missing. It removes no label. A mark that is there writes nothing. It refuses a branch that clashes with another label. The act does not check that the branch is on origin.',
@@ -882,7 +883,7 @@ export const commands: readonly Entry[] = [
           'Lands the change of an issue on its lane base with the subject of its commit, by the landing of the project.',
       }),
     ],
-    `Lands the change of the issue on its lane base by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent for an issue. The master daemon runs the landing when one runs, else the command runs it. The command prints the output and exits with its status. It exits ${exits.prerequisite} for a daemon of another revision, ${exits.blocked} for no answer, and the code of another daemon refusal. It refuses an issue that is not ready. It exits ${exits.cleanup} when the change landed and its close, removal, or pull stopped; run it again. It exits ${exits.held} when the change is held. A marked issue (label \`also:<branch>\`) also merges the default branch into each marked branch. Such a stop keeps its exit class; a conflict or failed checks keeps the repair worktree \`repair-<hash>\``,
+    `Lands the change of the issue on its lane base by the \`landing\` field of \`.celetis.yaml\`. It is the one landing path of an agent for an issue. The master daemon runs the landing when one runs, else the command runs it. The command prints the output and exits with its status. It exits ${exits.prerequisite} for a daemon of another revision, ${exits.blocked} for no answer, and the code of another daemon refusal. It refuses an issue that is not ready. It exits ${exits.cleanup} when the change landed and its close, removal, or pull stopped; run it again. It exits ${exits.held} when the change is held. A marked issue (label \`also:<branch>\`) also merges the trunk into each marked branch. Such a stop keeps its exit class; a conflict or failed checks keeps the repair worktree \`repair-<hash>\``,
     ['done', 'repair', 'checks', 'cleanup', 'held', 'signal'],
   ),
   entry(
@@ -892,15 +893,15 @@ export const commands: readonly Entry[] = [
       form('land', [required('--branch', '<branch>'), optional('--remove')], {
         ...changes,
         purpose:
-          'Lands a long-lived branch on the default branch as one merge commit, after the checks of that commit. `--remove` then removes the branch on origin, its worktrees, and the local branch, and it only removes a branch that has nothing to land. Run it only when the maintainer asks for the landing of that branch by name. No step of a lane runs it.',
+          'Lands a long-lived branch on the trunk as one merge commit, after the checks of that commit. `--remove` then removes the branch on origin, its worktrees, and the local branch, and it only removes a branch that has nothing to land. Run it only when the maintainer asks for the landing of that branch by name. No step of a lane runs it.',
       }),
       form('land', [required('--update', '<branch>')], {
         ...changes,
         purpose:
-          'Merges the default branch into a long-lived branch as one merge commit, after the checks of that commit. The default branch does not move. Run it only when the maintainer asks for the update of that branch by name. No step of a lane runs it.',
+          'Merges the trunk into a long-lived branch as one merge commit, after the checks of that commit. The trunk does not move. Run it only when the maintainer asks for the update of that branch by name. No step of a lane runs it.',
       }),
     ],
-    `Lands the commits that the branch has on \`origin\`, by the \`landing\` field of \`.celetis.yaml\`. It writes no issue. It exits ${exits.usage} for the default branch, for the branch of an issue, and with nothing to land. It exits ${exits.prerequisite} when \`--remove\` names a branch that something still uses, and ${exits.repair} for a conflict or a head that moved. It exits ${exits.cleanup} when the work landed and the removal stopped; run it again. With \`--update\`, it exits ${exits.usage} for a branch that is not on \`origin\`. It exits ${exits.done} when the branch has all of the default branch. It exits ${exits.prerequisite} when a repair worktree is not ready, and ${exits.repair} or ${exits.checks} with a kept repair worktree`,
+    `Lands the commits that the branch has on \`origin\`, by the \`landing\` field of \`.celetis.yaml\`. It writes no issue. It exits ${exits.usage} for the trunk, for the branch of an issue, and with nothing to land. It exits ${exits.prerequisite} when \`--remove\` names a branch that something still uses, and ${exits.repair} for a conflict or a head that moved. It exits ${exits.cleanup} when the work landed and the removal stopped; run it again. With \`--update\`, it exits ${exits.usage} for the default branch and for a branch that is not on \`origin\`. It exits ${exits.done} when the branch has all of the trunk. It exits ${exits.prerequisite} when a repair worktree is not ready, and ${exits.repair} or ${exits.checks} with a kept repair worktree`,
     ['done', 'repair', 'checks', 'cleanup', 'signal'],
   ),
   entry(
@@ -931,10 +932,10 @@ export const commands: readonly Entry[] = [
     [
       form('base', [], {
         ...reads,
-        purpose: 'Reads the proposed base of a new issue from the checkout, and the default branch.',
+        purpose: 'Reads the proposed base of a new issue from the checkout, the default branch, and the trunk.',
       }),
     ],
-    'Prints one JSON document, {"base":"<branch>","default":"<branch>"}, with the base that the checkout proposes for a new issue and the default branch. It writes nothing, asks nothing, and reads no issue',
+    'Prints one JSON document, {"base":"<branch>","default":"<branch>","trunk":"<branch>"}, with the base that the checkout proposes for a new issue, the default branch, and the trunk. The base falls back to the trunk. It writes nothing, asks nothing, and reads no issue',
   ),
   entry(
     'events',
@@ -1016,12 +1017,12 @@ export const commands: readonly Entry[] = [
       form('setup check', [], {
         ...changes,
         purpose:
-          'Reads the values of .celetis.yaml, and checks that they are valid. It converts an older file in memory. It prints each change of the conversion on stderr. Then it prints the validated values of `.celetis.yaml` as `config` of one JSON line on stdout. When an older file has no hosts to take `agents.order` from, `config` is null.',
+          'Reads the values of .celetis.yaml, and checks that they are valid. It converts an older file in memory. It prints each change of the conversion on stderr. Then it prints the validated values of `.celetis.yaml` as `config` of one JSON line on stdout. When an older file has no hosts to take `agents.order` from, `config` is null. The same line holds `trunk`: the branch of the main checkout (`branch`), the default branch (`default`), and the field `trunk` (`named`, or null). With no field, on a branch of `origin` that is not the default branch, it exits 0. The session then asks whether to wire that branch.',
       }),
       form('setup write', setupOptions, {
         ...changes,
         purpose:
-          'Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns. It writes `agents.order` of .celetis.yaml from `--hosts`. When that order changes, it removes `agents.order` of .celetis.local.yaml.',
+          'Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns. It writes `agents.order` of .celetis.yaml from `--hosts`. When that order changes, it removes `agents.order` of .celetis.local.yaml. `--trunk <branch>` names the current branch as the trunk, and it writes the owned field `trunk`. It prints `setup: trunk: <trunk>` when the field is written or kept.',
       }),
       form('setup try', setupOptions, {
         passThrough: 'the exit code of the worktree setup script',
@@ -1038,7 +1039,8 @@ export const commands: readonly Entry[] = [
       }),
       form('setup push', [], {
         ...changes,
-        purpose: 'Commits the planned paths of setup, deletions too, and pushes them.',
+        purpose:
+          'Commits the planned paths of setup, deletions too, and pushes them to the trunk that `.celetis.yaml` names, else to the default branch.',
       }),
     ],
     'The deterministic part of `/celetis:setup`. Every setup run calls the engine; no product launcher is written',
@@ -1052,7 +1054,7 @@ export const commands: readonly Entry[] = [
         ...reads,
       }),
     ],
-    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. With \`tracker: plane\`, it also checks the key, the server, the project, the role of the account, the states, and the labels of Plane. It reports a Plane server before v1.5.0 as a stop. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). For each deprecated field that \`.celetis.yaml\` has, it also prints \`setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\`, which is no finding. It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
+    `Reports the required wiring of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. With \`tracker: plane\`, it also checks the key, the server, the project, the role of the account, the states, and the labels of Plane. It reports a Plane server before v1.5.0 as a stop. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). When \`.celetis.yaml\` has the field \`trunk\`, it prints \`setup: trunk: <trunk>\`, which is no finding. For each deprecated field that \`.celetis.yaml\` has, it also prints \`setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\`, which is no finding. It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
   ),
   entry(
     'agents',

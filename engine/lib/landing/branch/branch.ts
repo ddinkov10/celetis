@@ -4,6 +4,7 @@ import { printable } from '../../config/core.ts';
 import { exits } from '../../contract/contract.ts';
 import { services } from '../../services/services.ts';
 import { laneFolder } from '../../state/state.ts';
+import { trunkOf } from '../../trunk/trunk.ts';
 import { baseRefspec, validBranch } from '../../workflow/base.ts';
 import { issueBranch } from '../../workflow/workflow.ts';
 import { checkLessons, moveMain, readyMain } from '../checkout.ts';
@@ -48,7 +49,7 @@ export const onOrigin = (branch: string): string => `refs/remotes/origin/${branc
 export async function namedBranch(
   tools: LandingTools,
   branch: string,
-): Promise<Readonly<{ defaultBranch: string; readDefault(): Promise<string> }>> {
+): Promise<Readonly<{ defaultBranch: string; trunk: string; readDefault(): Promise<string> }>> {
   const { config, main, signal, checked, die } = tools;
   const shown = printable(branch);
   if (!(await validBranch(branch))) die('usage', `${shown} is no valid branch name`);
@@ -61,8 +62,17 @@ export async function namedBranch(
     return read.defaultBranch;
   };
   const defaultBranch = await readDefault();
-  if (branch === defaultBranch) die('usage', `${shown} is the default branch; name another branch`);
-  return { defaultBranch, readDefault };
+  const trunk = trunkOf(config, defaultBranch);
+  const refused = trunkRefusal(branch, trunk, defaultBranch);
+  if (refused !== null) die('usage', refused);
+  return { defaultBranch, trunk, readDefault };
+}
+
+export function trunkRefusal(branch: string, trunk: string, defaultBranch: string): string | null {
+  if (branch !== trunk) return null;
+  return trunk === defaultBranch
+    ? `${printable(branch)} is the default branch; name another branch`
+    : `${printable(branch)} is the trunk; set the trunk to ${printable(defaultBranch)} first`;
 }
 
 export async function mergeTree(
@@ -115,8 +125,8 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
   const again = `run ${againCommand(landing)} again`;
   return framed(landing.selection, main, signal, async (tools) => {
     const { config, git, die, sameSettings, setCleanup, setLanded } = tools;
-    const { defaultBranch, readDefault } = await namedBranch(tools, branch);
-    const shownDefault = printable(defaultBranch);
+    const { defaultBranch, trunk, readDefault } = await namedBranch(tools, branch);
+    const shownTrunk = printable(trunk);
 
     const names = temporaryNames(branch, 'land');
     const worktree = join(laneFolder(main), names.folder);
@@ -126,17 +136,16 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
     const pushed = (await originTip(tools, branch)) !== null;
     const local = await sha(tools, `refs/heads/${branch}`);
     if (!pushed && !(remove && local !== null)) die('usage', `${shown} is not on origin; nothing to land`);
-    const fetchDefault = (message: string) =>
-      git(['fetch', '-q', 'origin', baseRefspec(defaultBranch)], ['blocked', message]);
+    const fetchTrunk = (message: string) => git(['fetch', '-q', 'origin', baseRefspec(trunk)], ['blocked', message]);
     const fetchBoth = () =>
       git(
-        ['fetch', '-q', 'origin', baseRefspec(defaultBranch), baseRefspec(branch)],
-        ['blocked', `cannot fetch ${shownDefault} and ${shown} from origin`],
+        ['fetch', '-q', 'origin', baseRefspec(trunk), baseRefspec(branch)],
+        ['blocked', `cannot fetch ${shownTrunk} and ${shown} from origin`],
       );
-    await (pushed ? fetchBoth() : fetchDefault(`cannot fetch ${shownDefault} from origin`));
-    const base = await git(['rev-parse', onOrigin(defaultBranch)]);
+    await (pushed ? fetchBoth() : fetchTrunk(`cannot fetch ${shownTrunk} from origin`));
+    const base = await git(['rev-parse', onOrigin(trunk)]);
     const tip = pushed ? await git(['rev-parse', onOrigin(branch)]) : null;
-    const removal = { branch, defaultBranch, from };
+    const removal = { branch, trunk, from };
     if (!remove && local !== null && tip !== null) {
       const ahead = await git(['rev-list', '--count', local, '--not', tip, base]);
       if (ahead !== '0')
@@ -144,7 +153,7 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
     }
     if (tip === null || (await contains(tools, base, tip))) {
       await dropTemporary(tools, names.ref);
-      if (!remove) die('usage', `${shown} has no commit that ${shownDefault} lacks; nothing to land`);
+      if (!remove) die('usage', `${shown} has no commit that ${shownTrunk} lacks; nothing to land`);
       await removeBranch(tools, removal, false);
       return { status: exits.done, defect: null, landed: null };
     }
@@ -156,30 +165,30 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
     if (remove) await refuseStops();
 
     const { tree, files, conflict } = await mergeTree(tools, base, tip);
-    const subject = `chore: merge ${branch} into ${defaultBranch}`;
+    const subject = `chore: merge ${branch} into ${trunk}`;
     const preflight = async () => {
-      await sameSettings();
+      await sameSettings(defaultBranch);
       if ((await readDefault()) !== defaultBranch)
-        die('blocked', `the default branch changed from ${shownDefault}; invoke landing again`);
+        die('blocked', `the default branch changed from ${printable(defaultBranch)}; invoke landing again`);
       if (remove) await refuseStops();
       await fetchBoth();
       for (const [name, head] of [
-        [defaultBranch, base],
+        [trunk, base],
         [branch, tip],
       ] as const)
         if ((await git(['rev-parse', onOrigin(name)])) !== head)
           die('repair', `the head of ${printable(name)} changed; ${again}`);
     };
     const arrived = async (commit: string) => {
-      await fetchDefault(`cannot read ${shownDefault} from origin, so ${shown} can be on it; ${again}`);
-      const head = await git(['rev-parse', onOrigin(defaultBranch)]);
+      await fetchTrunk(`cannot read ${shownTrunk} from origin, so ${shown} can be on it; ${again}`);
+      const head = await git(['rev-parse', onOrigin(trunk)]);
       if (await contains(tools, head, commit)) return true;
-      if (head !== base) die('repair', `the head of ${shownDefault} changed; ${again}`);
+      if (head !== base) die('repair', `the head of ${shownTrunk} changed; ${again}`);
       return false;
     };
     const make = () => git(['commit-tree', tree, '-p', base, '-p', tip, '-m', subject]);
     const combined = {
-      target: defaultBranch,
+      target: trunk,
       source: branch,
       base,
       tip,
@@ -191,29 +200,28 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
       arrived,
     };
     const mechanism = mechanismOf(tools, combined, { ref: names.ref, again: `land ${shown} again` });
-    if (config.landing === 'merge') await readyMain(tools, defaultBranch, base);
+    if (config.landing === 'merge') await readyMain(tools, trunk, base);
     await mechanism.ready();
     if (conflict)
       die(
         'repair',
-        `${shown} conflicts with ${shownDefault} in ${files.map(printable).join(', ')}; run celetis land --update ${shown} to merge ${shownDefault} into ${shown}; then ${again}`,
+        `${shown} conflicts with ${shownTrunk} in ${files.map(printable).join(', ')}; run celetis land --update ${shown} to merge ${shownTrunk} into ${shown}; then ${again}`,
       );
     await checkAndPut(tools, combined, mechanism, await mechanism.commit(), shown, async () => {
       await preflight();
       return true;
     });
-    setLanded({ trunk: defaultBranch });
+    const landed = trunk === defaultBranch ? { trunk } : null;
+    setLanded(landed);
     setCleanup(
       remove
-        ? `${shown} is on ${shownDefault}, but its removal stopped; ${again}`
-        : `${shown} is on ${shownDefault}, but the landing stopped; run git pull on ${shownDefault} in the main checkout`,
+        ? `${shown} is on ${shownTrunk}, but its removal stopped; ${again}`
+        : `${shown} is on ${shownTrunk}, but the landing stopped; run git pull on ${shownTrunk} in the main checkout`,
     );
-    console.log(`land: ${shown} is on ${shownDefault}`);
-    if (!(await moveMain(tools, defaultBranch)).moved)
-      console.log(
-        `land: the main checkout did not move to origin/${shownDefault}; run git pull on ${shownDefault} there`,
-      );
+    console.log(`land: ${shown} is on ${shownTrunk}`);
+    if (!(await moveMain(tools, trunk)).moved)
+      console.log(`land: the main checkout did not move to origin/${shownTrunk}; run git pull on ${shownTrunk} there`);
     if (remove) await removeBranch(tools, removal, true);
-    return { status: exits.done, defect: null, landed: { trunk: defaultBranch } };
+    return { status: exits.done, defect: null, landed };
   });
 }
