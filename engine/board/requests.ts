@@ -14,6 +14,7 @@ import { isLevel, type Level, levels } from '../lib/workflow/effort.ts';
 export const POSTS: ReadonlySet<string> = new Set([
   '/api/intake',
   '/api/assist',
+  '/api/accept-epic',
   '/api/visual',
   '/api/run',
   '/api/resume',
@@ -73,7 +74,14 @@ export type BoardRequest =
         | '/api/coordinator/end';
     }
   | Of<
-      '/api/assist' | '/api/visual' | '/api/resume' | '/api/shell' | '/api/aside' | '/api/held/discard' | '/api/hold',
+      | '/api/assist'
+      | '/api/accept-epic'
+      | '/api/visual'
+      | '/api/resume'
+      | '/api/shell'
+      | '/api/aside'
+      | '/api/held/discard'
+      | '/api/hold',
       typeof numbered
     >
   | Of<'/api/stop', typeof stop>
@@ -151,6 +159,7 @@ export const parseRequest = (path: string, body: unknown): BoardRequest => {
   if (
     (path.startsWith('/api/update/') ||
       path === '/api/assist' ||
+      path === '/api/accept-epic' ||
       path === '/api/visual' ||
       path === '/api/intake' ||
       path === '/api/agent' ||
@@ -163,9 +172,12 @@ export const parseRequest = (path: string, body: unknown): BoardRequest => {
     checked(empty, input, 'intake takes an empty object');
     return { path };
   }
-  if (path === '/api/assist' || path === '/api/visual') {
-    const only =
-      path === '/api/assist' ? 'assistance takes only the issue number' : 'making a visual takes only the issue number';
+  if (path === '/api/assist' || path === '/api/accept-epic' || path === '/api/visual') {
+    const only = {
+      '/api/assist': 'assistance takes only the issue number',
+      '/api/accept-epic': 'accepting an epic takes only the issue number',
+      '/api/visual': 'making a visual takes only the issue number',
+    }[path];
     const { number } = checked(numbered, input, [
       [null, only],
       ['number', notKey],

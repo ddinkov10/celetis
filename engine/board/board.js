@@ -29218,7 +29218,24 @@ var actionsOf = (card) => {
       title: "Show the usage limits and Retry in the agent order (Enter)",
       run: () => shellStore.handlers().agentOrder()
     });
-  if (card.state === "blocked") {
+  if (card.state === "blocked" && card.epicWait) {
+    const reason = data?.noRun || defaultReason();
+    list.push({
+      id: "accept-epic",
+      label: "Accept",
+      icon: "run",
+      busy: "Starting",
+      name: `Accept, #${card.number}`,
+      title: reason ?? "Open the acceptance session in a new herdr tab (Enter)",
+      isDisabled: Boolean(reason) || !card.assist,
+      run: async () => {
+        if (await launch(card, "/api/accept-epic"))
+          toast(`Opened the acceptance session of #${card.number} in a new herdr tab`, {
+            detail: "Switch to your terminal to see it."
+          });
+      }
+    });
+  } else if (card.state === "blocked") {
     const reason = data?.noRun || defaultReason();
     list.push({
       id: "assist",
@@ -29433,19 +29450,25 @@ var runEntries = (card) => {
   const entries = actions.filter((action) => action.id.startsWith("run:")).map((action) => toMenuEntry(action, card));
   return entries.length === 0 ? [] : [...entries, ...levelEntries(card)];
 };
+var LAUNCH_FAILURES = {
+  "/api/run": "Run failed",
+  "/api/resume": "Resume failed",
+  "/api/assist": "Open agent failed",
+  "/api/accept-epic": "Accept failed"
+};
 var launch = async (card, path, agent, effort) => {
   const { number } = card;
   if (isReconnecting() || number === null)
     return null;
   const board = screen.board();
   const current = board && Object.values(board.columns).flat().find((other) => other.sessionId === null && other.number === number);
-  if (!current?.[path === "/api/run" ? "run" : path === "/api/assist" ? "assist" : "resume"])
+  if (!current?.[path === "/api/run" ? "run" : path === "/api/resume" ? "resume" : "assist"])
     return null;
   if (screen.startFailures().has(number)) {
     screen.setStartFailures((failures) => failures.delete(number));
     render();
   }
-  const reason = path === "/api/resume" ? screen.read()?.noRun : path === "/api/assist" ? screen.read()?.noRun || defaultReason() : runReason(agent ?? null, number);
+  const reason = path === "/api/resume" ? screen.read()?.noRun : path === "/api/run" ? runReason(agent ?? null, number) : screen.read()?.noRun || defaultReason();
   if (reason) {
     toast(reason, { isError: true });
     return null;
@@ -29459,7 +29482,7 @@ var launch = async (card, path, agent, effort) => {
     number,
     ...path === "/api/run" && agent ? { agent } : {},
     ...path === "/api/run" && effort ? { effort } : {}
-  }, path === "/api/run" ? "Run failed" : path === "/api/assist" ? "Open agent failed" : "Resume failed");
+  }, LAUNCH_FAILURES[path]);
   const failure = answer.error;
   const phase = failure === null ? "done" : "failed";
   screen.setLaunches((launches) => {
@@ -48878,6 +48901,13 @@ function cardParts(card, isWaiting) {
       shortPath(card.act),
       [card.act, COPIES[card.state]]
     ],
+    card.epicWait && [
+      "Why",
+      /* @__PURE__ */ jsx_runtime15.jsx("span", {
+        className: "block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal",
+        children: capital(card.epicWait.why)
+      })
+    ],
     card.act && !COPIES[card.state] && ["Your act", card.act],
     card.rowHold?.reason && [
       "Reason",
@@ -53180,6 +53210,25 @@ function ActLine({ card }) {
     ]
   });
 }
+function EpicTrack({ wait }) {
+  return /* @__PURE__ */ jsx_runtime24.jsxs(jsx_runtime24.Fragment, {
+    children: [
+      /* @__PURE__ */ jsx_runtime24.jsx("span", {
+        className: "inline-flex min-w-0 items-center gap-[3px]",
+        role: "img",
+        "aria-label": `${wait.closed} of ${wait.total} children closed`,
+        children: Array.from({ length: wait.total }, (_, at) => /* @__PURE__ */ jsx_runtime24.jsx("i", {
+          className: "h-1.5 w-3.5 rounded-[3px] bg-ready"
+        }, at))
+      }),
+      /* @__PURE__ */ jsx_runtime24.jsx("span", {
+        className: "flex-none tabular-nums",
+        "aria-hidden": "true",
+        children: `${wait.closed}/${wait.total} closed`
+      })
+    ]
+  });
+}
 var NOTE4 = "m-0 text-[0.75rem] leading-[1.45] [overflow-wrap:anywhere]";
 function StartLine({ number, launch, isCompact }) {
   const now = useScreen((state) => state.now);
@@ -53496,7 +53545,30 @@ var Card2 = import_react30.memo(function Card2({
         className: "contents",
         children: [
           title,
-          /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+          card.epicWait ? /* @__PURE__ */ jsx_runtime24.jsxs(jsx_runtime24.Fragment, {
+            children: [
+              /* @__PURE__ */ jsx_runtime24.jsxs("div", {
+                className: "col-[2/-1] flex min-w-0 items-center gap-2 font-mono text-[0.75rem] leading-[1.3] font-normal text-muted-foreground",
+                children: [
+                  number,
+                  /* @__PURE__ */ jsx_runtime24.jsx(EpicTrack, {
+                    wait: card.epicWait
+                  })
+                ]
+              }),
+              /* @__PURE__ */ jsx_runtime24.jsxs("p", {
+                className: "col-[2/-1] m-0 text-[0.75rem] leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]",
+                children: [
+                  /* @__PURE__ */ jsx_runtime24.jsx("span", {
+                    className: "font-semibold text-needs",
+                    children: "Waits for its acceptance."
+                  }),
+                  " ",
+                  capital(/[.!?]$/.test(card.epicWait.why) ? card.epicWait.why : `${card.epicWait.why}.`)
+                ]
+              })
+            ]
+          }) : /* @__PURE__ */ jsx_runtime24.jsxs("div", {
             className: "col-[2/-1] flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 overflow-hidden font-mono text-[0.75rem] leading-[1.3] font-normal text-muted-foreground",
             children: [
               number,

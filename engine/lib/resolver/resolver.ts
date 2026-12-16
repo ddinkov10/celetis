@@ -28,6 +28,7 @@ import {
   laneOf,
   specified,
   stageOf,
+  waitingEpic,
 } from '../workflow/workflow.ts';
 import { type BlockerRead, readsBlockers, rowHoldOf } from './hold.ts';
 import { describe, type Next, type Observed } from './lines.ts';
@@ -137,6 +138,43 @@ function reader(operation: Operation, signal?: AbortSignal) {
 }
 
 type Keeps = (lane: string) => Promise<boolean>;
+
+export async function settleEpic(
+  tracker: Pick<Tracker, 'epicChildren' | 'epic'>,
+  n: IssueKey,
+  decision: Decision,
+  openChild: boolean,
+): Promise<Decision> {
+  if (decision.kind !== 'stop' || decision.reason !== 'epic' || openChild) return decision;
+  const children = await tracker.epicChildren(n);
+  if (children.length === 0 || children.some((child) => child.state !== 'closed')) return decision;
+  return waitingEpic(await tracker.epic(n, children)) ?? decision;
+}
+
+async function listedDecision(
+  tracker: Tracker,
+  { issue, data }: Fetched,
+  open: readonly Fetched[],
+  failed: string[],
+  signal?: AbortSignal,
+): Promise<Decision> {
+  const decision = decide(data);
+  try {
+    return await settleEpic(
+      tracker,
+      issue.key,
+      decision,
+      open.some((f) => f.issue.parent === issue.key),
+    );
+  } catch (error) {
+    signal?.throwIfAborted();
+    failed.push(`cannot read epic #${issue.key}: ${causeOf(error)}`);
+    return decision;
+  }
+}
+
+const causeOf = (error: unknown) => (error instanceof Error ? error.message : String(error)).split(/\r?\n/)[0];
+const lines = (failed: readonly string[]) => failed.map((line) => `${line}\n`).join('');
 type Resolved = { next: Next; decided: EffortDecision | null; authority: RecoveryAuthority | null };
 
 function authorityOf(data: IssueData, next: Decision): RecoveryAuthority | null {
@@ -165,7 +203,7 @@ export async function nextIssue(
     if (observed) return { next: observed, decided: null, authority: null };
     try {
       const { data } = await read.tracker.read(n);
-      const next = decide(data);
+      const next = await settleEpic(read.tracker, n, decide(data), false);
       return { next, decided: decisionOf(data, next), authority: authorityOf(data, next) };
     } catch {
       return missing;
@@ -181,7 +219,7 @@ export async function readDecision(
   const read = reader(operation);
   const { value, stderr } = await read.settle<Decision | Unreadable>(unreadable, async () => {
     try {
-      return decide((await read.tracker.read(n)).data);
+      return await settleEpic(read.tracker, n, decide((await read.tracker.read(n)).data), false);
     } catch {
       return unreadable;
     }
@@ -197,6 +235,7 @@ export async function nextOpen(
   signal?: AbortSignal,
 ): Promise<{ rows: readonly { number: IssueKey; next: Next }[] | null; stderr: string }> {
   const read = reader(operation, signal);
+  const failed: string[] = [];
   const { value, stderr } = await read.settle<{ number: IssueKey; next: Next }[] | null>(null, async () => {
     let issues: Fetched[];
     try {
@@ -206,34 +245,43 @@ export async function nextOpen(
     }
     const mainDirty = await read.dirty(read.checkout);
     const rows: { number: IssueKey; next: Next }[] = [];
-    for (const { issue, data } of issues.sort((a, b) => compareKeys(a.issue.key, b.issue.key)))
+    for (const fetched of issues.sort((a, b) => compareKeys(a.issue.key, b.issue.key)))
       rows.push({
-        number: issue.key,
-        next: (await read.observe(issue.key, mainDirty)) ?? decide(data),
+        number: fetched.issue.key,
+        next:
+          (await read.observe(fetched.issue.key, mainDirty)) ??
+          (await listedDecision(read.tracker, fetched, issues, failed, signal)),
       });
     return rows;
   });
-  return { rows: value, stderr };
+  return { rows: value, stderr: stderr + lines(failed) };
 }
 
 const asEpic = ({ key, title }: Issue): ParentEpic => ({ number: key, title });
 
-async function parentEpics(tracker: Tracker, open: readonly Fetched[]): Promise<ReadonlyMap<IssueKey, ParentEpic>> {
-  const epics = new Map<IssueKey, ParentEpic>();
-  const read = new Set<IssueKey>();
-  for (const { issue } of open) {
-    const n = issue.parent;
-    if (n === null || read.has(n)) continue;
-    read.add(n);
-    let parent: Issue;
+const isOpenEpic = (issue: Issue, n: IssueKey) =>
+  !issue.pull && issue.state === 'open' && issue.labels.includes('epic') && issue.key === n;
+
+async function parentEpics(
+  tracker: Pick<Tracker, 'read'>,
+  parents: ReadonlySet<IssueKey>,
+  replaced: Set<IssueKey>,
+  failed: string[],
+  signal: AbortSignal,
+): Promise<Fetched[]> {
+  const epics: Fetched[] = [];
+  for (const n of parents) {
+    let parent: Fetched;
     try {
-      parent = await tracker.issue(n);
+      parent = await tracker.read(n);
     } catch (error) {
-      if (error instanceof TrackerError && error.notFound) continue;
-      throw error;
+      signal.throwIfAborted();
+      replaced.add(n);
+      if (!(error instanceof TrackerError && error.notFound)) failed.push(`cannot read epic #${n}: ${causeOf(error)}`);
+      continue;
     }
-    if (!parent.pull && parent.state === 'open' && parent.labels.includes('epic') && parent.key === n)
-      epics.set(parent.key, asEpic(parent));
+    if (isOpenEpic(parent.issue, n)) epics.push(parent);
+    if (isOpenEpic(parent.issue, n) || parent.issue.state === 'closed') replaced.add(n);
   }
   return epics;
 }
@@ -248,12 +296,12 @@ type Shown = Readonly<{
 
 function shownRow(
   { issue, data }: Fetched,
+  next: Decision,
   prs: readonly BranchPull[],
   dirtyLanes: readonly string[],
   epic: ParentEpic | null,
   config: Config | null,
 ): Shown | null {
-  const next = decide(data);
   const { line, row: shown } = describe(issue.key, next);
   if (shown === null || shown.state === 'done') return null;
   const found = laneOf(issue.labels);
@@ -286,6 +334,10 @@ function shownRow(
       act: shown.act,
       effort: next.kind === 'run' ? startPair(decisionOf(data, next), config?.sessions?.[next.step]) : null,
       epic,
+      epicWait:
+        next.kind === 'stop' && next.reason === 'epic-waits'
+          ? { why: next.why, closed: next.closed, total: next.total }
+          : null,
       pr: prs.find(({ branch }) => holdsKey(branch, issue.key))?.pull ?? null,
       held,
       holdable: (type === 'feature' || type === 'bug') && config?.landing === 'merge' && !hold.active,
@@ -341,32 +393,53 @@ async function heldRow(tracker: Tracker, shown: Shown, row: IssueRow): Promise<I
   return found === null ? row : { ...row, rowHold: found.rowHold, reason: found.rowHold.text, act: found.act };
 }
 
+export async function selectedIssues(
+  tracker: Pick<Tracker, 'read'>,
+  selected: ReadonlySet<IssueKey>,
+  replaced: Set<IssueKey>,
+  failed: string[],
+  signal: AbortSignal,
+): Promise<{ open: Fetched[]; closed: boolean }> {
+  const open: Fetched[] = [];
+  const parents = new Set<IssueKey>();
+  let closed = false;
+  for (const key of selected) {
+    let fetched: Fetched;
+    try {
+      fetched = await tracker.read(key);
+    } catch (error) {
+      if (error instanceof TrackerError && error.missing === key) continue;
+      throw error;
+    }
+    if (fetched.issue.pull) continue;
+    if (fetched.issue.state === 'open') open.push(fetched);
+    else closed = true;
+    const { parent } = fetched.issue;
+    if (parent !== null && !selected.has(parent)) parents.add(parent);
+  }
+  open.push(...(await parentEpics(tracker, parents, replaced, failed, signal)));
+  return { open, closed };
+}
+
 export async function nextBoard(
   operation: Operation,
   signal: AbortSignal,
   targets?: readonly IssueKey[],
-): Promise<{ data: { rows: readonly IssueRow[]; closed: boolean } | null; stderr: string }> {
+): Promise<{
+  data: { rows: readonly IssueRow[]; closed: boolean; replaced: readonly IssueKey[] } | null;
+  stderr: string;
+}> {
   const read = reader(operation, signal);
-  const { value, stderr } = await read.settle<{ rows: readonly Shown[]; closed: boolean } | null>(null, async () => {
+  const failed: string[] = [];
+  type Read = { rows: readonly Shown[]; closed: boolean; replaced: readonly IssueKey[] };
+  const { value, stderr } = await read.settle<Read | null>(null, async () => {
     try {
       const selected = targets === undefined ? null : new Set(targets);
-      const open: Fetched[] = [];
-      let closed = false;
-      if (selected === null) open.push(...(await read.openIssues()));
-      else {
-        for (const key of selected) {
-          let fetched: Fetched;
-          try {
-            fetched = await read.tracker.read(key);
-          } catch (error) {
-            if (error instanceof TrackerError && error.missing === key) continue;
-            throw error;
-          }
-          if (fetched.issue.pull) continue;
-          if (fetched.issue.state === 'closed') closed = true;
-          else open.push(fetched);
-        }
-      }
+      const replaced = new Set<IssueKey>(selected ?? []);
+      const { open, closed } =
+        selected === null
+          ? { open: await read.openIssues(), closed: false }
+          : await selectedIssues(read.tracker, selected, replaced, failed, signal);
       const pulls = (await read.codeHost.pulls({ state: 'open' })).filter((pr) =>
         selected === null ? holdsAnyKey(pr.head.ref) : [...selected].some((key) => holdsKey(pr.head.ref, key)),
       );
@@ -378,28 +451,29 @@ export async function nextBoard(
           ? await read.lanes()
           : (await Promise.all([...selected].map((key) => read.lanes(key)))).flat();
       for (const path of paths) if (await read.dirty(path)) dirtyLanes.push(path);
-      const epics =
-        selected === null
-          ? new Map(open.filter((f) => f.issue.labels.includes('epic')).map((f) => [f.issue.key, asEpic(f.issue)]))
-          : await parentEpics(read.tracker, open);
+      const epics = new Map(
+        open.filter((f) => f.issue.labels.includes('epic')).map((f) => [f.issue.key, asEpic(f.issue)]),
+      );
       const rows: Shown[] = [];
       for (const fetched of open) {
         const { parent } = fetched.issue;
         const epic = parent === null ? null : (epics.get(parent) ?? null);
-        const row = shownRow(fetched, prs, dirtyLanes, epic, operation.mainConfig);
+        const decision = await listedDecision(read.tracker, fetched, open, failed, signal);
+        const row = shownRow(fetched, decision, prs, dirtyLanes, epic, operation.mainConfig);
         if (row !== null) rows.push(row);
       }
       rows.sort((a, b) => compareIssues(a.row, b.row));
-      return { rows, closed };
+      return { rows, closed, replaced: [...replaced] };
     } catch {
       return null;
     }
   });
+  for (const line of failed) console.error(`board: ${line}`);
   if (value === null) return { data: null, stderr };
   const aside = await readSetAside(operation.checkout.common as string);
   const rows: IssueRow[] = [];
   for (const shown of value.rows)
     rows.push(await heldRow(read.tracker, shown, await boardRow(operation, shown, aside)));
   if (signal.aborted) return { data: null, stderr };
-  return { data: { ...value, rows }, stderr };
+  return { data: { ...value, rows }, stderr: stderr + lines(failed) };
 }

@@ -11,7 +11,7 @@ import { buttonVariants } from '../ui/button.tsx';
 import { Card as CardSurface } from '../ui/card.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
 import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
-import { copy } from '../ui.ts';
+import { capital, copy } from '../ui.ts';
 import { actionsOf, copyWhat, isFailureAction, menuName, menuOf, runEntries } from './actions.ts';
 import { type Launch, SLOW_START, SLOW_START_TEXT } from './cards.ts';
 import { HeldPanel } from './held.tsx';
@@ -271,6 +271,23 @@ function ActLine({ card }: { card: CardData }) {
         press={() => copy(act, what)}
       />
     </p>
+  );
+}
+
+function EpicTrack({ wait }: { wait: NonNullable<CardData['epicWait']> }) {
+  return (
+    <>
+      <span
+        className="inline-flex min-w-0 items-center gap-[3px]"
+        role="img"
+        aria-label={`${wait.closed} of ${wait.total} children closed`}
+      >
+        {Array.from({ length: wait.total }, (_, at) => (
+          <i key={at} className="h-1.5 w-3.5 rounded-[3px] bg-ready" />
+        ))}
+      </span>
+      <span className="flex-none tabular-nums" aria-hidden="true">{`${wait.closed}/${wait.total} closed`}</span>
+    </>
   );
 }
 
@@ -661,30 +678,43 @@ export const Card = memo(function Card({
       <Mark card={card} registry={env.registry} />
       <div className="contents">
         {title}
-        <div className="col-[2/-1] flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 overflow-hidden font-mono text-[0.75rem] leading-[1.3] font-normal text-muted-foreground">
-          {number}
-          {card.type && card.type !== card.step && (
-            <span className="inline-flex flex-none gap-1.5 whitespace-nowrap cq-340:hidden">
-              <span className="opacity-60">·</span>
-              {card.type}
+        {card.epicWait ? (
+          <>
+            <div className="col-[2/-1] flex min-w-0 items-center gap-2 font-mono text-[0.75rem] leading-[1.3] font-normal text-muted-foreground">
+              {number}
+              <EpicTrack wait={card.epicWait} />
+            </div>
+            <p className="col-[2/-1] m-0 text-[0.75rem] leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]">
+              <span className="font-semibold text-needs">Waits for its acceptance.</span>{' '}
+              {capital(/[.!?]$/.test(card.epicWait.why) ? card.epicWait.why : `${card.epicWait.why}.`)}
+            </p>
+          </>
+        ) : (
+          <div className="col-[2/-1] flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 overflow-hidden font-mono text-[0.75rem] leading-[1.3] font-normal text-muted-foreground">
+            {number}
+            {card.type && card.type !== card.step && (
+              <span className="inline-flex flex-none gap-1.5 whitespace-nowrap cq-340:hidden">
+                <span className="opacity-60">·</span>
+                {card.type}
+              </span>
+            )}
+            <span
+              className={
+                isNext ? 'hidden flex-none whitespace-nowrap opacity-60' : 'flex-none whitespace-nowrap opacity-60'
+              }
+            >
+              ·
             </span>
-          )}
-          <span
-            className={
-              isNext ? 'hidden flex-none whitespace-nowrap opacity-60' : 'flex-none whitespace-nowrap opacity-60'
-            }
-          >
-            ·
-          </span>
-          <Status
-            card={card}
-            env={env}
-            hasGlyph={card.state === 'starts'}
-            isShort
-            isMuted={isWaiting}
-            className="flex-[0_1_auto] whitespace-nowrap"
-          />
-        </div>
+            <Status
+              card={card}
+              env={env}
+              hasGlyph={card.state === 'starts'}
+              isShort
+              isMuted={isWaiting}
+              className="flex-[0_1_auto] whitespace-nowrap"
+            />
+          </div>
+        )}
         <StartNote card={card} failure={failure} launch={launch} isCompact />
         {card.warning && <p className={warning}>{card.warning}</p>}
         {aside && <p className={warning}>{aside}</p>}

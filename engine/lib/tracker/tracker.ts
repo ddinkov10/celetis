@@ -1,5 +1,5 @@
 import type { Label } from '../contract/contract.ts';
-import type { EpicForms } from '../epic/schemas.ts';
+import type { EpicChild, EpicForms } from '../epic/schemas.ts';
 import type { Entry, EpicSnapshot, IssueData } from '../workflow/workflow.ts';
 import type { IssueKey } from './key.ts';
 
@@ -57,7 +57,8 @@ export type Tracker = Readonly<{
   addBlocker(n: IssueKey, blocker: IssueKey): Promise<void>;
   removeBlocker(n: IssueKey, blocker: IssueKey): Promise<void>;
   timelines(issues: readonly Issue[]): Promise<ReadonlyMap<IssueKey, readonly Entry[]>>;
-  epic(n: IssueKey): Promise<EpicSnapshot>;
+  epicChildren(n: IssueKey): Promise<readonly EpicChild[]>;
+  epic(n: IssueKey, children?: readonly EpicChild[]): Promise<EpicSnapshot>;
   parent(n: IssueKey): Promise<Parent>;
   labels(): Promise<readonly string[]>;
   createLabel(fields: NewLabel): Promise<boolean>;

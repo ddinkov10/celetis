@@ -25,13 +25,6 @@
         "reason": "DESIGN.md: Typography"
       },
       {
-        "rule": "cramped-padding",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-12-10T14:52:09.662Z",
-        "reason": "DESIGN.md: Components, Chips, Set-aside pill"
-      },
-      {
         "rule": "side-tab",
         "value": "*",
         "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],

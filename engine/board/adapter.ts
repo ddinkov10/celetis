@@ -40,6 +40,7 @@ export type Started = Readonly<{ run: string; waits: string | null }>;
 export type Adapter = Readonly<{
   intake(choice: AgentChoice): Promise<string[]>;
   assist(number: IssueKey, choice: AgentChoice): Promise<string[]>;
+  acceptEpic(number: IssueKey, choice: AgentChoice): Promise<string[]>;
   visual(number: IssueKey, sha: string, choice: AgentChoice): Promise<string[]>;
   run(number: IssueKey, choice: AgentChoice, effort?: Level): Promise<Started>;
   resume(number: IssueKey): Promise<Started>;
@@ -123,6 +124,7 @@ export async function celetisAdapter(
   return {
     intake: (choice) => argv([...agentFlag(choice), 'intake']),
     assist: (number, choice) => argv([...agentFlag(choice), 'assist', number]),
+    acceptEpic: (number, choice) => argv([...agentFlag(choice), 'accept-epic', number]),
     visual: async (number, sha, choice) => {
       if (!isCommit(sha)) throw new Error('the commit of the visual is not 40 lowercase hex digits');
       return argv([...agentFlag(choice), 'visual', number, sha]);

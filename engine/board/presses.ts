@@ -42,6 +42,7 @@ export type PressBook = PressView & {
 export type Presses = {
   intake(): Promise<void>;
   assist(number: IssueKey): Promise<void>;
+  acceptEpic(number: IssueKey): Promise<void>;
   visual(number: IssueKey): Promise<void>;
   run(number: IssueKey, agent?: Host, effort?: Level): Promise<string | null>;
   retry(number: IssueKey, waitId: string): Promise<void>;
@@ -268,8 +269,11 @@ export const createPresses = ({
     }
   };
 
-  const assist = async (number: IssueKey) => {
-    const refusal = `#${number} has no blocked issue to assist now`;
+  const blockedSession = async (number: IssueKey, command: 'assist' | 'accept-epic') => {
+    const isAcceptance = command === 'accept-epic';
+    const refusal = isAcceptance
+      ? `#${number} has no epic that waits for its acceptance`
+      : `#${number} has no blocked issue to assist now`;
     await press(number, refusal, async () => {
       await reads.pending;
       await refresh();
@@ -296,17 +300,20 @@ export const createPresses = ({
       }
       if (card.state !== 'blocked' || !card.assist || current.noRun !== null)
         throw new Refusal(409, current.noRun ?? `#${number} is ${card.state ?? 'ready'}; ${refusal}`);
+      if ((card.epicWait !== null) !== isAcceptance) throw new Refusal(409, refusal);
       return {
         card,
         start: async () => {
-          const argv = await adapter.assist(number, choice).catch((cause: Error) => {
+          const argv = await adapter[isAcceptance ? 'acceptEpic' : 'assist'](number, choice).catch((cause: Error) => {
             throw new Refusal(409, cleanCause(cause.message));
           });
-          await openTab({ folder: main, name: tabLabel(number, 'assist'), argv, focus: true });
+          await openTab({ folder: main, name: tabLabel(number, command), argv, focus: true });
         },
       };
     });
   };
+  const assist = (number: IssueKey) => blockedSession(number, 'assist');
+  const acceptEpic = (number: IssueKey) => blockedSession(number, 'accept-epic');
 
   const visual = async (number: IssueKey) => {
     if (visualPresses.has(number)) throw new Refusal(409, `a Make visual press of #${number} is in flight`);
@@ -524,6 +531,7 @@ export const createPresses = ({
   return {
     intake,
     assist,
+    acceptEpic,
     visual,
     run: runStep,
     retry: retryQuota,

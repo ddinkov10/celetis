@@ -16,6 +16,7 @@ export const daemonCommands: ReadonlySet<string> = new Set([
   'run',
   'coordinator',
   'assist',
+  'accept-epic',
   'intake',
   'daemon',
 ]);

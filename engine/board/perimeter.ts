@@ -251,6 +251,7 @@ export const createBoard = ({
     else if (input.path === '/api/run')
       return sendJson(response, 200, { ok: true, waits: await presses.run(input.number, input.agent, input.effort) });
     else if (input.path === '/api/assist') await presses.assist(input.number);
+    else if (input.path === '/api/accept-epic') await presses.acceptEpic(input.number);
     else if (input.path === '/api/visual') await presses.visual(input.number);
     else if (input.path === '/api/resume')
       return sendJson(response, 200, { ok: true, waits: await presses.resume(input.number) });

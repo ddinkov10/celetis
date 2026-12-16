@@ -57,7 +57,7 @@ import type {
 } from './types.ts';
 import { gateOf } from './view.ts';
 
-const INDEPENDENT_COMMANDS = ['intake', 'assist', 'visual'];
+const INDEPENDENT_COMMANDS = ['intake', 'assist', 'accept-epic', 'visual'];
 const INDEPENDENT = INDEPENDENT_COMMANDS.map((name) => bunArgs(join(import.meta.dir, '..', `${name}.ts`), []));
 const FLAGS = bunArgs('', []).slice(0, -1);
 
@@ -158,6 +158,7 @@ const issueCard = (issue: IssueRow, extra: Partial<Card>): Card => ({
   reason: null,
   urgent: issue.urgent,
   assist: false,
+  epicWait: issue.epicWait,
   run: false,
   resume: false,
   go: false,
@@ -284,6 +285,7 @@ const placeSession = (
       reason: null,
       urgent: issue?.urgent === true,
       assist: false,
+      epicWait: null,
       run: false,
       resume: false,
       go: true,

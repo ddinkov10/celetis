@@ -21,13 +21,20 @@ import type { Host } from './names.ts';
 import { skillPrompt } from './opencode/adapter.ts';
 import type { UsageAttempt } from './usage.ts';
 
-const assistPrompts: Record<Host, (input: string, plugin: string) => string> = {
-  claude: (input) => `/celetis:assist ${input}`,
+const issuePrompts = (skill: string): Record<Host, (input: string, plugin: string) => string> => ({
+  claude: (input) => `/celetis:${skill} ${input}`,
   codex: (input, plugin) =>
-    `Use the celetis:assist skill for ${input}. Complete its Celetis entry before any response, including commentary.\n` +
-    `Read the skill from ${JSON.stringify(join(plugin, 'skills/assist/SKILL.md'))}.`,
-  opencode: (input) => skillPrompt('assist', input),
-};
+    `Use the celetis:${skill} skill for ${input}. Complete its Celetis entry before any response, including commentary.\n` +
+    `Read the skill from ${JSON.stringify(join(plugin, 'skills', skill, 'SKILL.md'))}.`,
+  opencode: (input) => skillPrompt(skill, input),
+});
+
+const assistPrompts = issuePrompts('assist');
+const acceptEpicPrompts = issuePrompts('accept-epic');
+
+export function acceptEpicPrompt(host: Host, issue: IssueKey, plugin: string): string {
+  return acceptEpicPrompts[host](`#${issue}`, plugin);
+}
 
 export function assistPrompt(host: Host, issue: IssueKey, plugin: string, forCoordinator: boolean): string {
   return assistPrompts[host](forCoordinator ? `#${issue} coordinator` : `#${issue}`, plugin);

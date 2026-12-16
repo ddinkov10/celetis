@@ -27,7 +27,7 @@ export type Tool = Readonly<{
 export type Input = Readonly<Record<string, string | boolean | readonly string[] | undefined>>;
 type Arguments = { kind: 'argv'; argv: readonly string[] } | { kind: 'refused'; line: string };
 
-export const notCovered: readonly string[] = ['intake', 'assist <n>', 'visual <n> <sha>'];
+export const notCovered: readonly string[] = ['intake', 'assist <n>', 'accept-epic <n>', 'visual <n> <sha>'];
 const excluded: ReadonlySet<string> = new Set(['update', 'install', 'agents', 'root', 'mcp']);
 const sessionBoundCommands: ReadonlySet<string> = new Set(['dispatch']);
 

@@ -4,7 +4,7 @@ import { HostError } from '../command/errors.ts';
 import { type PlaneProject, printable } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { parseEpicAcceptance, parseEpicChildren } from '../epic/acceptance.ts';
-import type { EpicForms } from '../epic/schemas.ts';
+import type { EpicChild, EpicForms } from '../epic/schemas.ts';
 import { attachment } from '../local/local.ts';
 import { issueKey } from '../state/schemas.ts';
 import { plane } from '../tracker/grammar.ts';
@@ -372,6 +372,27 @@ export function planeTracker(place: PlaneProject, client: PlaneClient, acts: Act
   const blockerIds = async (id: string) =>
     (await client.get(`${await itemPath(id)}relations/`, relations)).blocked_by.map((row) => row.issue_id);
 
+  async function epicChildren(n: IssueKey) {
+    const { id } = await load(n);
+    const [items, rows] = await Promise.all([scan(), states()]);
+    const children = await Promise.all(
+      items
+        .filter(({ parent }) => parent === id)
+        .map(async (child) => {
+          const { state, reason } = standing(child, rows);
+          return {
+            url: urlOf(child.key),
+            id: child.id,
+            number: child.key,
+            state,
+            stateReason: reason,
+            closedAt: await closingTime(child),
+          };
+        }),
+    );
+    return parseEpicChildren(children, planeForms);
+  }
+
   return {
     name: plane.tracker,
     forms: planeForms,
@@ -433,36 +454,21 @@ export function planeTracker(place: PlaneProject, client: PlaneClient, acts: Act
       );
       return new Map(histories);
     },
-    async epic(n) {
+    epicChildren,
+    async epic(n, known?: readonly EpicChild[]) {
       const raw = await load(n);
-      const [issue, history, me, items, rows] = await Promise.all([
+      const [issue, history, me, children] = await Promise.all([
         issueOf(raw, null, null),
         historyFrom(raw.id),
         self(),
-        scan(),
-        states(),
+        known ?? epicChildren(n),
       ]);
-      const children = await Promise.all(
-        items
-          .filter(({ parent }) => parent === raw.id)
-          .map(async (child) => {
-            const { state, reason } = standing(child, rows);
-            return {
-              url: urlOf(child.key),
-              id: child.id,
-              number: child.key,
-              state,
-              stateReason: reason,
-              closedAt: await closingTime(child),
-            };
-          }),
-      );
       return {
         repository,
         parent: n,
         data: issueData(issue, owned(history, me)),
         declaration: parseEpicAcceptance(issue.body, planeForms),
-        children: parseEpicChildren(children, planeForms),
+        children,
       };
     },
     async parent(n) {

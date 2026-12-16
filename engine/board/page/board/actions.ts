@@ -255,7 +255,24 @@ export const actionsOf = (card: Card): Action[] => {
       title: 'Show the usage limits and Retry in the agent order (Enter)',
       run: () => shellStore.handlers().agentOrder(),
     });
-  if (card.state === 'blocked') {
+  if (card.state === 'blocked' && card.epicWait) {
+    const reason = data?.noRun || defaultReason();
+    list.push({
+      id: 'accept-epic',
+      label: 'Accept',
+      icon: 'run',
+      busy: 'Starting',
+      name: `Accept, #${card.number}`,
+      title: reason ?? 'Open the acceptance session in a new herdr tab (Enter)',
+      isDisabled: Boolean(reason) || !card.assist,
+      run: async () => {
+        if (await launch(card, '/api/accept-epic'))
+          toast(`Opened the acceptance session of #${card.number} in a new herdr tab`, {
+            detail: 'Switch to your terminal to see it.',
+          });
+      },
+    });
+  } else if (card.state === 'blocked') {
     const reason = data?.noRun || defaultReason();
     list.push({
       id: 'assist',
@@ -500,12 +517,14 @@ export const runEntries = (card: Card): (MenuEntry | 'rule')[] => {
   return entries.length === 0 ? [] : [...entries, ...levelEntries(card)];
 };
 
-export const launch = async (
-  card: Card,
-  path: '/api/run' | '/api/resume' | '/api/assist',
-  agent?: string,
-  effort?: Level,
-) => {
+const LAUNCH_FAILURES = {
+  '/api/run': 'Run failed',
+  '/api/resume': 'Resume failed',
+  '/api/assist': 'Open agent failed',
+  '/api/accept-epic': 'Accept failed',
+} as const;
+
+export const launch = async (card: Card, path: keyof typeof LAUNCH_FAILURES, agent?: string, effort?: Level) => {
   const { number } = card;
   if (isReconnecting() || number === null) return null;
   const board = screen.board();
@@ -514,7 +533,7 @@ export const launch = async (
     Object.values(board.columns)
       .flat()
       .find((other) => other.sessionId === null && other.number === number);
-  if (!current?.[path === '/api/run' ? 'run' : path === '/api/assist' ? 'assist' : 'resume']) return null;
+  if (!current?.[path === '/api/run' ? 'run' : path === '/api/resume' ? 'resume' : 'assist']) return null;
   if (screen.startFailures().has(number)) {
     screen.setStartFailures((failures) => failures.delete(number));
     render();
@@ -522,9 +541,9 @@ export const launch = async (
   const reason =
     path === '/api/resume'
       ? screen.read()?.noRun
-      : path === '/api/assist'
-        ? screen.read()?.noRun || defaultReason()
-        : runReason(agent ?? null, number);
+      : path === '/api/run'
+        ? runReason(agent ?? null, number)
+        : screen.read()?.noRun || defaultReason();
   if (reason) {
     toast(reason, { isError: true });
     return null;
@@ -543,7 +562,7 @@ export const launch = async (
       ...(path === '/api/run' && agent ? { agent } : {}),
       ...(path === '/api/run' && effort ? { effort } : {}),
     },
-    path === '/api/run' ? 'Run failed' : path === '/api/assist' ? 'Open agent failed' : 'Resume failed',
+    LAUNCH_FAILURES[path],
   );
   const failure = answer.error;
   const phase = failure === null ? 'done' : 'failed';

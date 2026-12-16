@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { githubForms, parseEpicAcceptance, parseEpicChildren } from '../epic/acceptance.ts';
+import type { EpicChild } from '../epic/schemas.ts';
 import { run } from '../process/process.ts';
 import { count, issueKey } from '../state/schemas.ts';
 import { github } from '../tracker/grammar.ts';
@@ -335,7 +336,33 @@ export function githubTracker(client: Client): Tracker {
     return parsed(endpoint, () => items.map((raw) => parseBlocker(raw, home)));
   }
 
+  async function epicChildren(n: IssueKey) {
+    const sub = `issues/${n}/sub_issues?per_page=100`;
+    const rawChildren = await pages(sub);
+    return parseEpicChildren(
+      parsed(sub, () =>
+        rawChildren.map((raw, index) => {
+          const child = parse(withoutPull, raw);
+          const number = key.safeParse(child.number);
+          if (!number.success) throw new Error(`children[${index}].number: need a positive safe integer`);
+          const id = count.safeParse(child.id);
+          if (!id.success) throw new Error(`children[${index}].id: need a positive safe integer`);
+          return {
+            url: child.html_url,
+            id: String(id.data),
+            number: number.data,
+            state: child.state,
+            stateReason: child.state_reason,
+            closedAt: child.closed_at,
+          };
+        }),
+      ),
+      githubForms,
+    );
+  }
+
   const adapter: Tracker = {
+    epicChildren,
     name: github.tracker,
     forms: githubForms,
     project,
@@ -345,7 +372,7 @@ export function githubTracker(client: Client): Tracker {
       const self = await login();
       return { issue, data: issueData(issue, await timeline(n, (entries) => owned(parseHistory(entries), self))) };
     },
-    async epic(n: IssueKey) {
+    async epic(n: IssueKey, known?: readonly EpicChild[]) {
       const target = `issues/${n}`;
       const repository = await project();
       const url = githubForms.issueUrl(repository, n);
@@ -376,28 +403,7 @@ export function githubTracker(client: Client): Tracker {
         }
         return result;
       });
-      const sub = `${target}/sub_issues?per_page=100`;
-      const rawChildren = await pages(sub);
-      const children = parseEpicChildren(
-        parsed(sub, () =>
-          rawChildren.map((raw, index) => {
-            const child = parse(withoutPull, raw);
-            const number = key.safeParse(child.number);
-            if (!number.success) throw new Error(`children[${index}].number: need a positive safe integer`);
-            const id = count.safeParse(child.id);
-            if (!id.success) throw new Error(`children[${index}].id: need a positive safe integer`);
-            return {
-              url: child.html_url,
-              id: String(id.data),
-              number: number.data,
-              state: child.state,
-              stateReason: child.state_reason,
-              closedAt: child.closed_at,
-            };
-          }),
-        ),
-        githubForms,
-      );
+      const children = known ?? (await epicChildren(n));
       return {
         repository,
         parent: parent.key,

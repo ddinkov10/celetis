@@ -45,12 +45,12 @@ commands, and takes its sessions from herdr-core and its tabs from the Herdr app
 - macOS, Linux, or Windows.
 - Bun 1.4.4 or later. The entry exits 3 on an older Bun.
 - git 2.31 or later.
-- The installed `celetis` engine for New intake, Run, Resume, Assist, Make visual, and queue actions
+- The installed `celetis` engine for New intake, Run, Resume, Assist, Accept, Make visual, and queue actions
   (the README of the plugin, "First install").
 - herdr-core 0.1.19, with `hc` on `PATH` and its server that runs, for the session cards and each
   button.
 - The Herdr app 0.1.18, with `herdr-app` on `PATH` and its window open, for New intake, Run, Resume,
-  Assist, Make visual, Open shell, and Go.
+  Assist, Accept, Make visual, Open shell, and Go.
 - `gh` on `PATH`, logged in, for the issue data of a GitHub project. The board needs no GitHub
   credentials of its own. A project with the local tracker or the Plane tracker needs no `gh`. The read also needs `ps`
   on macOS and Linux.
@@ -177,8 +177,8 @@ shows **Restart needed** and refuses the restart request. The terminal restart
 
 The server reads the page files at each request, but runs the server code and the issue read that
 it loaded at its start. A native replacement can remove resources that open work still needs, so
-reload or restart the affected work. Each Assist, Make visual, and New intake press reads the
-installed engine again: after `celetis update`, the next such press runs the new engine with no
+reload or restart the affected work. Each Assist, Accept, Make visual, and New intake press reads the
+installed engine again. After `celetis update`, the next such press runs the new engine with no
 restart. A Run, Resume, Retry, or queue action goes to the daemon, which runs the engine of the
 board, so a press never meets a daemon of another revision. A fresh session loads changed skills; an
 open session does not. A change of `board.port` needs a restart of the daemon. A change of `gates`
@@ -269,10 +269,16 @@ The answer is `IssueView` of `engine/lib/board-read/types.ts`.
   A blob that is not an image counts against the budget too. A GitHub issue and a Plane issue have no files.
 
 **The reads.** A full read reads the open issues, the open PRs, the timelines, and the reviews and
-checks of the open lane PRs. A selected read reads only the selected issues and their PRs, and each
-parent of an open selected issue (a 404 of a parent gives no epic). Both use the same row rules. A
-selected read replaces or removes only the selected rows. Only an explicit 404 of the issue request
-means missing; another request failure fails the batch.
+checks of the open lane PRs. It reads the children of each open epic with no open child in the list.
+It reads the snapshot of an epic only when each of its children is closed. A selected read reads
+only the selected issues and their PRs, and the parent of each selected issue. A 404 of a parent
+gives no epic. It reads the parent of each selected issue with its timeline, and gives an open
+epic parent its row. Both use the same row rules. A selected read replaces or removes the selected
+rows. It also replaces the row of each parent that is an epic, is closed, or gives a 404. It keeps
+the row of an open parent that is not an epic. A failed read of an epic, of its children, or of its
+snapshot gives that epic no row. The other rows stay, and the daemon writes the line
+`board: cannot read epic #<n>: <cause>` to its error output. Only an explicit 404 of the issue
+request means missing; another request failure fails the batch.
 
 - A read loads no file of the plugin, takes no plugin read lock, and checks no update policy, as the
   board start does not ("Start"). Each Run and Resume goes to the daemon, whose run makes its own
@@ -313,7 +319,7 @@ saved record that each queue access reads.
 | 3 | is in the set-aside record | `aside` |
 | 4 | has a dirty lane worktree | `dirty` |
 | 5 | has a newest attempt that failed in the step of its `run` line, or a row in the record for its `run` line (no progress, or a refused skip) | `stuck` |
-| 6 | has `deferred`, `needs-info`, or `ready-for-human`, two or more lane labels, an open human step, or a hotfix to land by hand | `blocked` |
+| 6 | has `deferred`, `needs-info`, or `ready-for-human`, several lane labels, an open human step, a hotfix to land by hand, or the stop `epic-waits` | `blocked` |
 | 7 | has a `run` line | `ready` |
 
 `held` keeps the latest records of the engine login, and its `tip` is the commit of the one lane
@@ -322,7 +328,11 @@ branch, else `null`. The read computes no patch ID. `blocked` takes its
 two or more, or with `epic`. `holdable` is true for a `feature` or `bug` row with the landing `merge`
 and no active hold. The CI result and the review state of `pr` derive from the checks of the pull
 request and the last review of each reviewer (`bucket` of `engine/lib/code-host/code-host.ts`,
-`branchPull` of `engine/lib/resolver/resolver.ts`).
+`branchPull` of `engine/lib/resolver/resolver.ts`). A row of the stop `epic-waits` has `epicWait`: the
+why, the count of closed children, and the count of all children. Each other row has a null
+`epicWait`. The card of such a row shows a track with one segment for each child, the count
+`<closed>/<total> closed`, and the sentence `Waits for its acceptance.` with the why. Its main act is
+Accept, and the details sheet shows the why and the act.
 
 ## Landed history
 
@@ -389,7 +399,8 @@ daemon to the board as `slots`. Each start has its `reasonOf` text.
   inside the tab wrapper, so a tab of an older wrapper keeps its card. The foreground stays that argv
   until the tab closes. A shell whose host exited has no card, also when Codex left a `done` status
   in it. On Windows, a tab that holds after its program exits reports the status `idle` of the app
-  `celetis-hold`, which is no host, so it has no card.
+  `celetis-hold`, which is no host, so it has no card. The entry `engine/accept-epic.ts` and the command
+  `accept-epic` count as `engine/assist.ts` and `assist` do.
 
 The link label of the terminal, `celetis.link`, links a session to an issue: `#<n> <step>` gives the
 issue `<n>` and the step, `#<n>` alone gives the issue only, and another label gives no issue. The
@@ -544,6 +555,7 @@ daemon opens any session tab.
 | Hold landing | The fixed command `issue <n> hold` of the installed engine, in the main checkout, with no agent in its environment. |
 | New intake | A focused tab `Intake` in the main checkout. The current default host asks for the request, then enters `celetis:intake` with the answer. The button creates no issue and starts no run. |
 | Assist | A focused tab `#<n> assist` in the main checkout, with the Assist argv. |
+| Accept | A focused tab `#<n> accept-epic` in the main checkout, with the Accept argv, for a blocked card that holds `epicWait`. The argv is the command of the engine, then `accept-epic` and the number. The session runs `/celetis:accept-epic #<n>`. |
 | Make visual | A focused tab `#<n> visual` in the main checkout, with the Make visual argv, for a History row with no page. The command makes `.celetis/scratch/visuals/<sha>.html` of the main checkout. |
 | Open shell | A focused tab `#<n> shell` in the `path` of a `dirty` row, with no argv: herdr-core starts the shell of the machine. |
 | Go | `herdr-app do pane.focus --terminal <id>`, then a change to the Herdr app window. Go also takes the terminal of the coordinator record in each state of the session, when that terminal is no session of the list. |
@@ -567,14 +579,15 @@ call that ends with no valid answer gives 409 with the line of an unknown outcom
 One act of the coordinator runs at a time for one board. The server checks only the shape of a text;
 the daemon checks the text (rule 2 of the coordinator rules in "The trust boundary").
 
-**The argv of a press.** At each press of New intake, Assist, Make visual, or Hold landing, and at
-each replacement of the agent order, the adapter reads the installed `celetis` engine. Its command
+**The argv of a press.** The adapter reads the installed `celetis` engine at each press of New intake, Assist,
+Accept, Make visual, or Hold landing. It also reads it at each replacement of the agent order. Its command
 is `<base>/.local/bin/celetis`, or `<base>\.local\bin\celetis.cmd` on Windows, where `<base>` is
 `CELETIS_HOME` or the home folder. The read refuses an entry that is not the file `engine/celetis`
 of a version folder, and a command path with a control character. After `celetis update`, the next
-press starts the new engine. Each argv has fixed items and no shell reads it as a line: the command
-of the engine, then `assist` and the number; `visual`, the number, and the full commit hash of the
-History row of that number; or `intake`. The engine supplies Bun and its isolation flags. The agent
+press starts the new engine. Each argv has fixed items, and no shell reads it as a line. Its first
+item is the command of the engine. Assist and Accept add `assist` or `accept-epic` and the number.
+Make visual adds `visual`, the number, and the full commit hash of the History row of that number.
+New intake adds `intake`. The engine supplies Bun and its isolation flags. The agent
 order uses one fixed control command, `agents replace`, with no `CELETIS_AGENT` in its environment;
 the adapter parses its output as external input.
 
@@ -626,9 +639,9 @@ gates, the run of a Run press ends with its one session. No control of the board
 stops a run. `celetis daemon stop` stops the daemon and detaches every run, and a session whose
 start barrier the daemon released stays open ([A stop of a run](../README.md#a-stop-of-a-run)).
 
-**The new terminal.** New intake, Assist, Make visual, and Open shell start their terminal with
-`hc run --bg --no-parent --no-notify --rm` and the link label `celetis.link=<name>`. `--no-parent`
-keeps the session alive when the board itself runs in an hc terminal that ends. Assist and Open
+**The new terminal.** New intake, Assist, Accept, Make visual, and Open shell start their terminal with
+`hc run --bg --no-parent --no-notify --rm`. The terminal has the link label `celetis.link=<name>`. `--no-parent`
+keeps the session alive when the board itself runs in an hc terminal that ends. Assist, Accept, and Open
 shell first read the sessions as a request that is not local does; Make visual reads only the
 terminal list. When `herdr-app ls` fails, for example when the Herdr app does not run, the press is
 refused and no terminal starts. The terminal opens in a new tab of the first local space whose name
@@ -711,7 +724,7 @@ or a Retry acts only on its own issue. A refresh carries no wake: its reconcile 
 due queue run in the daemon. The live owner of an entry proves that a queued issue runs.
 
 Assist accepts every resolver reason whose card is `blocked`, opens assistance for the human action,
-and starts no workflow step. For Make visual, the server takes the full commit hash only from the
+and starts no workflow step. Accept follows the same path through `POST /api/accept-epic` with the issue number. It accepts only a blocked card with `epicWait` and refuses another card with `#<n> has no epic that waits for its acceptance`; Assist refuses a card with `epicWait`. The command `accept-epic <n>` reads no issue state. For Make visual, the server takes the full commit hash only from the
 History row of that number in the last good read, makes no fresh read, and checks no `noRun`. A
 second press of a number while its Make visual press runs is refused; this mark is separate from the
 Run, Resume, and Assist reservation. A 200 response means that the tab opened, not that the host
@@ -781,7 +794,7 @@ process. Twelve rules hold for the server and the page:
    patch of a Land. It never sends a command, an installation path, or a usage observation. For the
    coordinator session it sends what the coordinator rules below permit. New intake and
    **Restart** send only an empty object; the daemon reads the installed engine itself. Resume,
-   Assist, Make visual, Set aside, Discard, and Hold landing take only the issue key.
+   Assist, Accept, Make visual, Set aside, Discard, and Hold landing take only the issue key.
 7. An id of an answer of `hc` or `herdr-app` (a terminal, a space, a tab) goes into a command only
    when it has only letters, digits, `_`, `:`, `.`, and `-`, and does not start with `-`. An absent id
    goes into no command.

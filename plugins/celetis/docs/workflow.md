@@ -723,7 +723,8 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | The issue has several lane labels | keep one lane label and remove the others | as the first row |
 | The issue has an open human step | do what the printed line says: the latest `## Before landing` comment names the act. The line names the evidence that is missing: a `## Human steps done` report and the removal of `ready-for-human` after the comment, the report, or the removal (`docs/issue-tracker.md`, "Completing a human precondition") | as the first row |
 | The issue waits for a landing by hand | run `land` in your own shell, from the main checkout, as the line says | none: the landing finishes the issue |
-| The issue is an epic | none: each child is an open issue with its own flow | — |
+| The issue is an epic with an open child, or with no child | none: each child is an open issue with its own flow | — |
+| The epic waits for its acceptance: each child is closed | press Accept on its card in Needs you, or run `/celetis:accept-epic #<n>`, as the line says | the acceptance closes the epic |
 | The issue is finished, or closed as `wontfix` | none | — |
 | The working tree is dirty | commit or stash | as the first row |
 | A landing of the issue runs | none: a session lands the issue | start the script again when the landing ended |

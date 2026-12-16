@@ -7,6 +7,7 @@ import { POSTS, parseIssueQuery, parseRequest, Refusal } from './requests.ts';
 const bodies: Readonly<Record<string, unknown>> = {
   '/api/intake': {},
   '/api/assist': { number: '490' },
+  '/api/accept-epic': { number: '490' },
   '/api/visual': { number: '490' },
   '/api/run': { number: '490' },
   '/api/resume': { number: '490' },
@@ -70,6 +71,12 @@ describe('board requests', () => {
   test('refuses a key that is no issue', () => {
     expect(refused(() => parseRequest('/api/assist', { number: 'x' })).message).toBe(
       'the number of the issue is not an issue key',
+    );
+    expect(refused(() => parseRequest('/api/accept-epic', { number: 'x' })).message).toBe(
+      'the number of the issue is not an issue key',
+    );
+    expect(refused(() => parseRequest('/api/accept-epic', { number: '490', extra: 1 })).message).toBe(
+      'accepting an epic takes only the issue number',
     );
     expect(refused(() => parseRequest('/api/shell', { number: 'x' })).message).toBe(
       'the number of the issue is not an issue key',

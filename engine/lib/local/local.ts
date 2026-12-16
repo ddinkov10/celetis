@@ -5,7 +5,7 @@ import { basename } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { exits, labels } from '../contract/contract.ts';
 import { parseEpicAcceptance, parseEpicChildren } from '../epic/acceptance.ts';
-import type { EpicForms } from '../epic/schemas.ts';
+import type { EpicChild, EpicForms } from '../epic/schemas.ts';
 import { runGit } from '../process/git.ts';
 import { local } from '../tracker/grammar.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -234,6 +234,25 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
   const childrenOf = (reads: readonly Read[], epic: string) =>
     reads.filter(({ bug, shot }) => shot.metadata.get(bug.id)?.[parentKey] === epic);
 
+  async function epicChildren(n: IssueKey) {
+    const { bug } = await load(n);
+    const { reads, refused } = await scan();
+    const [first] = refused;
+    if (first !== undefined)
+      throw failure(
+        new Error(`${first.ref} is not a valid local issue: ${first.rule}; the children of #${n} are not known`),
+      );
+    const kids = childrenOf(reads, bug.id).map(({ bug: child, shot: kid, issue: one }) => ({
+      url: one.url,
+      id: child.id,
+      number: one.key,
+      state: one.state,
+      stateReason: reasonOf(kid),
+      closedAt: one.closedAt,
+    }));
+    return parseEpicChildren(kids, localForms);
+  }
+
   async function names(): Promise<(identity: string) => string | null> {
     const identities = await store.identities();
     return (identity) => {
@@ -363,28 +382,16 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
         }),
       );
     }),
-    epic: guard(async (n: IssueKey) => {
-      const { bug, shot, issue } = await load(n);
-      const { reads, refused } = await scan();
-      const [first] = refused;
-      if (first !== undefined)
-        throw failure(
-          new Error(`${first.ref} is not a valid local issue: ${first.rule}; the children of #${n} are not known`),
-        );
-      const kids = childrenOf(reads, bug.id).map(({ bug: child, shot: kid, issue: one }) => ({
-        url: one.url,
-        id: child.id,
-        number: one.key,
-        state: one.state,
-        stateReason: reasonOf(kid),
-        closedAt: one.closedAt,
-      }));
+    epicChildren: guard(epicChildren),
+    epic: guard(async (n: IssueKey, known?: readonly EpicChild[]) => {
+      const { shot, issue } = await load(n);
+      const children = known ?? (await epicChildren(n));
       return {
         repository,
         parent: issue.key,
         data: issueData(issue, entriesOf(shot, await store.self())),
         declaration: parseEpicAcceptance(shot.body, localForms),
-        children: parseEpicChildren(kids, localForms),
+        children,
       };
     }),
     parent: guard(async (n: IssueKey) => {

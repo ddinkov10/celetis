@@ -104,6 +104,7 @@ export const marker = (kind: Kind) => `<!-- celetis-before-landing ${kind} -->`;
 export const deferredMarker = '<!-- celetis-deferred -->';
 
 export type CommandName =
+  | 'accept-epic'
   | 'agents'
   | 'assist'
   | 'attempts'
@@ -823,6 +824,18 @@ export const commands: readonly Entry[] = [
     [],
   ),
   entry(
+    'accept-epic',
+    true,
+    [
+      form('accept-epic <n>', [], {
+        ...helped(8, 'Starts a fresh session that runs the acceptance of an epic.'),
+        passThrough: sessionCode,
+      }),
+    ],
+    `Starts a fresh session that runs the acceptance of an epic in the main checkout. It runs the skill \`accept-epic\` with the issue number. It reads no issue state, does not start or resume a run, and does not land. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`,
+    [],
+  ),
+  entry(
     'visual',
     true,
     [
@@ -1150,6 +1163,7 @@ export const helpText = [
 ].join('\n');
 
 const hinted: ReadonlySet<CommandName> = new Set([
+  'accept-epic',
   'assist',
   'base',
   'capscore',

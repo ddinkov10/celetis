@@ -51,6 +51,7 @@ export type IssueRow = {
   act: string | null;
   effort: StartPair<RowSource> | null;
   epic: ParentEpic | null;
+  epicWait: Readonly<{ why: string; closed: number; total: number }> | null;
   pr: Pull | null;
   held: HeldView | null;
   holdable: boolean;

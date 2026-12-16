@@ -30,7 +30,7 @@ import { Badge } from '../ui/badge.tsx';
 import { buttonVariants } from '../ui/button.tsx';
 import { Separator } from '../ui/separator.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
-import { copy, safeUrl } from '../ui.ts';
+import { capital, copy, safeUrl } from '../ui.ts';
 import { detailActions, onTracker } from './actions.ts';
 import { Conversation } from './conversation.tsx';
 import { ActionButton, GateLabel, IconButton, Mark, Num, PrChips, Timed, useKeptFocus, WARNING } from './parts.tsx';
@@ -342,6 +342,12 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
             shortPath(card.act),
             [card.act, COPIES[card.state as string] as string],
           ],
+        card.epicWait && [
+          'Why',
+          <span className="block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal">
+            {capital(card.epicWait.why)}
+          </span>,
+        ],
         card.act && !COPIES[card.state as string] && ['Your act', card.act],
         card.rowHold?.reason && [
           'Reason',

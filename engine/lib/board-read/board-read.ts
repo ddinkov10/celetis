@@ -14,6 +14,7 @@ import { commonDir, runGit } from '../process/git.ts';
 import { entryOf, queueItem, queueOwner, readQueue, readQueueView } from '../queue/queue.ts';
 import type { QueueItem, QueueRecord, QueueView } from '../queue/types.ts';
 import { nextBoard } from '../resolver/resolver.ts';
+import type { IssueRow } from '../resolver/types.ts';
 import { listRecoveries, recoveryOwner } from '../run/quota-recovery.ts';
 import { readStepEnd, type StepEndRecord } from '../run/step-end.ts';
 import { services } from '../services/services.ts';
@@ -85,6 +86,15 @@ export async function readBoardTargets(
   return readDocument(main, reconcile, signal, { numbers, previous });
 }
 
+export function mergeRows(
+  rows: readonly IssueRow[],
+  replaced: readonly IssueKey[],
+  previous: readonly IssueRow[],
+): IssueRow[] {
+  const gone = new Set(replaced);
+  return [...rows, ...previous.filter((issue) => !gone.has(issue.number))].sort(compareIssues);
+}
+
 async function readDocument(
   main: string,
   reconcile: Reconcile,
@@ -131,12 +141,7 @@ async function readDocument(
     ),
     levels: [...levels],
   };
-  const issues = [...data.rows];
-  if (target) {
-    const selected = new Set(target.numbers);
-    issues.push(...target.previous.issues.filter((issue) => !selected.has(issue.number)));
-    issues.sort(compareIssues);
-  }
+  const issues = target ? mergeRows(data.rows, data.replaced, target.previous.issues) : [...data.rows];
   signal.throwIfAborted();
   const wired = await readWiredHosts(main);
   const agents = Object.fromEntries(

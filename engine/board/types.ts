@@ -174,6 +174,7 @@ export type Card = {
   reason: string | null;
   urgent: boolean;
   assist: boolean;
+  epicWait: Readonly<{ why: string; closed: number; total: number }> | null;
   run: boolean;
   resume: boolean;
   go: boolean;

@@ -12472,6 +12472,12 @@ var commands = [
       passThrough: sessionCode
     })
   ], `Starts fresh interactive assistance for the issue in the main checkout. It completes permitted work for the current block and uses \`issue <n> assisted <file>\` for verified completion and hold removal. It asks for missing human contributions, then reports the actual next step. It does not start or resume a run or land. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`, []),
+  entry("accept-epic", true, [
+    form("accept-epic <n>", [], {
+      ...helped(8, "Starts a fresh session that runs the acceptance of an epic."),
+      passThrough: sessionCode
+    })
+  ], `Starts a fresh session that runs the acceptance of an epic in the main checkout. It runs the skill \`accept-epic\` with the issue number. It reads no issue state, does not start or resume a run, and does not land. Before the start, it checks that this engine serves the contract version that the plugin of the selected host needs, and it exits ${exits.prerequisite} with the line of that check when it does not`, []),
   entry("visual", true, [
     form("visual <n> <sha>", [], {
       ...helped(8, "Starts a fresh session that makes the visual of a landed commit."),
@@ -12636,6 +12642,7 @@ var helpText = [
 ].join(`
 `);
 var hinted = new Set([
+  "accept-epic",
   "assist",
   "base",
   "capscore",

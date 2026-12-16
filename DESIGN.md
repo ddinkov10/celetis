@@ -701,6 +701,10 @@ Orange when it waits or is blocked, Fault Red for no progress, and Caution Amber
 A run that starts shows the current step as a 1.5px Current Blue outline. Each mark is at least 3:1
 against the card in both themes, and the track keeps its `Step n of m` name.
 
+### Epic Track
+
+A row of 14px × 6px segments with a 3px radius and a 3px gap. It replaces the Lane Track in the card of an epic that waits for its acceptance. Each segment is a solid Go Green segment, because only an epic with each child closed waits. The count `<closed>/<total> closed` sits beside the track in Geist Mono, and the track keeps its `<closed> of <total> children closed` name. The segments have no minimum width. With about 49 children or more, each segment is narrower than 14px.
+
 ### Update dialog
 
 The update dialog is a short card: a nonmodal layer that sits 8px below the update control in the

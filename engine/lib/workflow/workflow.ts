@@ -340,6 +340,20 @@ export function decideEpicCompletion({ snapshot, submission }: EpicCompletionInp
   return { kind: 'complete', mode: 'combined' };
 }
 
+export function waitingEpic(snapshot: EpicSnapshot): Stop | null {
+  const { data, children } = snapshot;
+  if (data.state !== 'open' || !data.labels.includes('epic') || children.length === 0) return null;
+  if (children.some((child) => child.state !== 'closed')) return null;
+  const decision = decideEpicCompletion({ snapshot, submission: null });
+  return {
+    kind: 'stop',
+    reason: 'epic-waits',
+    why: decision.kind === 'refused' ? decision.reason : 'the close of the epic did not run',
+    closed: children.filter((child) => child.state === 'closed').length,
+    total: children.length,
+  };
+}
+
 export function specified(issue: IssueData): boolean {
   return (issue.body ?? '').startsWith('Spec:');
 }
@@ -380,6 +394,7 @@ export type Stop = Readonly<
   | { kind: 'stop'; reason: 'ready-for-human'; variant: 'landing-refused' | 'your-step' }
   | { kind: 'stop'; reason: 'human-step'; variant: HumanStep['missing'] }
   | { kind: 'stop'; reason: 'several-lanes'; labels: readonly string[] }
+  | { kind: 'stop'; reason: 'epic-waits'; why: string; closed: number; total: number }
 >;
 
 export type Decision = Run | Stop;
@@ -431,7 +446,8 @@ export function sameResult(a: Decision, b: Decision): boolean {
   const [x, y] = [a, b] as const;
   return (
     ('variant' in x ? x.variant : null) === ('variant' in y ? y.variant : null) &&
-    ('labels' in x ? x.labels : []).join('\n') === ('labels' in y ? y.labels : []).join('\n')
+    ('labels' in x ? x.labels : []).join('\n') === ('labels' in y ? y.labels : []).join('\n') &&
+    ('why' in x ? `${x.why}/${x.closed}/${x.total}` : null) === ('why' in y ? `${y.why}/${y.closed}/${y.total}` : null)
   );
 }
 

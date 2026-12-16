@@ -78,6 +78,11 @@ function describeStop(n: IssueKey, next: Stop): Described {
       return kept('is released and not landed', 'released', 'Press Land on the board again.');
     case 'epic':
       return { line: `stop #${n} is an epic. Each child runs its own flow.`, row: null };
+    case 'epic-waits':
+      return {
+        line: `stop #${n} waits for its acceptance: ${next.why}; run /celetis:accept-epic #${n}`,
+        row: { state: 'blocked', reason: 'waits for its acceptance', act: 'Accept' },
+      };
     case 'several-lanes':
       return blocked(
         `has several lane labels (${next.labels.join(' ')})`,
