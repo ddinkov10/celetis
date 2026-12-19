@@ -1,0 +1,198 @@
+import { describe, expect, test } from 'bun:test';
+import { parseKey } from '../tracker/key.ts';
+import { type Client, GitHubError } from './github.ts';
+import { githubTracker, parseIssue } from './tracker.ts';
+
+const raw = (fields: Record<string, unknown> = {}) => ({
+  number: 7,
+  title: 'T',
+  html_url: 'https://github.com/o/r/issues/7',
+  url: 'https://api.github.com/repos/o/r/issues/7',
+  state: 'open',
+  labels: [],
+  body: null,
+  comments: 0,
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+  closed_at: null,
+  ...fields,
+});
+
+const value = (name: string, fields: Record<string, unknown> = {}) => ({
+  data_type: 'single_select',
+  issue_field_id: 51650676,
+  issue_field_name: 'Priority',
+  node_id: 'IFSSV_kgDOAYPafg',
+  single_select_option: { color: 'red', id: 90455194, name },
+  value: 90455194,
+  ...fields,
+});
+
+const priority = (list: unknown) => parseIssue(raw({ issue_field_values: list })).priority;
+
+describe('the priority of a GitHub issue', () => {
+  test('reads the option name of the field Priority', () => {
+    expect(priority([value('Urgent')])).toBe('urgent');
+    expect(priority([value('HIGH')])).toBe('high');
+  });
+
+  test.each([
+    ['an empty list', []],
+    ['a string', 'Urgent'],
+    ['null', null],
+    ['another field', [value('Urgent', { issue_field_name: 'Size' })]],
+    ['no field name', [value('Urgent', { issue_field_name: undefined })]],
+    ['a text field', [value('Urgent', { data_type: 'text' })]],
+    ['no option', [value('Urgent', { single_select_option: null })]],
+    ['an unknown option', [value('P0')]],
+    ['a non-object item', [3, null]],
+  ])('%s gives no priority', (_, list) => {
+    expect(priority(list)).toBeNull();
+  });
+
+  test('no key gives no priority', () => {
+    expect(parseIssue(raw()).priority).toBeNull();
+  });
+
+  test('a malformed item does not hide a valid item after it', () => {
+    expect(priority([value('Urgent', { data_type: 'text' }), value('Low')])).toBe('low');
+  });
+});
+
+describe('the blocker counts of a GitHub issue', () => {
+  const counts = (summary: unknown) => {
+    const { openBlockerCount, blockerCount } = parseIssue(raw({ issue_dependencies_summary: summary }));
+    return { openBlockerCount, blockerCount };
+  };
+
+  test('reads the open count and the total', () => {
+    expect(counts({ blocked_by: 1, total_blocked_by: 2 })).toEqual({ openBlockerCount: 1, blockerCount: 2 });
+  });
+
+  test('no summary gives no counts', () => {
+    const issue = parseIssue(raw());
+    expect([issue.openBlockerCount, issue.blockerCount]).toEqual([null, null]);
+  });
+
+  test('a malformed open count keeps the total', () => {
+    expect(counts({ blocked_by: 'x', total_blocked_by: 2 })).toEqual({ openBlockerCount: null, blockerCount: 2 });
+  });
+});
+
+describe('the creation of the issue field Priority', () => {
+  function fake(owner: unknown) {
+    const mutations: unknown[][] = [];
+    const client = {
+      parsed: (_endpoint: string, parse: () => unknown) => parse(),
+      graphql: async (query: string, variables?: object) => {
+        if (!query.startsWith('mutation')) return { repository: { owner } };
+        mutations.push([query, variables]);
+        return { createIssueField: { issueField: { __typename: 'IssueFieldSingleSelect' } } };
+      },
+      stderr: () => '',
+    } as unknown as Client;
+    return { tracker: githubTracker(client), mutations };
+  }
+
+  test('it sends one mutation with the ID of the owner and the four options', async () => {
+    const { tracker, mutations } = fake({ id: 'U_1' });
+    await tracker.createPriorityField?.();
+    expect(mutations).toEqual([
+      [
+        'mutation($ownerId: ID!) { createIssueField(input: {ownerId: $ownerId, name: "Priority", dataType: SINGLE_SELECT, options: [{name: "Urgent", color: RED, priority: 1}, {name: "High", color: ORANGE, priority: 2}, {name: "Medium", color: YELLOW, priority: 3}, {name: "Low", color: GRAY, priority: 4}]}) { issueField { __typename } } }',
+        { ownerId: 'U_1' },
+      ],
+    ]);
+  });
+
+  test('an owner with no ID sends no mutation', async () => {
+    const { tracker, mutations } = fake({});
+    await expect(Promise.resolve(tracker.createPriorityField?.())).rejects.toThrow('malformed GitHub data');
+    expect(mutations).toEqual([]);
+  });
+});
+
+describe('the write of the priority of a GitHub issue', () => {
+  const key = parseKey('7') ?? (undefined as never);
+  const field = (names: readonly string[], fields: Record<string, unknown> = {}) => ({
+    __typename: 'IssueFieldSingleSelect',
+    fullDatabaseId: '51650676',
+    name: 'Priority',
+    options: names.map((name) => ({ name })),
+    ...fields,
+  });
+  const all = field(['URGENT', 'High', 'medium', 'Low']);
+
+  function fake(nodes: unknown, failure?: string) {
+    const writes: unknown[][] = [];
+    const client = {
+      parsed: (_endpoint: string, parse: () => unknown) => parse(),
+      graphql: async () => ({ repository: { issueFields: nodes === null ? null : { nodes } } }),
+      send: async (method: string, endpoint: string, options?: { fields?: object }) => {
+        writes.push([method, endpoint, ...(options?.fields === undefined ? [] : [options.fields])]);
+        if (failure !== undefined) throw new GitHubError(endpoint, failure, failure, failure);
+        return '';
+      },
+      stderr: () => '',
+    } as unknown as Client;
+    return { tracker: githubTracker(client), writes };
+  }
+
+  test.each([
+    ['high', 'High'],
+    ['urgent', 'URGENT'],
+  ] as const)('%s sends the field ID as a number and the option name of the field', async (level, value) => {
+    const { tracker, writes } = fake([field(['High'], { name: 'Size' }), all]);
+    expect(await tracker.setPriority(key, level)).toBeNull();
+    expect(writes).toEqual([
+      ['POST', 'issues/7/issue-field-values', { issue_field_values: [{ field_id: 51650676, value }] }],
+    ]);
+  });
+
+  test.each([
+    ['no field', []],
+    ['no connection', null],
+    ['a text field', [{ __typename: 'IssueFieldText', fullDatabaseId: '1', name: 'Priority' }]],
+    ['another name', [field(['High'], { name: 'Size' })]],
+  ])('%s gives the missing field and sends no write', async (_, nodes) => {
+    const { tracker, writes } = fake(nodes);
+    expect(await tracker.setPriority(key, 'high')).toBe('field');
+    expect(await tracker.setPriority(key, null)).toBe('field');
+    expect(await tracker.priorityOptions?.()).toBeNull();
+    expect(writes).toEqual([]);
+  });
+
+  test('a missing option sends no write', async () => {
+    const { tracker, writes } = fake([field(['Urgent', 'Low'])]);
+    expect(await tracker.setPriority(key, 'high')).toBe('option');
+    expect(await tracker.priorityOptions?.()).toEqual(['Urgent', 'Low']);
+    expect(writes).toEqual([]);
+  });
+
+  test('a field with no valid ID is malformed GitHub data', async () => {
+    const { tracker, writes } = fake([field(['High'], { fullDatabaseId: 'x' })]);
+    await expect(tracker.setPriority(key, 'high')).rejects.toThrow('malformed GitHub data');
+    expect(writes).toEqual([]);
+  });
+
+  test('a refused write rejects', async () => {
+    const { tracker } = fake([all], 'gh: Validation Failed (HTTP 422)');
+    await expect(tracker.setPriority(key, 'high')).rejects.toMatchObject({ refused: true });
+  });
+
+  test('null deletes the value of this field only', async () => {
+    const { tracker, writes } = fake([all]);
+    expect(await tracker.setPriority(key, null)).toBeNull();
+    expect(writes).toEqual([['DELETE', 'issues/7/issue-field-values/51650676']]);
+  });
+
+  test('a delete with no value set is a success, and each other failure rejects', async () => {
+    expect(await fake([all], 'gh: Not Found (HTTP 404)').tracker.setPriority(key, null)).toBeNull();
+    await expect(fake([all], 'gh: Forbidden (HTTP 403)').tracker.setPriority(key, null)).rejects.toMatchObject({
+      refused: true,
+    });
+    await expect(fake([all], 'gh: Bad Gateway (HTTP 502)').tracker.setPriority(key, null)).rejects.toMatchObject({
+      refused: false,
+    });
+  });
+});

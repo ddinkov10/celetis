@@ -113,6 +113,8 @@ const issue = (n: string, parent: string | null, labels: readonly string[]): Iss
   closedAt: null,
   pull: false,
   blockerCount: 0,
+  openBlockerCount: 0,
+  priority: null,
 });
 
 function issues(...listed: readonly Issue[]) {

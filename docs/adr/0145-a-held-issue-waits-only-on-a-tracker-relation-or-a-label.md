@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-19
 
 ## Related
 
@@ -18,6 +18,7 @@
   the reason of a hold comes from the comments that its rule keeps, and of those only from the comments of the engine
   login (decision 5). The `blockers` read keeps each blocker, because the relation is not text, but it reads the
   title only of a blocker of this repository by a trusted author.
+- [ADR-0211](0211-auto-mode-picks-by-lane-priority-and-blockers.md): the blocker test of auto mode.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the build of this change added no tracked test.
 
 ## Context
@@ -44,8 +45,9 @@ assumptions of the session, which the approval of the spec covers.
 1. **A blocker is the native "blocked by" relation of the tracker.** The maintainer answered "369 1" through the
    coordinator session (authority: maintainer), 2026-11-23T20:32:14Z. A step runs
    `celetis --agent <host> issue <n> blocked-by <m>` before `issue <n> stopped <file>`, and the tracker port reads and
-   writes the relation. `github` uses the REST endpoints above, and `local` stores a metadata key. A blocker has an
-   effect only on a held issue. It does not stop a run, and the engine does not clear a hold when the last blocker closes.
+   writes the relation. `github` uses the REST endpoints above, and `local` stores a metadata key. A blocker
+   changes the card only of a held issue. It stops no run in progress and no start by hand. Only the pick of auto mode
+   tests it (ADR-0211). The engine does not clear a hold when the last blocker closes.
 2. **A deferral is a `deferred` label on the issue.** The maintainer answered in the `specify` session of #369 on
    2026-11-23. `issue <n> defer <file>` posts the `## Stopped` comment with the marker and adds the label, and
    `undefer` removes it. `decide` returns the stop `deferred` before each other label check, so no run starts a

@@ -27,6 +27,8 @@ test.each<[string, Finding, SetupRecord | null, boolean, boolean]>([
   ['blocked', { kind: 'blocked', subject: 's', cause: 'c' }, record, true, true],
   ['different', { kind: 'different', subject: 's', cause: 'c' }, record, true, false],
   ['different with no record', { kind: 'different', subject: 's', cause: 'c' }, null, true, false],
+  ['optional', { kind: 'optional', subject: 's', cause: 'c' }, record, true, false],
+  ['optional with no record', { kind: 'optional', subject: 's', cause: 'c' }, null, true, false],
   ['a fixed requirement', find('missing', { kind: 'fixed' }), record, true, true],
   ['a missing label', find('missing', { kind: 'label' }), record, true, false],
   ['a case variant of a label', find('invalid', { kind: 'label' }), record, true, true],
@@ -94,6 +96,13 @@ test('statusReport says that the wiring is complete with no finding', () => {
 
 test('statusReport keeps exit 0 with a suggestion', () => {
   expect(report([suggestion])).toEqual({ lines: [complete, 'setup: suggestion: s: c', closing], code: 0 });
+});
+
+test('statusReport prints an optional finding as a suggestion', () => {
+  expect(report([{ kind: 'optional', subject: 's', cause: 'c' }])).toEqual({
+    lines: [complete, 'setup: suggestion: s: c', closing],
+    code: 0,
+  });
 });
 
 test('statusReport puts a stop before a suggestion', () => {

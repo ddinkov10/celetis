@@ -27,6 +27,7 @@ import { clashRefusal, ensureLabels, sameLabel } from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { plane } from './lib/tracker/grammar.ts';
 import { parseHandle } from './lib/tracker/key.ts';
+import { priorityOf } from './lib/tracker/priority.ts';
 import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
 import { type Edit, type LeftSteps, type Tracker, TrackerError } from './lib/tracker/tracker.ts';
 import { type AlsoLabel, alsoLabel, markedBranches } from './lib/workflow/also.ts';
@@ -67,7 +68,17 @@ type Writes = Readonly<{
 type Write = Readonly<{ send(): Promise<void> } & Partial<LeftSteps>>;
 type EngineAct = Exclude<
   IssueAct,
-  'epic' | 'epic-state' | 'complete-epic' | 'create' | 'comment' | 'view' | 'list' | 'link' | 'blocked-by' | 'sync'
+  | 'epic'
+  | 'epic-state'
+  | 'complete-epic'
+  | 'create'
+  | 'comment'
+  | 'view'
+  | 'list'
+  | 'link'
+  | 'blocked-by'
+  | 'priority'
+  | 'sync'
 >;
 type Act = Readonly<{
   ready(context: Context): boolean;
@@ -410,8 +421,8 @@ async function viewIssue(argv: string[], explicit: string | undefined): Promise<
     process.stdout.write(body);
   } else {
     const children = await gh.children(n).catch(unreadable(gh, `#${n}`));
-    const { key, title, url, state, labels, body, parent } = issue;
-    console.log(JSON.stringify({ key, title, url, state, labels, body, parent, children, history }, null, 2));
+    const { key, title, url, state, labels, body, parent, priority } = issue;
+    console.log(JSON.stringify({ key, title, url, state, labels, body, parent, priority, children, history }, null, 2));
   }
   process.stderr.write(gh.stderr());
   return exits.done;
@@ -490,6 +501,43 @@ async function blockedByIssue(argv: string[], explicit: string | undefined): Pro
   return exits.done;
 }
 
+async function prioritizeIssue(argv: string[], explicit: string | undefined): Promise<ExitCode> {
+  const [number = '', , choice = ''] = argv;
+  const n = parseHandle(number);
+  const level = priorityOf(choice);
+  if (n === null || (level === null && choice !== 'none') || argv.length !== 3) die('usage', usageText('issue'));
+  const { main, config } = await enter(explicit);
+  const gh = services(config, main).tracker;
+  await synced(gh, async () => {
+    const issue = await gh.issue(n).catch(unreadable(gh, `#${n}`));
+    if (issue.pull) die('prerequisite', `#${n} is a pull request; priority takes an issue`);
+    if (issue.state !== 'open') die('prerequisite', `#${n} is closed; priority takes an open issue`);
+    if (issue.priority === level) return;
+    const missing = await gh.setPriority(n, level).catch((error: unknown) => {
+      const details = reasons(gh, error);
+      if (error instanceof TrackerError && error.refused)
+        die('blocked', `${gh.name} refused the priority; nothing changed`, ...details);
+      die(
+        'blocked',
+        `the priority of #${n} has no readable answer; the priority can be set, so run issue ${n} priority ${choice} again (it writes nothing when the priority matches)`,
+        ...details,
+      );
+    });
+    if (missing === 'field')
+      die(
+        'prerequisite',
+        'the repository shows no issue field Priority; run /celetis:setup in the main checkout to create it',
+      );
+    if (missing === 'option')
+      die(
+        'prerequisite',
+        `the issue field Priority has no option ${choice.charAt(0).toUpperCase()}${choice.slice(1)}; add it in the GitHub settings (/celetis:setup names each missing option)`,
+      );
+  });
+  process.stderr.write(gh.stderr());
+  return exits.done;
+}
+
 async function execute(argv: string[], explicit: string | undefined): Promise<ExitCode> {
   if (argv[0] === 'create') return createIssue(argv, explicit);
   if (argv[0] === 'sync') return syncIssues(argv, explicit);
@@ -498,6 +546,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   if (argv[1] === 'view') return viewIssue(argv, explicit);
   if (argv[1] === 'link') return linkIssue(argv, explicit);
   if (argv[1] === 'blocked-by') return blockedByIssue(argv, explicit);
+  if (argv[1] === 'priority') return prioritizeIssue(argv, explicit);
   const [number = '', name = '', argument = '', flag] = argv;
   const n = parseHandle(number);
   const known = Object.hasOwn(acts, name) ? (name as EngineAct) : undefined;

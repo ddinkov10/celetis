@@ -41,6 +41,7 @@ import {
 } from './lib/setup/exposed.ts';
 import { editJSON, jsonStyle, layoutJSON } from './lib/setup/json-layout.ts';
 import { labelStyles, sameLabel } from './lib/setup/labels.ts';
+import { creationWarning, missingOptions, pinSteps, unreadFields } from './lib/setup/priority-field.ts';
 import {
   movedEntries,
   ownedOrder,
@@ -51,7 +52,7 @@ import {
   type SetupRecord,
   setupLockText,
 } from './lib/setup/record.ts';
-import { freshChoice, setupStatus } from './lib/setup/status.ts';
+import { freshChoice, originHost, setupStatus } from './lib/setup/status.ts';
 import {
   allowRules,
   ambiguousJSON,
@@ -119,6 +120,7 @@ type Options = {
   baseline: string;
   ignores: string[];
   trunk: string | null;
+  priorityField: boolean;
 };
 type Command =
   | { command: 'check' }
@@ -176,7 +178,13 @@ function options(argv: string[]): Options {
   const planeFlags = ['--plane-url', '--plane-workspace', '--plane-project'];
   const filled = ['--suite', '--setup-file', '--ignore', '--baseline-file', '--trunk', ...planeFlags];
   const flags = ['--hosts', '--tracker', '--landing', ...filled];
+  let priorityField = false;
   for (let i = 0; i < argv.length; i += 2) {
+    while (argv[i] === '--priority-field') {
+      priorityField = true;
+      i++;
+    }
+    if (i === argv.length) break;
     const flag = argv[i] as string;
     const value = argv[i + 1];
     if (!flags.includes(flag) || value === undefined || (filled.includes(flag) && !value)) badUsage();
@@ -189,7 +197,7 @@ function options(argv: string[]): Options {
   if (!hosts) return badUsage();
   if (tracker !== 'github' && tracker !== 'local' && tracker !== 'plane') return badUsage();
   if (landing !== 'pr' && landing !== 'merge') return badUsage();
-  if (tracker !== 'github' && landing === 'pr') return badUsage();
+  if (tracker !== 'github' && (landing === 'pr' || priorityField)) return badUsage();
   if (planeFlags.filter((flag) => flag in values).length !== (tracker === 'plane' ? 3 : 0)) return badUsage();
   const suite = values['--suite'] ?? '';
   if ((landing === 'merge') !== !!suite) return badUsage();
@@ -208,6 +216,7 @@ function options(argv: string[]): Options {
     baseline: absolute(values['--baseline-file']),
     ignores,
     trunk: values['--trunk'] ?? null,
+    priorityField,
   };
 }
 
@@ -225,7 +234,11 @@ function parseCommand(argv: string[]): Command {
     if (args.length !== 1) return badUsage();
     return { command: 'remove' };
   }
-  if (command === 'write' || command === 'try') return { command, options: options(args) };
+  if (command === 'write' || command === 'try') {
+    const parsed = options(args);
+    if (command === 'try' && parsed.priorityField) return badUsage();
+    return { command, options: parsed };
+  }
   return badUsage();
 }
 
@@ -1136,6 +1149,36 @@ class Setup {
       }
     }
   }
+  async offerPriorityField(create: boolean): Promise<void> {
+    const { tracker } = services(await this.choice(), this.cwd);
+    if (tracker.priorityOptions === undefined || tracker.createPriorityField === undefined) return;
+    let options: readonly string[] | null;
+    try {
+      options = await tracker.priorityOptions();
+    } catch (error) {
+      if (!(error instanceof TrackerError)) throw error;
+      return this.warn(`${unreadFields}${create ? '; setup did not create the issue field Priority' : ''}`);
+    }
+    if (options !== null) {
+      const problem = missingOptions(options);
+      if (problem !== null) this.warn(`issue field Priority: ${problem}`);
+      return;
+    }
+    if (!create) return;
+    try {
+      await tracker.createPriorityField();
+    } catch (error) {
+      if (!(error instanceof TrackerError)) throw error;
+      const now = await tracker.priorityOptions().catch((again: unknown) => {
+        if (!(again instanceof TrackerError)) throw again;
+        return null;
+      });
+      if (now !== null) return this.output(`setup: the issue field Priority is there now; ${pinSteps}\n`);
+      process.stderr.write(error.stderr ?? `${error.text}\n`);
+      return this.warn(creationWarning((await originHost(this.cwd)) ?? 'github.com', error.refused));
+    }
+    this.output(`setup: made the issue field Priority\nsetup: ${pinSteps}\n`);
+  }
   async stage(paths: string[]): Promise<void> {
     // git add warns on a deleted path whose folder is gone; --update stages the deletion silently.
     for (const path of paths)
@@ -1291,7 +1334,10 @@ class Setup {
         this.config = (await this.configOf(this.cwd, false, opts.hosts)).config;
       }
       await this.plan(opts, scratch);
-      if (command === 'write') await this.makeLabels();
+      if (command === 'write') {
+        await this.makeLabels();
+        await this.offerPriorityField(opts.priorityField);
+      }
       if (command === 'write' && !isDeepStrictEqual(this.teamOrder, opts.hosts))
         await withLock(repositoryLayout(common).agentsLock, async () => {
           if (await removeLocalOrder(main))

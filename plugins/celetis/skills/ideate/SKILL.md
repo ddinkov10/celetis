@@ -194,9 +194,9 @@ For each picked idea, in the order of the pick:
    - **Not now:** what the idea leaves out, or the other survivors of the run.
    - **Source:** `celetis:ideate run of <date> at <commit>, idea <rank>, picked by the maintainer`.
 2. Run `celetis --agent <host> issue create <file>` once, and follow
-   `<plugin>/references/procedures/issue-create.md` for the URL and for a failure.
+   `<plugin>/references/procedures/issue-create.md`.
 3. After each URL, add the line `- <rank>. <title> → <URL>` to `## Filed` of the ideation file.
    An idea with no URL stays out of `## Filed`.
 
-The report lists the URL of each new issue, each idea that has no URL with its exit line, and the
-path of the ideation file.
+The report lists each new issue with its URL, its priority level, and the reason. It also lists each
+idea that has no URL with its exit line, and the path of the ideation file.

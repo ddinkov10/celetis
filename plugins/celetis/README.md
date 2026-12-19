@@ -85,8 +85,9 @@ requirement in full.
   from it; an offline update with a cold cache stops with exit 6.
 - Superpowers, installed and enabled on the selected host: the lanes call its `superpowers:*`
   skills.
-- The commands of a lane use only the REST API of GitHub (`gh api`). The board and the auto mode of
-  the daemon also use GraphQL.
+- The commands of a lane use only the REST API of GitHub (`gh api`). The exception is
+  `issue <n> priority`: it also uses GraphQL, and it exits 6 where a proxy refuses GraphQL. The
+  board and the auto mode of the daemon also use GraphQL.
 - The branch of the main checkout is current. After each landing, `celetis --agent <host> land`
   moves it, and with the landing `merge` it first fast-forwards a clean main checkout that is only
   behind `origin/<lane base>`. A main checkout on the lane base with uncommitted work, or with commits that

@@ -6,6 +6,7 @@ import { run } from '../process/process.ts';
 import { count, issueKey } from '../state/schemas.ts';
 import { github } from '../tracker/grammar.ts';
 import { type IssueKey, parseKey } from '../tracker/key.ts';
+import { type Priority, priorityOf } from '../tracker/priority.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
 import {
   type Authored,
@@ -32,6 +33,7 @@ import {
   malformed,
   parse,
   Refusal,
+  select,
 } from './github.ts';
 
 const key = z
@@ -77,10 +79,44 @@ function parentKey(apiUrl: string, parentUrl: string | null): IssueKey | null {
   return parentUrl.startsWith(prefix) ? parseKey(parentUrl.slice(prefix.length)) : null;
 }
 
-const blockerTotal = z
-  .object({ total_blocked_by: z.int().nonnegative() })
-  .transform((summary): number | null => summary.total_blocked_by)
+const blockerPart = z.int().nonnegative().nullable().catch(null);
+const blockerCounts = z
+  .object({ blocked_by: blockerPart, total_blocked_by: blockerPart })
+  .transform((summary) => ({ open: summary.blocked_by, total: summary.total_blocked_by }))
+  .catch({ open: null, total: null });
+
+const priorityValue = z
+  .object({
+    data_type: z.literal('single_select'),
+    issue_field_name: z.literal('Priority'),
+    single_select_option: z.object({ name: z.string() }),
+  })
+  .transform((field): Priority | null => priorityOf(field.single_select_option.name.toLowerCase()));
+
+const priorityValues = z
+  .array(z.unknown())
+  .transform((list): Priority | null => {
+    for (const item of list) {
+      const found = priorityValue.safeParse(item);
+      if (found.success && found.data !== null) return found.data;
+    }
+    return null;
+  })
   .catch(null);
+
+const issueFields = z
+  .object({ nodes: z.array(z.unknown()) })
+  .nullable()
+  .transform((connection) => connection?.nodes ?? []);
+const namedPriority = z.object({ __typename: z.literal('IssueFieldSingleSelect'), name: z.literal('Priority') });
+const priorityField = z.object({
+  fullDatabaseId: z
+    .string()
+    .regex(/^[1-9]\d*$/)
+    .transform(Number)
+    .pipe(z.int()),
+  options: z.array(z.object({ name: z.string() }).transform(({ name }) => name)),
+});
 
 const issue: z.ZodType<Issue> = z
   .object({
@@ -97,7 +133,8 @@ const issue: z.ZodType<Issue> = z
     updated_at: z.string(),
     closed_at: z.string().nullable(),
     pull_request: z.custom<object | null>((value) => typeof value === 'object').optional(),
-    issue_dependencies_summary: blockerTotal.optional(),
+    issue_dependencies_summary: blockerCounts.optional(),
+    issue_field_values: priorityValues.optional(),
   })
   .transform((raw) => ({
     key: raw.number,
@@ -112,7 +149,9 @@ const issue: z.ZodType<Issue> = z
     updatedAt: raw.updated_at,
     closedAt: raw.closed_at,
     pull: Boolean(raw.pull_request),
-    blockerCount: raw.issue_dependencies_summary ?? null,
+    blockerCount: raw.issue_dependencies_summary?.total ?? null,
+    openBlockerCount: raw.issue_dependencies_summary?.open ?? null,
+    priority: raw.issue_field_values ?? null,
   }));
 
 export function parseIssue(raw: unknown): Issue {
@@ -233,6 +272,9 @@ const graphqlEntry: z.ZodType<Authored[]> = z.union([
       },
     ]),
 ]);
+
+const createPriority =
+  'mutation($ownerId: ID!) { createIssueField(input: {ownerId: $ownerId, name: "Priority", dataType: SINGLE_SELECT, options: [{name: "Urgent", color: RED, priority: 1}, {name: "High", color: ORANGE, priority: 2}, {name: "Medium", color: YELLOW, priority: 3}, {name: "Low", color: GRAY, priority: 4}]}) { issueField { __typename } } }';
 
 function trackerError(error: GitHubError): TrackerError {
   const read = /^issues\/([^/?]+)$/.exec(error.endpoint);
@@ -361,6 +403,19 @@ export function githubTracker(client: Client): Tracker {
     );
   }
 
+  async function findPriorityField() {
+    const data = await graphql(
+      graphqlQuery(
+        'issueFields(first: 100) { nodes { __typename ... on IssueFieldSingleSelect { fullDatabaseId name options { name } } } }',
+      ),
+    );
+    return parsed('graphql', () => {
+      const nodes = parse(issueFields, select(data, ['repository', 'issueFields']));
+      const found = nodes.find((node) => namedPriority.safeParse(node).success);
+      return found === undefined ? null : parse(priorityField, found);
+    });
+  }
+
   const adapter: Tracker = {
     epicChildren,
     name: github.tracker,
@@ -438,6 +493,27 @@ export function githubTracker(client: Client): Tracker {
       await send('DELETE', `issues/${n}/dependencies/blocked_by/${found.id}`).catch((error: unknown) => {
         if (!(error instanceof GitHubError && error.notFound)) throw error;
       });
+    },
+    async setPriority(n: IssueKey, level: Priority | null) {
+      const field = await findPriorityField();
+      if (field === null) return 'field';
+      const values = `issues/${n}/issue-field-values`;
+      if (level === null) {
+        await send('DELETE', `${values}/${field.fullDatabaseId}`).catch((error: unknown) => {
+          if (!(error instanceof GitHubError && error.notFound)) throw error;
+        });
+        return null;
+      }
+      const value = field.options.find((name) => name.toLowerCase() === level);
+      if (value === undefined) return 'option';
+      await send('POST', values, { fields: { issue_field_values: [{ field_id: field.fullDatabaseId, value }] } });
+      return null;
+    },
+    priorityOptions: async () => (await findPriorityField())?.options ?? null,
+    async createPriorityField() {
+      const data = await graphql(graphqlQuery('owner { id }'));
+      const ownerId = parsed('graphql', () => parse(z.string().min(1), select(data, ['repository', 'owner', 'id'])));
+      await graphql(createPriority, { ownerId });
     },
     issue: (n: IssueKey) => get(`issues/${n}`, (raw) => readable(n, raw)),
     issues: async (state: Issue['state'] | 'all', label?: string) =>

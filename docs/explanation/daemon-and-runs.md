@@ -157,8 +157,10 @@ pinned packages to `engine/package.json`.
 Without auto mode, work starts only when a person asks: a number, a Run press on the board, a queue
 action, or a resume. Auto mode adds a loop to the daemon. The loop picks work by itself.
 
-Each time, the loop reads the decision of every open issue. It takes the first issue in key order that meets all
-of these tests:
+Each time, the loop reads the decision of every open issue. It sorts the issues: first the hotfixes,
+then the other issues. Each of the two groups goes by priority. An issue with no priority has the
+rank of `medium`, and equal issues go by number or age. The loop takes the first issue that meets
+all of these tests:
 
 - The decision is a Run.
 - The gate of the step is `auto`.
@@ -166,6 +168,11 @@ of these tests:
 - The step has no row in the record of steps that ended with no progress or were refused as a skip.
 - The issue is not set aside.
 - The lock of the issue is free.
+- No blocker of the issue is open, and the loop can read the blockers.
+
+The blocker test is last, because it can cost a request. The loop skips a blocked issue, names it in
+the log, and tests it again in the next pass. A new priority or a closed blocker applies at the next
+pass, with no restart ([ADR-0211](../adr/0211-auto-mode-picks-by-lane-priority-and-blockers.md)).
 
 The loop then does the same work on that issue as a numbered start. It starts no `manual` step, and
 then it asks again at once, while the keeper has a free slot. With no free slot, it asks again each 5

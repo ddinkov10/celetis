@@ -228,15 +228,16 @@ export async function readDecision(
 }
 
 export type OpenRead = 'batch' | 'each';
+type OpenRow = Readonly<{ number: IssueKey; next: Next; issue: Issue }>;
 
 export async function nextOpen(
   operation: Operation,
   source: OpenRead,
   signal?: AbortSignal,
-): Promise<{ rows: readonly { number: IssueKey; next: Next }[] | null; stderr: string }> {
+): Promise<{ rows: readonly OpenRow[] | null; stderr: string }> {
   const read = reader(operation, signal);
   const failed: string[] = [];
-  const { value, stderr } = await read.settle<{ number: IssueKey; next: Next }[] | null>(null, async () => {
+  const { value, stderr } = await read.settle<OpenRow[] | null>(null, async () => {
     let issues: Fetched[];
     try {
       issues = await (source === 'batch' ? read.openIssues() : read.eachOpenIssue());
@@ -244,13 +245,14 @@ export async function nextOpen(
       return null;
     }
     const mainDirty = await read.dirty(read.checkout);
-    const rows: { number: IssueKey; next: Next }[] = [];
+    const rows: OpenRow[] = [];
     for (const fetched of issues.sort((a, b) => compareKeys(a.issue.key, b.issue.key)))
       rows.push({
         number: fetched.issue.key,
         next:
           (await read.observe(fetched.issue.key, mainDirty)) ??
           (await listedDecision(read.tracker, fetched, issues, failed, signal)),
+        issue: fetched.issue,
       });
     return rows;
   });

@@ -17,7 +17,7 @@ The skills use these forms:
 - **Create an issue**: `celetis --agent <host> issue create <file>`. The first line of the file
   is `# Intent: <title>`; the act takes the title from it, posts the whole file as the body, and
   sets `needs-triage`.
-- **Read an issue**: `celetis --agent <host> issue <n> view` prints the JSON of the issue: `key`, `title`, `url`, `state`, `labels`, `body`, `parent`, `children`, and `history` (the ordered timeline; each comment has its `author`, `null` when the tracker gives no user). With the GitHub tracker, `history` holds only the comments of trusted authors ("Trusted authors"). `view --latest '<heading>'` prints the body of the newest comment whose first line is the heading, and exits 3 when none matches. A pull request exits 3, and a read failure exits 6.
+- **Read an issue**: `celetis --agent <host> issue <n> view` prints the JSON of the issue. The keys are `key`, `title`, `url`, `state`, `labels`, `body`, `parent`, `priority`, `children`, and `history`. With no priority, `priority` is `null`. `history` is the ordered timeline. Each comment has its `author`, which is `null` when the tracker gives no user. With the GitHub tracker, `history` holds only the comments of trusted authors ("Trusted authors"). `view --latest '<heading>'` prints the body of the newest comment whose first line is the heading, and exits 3 when none matches. A pull request exits 3, and a read failure exits 6.
 - **List issues**: `celetis --agent <host> issue list` prints the open issues with no pull request as a JSON array of `{ key, title, url, labels }`. `--state closed` lists the closed issues in place of the open issues, and `--label <label>` lists only the issues with that one label. With the GitHub tracker, the list holds no issue of an untrusted author ("Trusted authors").
 - **Link a sub-issue**: `celetis --agent <host> issue <epic> link <child>` makes the child a sub-issue of the epic; it writes nothing when the link exists.
 - **Comment**: `celetis --agent <host> issue <n> comment <file>`, with one
@@ -46,6 +46,7 @@ also use the protected current-state reads in "Epic completion and repair":
 | `sync` | the local tracker | the local issues: it pulls them from origin, merges them, and pushes them |
 | `link <child>` | two open issues, not pull requests; the child has no other parent | the sub-issue link, then the refresh hint of each issue; no write when the link exists |
 | `blocked-by <blocker> [--remove]` | two issues, not pull requests; the blocker is another issue | the native blocked-by relation, then the refresh hint of the issue; no write when the relation already matches |
+| `priority urgent\|high\|medium\|low\|none` | open; not a pull request; with the GitHub tracker, the issue field `Priority` with the option of the level ("The priority") | the priority in the tracker, then the refresh hint of the issue; no write when the level is equal |
 | `epic <file>` | open feature or epic; valid declaration and current child references | the complete parent body, then adds `epic` and removes `enhancement` as needed; clears no hold |
 | `epic-state` | readable parent and complete children | nothing; the JSON snapshot of "Epic acceptance submission" |
 | `complete-epic [file]` | "Epic completion and repair" | an accepted record, then closes as completed; an already closed parent has no write |
@@ -161,6 +162,7 @@ The engine reads each concept of an issue from the git-bug data:
 | author | the `name` of the identity of the pack, else its `email` |
 | parent | the metadata key `celetis-parent` on the create operation, set by a set-metadata operation; the first write wins |
 | children | each local issue whose `celetis-parent` is the ID of the epic, in creation-clock order |
+| priority | the metadata key `celetis-priority` on an operation, with a level or `none`; the last write wins |
 | close as not planned | the set-status operation with the inline metadata key `celetis-state-reason: not_planned`; a close with no key is completed |
 | `updatedAt`, `closedAt` | the `timestamp` of the last operation, and of the last close |
 | pull request | never |
@@ -207,9 +209,9 @@ and operations in pack order.
   Each issue that a pull changes gets its refresh hint. A push sends `refs/bugs/*:refs/bugs/*` and `refs/identities/*:refs/identities/*`,
   with no `+`, no `--force`, no `--prune`, and no `--mirror`; when `origin` refuses a ref, the push
   pulls once and pushes once more.
-  - Each write act of `issue` (also `create`, `comment`, `link`, `epic`, and `complete-epic`) and
-    the whole landing of `land` pull once at their start and push once at their end, when a local
-    ref changed. When `origin` cannot be reached, the write stays in the local refs, the command
+  - Each write act of `issue` pulls once at its start and pushes once at its end, when a local ref
+    changed. This includes `create`, `comment`, `link`, `priority`, `epic`, and `complete-epic`. The
+    whole landing of `land` does the same. When `origin` cannot be reached, the write stays in the local refs, the command
     keeps its exit code, and it prints one line:
     `<command>: the local issues are not in sync with origin: <git line>; run celetis --agent <host> issue sync later`.
   - `worktree` pulls at its start, and the auto loop of the daemon pulls before a pass of the
@@ -283,6 +285,36 @@ value `plane` of `.celetis.yaml` holds `url`, `workspace`, and `project`
   200 open items.
 - **The remote.** The landing reads `git ls-remote --symref origin HEAD`. Nobody checked it on an Azure remote. Run it
   in the project: its first line must name the default branch. The trunk is the default branch unless the field `trunk` names another.
+
+## The priority
+
+An open issue can have one priority in its tracker: `urgent`, `high`, `medium`, or `low`.
+`issue <n> priority <level>` sets it, and `issue <n> priority none` clears it. The act changes no label and no hold.
+
+| Tracker | Where the priority is | Who changes it |
+|---|---|---|
+| GitHub | the single-select issue field with the exact name `Priority`; an option name matches a level with no regard to case | a person on the issue page, or the act |
+| Plane | the `priority` of the work item | a person in Plane, or the act |
+| local | the metadata key `celetis-priority` on an operation; the last write wins | the act |
+
+A missing field, an empty value, and each other value give no priority. A token that does not see the GitHub field
+reads no priority. Only `setup write --priority-field` creates the GitHub field, after your yes ([The priority field](setup.md#the-priority-field)).
+
+| Level | Use it when |
+|---|---|
+| Urgent | people cannot use the product, lose data, or are exposed to a security fault now |
+| High | an important function is broken with no good workaround, or the work stops other planned work |
+| Medium | the work is normal, or the level is not clear |
+| Low | the work is cosmetic or optional |
+
+Each issue that a skill creates in the project gets a level with this act, after `issue create`, also Medium. The agent
+chooses the level from the table and tells the person the level and the reason in one line. A person can name another
+level at any time. When the GitHub field is missing, the agent says so once, and the issues count as Medium.
+
+With the GitHub tracker, the act finds the field through GraphQL, because REST has no list of the fields of a
+repository. Where a proxy refuses GraphQL, the act exits 6 and writes nothing. When the repository shows no such field, or the
+field has no option of the level, the act exits 3 and names the missing part. The act writes only this field, so the
+other fields of the issue keep their values.
 
 ## Labels
 

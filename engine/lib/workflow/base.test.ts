@@ -34,6 +34,8 @@ const issue = (n: string, labels: readonly string[], parent: string | null = nul
   closedAt: null,
   pull: false,
   blockerCount: null,
+  openBlockerCount: null,
+  priority: null,
 });
 const failed = (notFound: boolean, untrusted?: boolean) =>
   new TrackerError('no read', {

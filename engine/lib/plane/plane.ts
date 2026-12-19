@@ -9,6 +9,7 @@ import { attachment } from '../local/local.ts';
 import { issueKey } from '../state/schemas.ts';
 import { plane } from '../tracker/grammar.ts';
 import { compareKeys, type IssueKey, parseKey } from '../tracker/key.ts';
+import { priorityOf } from '../tracker/priority.ts';
 import {
   type Authored,
   type Blocker,
@@ -37,6 +38,7 @@ const item = z
     created_at: instant,
     updated_at: instant,
     completed_at: instant.nullable(),
+    priority: z.unknown().optional(),
   })
   .transform(({ sequence_id, ...raw }) => ({ ...raw, key: sequence_id }));
 type Item = z.output<typeof item>;
@@ -293,6 +295,8 @@ export function planeTracker(place: PlaneProject, client: PlaneClient, acts: Act
       closedAt,
       pull: false,
       blockerCount: null,
+      openBlockerCount: null,
+      priority: priorityOf(raw.priority),
     };
   }
 
@@ -511,6 +515,10 @@ export function planeTracker(place: PlaneProject, client: PlaneClient, acts: Act
         `#${n} is blocked by #${blocker}; remove the relation in Plane, because its API cannot remove it`,
         exits.prerequisite,
       );
+    },
+    async setPriority(n, level) {
+      await patchItem(n, await idOf(n), { priority: level ?? 'none' });
+      return null;
     },
     async createLabel({ name, description, color }) {
       try {

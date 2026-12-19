@@ -21,6 +21,7 @@ import { type Choice, planeConnection, services } from '../services/services.ts'
 import { fits } from '../state/schemas.ts';
 import { type Finding, findingLine, importTarget, isStop, statusReport, type Target } from './finding.ts';
 import { planeFindings, planePlace, readPlane } from './plane.ts';
+import { missingOptions, noField, unreadFields } from './priority-field.ts';
 import { parseSetupLock, placedRecord, type SetupRecord } from './record.ts';
 import {
   ambiguousJSON,
@@ -101,6 +102,19 @@ function originRepository(url: string): (Origin & { ssh: boolean }) | null {
   return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(origin.host) ? origin : null;
 }
 
+async function readOrigin(url: string, cwd: string): Promise<Origin | null> {
+  const origin = originRepository(url);
+  if (!origin?.ssh) return origin;
+  const config = await run('ssh', ['-G', origin.host], { cwd });
+  const host = (config.code === 0 && /^hostname (\S+)$/m.exec(config.stdout)?.[1]) || origin.host;
+  return { host, repository: origin.repository };
+}
+
+export async function originHost(cwd: string): Promise<string | null> {
+  const result = await runGit(['remote', 'get-url', 'origin'], { cwd });
+  return result.code === 0 ? ((await readOrigin(result.stdout.trim(), cwd))?.host ?? null) : null;
+}
+
 class Status {
   readonly findings: Finding[] = [];
   saved: SetupRecord | null = null;
@@ -178,7 +192,7 @@ class Status {
       return null;
     }
     if (!needsGitHub) return null;
-    const origin = originRepository(result.stdout.trim());
+    const origin = await readOrigin(result.stdout.trim(), this.root);
     if (origin === null) {
       this.add({
         kind: 'invalid',
@@ -188,11 +202,7 @@ class Status {
       });
       return null;
     }
-    let host = origin.host;
-    if (origin.ssh) {
-      const config = await run('ssh', ['-G', host], { cwd: this.root });
-      host = (config.code === 0 && /^hostname (\S+)$/m.exec(config.stdout)?.[1]) || host;
-    }
+    const { host } = origin;
     if (host !== 'github.com' && !(await loggedIn(host, this.root))) {
       this.add({
         kind: 'invalid',
@@ -665,6 +675,12 @@ class Status {
           target: { kind: 'label' },
         });
     }
+    if (tracker.priorityOptions === undefined) return;
+    const cause = await tracker.priorityOptions().then(
+      (options) => (options === null ? noField : missingOptions(options)),
+      () => unreadFields,
+    );
+    if (cause !== null) this.add({ kind: 'optional', subject: 'issue field Priority', cause });
   }
 }
 

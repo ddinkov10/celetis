@@ -9,6 +9,7 @@ import type { EpicChild, EpicForms } from '../epic/schemas.ts';
 import { runGit } from '../process/git.ts';
 import { local } from '../tracker/grammar.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import { type Priority, priorityOf } from '../tracker/priority.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
 import {
   type Authored,
@@ -43,6 +44,7 @@ const bugRefs = 'refs/bugs/';
 const parentKey = 'celetis-parent';
 const reasonKey = 'celetis-state-reason';
 const blockersKey = 'celetis-blocked-by';
+const priorityKey = 'celetis-priority';
 
 // A local ID is 64 hexadecimal characters (checkBug), so its first 7 are a key of the local grammar.
 const keyOf = (id: string) => id.slice(0, 7) as IssueKey;
@@ -120,14 +122,20 @@ function issueOf(bug: Bug, shot: Snapshot): Issue {
     closedAt: shot.closedAt === null ? null : time(shot.closedAt),
     pull: false,
     blockerCount: null,
+    openBlockerCount: null,
+    priority: priorityOf(lastMetadata(bug, priorityKey)),
   };
 }
 
-function blockerIds(bug: Bug): string[] {
-  const value = bug.packs
+function lastMetadata(bug: Bug, name: string): string | undefined {
+  return bug.packs
     .flatMap((pack) => pack.ops)
-    .filter((op) => Object.hasOwn(op.metadata, blockersKey))
-    .at(-1)?.metadata[blockersKey];
+    .filter((op) => Object.hasOwn(op.metadata, name))
+    .at(-1)?.metadata[name];
+}
+
+function blockerIds(bug: Bug): string[] {
+  const value = lastMetadata(bug, blockersKey);
   if (value === undefined || value === '') return [];
   const ids = value.split(' ');
   if (!ids.every((id) => /^[0-9a-f]{64}$/.test(id)))
@@ -371,6 +379,12 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
       const kept = ids.filter((id) => keyOf(id) !== blocker);
       if (kept.length < ids.length) await writeBlockers(n, bug.id, kept);
     }),
+    setPriority: guard(async (n: IssueKey, level: Priority | null) => {
+      const { bug } = await load(n);
+      await write(n, bug.id, [{ type: noOp, fields: {}, metadata: { [priorityKey]: level ?? 'none' } }]);
+      await writeRefreshHint(main, n);
+      return null;
+    }),
     timelines: guard(async (issues: readonly Issue[]) => {
       const self = await store.self();
       const entries = new Map((await all()).map(({ issue, shot }) => [issue.key, entriesOf(shot, self)]));
@@ -431,6 +445,8 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
         closedAt: null,
         pull: false,
         blockerCount: null,
+        openBlockerCount: null,
+        priority: null,
       };
     }),
     comment: guard(async (n: IssueKey, text: string) => {

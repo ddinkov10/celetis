@@ -346,10 +346,23 @@ describe('the reads', () => {
       closedAt: null,
       pull: false,
       blockerCount: null,
+      openBlockerCount: null,
+      priority: null,
     });
     expect((await tracker.issue(key('13'))).parent).toBeNull();
     expect(await tracker.parent(key('12'))).toEqual({ key: key('3'), url: 'http://h/lab/browse/ABC-3' });
     expect(await failure(tracker.parent(key('3')))).toMatchObject({ text: '#3 has no parent', notFound: true });
+  });
+
+  test('the priority of an item is one of the four names, else none', async () => {
+    const { tracker } = fake([
+      item(1, { priority: 'high' }),
+      item(2, { priority: 'none' }),
+      item(3, { priority: null }),
+      item(4, { priority: 'p1' }),
+      item(5),
+    ]);
+    expect((await tracker.issues('open')).map((issue) => issue.priority)).toEqual(['high', null, null, null, null]);
   });
 
   test('timelines reads the comments and the activities of each issue', async () => {
@@ -620,6 +633,16 @@ describe('the writes', () => {
     const { tracker, writes, hints } = fake([item(1), twelve()]);
     await tracker.link(key('1'), key('12'));
     expect(writes).toEqual([['patch', '~/work-items/i12/', { parent: 'i1' }]]);
+    expect(hints).toEqual(['12']);
+  });
+
+  test.each([
+    ['high', 'high'],
+    [null, 'none'],
+  ] as const)('setPriority %p patches the priority %s', async (level, priority) => {
+    const { tracker, writes, hints } = fake([twelve()]);
+    expect(await tracker.setPriority(key('12'), level)).toBeNull();
+    expect(writes).toEqual([['patch', '~/work-items/i12/', { priority }]]);
     expect(hints).toEqual(['12']);
   });
 

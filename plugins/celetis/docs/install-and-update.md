@@ -29,8 +29,9 @@ details: the requirements, what the engine install makes, and the rules of `cele
 - Superpowers, installed and enabled on the selected host: the lanes call its `superpowers:*`
   skills.
 - The commands of a lane use only the REST API of GitHub (`gh api`), so they also work where a proxy
-  refuses GraphQL, as in a Claude Code cloud session. The board and the auto mode of the daemon also
-  use GraphQL.
+  refuses GraphQL, as in a Claude Code cloud session. The exception is `issue <n> priority`: it also
+  uses GraphQL, and it exits 6 where a proxy refuses GraphQL. The board and the auto mode of the
+  daemon also use GraphQL.
 - The branch of the main checkout is current. The lane base is the trunk, unless the issue or its epic names another branch. The trunk is the field
   `trunk`, else the default branch of the repository on GitHub. The config, and the custom part of a
   step that the script starts, come from the main checkout (`configuration.md`, "Fields and

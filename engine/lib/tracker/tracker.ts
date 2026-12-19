@@ -2,6 +2,7 @@ import type { Label } from '../contract/contract.ts';
 import type { EpicChild, EpicForms } from '../epic/schemas.ts';
 import type { Entry, EpicSnapshot, IssueData } from '../workflow/workflow.ts';
 import type { IssueKey } from './key.ts';
+import type { Priority } from './priority.ts';
 
 export type Issue = Readonly<{
   key: IssueKey;
@@ -17,6 +18,8 @@ export type Issue = Readonly<{
   closedAt: string | null;
   pull: boolean;
   blockerCount: number | null;
+  openBlockerCount: number | null;
+  priority: Priority | null;
 }>;
 
 export type Edit = Readonly<{
@@ -56,6 +59,9 @@ export type Tracker = Readonly<{
   blockers(n: IssueKey): Promise<readonly Blocker[]>;
   addBlocker(n: IssueKey, blocker: IssueKey): Promise<void>;
   removeBlocker(n: IssueKey, blocker: IssueKey): Promise<void>;
+  setPriority(n: IssueKey, level: Priority | null): Promise<'field' | 'option' | null>;
+  priorityOptions?(): Promise<readonly string[] | null>;
+  createPriorityField?(): Promise<void>;
   timelines(issues: readonly Issue[]): Promise<ReadonlyMap<IssueKey, readonly Entry[]>>;
   epicChildren(n: IssueKey): Promise<readonly EpicChild[]>;
   epic(n: IssueKey, children?: readonly EpicChild[]): Promise<EpicSnapshot>;

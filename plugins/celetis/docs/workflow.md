@@ -93,10 +93,14 @@ start first. `celetis daemon status` shows the count and each start in the line.
 Auto mode of the daemon starts the steps whose gate is `auto`, in the lanes that `autoLanes` names,
 where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on with
 `celetis --agent <host> daemon auto on` and off with `celetis daemon auto off`, at any time. With
-the default gates no step is `auto`, so auto mode starts nothing. Auto mode starts a run in each
-free slot, up to `maxAgents`, and does not wait for a run to end. A Run press or a queue run in the
-line goes before it. When a failure ends one run, auto mode starts no more runs, and the other runs
-continue.
+the default gates no step is `auto`, so auto mode starts nothing. Auto mode starts the hotfixes
+first, then the other issues. Each of the two groups goes by
+[priority](issue-tracker.md#the-priority). No priority counts as `medium`, and equal issues go by
+number, or by age with the local tracker. It skips an issue with an open blocker, or with blockers
+that it cannot read, and the daemon log names that issue. A start of one issue by hand has no such
+test. Auto mode starts a run in each free slot, up to `maxAgents`, and does not wait for a run to
+end. A Run press or a queue run in the line goes before it. When a failure ends one run, auto mode
+starts no more runs, and the other runs continue.
 
 `celetis --agent <host> run resume <n>` reopens the saved session of a step
 ([Sessions](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#sessions)). It refuses with code 3
@@ -731,10 +735,11 @@ auto mode starts a step only for an issue whose lane is in the list, and it star
 only when the list names `triage`. A run of auto mode continues only into a lane of the list: when
 a triage routes its issue to another lane, the run ends before the next step, and a Run press or
 `celetis --agent <host> run <n>` starts that step. With no `autoLanes`, auto mode takes each lane
-and each issue with no lane. The gates stay in force inside a listed lane. The list changes only
-auto mode: a start with an issue key, a Run press, a queue run, `run resume`, and `run retry` work in
-each lane. An edit of the list applies at the next read of auto mode and before the next step of
-its run, with no restart of the daemon.
+and each issue with no lane. With a list that does not name `hotfix`, auto mode starts no
+hotfix. The gates stay in force inside a listed lane. The list changes only auto mode: a start with
+an issue key, a Run press, a queue run, `run resume`, and `run retry` work in each lane. An edit of
+the list applies at the next read of auto mode and before the next step of its run, with no restart
+of the daemon.
 
 ```yaml
 schema: 1

@@ -14,6 +14,7 @@ export type Finding = Readonly<{ subject: string; cause: string }> &
   (
     | Readonly<{ kind: 'blocked' }>
     | Readonly<{ kind: 'different' }>
+    | Readonly<{ kind: 'optional' }>
     | Readonly<{ kind: 'missing' | 'invalid'; target: Target }>
   );
 
@@ -32,7 +33,7 @@ function hostUnwired(path: string, { files, entries }: SetupRecord, rulesThere: 
 
 export function isStop(finding: Finding, record: SetupRecord | null, rulesThere: boolean): boolean {
   if (finding.kind === 'blocked') return true;
-  if (finding.kind === 'different') return false;
+  if (finding.kind === 'different' || finding.kind === 'optional') return false;
   const { kind, target } = finding;
   if (target.kind === 'label') return kind === 'invalid';
   if (target.kind === 'fixed' || record === null) return true;

@@ -7,7 +7,7 @@ machine. Setup writes the required integration and the product additions that yo
 required set is the selected host settings, instruction imports, and the dedicated Codex
 restriction. It also holds the OpenCode items of `opencode.json` and the Celetis plugin file of
 OpenCode. It also holds required configuration, ignore and attribute lines, and its record. It also
-makes missing tracker labels. On Claude Code, it also runs `hooks on` of `impeccable` ([The design
+makes missing tracker labels, and the GitHub issue field `Priority` after your yes. On Claude Code, it also runs `hooks on` of `impeccable` ([The design
 hook](#the-design-hook)). It owns the parts that its record lists, preserves each other byte of
 a shared file, and reports each part that the owner must repair or review. The exception is the
 white space between the members or the items of a container that setup changes in
@@ -59,7 +59,7 @@ file. For `--agent opencode`, status reads `opencode.json` and a root `opencode.
 the direct-merge policy and the Superpowers plugin item that it lacks. It also reads
 `.opencode/plugins/celetis.ts`, and reports it when it is absent or has another form
 ([OpenCode skills](#opencode-skills-opencodepluginsceletists)). A pass with no suggestion proves
-only the file contents and, with GitHub, the label names. It does not prove that a host loads the policy or
+only the file contents and, with GitHub, the label names and the issue field `Priority`. It does not prove that a host loads the policy or
 installs the plugin, that the worktree setup works, or that the wiring is on the remote trunk.
 The start of a session on a host runs the record check and the host part of this status in the main
 checkout. It refuses on a stop, and it prints no suggestion. It starts no Git process, so it
@@ -73,7 +73,7 @@ row that matches decides the class. "The record" is
 
 | Finding | Class |
 | --- | --- |
-| A part that status cannot read (`blocked`) | Stop |
+| A part that status cannot read (`blocked`), except the issue fields | Stop |
 | A label that differs only in case, for example `Bug` (`invalid`; GitHub only) | Stop |
 | A Plane finding of the key, a server version below 1.5.0, the project, the role, or a state group | Stop |
 | A Plane server that gives no version number (`different`) | Suggestion |
@@ -93,6 +93,9 @@ row that matches decides the class. "The record" is
 | An invalid file, when the record lists the file or a part of it | Stop |
 | An invalid file, when the record lists nothing of it | Suggestion |
 | A missing label | Suggestion |
+| A missing issue field `Priority` (GitHub only) | Suggestion |
+| An issue field `Priority` that lacks an option (GitHub only) | Suggestion |
+| Issue fields that `gh` cannot read (GitHub only) | Suggestion |
 
 These rules complete the table:
 
@@ -298,6 +301,9 @@ each missing tool and each hook that skips its checks in the test lane (ADR-0018
 - Setup shows the diff, and it commits and pushes the wiring only after your yes
   ([The wiring on the trunk](#the-wiring-on-the-trunk)). It makes the labels at the write, before
   that question, so a no keeps them.
+- With the tracker `github`, `--priority-field` creates the issue field `Priority` after the labels, when
+  the repository shows none ([The priority field](#the-priority-field)). The flag has no value. `setup try`
+  refuses it as bad usage, and `setup write` refuses it with another tracker.
 
 ## The lock file `.celetis-lock.yaml`
 
@@ -753,6 +759,50 @@ When another process makes a label between the list and the create of setup, Git
 Setup ignores the case of a name: when the repository has `Bug`, setup makes no `bug`, and it
 prints a warning. The command `setup status` reports that label as an `invalid` stop. The engine cannot
 read the label, and only a person can rename it. Plane keeps `bug` and `Bug` as two labels. Setup and the engine use only the exact name. A label that differs in case counts as missing, and setup makes the exact label.
+
+## The priority field
+
+With the tracker `github`, the priority of an issue is the issue field `Priority`
+([The priority](issue-tracker.md#the-priority)). Setup needs no such field: without it, each issue counts as
+Medium. The field belongs to the account, not to one repository, so each repository of the account can use it.
+Only `setup write --priority-field` creates it. The created field is a single-select field with the options
+Urgent, High, Medium, and Low.
+
+With the tracker `github`, the skill `setup` runs `setup status` before `write`. It asks one question in two cases:
+
+- The line for the field says that the repository shows no such field.
+- The project had no tracker `github` before this run, so status did not read GitHub.
+
+The question says that each repository of the account gets the field. The skill adds the flag only after a clear yes.
+In each other case it asks nothing: the field is there, it lacks an option, or `gh` cannot read the fields.
+
+`setup write` reads the field after the labels:
+
+| The state of the field | What `setup write` does |
+| --- | --- |
+| The four options are there | It prints nothing. |
+| An option is missing | It prints a warning with the missing options. It never changes a field that exists. |
+| `gh` cannot read the issue fields | It prints a warning, and it creates nothing. |
+| No field, and no flag | It prints nothing. |
+| No field, and the flag | It creates the field, and prints `setup: made the issue field Priority` and the steps to pin it. |
+| The creation fails, and the field is there at the next read | It takes the field as it is, and prints the steps to pin it. |
+| The creation fails, and no read shows the field | It prints one warning with the repair. |
+
+No row changes the exit, and the wiring continues. When GitHub gave no clear refusal, the field can exist
+after a failed creation. The warning then says to run `setup status` before you try again.
+
+- **The scopes.** Only the owner of a personal account, or an administrator of an organization, can create the
+  field. The token of `gh` needs the scope `user` for a personal account, and `admin:org` for an
+  organization. Setup runs no `gh auth` command. The warning gives the two commands:
+  `gh auth refresh -h <host> -s user` and `gh auth refresh -h <host> -s admin:org`.
+- **The steps by hand.** Open the GitHub settings of the account, "Planning", "Issue fields", "New field".
+  Select "Single select", name the field `Priority`, and add the four options.
+- **The visibility.** GitHub gives a new field the visibility `RESTRICTED`. A token that does not see the
+  field reads no priority.
+- **The pin.** No GitHub API pins a field. Open the GitHub settings of the account, "Planning", "Issue fields",
+  `Priority`, and the pencil of "Pin to types". Select "Issues without a type" and each issue type, then
+  save. A field with no pin works, but the sidebar of an issue shows it only through "Add field".
+- **The limit.** An account holds at most 25 issue fields. At that limit, the creation fails.
 
 ## `AGENTS.md`
 

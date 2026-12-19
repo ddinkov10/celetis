@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-19
 
 ## Related
 
@@ -29,12 +29,13 @@
 - [ADR-0007](0007-specify-is-a-step-of-the-runner.md), Consequences: "With `specify` as `auto` on a machine, the
   automatic runner opens a design session for the lowest feature with no spec". It is a consequence of its date.
   With a list that does not name `feature`, auto mode opens no such session.
+- [ADR-0211](0211-auto-mode-picks-by-lane-priority-and-blockers.md): the order of the pick and the blocker test.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the change adds no declaration to
   `engine/lib/contract.ts`, so the contract version stays.
 
 ## Context
 
-Auto mode of the daemon takes the lowest open issue whose next step has the gate `auto`, in each lane. The gates
+With no list, auto mode of the daemon takes each open issue whose next step has the gate `auto`, in each lane. The gates
 are set for each step, and the lanes share the steps `triage`, `plan`, and `implement`. So a project cannot let one
 lane run by itself while the other lanes wait. In this repository each gate is `auto`: auto mode would triage each
 issue with no lane, and specify, plan, build, and land each feature. The maintainer did not turn it on for that
@@ -66,7 +67,7 @@ reason (spec, "Intent").
    is none of the five names are an invalid configuration, and the refusal names the field and the accepted names.
 2. **The pick.** With a list, auto mode takes an open issue only when its decision is a Run whose lane is in the
    list (`autoTakes` of `engine/lib/workflow.ts`). Each other condition of the pick stays: the gate `auto`, no row
-   in the record, a free issue lock, and the lowest number first.
+   in the record, and a free issue lock. ADR-0211 gives the order of the issues and the blocker test.
 3. **The run.** A run that auto mode started applies the same test before each step that it starts, the first step
    too. Before a step whose lane is outside the list, it prints one line with the issue, the name, and the start by
    hand, and ends the issue with the end kind `gate` and the code of a done run. It adds no row to the record. The
@@ -101,7 +102,7 @@ The first one is pattern 2 of "Approaches". The others are the ways that "Approa
   press, the queue, or a start with a number.
 - With `triage` and a lane in the list, a triage of auto mode decides alone what runs: a wrong route to that lane
   starts the lane with no check by the maintainer. A project that wants the check leaves `triage` out of the list.
-- Auto mode takes each open issue of a listed lane, the lowest number first. There is no order by priority.
+- Auto mode takes the open issues of a listed lane in the order of ADR-0211.
 - A session by hand and auto mode can work on one issue, because a session by hand holds no issue lock. The list
   does not change this risk. The spec inferred it from the code, and no probe ran.
 - An edit to an invalid list while auto mode is on ends auto mode at its next operation, as each other invalid
@@ -114,7 +115,7 @@ The first one is pattern 2 of "Approaches". The others are the ways that "Approa
 
 ## Reconsider when
 
-- A project needs an order of the issues by priority, or a limit on the number of sessions
+- A project needs a limit on the number of sessions
   ([#156](https://github.com/ddinkov10/celetis/issues/156)).
 - The board gets a control or a display for the lanes of auto mode.
 - A session by hand gets an issue lock.

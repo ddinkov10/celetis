@@ -35,6 +35,7 @@ import { autoTakes, gateOf, type SessionWork, type Step } from '../workflow/work
 import { activities, createIo, detachRun, die, failedOf, type Io, type Options, perform } from './activities.ts';
 import { transitionNotes } from './lifecycle.ts';
 import { type Effect, type Event, initial, on, type RunFacts, type State, type Working } from './machine.ts';
+import { pickIssue, pickOrder, skipText } from './pick.ts';
 import type { RunRecord } from './record.ts';
 
 export type Place = Readonly<{ main: string; top: string; common: string; state: RepositoryLayout; root: string }>;
@@ -413,9 +414,9 @@ export function autoLoop(
           await (await import('../plugin/policy.ts')).requireUpdatePolicy(current.host, main);
         const { nextOpen } = await import('../resolver/resolver.ts');
         const { lineOf } = await import('../resolver/lines.ts');
+        const { tracker } = services(config, main, signal);
         if (pulled === undefined || performance.now() - pulled >= 60_000) {
           pulled = performance.now();
-          const { tracker } = services(config, main, signal);
           await tracker.pull('daemon');
           process.stderr.write(tracker.stderr());
         }
@@ -432,28 +433,32 @@ export function autoLoop(
           const cause = aside.cause instanceof Error ? aside.cause.message : aside.message;
           say(`stop cannot read the set-aside record: ${cause}; auto mode asks again each 60 seconds`);
         } else if (rows && aside) {
-          let pick: IssueKey | null = null;
-          for (const { number: key, next } of rows) {
-            if (next.kind !== 'run' || gateOf(config.gates, next) !== 'auto') continue;
-            if (!autoTakes(config.autoLanes, next)) continue;
-            if (aside.has(key)) continue;
-            if ((await lockHolder(main, issueLock(key))) || (await isRecorded(common, key, lineOf(key, next))))
-              continue;
-            pick = key;
-            break;
-          }
+          const { pick, skipped } = await pickIssue(pickOrder(rows), {
+            async passes({ number: key, next }) {
+              if (next.kind !== 'run' || gateOf(config.gates, next) !== 'auto') return false;
+              if (!autoTakes(config.autoLanes, next)) return false;
+              if (aside.has(key)) return false;
+              return !((await lockHolder(main, issueLock(key))) || (await isRecorded(common, key, lineOf(key, next))));
+            },
+            blockers: (n) => tracker.blockers(n),
+            running,
+          });
+          // No await may come between this check and `launch`, or a signal can miss the run.
+          if (!running()) break;
           if (pick !== null) {
-            // No await may come between this check and `launch`, or a signal can miss the run.
-            if (!running()) break;
             if (performance.now() < quietUntil) continue;
+            if (skipped.length) say(skipText(skipped));
             started = await pickRun(pick, checkout);
             if (!started) {
               await pause(SLOT_RETRY_MS);
               continue;
             }
-          } else say('no auto step can start; auto mode asks again each 60 seconds');
+          } else {
+            const skips = skipped.length ? `${skipText(skipped)}; ` : '';
+            say(`no auto step can start; ${skips}auto mode asks again each 60 seconds`);
+          }
         } else {
-          const line = `stop cannot read the open issues from ${services(config, main).tracker.name}`;
+          const line = `stop cannot read the open issues from ${tracker.name}`;
           if (say(line)) recordEvent({ name: 'issues-read', message: `daemon: ${line}` });
         }
         if (!started) await pause(60_000);

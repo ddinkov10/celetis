@@ -126,20 +126,49 @@ always start. A refusal adds the row of T to the `no-progress` file and ends the
 check comes before the gate check. The first step of a start with one number, and the first step
 that auto mode takes, have no skip check, so a start with the number overrides a refusal.
 
-**Auto mode** of the daemon takes the lowest open issue whose decision is a Run with the gate
-`auto`, whose lane is in `autoLanes` of the main `.celetis.yaml` (all lanes when it is absent; a Run
-with no lane counts as `triage`), whose step has no row in the `no-progress` file, whose number is
-not in the `set-aside` file, and whose lock is free. It runs that issue as a start with one number,
-but starts no `manual` step. It does not wait for that run: it picks again at once, as long as the
-keeper has a free slot ("The maximum of agents"). With no free slot it asks again
-each 5 seconds. A run of auto mode asks the keeper for a slot and never joins the line. When a Run
-press or a queue run waits in the line, the run ends with `no slot is free` and nothing started.
-That end has the exit code 0.
-Auto mode then asks again after 5 seconds. When no issue can start, when the issue started no
-session, or when the resolver cannot read the open issues or the `set-aside` file, it waits 60
-seconds. It prints one line for the whole wait when no issue can start or a read fails, and no line
-when the issue started no session. `celetis --agent <host> next-step --open` shows why an open issue
-does not start. [The master daemon](#the-master-daemon), "The requests", gives auto off.
+**Auto mode** of the daemon takes the first open issue, in its own order, that meets each of these
+tests:
+
+- Its decision is a Run with the gate `auto`.
+- Its lane is in `autoLanes` of the main `.celetis.yaml`. With no `autoLanes`, each lane passes. A
+  Run with no lane counts as `triage`.
+- Its step has no row in the `no-progress` file.
+- Its number is not in the `set-aside` file.
+- Its lock is free.
+- It passes the blocker test.
+
+Auto mode runs that issue as a start with one number, but starts no `manual` step. It does not wait
+for that run: it picks again at once, as long as the keeper has a free slot ("The maximum of
+agents"). With no free slot it asks again each 5 seconds. A run of auto mode asks the keeper for a
+slot and never joins the line. When a Run press or a queue run waits in the line, the run ends with
+`no slot is free` and nothing started. That end has the exit code 0. Auto mode then asks again after
+5 seconds. When no issue can start, when the issue started no session, or when the resolver cannot
+read the open issues or the `set-aside` file, it waits 60 seconds. It prints one line for the whole
+wait when no issue can start or a read fails. It prints no line when the issue started no session.
+The command `celetis --agent <host> next-step --open` shows the decision of each open issue. It does
+not show the order of auto mode or the blocker test. [The master daemon](#the-master-daemon), "The
+requests", gives auto off.
+
+**The order of auto mode.** `pickOrder` of `engine/lib/run/pick.ts` puts each issue with a Run in
+the lane `hotfix` before each other issue, at any priority. The hotfixes among themselves, and then
+the other issues, go by priority: `urgent`, `high`, `medium`, `low`. An issue with no priority has
+the rank of `medium`. Equal issues go by number, and local issues go by creation time. An
+`autoLanes` with no `hotfix` gives no hotfix, because the order changes no other test
+([ADR-0211](../docs/adr/0211-auto-mode-picks-by-lane-priority-and-blockers.md)).
+
+**The blocker test of auto mode.** Auto mode skips an issue with an open blocker, and an issue whose
+blockers it cannot read. It makes this test last, and only for an issue that passes each other test.
+A blocker count of 0 sends no request. On GitHub, a blocker that the token cannot see is not in the
+list. So auto mode also skips an issue when the list has no open blocker and is shorter than the
+count. An open count of 0 is the exception, because each hidden blocker is then closed. The log
+names each skipped issue:
+
+- With a pick: `auto mode skips #10 (open blocker), #12 (blockers not readable)`.
+- With no pick:
+  `no auto step can start; auto mode skips #10 (open blocker); auto mode asks again each 60 seconds`.
+
+Each later pass tests the issue again. Each other start (a number, a Run press, a queue run,
+`run resume`) has no blocker test.
 
 **The lanes of auto mode.** A run of auto mode tests the lane before each step that it starts. A
 step whose lane is outside `autoLanes` starts no session and ends the issue as at a `manual` gate,
@@ -1356,9 +1385,10 @@ only when a log file exists and the lock file does not. Three facts bound a read
 - The board has no control for auto mode ([Start the
   script](../plugins/celetis/docs/workflow.md#start-the-script)). With `triage` as `auto`, and with
   no `autoLanes` or with `triage` in that list, it classifies each new issue, and a splitter
-  question of `/celetis:triage` holds it until you answer. With `specify` as `auto`, and with no
-  `autoLanes` or with `feature` in that list, it opens a design session for the lowest feature with
-  no spec. That session holds it until the spec is on the issue or you leave the session.
+  question of `/celetis:triage` holds it until you answer. With `specify` as `auto`, it can open a
+  design session for a feature with no spec. The `autoLanes` must be absent or name `feature`. The
+  order of auto mode picks the feature. That session holds it until the spec is on the issue or you
+  leave the session.
 - [A stop of a run](#a-stop-of-a-run) gives how the runs stop. The lock stays while the daemon or
   its session is live. After both exit, a new run can claim the stale lock; the session record
   stays.
