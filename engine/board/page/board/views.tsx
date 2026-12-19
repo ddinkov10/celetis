@@ -33,6 +33,7 @@ import { actionsOf } from './actions.ts';
 import { Card, type CardProps, type Env, UnreadDot } from './card.tsx';
 import { indexCards, layoutOf } from './cards.ts';
 import { columnId, columnStop, FOLD, isStop, reachable, STOPS, showHints, stopKey } from './keys.ts';
+import { filtered, useDomains } from './domain.tsx';
 import { moveCards } from './move.ts';
 import { IconButton, Mark, Timed, useKeptScroll } from './parts.tsx';
 import { closeDetails, openDetails, type ScreenState, screen, useScreen, view } from './state.ts';
@@ -493,7 +494,9 @@ export function Board() {
   useColumnEvents(columns);
   const measure = useMeasure(columns, isPipeline);
   const env = useEnv(read);
-  const live = read && screen.board();
+  const picked = useDomains();
+  const whole = read && screen.board();
+  const live = useMemo(() => (whole ? filtered(whole, picked) : whole), [whole, picked]);
   const now = useMemo(() => ({ read, board: live }), [read, live]);
   const [shown, setShown] = useState(now);
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -693,10 +696,10 @@ export function Board() {
               >
                 <Icon name={key === 'needs' ? 'clear' : `col-${key}`} />
                 <p className="m-0 font-sans text-[0.8125rem] leading-[1.4] font-semibold text-foreground">
-                  {emptyTitle}
+                  {picked.length ? 'No issue in this filter' : emptyTitle}
                 </p>
                 <p className="m-0 max-w-[32ch] text-[0.75rem] leading-normal text-balance text-muted-foreground">
-                  {emptyText}
+                  {picked.length ? `No issue of ${picked.join(', ')} is in ${name}.` : emptyText}
                 </p>
               </div>
             ) : key === 'needs' ? (

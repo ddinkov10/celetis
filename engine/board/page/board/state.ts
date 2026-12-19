@@ -80,12 +80,28 @@ const edited = <T>(value: T, change: (value: T) => void): T => {
 };
 
 export const view = (): View => (shellStore.get().shell.tab === 'pipeline' ? 'pipeline' : 'now');
+// PROTOTYPE for #540: with no card in Needs you, two idle issues stand in as examples there.
+let frozen: Board | null = null;
+const withExample = (whole: Board): Board => {
+  if (frozen) return frozen;
+  const { needs, idle } = whole.columns;
+  const moved = idle.filter((card) => card.number !== null && card.epic === null).slice(0, 2);
+  frozen = {
+    ...whole,
+    columns: {
+      ...whole.columns,
+      needs: needs.length > 0 ? needs : moved.map((card) => ({ ...card, state: 'blocked', reason: 'needs your decision' })),
+      idle: needs.length > 0 ? idle : idle.filter((card) => !moved.includes(card)),
+    },
+  };
+  return frozen;
+};
 let projected: { read: Board; launches: ScreenState['launches']; board: Board } | null = null;
 const board = (): Board | null => {
   const { read, launches } = state;
   if (read === null) return null;
   if (projected === null || projected.read !== read || projected.launches !== launches)
-    projected = { read, launches, board: project(read, launches) };
+    projected = { read, launches, board: withExample(project(read, launches)) };
   return projected.board;
 };
 const NO_CARDS: CardIndex = { byKey: new Map(), keyOf: new Map() };

@@ -5,6 +5,8 @@ import { Badge } from '../ui/badge.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { History } from './history.tsx';
 import { Panel } from './panel.tsx';
+import { FilterMenu } from './domain.tsx';
+import { Picker, useVariant } from './picker.tsx';
 import { closeDetails, setTab } from './state.ts';
 import { Board } from './views.tsx';
 
@@ -12,6 +14,7 @@ const NAMES: Record<Tab, string> = { agents: 'Agents', pipeline: 'Pipeline', que
 const CONTROLS: Partial<Record<Tab, string>> = { agents: 'tp-board', pipeline: 'tp-board', history: 'history-pane' };
 
 export function BoardArea() {
+  const variant = useVariant();
   const { tab, details } = useShellStore((state) => state.shell);
   const agents = useShellStore((state) => state.inputs.badges.board);
   const queueCount = useShellStore((state) => state.inputs.queueCount);
@@ -36,7 +39,7 @@ export function BoardArea() {
         aria-label="Work views"
         tabIndex={-1}
       >
-        <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border px-2.5 py-2 phone:p-1.5">
+        <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border px-2.5 py-2 phone:flex-wrap phone:p-1.5">
           <TabsList activateOnFocus loopFocus id="tabs" aria-label="Work views">
             {TABS.map((each) => (
               <TabsTrigger
@@ -59,6 +62,7 @@ export function BoardArea() {
               </TabsTrigger>
             ))}
           </TabsList>
+          {variant === 1 && <FilterMenu key={variant} />}
         </div>
         {/* A Base UI panel keeps a closed view mounted and inert for a frame: two boards, and a lost focus. */}
         {(tab === 'agents' || tab === 'pipeline') && (
@@ -91,6 +95,7 @@ export function BoardArea() {
       >
         <Panel />
       </div>
+      <Picker />
     </div>
   );
 }

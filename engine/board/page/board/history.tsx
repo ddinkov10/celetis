@@ -12,6 +12,7 @@ import { TabsContent } from '../ui/tabs.tsx';
 import { SERVER_DOWN } from '../ui.ts';
 import { act } from './actions.ts';
 import { Link, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
+import { isShown, useDomains } from './domain.tsx';
 import { openIssue, screen, useScreen } from './state.ts';
 
 const NOTE = 'my-3.5 text-[0.75rem] text-muted-foreground';
@@ -85,6 +86,7 @@ function Landed({
   error: string | null | undefined;
   presses: ReadonlySet<IssueKey>;
 }) {
+  const picked = useDomains();
   return (
     <>
       <div className="flex min-h-12 flex-none items-center justify-between gap-3 py-2.5 pr-2.5 pl-4 phone:min-h-14">
@@ -105,7 +107,7 @@ function Landed({
             <p className={NOTE}>Latest 20 issues.</p>
             {history.entries.length ? (
               <ol className="m-0 grid list-none grid-cols-[minmax(46px,max-content)_minmax(0,1fr)_auto] gap-x-2.5 p-0">
-                {history.entries.map((entry) => (
+                {history.entries.filter((entry) => isShown(entry.number, picked)).map((entry) => (
                   <li
                     key={entry.number}
                     className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-[0.8125rem] [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary"

@@ -4,6 +4,7 @@ import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Step } from '../../../lib/workflow/workflow.ts';
 import { stateLabel } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { isShown, useDomains } from '../board/domain.tsx';
 import { Button } from '../ui/button.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
@@ -239,12 +240,13 @@ function QueueBody() {
       section.querySelector<HTMLElement>('[data-control="heading"]');
     target?.focus({ preventScroll: true });
   });
+  const picked = useDomains();
   if (!board) return <section ref={root} className={SECTION} id="queue" />;
   const record = submitted?.record;
   const numbers = record?.numbers ?? [];
   const started = numbers.flatMap((number) => {
     const view = queueStore.entry(number);
-    return view ? [{ number, view }] : [];
+    return view && isShown(number, picked) ? [{ number, view }] : [];
   });
   const waiting = numbers.filter((number) => !queueStore.entry(number));
   const warning = !isAuthoritative
@@ -334,14 +336,16 @@ function QueueBody() {
       <div className="flex min-w-0 flex-col border-t border-t-border">
         <section className="pt-4">
           <h3 className={`px-4 ${SUBHEAD}`}>Up next</h3>
-          {waiting.length ? (
+          {waiting.some((number) => isShown(number, picked)) ? (
             <ol className={`${LIST} px-4 pb-4`} aria-label="Waiting issues">
-              {waiting.map((number, index) => (
-                <WaitingRow key={number} number={number} index={index} waiting={waiting} queue={queue} />
-              ))}
+              {waiting.map((number, index) =>
+                isShown(number, picked) ? (
+                  <WaitingRow key={number} number={number} index={index} waiting={waiting} queue={queue} />
+                ) : null,
+              )}
             </ol>
           ) : (
-            <p className={EMPTY}>No issue waits.</p>
+            <p className={EMPTY}>{picked.length ? `No issue of ${picked.join(', ')} waits.` : 'No issue waits.'}</p>
           )}
         </section>
         <section className="min-w-0 border-t border-t-border p-4">
