@@ -8,6 +8,8 @@ The proposal of the list `domains` of `.celetis.yaml`. Step 8 of `setup` applies
    no option.
 2. Read the README, `AGENTS.md`, and the main folders. Propose 3 to 8 areas that a user of the product
    knows, each with a name and a short text. A small product can have fewer.
+   Use the common short form of a name when one exists, for example `auth`, not `authorization`. Do not
+   invent a short form.
 3. When you find no areas, say so, ask nothing, and pass no option.
 4. Show the list, and ask one question: approve, change, or skip. Only a clear yes approves.
 5. Act on the reply by this table:
