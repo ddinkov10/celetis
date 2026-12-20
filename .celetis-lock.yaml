@@ -1,6 +1,6 @@
 # Written by /celetis:setup. Do not edit by hand.
 schema: 2
-release: 7d538d669891d25bda87672dfadf1986eaf404b9
+release: 15801cdecf162d90b50db3866475d01401a2a28c
 files:
   - .opencode/plugins/celetis.ts
 owns:

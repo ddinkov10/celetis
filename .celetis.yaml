@@ -1,6 +1,15 @@
+domains:
+  lanes: "The skills and the procedures that take an issue from intake to verify"
+  daemon: "The daemon, the runs, the queue, and auto mode"
+  board: "The board and its pages"
+  tracker: "The issues and the labels on GitHub, in the local tracker, and in Plane"
+  landing: "The landing, the suite, the trunk, and the lane worktrees"
+  setup: "The wiring of a product project and its .celetis.yaml"
+  hosts: "The integration with Claude Code, Codex, and OpenCode"
+  install: "The install, the update, and the release of the engine and the plugin"
 agents:
   order: [claude, opencode]
-schema: 5
+schema: 9
 tracker: github
 landing: merge
 suite: scripts/verify.ts
