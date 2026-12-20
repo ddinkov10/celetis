@@ -90,7 +90,7 @@ spacing:
   md: "8px"
   md-plus: "10px"
   lg: "12px"
-  column-gap: "14px"
+  column-gap: "16px"
   xl: "16px"
   gutter-min: "20px"
 components:
@@ -330,34 +330,42 @@ you keeps a line for the cards below the fold.
   11px label, 50px high, and the badges of Home and Board sit at the top right of its icon. The foot
   does not show. The mark of the Control item keeps its 8px dot, at the top right of its icon,
   in the same colors.
-- **Phone:** below 720px the sidebar is a slim top bar of 56px that stays in view (the logo, the
-  folder name, and a 44px Search) with no box for the destinations and the foot, and the bottom
-  bar of 70px shows ("Bottom bar"). The rail and the sidebar never show with the bottom bar.
-- **Work area:** 12px above, 16px at the sides (12px on a phone, with the bar height below), and
-  14px below. A banner of a failed read or a dirty tree sits above Board.
-- **Board:** the pane of the tabs fills the work area at each width. The pane is a Console Grey region with a
-  hairline and a 16px radius. Its head holds the tab list; its body holds the tab panel. The domain
-  filter sits in the head of Board, beside the tabs. It appears only when the project names domains.
-  The ghost button `Domain` opens a checkbox list of the domains of `.celetis.yaml`, ending with
-  `No domain`. Each row shows its count of open issues. `Clear` resets the filter. A filter that
-  hides issues that need you shows a Beacon Orange count. It reads `N hidden issues need you`, or
-  `N hidden` on a phone, and clears the filter.
+- **Phone:** below 720px the sidebar is a slim top bar of 56px.
+  It stays in view and holds the logo, the folder name, New intake, and a 44px Search. New intake is 44px high.
+  The destinations and the foot have no box.
+  The bottom bar of 70px shows.
+  The rail and the sidebar never show with it.
+  The reason that New intake is unavailable shows in the flow of the work area, above the header of the screen.
+  The reason label is 12px text in a Card Slate box with a 1px hairline.
+  It sits at the right end, with a 12px side margin.
+- **Work area:** the work area has no outer padding. Each screen has a header and a body.
+  The header is 64px high, or 56px on a phone, with a hairline below it. It holds the title, then the views, then the acts.
+  The body scrolls. Its inset is 20px at the top and bottom and 16px at the sides, or 12px on a phone. Its parts are 16px apart.
+  Its content is at most 1280px wide, or 720px on Control.
+  A banner of a failed read or a dirty tree sits at the top of the work area.
+- **Board:** the pane of the tabs fills the work area at each width, with no frame.
+  Its head is the screen header, and it holds the tab list. The tab panel of Agents and Pipeline has an inset of 16px, or 12px on a phone.
+  Queue and History are at most 920px wide.
+  The domain filter sits at the right end of the head of Board, after the tabs. It appears only when the project names domains.
+  The button `Domain` opens a checkbox list of the domains of `.celetis.yaml`, ending with `No domain`. Each row shows its count of open issues. `Clear` resets the filter. A filter that hides issues that need you shows a Beacon Orange count. It reads `N hidden issues need you`, or `N hidden` below 1100px, and clears the filter.
 - **Agents:** the Human sessions strip (one slim strip at the top), then Needs you, Running, and Idle.
-  From a pane width of 780px they are three columns with a 14px gap: Needs you is the widest
-  (`minmax(380px, 1.3fr)`), then Running (`1fr`) and Idle (`0.95fr`), and the three are equal
+  From a pane width of 780px they are three columns with a 16px gap. Needs you is the widest
+  (`minmax(380px, 1.3fr)`), then Running (`1fr`) and Idle (`0.95fr`). The three are equal
   while Needs you is empty. Each column is a Console Grey box with a hairline and a 16px radius.
   Its head stays at the top and its body scrolls inside the box; the tab panel does not scroll.
-  Below 780px the three are one scroll list, each with a sticky 40px head.
-- **Pipeline:** each stage column keeps 200px at least for its cards; the columns scroll inside
-  the pane, with a 56px fade at the right edge while columns are cut.
-- **Details:** the details of a card open as a modal sheet over the right side of the pane,
-  `clamp(360px, 30vw, 452px)` wide and the full height of the pane, with Float. A dim layer (black
-  at 35%, with the radius of the pane) covers the pane, and the pane is `inert`; the sidebar, the
-  bottom bar, and Search stay usable. Below 720px the sheet covers the whole Board area.
+  Below 780px the three are one scroll list, each with a sticky 40px head. The list, its heads, and its foot take the page background.
+- **Pipeline:** each stage column keeps 200px at least for its cards. The columns are 16px apart and scroll inside the pane, with a 56px fade at the right edge while columns are cut.
+  Below 720px one stage shows at a time. The strip `Stages` at the top holds a tab for each stage, with its count. A tab `Not in a step` comes last, and it shows only when a card is there.
+- **Details:** a card opens as a modal sheet over the right side of the pane.
+  The sheet is `clamp(360px, 30vw, 452px)` wide.
+  It covers the full height of the pane, the header included, and has Float.
+  Its frame has radius 0 and a left hairline only.
+  A dim layer of black at 35% covers the pane, and the pane is `inert`.
+  The sidebar, the bottom bar, and Search stay usable.
+  Below 720px the sheet covers the whole Board area.
 - **Coordinator:** the Coordinator panel fills the work area of the Coordinator.
-- **Control screen:** a Console Grey region with a hairline and a 16px radius that scrolls in its
-  own box (20px padding, 12px on a phone). It holds one centred column, at most 720px wide, with
-  14px between its parts: the title `Control` (600, Ink), then five sections in this order: `Agents`,
+- **Control screen:** the header holds the title `Control`. The body scrolls, with 20px of inset above and below (16px at the sides, 12px on a phone).
+  It holds one centred column, at most 720px wide. Its parts are 16px apart, the gap of `ScreenBody`: five sections in this order: `Agents`,
   `Automation`, `Updates`, `Notifications, keys, and theme`, and `Board status`. A section is a
   Card Slate card with a 1px hairline, a 12px radius, Raise, and 20px padding (16px on a phone). It
   has a 14px 600 Ink heading and a 12.5px Ink Faint description 8px below it. A settings row has
@@ -368,12 +376,11 @@ you keeps a line for the cards below the fold.
   text otherwise. The status rows of `Board status` (the tracker read, `herdr`, and the daemon) are
   full-width rows of a dot and words with no ellipsis, above Refresh. The section `Agents` shows the
   agent order as an inline list (see "Agent order").
-- **Home:** the Inbox, a scrolling screen with a 20px pad (12px on a phone) and a 12px gap. From the
-  top: the 600 14px title `Home` with the tabs All, Running, Needs you, Failed, and Done (each with
-  its count); the panel `Since you looked` (the time of the last look, the counts of done, need you,
-  and failed in words, the button `Got it`, and a curve that is `aria-hidden`); then the panel
-  `Agents` beside the panel of the Inbox, with the heading `Needs you` (`Failed` or `Done` on a filtered
-  tab); equal columns from 1100px. Below 720px they stack, and the Inbox comes first on the screen. A
+- **Home:** the Inbox, a screen with a header and a scrolling body. The body has 20px of inset above and below, 16px at the sides (12px on a phone), and a 16px gap.
+  The header holds the title `Home` and the tabs All, Running, Needs you, Failed, and Done (each with its count).
+  The panel `Since you looked` gives the last look time, the counts in words, the button `Got it`, and a curve that is `aria-hidden`.
+  The panel `Agents` sits beside the panel of the Inbox, with the heading `Needs you` (`Failed` or `Done` on a filtered tab).
+  The columns are equal from 1100px. Below 720px they stack, and the Inbox comes first on the screen. A
   panel is a Card Slate section with a hairline, a 12px radius, Raise, and a 12px 14px pad, with a 14px 600 Ink heading. The facts line of the system sits at the foot of
   `Agents`. A row is a card: the title and a state badge, the number with its detail in 12px Geist, the status line (Beacon Orange for Needs you) with its time, an unread dot in Current
   Blue, and the button `Done` (24px high; 44px on a phone). No row is dimmed: only the title of a read row
@@ -387,9 +394,8 @@ you keeps a line for the cards below the fold.
   of a row of Home open over Board; Escape and the close control return to Home with the focus on the row.
   A hidden polite status line announces each change of the count of Home.
   Details that open from a link or from any other area close to Board.
-- **Placeholder screens:** none. Throughput shows a 600 14px title `Throughput` and the two delivery
-  tiles of "Trend tile".
-- **Rhythm:** gaps of 6, 8, 10, and 14px. Cards stack with a 10px gap; parts inside a card with 8px.
+- **Placeholder screens:** none. Throughput shows the header `Throughput` and the two delivery tiles of "Trend tile", in one column, or in two from 720px, with a 12px gap.
+- **Rhythm:** gaps of 6, 8, 10, 14, and 16px. Cards stack with a 10px gap; parts inside a card with 8px.
 
 Responsive steps:
 
@@ -398,7 +404,7 @@ Responsive steps:
 - Below 720px Board always shows its tabs, and the details sheet covers the Board area. The
   details and the Coordinator keep the top bar and the bottom bar in view, and
   the work area keeps the bar height as bottom padding, so a focused control is never fully under
-  the bar. Each scroll box and the page keep a scroll padding of 78px at the bottom.
+  the bar. On a phone, the page root and the scroll boxes keep 78px of bottom scroll padding. That is the bar and 8px. The scroll boxes are the Board tabs, the Details sheet, Queue, History, and the Coordinator log. The screen body keeps 96px at each width (`scroll-pb-24`).
 - Touch targets grow to 44px below 720px; each pointer target is at least 24px from 720px.
 - The tab list scrolls in its own box when its tabs do not fit. At 320px no region scrolls the page
   sideways: a region that needs more width scrolls in its own box.
@@ -460,8 +466,8 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   shows its busy label (`Setting aside`, `Stopping`) at 0.7 opacity with `cursor: not-allowed`.
 - **States:** press scales to 0.97 in 0.1s. Busy shows a spinning icon and 0.7 opacity. Disabled
   is 0.42 opacity with `cursor: not-allowed`, and keeps its accessible reason.
-- **Domain filter:** a ghost button `Domain` in the head of Board, with its checkbox list in a
-  popover. With a filter on, the text button `Clear` sits beside it. The hidden count is a 32px Beacon
+- **Domain filter:** a button `Domain` at the right end of the head of Board, with its checkbox list in a
+  popover. On a phone it is a 44px icon button, and it has a Veil Strong fill and Ink while a filter is on. From 720px the label keeps its place, and while a filter is on it turns Ink Faint and shows the domain names. The text button `Clear` sits beside it while a filter is on. The hidden count is a 32px Beacon
   Orange button with a 40% border and an 8% tint. Hover raises the tint to 14%.
 
 ### Chips
@@ -530,8 +536,8 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 
 ### Details panel
 
-The details of a card or of a landed issue open as a modal sheet over the right side of the tabs: a Console Grey
-region with a strong hairline and a 16px radius, scrolling in its own box. The head is 48px high
+The details of a card or of a landed issue open as a modal sheet over the right side of the tabs. It is a Console Grey
+region with a strong left hairline and radius 0, scrolling in its own box. The head is 48px high
 (56px on a phone) and holds the number in Geist Mono, the open control, and the close control. Under
 it come the Headline title, one line of state (the step and age of a card, or
 `Landed on <trunk> in <sha>, <time>` of a landed issue), and the tabs. The sheet takes the focus
@@ -602,25 +608,21 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   Coordinator carries the coordinator mark there. On the rail each item is an icon above an 11px
   label, 50px high, with the badge or the mark at the top right of the icon. The focus ring of a destination sits inside its row, because the destinations can scroll.
 - **Bottom bar:** below 720px only, a 70px bar fixed to the bottom edge, with a top hairline and the
-  page background, and no hide on scroll. It has six items of 56px: Home, Coordinator, Board, New intake
-  (a little wider), Control, and More. Each item is an 18px icon above an 11px label.
-  The current Home, Coordinator, Board, or Control, and More while its menu is open or while the current
-  area is Throughput, has a Veil Strong pill behind its icon and Ink text; the other items are
-  Ink Faint.
-  New intake is the only item with a Veil Strong fill and a strong hairline; while it is
-  unavailable it loses the fill, and its reason shows as a small Card Slate label above the bar.
-  Coordinator carries the coordinator mark (a 7px mark at the top right of its icon), Board carries
-  the badge, and Control carries the mark of the
-  controls (an 8px dot at the top right of its icon). More holds Throughput. The bar sits
-  below the panels and above the page, and a toast sits above it.
+  page background, and no hide on scroll. It has five items of equal width, in the order of the sidebar:
+  Home, Board, Coordinator, Control, and Throughput. Each item is an 18px icon above an 11px label.
+  The current area has a Veil Strong pill behind its icon and Ink text; the other items are Ink Faint.
+  Home and Board carry the badge. Coordinator carries the coordinator mark (a 7px mark at the top right of its icon).
+  Control carries the mark of the controls (an 8px dot at the top right of its icon).
+  The bar sits below the panels and above the page, and a toast sits above it.
 - **Badge:** a Beacon Orange pill with Ink On text, 18px high, 18px wide at least, with 5px of
-  side padding and a 600 11px tabular count. The badge of Home counts the issues that the Inbox counts: an issue in Needs you or Failed with a change that you did not handle. The badge of Board, also on
+  side padding and a 600 11px tabular count. The badge of Home, also on the bottom bar, counts the issues that the Inbox counts. It counts an issue in Needs you or Failed with a change that you did not handle. The badge of Board, also on
   the tab Agents and on the bottom bar, counts the issues of Needs you that the Inbox counts and the human sessions, and it leaves out an issue that you handled; the coordinator dialog
   counts only in the title of the browser tab and its icon. A badge hides at 0 and has a box in
   each area and width.
 - **Pane tabs:** a Veil track with a 1px hairline, a 9px radius, and 2px padding. A tab is 26px high
   (44px on a phone) with a 7px radius and 12.5px Ink Faint text; the selected tab is Card Slate
-  with Raise and Ink text. The tab list scrolls in its own box when its tabs do not fit, and its
+  with Raise and Ink text. The tab list scrolls in its own box when its tabs do not fit, and it centres the selected tab.
+  A fade of 28px sits at each end while tabs lie beyond it (the utility `scroll-cue-x`). Under reduced motion, or with no support for scroll-driven animation, a thin scrollbar is the cue instead. Its
   focus ring sits inside the tab.
 - **Segmented control:** a group of buttons for one fixed choice, as the queue agent. The track is
   Veil with a 9px radius and 2px padding. A segment is 26px high (44px on a phone) with a 7px
@@ -628,7 +630,7 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   has `aria-pressed="true"`. A disabled segment is dimmed and keeps `aria-disabled="true"`.
 - **Foot of the sidebar:** the key hints, 12px Ink Faint text, below a top hairline, from 1100px.
   The controls of the board are on the Control screen. Below 720px the foot does not show, and the
-  page keeps the banner of a failed read above the board.
+  page keeps the banner of a failed read at the top of the work area.
 - **Menu rows:** the run menu shows the icon of each agent in place of the run icon, and the agent
   that the card details name has a `Default` tag after its label: Ink Muted on Veil Strong, 11px,
   outside the label that can be cut. Level rows keep the run icon, and the current level the check.
@@ -659,14 +661,13 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
 
 ### Coordinator panel
 
-A conversation column that fills the area Coordinator: a Console Grey region with a 1px strong
-hairline border and a 16px radius, as the details panel.
+A conversation column that fills the area Coordinator, with no frame and no radius.
 
-- **Head:** 48px minimum, the title in Title type, the host in 11.5px Geist Mono Ink Faint, the
-  state pill with its age, and text-style acts (Interrupt, End session, Go) at the right. It has no
-  Close.
-  The pill is Current Blue on a 12% tint while it starts or works and Beacon Orange on a 12% tint
-  for a dialog; its text and its age take the mix of the Status pill.
+- **Head:** the screen header, 64px high (56px on a phone), with the title in Title type.
+  It shows the host in 11.5px Geist Mono Ink Faint and the state pill with its age.
+  Its acts are text-style acts (Interrupt, End session, Go) at the right. It has no Close.
+  On a phone the host and the age hide. The state word stays, and Go is a 44px icon button.
+  The pill is Current Blue on a 12% tint while it starts or works and Beacon Orange on a 12% tint for a dialog; its text and its age take the mix of the Status pill.
 - **Lines:** the line of a failed read or an ended session sits under the head on Veil at 12.5px
   (a failed read adds a 3px Fault Red edge), and the chat dims to 0.7.
 - **Chat:** Geist at 13px on 1.55, Ink, in a column of at most 72ch with at least 20px of side

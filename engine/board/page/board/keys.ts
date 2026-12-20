@@ -109,10 +109,7 @@ const cardPress = (node: HTMLElement, key: string): (() => void) | undefined => 
 const pressOf = (event: KeyboardEvent): (() => void) | undefined => {
   const { key } = event;
   if (key === 'Escape')
-    return shell().area === 'board' &&
-      shell().details !== null &&
-      screen.get().menu === null &&
-      !shellStore.get().inputs.moreOpen
+    return shell().area === 'board' && shell().details !== null && screen.get().menu === null
       ? () => closeDetails(true)
       : undefined;
   const isBoardShown =
@@ -130,9 +127,7 @@ export const handleKey = (event: KeyboardEvent): boolean => {
   const target = event.target as Element;
   if (
     screen.get().stopFor !== null ||
-    target.closest?.(
-      '[data-slot="dropdown-menu-content"]:not([data-agent-menu], [data-more-menu]), [data-slot="alert-dialog-content"]',
-    )
+    target.closest?.('[data-slot="dropdown-menu-content"]:not([data-agent-menu]), [data-slot="alert-dialog-content"]')
   )
     return false;
   const press = pressOf(event);

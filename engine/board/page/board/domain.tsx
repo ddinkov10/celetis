@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useRef, useSyncExternalStore } from 'react';
 import { hiddenNeeds, keepPicked, NO_DOMAIN, openCounts, openMatches, parseFilter } from '../../domains.ts';
 import { Icon } from '../app/icon.tsx';
@@ -66,7 +67,7 @@ export function FilterMenu() {
   };
 
   return (
-    <div className="flex h-8 min-w-0 flex-1 items-center gap-1.5 phone:h-11 phone:basis-full">
+    <div className="flex h-8 min-w-0 items-center gap-1.5 phone:h-11">
       <Popover>
         <PopoverTrigger
           render={
@@ -74,14 +75,17 @@ export function FilterMenu() {
               id={TRIGGER}
               variant="secondary"
               size="action"
-              className="min-w-0 shrink phone:min-h-11"
+              className={cn(
+                'min-w-0 shrink phone:size-11 phone:min-h-11 phone:p-0',
+                isOn && 'phone:bg-accent phone:text-foreground',
+              )}
               aria-label={isOn ? `Domain: ${names}` : undefined}
             />
           }
         >
           <Icon name="filter" />
-          <span className={isOn ? 'text-muted-foreground' : ''}>Domain</span>
-          {isOn && <span className="max-w-[40ch] truncate py-1 phone:max-w-[20ch]">{names}</span>}
+          <span className={cn('phone:sr-only', isOn && 'text-muted-foreground')}>Domain</span>
+          {isOn && <span className="max-w-[40ch] truncate py-1 phone:sr-only">{names}</span>}
         </PopoverTrigger>
         <PopoverContent
           className="max-h-(--available-height) overflow-y-auto p-1.5"
@@ -111,21 +115,23 @@ export function FilterMenu() {
         </PopoverContent>
       </Popover>
       {isOn && (
-        <Button variant="quiet" size="action" className="phone:min-h-11" onClick={clear}>
+        <Button variant="quiet" size="action" className="phone:min-h-11 phone:px-2" onClick={clear}>
           Clear
         </Button>
       )}
       {hidden > 0 && (
-        <span className="ml-auto flex-none">
+        <span className="flex-none">
           <button
             type="button"
             title="Clear the filter and show them"
             aria-label={plural(hidden, 'hidden issue needs you', 'hidden issues need you')}
-            className="inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-[0.78125rem] leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_60%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_14%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11"
+            className="inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-[0.78125rem] leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_60%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_14%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2"
             onClick={clear}
           >
-            <span className="phone:hidden">{plural(hidden, 'hidden issue needs you', 'hidden issues need you')}</span>
-            <span className="hidden phone:inline">{hidden} hidden</span>
+            <span className="hidden wide:inline">
+              {plural(hidden, 'hidden issue needs you', 'hidden issues need you')}
+            </span>
+            <span className="wide:hidden">{hidden} hidden</span>
           </button>
         </span>
       )}

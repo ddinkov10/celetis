@@ -659,7 +659,7 @@ export function Panel() {
   return (
     <section
       {...kept}
-      className="flex min-h-0 min-w-0 flex-1 animate-panel-in flex-col overflow-hidden rounded-3xl border border-border-strong bg-panel phone:scroll-pb-[calc(var(--dock)+8px)]"
+      className="flex min-h-0 min-w-0 flex-1 animate-panel-in flex-col overflow-hidden border-l border-border-strong bg-panel phone:scroll-pb-[calc(var(--dock)+8px)]"
       id="panel"
       role="dialog"
       aria-label="Card details"

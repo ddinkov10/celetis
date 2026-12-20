@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import type { ComponentProps, ReactNode } from 'react';
-import type { Board, MenuEntry } from '../../types.ts';
+import type { Board } from '../../types.ts';
 import { BoardArea } from '../board/board.tsx';
-import { setArea } from '../board/state.ts';
 import { ChatMark } from '../coordinator/button.tsx';
 import { useCoordinator } from '../coordinator/coordinator.ts';
 import { CoordinatorPanel } from '../coordinator/panel.tsx';
@@ -14,9 +13,7 @@ import { shellStore, useShellStore } from '../store.ts';
 import { Throughput } from '../throughput/throughput.tsx';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
 import { Kbd } from '../ui/kbd.tsx';
-import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
 import {
   SidebarFooter,
   SidebarHeader,
@@ -25,7 +22,6 @@ import {
   SidebarMenuItem,
   Sidebar as SidebarRoot,
 } from '../ui/sidebar.tsx';
-import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { capital, SERVER_DOWN } from '../ui.ts';
 import { Control } from './control.tsx';
 import { Home } from './home.tsx';
@@ -65,15 +61,20 @@ const useControlMark = () => {
   };
 };
 
-function Intake({ inBar }: { inBar: boolean }) {
+function IntakeReason({ className }: { className?: string }) {
   const { reason, pending } = useShellStore((state) => state.inputs.intake);
   return (
-    <div
-      className={cn(
-        'flex flex-none gap-1.5',
-        inBar ? 'relative items-center justify-center' : 'flex-col items-stretch',
-      )}
-    >
+    <span id="intake-reason" className={className} hidden={pending || reason === null}>
+      {pending ? '' : (reason ?? '')}
+    </span>
+  );
+}
+
+function Intake() {
+  const { reason, pending } = useShellStore((state) => state.inputs.intake);
+  const isPhone = useShellStore((state) => state.isPhone);
+  return (
+    <div className="flex flex-none flex-col items-stretch gap-1.5">
       <Button
         variant="outline"
         id="intake"
@@ -82,27 +83,14 @@ function Intake({ inBar }: { inBar: boolean }) {
         aria-busy={pending}
         title={reason ?? 'Open a fresh intake session'}
         onClick={() => shellStore.handlers().intake()}
-        className={
-          inBar
-            ? 'h-12 w-[calc(100%-8px)] flex-col rounded-xl gap-1 border-border-strong bg-accent p-0 text-[0.6875rem] leading-none text-foreground aria-disabled:border-border aria-disabled:bg-transparent aria-disabled:text-muted-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[3px]'
-            : 'h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1]'
-        }
+        className="h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1] phone:h-11 phone:justify-center phone:px-3"
       >
         <Icon name="spark" />
         <span className="label">{pending ? 'Opening…' : 'New intake'}</span>
       </Button>
-      <span
-        id="intake-reason"
-        className={cn(
-          'text-xs text-card-foreground [overflow-wrap:anywhere]',
-          inBar
-            ? 'pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-sm border border-border bg-card px-2 py-1'
-            : 'px-2.5 rail:p-0 rail:text-center rail:text-[0.6875rem]',
-        )}
-        hidden={pending || reason === null}
-      >
-        {pending ? '' : (reason ?? '')}
-      </span>
+      {isPhone ? null : (
+        <IntakeReason className="px-2.5 text-xs text-card-foreground [overflow-wrap:anywhere] rail:p-0 rail:text-center rail:text-[0.6875rem]" />
+      )}
     </div>
   );
 }
@@ -168,19 +156,26 @@ function ControlDestination() {
 const NEW_TEXT =
   'size-[7px] flex-none rounded-[50%] bg-foreground shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]';
 
-function CoordinatorDestination() {
+const useCoordinatorMark = () => {
   const mirror = useCoordinator((state) => state.mirror);
+  return {
+    state: mirror.state,
+    stale: mirror.stale,
+    unseen: mirror.unseen,
+    mark: {
+      'aria-label': mirror.label,
+      title: mirror.title,
+      'data-state': mirror.state,
+      'data-stale': mirror.stale ? '' : undefined,
+      'data-new': mirror.unseen ? '' : undefined,
+    },
+  };
+};
+
+function CoordinatorDestination() {
+  const mirror = useCoordinatorMark();
   return (
-    <Destination
-      area="coordinator"
-      mark={{
-        'aria-label': mirror.label,
-        title: mirror.title,
-        'data-state': mirror.state,
-        'data-stale': mirror.stale ? '' : undefined,
-        'data-new': mirror.unseen ? '' : undefined,
-      }}
-    >
+    <Destination area="coordinator" mark={mirror.mark}>
       <ChatMark
         state={mirror.state}
         stale={mirror.stale}
@@ -195,7 +190,6 @@ function CoordinatorDestination() {
 
 function Sidebar() {
   const { data } = useQuery(viewOptions);
-  const isPhone = useShellStore((state) => state.isPhone);
   const hints = useShellStore((state) => state.inputs.hints);
   return (
     <SidebarRoot id="side" aria-label="Agent board">
@@ -215,7 +209,7 @@ function Sidebar() {
           {data?.repo}
         </span>
       </SidebarHeader>
-      {!isPhone && <Intake inBar={false} />}
+      <Intake />
       <Button
         variant="outline"
         id="find"
@@ -275,15 +269,19 @@ function AreaBox({ area, children }: { area: Area; children: ReactNode }) {
 function Work() {
   const { data, isError } = useQuery(viewOptions);
   const area = useShellStore((state) => state.shell.area);
+  const isPhone = useShellStore((state) => state.isPhone);
   return (
     <main
-      className="col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col gap-3 px-4 pt-3 pb-3.5 focus:[outline:none] phone:col-start-1 phone:row-start-2 phone:px-3 phone:pb-[calc(12px+var(--dock))]"
+      className="col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col focus:[outline:none] phone:col-start-1 phone:row-start-2 phone:pb-[var(--dock)]"
       id="work"
       tabIndex={-1}
       aria-label="Work area"
       data-area={area}
     >
-      <div className="flex-none not-has-[.banner:not([hidden])]:hidden">
+      {isPhone ? (
+        <IntakeReason className="mx-3 mt-1.5 max-w-[calc(100%-24px)] flex-none self-end rounded-sm border border-border bg-card px-2 py-1 text-xs text-card-foreground [overflow-wrap:anywhere]" />
+      ) : null}
+      <div className="flex flex-none flex-col gap-2 px-4 py-2.5 not-has-[.banner:not([hidden])]:hidden phone:px-3">
         <p className={cn(BANNER, WARN)} id="dirty" role="alert" hidden={!data?.noRun}>
           {data?.noRun}
         </p>
@@ -325,104 +323,68 @@ function DockItem({ className, ...props }: ComponentProps<typeof Button>) {
   );
 }
 
-const phoneMenu = (): MenuEntry[] =>
-  (['throughput'] as const).map((area) => ({
-    label: AREA_NAMES[area],
-    icon: AREA_ICONS[area],
-    key: '',
-    run: () => setArea(area),
-  }));
+function DockDestination({ area, mark, children }: { area: Area; mark?: Mark; children?: ReactNode }) {
+  const isCurrent = useShellStore((state) => state.isPhone && state.shell.area === area);
+  const badges = useShellStore((state) => state.inputs.badges);
+  const badge = BADGES[area];
+  const count = badge ? badges[badge.count] : 0;
+  return (
+    <DockItem
+      id={`pb-${area}`}
+      aria-current={current(isCurrent)}
+      {...(mark ?? { 'aria-label': badge ? needLabel(AREA_NAMES[area], count) : undefined })}
+      className={cn(
+        area === 'control' &&
+          "data-mark:after:absolute data-mark:after:top-1.5 data-mark:after:left-[calc(50%+8px)] data-mark:after:size-2 data-mark:after:rounded-full data-mark:after:bg-needs data-mark:after:content-[''] data-[mark=fail]:after:bg-caution",
+      )}
+      onClick={() => shellStore.handlers().go(area)}
+    >
+      <Icon name={AREA_ICONS[area]} />
+      <span className="label max-w-full truncate">{AREA_NAMES[area]}</span>
+      {badge && (
+        <Badge
+          variant="count"
+          className="absolute top-0.5 left-[calc(50%+6px)]"
+          id={area === 'board' ? 'now-badge' : `pb-${area}-badge`}
+          hidden={count === 0}
+        >
+          {badgeText(count)}
+        </Badge>
+      )}
+      {children}
+    </DockItem>
+  );
+}
 
-const closeMore = () => shellStore.setInputs({ moreOpen: false });
+function ControlDockItem() {
+  return <DockDestination area="control" mark={useControlMark()} />;
+}
+
+function CoordinatorDockItem() {
+  const mirror = useCoordinatorMark();
+  return (
+    <DockDestination area="coordinator" mark={mirror.mark}>
+      <ChatMark state={mirror.state} stale={mirror.stale} className="absolute top-1.5 left-[calc(50%+9px)]" />
+    </DockDestination>
+  );
+}
 
 function BottomBar() {
-  const shell = useShellStore((state) => state.shell);
-  const isPhone = useShellStore((state) => state.isPhone);
-  const chat = useCoordinator((state) => state.mirror);
-  const board = useShellStore((state) => state.inputs.badges.board);
-  const moreOpen = useShellStore((state) => state.inputs.moreOpen);
-  const mark = useControlMark();
   return (
     <nav
       id="bar"
-      aria-label="Panes"
-      className="fixed inset-x-0 bottom-0 z-[7] hidden h-[var(--dock)] grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.25fr)_repeat(2,minmax(0,1fr))] items-center border-t border-border bg-background px-2 py-1.5 [anchor-name:--bar] phone:grid"
+      aria-label="Screens"
+      className="fixed inset-x-0 bottom-0 z-[7] hidden h-[var(--dock)] grid-cols-[repeat(5,minmax(0,1fr))] items-center border-t border-border bg-background px-2 py-1.5 [anchor-name:--bar] phone:grid"
     >
-      <DockItem
-        id="pb-home"
-        aria-current={current(isPhone && shell.area === 'home')}
-        onClick={() => shellStore.handlers().go('home')}
-      >
-        <Icon name="home" />
-        <span className="label">Home</span>
-      </DockItem>
-      <DockItem
-        className="min-h-11"
-        id="pb-coordinator"
-        data-state={chat.state}
-        data-stale={chat.stale ? '' : undefined}
-        data-new={chat.unseen ? '' : undefined}
-        aria-label={chat.label}
-        title={chat.title}
-        aria-current={current(isPhone && shell.area === 'coordinator')}
-        onClick={() => shellStore.handlers().go('coordinator')}
-      >
-        <Icon name="message" />
-        <span className="label">Coordinator</span>
-        <ChatMark state={chat.state} stale={chat.stale} className="absolute top-1.5 left-[calc(50%+9px)]" />
-      </DockItem>
-      <DockItem
-        id="pb-board"
-        aria-label={needLabel('Board', board)}
-        aria-current={current(isPhone && shell.area === 'board')}
-        onClick={() => shellStore.handlers().go('board')}
-      >
-        <Icon name="board" />
-        <span className="label">Board</span>
-        <Badge variant="count" className="absolute top-0.5 left-[calc(50%+6px)]" id="now-badge" hidden={board === 0}>
-          {badgeText(board)}
-        </Badge>
-      </DockItem>
-      {isPhone && <Intake inBar />}
-      <DockItem
-        id="pb-control"
-        className="data-mark:after:absolute data-mark:after:top-1.5 data-mark:after:left-[calc(50%+8px)] data-mark:after:size-2 data-mark:after:rounded-full data-mark:after:bg-needs data-mark:after:content-[''] data-[mark=fail]:after:bg-caution"
-        aria-current={current(isPhone && shell.area === 'control')}
-        {...mark}
-        onClick={() => shellStore.handlers().go('control')}
-      >
-        <Icon name="sliders" />
-        <span className="label">Control</span>
-      </DockItem>
-      <DropdownMenu modal={false} open={moreOpen} onOpenChange={(isOpen) => shellStore.setInputs({ moreOpen: isOpen })}>
-        <DropdownMenuTrigger
-          render={
-            <DockItem
-              id="board-more"
-              aria-label="More board actions"
-              aria-current={current(isPhone && shell.area === 'throughput')}
-              title="More board actions"
-            />
-          }
-        >
-          <Icon name="dots" />
-          <span className="label">More</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          aria-label="Board actions"
-          data-more-menu=""
-          side="top"
-          positionerClassName="z-[110]"
-          onKeyDown={(event) => {
-            if (event.key.length === 1 && event.key !== ' ') event.preventBaseUIHandler();
-          }}
-        >
-          <FirstFocus />
-          <ViewBoundary snapshot={shell} fallback={null} onFail={closeMore}>
-            <Entries list={phoneMenu} close={closeMore} />
-          </ViewBoundary>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {AREAS.map((area) =>
+        area === 'control' ? (
+          <ControlDockItem key={area} />
+        ) : area === 'coordinator' ? (
+          <CoordinatorDockItem key={area} />
+        ) : (
+          <DockDestination key={area} area={area} />
+        ),
+      )}
     </nav>
   );
 }

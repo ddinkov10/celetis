@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-20
 
 ## Related
 
@@ -40,7 +40,7 @@ details of a card as a sheet over the pane.
 3. **The details are a sheet after the tabs.** The sheet is the `Panel` of `panel.tsx`, rendered by `board.tsx` in `#center`
    after the tabs in the DOM and in the focus order. It is a modal sheet over the right side of the pane, `clamp(360px, 30vw,
    452px)` wide. A dim layer covers the pane while the sheet shows, and `#pane` is `inert` then. The modal scope is the pane
-   only, so the sidebar, the bottom bar, New intake, and Search stay usable. Below 720 px the sheet covers the Board area.
+   only, so the sidebar, the bottom bar, New intake, and Search stay usable. The header of the area is inside `#pane`, so the sheet covers it and it is `inert` too (ADR-0214). The frame of the sheet has radius 0 and a left border only. Below 720 px the sheet covers the Board area.
    Escape, Close, and a press on the dim layer close the sheet, and the focus returns to the element that opened it.
 
 ## Constitution

@@ -183,6 +183,39 @@
   --shadow-float: var(--float);
 }
 
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@utility scroll-cue-x {
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      scrollbar-width: none;
+      scroll-padding-inline: 28px;
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade-start),
+        #000 calc(100% - var(--fade-end)),
+        transparent
+      );
+      animation: var(--animate-fade-start), var(--animate-fade-end);
+      animation-timeline: scroll(self inline), scroll(self inline);
+      animation-range:
+        0 28px,
+        calc(100% - 28px) 100%;
+    }
+  }
+}
+
 @theme {
   --animate-turn: turn 0.9s linear infinite;
   --animate-turn-slow: turn 1.2s linear infinite;
@@ -194,7 +227,22 @@
   --animate-rise-in: rise-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-rise-in-fast: rise-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-rise: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-start: fade-start linear both;
+  --animate-fade-end: fade-end linear both;
 
+  @keyframes fade-start {
+    to {
+      --fade-start: 28px;
+    }
+  }
+  @keyframes fade-end {
+    from {
+      --fade-end: 28px;
+    }
+    to {
+      --fade-end: 0px;
+    }
+  }
   @keyframes turn {
     to {
       transform: rotate(1turn);

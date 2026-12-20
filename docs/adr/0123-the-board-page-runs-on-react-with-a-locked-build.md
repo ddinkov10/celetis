@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-20
 
 ## Related
 
@@ -109,8 +109,8 @@ the screens that are not ported yet. The alternative of several roots is in "Alt
      `useSyncExternalStore`.
    - The board read is one TanStack Query, the key `['board']`. `startRead` of `engine/board/page/read/read.ts` reads
      it through a `QueryObserver` (ADR-0136).
-   - The open state of the More menu is a shell input of the store. This is a decision of the plan session of
-     2026-11-20. React renders the details panel in `#center` (ADR-0131).
+   - The shell inputs of the store hold no open state of a menu of the bottom bar (ADR-0214). React renders the details
+     panel in `#center` (ADR-0131).
 9. **No copies.** The packages come from the lockfile. No copy of a package goes into the board, and the gate adds
    no checksum check of copied files.
 10. **Biome.** The rule `noDangerouslySetInnerHtml` is an error for `engine/board/**`. It refuses the React prop

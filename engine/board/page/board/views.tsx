@@ -12,6 +12,7 @@ import {
 import { flushSync } from 'react-dom';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { filterColumns } from '../../domains.ts';
+import { shownStage } from '../../stages.ts';
 import type { Action, Card as CardData, Column, ParentEpic } from '../../types.ts';
 import {
   COLUMNS,
@@ -30,6 +31,7 @@ import { isUnread } from '../inbox/inbox.ts';
 import { useInbox } from '../inbox/store.ts';
 import { shellStore, useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
+import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { actionsOf } from './actions.ts';
 import { Card, type CardProps, type Env, UnreadDot } from './card.tsx';
 import { indexCards, layoutOf } from './cards.ts';
@@ -37,11 +39,11 @@ import { useDomains } from './domain.tsx';
 import { columnId, columnStop, FOLD, isStop, reachable, STOPS, showHints, stopKey } from './keys.ts';
 import { moveCards } from './move.ts';
 import { IconButton, Mark, Timed, useKeptScroll } from './parts.tsx';
-import { closeDetails, openDetails, type ScreenState, screen, useScreen, view } from './state.ts';
+import { areaStop, closeDetails, openDetails, type ScreenState, screen, stageStop, useScreen, view } from './state.ts';
 
 type Held = {
   node: HTMLElement;
-  kind: 'card' | 'control' | 'tail' | 'epic' | 'pill' | 'menu' | 'fold';
+  kind: 'card' | 'control' | 'tail' | 'epic' | 'pill' | 'menu' | 'fold' | 'stage';
   key: string;
   column?: string;
   label?: string;
@@ -56,6 +58,7 @@ const markOf = (active: Element | null, menu: ScreenState['menu']): Held | null 
     const col = document.querySelector(`#columns [data-key="${CSS.escape(menu.key)}"]`)?.closest('.col');
     return { node: active, kind: 'menu', key: menu.key, column: col ? columnId(col) : undefined };
   }
+  if (active.closest('#stages')) return { node: active, kind: 'stage', key: '' };
   const pill = active.closest<HTMLElement>('.human-pill');
   if (pill) {
     const key = pill.querySelector<HTMLElement>('[data-key]')?.dataset.key ?? '';
@@ -90,6 +93,8 @@ const targetOf = (mark: Held): HTMLElement | null | undefined => {
   const card = ['card', 'control', 'menu'].includes(mark.kind) ? keyed(mark.key) : null;
   const stop = columnStop(mark.column);
   switch (mark.kind) {
+    case 'stage':
+      return one('#stages [role="tab"][aria-selected="true"]') ?? areaStop();
     case 'tail':
       return shown(one('.col-needs .tail')) ?? stop;
     case 'fold':
@@ -125,7 +130,7 @@ const useRescue = (menu: ScreenState['menu']) => {
     const now = document.activeElement;
     if (now !== null && now !== document.body && now !== lost.node) return;
     if (lost.kind === 'menu' && (screen.cause() !== 'read' || document.querySelector(MENU))) return;
-    targetOf(lost)?.focus({ preventScroll: true });
+    (targetOf(lost) ?? stageStop() ?? areaStop()).focus({ preventScroll: true });
   });
   useLayoutEffect(
     () => () => {
@@ -209,16 +214,15 @@ const HOLD_LABEL =
   'flex-none text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase';
 const GLYPH: Record<string, string> = { needs: 'text-needs', running: 'text-working', idle: 'text-muted-foreground' };
 const COL = {
-  now: 'flex min-h-0 min-w-0 flex-none flex-col @min-[778px]:overflow-hidden @min-[778px]:rounded-3xl @min-[778px]:border @min-[778px]:border-border @min-[778px]:bg-panel',
-  pipeline:
-    'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-[min(300px,80vw)] phone:flex-none',
+  now: 'flex min-h-0 min-w-0 flex-none flex-col @min-[780px]:overflow-hidden @min-[780px]:rounded-3xl @min-[780px]:border @min-[780px]:border-border @min-[780px]:bg-panel',
+  pipeline: 'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-full phone:flex-none',
 };
 const HEAD = {
-  now: '-top-2.5 sticky z-4 -mx-2.5 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4 @min-[778px]:static @min-[778px]:mx-0 @min-[778px]:min-h-[46px] @min-[778px]:pr-3.5',
+  now: '-top-4 phone:-top-3 sticky z-4 -mx-4 phone:-mx-3 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4 phone:px-3 @min-[780px]:static @min-[780px]:mx-0 @min-[780px]:min-h-[46px] @min-[780px]:pr-3.5',
   pipeline: 'flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4',
 };
 const BODY = {
-  now: 'relative flex min-h-0 flex-none flex-col gap-2.5 overflow-visible px-0.5 pt-0.5 pb-3 @min-[778px]:flex-1 @min-[778px]:overflow-y-auto @min-[778px]:px-2.5 @min-[778px]:pt-1',
+  now: 'relative flex min-h-0 flex-none flex-col gap-2.5 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:px-2.5 @min-[780px]:pt-1',
   pipeline:
     'relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-1 pb-3 [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]',
 };
@@ -490,6 +494,8 @@ export function Board() {
   const menu = useScreen((state) => state.menu);
   const columnStops = useScreen((state) => state.columnStops);
   const waitingOpen = useScreen((state) => state.waitingOpen);
+  const isPhone = useShellStore((state) => state.isPhone);
+  const [pressedStage, setPressedStage] = useState<string | null>(null);
   const columns = useRef<HTMLDivElement>(null);
   const isPipeline = shell.tab === 'pipeline';
   useRescue(menu);
@@ -537,8 +543,8 @@ export function Board() {
     return root ? [root, ...root.querySelectorAll<HTMLElement>('.col-body')] : [];
   }, board);
   const boardCls = isPipeline
-    ? 'grid min-h-0 flex-1 grid-cols-[repeat(var(--stages),minmax(200px,1fr))] grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-x-auto px-2 [scroll-padding-inline:8px_56px] data-[fade]:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] phone:flex phone:gap-2.5'
-    : 'flex min-h-0 flex-none flex-col gap-1.5 overflow-visible @min-[778px]:grid @min-[778px]:flex-1 @min-[778px]:grid-cols-[minmax(380px,1.3fr)_1fr_0.95fr] @min-[778px]:grid-rows-[minmax(0,1fr)] @min-[778px]:gap-3.5 data-[calm]:@min-[778px]:grid-cols-[repeat(3,1fr)]';
+    ? 'grid min-h-0 flex-1 grid-cols-[repeat(var(--stages),minmax(200px,1fr))] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-x-auto [scroll-padding-inline:0_56px] data-[fade]:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] phone:flex phone:overflow-x-hidden'
+    : 'flex min-h-0 flex-none flex-col gap-1.5 overflow-visible @min-[780px]:grid @min-[780px]:flex-1 @min-[780px]:grid-cols-[minmax(380px,1.3fr)_1fr_0.95fr] @min-[780px]:grid-rows-[minmax(0,1fr)] @min-[780px]:gap-4 data-[calm]:@min-[780px]:grid-cols-[repeat(3,1fr)]';
   const humanCls =
     'flex flex-none flex-wrap items-center gap-1.5 rounded-xl border border-border bg-panel py-1.5 pr-2 pl-3 phone:p-2';
   if (!board || !env)
@@ -644,6 +650,14 @@ export function Board() {
   };
 
   const { needs, waiting, running, idle, human } = board.columns;
+  const piped = isPipeline ? pipeline([...needs, ...waiting, ...running, ...idle], board.flow) : null;
+  const stageTabs = piped
+    ? [
+        ...piped.stages.map((stage) => ({ key: String(stage.key), name: stage.name, count: stage.cards.length })),
+        ...(piped.hold.length > 0 ? [{ key: 'hold', name: 'Not in a step', count: piped.hold.length }] : []),
+      ]
+    : [];
+  const shownKey = isPhone ? shownStage(stageTabs, pressedStage) : null;
   const agents = () =>
     COLUMNS.map(({ key, name, note, empty: [emptyTitle, emptyText] }) => {
       const cards = board.columns[key];
@@ -737,7 +751,7 @@ export function Board() {
                   >
                     <h3
                       className={cn(
-                        'sticky top-[30px] z-3 -mx-3 flex items-center gap-[7px] @min-[778px]:top-0 @min-[778px]:-mx-2.5 bg-panel px-4 pt-2.5 pb-2 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] uppercase',
+                        'sticky top-6 phone:top-7 z-3 -mx-4 phone:-mx-3 flex items-center gap-[7px] @min-[780px]:top-0 @min-[780px]:-mx-2.5 bg-panel px-4 phone:px-3 pt-2.5 pb-2 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] uppercase',
                         each.key === 'answer' ? 'text-needs' : 'text-muted-foreground',
                       )}
                       id={`g-${each.key}`}
@@ -759,7 +773,7 @@ export function Board() {
                   />
                 )}
                 <div
-                  className="tail-wrap sticky bottom-0 z-3 -mx-3 @min-[778px]:-mx-2.5 bg-[linear-gradient(to_bottom,transparent,var(--panel)_35%)] px-3 pt-2.5 pb-3"
+                  className="tail-wrap sticky bottom-0 z-3 -mx-4 phone:-mx-3 @min-[780px]:-mx-2.5 bg-[linear-gradient(to_bottom,transparent,var(--panel)_35%)] px-4 phone:px-3 @min-[780px]:px-3 pt-2.5 pb-3"
                   hidden={measure.text === ''}
                 >
                   <button
@@ -797,7 +811,7 @@ export function Board() {
   ]);
   const placeOf = (card: CardData): Place => ({ column: where.get(card) ?? 'idle', isCompact: true, level: 'h3' });
   const stages = () => {
-    const { stages: list, hold } = pipeline([...needs, ...waiting, ...running, ...idle], board.flow);
+    const { stages: list, hold } = piped as NonNullable<typeof piped>;
     const holdItems: Item[] = hold.map((card) => ({
       kind: 'card',
       card,
@@ -805,10 +819,10 @@ export function Board() {
     }));
     const holdStop = stopOf('hold-title', holdItems);
     return [
-      hold.length > 0 && (
+      hold.length > 0 && (shownKey === null || shownKey === 'hold') && (
         <section
           key="hold"
-          className="col col-span-full flex min-h-0 min-w-0 flex-row items-center gap-3 rounded-3xl border border-border bg-panel py-2 pr-2.5 pl-4 phone:w-[min(300px,80vw)] phone:flex-none phone:flex-col phone:items-stretch"
+          className="col col-span-full flex min-h-0 min-w-0 flex-row items-center gap-3 rounded-3xl border border-border bg-panel py-2 pr-2.5 pl-4 phone:w-full phone:flex-none phone:flex-col phone:items-stretch"
           aria-labelledby="hold-title"
         >
           <h2 className={HOLD_LABEL} id="hold-title">
@@ -819,45 +833,63 @@ export function Board() {
           </div>
         </section>
       ),
-      ...list.map((stage) => {
-        const items: Item[] = groupEpics(stage.cards, (card) => where.get(card) === 'idle').map(
-          (item): Item =>
-            item.kind === 'group'
-              ? {
-                  kind: 'epic',
-                  epic: item.epic,
-                  scope: `s${stage.key}`,
-                  cards: item.cards,
-                  place: placeOf(item.cards[0] as CardData),
-                }
-              : { kind: 'card', card: item.card, place: placeOf(item.card) },
-        );
-        const stop = stopOf(`s-${stage.key}`, items);
-        return (
-          <section key={stage.key} className={`col ${COL.pipeline}`} aria-labelledby={`s-${stage.key}`}>
-            <header className={HEAD.pipeline} title={stage.steps.join(', ')}>
-              <h2 className={COL_NAME} id={`s-${stage.key}`}>
-                {stage.name}
-              </h2>
-              <Badge variant="column">{stage.cards.length}</Badge>
-            </header>
-            <div className={`col-body ${BODY.pipeline}`}>
-              {stage.cards.length ? (
-                items.map((item) => itemOf(item, stop))
-              ) : (
-                <p className="mx-0.5 my-1 rounded-xl border border-dashed border-border-strong p-3.5 text-center text-[0.75rem] text-muted-foreground">
-                  {isFiltered ? FILTERED : 'No issue at this step'}
-                </p>
-              )}
-            </div>
-          </section>
-        );
-      }),
+      ...list
+        .filter((stage) => shownKey === null || shownKey === String(stage.key))
+        .map((stage) => {
+          const items: Item[] = groupEpics(stage.cards, (card) => where.get(card) === 'idle').map(
+            (item): Item =>
+              item.kind === 'group'
+                ? {
+                    kind: 'epic',
+                    epic: item.epic,
+                    scope: `s${stage.key}`,
+                    cards: item.cards,
+                    place: placeOf(item.cards[0] as CardData),
+                  }
+                : { kind: 'card', card: item.card, place: placeOf(item.card) },
+          );
+          const stop = stopOf(`s-${stage.key}`, items);
+          return (
+            <section key={stage.key} className={`col ${COL.pipeline}`} aria-labelledby={`s-${stage.key}`}>
+              <header className={HEAD.pipeline} title={stage.steps.join(', ')}>
+                <h2 className={COL_NAME} id={`s-${stage.key}`}>
+                  {stage.name}
+                </h2>
+                <Badge variant="column">{stage.cards.length}</Badge>
+              </header>
+              <div className={`col-body ${BODY.pipeline}`}>
+                {stage.cards.length ? (
+                  items.map((item) => itemOf(item, stop))
+                ) : (
+                  <p className="mx-0.5 my-1 rounded-xl border border-dashed border-border-strong p-3.5 text-center text-[0.75rem] text-muted-foreground">
+                    {isFiltered ? FILTERED : 'No issue at this step'}
+                  </p>
+                )}
+              </div>
+            </section>
+          );
+        }),
     ];
   };
 
   return (
     <>
+      {isPhone && isPipeline && stageTabs.length > 0 && (
+        <Tabs
+          className="flex-none"
+          value={shownKey}
+          onValueChange={(value) => typeof value === 'string' && setPressedStage(value)}
+        >
+          <TabsList activateOnFocus id="stages" aria-label="Stages">
+            {stageTabs.map((stage) => (
+              <TabsTrigger key={stage.key} value={stage.key} id={`stage-tab-${stage.key}`}>
+                <span>{stage.name}</span>
+                <span className="tabular-nums text-muted-foreground">{stage.count}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      )}
       <section className={humanCls} id="human" aria-labelledby="human-title" hidden={human.length === 0}>
         {human.length > 0 && (
           <h2 className={`${HOLD_LABEL} mr-1.5 phone:my-0.5 phone:mr-0 phone:ml-1.5 phone:basis-full`} id="human-title">

@@ -990,7 +990,7 @@ each screen are in `engine/board/page/`, and the marks of the agents are the
 A person acts on the keys and the errors below.
 
 **The layout.** The page is one shell with five areas, Home, Board, Coordinator, Control, and
-Throughput. Below 720 px the sidebar is a top bar and a bottom bar holds the areas.
+Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name, New intake, and Search. The reason that New intake is unavailable shows as a small label. The label sits in the flow of the work area, right aligned, above its banners. From 720 px the label stays in the sidebar. A bottom bar holds the five areas in the order of the sidebar.
 
 - Home is the Inbox. The panel Agents shows the sessions that hold a slot, the starts that wait, and
   the facts of the system. It sits beside the panel of the Inbox rows (Needs you, Failed, Done). Done on a row, and Got it on
@@ -1022,18 +1022,29 @@ Throughput. Below 720 px the sidebar is a top bar and a bottom bar holds the are
   step is in no stage), Queue, and History. The details of a card open as a modal sheet over the
   tabs. The page holds one shell state: the area, the tab of Board, and the details of one card or
   none, so the details, Queue, and History never open over each other.
-- The page has no header row and no status bar. Queue has no `Back to board` button. History has no
-  close button and no `landed` chip. The two buttons of a held card have no toolbar role.
-- The control Domain sits after the tabs of Board, and at the phone width it is a row below them. It shows
-  nothing while `Board.domains` is empty or the page has no read. Its popup holds one checkbox for each name
-  of the list, then `No domain`. Each label shows the count of open issues of the whole board. A change
-  applies at once and the popup stays open. It announces `<n> open issues in <names>` or `The filter is off`.
-  `Clear` shows only with a filter, and it moves the focus to the button.
+- Each screen has one header row: the title, then its views, then its acts. The title of Board is
+  `Board`, and its tabs stand beside it. The page has no status bar. Queue has no `Back to board`
+  button. History has no close button and no `landed` chip. The two buttons of a held card have no
+  toolbar role.
+- The control Domain sits at the right end of the header of Board. At the phone width it is a 44 px
+  icon button with the names hidden from sight. With a filter it has the accent fill. It shows
+  nothing while `Board.domains` is empty or the page has no read. Its popup holds one checkbox for
+  each name of the list, then `No domain`. Each label shows the count of open issues of the whole
+  board. A change applies at once and the popup stays open. It announces
+  `<n> open issues in <names>` or `The filter is off`. `Clear` shows only with a filter, and it moves
+  the focus to the button.
+- Below 720 px, Pipeline shows one stage at a time. The strip `Stages` sits above Human sessions.
+  It has one tab for each stage in flow order, with the name and the count. `Not in a step` comes
+  last, only while it holds a card. With no press, the first stage with a card shows. A press shows
+  that stage, also when it is empty. Nothing stores the choice: it is page state, and it is gone at
+  a change of tab. When the shown stage goes, the first stage with a card shows. When a card leaves
+  the shown stage, the focus goes to the stop of the shown stage, else to the selected tab. From
+  720 px, Pipeline shows each stage and no strip.
 - The filter hides cards of Agents and Pipeline, rows of Queue, and entries of History that match no chosen
   name. An issue with no domain matches only `No domain`. Home, the counts of the tabs, the title of the
   browser tab, the search, and the Human sessions strip ignore it. An empty column says `No issue matches
   the filter`.
-- With a filter, the button `<n> hidden issue needs you` shows at the right end of the row. At the phone width
+- With a filter, the button `<n> hidden issue needs you` shows beside Domain. Below 1100 px
   its text is `<n> hidden`. A press clears the filter and moves the focus to the Domain button.
 - With a filter, the move buttons of Queue are off, with the title `Clear the filter to move an issue`.
   Remove and Add stay on, and `<n> remaining` counts the whole queue.

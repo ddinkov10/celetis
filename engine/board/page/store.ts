@@ -14,7 +14,6 @@ export type Inputs = Readonly<{
   intake: { reason: string | null; pending: boolean };
   hints: readonly (readonly string[])[];
   updateAccent: boolean;
-  moreOpen: boolean;
   board: Board | null;
 }>;
 export type Control = Readonly<{ isNotifying: boolean; refresh: 'rest' | 'busy' | 'done' }>;
@@ -43,7 +42,6 @@ let state: State = {
     intake: { reason: null, pending: false },
     hints: [],
     updateAccent: false,
-    moreOpen: false,
     board: null,
   },
   control: { isNotifying: false, refresh: 'rest' },
@@ -134,7 +132,6 @@ export const shellStore = {
       ...state,
       shell: next,
       isPhone: phone.matches,
-      inputs: phone.matches ? state.inputs : { ...state.inputs, moreOpen: false },
     });
   },
   setInputs: (patch: Partial<Inputs>) => {

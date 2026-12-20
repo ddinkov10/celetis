@@ -212,6 +212,16 @@ export const areaStop = () => {
     : (document.getElementById('work') as HTMLElement);
 };
 
+export const stageStop = () => {
+  const strip = document.getElementById('stages');
+  if (!strip) return null;
+  const column = document.querySelector('#columns .col');
+  return (
+    column?.querySelector<HTMLElement>('.card[data-key][tabindex="0"], .epic-row[tabindex="0"]') ??
+    strip.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+  );
+};
+
 export const setShell = (next: Shell, active: Element | null = document.activeElement) => {
   const wasInPanel =
     active instanceof HTMLElement && (document.getElementById('panel') as HTMLElement).contains(active);
@@ -330,7 +340,9 @@ export function closeDetails(refocus: boolean) {
         : opener === 'history' && number !== null
           ? document.querySelector<HTMLElement>(`[data-history-key="${CSS.escape(number)}"]`)
           : null;
-  (target?.checkVisibility() ? target : areaStop()).focus({ preventScroll: true });
+  (target?.checkVisibility() ? target : ((isCard && back === null ? stageStop() : null) ?? areaStop())).focus({
+    preventScroll: true,
+  });
 }
 
 const openFragment = () => {

@@ -10,7 +10,7 @@ export function Sidebar({ className, ...props }: ComponentProps<'nav'>) {
       className={cn(
         'col-start-1 row-start-1 flex min-h-0 flex-col gap-1.5 overflow-y-auto border-r border-border bg-background px-2.5 pt-3 pb-2.5',
         'rail:px-2 rail:pt-2.5 rail:pb-2',
-        'phone:min-h-14 phone:flex-row phone:items-center phone:gap-2 phone:overflow-visible phone:border-r-0 phone:border-b phone:px-4 phone:py-1.5',
+        'phone:min-h-14 phone:flex-row phone:items-center phone:gap-2 phone:overflow-visible phone:border-r-0 phone:border-b phone:px-4 phone:py-1',
         className,
       )}
       {...props}

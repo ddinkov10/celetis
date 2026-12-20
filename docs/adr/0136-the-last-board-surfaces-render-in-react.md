@@ -2,13 +2,14 @@
 
 ## Date
 
-2026-12-02
+2026-12-20
 
 ## Related
 
 - [Issue #347](https://github.com/ddinkov10/celetis/issues/347): the spec of this change. It names the surfaces, the accepted differences, and the checks.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the probes of this change are not tracked.
 - [ADR-0133](0133-the-queue-and-the-agent-order-render-in-react.md): the store and view pattern that this record continues.
+- [ADR-0214](0214-each-screen-of-the-board-has-one-shell.md): the phone More menu and the `moreOpen` input are removed. Decisions 3, 4, 7, and 10 changed there.
 
 ## Context
 
@@ -32,21 +33,19 @@ The palette, the shortcuts dialog, the toast, the phone More menu, the Update di
 
 1. **One root starts the page.** `engine/board/page/main.tsx` only renders `App` with `flushSync`. `App` calls `useGlobalKeys` of `engine/board/page/app/keys.ts`, and a mount effect runs `queueMicrotask(startRead)`. The microtask lets a store emit of the start commit before a listener reads the DOM. The child effects run first, so the toast manager has its subscriber before the first read.
 2. **The start of the read.** `startRead` of `engine/board/page/read/read.ts` creates the `QueryObserver`, and calls `updateStore.handle` and `updateStore.start` first. It calls `observer.subscribe` last. So a reload with a pending update enters the reconnect state before the observer can send a board read.
-3. **Stores and views.** `paletteStore` (`palette/state.ts`), `updateStore` (`update/state.ts`), `announcement` (`ui.ts`), the `moreOpen` input of `shellStore`, and the Base UI `toastManager` (`toast/toast.ts`) hold the state of these surfaces. A store renders no node and tracks no focus. A view owns its focus rule.
-4. **The global keys.** The one first-party `keydown` listener on `document` is in `app/keys.ts`. It keeps the guard order of the old listener: a prevented event or a target in the Update dialog, the Ctrl/Cmd+K rule, the agent order, the modifiers, an open shortcuts dialog, an open palette, an open Stop dialog, a field, the More menu for Esc, the Update dialog for Esc, `handleKey`, then the plain keys.
+3. **Stores and views.** `paletteStore` (`palette/state.ts`), `updateStore` (`update/state.ts`), `announcement` (`ui.ts`), and the Base UI `toastManager` (`toast/toast.ts`) hold the state of these surfaces. A store renders no node and tracks no focus. A view owns its focus rule.
+4. **The global keys.** The one first-party `keydown` listener on `document` is in `app/keys.ts`. It keeps the guard order of the old listener. First come a prevented event or a target in the Update dialog. Then come the Ctrl/Cmd+K rule, the agent order, and the modifiers. Then come an open shortcuts dialog, an open palette, an open Stop dialog, and a field. Last come the Update dialog for Esc, `handleKey`, and the plain keys.
 5. **Esc and the Update dialog.** The dialog closes on a Base UI Esc only when the target is inside its popup. For another target, `onOpenChange` cancels the close, and the key handler applies its guards.
 6. **The toast.** The toast renders on Base UI `Toast`. It gives Base UI a `description` with no backticks, because the hidden alert reads that field. The visible detail renders each backtick span as code. `toast/toast.ts` owns the 6-second timer of a success toast, and gives Base UI `timeout: 0`, so a window with no focus does not pause it (maintainer decision of 2026-11-24). A pointer over the region and a focus-visible element in it pause the timer. A close moves the focus only when the focus is inside the toast, and each close clears the origin. A replacement puts a focus that was inside the old toast on the Close control of the new toast.
-7. **The palette.** The palette renders on Base UI `Dialog` and `Autocomplete`. Its `Search` remounts at each open, because a reopen during the close kept the old highlight. `ui/dialog.tsx` owns the focus return: when `open` turns false, it focuses the element that held the focus at the open, as the native close did, in a layout effect before any later press. The overlay and the popup get no pointer events while they close, so a press during the close reaches the page. The act of a palette row runs in `onOpenChangeComplete`. So the act of a palette row runs with the focus on the prior element, and an act that moves the focus keeps it. Its layer `z-[110]` keeps the palette and the shortcuts dialog above the Update dialog. The More menu uses the same layer. The Stop dialog, the card menus, and the agent menu stay under the Update dialog.
+7. **The palette.** The palette renders on Base UI `Dialog` and `Autocomplete`. Its `Search` remounts at each open, because a reopen during the close kept the old highlight. `ui/dialog.tsx` owns the focus return: when `open` turns false, it focuses the element that held the focus at the open, as the native close did, in a layout effect before any later press. The overlay and the popup get no pointer events while they close, so a press during the close reaches the page. The act of a palette row runs in `onOpenChangeComplete`. So the act of a palette row runs with the focus on the prior element, and an act that moves the focus keeps it. Its layer `z-[110]` keeps the palette and the shortcuts dialog above the Update dialog. The Stop dialog, the card menus, and the agent menu stay under the Update dialog.
 8. **The Tab order of the Update dialog.** The dialog hides the Base UI focus guards. `keepTabOrder` restores each `tabindex` from `data-tabindex` on blur. This depends on that attribute of the pinned Base UI 1.9.0.
 9. **Two effects of the old update code stay.** `signal` of `update/state.ts` reports a throw of a handler and goes on, as `dispatchEvent` did. `text` coerces a value as `textContent` did.
-10. **Seven accepted differences.**
+10. **Five accepted differences.**
     - The toast: a pointer over a toast pauses its timer, a swipe dismisses it, and F6 moves the focus to the toast region. The root has `role="alertdialog"` in a region named `Notifications`, and a hidden `role="alert"` node announces it.
     - The palette and the shortcuts dialog: the native `<dialog>` becomes the Base UI `Dialog`.
-    - The More menu: the old popover becomes `DropdownMenu`.
     - Esc with the palette over the Stop dialog closes the palette and keeps the Stop dialog. The old page closed the Stop dialog under the palette (maintainer decision of 2026-11-24).
     - A render throw in the open palette closes the palette, and the page stays usable. The old page kept the palette open (maintainer decision of 2026-11-24).
     - With the palette over the shortcuts dialog, two Esc events in one browser task close only the palette. Real key presses close both (maintainer decision of 2026-11-24).
-    - A resize from the phone width to the desktop width closes the More menu. The old page kept it open (maintainer decision of 2026-11-24).
 
 ## Constitution
 

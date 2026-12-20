@@ -1,6 +1,5 @@
-import { cn } from 'cn';
-import { AREA_SCREEN } from '../app/area.ts';
 import { Icon } from '../app/icon.tsx';
+import { SCREEN, ScreenBody, ScreenHeader } from '../app/screen.tsx';
 import { useShellStore } from '../store.ts';
 import { Card, CardTitle } from '../ui/card.tsx';
 import { sparkPath, type Tile, tileOf } from './tiles.ts';
@@ -58,20 +57,13 @@ function TileCard({ tile }: { tile: Tile }) {
 export function Throughput() {
   const board = useShellStore((state) => state.inputs.board);
   return (
-    <section
-      className={cn(AREA_SCREEN, 'flex flex-col place-items-stretch gap-3 overflow-auto p-5 phone:p-3')}
-      id="area-throughput"
-      aria-labelledby="area-throughput-title"
-    >
-      <h2
-        className="text-sm leading-[1.38] font-semibold tracking-[-0.012em] text-foreground"
-        id="area-throughput-title"
-      >
-        Throughput
-      </h2>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 min-[720px]:grid-cols-2">
-        {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
-      </div>
+    <section className={SCREEN} id="area-throughput" aria-labelledby="area-throughput-title">
+      <ScreenHeader id="area-throughput-title" title="Throughput" />
+      <ScreenBody>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 min-[720px]:grid-cols-2">
+          {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
+        </div>
+      </ScreenBody>
     </section>
   );
 }

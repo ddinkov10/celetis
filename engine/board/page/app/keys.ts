@@ -13,12 +13,10 @@ const KEYS: Record<string, () => void> = {
   r: () => void shellStore.refresh(),
   '?': () => {
     agentStore.closeMenu();
-    shellStore.setInputs({ moreOpen: false });
     openShortcuts();
   },
   '/': () => {
     agentStore.closeMenu();
-    shellStore.setInputs({ moreOpen: false });
     openPalette();
   },
 };
@@ -34,7 +32,6 @@ export function useGlobalKeys(): void {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         agentStore.closeMenu();
-        shellStore.setInputs({ moreOpen: false });
         if (!paletteStore.get().isOpen) openPalette();
         return;
       }
@@ -49,7 +46,6 @@ export function useGlobalKeys(): void {
       )
         return;
       if ((event.target as Element).closest?.<HTMLElement>('input, textarea, select, [contenteditable]')) return;
-      if (event.key === 'Escape' && shellStore.get().inputs.moreOpen) return;
       if (event.key === 'Escape' && updateStore.dismiss()) {
         event.preventDefault();
         return;

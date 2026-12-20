@@ -275,129 +275,136 @@ function QueueBody() {
         scrollOffset = event.currentTarget.scrollTop;
       }}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-        <div className="flex min-w-0 items-baseline gap-2.5">
-          <h2 className="text-[0.875rem] font-semibold">Issue queue</h2>
-          <span className="whitespace-nowrap text-muted-foreground tabular-nums">{`${numbers.length} remaining`}</span>
-        </div>
-      </header>
-      <div className="px-4 pt-4">
-        <h3
-          tabIndex={-1}
-          data-control="heading"
-          className="text-[1.03125rem] font-semibold group-data-[state=error]/queue:text-destructive group-data-[state=me-gate]/queue:text-needs group-data-[state=running]/queue:text-working"
-        >
-          {headingText(queue)}
-        </h3>
-        <p className={NOTE}>
-          {state === 'me-gate'
-            ? 'Continue starts the displayed step. The other issues go on.'
-            : 'Each issue runs in its own slot. Finished issues leave automatically.'}
-        </p>
-        {warning && (
-          <p className={`${NOTE} wrap-anywhere`} role="alert">
-            {warning}
-          </p>
-        )}
-        <section className="mt-6">
-          <h4 id="queue-started" className={SUBHEAD}>
-            Started issues
-          </h4>
-          {shownStarted.length ? (
-            <ul className={`${LIST} p-0`} aria-labelledby="queue-started">
-              {shownStarted.map(({ number, view }) => (
-                <StartedRow key={number} number={number} view={view} queue={queue} />
-              ))}
-            </ul>
-          ) : (
-            <p className={`${NOTE} pt-4`}>{isFiltered ? MISSES : 'No issue is running.'}</p>
-          )}
-        </section>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-card-foreground phone:flex-col phone:items-start phone:gap-1.5">
-          <span>Agent</span>
-          {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings its own box, and preflight is off. */}
-          <div
-            className="inline-flex max-w-full gap-0.5 rounded-[9px] bg-secondary p-0.5"
-            role="group"
-            aria-label="Queue agent"
-          >
-            {choices.map(([value, text, isUsable]) => (
-              <button
-                key={value || 'default'}
-                type="button"
-                className={SEGMENT}
-                data-control={`agent-${value || 'default'}`}
-                aria-pressed={(chosen ?? '') === value}
-                aria-disabled={!isUsable || numbers.length > 0 || isBusy || !isAuthoritative}
-                onClick={pressed(() => queueStore.setAgent(value))}
-              >
-                {text}
-              </button>
-            ))}
+      <div className="mx-auto w-full max-w-[920px]">
+        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+          <div className="flex min-w-0 items-baseline gap-2.5">
+            <h2 className="text-[0.875rem] font-semibold">Issue queue</h2>
+            <span className="whitespace-nowrap text-muted-foreground tabular-nums">{`${numbers.length} remaining`}</span>
           </div>
+        </header>
+        <div className="px-4 pt-4">
+          <h3
+            tabIndex={-1}
+            data-control="heading"
+            className="text-[1.03125rem] font-semibold group-data-[state=error]/queue:text-destructive group-data-[state=me-gate]/queue:text-needs group-data-[state=running]/queue:text-working"
+          >
+            {headingText(queue)}
+          </h3>
+          <p className={NOTE}>
+            {state === 'me-gate'
+              ? 'Continue starts the displayed step. The other issues go on.'
+              : 'Each issue runs in its own slot. Finished issues leave automatically.'}
+          </p>
+          {warning && (
+            <p className={`${NOTE} wrap-anywhere`} role="alert">
+              {warning}
+            </p>
+          )}
+          <section className="mt-6">
+            <h4 id="queue-started" className={SUBHEAD}>
+              Started issues
+            </h4>
+            {shownStarted.length ? (
+              <ul className={`${LIST} p-0`} aria-labelledby="queue-started">
+                {shownStarted.map(({ number, view }) => (
+                  <StartedRow key={number} number={number} view={view} queue={queue} />
+                ))}
+              </ul>
+            ) : (
+              <p className={`${NOTE} pt-4`}>{isFiltered ? MISSES : 'No issue is running.'}</p>
+            )}
+          </section>
         </div>
-        {isUncertain && (
-          <TextButton text="Refresh queue" control="refresh" isDisabled={isBusy} action={() => queueStore.refresh()} />
-        )}
-      </div>
-      <div className="flex min-w-0 flex-col border-t border-t-border">
-        <section className="pt-4">
-          <h3 className={`px-4 ${SUBHEAD}`}>Up next</h3>
-          {shownWaiting.length ? (
-            <ol className={`${LIST} px-4 pb-4`} aria-label="Waiting issues">
-              {shownWaiting.map((number) => (
-                <WaitingRow
-                  key={number}
-                  number={number}
-                  index={waiting.indexOf(number)}
-                  waiting={waiting}
-                  isFiltered={isFiltered}
-                  queue={queue}
-                />
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-card-foreground phone:flex-col phone:items-start phone:gap-1.5">
+            <span>Agent</span>
+            {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings its own box, and preflight is off. */}
+            <div
+              className="inline-flex max-w-full gap-0.5 rounded-[9px] bg-secondary p-0.5"
+              role="group"
+              aria-label="Queue agent"
+            >
+              {choices.map(([value, text, isUsable]) => (
+                <button
+                  key={value || 'default'}
+                  type="button"
+                  className={SEGMENT}
+                  data-control={`agent-${value || 'default'}`}
+                  aria-pressed={(chosen ?? '') === value}
+                  aria-disabled={!isUsable || numbers.length > 0 || isBusy || !isAuthoritative}
+                  onClick={pressed(() => queueStore.setAgent(value))}
+                >
+                  {text}
+                </button>
               ))}
-            </ol>
-          ) : (
-            <p className={EMPTY}>{isFiltered ? MISSES : 'No issue waits.'}</p>
+            </div>
+          </div>
+          {isUncertain && (
+            <TextButton
+              text="Refresh queue"
+              control="refresh"
+              isDisabled={isBusy}
+              action={() => queueStore.refresh()}
+            />
           )}
-        </section>
-        <section className="min-w-0 border-t border-t-border p-4">
-          <h3 className={SUBHEAD}>Add from the board</h3>
-          <p className={PICKER_NOTE}>Add puts the issue at the end of the queue. It starts when a slot is free.</p>
-          {shownAvailable.map((card) => {
-            const { number } = card;
-            const isSelected = numbers.includes(number);
-            return (
-              <div className="flex items-center gap-5 border-t border-t-border py-3.5" key={number}>
-                <div className="min-w-0 flex-1">
-                  <span className={NUMBER}>{`#${number}`}</span>
-                  <span className={`${TITLE} mt-1`}>{card.title}</span>
-                  <span className="mt-[3px] block font-mono text-[0.71875rem] leading-[1.2] text-muted-foreground">{`next ${card.step} · ${card.state ? stateLabel(card) : 'ready'}`}</span>
+        </div>
+        <div className="flex min-w-0 flex-col border-t border-t-border">
+          <section className="pt-4">
+            <h3 className={`px-4 ${SUBHEAD}`}>Up next</h3>
+            {shownWaiting.length ? (
+              <ol className={`${LIST} px-4 pb-4`} aria-label="Waiting issues">
+                {shownWaiting.map((number) => (
+                  <WaitingRow
+                    key={number}
+                    number={number}
+                    index={waiting.indexOf(number)}
+                    waiting={waiting}
+                    isFiltered={isFiltered}
+                    queue={queue}
+                  />
+                ))}
+              </ol>
+            ) : (
+              <p className={EMPTY}>{isFiltered ? MISSES : 'No issue waits.'}</p>
+            )}
+          </section>
+          <section className="min-w-0 border-t border-t-border p-4">
+            <h3 className={SUBHEAD}>Add from the board</h3>
+            <p className={PICKER_NOTE}>Add puts the issue at the end of the queue. It starts when a slot is free.</p>
+            {shownAvailable.map((card) => {
+              const { number } = card;
+              const isSelected = numbers.includes(number);
+              return (
+                <div className="flex items-center gap-5 border-t border-t-border py-3.5" key={number}>
+                  <div className="min-w-0 flex-1">
+                    <span className={NUMBER}>{`#${number}`}</span>
+                    <span className={`${TITLE} mt-1`}>{card.title}</span>
+                    <span className="mt-[3px] block font-mono text-xs leading-[1.2] text-muted-foreground">{`next ${card.step} · ${card.state ? stateLabel(card) : 'ready'}`}</span>
+                  </div>
+                  <TextButton
+                    text={isSelected ? 'In queue' : 'Add'}
+                    control={`add-${number}`}
+                    label={`Add #${number} to queue`}
+                    isDisabled={
+                      isSelected ||
+                      isBusy ||
+                      !isAuthoritative ||
+                      !submitted?.actions.add ||
+                      !queueStore.hostAvailable(chosen) ||
+                      Boolean(board.noRun)
+                    }
+                    action={() =>
+                      queueStore.act({ kind: 'add', number, step: card.step as Step, expected: queueStore.expected() })
+                    }
+                  />
                 </div>
-                <TextButton
-                  text={isSelected ? 'In queue' : 'Add'}
-                  control={`add-${number}`}
-                  label={`Add #${number} to queue`}
-                  isDisabled={
-                    isSelected ||
-                    isBusy ||
-                    !isAuthoritative ||
-                    !submitted?.actions.add ||
-                    !queueStore.hostAvailable(chosen) ||
-                    Boolean(board.noRun)
-                  }
-                  action={() =>
-                    queueStore.act({ kind: 'add', number, step: card.step as Step, expected: queueStore.expected() })
-                  }
-                />
-              </div>
-            );
-          })}
-          {!shownAvailable.length && (
-            <p className={PICKER_NOTE}>{isFiltered ? MISSES : 'No runnable issues are available.'}</p>
-          )}
-        </section>
+              );
+            })}
+            {!shownAvailable.length && (
+              <p className={PICKER_NOTE}>{isFiltered ? MISSES : 'No runnable issues are available.'}</p>
+            )}
+          </section>
+        </div>
       </div>
     </section>
   );

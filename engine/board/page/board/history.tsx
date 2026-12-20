@@ -91,64 +91,70 @@ function Landed({
   const entries = history?.entries.filter((entry) => isShown(entry.domains, picked)) ?? [];
   return (
     <>
-      <div className="flex min-h-12 flex-none items-center justify-between gap-3 py-2.5 pr-2.5 pl-4 phone:min-h-14">
-        <h2 className="m-0 text-[0.875rem] text-foreground [overflow-wrap:anywhere]">
-          {history ? `Landed on ${history.trunk}` : 'Landed history'}
-        </h2>
+      <div className="flex-none">
+        <div className="mx-auto flex min-h-12 w-full max-w-[920px] items-center justify-between gap-3 px-4 py-2.5 phone:min-h-14 phone:px-3">
+          <h2 className="m-0 text-[0.875rem] text-foreground [overflow-wrap:anywhere]">
+            {history ? `Landed on ${history.trunk}` : 'Landed history'}
+          </h2>
+        </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-[18px] pb-[18px] phone:scroll-pb-[calc(var(--dock)+8px)]">
-        {!history ? (
-          <p className={NOTE}>{error ? `Cannot read history: ${error}` : 'Loading landed history…'}</p>
-        ) : (
-          <>
-            {error && (
-              <p className={WARNING} role="status">
-                {`${error}. History shows the last good read.`}
-              </p>
-            )}
-            <p className={NOTE}>Latest 20 issues.</p>
-            {entries.length ? (
-              <ol className="m-0 grid list-none grid-cols-[minmax(46px,max-content)_minmax(0,1fr)_auto] gap-x-2.5 p-0">
-                {entries.map((entry) => (
-                  <li
-                    key={entry.number}
-                    className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-[0.8125rem] [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary"
-                  >
-                    <button
-                      type="button"
-                      className="group/open grid cursor-pointer grid-cols-subgrid items-baseline rounded-md phone:min-h-11 border-0 bg-transparent p-0 text-left text-[0.8125rem] [grid-area:title] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-                      data-history-key={entry.number}
-                      onClick={() => openIssue(entry.number, 'conversation', 'history')}
+      <div className="min-h-0 flex-1 overflow-y-auto phone:scroll-pb-[calc(var(--dock)+8px)]">
+        <div className="mx-auto w-full max-w-[920px] px-4 pb-4 phone:px-3">
+          {!history ? (
+            <p className={NOTE}>{error ? `Cannot read history: ${error}` : 'Loading landed history…'}</p>
+          ) : (
+            <>
+              {error && (
+                <p className={WARNING} role="status">
+                  {`${error}. History shows the last good read.`}
+                </p>
+              )}
+              <p className={NOTE}>Latest 20 issues.</p>
+              {entries.length ? (
+                <ol className="m-0 grid list-none grid-cols-[minmax(46px,max-content)_minmax(0,1fr)_auto] gap-x-2.5 p-0">
+                  {entries.map((entry) => (
+                    <li
+                      key={entry.number}
+                      className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-[0.8125rem] [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary"
                     >
-                      <span className="font-mono text-[0.75rem] text-muted-foreground">{`#${entry.number}`}</span>
-                      <span className="text-foreground [overflow-wrap:anywhere] group-hover/open:underline group-hover/open:underline-offset-[3px]">
-                        {entry.title}
+                      <button
+                        type="button"
+                        className="group/open grid cursor-pointer grid-cols-subgrid items-baseline rounded-md phone:min-h-11 border-0 bg-transparent p-0 text-left text-[0.8125rem] [grid-area:title] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                        data-history-key={entry.number}
+                        onClick={() => openIssue(entry.number, 'conversation', 'history')}
+                      >
+                        <span className="font-mono text-[0.75rem] text-muted-foreground">{`#${entry.number}`}</span>
+                        <span className="text-foreground [overflow-wrap:anywhere] group-hover/open:underline group-hover/open:underline-offset-[3px]">
+                          {entry.title}
+                        </span>
+                      </button>
+                      <span className="flex items-baseline gap-1.5 text-[0.75rem] text-muted-foreground [align-self:start] [grid-area:meta]">
+                        <CommitLink entry={entry} />
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={entry.committedAt} title={`Commit time: ${clock(entry.committedAt, true)}`}>
+                          {clock(entry.committedAt, true)}
+                        </time>
                       </span>
-                    </button>
-                    <span className="flex items-baseline gap-1.5 text-[0.75rem] text-muted-foreground [align-self:start] [grid-area:meta]">
-                      <CommitLink entry={entry} />
-                      <span aria-hidden="true">·</span>
-                      <time dateTime={entry.committedAt} title={`Commit time: ${clock(entry.committedAt, true)}`}>
-                        {clock(entry.committedAt, true)}
-                      </time>
-                    </span>
-                    <VisualControl entry={entry} isPressed={presses.has(entry.number)} />
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className={NOTE}>
-                {picked.length ? 'No landed issue matches the filter.' : `No landed issues found on ${history.trunk}.`}
-              </p>
-            )}
-            {history.url && (
-              <Link
-                className="mt-4 inline-block text-card-foreground underline underline-offset-[3px] [overflow-wrap:anywhere]"
-                url={history.url}
-              >{`View ${history.trunk}`}</Link>
-            )}
-          </>
-        )}
+                      <VisualControl entry={entry} isPressed={presses.has(entry.number)} />
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className={NOTE}>
+                  {picked.length
+                    ? 'No landed issue matches the filter.'
+                    : `No landed issues found on ${history.trunk}.`}
+                </p>
+              )}
+              {history.url && (
+                <Link
+                  className="mt-4 inline-block text-card-foreground underline underline-offset-[3px] [overflow-wrap:anywhere]"
+                  url={history.url}
+                >{`View ${history.trunk}`}</Link>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </>
   );
