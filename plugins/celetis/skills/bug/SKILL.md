@@ -142,7 +142,8 @@ one-character diff runs the same lane.
 
    1. Run `celetis --agent <host> issue list`. An open issue titled `Intent: Move the components of the job of #<n> to <the path that stays>` is that issue.
    2. With no such issue, write an intent file. Its first line is `# Intent: Move the components of the job of #<n> to <the path that stays>`. Then add the `### In the product` list verbatim. Run `celetis --agent <host> issue create <file>` by `<plugin>/references/procedures/issue-create.md`.
-   3. Run `celetis --agent <host> issue <m> route feature` for that issue. On exit 6, report the `issue: blocked:` line and stop.
+   3. Apply `<plugin>/references/procedures/domain-label.md` to that issue.
+   4. Run `celetis --agent <host> issue <m> route feature` for that issue. On exit 6, report the `issue: blocked:` line and stop.
 7. **Decide the effort of `plan`, post the report, then invoke `celetis:plan #<n>`.** In this order:
    1. Record the model and the effort level of `plan` per
       `<plugin>/references/procedures/effort.md`.

@@ -14,14 +14,21 @@ Before the step stops, sort each act that the stop would ask of the maintainer i
    turn shows as ended, and wait. A question that a procedure asks through the question tool of the host keeps that tool, for example the pick of `<plugin>/references/procedures/design/pick.md`, "The pick". The maintainer answers such a dialog in the tab. If the session ends with no answer, the
    next run of the step asks again.
 3. **A hold.** The act needs the maintainer outside the session, or no answer lets this session go
-   on: make the stop by the rules of its mode. The acts outside the session are another machine or
-   device; an account or an identity that the session does not have; a host trust or confirmation
-   prompt that only a person may answer (a Codex hook trust, a `celetis update` confirmation); a
-   secret or a passphrase; a change of the maintainer's host settings (for example a `deny` rule);
-   an install or a change on the maintainer's machine outside temporary data; an explicit
-   deferral by the maintainer; and the `complete it by hand` command of an `issue` act, because a
-   label write outside the engine can read as completion evidence. An engine that refuses each
-   later act of the session (an exit 8 or 6 of `dispatch <act>`) also leaves no way on.
+   on: make the stop by the rules of its mode. The acts outside the session are:
+   - Another machine or device.
+   - An account or an identity that the session does not have.
+   - A host trust or confirmation prompt that only a person may answer (a Codex hook trust, a
+     `celetis update` confirmation).
+   - A secret or a passphrase.
+   - A change of the maintainer's host settings (for example a `deny` rule).
+   - An install or a change on the maintainer's machine outside temporary data.
+   - An explicit deferral by the maintainer.
+   - The `complete it by hand` steps of an `issue` act, because a label write outside the engine can
+     read as completion evidence. The act `domain` is an exception: follow
+     `<plugin>/references/procedures/domain-label.md`, "The steps", step 5.
+
+   An engine that refuses each later act of the session (an exit 8 or 6 of `dispatch <act>`) also
+   leaves no way on.
 
 A hold comment names only the acts of class 3. The step records each answer of class 2 and its
 source (the maintainer's message in this session, or the message of the coordinator session with

@@ -645,6 +645,9 @@
   .max-w-\[32ch\] {
     max-width: 32ch;
   }
+  .max-w-\[40ch\] {
+    max-width: 40ch;
+  }
   .max-w-\[65ch\] {
     max-width: 65ch;
   }
@@ -1204,6 +1207,12 @@
       border-color: color-mix(in srgb,var(--needs-tint) 34%,transparent);
     }
   }
+  .border-\[color-mix\(in_srgb\,var\(--needs-tint\)_40\%\,transparent\)\] {
+    border-color: var(--needs-tint);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in srgb,var(--needs-tint) 40%,transparent);
+    }
+  }
   .border-\[color-mix\(in_srgb\,var\(--needs-tint\)_55\%\,transparent\)\] {
     border-color: var(--needs-tint);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1313,6 +1322,12 @@
     background-color: var(--needs-tint);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in srgb,var(--needs-tint) 7%,transparent);
+    }
+  }
+  .bg-\[color-mix\(in_srgb\,var\(--needs-tint\)_8\%\,transparent\)\] {
+    background-color: var(--needs-tint);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in srgb,var(--needs-tint) 8%,transparent);
     }
   }
   .bg-\[color-mix\(in_srgb\,var\(--needs-tint\)_8\%\,var\(--card\)\)\] {
@@ -2601,6 +2616,14 @@
     border-top-width: 0px;
   }
   @media (hover: hover) {
+    .hover\:border-\[color-mix\(in_srgb\,var\(--needs-tint\)_60\%\,transparent\)\]:hover {
+      border-color: var(--needs-tint);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:border-\[color-mix\(in_srgb\,var\(--needs-tint\)_60\%\,transparent\)\]:hover {
+        border-color: color-mix(in srgb,var(--needs-tint) 60%,transparent);
+      }
+    }
     .hover\:border-border-strong:hover {
       border-color: var(--line-strong);
     }
@@ -2610,6 +2633,14 @@
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:bg-\[color-mix\(in_srgb\,var\(--fg3\)_10\%\,transparent\)\]:hover {
         background-color: color-mix(in srgb,var(--fg3) 10%,transparent);
+      }
+    }
+    .hover\:bg-\[color-mix\(in_srgb\,var\(--needs-tint\)_14\%\,transparent\)\]:hover {
+      background-color: var(--needs-tint);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-\[color-mix\(in_srgb\,var\(--needs-tint\)_14\%\,transparent\)\]:hover {
+        background-color: color-mix(in srgb,var(--needs-tint) 14%,transparent);
       }
     }
     .hover\:bg-accent:hover {
@@ -3058,6 +3089,9 @@
     .phone\:hidden {
       display: none;
     }
+    .phone\:inline {
+      display: inline;
+    }
     .phone\:size-11 {
       width: calc(var(--spacing) * 11);
       height: calc(var(--spacing) * 11);
@@ -3097,6 +3131,9 @@
     }
     .phone\:w-auto {
       width: auto;
+    }
+    .phone\:max-w-\[20ch\] {
+      max-width: 20ch;
     }
     .phone\:max-w-\[90\%\] {
       max-width: 90%;

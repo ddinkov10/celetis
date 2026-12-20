@@ -18,6 +18,7 @@ import type { IssueRow } from '../resolver/types.ts';
 import { listRecoveries, recoveryOwner } from '../run/quota-recovery.ts';
 import { readStepEnd, type StepEndRecord } from '../run/step-end.ts';
 import { services } from '../services/services.ts';
+import { ignoresLabelCase } from '../setup/labels.ts';
 import { commit, isCommit } from '../state/fields.ts';
 import { laneFolder } from '../state/state.ts';
 import type { Exec } from '../terminal/terminal.ts';
@@ -25,6 +26,7 @@ import { grammar } from '../tracker/grammar.ts';
 import { compareIssues, type IssueKey, parseKey } from '../tracker/key.ts';
 import { type Issue, type Tracker, TrackerError } from '../tracker/tracker.ts';
 import { readBase } from '../workflow/base.ts';
+import { domainNames, domainsOf } from '../workflow/domain.ts';
 import { levels } from '../workflow/effort.ts';
 import { hasPage, visualPage } from '../workflow/visual.ts';
 import {
@@ -110,12 +112,13 @@ async function readDocument(
     throw new Error(stderr.trim() || `cannot read the issues from ${tracker.name}`);
   }
   const common = operation.checkout.common as string;
+  const domains = domainNames(config);
   const history =
     target && !data.closed
       ? target.previous.history
       : config.tracker !== 'github'
-        ? await localHistory(main, config.tracker, tracker, signal, config.trunk ?? null)
-        : await readHistory(client(main, signal), common, config.trunk ?? null);
+        ? await localHistory(main, config.tracker, tracker, signal, config.trunk ?? null, domains)
+        : await readHistory(client(main, signal), common, config.trunk ?? null, domains);
   const flow: Flow = {
     lanes: Object.fromEntries(Object.entries(lanes).map(([lane, definition]) => [lane, [...definition.steps]])),
     stages: stages.map((stage) => ({ name: stage.name, steps: [...stage.steps] })),
@@ -161,6 +164,7 @@ async function readDocument(
   signal.throwIfAborted();
   return {
     history,
+    domains,
     tracker: tracker.name,
     grammar: config.tracker,
     agents,
@@ -231,6 +235,10 @@ const issueNode = z.discriminatedUnion('__typename', [
     url: z.string().refine((href) => link.safeParse(href).success),
     createdAt: z.unknown().optional(),
     authorAssociation: z.unknown().optional(),
+    labels: z
+      .object({ nodes: z.array(z.object({ name: z.string() })) })
+      .transform(({ nodes }) => nodes.map(({ name }) => name))
+      .catch([]),
   }),
 ]);
 
@@ -243,7 +251,7 @@ const historyOf = (after: string, since = '') =>
   `history(first: 100${after}${since}) { pageInfo { hasNextPage endCursor } nodes { oid url message committedDate } }`;
 
 type Landing = Readonly<{ n: IssueKey | null; sha: string; commitUrl: string; committedAt: string }>;
-type Landed = Readonly<{ title: string; url: string }>;
+type Landed = Readonly<{ title: string; url: string; domains: string[] }>;
 type Repo = Readonly<{ trunk: string; name: string }>;
 type Commit = Readonly<{ sha: string; commitUrl: string; subject: string; committedAt: string }>;
 type CommitLine = Extract<CacheLine, { sha: string }>;
@@ -309,18 +317,19 @@ async function commitConnection(
   return repository.object[key] as Connection;
 }
 
-async function readIssues(
+export async function readIssues(
   gh: Pick<Client, 'graphql'>,
   numbers: readonly IssueKey[],
   issues: Map<IssueKey, Landed | null>,
   cache: Cache,
+  names: readonly string[],
 ): Promise<void> {
   const data = await gh.graphql(
     graphqlQuery(
       numbers
         .map(
           (n) =>
-            `n${n}: issueOrPullRequest(number: ${n}) { __typename ... on Issue { number title url createdAt authorAssociation } }`,
+            `n${n}: issueOrPullRequest(number: ${n}) { __typename ... on Issue { number title url createdAt authorAssociation labels(first: 100) { nodes { name } } } }`,
         )
         .join(' '),
     ),
@@ -333,7 +342,7 @@ async function readIssues(
       issues.set(
         n,
         typeof issue.number === 'number' && String(issue.number) === n && trusted(issue.authorAssociation)
-          ? { title: issue.title, url: issue.url }
+          ? { title: issue.title, url: issue.url, domains: domainsOf(issue.labels, names, true) }
           : null,
       );
     if (!cache.issues.has(n)) {
@@ -419,10 +428,11 @@ async function answerIssues(
   numbers: readonly IssueKey[],
   issues: Map<IssueKey, Landed | null>,
   cache: Cache,
+  names: readonly string[],
 ): Promise<void> {
   if (numbers.length === 0) return;
   const known = new Set(numbers.filter((n) => cache.issues.has(n)));
-  await readIssues(gh, numbers, issues, cache);
+  await readIssues(gh, numbers, issues, cache, names);
   for (const n of numbers) {
     const lines = cache.waiting.get(n);
     if (!lines) continue;
@@ -436,7 +446,12 @@ async function answerIssues(
   }
 }
 
-export async function readHistory(gh: Pick<Client, 'graphql'>, common: string, field: string | null): Promise<History> {
+export async function readHistory(
+  gh: Pick<Client, 'graphql'>,
+  common: string,
+  field: string | null,
+  names: readonly string[],
+): Promise<History> {
   const { trunk, name, repoUrl, head, page: first } = await readTrunk(gh, historyOf(''), field);
   const url = `${parse(link, repoUrl).replace(/\/$/, '')}/commits/${encodeURIComponent(trunk)}`;
   const cache = await loadCache(common);
@@ -465,11 +480,19 @@ export async function readHistory(gh: Pick<Client, 'graphql'>, common: string, f
         const unread = landings
           .slice(index)
           .flatMap(({ n }) => (n === null || seen.has(n) || issues.has(n) ? [] : [n]));
-        await answerIssues(gh, [...new Set(unread)].slice(0, 20 - entries.length), issues, cache);
+        await answerIssues(gh, [...new Set(unread)].slice(0, 20 - entries.length), issues, cache, names);
       }
       const issue = issues.get(n);
       if (!issue) continue;
-      entries.push({ number: n, title: issue.title, url: issue.url, sha, commitUrl, committedAt });
+      entries.push({
+        number: n,
+        title: issue.title,
+        url: issue.url,
+        domains: issue.domains,
+        sha,
+        commitUrl,
+        committedAt,
+      });
       seen.add(n);
       if (entries.length === 20) return done();
     }
@@ -486,6 +509,7 @@ async function localHistory(
   tracker: Tracker,
   signal: AbortSignal,
   field: string | null,
+  names: readonly string[],
 ): Promise<History> {
   const { trunk, tip } = await trunkTip(main, signal, field);
   const issues = await issueMap(tracker);
@@ -502,6 +526,7 @@ async function localHistory(
         number: key,
         title: issue.title,
         url: kind === 'plane' ? issue.url : null,
+        domains: domainsOf(issue.labels, names, ignoresLabelCase(tracker)),
         sha,
         commitUrl: null,
         committedAt,
@@ -603,6 +628,7 @@ export async function readDelivery(
       numbers.filter((n) => !cache.issues.has(n)),
       new Map(),
       cache,
+      [],
     );
   const numbers = await issuesOf(gh, { trunk, name }, kept, cache, save, answer);
   const landed = new Map<IssueKey, number>();

@@ -9,10 +9,12 @@ import { runGit } from '../process/git.ts';
 import { readSetAside } from '../queue/set-aside.ts';
 import type { RecoveryAuthority } from '../run/quota-recovery.ts';
 import { services } from '../services/services.ts';
+import { ignoresLabelCase } from '../setup/labels.ts';
 import { isRecorded, issueLock, landLock, lockHolder } from '../state/locks.ts';
 import { laneFolder } from '../state/state.ts';
 import { compareIssues, compareKeys, type IssueKey } from '../tracker/key.ts';
 import { type Issue, issueData, type Tracker, TrackerError } from '../tracker/tracker.ts';
+import { domainNames, domainsOf } from '../workflow/domain.ts';
 import { decisionOf, type EffortDecision, startPair } from '../workflow/effort.ts';
 import { holdOf } from '../workflow/hold.ts';
 import {
@@ -303,6 +305,7 @@ function shownRow(
   dirtyLanes: readonly string[],
   epic: ParentEpic | null,
   config: Config | null,
+  domains: readonly string[],
 ): Shown | null {
   const { line, row: shown } = describe(issue.key, next);
   if (shown === null || shown.state === 'done') return null;
@@ -328,6 +331,7 @@ function shownRow(
       number: issue.key,
       title: issue.title,
       url: issue.url,
+      domains,
       type,
       createdAt: issue.createdAt,
       comments: issue.comments,
@@ -461,7 +465,15 @@ export async function nextBoard(
         const { parent } = fetched.issue;
         const epic = parent === null ? null : (epics.get(parent) ?? null);
         const decision = await listedDecision(read.tracker, fetched, open, failed, signal);
-        const row = shownRow(fetched, decision, prs, dirtyLanes, epic, operation.mainConfig);
+        const row = shownRow(
+          fetched,
+          decision,
+          prs,
+          dirtyLanes,
+          epic,
+          operation.mainConfig,
+          domainsOf(fetched.issue.labels, domainNames(operation.mainConfig), ignoresLabelCase(read.tracker)),
+        );
         if (row !== null) rows.push(row);
       }
       rows.sort((a, b) => compareIssues(a.row, b.row));

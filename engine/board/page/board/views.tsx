@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
+import { filterColumns } from '../../domains.ts';
 import type { Action, Card as CardData, Column, ParentEpic } from '../../types.ts';
 import {
   COLUMNS,
@@ -32,6 +33,7 @@ import { Badge } from '../ui/badge.tsx';
 import { actionsOf } from './actions.ts';
 import { Card, type CardProps, type Env, UnreadDot } from './card.tsx';
 import { indexCards, layoutOf } from './cards.ts';
+import { useDomains } from './domain.tsx';
 import { columnId, columnStop, FOLD, isStop, reachable, STOPS, showHints, stopKey } from './keys.ts';
 import { moveCards } from './move.ts';
 import { IconButton, Mark, Timed, useKeptScroll } from './parts.tsx';
@@ -46,6 +48,7 @@ type Held = {
 };
 
 const MENU = '[data-slot="dropdown-menu-content"]';
+const FILTERED = 'No issue matches the filter';
 
 const markOf = (active: Element | null, menu: ScreenState['menu']): Held | null => {
   if (!(active instanceof HTMLElement)) return null;
@@ -493,7 +496,13 @@ export function Board() {
   useColumnEvents(columns);
   const measure = useMeasure(columns, isPipeline);
   const env = useEnv(read);
-  const live = read && screen.board();
+  const picked = useDomains();
+  const whole = read && screen.board();
+  const live = useMemo(
+    () => (whole ? { ...whole, columns: filterColumns(whole.columns, picked) } : whole),
+    [whole, picked],
+  );
+  const isFiltered = picked.length > 0;
   const now = useMemo(() => ({ read, board: live }), [read, live]);
   const [shown, setShown] = useState(now);
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -684,29 +693,36 @@ export function Board() {
               <div
                 className={cn(
                   'empty mt-1 flex flex-col items-center gap-1 rounded-xl border px-5 py-8 text-center',
-                  key === 'needs'
+                  key === 'needs' && !isFiltered
                     ? 'border-solid border-[color-mix(in_srgb,var(--ready)_25%,transparent)] bg-[color-mix(in_srgb,var(--ready)_5%,transparent)] [&_.icon]:text-ready'
                     : 'border-dashed border-border-strong [&_.icon]:text-muted-foreground',
                   '[&_.icon]:mb-1.5 [&_.icon]:size-[22px]',
                 )}
                 tabIndex={-1}
               >
-                <Icon name={key === 'needs' ? 'clear' : `col-${key}`} />
+                <Icon name={key === 'needs' && !isFiltered ? 'clear' : `col-${key}`} />
                 <p className="m-0 font-sans text-[0.8125rem] leading-[1.4] font-semibold text-foreground">
-                  {emptyTitle}
+                  {isFiltered ? FILTERED : emptyTitle}
                 </p>
-                <p className="m-0 max-w-[32ch] text-[0.75rem] leading-normal text-balance text-muted-foreground">
-                  {emptyText}
-                </p>
+                {!isFiltered && (
+                  <p className="m-0 max-w-[32ch] text-[0.75rem] leading-normal text-balance text-muted-foreground">
+                    {emptyText}
+                  </p>
+                )}
               </div>
             ) : key === 'needs' ? (
               <>
                 {cards.length === 0 && (
                   <p
-                    className="empty m-0 mt-1 rounded-xl border border-solid border-[color-mix(in_srgb,var(--ready)_25%,transparent)] bg-[color-mix(in_srgb,var(--ready)_5%,transparent)] px-3 py-2.5 text-[0.8125rem] font-semibold text-foreground"
+                    className={cn(
+                      'empty m-0 mt-1 rounded-xl border px-3 py-2.5 text-[0.8125rem] font-semibold text-foreground',
+                      isFiltered
+                        ? 'border-dashed border-border-strong'
+                        : 'border-solid border-[color-mix(in_srgb,var(--ready)_25%,transparent)] bg-[color-mix(in_srgb,var(--ready)_5%,transparent)]',
+                    )}
                     tabIndex={-1}
                   >
-                    {emptyTitle}
+                    {isFiltered ? FILTERED : emptyTitle}
                   </p>
                 )}
                 {groups.map((each, at) => (
@@ -830,7 +846,7 @@ export function Board() {
                 items.map((item) => itemOf(item, stop))
               ) : (
                 <p className="mx-0.5 my-1 rounded-xl border border-dashed border-border-strong p-3.5 text-center text-[0.75rem] text-muted-foreground">
-                  No issue at this step
+                  {isFiltered ? FILTERED : 'No issue at this step'}
                 </p>
               )}
             </div>
@@ -860,7 +876,7 @@ export function Board() {
         className={boardCls}
         id="columns"
         data-view={isPipeline ? 'pipeline' : 'now'}
-        data-calm={!isPipeline && needs.length === 0 ? '' : undefined}
+        data-calm={!isPipeline && whole && whole.columns.needs.length === 0 ? '' : undefined}
         data-fade={measure.fade ? '' : undefined}
         aria-busy="false"
         style={{ '--stages': String(Math.max(1, board.flow?.stages.length ?? 0)) } as CSSProperties}

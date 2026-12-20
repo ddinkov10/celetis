@@ -3,6 +3,7 @@ import { badgeText, TABS, type Tab } from '../shell.ts';
 import { useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
+import { FilterMenu } from './domain.tsx';
 import { History } from './history.tsx';
 import { Panel } from './panel.tsx';
 import { closeDetails, setTab } from './state.ts';
@@ -36,7 +37,7 @@ export function BoardArea() {
         aria-label="Work views"
         tabIndex={-1}
       >
-        <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border px-2.5 py-2 phone:p-1.5">
+        <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border px-2.5 py-2 phone:flex-wrap phone:p-1.5">
           <TabsList activateOnFocus loopFocus id="tabs" aria-label="Work views">
             {TABS.map((each) => (
               <TabsTrigger
@@ -59,6 +60,7 @@ export function BoardArea() {
               </TabsTrigger>
             ))}
           </TabsList>
+          <FilterMenu />
         </div>
         {/* A Base UI panel keeps a closed view mounted and inert for a frame: two boards, and a lost focus. */}
         {(tab === 'agents' || tab === 'pipeline') && (

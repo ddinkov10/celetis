@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { IssueRow } from '../resolver/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { association, mergeRows, readTrunk } from './board-read.ts';
+import { association, mergeRows, readIssues, readTrunk } from './board-read.ts';
 
 const key = (value: string) => value as IssueKey;
 const sha = 'a'.repeat(40);
@@ -80,4 +80,52 @@ test('a trunk field reads that branch through a variable', async () => {
 test('a trunk field that GitHub does not have fails as a missing default branch does', async () => {
   await expect(readTrunk(fake(null), 'history', null)).rejects.toThrow('malformed GitHub history');
   await expect(readTrunk(fake(null), 'history', 'celetis-trial')).rejects.toThrow('malformed GitHub history');
+});
+
+const landedIssue = (labels: readonly string[]) => ({
+  repository: {
+    n8: {
+      __typename: 'Issue',
+      number: 8,
+      title: 'change',
+      url: 'https://github.com/o/r/issues/8',
+      createdAt: '2026-12-01T00:00:00Z',
+      authorAssociation: 'OWNER',
+      labels: { nodes: labels.map((name) => ({ name })) },
+    },
+  },
+});
+const readLanded = async (labels: readonly string[]) => {
+  const sent: string[] = [];
+  const issues = new Map();
+  const cache = { commits: new Map(), issues: new Map(), fresh: [], waiting: new Map() };
+  await readIssues(
+    {
+      graphql: async (query: string) => {
+        sent.push(query);
+        return landedIssue(labels);
+      },
+    },
+    [key('8')],
+    issues,
+    cache,
+    ['authorization', 'profile'],
+  );
+  return { sent, landed: issues.get(key('8')), fresh: cache.fresh };
+};
+
+test('a landed issue keeps the domains of the list, whatever the case of the label', async () => {
+  const { landed } = await readLanded(['Domain:Profile', 'domain:legacy', 'bug']);
+  expect(landed.domains).toEqual(['profile']);
+});
+
+test('a landed issue with no domain label has no domains', async () => {
+  expect((await readLanded(['bug'])).landed.domains).toEqual([]);
+});
+
+test('the domains cost no extra call and enter no cache line', async () => {
+  const { sent, fresh } = await readLanded(['domain:profile']);
+  expect(sent).toHaveLength(1);
+  expect(JSON.stringify(fresh)).not.toContain('profile');
+  expect(JSON.stringify(fresh)).not.toContain('domain');
 });

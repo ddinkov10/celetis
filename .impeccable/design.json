@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-02T15:12:59Z",
+  "generatedAt": "2026-12-20T00:38:54Z",
   "title": "Design System: Celetis Agent Board",
   "extensions": {
     "colorMeta": {
@@ -218,6 +218,14 @@
       "description": "The beacon of the tower: a card that waits for the maintainer, with its lane track.",
       "html": "<article class=\"ds-card ds-waits\"><div class=\"ds-head\"><span>#231</span><span>·</span><span>feature</span><span class=\"ds-track\"><i class=\"ds-done\"></i><i class=\"ds-done\"></i><i class=\"ds-now\"></i><i></i><i></i></span></div><h3 class=\"ds-title\">Show the effort level on each ready card</h3><div class=\"ds-foot\"><span class=\"ds-status\">waits for your answer · 4m</span><button class=\"ds-go\">Go</button></div></article>",
       "css": ".ds-card { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 8px; width: 360px; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 12px; background: #19191d; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 1px 2px rgba(0, 0, 0, 0.25); color: #a6a6af; font: 400 13px / 1.5 Geist, system-ui, sans-serif; } .ds-waits { border-color: color-mix(in srgb, #ff7a45 55%, transparent); background: color-mix(in srgb, #ff7a45 6%, #19191d); } .ds-waits::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, #ff7a45 10%, transparent); animation: ds-attention 3s cubic-bezier(0.45, 0, 0.55, 1) infinite; } @keyframes ds-attention { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-waits::before { animation: none; opacity: 0.7; } } .ds-head { display: flex; align-items: center; gap: 7px; height: 18px; font: 400 11.5px / 1 'Geist Mono', ui-monospace, monospace; color: #a6a6af; } .ds-track { display: inline-flex; gap: 3px; margin-left: auto; } .ds-track i { width: 14px; height: 4px; border-radius: 2px; background: color-mix(in srgb, #8d8d97 28%, transparent); } .ds-track i.ds-done { background: color-mix(in srgb, #8d8d97 80%, transparent); } .ds-track i.ds-now { width: 20px; background: #ff7a45; } .ds-title { margin: 0; font: 600 14px / 1.38 Geist, system-ui, sans-serif; letter-spacing: -0.012em; color: #ededf0; } .ds-foot { display: flex; align-items: center; justify-content: space-between; } .ds-status { color: #ff7a45; font-size: 12px; } .ds-go { height: 28px; padding: 0 11px; border: 0; border-radius: 8px; background: #ededf0; color: #111114; font: 500 12.5px / 1 Geist, system-ui, sans-serif; cursor: pointer; } .ds-go:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Domain Filter",
+      "kind": "custom",
+      "refersTo": "button-ghost",
+      "description": "The Board head button that filters by domain, with Clear and its hidden-needs count.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Domain</button> <button class=\"ds-btn ds-btn-quiet\">Clear</button> <button class=\"ds-hidden\">2 hidden</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; font: 500 12.5px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; } .ds-btn-ghost { background: rgba(255,255,255,0.05); color: #ededf0; border-color: rgba(255,255,255,0.07); } .ds-btn-ghost:hover { background: rgba(255,255,255,0.085); border-color: rgba(255,255,255,0.13); } .ds-btn-quiet { background: transparent; color: #a6a6af; } .ds-btn-quiet:hover { background: rgba(255,255,255,0.085); color: #ededf0; } .ds-hidden { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, #ff7a45 40%, transparent); background: color-mix(in srgb, #ff7a45 8%, transparent); color: #ff7a45; font: 500 12.5px / 1 Geist, system-ui, sans-serif; cursor: pointer; } .ds-hidden:hover { background: color-mix(in srgb, #ff7a45 14%, transparent); } .ds-btn:focus-visible, .ds-hidden:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
     }
   ],
   "narrative": {

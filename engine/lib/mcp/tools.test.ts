@@ -34,6 +34,14 @@ describe('mcp tools', () => {
     ).toEqual(['n', 'branch']);
   });
 
+  test('gives issue_domain', () => {
+    const domain = tools.find(({ name }) => name === 'issue_domain');
+    expect(domain?.readOnly).toBe(false);
+    expect(
+      domain?.parameters.filter(({ required, kind }) => required && kind === 'string').map(({ name }) => name),
+    ).toEqual(['n', 'domains']);
+  });
+
   test('gives the forms of land in one tool', () => {
     const land = tools.find(({ name }) => name === 'land');
     if (land === undefined) throw new Error('no tool land');

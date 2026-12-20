@@ -23,7 +23,7 @@ import type { EpicSubmission } from './lib/epic/schemas.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
 import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
-import { clashRefusal, ensureLabels, sameLabel } from './lib/setup/labels.ts';
+import { clashRefusal, ensureLabels, ghSteps, ignoresLabelCase, sameLabel } from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { plane } from './lib/tracker/grammar.ts';
 import { parseHandle } from './lib/tracker/key.ts';
@@ -32,6 +32,7 @@ import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
 import { type Edit, type LeftSteps, type Tracker, TrackerError } from './lib/tracker/tracker.ts';
 import { type AlsoLabel, alsoLabel, markedBranches } from './lib/workflow/also.ts';
 import { type BaseLabel, baseLabel, branchOfLabel, validBranch } from './lib/workflow/base.ts';
+import { chosenDomains, type DomainLabel, domainChange, domainNames } from './lib/workflow/domain.ts';
 import { decidable, effortMarker, isLevel, isModel } from './lib/workflow/effort.ts';
 import { holdApplies, holdOf } from './lib/workflow/hold.ts';
 import {
@@ -58,10 +59,11 @@ type Context = Readonly<{
   text: string;
   during: boolean;
   effort: string;
+  domains: readonly string[];
 }>;
 type Writes = Readonly<{
   comment?: string;
-  add?: readonly (Label | BaseLabel | AlsoLabel)[];
+  add?: readonly (Label | BaseLabel | AlsoLabel | DomainLabel)[];
   remove?: readonly string[];
 }> &
   Edit;
@@ -119,6 +121,10 @@ const acts: Readonly<Record<EngineAct, Act>> = {
     writes: ({ data, argument }) => ({
       add: markedBranches(data.labels).includes(argument) ? [] : [alsoLabel(argument)],
     }),
+  },
+  domain: {
+    ready: open,
+    writes: ({ gh, data, domains }) => domainChange(data.labels, domains, ignoresLabelCase(gh)),
   },
   effort: { ready: open, writes: ({ effort, text }) => ({ comment: headed(effort, text.trim()) }) },
   'needs-info': { ready: open, writes: ({ text }) => ({ comment: text, add: ['needs-info'] }) },
@@ -619,6 +625,18 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     die('usage', `${printable(argument)} is not a valid Git branch name`);
   if (name === 'hold' && config.landing !== 'merge')
     die('prerequisite', `#${n} cannot hold: the landing ${config.landing} has no hold`);
+  let domains: string[] = [];
+  if (name === 'domain') {
+    const names = domainNames(config);
+    if (!names.length) die('prerequisite', `#${n} cannot domain: .celetis.yaml names no domains`);
+    const chosen = chosenDomains(argument, names);
+    if ('unknown' in chosen)
+      die(
+        'usage',
+        `${printable(chosen.unknown)} is not a domain of .celetis.yaml; use none, or one or more of ${names.join(', ')}`,
+      );
+    domains = chosen.names;
+  }
   const gh = services(config, main).tracker;
   const work = async (): Promise<ExitCode> => {
     const read = await gh.read(n).catch(() => null);
@@ -641,12 +659,28 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       process.stderr.write(gh.stderr());
       return exits.done;
     }
-    const context: Context = { host: operation.host, gh, data, found, decision, argument, text, during, effort };
+    const context: Context = {
+      host: operation.host,
+      gh,
+      data,
+      found,
+      decision,
+      argument,
+      text,
+      during,
+      effort,
+      domains,
+    };
     if (!act.ready(context)) die('prerequisite', `#${n} cannot ${name}: ${lineOf(n, decision)}`);
     if (name === 'route' && leavesHold(context, config.holdLanding === true))
       die('prerequisite', `#${n} cannot route to ${argument}: only a landing or a discard ends its hold`);
-    if (name === 'base' || name === 'also') {
-      const wanted = name === 'base' ? baseLabel(argument) : alsoLabel(argument);
+    const wantedLabels =
+      name === 'domain'
+        ? (act.writes(context).add ?? [])
+        : name === 'base' || name === 'also'
+          ? [name === 'base' ? baseLabel(argument) : alsoLabel(argument)]
+          : [];
+    if (wantedLabels.length) {
       const present = await gh
         .labels()
         .catch((error: unknown) =>
@@ -656,8 +690,10 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
             ...reasons(gh, error),
           ),
         );
-      const refusal = clashRefusal(gh, present, wanted);
-      if (refusal !== null) die('prerequisite', refusal);
+      for (const wanted of wantedLabels) {
+        const refusal = clashRefusal(gh, present, wanted as BaseLabel | AlsoLabel | DomainLabel);
+        if (refusal !== null) die('prerequisite', refusal);
+      }
     }
     const { comment, add = [], remove = [], body, ...close } = act.writes(context);
     const adding = add.filter((label) => !data.labels.includes(label));
@@ -701,16 +737,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         remove: rest.flatMap((write) => write.remove ?? []),
         close: rest.some((write) => write.close),
       };
-      const flags = [
-        ...left.add.map((label) => `--add-label ${printable(label)}`),
-        ...left.remove.map((label) => `--remove-label ${printable(label)}`),
-      ];
-      const byHand = gh.byHand
-        ? await gh.byHand(left)
-        : [
-            ...(flags.length ? [`gh issue edit ${n} ${flags.join(' ')}`] : []),
-            ...(left.close ? [`gh issue close ${n} --reason 'not planned'`] : []),
-          ].join(' && ');
+      const byHand = gh.byHand ? await gh.byHand(left) : ghSteps(n, left);
       const what =
         comment === undefined
           ? 'the label change failed partway'

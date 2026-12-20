@@ -147,6 +147,7 @@ const issueCard = (issue: IssueRow, extra: Partial<Card>): Card => ({
   number: issue.number,
   title: issue.title,
   url: webUrl(issue.url),
+  domains: issue.domains,
   type: issue.type,
   agent: null,
   step: null,
@@ -274,6 +275,7 @@ const placeSession = (
       number: session.issue,
       title: issue?.title ?? session.label,
       url: webUrl(issue?.url),
+      domains: issue?.domains ?? null,
       type: issue?.type ?? null,
       agent: session.agent,
       step: session.step,
@@ -665,6 +667,7 @@ export const createPlacement = ({
     return {
       ...placed,
       history,
+      domains: reads.document?.domains ?? [],
       flow: reads.document?.flow ?? null,
       tracker: reads.document?.tracker ?? null,
       grammar: kind,

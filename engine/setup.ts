@@ -18,6 +18,7 @@ import {
   type Host,
   type PlaneProject,
   parseConfigText,
+  parseDomainsText,
   printable,
   validateConfig,
   validatePlane,
@@ -31,6 +32,7 @@ import { runGit, spawnGit } from './lib/process/git.ts';
 import { elsewhereLine } from './lib/project/project.ts';
 import { engineRelease } from './lib/release/release.ts';
 import { type Choice, missingKey, services } from './lib/services/services.ts';
+import { domainsUpdate } from './lib/setup/domains.ts';
 import {
   exposedFiles,
   exposedRefusal,
@@ -118,6 +120,7 @@ type Options = {
   suite: string;
   setup: string;
   baseline: string;
+  domainsFile: string;
   ignores: string[];
   trunk: string | null;
   priorityField: boolean;
@@ -176,7 +179,7 @@ function options(argv: string[]): Options {
   const values: Record<string, string> = {};
   const ignores: string[] = [];
   const planeFlags = ['--plane-url', '--plane-workspace', '--plane-project'];
-  const filled = ['--suite', '--setup-file', '--ignore', '--baseline-file', '--trunk', ...planeFlags];
+  const filled = ['--suite', '--setup-file', '--ignore', '--baseline-file', '--domains-file', '--trunk', ...planeFlags];
   const flags = ['--hosts', '--tracker', '--landing', ...filled];
   let priorityField = false;
   for (let i = 0; i < argv.length; i += 2) {
@@ -214,6 +217,7 @@ function options(argv: string[]): Options {
     suite,
     setup,
     baseline: absolute(values['--baseline-file']),
+    domainsFile: absolute(values['--domains-file']),
     ignores,
     trunk: values['--trunk'] ?? null,
     priorityField,
@@ -270,6 +274,7 @@ class Setup {
   trunkFacts: { branch: string; default: string; named: string | null } | null = null;
   ahead = 0;
   diagnostic = false;
+  domains: Readonly<Record<string, string>> | null = null;
   files = new Map<string, WiringChange>();
   previous: SetupRecord = { files: [], entries: {} };
   previousHosts: readonly Host[] | null = null;
@@ -897,6 +902,14 @@ class Setup {
         updates.push([['worktreeSetup'], opts.setup]);
       }
     }
+    if (this.domains) {
+      const found = domainsUpdate(original.domains, this.domains);
+      if ('warning' in found) this.warn(found.warning);
+      else {
+        desired.domains = this.domains;
+        updates.push(found.update);
+      }
+    }
     const source = await this.get(configFile);
     const proposed = editConfig(conversion?.text ?? source, updates);
     if (proposed !== source) {
@@ -987,6 +1000,18 @@ class Setup {
     const dirty = await this.changedPaths();
     if (dirty.length) fail(`commit or drop the uncommitted changes of these files first: ${dirty.join(' ')}`);
     const baseline = opts.baseline ? await readFile(opts.baseline, 'utf8') : '';
+    this.domains = null;
+    if (opts.domainsFile && !this.diagnostic) {
+      const text = await readFile(opts.domainsFile, 'utf8').catch(() =>
+        fail(`cannot read ${opts.domainsFile}`, exits.usage),
+      );
+      try {
+        this.domains = parseDomainsText(text);
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        fail(`--domains-file ${opts.domainsFile}: ${error.message}`, exits.usage);
+      }
+    }
     const touched = [configFile, lockFile, '.gitignore', '.gitattributes'];
     if (this.folder) touched.push(topPath(this.folder));
     if (opts.hosts.includes('codex')) touched.push(codexRules);

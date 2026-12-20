@@ -2,8 +2,10 @@ import { type MouseEvent, useLayoutEffect, useRef } from 'react';
 import type { Host } from '../../../lib/host/names.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Step } from '../../../lib/workflow/workflow.ts';
+import { isShown } from '../../domains.ts';
 import { stateLabel } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { useDomains } from '../board/domain.tsx';
 import { Button } from '../ui/button.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
@@ -21,6 +23,7 @@ const NOTE = 'mt-1.5 mb-0 max-w-[65ch] text-card-foreground';
 const LIST = 'm-0 list-none';
 const PICKER_NOTE = 'mt-1 mb-5 text-muted-foreground';
 const SUBHEAD = 'text-[0.8125rem]';
+const MISSES = 'No issue matches the filter.';
 const SECTION =
   'group/queue min-h-0 min-w-0 flex-1 overflow-y-auto text-foreground phone:scroll-pb-[calc(var(--dock)+8px)]';
 const SEGMENT = `min-h-[26px] rounded-[7px] border-0 bg-transparent px-2.5 py-0 text-[0.78125rem] leading-none font-medium whitespace-nowrap text-card-foreground phone:min-h-11 phone:px-2 [&:hover:not([aria-disabled=true])]:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:[box-shadow:var(--raise)] ${DISABLED}`;
@@ -66,6 +69,7 @@ function IconControl({
   label,
   control,
   className = '',
+  title = label,
   isDisabled,
   action,
 }: {
@@ -73,6 +77,7 @@ function IconControl({
   label: string;
   control: string;
   className?: string;
+  title?: string;
   isDisabled: boolean;
   action: () => unknown;
 }) {
@@ -82,7 +87,7 @@ function IconControl({
       size="icon"
       className={`size-[30px] p-1.5 ${PHONE_TAP} ${DISABLED} ${ICON_PRESS} ${className}`}
       aria-label={label}
-      title={label}
+      title={title}
       data-control={control}
       aria-disabled={isDisabled}
       onClick={(event) => {
@@ -159,20 +164,19 @@ function WaitingRow({
   number,
   index,
   waiting,
+  isFiltered,
   queue,
 }: {
   number: IssueKey;
   index: number;
   waiting: readonly IssueKey[];
+  isFiltered: boolean;
   queue: QueueState;
 }) {
   const { submitted, isBusy, isAuthoritative } = queue;
   const isLocked = isBusy || !isAuthoritative || !submitted?.actions.edit;
   return (
-    <li
-      className={`flex min-w-0 items-center gap-3 py-4${index > 0 ? ' border-t border-t-border' : ''}`}
-      data-number={number}
-    >
+    <li className="flex min-w-0 items-center gap-3 border-t border-t-border py-4 first:border-t-0" data-number={number}>
       <span className="w-5 flex-[0_0_20px] text-center font-mono text-[0.75rem] leading-[normal] text-muted-foreground">
         {index + 1}
       </span>
@@ -191,7 +195,8 @@ function WaitingRow({
             className={
               direction === 'up' ? '[&_.icon]:[transform:rotate(-90deg)]' : '[&_.icon]:[transform:rotate(90deg)]'
             }
-            isDisabled={isLocked || (direction === 'up' ? index === 0 : index === waiting.length - 1)}
+            title={isFiltered ? 'Clear the filter to move an issue' : undefined}
+            isDisabled={isLocked || isFiltered || (direction === 'up' ? index === 0 : index === waiting.length - 1)}
             action={() => queueStore.act({ kind: 'move', number, direction, expected: queueStore.expected() })}
           />
         ))}
@@ -219,6 +224,9 @@ function QueueBody() {
   const focused = useFocusedKey(root, controlKey);
   const queue = useQueue((state) => state);
   const { board, submitted, isBusy, isUncertain, state, isAuthoritative, chosen, available } = queue;
+  const picked = useDomains();
+  const isFiltered = picked.length > 0;
+  const isMatch = (number: IssueKey) => isShown(queueStore.find(number)?.domains, picked);
   useLayoutEffect(() => {
     if (!root.current) return;
     root.current.scrollTop = scrollOffset;
@@ -247,6 +255,9 @@ function QueueBody() {
     return view ? [{ number, view }] : [];
   });
   const waiting = numbers.filter((number) => !queueStore.entry(number));
+  const shownStarted = started.filter(({ number }) => isMatch(number));
+  const shownWaiting = waiting.filter(isMatch);
+  const shownAvailable = available.filter((card) => isShown(card.domains, picked));
   const warning = !isAuthoritative
     ? 'The queue state is unavailable. Refresh before acting.'
     : (submitted?.error ?? board.noRun);
@@ -292,14 +303,14 @@ function QueueBody() {
           <h4 id="queue-started" className={SUBHEAD}>
             Started issues
           </h4>
-          {started.length ? (
+          {shownStarted.length ? (
             <ul className={`${LIST} p-0`} aria-labelledby="queue-started">
-              {started.map(({ number, view }) => (
+              {shownStarted.map(({ number, view }) => (
                 <StartedRow key={number} number={number} view={view} queue={queue} />
               ))}
             </ul>
           ) : (
-            <p className={`${NOTE} pt-4`}>No issue is running.</p>
+            <p className={`${NOTE} pt-4`}>{isFiltered ? MISSES : 'No issue is running.'}</p>
           )}
         </section>
       </div>
@@ -334,20 +345,27 @@ function QueueBody() {
       <div className="flex min-w-0 flex-col border-t border-t-border">
         <section className="pt-4">
           <h3 className={`px-4 ${SUBHEAD}`}>Up next</h3>
-          {waiting.length ? (
+          {shownWaiting.length ? (
             <ol className={`${LIST} px-4 pb-4`} aria-label="Waiting issues">
-              {waiting.map((number, index) => (
-                <WaitingRow key={number} number={number} index={index} waiting={waiting} queue={queue} />
+              {shownWaiting.map((number) => (
+                <WaitingRow
+                  key={number}
+                  number={number}
+                  index={waiting.indexOf(number)}
+                  waiting={waiting}
+                  isFiltered={isFiltered}
+                  queue={queue}
+                />
               ))}
             </ol>
           ) : (
-            <p className={EMPTY}>No issue waits.</p>
+            <p className={EMPTY}>{isFiltered ? MISSES : 'No issue waits.'}</p>
           )}
         </section>
         <section className="min-w-0 border-t border-t-border p-4">
           <h3 className={SUBHEAD}>Add from the board</h3>
           <p className={PICKER_NOTE}>Add puts the issue at the end of the queue. It starts when a slot is free.</p>
-          {available.map((card) => {
+          {shownAvailable.map((card) => {
             const { number } = card;
             const isSelected = numbers.includes(number);
             return (
@@ -376,7 +394,9 @@ function QueueBody() {
               </div>
             );
           })}
-          {!available.length && <p className={PICKER_NOTE}>No runnable issues are available.</p>}
+          {!shownAvailable.length && (
+            <p className={PICKER_NOTE}>{isFiltered ? MISSES : 'No runnable issues are available.'}</p>
+          )}
         </section>
       </div>
     </section>

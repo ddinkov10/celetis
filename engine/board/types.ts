@@ -162,6 +162,7 @@ export type Card = {
   number: IssueKey | null;
   title: string;
   url: string | null;
+  domains: readonly string[] | null;
   type: string | null;
   agent: string | null;
   step: string | null;
@@ -201,6 +202,7 @@ export type Columns = Record<Column, Card[]>;
 export type Placement = { noRun: string | null; columns: Columns };
 export type Board = Placement & {
   history: BoardHistory | null;
+  domains: readonly string[];
   flow: Flow | null;
   tracker: string | null;
   grammar: TrackerKind;

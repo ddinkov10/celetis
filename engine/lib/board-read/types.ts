@@ -19,6 +19,7 @@ export type LandedIssue = {
   number: IssueKey;
   title: string;
   url: string | null;
+  domains: readonly string[];
   sha: string;
   commitUrl: string | null;
   committedAt: string;
@@ -31,6 +32,7 @@ export type History = {
 };
 export type Document = {
   history: History;
+  domains: readonly string[];
   tracker: string;
   grammar: TrackerKind;
   flow: Flow;

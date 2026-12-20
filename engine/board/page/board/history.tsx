@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { useState } from 'react';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
+import { isShown } from '../../domains.ts';
 import type { BoardHistory, HistoryRow } from '../../types.ts';
 import { clock } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
@@ -11,6 +12,7 @@ import { Button, buttonVariants } from '../ui/button.tsx';
 import { TabsContent } from '../ui/tabs.tsx';
 import { SERVER_DOWN } from '../ui.ts';
 import { act } from './actions.ts';
+import { useDomains } from './domain.tsx';
 import { Link, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
 import { openIssue, screen, useScreen } from './state.ts';
 
@@ -85,6 +87,8 @@ function Landed({
   error: string | null | undefined;
   presses: ReadonlySet<IssueKey>;
 }) {
+  const picked = useDomains();
+  const entries = history?.entries.filter((entry) => isShown(entry.domains, picked)) ?? [];
   return (
     <>
       <div className="flex min-h-12 flex-none items-center justify-between gap-3 py-2.5 pr-2.5 pl-4 phone:min-h-14">
@@ -103,9 +107,9 @@ function Landed({
               </p>
             )}
             <p className={NOTE}>Latest 20 issues.</p>
-            {history.entries.length ? (
+            {entries.length ? (
               <ol className="m-0 grid list-none grid-cols-[minmax(46px,max-content)_minmax(0,1fr)_auto] gap-x-2.5 p-0">
-                {history.entries.map((entry) => (
+                {entries.map((entry) => (
                   <li
                     key={entry.number}
                     className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-[0.8125rem] [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary"
@@ -133,7 +137,9 @@ function Landed({
                 ))}
               </ol>
             ) : (
-              <p className={NOTE}>{`No landed issues found on ${history.trunk}.`}</p>
+              <p className={NOTE}>
+                {picked.length ? 'No landed issue matches the filter.' : `No landed issues found on ${history.trunk}.`}
+              </p>
             )}
             {history.url && (
               <Link

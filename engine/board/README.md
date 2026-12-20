@@ -243,6 +243,13 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
   order, so a press refuses with its cause and does not wait. `starts` skips it when another agent can run
   the step and is wired, and else names the first agent of the effective order. It never skips a preferred
   agent of `agents.steps.<step>` that the effective order includes, so the start of that step refuses.
+- **The domains.** `domains` of the main `.celetis.yaml` gives the names, in the order of the file.
+  `Document.domains` and `Board.domains` hold the names only. Each is `[]` with no list.
+  `IssueRow.domains` holds the names of the list that the labels of the issue match.
+  The match uses the case rule of the tracker.
+  `Card.domains` copies it. It is null for a session with no issue, or with an issue that the board could not read.
+  No domain field of a row, a card, or a History entry holds a name outside the list.
+  The history items of an issue panel send each label name. The page gets no description text of the list.
 - **Read at each response, not in the refresh:** `noRun` (a text while the main checkout is dirty,
   else `null`) and `daemon`.
 - **The trend files.** While the board runs, also with no page open, it writes one line every 5
@@ -343,6 +350,7 @@ selected read that finds a closed issue, reads History once; other selected read
 is null until the first good document, and it follows the refresh, timeout, and failure behavior of
 the active work, with no poller of its own.
 
+- Each History entry has `domains`, with the same rule as a row. A GitHub project reads `labels(first: 100)` in the query that already reads the title. The count of requests does not change. The cache lines hold no label. A local or Plane project takes the labels from the issue that it already reads. A selected read that keeps History keeps the domains of its entries.
 - The read walks back from the head of the remote trunk until it finds 20 distinct issues
   or reaches the end. It keeps the traversal order and the newest occurrence of each issue, with no
   closure-time cutoff. History and the delivery read share a commit-to-issue cache,
@@ -1016,6 +1024,19 @@ Throughput. Below 720 px the sidebar is a top bar and a bottom bar holds the are
   none, so the details, Queue, and History never open over each other.
 - The page has no header row and no status bar. Queue has no `Back to board` button. History has no
   close button and no `landed` chip. The two buttons of a held card have no toolbar role.
+- The control Domain sits after the tabs of Board, and at the phone width it is a row below them. It shows
+  nothing while `Board.domains` is empty or the page has no read. Its popup holds one checkbox for each name
+  of the list, then `No domain`. Each label shows the count of open issues of the whole board. A change
+  applies at once and the popup stays open. It announces `<n> open issues in <names>` or `The filter is off`.
+  `Clear` shows only with a filter, and it moves the focus to the button.
+- The filter hides cards of Agents and Pipeline, rows of Queue, and entries of History that match no chosen
+  name. An issue with no domain matches only `No domain`. Home, the counts of the tabs, the title of the
+  browser tab, the search, and the Human sessions strip ignore it. An empty column says `No issue matches
+  the filter`.
+- With a filter, the button `<n> hidden issue needs you` shows at the right end of the row. At the phone width
+  its text is `<n> hidden`. A press clears the filter and moves the focus to the Domain button.
+- With a filter, the move buttons of Queue are off, with the title `Clear the filter to move an issue`.
+  Remove and Add stay on, and `<n> remaining` counts the whole queue.
 - Waiting cards are in one closed row after the groups of Needs you, with the note that no act from
   you is due. The column Needs you holds only issue work, so the count of what needs you can be more
   than the column.
@@ -1043,9 +1064,9 @@ Throughput. Below 720 px the sidebar is a top bar and a bottom bar holds the are
   same `sessionId` is the exit of the host: for 5 seconds the chat keeps its state, and then it shows
   `starts` with the last conversation dimmed as not current. Only a good read with the state `none`
   ends the chat.
-- A page keeps six choices in the storage of the browser: the area, the tab of Board, the Notify
-  switch, the switch of the single-key shortcuts, the open epic groups, and the theme (System
-  stores nothing). It also keeps the last ended turn of the coordinator session that the chat
+- A page keeps seven choices in the storage of the browser. They are the area, the tab of Board, the
+  Notify switch, and the switch of the single-key shortcuts. They are also the open epic groups, the
+  domain filter, and the theme (System stores nothing). It also keeps the last ended turn of the coordinator session that the chat
   showed and of each human session that you saw. It also keeps the Inbox of the repository: for each
   issue, the counters of its changes, of its handling, and of its reading. A board on another port
   has its own choices and starts with an empty Inbox. The dot of an issue card is the unread state

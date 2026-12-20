@@ -144,9 +144,11 @@ export function editConfig(source: string, updates: ReadonlyArray<readonly [Conf
     return Object.entries(root)
       .map(([key, value]) =>
         typeof value === 'object' && value !== null && !Array.isArray(value)
-          ? `${key}:\n${Object.entries(value)
-              .map(([child, each]) => `  ${child}: ${JSON.stringify(each)}\n`)
-              .join('')}`
+          ? Object.keys(value).length
+            ? `${key}:\n${Object.entries(value)
+                .map(([child, each]) => `  ${plain(child)}: ${JSON.stringify(each)}\n`)
+                .join('')}`
+            : `${key}: {}\n`
           : `${key}: ${JSON.stringify(value)}\n`,
       )
       .join('');

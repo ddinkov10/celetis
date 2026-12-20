@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import { github, local, plane } from '../tracker/grammar.ts';
+import type { IssueKey } from '../tracker/key.ts';
 import type { NewLabel } from '../tracker/tracker.ts';
-import { clashingLabel, clashRefusal, ensureLabels } from './labels.ts';
+import { clashingLabel, clashRefusal, ensureLabels, ghSteps } from './labels.ts';
 
 const trackerOf = (
   found: readonly string[],
@@ -89,4 +90,65 @@ test('the refusal of a clash prints each label with no control character', () =>
     `${github.tracker} reads also:Dev${escaped} and also:dev${escaped} as one label; rename or delete also:Dev${escaped} first`,
   );
   expect(clashRefusal(tracker, ['also:main'], 'also:develop')).toBeNull();
+});
+
+test('makes the label of a domain with its style', async () => {
+  const tracker = trackerOf([]);
+  await ensureLabels(tracker, ['domain:profile']);
+  expect(tracker.made).toEqual([
+    { name: 'domain:profile', description: 'a product area that the issue touches', color: 'BFDADC' },
+  ]);
+});
+
+test.each([
+  [github.tracker, ['domain:Profile'], 'domain:Profile'],
+  [github.tracker, ['Domain:profile'], 'Domain:profile'],
+  [github.tracker, ['domain:profile'], null],
+  [plane.tracker, ['domain:Profile'], null],
+  [local.tracker, ['Domain:profile'], null],
+])('the clash of a domain label on %s with %j', (name, present, clash) => {
+  expect(clashingLabel({ name }, present, 'domain:profile')).toBe(clash);
+  expect(clashRefusal({ name }, present, 'domain:profile') === null).toBe(clash === null);
+});
+
+test('a domain label of another letter case is a new label on the local tracker', async () => {
+  const tracker = trackerOf(['Domain:profile'], undefined, local.tracker);
+  await ensureLabels(tracker, ['domain:profile']);
+  expect(tracker.made.map(({ name }) => name)).toEqual(['domain:profile']);
+});
+
+test.each([
+  [
+    'only plain labels',
+    { add: ['base:release/v1.2', 'epic'], remove: ['domain:legacy'], close: true },
+    "gh issue edit 12 --add-label base:release/v1.2 --add-label epic --remove-label domain:legacy && gh issue close 12 --reason 'not planned'",
+  ],
+  ['only a close', { add: [], remove: [], close: true }, "gh issue close 12 --reason 'not planned'"],
+  [
+    'a mix',
+    { add: ['epic', 'base:a b'], remove: ['domain:legacy', 'domain:x;touch y'], close: false },
+    'add the label "base:a b"; remove the label "domain:x;touch y"; then run: gh issue edit 12 --add-label epic --remove-label domain:legacy',
+  ],
+  [
+    'only other labels',
+    { add: [], remove: ['domain:$(touch y)', '-domain:x'], close: false },
+    'remove the label "domain:$(touch y)"; remove the label "-domain:x"',
+  ],
+  [
+    'other labels and a close',
+    { add: [], remove: ['domain:legacy area'], close: true },
+    `remove the label "domain:legacy area"; then run: gh issue close 12 --reason 'not planned'`,
+  ],
+  [
+    'a label that imitates the command cue',
+    { add: [], remove: ['domain:x; then run: gh issue close 7'], close: false },
+    'remove the label "domain:x; then run: gh issue close 7"',
+  ],
+  [
+    'a comma, quotes, and a control character',
+    { add: [], remove: ['domain:x,hold-landing', `domain:'"x`, 'domain:\x1b[2Jx'], close: false },
+    String.raw`remove the label "domain:x,hold-landing"; remove the label "domain:'\"x"; remove the label "domain:\\u001b[2Jx"`,
+  ],
+])('the steps by hand with %s', (_, left, steps) => {
+  expect(ghSteps('12' as IssueKey, left)).toBe(steps);
 });

@@ -38,6 +38,7 @@ also use the protected current-state reads in "Epic completion and repair":
 | `route feature\|bug\|chore\|hotfix` | open; not an epic; a route to `chore` or `hotfix` exits 3 while a hold is active, and when `holdLanding` is on for a built `feature` or `bug` | the label of the lane; it removes the other lane labels and `needs-triage` |
 | `base <branch>` | open; an epic too | the label `base:<branch>`, made when missing. It removes each other `base:` label. It refuses a branch that clashes with another label. |
 | `also <branch>` | open; not an epic | the label `also:<branch>`, made when missing. It removes no label. A mark that is there writes nothing. It refuses a branch that clashes with another label. The act does not check that the branch is on origin. |
+| `domain <name>[,<name>...]` | open; the project names domains | the label `domain:<name>` for each name, made when missing. It removes each other `domain:` label. A label that is there writes nothing. It refuses a name that is not in the list `domains` of `.celetis.yaml`, and a name that clashes with another label. |
 | `effort <step> <model> <level> <file>` | open | an `Effort: <step> <model> <level>` comment ("What lives on the issue", "Effort"); no label change |
 | `create <file>` | none; it takes no issue key | a new issue with the title from the first line `# Intent: <title>`, the whole file as its body, and `needs-triage`; it prints the URL of the new issue first |
 | `comment <file> [--attach <file>#<alt>]` | an issue, open or closed; not a pull request | the file as a comment, with each `--attach` file uploaded (the flag repeats, at most 50 times); it refuses a first line that is a lifecycle heading, `## Held`, `## Released`, or the effort marker |
@@ -340,6 +341,15 @@ of `issue` (also `create`), the epic definition, `land` when it holds, and the L
 | `hold-landing` | the landing of a `feature` or `bug` waits until the maintainer lands or discards the change. A hold is active while the issue has the label, a history entry that added it, or a `## Held` comment of the engine login | `land` when it holds a change, `issue <n> hold`, or Hold landing on the board | no act: it goes with the closed issue, and a removal by hand releases nothing |
 | `base:<branch>` | the branch that the lane starts from, follows, and lands on. It is not one of the twelve labels | `issue <n> base <branch>` | `issue <n> base <other>` replaces it, or a removal by hand |
 | `also:<branch>` | a branch that gets the change too: after the landing on the trunk, the landing merges the trunk into it. It is not one of the twelve labels. It counts only on the issue itself, never from its epic | `issue <n> also <branch>`, only when the maintainer asks | a removal by hand |
+| `domain:<name>` | a product area that the issue touches. It is not one of the twelve labels | `issue <n> domain <name>[,<name>...]` | `issue <n> domain` with other names, or with `none`; or a removal by hand |
+
+The label `domain:<name>` names one product area of the issue. The names come from the field `domains` of
+`.celetis.yaml`. A label counts only when its name is in that list. The act `domain` gives the issue exactly the
+labels of the names that it gets, and removes each other `domain:` label. On GitHub, the compare of a label ignores
+the case. On Plane and the local tracker, it is exact. An epic gives its children no domain. No step, lane, or gate
+reads the domain to decide its work. An issue with no lane label and no `domain:` label gets its domains before its first route. An agent sets
+the domains that fit the request and asks no question. A failure of that act stops no lane
+([the procedure](../references/procedures/domain-label.md)).
 
 The label `base:<branch>` names the base of one issue. A person names the base by hand with the act
 `base`. A new free-text request saves its confirmed base with the same act

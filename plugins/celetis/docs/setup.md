@@ -229,6 +229,17 @@ the proposal; the owner commits each source repair before another detached test.
 installs no tool and changes no hook: the report names
 each missing tool and each hook that skips its checks in the test lane (ADR-0018).
 
+## Domains
+
+When `.celetis.yaml` has no `domains`, the session proposes a list of the product areas of the
+project, each with a short text. It asks one question: approve the list, change it, or skip. After
+a change, it shows the new list and asks again. With no areas found, it asks nothing and writes no
+field. The approval writes the list to a temporary file, and `setup write --domains-file <file>` writes it as
+`domains`. A skip writes `domains: {}`, so the question does not return. An unreadable or
+invalid file exits 2 before any write, with `--domains-file <file>: <the error line>`. When
+`domains` is there, setup warns `.celetis.yaml: domains is there; setup leaves it`. Setup does
+not own the field: the maintainer edits it by hand. `setup try` takes the option `--domains-file` and reads no file.
+
 ## `setup write`
 
 - Setup adds the part of a host only when you choose that host. For Claude Code, the part is the

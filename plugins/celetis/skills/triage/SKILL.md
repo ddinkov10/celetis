@@ -92,10 +92,11 @@ Ambiguous — ask the one splitter that resolves it:
 5. **Decide the effort, route, announce, ask to continue**, in this order:
    1. Record the model and the effort level of the lane's first step per
       `<plugin>/references/procedures/effort.md`.
-   2. Route the issue (`celetis --agent <host> issue <n> route <lane>` with the lane `feature`,
+   2. Apply `<plugin>/references/procedures/domain-label.md`.
+   3. Route the issue (`celetis --agent <host> issue <n> route <lane>` with the lane `feature`,
       `bug`, `chore`, or `hotfix`).
-   3. State the pick and the one-liner (`→ /celetis:bug #<n>: <one-liner>`).
-   4. Ask the human whether to proceed. On yes, invoke that lane with `#<n>` and follow it; the
+   4. State the pick and the one-liner (`→ /celetis:bug #<n>: <one-liner>`).
+   5. Ask the human whether to proceed. On yes, invoke that lane with `#<n>` and follow it; the
       lane's step-1 confirm is the redirect gate. On no, stop — the route already carries the
       verdict.
 

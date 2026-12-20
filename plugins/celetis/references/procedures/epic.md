@@ -49,12 +49,16 @@ start a parent run or replace explicit acceptance.
 Make each child from a one-line intent file whose first line is `# Intent: <title>`. `<child>`
 is the key at the end of the URL that `issue create` prints
 (`<plugin>/references/procedures/entry.md`, "The contract", **Tracker.**). Before and after each
-`issue create`, follow `<plugin>/references/procedures/issue-create.md`. The route sets the lane
-label of the child:
+`issue create`, follow `<plugin>/references/procedures/issue-create.md`. Make and link the child:
 
 ```bash
 celetis --agent <host> issue create <child intent>
 celetis --agent <host> issue <epic> link <child>
+```
+
+Apply `<plugin>/references/procedures/domain-label.md` to the child. The route sets the lane label of the child:
+
+```bash
 celetis --agent <host> issue <child> route feature
 ```
 

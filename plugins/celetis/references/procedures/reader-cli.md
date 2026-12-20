@@ -1,7 +1,8 @@
 # The reader CLI
 
-The read of a value of `.celetis.yaml` other than the custom text of the entry, for the rules of
-`<plugin>/references/procedures/entry.md` and for `guide` and `<plugin>/references/procedures/ui/captures.md`.
+The read of a value of `.celetis.yaml` other than the custom text of the entry. It serves the rules of
+`<plugin>/references/procedures/entry.md`, `guide`, `<plugin>/references/procedures/ui/captures.md`, and
+`<plugin>/references/procedures/domain-label.md`.
 
 A step that uses another value of `.celetis.yaml` gets it at that step from
 the reader CLI, which validates the whole file, checks each `custom` key against the skills of

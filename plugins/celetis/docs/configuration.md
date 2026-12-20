@@ -23,13 +23,14 @@ root. Comments are allowed. Put nothing after a `---` marker on its line.
 | `worktreeSetup` | A `.ts` file reference relative to the project root, for example `"scripts/worktree-setup.ts"`, or exactly `""` ("Setup file and instruction text") | No setup |
 | `suite` | A path relative to the project root of a TypeScript file: the full check of a `merge` landing ("Setup file and instruction text"). It is required with `landing: merge` and refused with `landing: pr` | With `merge`, the config is refused |
 | `trunk` | Optional: the branch where each lane with no `base:` label starts and lands. It is a valid Git branch name. It is not `HEAD`, a lane branch, or a `prototype/` branch of an issue. The engine reads it from the main checkout | The default branch of `origin`. A value equal to the default branch changes nothing. The move steps are in `docs/workflow.md` |
+| `domains` | Optional: a mapping from a domain name to its text. `/celetis:setup` proposes the list, and the maintainer approves it. An empty mapping means no domains. A name matches `[a-z][a-z0-9-]*`, has at most 30 characters, and is not `none`. A text is one nonempty line. The file order is the board order. The engine reads it from the main checkout | No domains |
 | `holdLanding` | A boolean. `true` holds each built `feature` and `bug` issue on its branch until the maintainer lands or discards it on the board (`docs/workflow.md`, "A held change"). `true` with `landing: pr` is refused | `false`: no issue is held; one issue can still be held by `celetis --agent <host> issue <n> hold` or the board |
 | `custom` | Mapping from a skill name of the plugin to an instruction string: an addition to the procedure of that skill | No addition for an omitted skill |
 | `codexProfiles` | Mapping from a runtime identity to its profile: four ordered model slots and the reviewer minimum for that dispatch surface | Each Codex child keeps the parent's model |
 | `opencodeProfiles` | Mapping from a runtime identity to its profile, as for `codexProfiles` | No OpenCode dispatch: an OpenCode scoring call refuses |
 
 The engine reads `tracker`, `landing`, `suite`, `holdLanding`, `gates`, `agents`, `sessions`, `autoLanes`, `board`,
-`codexProfiles`, and `opencodeProfiles` from the project root of the main checkout. It reads them
+`domains`, `codexProfiles`, and `opencodeProfiles` from the project root of the main checkout. It reads them
 there also when a command starts in a lane or in a folder below the project root.
 The engine also reads `maxAgents` from the project root of the main checkout.
 The worktree command reads `worktreeSetup` from the lane checkout. At a skill entry, the active
@@ -425,6 +426,7 @@ its reader. ADR-0196 records the rule.
 | 5 | Moves `agents.<step>` to `agents.steps.<step>`, and adds the required `agents.order` (#482) | Moves each step preference; writes `agents.order` from the hosts of setup |
 | 6 | Adds the tracker `plane` and the field `plane` (#12) | Set `schema: 6`; no other field changes |
 | 7 | Adds the optional field `trunk` (#534) | Set `schema: 7`; no other field changes |
+| 8 | Adds the optional field `domains` (#540) | Set `schema: 8`; no other field changes |
 
 ## Start the board
 

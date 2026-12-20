@@ -12000,6 +12000,7 @@ var setupOptions = [
   optional2("--setup-file", "<file>"),
   repeated(optional2("--ignore", "<line>")),
   optional2("--baseline-file", "<file>"),
+  optional2("--domains-file", "<file>"),
   optional2("--trunk", "<branch>")
 ];
 var issueActs = {
@@ -12030,6 +12031,16 @@ var issueActs = {
     purpose: "Marks a branch that also gets the change of an issue. After the landing, the landing merges the trunk into that branch. Run it only when the maintainer asks for that branch.",
     prerequisite: "open; not an epic",
     writes: "the label `also:<branch>`, made when missing. It removes no label. A mark that is there writes nothing. It refuses a branch that clashes with another label. The act does not check that the branch is on origin."
+  },
+  domain: {
+    words: ["domain", "<name>[,<name>...]"],
+    flags: [],
+    read: false,
+    names: { "<name>[,<name>...]": "domains" },
+    argument: "domains",
+    purpose: "Sets the domains of an issue. The names are the full set of the issue: it gets the labels of these names and loses each other domain label. The name `none` removes each domain. An epic can have one.",
+    prerequisite: "open; the project names domains",
+    writes: "the label `domain:<name>` for each name, made when missing. It removes each other `domain:` label. A label that is there writes nothing. It refuses a name that is not in the list `domains` of `.celetis.yaml`, and a name that clashes with another label."
   },
   effort: {
     words: ["effort", "<step>", "<model>", "<level>", "<file>"],
@@ -12531,7 +12542,7 @@ var commands = [
     purpose: act.purpose,
     ..."names" in act ? { names: act.names } : {},
     ...act.deprecated === undefined ? {} : { deprecated: act.deprecated }
-  })), `Makes each issue write of a session in the repository of the checkout. The acts other than the reads (\`view\`, \`list\`, \`state\`, \`epic-state\`), \`create\`, \`comment\`, \`link\`, \`blocked-by\`, \`priority\`, and \`sync\` are the workflow writes that the engine reads. With the local tracker, each write act pulls the local issues from origin before it writes and pushes them after it writes. When origin cannot be reached, the write stays local. The act prints a warning and keeps its exit code. Lifecycle acts write the comment heading before label changes. Before an act adds a label, it makes that label in the repository when it is missing. Each act refuses unmet prerequisites. \`docs/issue-tracker.md\`, "Conventions", gives each act`),
+  })), `Makes each issue write of a session in the repository of the checkout. The acts other than the reads (\`view\`, \`list\`, \`state\`, \`epic-state\`), \`create\`, \`comment\`, \`link\`, \`blocked-by\`, \`priority\`, \`domain\`, and \`sync\` are workflow writes that the engine reads. With the local tracker, each write act pulls the local issues from origin before it writes and pushes them after it writes. When origin cannot be reached, the write stays local. The act prints a warning and keeps its exit code. Lifecycle acts write the comment heading before label changes. Before an act adds a label, it makes that label in the repository when it is missing. Each act refuses unmet prerequisites. \`docs/issue-tracker.md\`, "Conventions", gives each act`),
   entry("next-step", true, [
     form("next-step <n>", [], { ...reads, purpose: "Reads the next step of one issue." }),
     form("next-step", [required2("--open")], { ...reads, purpose: "Reads the next step of each open issue." })
@@ -12584,7 +12595,7 @@ var commands = [
     }),
     form("setup write", [...setupOptions, optional2("--priority-field")], {
       ...changes,
-      purpose: "Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns. It writes `agents.order` of .celetis.yaml from `--hosts`. When that order changes, it removes `agents.order` of .celetis.local.yaml. `--trunk <branch>` names the current branch as the trunk, and it writes the owned field `trunk`. It prints `setup: trunk: <trunk>` when the field is written or kept. With the tracker `github`, `--priority-field` creates the issue field `Priority` when the repository shows none. A creation that fails is a warning and changes no exit."
+      purpose: "Makes a bounded owned refresh and removal. It writes the files that setup owns from the answers, and removes the ones that it no longer owns. It writes `agents.order` of .celetis.yaml from `--hosts`. When that order changes, it removes `agents.order` of .celetis.local.yaml. `--trunk <branch>` names the current branch as the trunk, and it writes the owned field `trunk`. It prints `setup: trunk: <trunk>` when the field is written or kept. `--domains-file <file>` holds the approved domains as a YAML mapping of name to text. It writes them as `domains` of .celetis.yaml when the file has no such field, and it warns and leaves the field when it is there. An unreadable or invalid file exits 2 before any write. With the tracker `github`, `--priority-field` creates the issue field `Priority` when the repository shows none. A creation that fails is a warning and changes no exit."
     }),
     form("setup try", setupOptions, {
       passThrough: "the exit code of the worktree setup script",
@@ -12735,7 +12746,7 @@ var reviewerLevels = levels.filter((level) => level !== "max");
 var models = ["haiku", "sonnet", "opus", "fable"];
 
 // engine/lib/config/core.ts
-var configSchema = 7;
+var configSchema = 8;
 
 class ConfigError extends Error {
   ioCode;
@@ -12935,6 +12946,10 @@ var planeUrlLine = "need an http or https address with no user, query, or fragme
 var planeWorkspaceLine = "need the workspace part of a Plane URL";
 var planeProjectLine = "need the project identifier that Plane shows before the number of an item";
 var planeAddress = /^https?:\/\/[^\s/?#@\\]+(?:\/[^\s?#\\]*)?$/;
+var domainNameLine = "need a domain name: a lowercase letter, then lowercase letters, digits, or -, at most 30 characters, and not none";
+var domainTextLine = "need one nonempty line of text";
+var domainName = string3().regex(/^[a-z][a-z0-9-]{0,29}$/).refine((name) => name !== "none");
+var domainText = string3().refine((text) => text.trim() !== "" && !/[\r\n]/.test(text));
 var plane2 = strictObject({
   url: string3().regex(planeAddress).pipe(url({ protocol: /^https?$/ })),
   workspace: string3().regex(/^[A-Za-z0-9_-]+$/),
@@ -12964,6 +12979,7 @@ function entries(key, entry) {
         ctx.addIssue({ ...issue, path: [name, ...issue.path] });
   });
 }
+var domains = entries(domainName, domainText);
 var configShape = strictObject({
   schema: number2(),
   tracker: _enum(["github", "local", "plane"]),
@@ -12978,6 +12994,7 @@ var configShape = strictObject({
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: boolean2().optional(),
   trunk: string3().refine(trunkName).optional(),
+  domains: domains.optional(),
   suite: nulFree.optional(),
   custom: entries(string3().regex(skillName), nulFree).optional(),
   codexProfiles: entries(string3().min(1), hostProfile).optional(),
@@ -13009,6 +13026,7 @@ var leaves = [
   ["trunk", () => trunkLine],
   ["suite", textLine],
   ["custom.*", textLine],
+  ["domains.*", () => domainTextLine],
   ["codexProfiles.*.reviewer.rank", integerLine],
   ["codexProfiles.*.reviewer.effort", () => "invalid value"],
   ["opencodeProfiles.*.reviewer.rank", integerLine],
@@ -13031,6 +13049,8 @@ function configError(issue, value, prefix = []) {
   }
   if (issue.code === "invalid_key" && at(path, "custom.*"))
     return new ConfigError(path, skillLine);
+  if (issue.code === "invalid_key" && at(path, "domains.*"))
+    return new ConfigError(path, domainNameLine);
   if (issue.code === "invalid_key" && inProfiles(path, "*"))
     return new ConfigError(path.slice(0, 1), "runtime keys must be nonempty");
   const parent = child(value, path.slice(0, -1));

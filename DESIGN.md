@@ -335,8 +335,13 @@ you keeps a line for the cards below the fold.
   bar of 70px shows ("Bottom bar"). The rail and the sidebar never show with the bottom bar.
 - **Work area:** 12px above, 16px at the sides (12px on a phone, with the bar height below), and
   14px below. A banner of a failed read or a dirty tree sits above Board.
-- **Board:** the pane of the tabs fills the work area at each width. The pane is a Console Grey region with a hairline and a
-  16px radius. Its head holds the tab list; its body holds the tab panel.
+- **Board:** the pane of the tabs fills the work area at each width. The pane is a Console Grey region with a
+  hairline and a 16px radius. Its head holds the tab list; its body holds the tab panel. The domain
+  filter sits in the head of Board, beside the tabs. It appears only when the project names domains.
+  The ghost button `Domain` opens a checkbox list of the domains of `.celetis.yaml`, ending with
+  `No domain`. Each row shows its count of open issues. `Clear` resets the filter. A filter that
+  hides issues that need you shows a Beacon Orange count. It reads `N hidden issues need you`, or
+  `N hidden` on a phone, and clears the filter.
 - **Agents:** the Human sessions strip (one slim strip at the top), then Needs you, Running, and Idle.
   From a pane width of 780px they are three columns with a 14px gap: Needs you is the widest
   (`minmax(380px, 1.3fr)`), then Running (`1fr`) and Idle (`0.95fr`), and the three are equal
@@ -455,6 +460,9 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   shows its busy label (`Setting aside`, `Stopping`) at 0.7 opacity with `cursor: not-allowed`.
 - **States:** press scales to 0.97 in 0.1s. Busy shows a spinning icon and 0.7 opacity. Disabled
   is 0.42 opacity with `cursor: not-allowed`, and keeps its accessible reason.
+- **Domain filter:** a ghost button `Domain` in the head of Board, with its checkbox list in a
+  popover. With a filter on, the text button `Clear` sits beside it. The hidden count is a 32px Beacon
+  Orange button with a 40% border and an 8% tint. Hover raises the tint to 14%.
 
 ### Chips
 

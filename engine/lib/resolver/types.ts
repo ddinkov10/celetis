@@ -38,6 +38,7 @@ export type IssueRow = {
   number: IssueKey;
   title: string;
   url: string;
+  domains: readonly string[];
   type: Lane | null;
   state: 'ready' | 'starting' | 'aside' | 'stuck' | 'dirty' | 'blocked' | 'held';
   step: Step | null;

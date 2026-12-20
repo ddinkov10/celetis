@@ -53,4 +53,5 @@ own lane.
 
 ### Any other issue
 
-Run `celetis --agent <host> issue <n> route <lane>`.
+Apply `<plugin>/references/procedures/domain-label.md`. Then run
+`celetis --agent <host> issue <n> route <lane>`.

@@ -776,6 +776,9 @@ describe('the writes', () => {
       'in Plane, add the label epic; remove the label bug; remove the label chore; move the item to the state Cancelled',
     );
     expect(await tracker.byHand?.({ add: [], remove: ['bug'], close: false })).toBe('in Plane, remove the label bug');
+    expect(await tracker.byHand?.({ add: [], remove: ['domain:\x1b[2Jx'], close: false })).toBe(
+      'in Plane, remove the label domain:\\u001b[2Jx',
+    );
     for (const rows of [states.slice(0, 1), 'unreadable'])
       expect(await fake([], { '~/states/': rows }).tracker.byHand?.({ add: [], remove: [], close: true })).toBe(
         'in Plane, move the item to a state of the group cancelled',

@@ -57,6 +57,7 @@ export const ICONS: Record<string, [string, Record<string, string | number>][]> 
     ['circle', { cx: 8, cy: 8, r: 5.75, class: 'track' }],
     ['path', { d: 'M8 2.25A5.75 5.75 0 0 1 13.75 8' }],
   ],
+  filter: [['path', { d: 'M2.5 4.5h11M4.5 8h7M6.5 11.5h3' }]],
   refresh: [['path', { d: 'M13.25 8A5.25 5.25 0 1 1 11.7 4.3M13.25 2.5v3h-3' }]],
   run: [['path', { d: 'M5 3.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L5.9 3.1a.6.6 0 0 0-.9.5Z', class: 'fill' }]],
   go: [['path', { d: 'M5 11 11 5M6.25 5H11v4.75' }]],

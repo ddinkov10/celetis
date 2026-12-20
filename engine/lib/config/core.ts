@@ -7,7 +7,7 @@ import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 7;
+export const configSchema = 8;
 
 type Path = (string | number)[];
 
@@ -282,6 +282,15 @@ const planeProjectLine = 'need the project identifier that Plane shows before th
 
 const planeAddress = /^https?:\/\/[^\s/?#@\\]+(?:\/[^\s?#\\]*)?$/;
 
+const domainNameLine =
+  'need a domain name: a lowercase letter, then lowercase letters, digits, or -, at most 30 characters, and not none';
+const domainTextLine = 'need one nonempty line of text';
+const domainName = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]{0,29}$/)
+  .refine((name) => name !== 'none');
+const domainText = z.string().refine((text) => text.trim() !== '' && !/[\r\n]/.test(text));
+
 const plane = z.strictObject({
   url: z
     .string()
@@ -329,6 +338,8 @@ function entries<T extends z.ZodType>(key: z.ZodType<string>, entry: T) {
   });
 }
 
+const domains = entries(domainName, domainText);
+
 export const configShape = z.strictObject({
   schema: z.number(),
   tracker: z.enum(['github', 'local', 'plane']),
@@ -343,6 +354,7 @@ export const configShape = z.strictObject({
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: z.boolean().optional(),
   trunk: z.string().refine(trunkName).optional(),
+  domains: domains.optional(),
   suite: nulFree.optional(),
   custom: entries(z.string().regex(skillName), nulFree).optional(),
   codexProfiles: entries(z.string().min(1), hostProfile).optional(),
@@ -384,6 +396,7 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['trunk', () => trunkLine],
   ['suite', textLine],
   ['custom.*', textLine],
+  ['domains.*', () => domainTextLine],
   ['codexProfiles.*.reviewer.rank', integerLine],
   ['codexProfiles.*.reviewer.effort', () => 'invalid value'],
   ['opencodeProfiles.*.reviewer.rank', integerLine],
@@ -406,6 +419,7 @@ function configError(issue: z.core.$ZodIssue, value: unknown, prefix: Path = [])
     return new ConfigError(keyPath, 'unknown field');
   }
   if (issue.code === 'invalid_key' && at(path, 'custom.*')) return new ConfigError(path, skillLine);
+  if (issue.code === 'invalid_key' && at(path, 'domains.*')) return new ConfigError(path, domainNameLine);
   if (issue.code === 'invalid_key' && inProfiles(path, '*'))
     return new ConfigError(path.slice(0, 1), 'runtime keys must be nonempty');
   const parent = child(value, path.slice(0, -1));
@@ -424,6 +438,16 @@ export function validateWorktreeSetup(value: unknown): string {
   const found = worktreeSetup.safeParse(value);
   if (!found.success) throw new ConfigError(['worktreeSetup'], typeof value === 'string' ? pathLine : 'need a string');
   return found.data;
+}
+
+export function validateDomains(value: unknown): Readonly<Record<string, string>> {
+  const found = domains.safeParse(value);
+  if (!found.success) throw configError(found.error.issues[0] as z.core.$ZodIssue, { domains: value }, ['domains']);
+  return found.data;
+}
+
+export function parseDomainsText(text: string): Readonly<Record<string, string>> {
+  return validateDomains(sourceValue(parseConfigText(text)));
 }
 
 export function validatePlane(value: unknown): PlaneProject {

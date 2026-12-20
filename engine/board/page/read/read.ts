@@ -196,6 +196,7 @@ const render = () => {
     next.flow,
     next.tracker,
     next.grammar,
+    next.domains,
     next.columns,
     next.history,
     next.source.error,

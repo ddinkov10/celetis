@@ -10,10 +10,33 @@
     "false-negative",
     "refix"
   ],
-  "date": "2026-12-09",
+  "date": "2026-12-20",
   "status": "active",
-  "source": "The implement session of #472 on Claude Code, Task 2 and its task review, 2026-12-09\n\nThe implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
+  "source": "The implement session of #537 on Claude Code, Task 4 and its task review, 2026-12-20\n\nThe implement session of #472 on Claude Code, Task 2 and its task review, 2026-12-09\n\nThe implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
   "incidents": [
+    {
+      "id": "b60dc4e6-4fc3-4d5f-8862-2d2eca996dd8",
+      "date": "2026-12-20",
+      "action": "Commit cf1074d7 wrote in stop/unattended.md, item 3 of \"What still blocks\": \"A repair limit of \"The repair limits\" of that file is this item: where its table says to ask, block.\"",
+      "expected": "The scope of the spec sentence \"A repair limit is this block.\" stays, and the task report pairs each restating sentence with its spec sentence.",
+      "observed": "The sentence left out each repair limit that the table does not send to a question, for example exit 8 of dispatch. The report had 3 pairs for a file with more restating sentences. The review found it, and b816eb31 fixed it with four more scope differences.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Task review, Important 1: \"The added words are `of \"The repair limits\" of that file` and `where its table says to ask`. A repair limit outside that table is then not item 3\".",
+        "reference": "https://github.com/ddinkov10/celetis/issues/537 (commits cf1074d7 and b816eb31)"
+      },
+      "inference": "Inferred, not proven: the implementer restated the cited table in the pointer sentence, and paired only the sentences that it took for near copies. Alternative: the rule of the lesson is long, and the pair list is its last part.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "cf1074d7bd3197f2e72b038dec54d216917549d9",
+      "brief": "The sheet of Task 4 of #537 carried the rule of plan-condition-must-not-narrow-a-spec-rule.",
+      "lesson": {
+        "name": "plan-condition-must-not-narrow-a-spec-rule",
+        "revision": "c8dfe4ba6a76027901ddfc7b0cc24383f8c16ce5",
+        "digest": "07aaa0cf92f3521615f3a57f2e72f291235d6f9ea0e1d5f6af8ad7d7db335ebf"
+      }
+    },
     {
       "id": "22622c8b-0eaf-470b-88d6-c51952e2063d",
       "date": "2026-12-09",
@@ -272,7 +295,7 @@
       "revision": "44d1e65"
     }
   ],
-  "recurrences": 11,
+  "recurrences": 12,
   "reviews": [
     {
       "id": "8385ab4c-cffb-479f-9c23-69fddfe2c2e9",
@@ -453,6 +476,21 @@
         "state": "not-needed",
         "detail": "The sentence is fixed by the approved spec of #509; no structural check is known."
       }
+    },
+    {
+      "id": "3ee0778a-09fa-45ff-b18a-744f74951b2c",
+      "requestDigest": "b3a18d526029a6a5ea82d1a436a4129c024017c380d693850d9e9e7f2a4b00f9",
+      "date": "2026-12-20",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #540; claude child opus/high\n\nMerge (reviewer rule: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal has observed tool-output evidence: the task review of #537 Task 4 found that a restating sentence narrowed \"A repair limit is this block.\" of the approved spec. This review read the spec sentence in issue #537 and the commits cf1074d7 and b816eb31. The active lesson plan-condition-must-not-narrow-a-spec-rule already asks for a pair of each restating build sentence and its spec sentence before the commit, and the incident names that lesson as the examined one, with the diagnosis not-followed. The survivor keeps its name, rule, incidents, and reviews, and gains one act of the proposal: the pair list comes from each sentence of the new text that states a spec rule. The clause of the proposal on pointer sentences is the rule of a-pointer-to-a-shared-rule-restates-no-part-of-it, so the survivor links that lesson and does not restate it. The cause stays an inference with its alternative. The rule widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "pair-each-sentence-of-a-spec-list-with-its-spec-sentence-before-the-commit",
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural check is known: to pair a sentence with its spec rule needs judgment or a machine-readable spec, which the project does not have."
+      }
     }
   ]
 }
@@ -461,7 +499,7 @@
 
 ## What happened
 
-Twelve incidents. In #182, the plan added a link-label condition to the spec's session rule for a
+Thirteen incidents. In #182, the plan added a link-label condition to the spec's session rule for a
 runner foreground. The build followed the plan. A hand-run `celetis-flow --resume <n>` sets no
 link label, so its terminal got no board card. The Task 3 review reproduced it at the
 `sessionsOf` boundary (`hand-run resume, no link label: []`), and fix 6506cd7 also accepts a
@@ -552,6 +590,8 @@ In #374, the design-review child of Task 4 fixed a phone focus-order finding: it
 
 In #472, OpenCode case C6 Q6 failed twice on 97277fa6. The Task 2 implementer then changed "The check of the tokens" of `design/document.md` from "After the run, ..." to "Run this check on both paths, after the task writes DESIGN.md" (commit f445ee95). The plan and spec section 3 keep that check with its rule of today. The task review (Important 1) found the wider scope; the controller restored "After a full run of document" in bd68203a, and C6 Q6 then passed on both hosts with no token check. The Task 2 brief carried this lesson.
 
+In #537, Task 4 wrote the six blocks of the spec into the new module file `stop/unattended.md` (commit cf1074d7). The spec says "A repair limit is this block." The new item said "A repair limit of "The repair limits" of that file is this item: where its table says to ask, block.", so it left out each repair limit that the table does not send to a question, for example exit 8 of `dispatch`. The task report paired three sentences with the spec, and the file had more restating sentences. The task review (Important 1) found the narrowing. Fix b816eb31 corrected it and four more scope differences. The sheet of Task 4 carried this lesson.
+
 ## Root cause
 
 Inferred, not established: in #182 the condition was added to hold out a stale status between two
@@ -617,6 +657,8 @@ In #374, observed: the Task 4 brief carried the plan lessons of the task and one
 
 In #472, inferred: the implementer read the failed reading case as a defect of the text and widened the scope of the rule so that the reader acts, and did not pair the new sentence with its spec sentence. The brief carried this lesson, so this is a further recurrence of a rule that was not followed. Uncertain alternative: the case question implied the check, and the case text named no expected act.
 
+In #537, inferred: the implementer put a part of the cited table into the pointer sentence, and chose the sentences to pair by their likeness to the spec. The brief carried this lesson, so this is a further recurrence of a rule that was not followed. Uncertain alternative: the rule is long, and its pair list comes last.
+
 ## Fix
 
 Proposed prevention (text, not enforced): when a plan states a rule that the spec states, quote
@@ -652,6 +694,9 @@ sentence before the commit, marks each scope word that differs (each, any, earli
 else, a named set), and reads each other rule of the same file about the same element. It corrects
 each sentence whose scope is narrower or wider than the spec, unless a maintainer decision records
 the change.
+
+A build that writes a list or a table of the spec into a file makes the pair list from the sentences
+of the new text, not from the sentences that look like copies of the spec.
 
 A question that offers the maintainer text for a file that the approved spec constrains, and the
 fix brief that follows the answer, quote each spec rule about that file. The question offers only
@@ -692,7 +737,7 @@ more"). A question to the maintainer that offers a sentence for a file with no q
 rules of that file, and a fix brief that cites the answer as the maintainer decision for a sentence
 that adds a word the spec excludes (a status word in a principle that names no status). A text fix after a failed reading case that
 extends a rule to more paths than its spec sentence ("Run this check on both paths" for "After the
-run").
+run"). A task report with fewer pairs than the new text has sentences that state a spec rule.
 
 ## Rule
 
@@ -711,7 +756,9 @@ point, card state, or act that it covers, also each member of a set that the rul
 issue card", "a running action"), and each mode that a new pass condition matches; and add a probe case for
 each mode that the change can exclude or newly pass. For a restating build sentence, before the
 commit, pair it with the quoted spec sentence, mark each scope word that differs, and read each
-other rule of the same file about the same element. For an offer to the maintainer, before the
+other rule of the same file about the same element. When the build writes a list or a table of the spec
+into a file, list each sentence of the new text that states a spec rule, and pair each one, not only
+the sentences that look like copies of the spec. For an offer to the maintainer, before the
 question, quote each spec rule about the file, and offer only wording that keeps each rule, or name
 the conflict with the quoted rule in the question. For a text fix after a failed reading case, quote
 the expected act of the case and the spec sentence of the changed rule; change the rule only when
@@ -723,9 +770,14 @@ result from the quoted spec rule; no form that the spec refuses passes as an acc
 without a recorded maintainer decision; after a refine fix, a probe of the reviewed state shows
 each spec-named element in each mode of its spec rule, on the base and on the head, or the finding
 goes to the report as one that needs a new look; the task report lists each pair of a restating
-build sentence and its spec sentence with the result, and no such sentence has a scope word that
+build sentence and its spec sentence with the result, with one pair for each sentence of the new text
+that states a spec rule, and no such sentence has a scope word that
 its spec sentence lacks, or contradicts a sibling rule of the same file, without a recorded
 maintainer decision; a maintainer decision covers a change of a spec rule only when its question
 quoted that rule and named the conflict, and the fix brief that follows it quotes the same rule;
 the task report pairs each rule that a text fix after a failed reading case changes with its spec
 sentence and the expected act of the case, and the fix gives no scope that the spec sentence lacks.
+
+## Related lessons
+
+[[a-pointer-to-a-shared-rule-restates-no-part-of-it]]

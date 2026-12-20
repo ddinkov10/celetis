@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { convertConfig } from './convert.ts';
-import { type ConfigError, configErrors, configSchema, parseConfigText, readSchema, validateConfig } from './core.ts';
+import {
+  type ConfigError,
+  configErrors,
+  configSchema,
+  parseConfigText,
+  parseDomainsText,
+  readSchema,
+  validateConfig,
+} from './core.ts';
 
 const valid = 'schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n';
 
@@ -97,9 +105,9 @@ describe('config', () => {
   });
 
   test('refuses a schema above the reader', () => {
-    const error = refuse('schema: 8\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
-    expect(error.message).toBe('the file has schema 8, a newer one');
-    expect(error.schema).toBe(8);
+    const error = refuse('schema: 9\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
+    expect(error.message).toBe('the file has schema 9, a newer one');
+    expect(error.schema).toBe(9);
   });
 });
 
@@ -209,7 +217,7 @@ describe('the tracker plane', () => {
   test('a schema 5 file converts with no other change', () => {
     expect(
       convertConfig('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 7']);
+    ).toEqual(['sets schema: 8']);
   });
 
   test('accepts a trunk', () => {
@@ -227,10 +235,72 @@ describe('the tracker plane', () => {
     },
   );
 
-  test('the schema is 7 and a schema 6 file converts with no other change', () => {
-    expect(configSchema).toBe(7);
+  test('the schema is 8 and a schema 6 file converts with no other change', () => {
+    expect(configSchema).toBe(8);
     expect(
       convertConfig('schema: 6\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 7']);
+    ).toEqual(['sets schema: 8']);
+  });
+
+  test('a schema 7 file validates without domains and converts with no other change', () => {
+    expect(validateConfig(parseConfigText(valid)).domains).toBeUndefined();
+    expect(convertConfig(valid, null)?.changes).toEqual(['sets schema: 8']);
+  });
+});
+
+const domainText = (lines: string) => `${valid}domains:\n${lines}`;
+
+describe('the field domains', () => {
+  test('reads the names in the order of the file', () => {
+    const config = validateConfig(
+      parseConfigText(domainText('  authorization: sign-in, roles\n  profile: the account page\n')),
+    );
+    expect(config.domains).toEqual({ authorization: 'sign-in, roles', profile: 'the account page' });
+    expect(Object.keys(config.domains ?? {})).toEqual(['authorization', 'profile']);
+  });
+
+  test('accepts the name of an inherited key', () => {
+    expect(validateConfig(parseConfigText(domainText('  constructor: build tools\n'))).domains).toEqual({
+      constructor: 'build tools',
+    });
+  });
+
+  test('accepts an empty mapping and no field', () => {
+    expect(validateConfig(parseConfigText(`${valid}domains: {}\n`)).domains).toEqual({});
+    expect(validateConfig(parseConfigText(valid)).domains).toBeUndefined();
+  });
+
+  test('accepts a name of 30 characters', () => {
+    const name = 'a'.repeat(30);
+    expect(validateConfig(parseConfigText(domainText(`  ${name}: x\n`))).domains).toEqual({ [name]: 'x' });
+  });
+
+  test.each(['none', 'Profile', '1a', '__proto__', 'a'.repeat(31)])('refuses the domain name %s', (name) => {
+    expect(refuse(domainText(`  ${name}: x\n`))).toMatchObject({
+      field: `domains.${name}`,
+      message:
+        'need a domain name: a lowercase letter, then lowercase letters, digits, or -, at most 30 characters, and not none',
+    });
+  });
+
+  test.each(['""', '"  "', '"x\\ny"', '3'])('refuses the text %s', (text) => {
+    expect(refuse(domainText(`  a: ${text}\n`))).toMatchObject({
+      field: 'domains.a',
+      message: 'need one nonempty line of text',
+    });
+  });
+
+  test.each(['[a]', 'null'])('refuses domains: %s', (value) => {
+    expect(refuse(`${valid}domains: ${value}\n`)).toMatchObject({ field: 'domains', message: 'need an object' });
+  });
+
+  test('parses the text of the mapping only', () => {
+    expect(parseDomainsText('authorization: sign-in\nprofile: x\n')).toEqual({
+      authorization: 'sign-in',
+      profile: 'x',
+    });
+    expect(parseDomainsText('{}')).toEqual({});
+    expect(() => parseDomainsText('')).toThrow('need one YAML document');
+    expect(() => parseDomainsText('a: x\na: y\n')).toThrow('duplicate key');
   });
 });

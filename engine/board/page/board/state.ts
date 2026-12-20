@@ -369,7 +369,7 @@ export const focusNeed = (): void => {
   const target = session
     ? document.querySelector<HTMLElement>(`#human [data-key="${CSS.escape(keyOf(session))}"]`)
     : document.querySelector<HTMLElement>('#col-needs .card');
-  target?.focus();
+  (target ?? areaStop()).focus();
 };
 
 export const screen = {

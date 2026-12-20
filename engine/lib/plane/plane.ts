@@ -632,8 +632,8 @@ export function planeTracker(place: PlaneProject, client: PlaneClient, acts: Act
           )
         : undefined;
       const steps = [
-        ...add.map((name) => `add the label ${name}`),
-        ...remove.map((name) => `remove the label ${name}`),
+        ...add.map((name) => `add the label ${printable(name)}`),
+        ...remove.map((name) => `remove the label ${printable(name)}`),
         ...(close
           ? [
               `move the item to ${cancelled === undefined ? 'a state of the group cancelled' : `the state ${printable(cancelled.name)}`}`,

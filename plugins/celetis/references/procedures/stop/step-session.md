@@ -42,8 +42,11 @@ One of these ends this session: the `ready-for-human` act, the `stopped` act, th
 skill names as the last act, or the act that moves the line with the acts that the skill names
 after it.
 
-An `issue <n> <act>` that exits 6 with `complete it by hand: <command>` stopped partway. That command is
-an act of the maintainer: run no part of it, and hand the stop to the issue with the line as the
+The next two paragraphs do not hold for the act `domain`: follow
+`<plugin>/references/procedures/domain-label.md`, "The steps", step 5.
+
+An `issue <n> <act>` that exits 6 with `complete it by hand: <steps>` stopped partway. Those steps are
+an act of the maintainer. Do no part of them, and hand the stop to the issue with the line as the
 message.
 
 After an exit 6 of an `issue <n> <act>`, apply `<plugin>/references/procedures/stop/stop.md`, "The two modes", for a partial write.
