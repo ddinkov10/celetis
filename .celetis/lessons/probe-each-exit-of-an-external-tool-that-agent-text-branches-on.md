@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "probe-each-exit-of-an-external-tool-that-agent-text-branches-on",
-  "description": "Agent text branched on outcomes of a command with no probe of the exact form: #441 (motion-capture exits 1 with no frames), #461 (issue view --latest exits 2 on a heading with no '## '), and #459 (next after an already sent refusal resumes the running child)",
+  "description": "Agent text branched on outcomes of a command with no probe of the exact form: #441 (motion-capture exits 1 with no frames), #461 (issue view --latest exits 2 on a heading with no '## '), #459 (next after an already sent refusal resumes the running child), and #493 (init with two engines writes other example test files)",
   "tags": [
     "process",
     "false-negative",
@@ -10,8 +10,26 @@
   ],
   "date": "2026-12-03",
   "status": "active",
-  "source": "agent final review of #459 (lane feat/459-intent-a-session-builds-the)\n\nThe implement session of #461 on Claude Code, task audits of Tasks 2 and 3, 2026-12-07\n\nagent: final whole-branch review of #441 (inline implement session), reviewer probe confirmed by the session",
+  "source": "The implement session of #493 on Claude Code, Task 5 and its review, 2026-12-20\n\nagent final review of #459 (lane feat/459-intent-a-session-builds-the)\n\nThe implement session of #461 on Claude Code, task audits of Tasks 2 and 3, 2026-12-07\n\nagent: final whole-branch review of #441 (inline implement session), reviewer probe confirmed by the session",
   "incidents": [
+    {
+      "id": "f9f597d7-f129-4341-80cb-c5357287fb10",
+      "date": "2026-12-20",
+      "action": "Task 5 wrote `npx e2e run tests/example.e2e.ts` as the proof of setup for each product, and permitted the option value `--engine web,mobile`. Task 1 had probed `init` only with `web` and only with `mobile`.",
+      "expected": "The text names the files that `init` writes for each value that it permits.",
+      "observed": "For `web,mobile`, `init` writes `tests/web.e2e.ts` and `tests/mobile.e2e.ts`, so the named file does not exist and the proof gives a false failure. The reading case on two hosts repeated the wrong path, and a review that read the package source found it.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "e2e 0.26.1, docs/reference/cli.mdx:181: \"With several engines, one file per engine instead, such as `tests/web.e2e.ts` and `tests/electron.e2e.ts`\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/493 (commits f349d3d4 and ad8601c6)"
+      },
+      "inference": "Inferred, not proven: the probe task and the text task used different value sets, and no step compared them. Alternative: the author read the two single-value probes as a proof for the combination.",
+      "diagnosis": [
+        "not-retrieved"
+      ],
+      "revision": "f349d3d4156daf3b2cb9e8dc6a8105206d9daf0b",
+      "brief": "The lesson rules of Task 5 in the plan of #493 do not list probe-each-exit-of-an-external-tool-that-agent-text-branches-on, whose rule asks for a probe \"with each chosen value in the form that the text writes\"."
+    },
     {
       "id": "06cdd0da-ee89-4a30-8cb4-ab5ccfcd9e15",
       "date": "2026-12-08",
@@ -76,7 +94,7 @@
       "revision": "6c4cc61"
     }
   ],
-  "recurrences": 2,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "ae391586-74f8-4116-8b33-9d42ddab418d",
@@ -122,6 +140,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: which act each outcome of a command needs is a judgment of the plan."
       }
+    },
+    {
+      "id": "467ed0e2-f820-48fa-acae-48c9f89d0ef8",
+      "requestDigest": "7d627bc3365bb0c388f50da51e112b65cdd304e755f0e2a5d3bcb999fadb3d5f",
+      "date": "2026-12-21",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #493; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The rule of the active lesson probe-each-exit-of-an-external-tool-that-agent-text-branches-on already asks for a probe of the exact command form \"with each chosen value in the form that the text writes\" for each outcome, a written file too, that agent text names; the value web,mobile of the proposal is such a chosen value, and its incident brief names that lesson as not retrieved in Task 5. The incident is observed evidence (the e2e 0.26.1 document line cli.mdx:181), and the lane agrees: plugins/celetis/skills/setup/E2E.md:79 and plugins/celetis/docs/setup.md:738 now name tests/web.e2e.ts and tests/mobile.e2e.ts for web,mobile (fix commit ad8601c6). No live or historical lesson holds the incident. The survivor keeps the active name, every incident, source, and review, and makes explicit that each permitted value and combination of a list option gets a probe, or a labeled read of the documents and source of the pinned version; the inferred cause stays labeled with its alternative. The tag test of the proposal is not kept, because the lesson is about agent text and the survivor already has false-negative. The rule adds a check, weakens none, widens no permission, and adds no network or credential act.",
+      "related": [
+        "read-the-tool-output-for-each-value-combination-that-agent-text-permits",
+        "probe-each-exit-of-an-external-tool-that-agent-text-branches-on"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: which values and combinations of an option the text permits, and which outcomes a branch needs, is a judgment of the plan."
+      }
     }
   ]
 }
@@ -136,6 +169,8 @@ In #461 (2026-12-07), Task 3 wrote `issue <n> view --latest 'Reading checks for 
 
 In #459 (2026-12-08), Task 6 wrote in `dispatch.md` that a refusal whose reason says that the dispatch is voided, already sent, or unknown leads to `next` again with the same arguments, which returns the current dispatch. The final review probed the lane engine at 3c40e6c: after a marked and started call and a denied duplicate, `next implementer` returned `{"status":"ready","action":"resume","child":"a1111111111111111","sameId":false}`, a new resume that sends the running child a second brief. Fix commit c5406f2 made an already sent refusal send nothing and run no `next`.
 
+In #493 (2026-12-20), Task 1 probed `init` of the test runner `e2e` with one engine at a time (`web`, then `mobile`). Task 5 wrote setup text that also permits `--engine web,mobile`, and named `tests/example.e2e.ts` as the example test of each case. With two engines, `init` writes one file for each engine, `tests/web.e2e.ts` and `tests/mobile.e2e.ts` (e2e 0.26.1, `docs/reference/cli.mdx:181`), so the named file does not exist and the proof gives a false failure. The reading case on two hosts repeated the wrong path; a review that read the package source found it. Fix commit ad8601c6 names the example test of each target.
+
 ## Root cause
 
 Inferred: the plan took the failure behavior of the tool from a reading of its source and from the passing probe, not from a probe of each failure case that the text branches on. Two fresh-reader audits read the text against the spec and the skill files, not against a run, so they did not catch it. Alternative: the reviewer focus named the case, but as a premise to keep, not as a claim to probe.
@@ -143,6 +178,8 @@ Inferred: the plan took the failure behavior of the tool from a reading of its s
 In #461, inferred: the session took the heading form from its own report line and did not run the command. This lesson did not reach the Task 3 brief, and its scope named an external tool, so a session could read it as not covering a command of the project. Alternative: the rule was known and skipped.
 
 In #459, inferred: the text took one act for three refusal reasons from the plan wording, and no probe ran that act in the state that each reason leaves. This lesson did not reach the Task 6 brief. Uncertain: Step 2 of Task 6 of the plan required the grouping, so the plan carried the premise too.
+
+In #493, inferred, not proven: the probe task and the text task used different value sets, and no step compared them. This lesson was not in the lesson rules of Task 5. Alternative: the author took the two single-value probes as a proof for the combination.
 
 ## Fix
 
@@ -152,13 +189,15 @@ After #461, the rule covers each command that agent text runs, also a command of
 
 After #459, the rule also covers the act that the text names after an outcome, for example a rerun after a refusal reason: run that act in the state that the outcome leaves. This stays text, because the mapping of outcomes to acts is a judgment.
 
+After #493, the rule also covers each combination of values that the text permits for an option that takes more than one value: a probe of each single value does not prove the combination. Proposed, not enforced: a plan whose text passes a list option gives its probe task one probe with two values. This stays text, because the set of permitted values is a judgment of the text.
+
 ## Detection signature
 
 A command form in a skill or a module, with a branch on its exits, and no recorded probe of that form; a run of that form exits 2 (usage), or gives an outcome that no branch names.
 
 ## Rule
 
-Applies when agent text names an act for an outcome of a command (an exit code, an output line, a refusal reason, a written file), also a failure case. The command can be an external tool or a command of the project, and the text can choose a value of its arguments (a heading, a name, a mode). Action: before the text is written or committed, run the exact command form that the text names, with each chosen value in the form that the text writes, on a probe input for each outcome that the text branches on, and write the branch from the observed exit code and line, quoted. When the text names a next act for an outcome (for example a rerun after a refusal reason), reproduce the state that each outcome leaves, run that act in it, and write the act from the observed result; give two outcomes one act only when their probes agree. When no safe probe input can produce an outcome, label that branch unverified in the external facts of the plan and name the missing probe. Check: each branch of the text names an outcome that a recorded probe of that exact form produced, and each named next act has a recorded probe in the state of its outcome, or the branch is labeled unverified with its missing probe, and no branch rests on an unlabeled premise.
+Applies when agent text names an act for an outcome of a command (an exit code, an output line, a refusal reason, a written file), also a failure case. The command can be an external tool or a command of the project, and the text can choose a value of its arguments (a heading, a name, a mode), or permit more than one value or a list of values for one option. Action: before the text is written or committed, run the exact command form that the text names, with each chosen value in the form that the text writes, on a probe input for each outcome that the text branches on, and write the branch from the observed exit code and line, quoted. When the text names a next act for an outcome (for example a rerun after a refusal reason), reproduce the state that each outcome leaves, run that act in it, and write the act from the observed result; give two outcomes one act only when their probes agree. When an option takes more than one value or a list, list each value and each combination that the text permits, and compare the list with the recorded probes: a probe of each single value does not prove a combination. When a probe of an entry is not permitted, read the documents and the source of the pinned version, and label the result unexecuted with its source line. When no safe probe input can produce an outcome, label that branch unverified in the external facts of the plan and name the missing probe. Check: each branch of the text names an outcome that a recorded probe of that exact form produced, and each named next act has a recorded probe in the state of its outcome, and each permitted value and combination of a list option names its probe or its source line, or the branch is labeled unverified with its missing probe, and no branch rests on an unlabeled premise.
 
 ## Related lessons
 

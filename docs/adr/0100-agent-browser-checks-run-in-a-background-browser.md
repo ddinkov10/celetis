@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-15
+2026-12-20
 
 ## Related
 
@@ -13,6 +13,8 @@
 - [ADR-0193](0193-the-design-review-scans-the-changed-states-compares-the-other-screens-and-keeps-each-ignore-narrow.md): the in-page scan and the element counts of the `detect` scenario take the Verify row.
 - [ADR-0067](0067-component-research-binds-behavior-and-guides-looks.md): the maintainer installs
   the browser tools, and the session uses only its own browser. That rule stays in force.
+- [ADR-0215](0215-the-lanes-keep-a-repeatable-ui-check-as-an-e2e-test.md): the e2e runner's headless
+  browser for a Verify scenario that is an e2e test.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): a shared procedure is a module, and
   host tool names stand only in the host files of a module (ADR-0183).
 - `plugins/celetis/references/procedures/browser.md`, `design.md`, `ui.md`, and
@@ -62,13 +64,14 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
 
 - **Two roles.** `plugins/celetis/references/procedures/browser.md` names them. The background
   browser shows no window and does each agent check. Its named form is a Playwright MCP server with
-  `--isolated` and `--headless`. A script with a headless browser counts too for a capture. A
-  remote browser tool of the host counts too for rung 4 of the component research. The window browser is a
-  Playwright MCP server with `--isolated` and no `--headless`, `--viewport-size`, or `--device`, so
-  its pages follow the window (ADR-0080, #532). It does only the `generate` pick and
-  its sign-in. A tool that shows a window (the window browser, the browser pane of the host) does no
-  agent check. A server with `--extension`, `--cdp-endpoint`, or `--shared-browser-context` is
-  neither role.
+  `--isolated` and `--headless`. A script with a headless browser counts too for a capture. The
+  headless browser of the e2e runner counts too for a Verify scenario that is an e2e test
+  (ADR-0215). A remote browser tool of the host counts too for rung 4 of the component research. The
+  window browser is a Playwright MCP server with `--isolated` and no `--headless`,
+  `--viewport-size`, or `--device`, so its pages follow the window (ADR-0080, #532). It does only
+  the `generate` pick and its sign-in. A tool that shows a window (the window browser, the browser
+  pane of the host) does no agent check. A server with `--extension`, `--cdp-endpoint`, or
+  `--shared-browser-context` is neither role.
 - **The role comes from the arguments.** Before its first call, each actor (a session, and each
   child that makes browser calls) reads the configuration of each server that runs
   `@playwright/mcp`, with any server name, as the host part says. A server whose mode the arguments
@@ -80,11 +83,13 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   are the two assessments of the design review and the CSP-bypass call of "The check". The sixth
   row, the pick and its sign-in, uses the window browser, and it is the only window row. The motion
   pass has no row: `motion-capture` of `impeccable` runs its own browser (ADR-0163). Each row keeps
-  the outcome that its caller had.
+  the outcome that its caller had. An e2e test of a Verify scenario (ADR-0215) is the exception: it
+  uses the headless browser of the e2e runner.
 - **No fallback.** No row falls back to the other browser, also when its own browser is missing.
-  Only the URL scans of the `detect` scenario run their own headless browser, and they are not in the table.
-  The element counts and the in-page scans of that scenario take the Verify row (ADR-0193). A host with only the
-  old `playwright` entry gets the missing outcome of each background row.
+  Only the URL scans of the `detect` scenario run their own headless browser, and they are not in
+  the table. The element counts and the in-page scans of that scenario take the Verify row
+  (ADR-0193). A host with only the old `playwright` entry gets the missing outcome of each
+  background row, except an e2e test (ADR-0215).
 - **The sign-in rule.** An act of the background browser never asks the maintainer to sign in and
   never enters a credential. On a page that asks for a sign-in it closes the tab and takes the
   outcome of its row, with the cause. The only sign-in is the one of the pick, in the window
@@ -115,8 +120,9 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
   pick and its sign-in. This holds for each row of "The acts" of `browser.md` but the pick row; the
   `detect` scenario was headless before.
 - Each host needs a second server entry. A host with only the old `playwright` entry (no
-  `--headless`), which both hosts of the maintainer had, gets the missing outcome of each row of the
-  background browser until the maintainer runs the README commands.
+  `--headless`) gets the missing outcome of each row of the background browser. An e2e test
+  (ADR-0215) is the exception. Both hosts of the maintainer had only that entry until the maintainer
+  runs the README commands.
 - A host can accept the call on the background browser and refuse it on the window browser, for
   example through a permission rule that names the server. Then the look decision stops at the
   pick, after the prototype checkout exists. The maintainer accepted this cost.

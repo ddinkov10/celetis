@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-16
+2026-12-20
 
 ## Related
 
@@ -99,9 +99,10 @@ the manifests, the lockfiles, the version pins, and the CI workflows, and propos
   failed setup removes the new lane. The session reads only the names of the ignored files.
 
 The session shows the script, each copied file, each excluded credential path, each tool that each
-machine needs, and the checks of the test, and it asks before any write. Setup installs no tool.
-With no manifest, the session proposes no script. A `worktreeSetup` that is there, also `""`,
-stays and goes to the test as it is: an empty field is the maintainer's choice of no setup.
+machine needs, and the checks of the test, and it asks before any write. Setup installs no tool,
+except the e2e runner after a yes (ADR-0215). With no manifest, the session proposes no script. A
+`worktreeSetup` that is there, also `""`, stays and goes to the test as it is: an empty field is the
+maintainer's choice of no setup.
 
 **A test lane before any write** (decision 1). `scripts/celetis setup try` takes the options of
 `write`. It removes a test lane that an earlier run left, and it stops on a folder there that is

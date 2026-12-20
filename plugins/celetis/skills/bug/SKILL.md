@@ -32,9 +32,15 @@ one-character diff runs the same lane.
    Read the issue per `<plugin>/references/procedures/capture.md`, "A step with a record": the newest
    `## Captured` comment holds the person's answers.
 4. **Invoke `superpowers:systematic-debugging`** — MANDATORY, no self-granted exemptions; the red
-   repro is the spec's repro. A captured root cause (step 3) is the first hypothesis, and the red
+   repro is the spec's repro. See "The red repro on the runner" below. A captured root cause (step 3) is the first hypothesis, and the red
    repro and the causal chain decide it, as the module of step 3 says. Apply
    `<plugin>/references/procedures/diagnosis.md`, "The diagnosis". A bug that shows on screen gets a capture repro of the failing screen at its size, with a label for what it shows. Post the repro on the issue per `<plugin>/references/procedures/ui/captures.md`, before the report.
+
+   **The red repro on the runner.** Read `<plugin>/references/procedures/e2e.md`, "The runner" and "No runner". With no runner, the red repro is the repro of the spec. "No runner" decides the line.
+
+   With a runner, a bug that shows in the UI gets its red repro as an e2e test. Write it by "The test". A run that fails with the failing expression of the bug meets step 5 of that section. Run it before the report, by "The device". When the simulator or the emulator is also ready, run it there too. For a mobile target with no `device`, ask its device question in this step, as "The device" says. For a mobile target with no build line, find the build command in the project. Keep each target that ran, its output, and the answers for the report. For a secret value in that output, follow "The PASS", "The record".
+
+   When the runner cannot reproduce the bug, the red repro is the repro of the spec. A bug that needs a person, or a timing that the runner cannot control, is an example. The report gives the reason.
 5. **Write the report evidence.** Keep these checks together before the decision in step 6.
 
    **Causal chain — every report.** Include `## Causal chain`. Trace backward from the failing
@@ -151,13 +157,17 @@ one-character diff runs the same lane.
 7. **Decide the effort of `plan`, post the report, then invoke `celetis:plan #<n>`.** In this order:
    1. Record the model and the effort level of `plan` per
       `<plugin>/references/procedures/effort.md`.
-   2. `celetis --agent <host> issue <n> root-cause <report>` posts the report with `## Root cause`
+   2. When step 4 wrote a test, remove the test file and each config change of step 4. Do it after the report file holds the text of each.
+   3. `celetis --agent <host> issue <n> root-cause <report>` posts the report with `## Root cause`
       as its first line, so the report file has no heading.
-   3. Invoke `celetis:plan #<n>`: `plan` drives the rest of the chain.
+   4. Invoke `celetis:plan #<n>`: `plan` drives the rest of the chain.
 
    The report is the spec. It holds these parts:
    - the root cause;
    - the red repro;
+   - when step 4 wrote a test: its complete text, and the text of each config change;
+   - each target that ran, with its output, and each target that showed the failure;
+   - the answers about the device and the build command, which the fix task writes into the product, when step 4 asked or found them;
    - the intended behavior;
    - step 3's traps;
    - its `## Causal chain` section;

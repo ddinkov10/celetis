@@ -79,9 +79,9 @@ A fresh session loads changed skills; an existing session does not reload them a
      6. Only `hooks on` writes the files of `impeccable`. Setup edits, stages, and commits none of them. Run this act only when act 5 ran.
         - When `git status --porcelain -- .impeccable/config.json` prints a line, the file is new or changed. It is a product file. Compare its JSON values with those of `HEAD`, and keep the result. The owner runs the format check of the project on the file before the commit. The tool writes its own JSON layout. The verify gate of the project checks the file. Require the product owner to commit it on the local trunk in a separate product change before `try`.
         - For each of `.impeccable/config.local.json` and `.claude/settings.local.json` that `hooks on` wrote, run `git check-ignore -q <path>`. `hooks on` wrote a file when the file is new, or its `git hash-object` changed. When Git does not ignore the file, propose its path as an ignore line. Ask the maintainer to approve or change each proposed line.
+   - **The e2e runner.** Apply `<plugin>/skills/setup/E2E.md`.
    - Make a scratch folder for the unchanged file inputs of `write`, such as the baseline section, with `mktemp -d "${TMPDIR:-/tmp}/celetis.XXXXXX"`, outside the checkout. Write those inputs with the file tools of the host, byte for byte.
    - Remove the scratch folder at the end of step 9, also when the session stops before it.
-   - Application source stays in the product checkout.
    - When `.celetis.yaml` has `worktreeSetup`, also `""`, keep it, propose no script, and go to step 7: the test runs the referenced lane file, and `""` is the maintainer's choice of no setup.
    - Else read the manifests and lockfiles (for example `pyproject.toml`, `requirements*.txt`, `uv.lock`, `package.json` and its lockfile), the version pins (for example `.python-version`, `requires-python`, `.nvmrc`, `engines`, `.tool-versions`), and the CI workflows.
    - With no manifest, propose no script, say so, and go to step 7.

@@ -8,7 +8,8 @@ required set is the selected host settings, instruction imports, and the dedicat
 restriction. It also holds the OpenCode items of `opencode.json` and the Celetis plugin file of
 OpenCode. It also holds required configuration, ignore and attribute lines, and its record. It also
 makes missing tracker labels, and the GitHub issue field `Priority` after your yes. On Claude Code, it also runs `hooks on` of `impeccable` ([The design
-hook](#the-design-hook)). It owns the parts that its record lists, preserves each other byte of
+hook](#the-design-hook)). After your yes, it also runs the installer of an e2e runner ([The e2e
+runner](#the-e2e-runner)). It owns the parts that its record lists, preserves each other byte of
 a shared file, and reports each part that the owner must repair or review. The exception is the
 white space between the members or the items of a container that setup changes in
 `.claude/settings.json` and `opencode.json` ([Claude
@@ -227,7 +228,9 @@ failure of the base becomes a proposed section `## Baseline of the checks` for `
 when `AGENTS.md` states no baseline rule. A proposed script that fails its test goes back to
 the proposal; the owner commits each source repair before another detached test. Setup
 installs no tool and changes no hook: the report names
-each missing tool and each hook that skips its checks in the test lane (ADR-0018).
+each missing tool and each hook that skips its checks in the test lane (ADR-0018). The exceptions
+are the two parts of step 6: [the design hook](#the-design-hook) and, after your yes, [the e2e
+runner](#the-e2e-runner).
 
 ## Domains
 
@@ -695,6 +698,76 @@ The limits:
   (`<impeccable>/reference/hooks.md`, "Flow").
 - On Windows, a lane reads its own `.claude/settings.local.json`, not the file of the main checkout.
   No setup run on Windows is checked.
+
+## The e2e runner
+
+An e2e runner lets a lane save a repeatable UI check as a test of the product
+([`e2e.md`](../references/procedures/e2e.md)). Step 6 of setup offers the runner `e2e` one time to a
+product with a web, Android, or iOS app and no e2e runner
+([`E2E.md`](../skills/setup/E2E.md)). The offer comes before the proposal of the worktree setup
+script, because that script installs the new packages in each lane. The facts below come from `e2e`
+0.26.1.
+
+Setup asks one question. The reply decides:
+
+- **A yes.** Setup runs `npx e2e@latest init` in the main checkout, with the engines of your
+  platforms. It shows each new and changed file. Then it proposes the values of your app. For a
+  mobile app, it also proposes the devices, the build lines, and the text that the example test
+  expects. You name a physical phone; setup never picks one.
+- **Not now.** Setup runs nothing and proposes no line. The next setup offers the runner again.
+- **A no.** Setup runs nothing. It proposes the line `End-to-end tests: none.` for `AGENTS.md`. With
+  that line, setup makes no offer again, and the lanes print nothing about a runner.
+
+A product with another runner and no line about it gets no offer. Setup proposes a line that names
+that runner and its run command. When you ask for another runner in the reply, you add that runner and
+its line.
+
+You edit, check, and commit the files on the local trunk in a separate product change, before
+`setup try`. Setup edits, stages, and commits none of them. After the commit, setup runs
+`npx e2e doctor` and the example test one time. A failure is a finding of the report, and it does not
+stop setup.
+
+When the install fails, repair the cause and run the install again, or take the files back. Do not
+commit the files of a failed install: the next setup then reads the runner as ready.
+
+`init` writes these files:
+
+| File | Owner | What it holds |
+| --- | --- | --- |
+| `e2e.config.ts` | The product | The targets: the app, and the `device` of a mobile target |
+| `tests/example.e2e.ts`. With web and mobile together: `tests/web.e2e.ts` and `tests/mobile.e2e.ts` | The product | The example test. Each mobile example test checks the system Settings app until you change its text |
+| `package.json` and its lockfile | The product | The packages of the runner and the script `test:e2e` |
+| `.gitignore` | The product; setup owns only its own lines | The ignore lines of the run output |
+| `AGENTS.md`, and `CLAUDE.md` with Claude Code | The product; setup owns only its own parts | The line that names the runner |
+| `.agents/skills/e2e/`, and the link `.claude/skills/e2e` with Claude Code | The product, from the runner | The skill of the runner |
+| `.mcp.json`, with Claude Code | The product | The MCP server `e2e` |
+
+A repeat run of setup makes no offer when `HEAD` has the config. `init` keeps a config and tests that
+exist. When the config is new to Git, `.agents/skills/e2e/SKILL.md` decides:
+
+- **The file exists.** An earlier run stopped partway. Setup runs the install command of your package
+  manager and asks no question again. Then it goes on with its proposal.
+- **The file is absent.** Setup makes the offer, and it runs no `init` before your yes.
+
+A line that names another runner decides before a config of `e2e`. After a no with no committed line,
+setup asks again.
+
+**The landing suite.** The e2e tests do not join the landing suite by themselves. To add them, call
+the runner from the file that `suite` names ([Fields](configuration.md#fields-and-defaults)). An
+example is `npx e2e run --target web --retries 0`. Exit status 0 also covers a skipped test. With the landing
+`pr`, add the command to a PR check. A run in the suite makes each landing slower. A run on a
+device also needs that device on the landing machine. So a web target costs the least.
+
+The limits:
+
+- The installed version of `e2e` decides which Node it needs. For 0.26.1, it is
+  `^22.22.3 || >=24.8.0`. An iOS target also needs Xcode, and an Android target needs
+  the Android SDK. A physical iPhone needs a signed build and your signing values.
+- On native Windows, `e2e` runs only inside WSL, so setup makes no offer there.
+- `e2e` sends anonymous telemetry until you run `npx e2e telemetry disable` on the machine. Setup does
+  not run it, because it writes a file in your home folder.
+- In Claude Code, each person approves the project MCP server `e2e` one time on each machine.
+- No run on Android or on a physical phone is checked.
 
 ## The Plane tracker
 

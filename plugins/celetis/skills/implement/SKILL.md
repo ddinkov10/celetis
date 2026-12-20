@@ -80,6 +80,8 @@ affected recipe edits and optional retention in the task scope before the existi
 
 **Design — both flows.** Apply `<plugin>/references/procedures/design/build.md`, "The build tasks", to a build task that edits a UI file of a web or mobile screen. Read it before you build that task. When the plan has the design-review task, the session carries three exact resolved paths in each fix brief and review brief that it writes. This holds also for a fix with no UI file. The paths are that file, `<plugin>/references/procedures/design/<host>.md` of the bound host, and `<plugin>/references/procedures/ui/quality-bar.md`. Tell each recipient to read the third path only by item 5 of that section. The actor applies it before its first edit of such a file. The reviewer of the fix checks the report line and the diff by "The build tasks". The inline session applies it to its own work.
 
+**E2e task — both flows.** Apply `<plugin>/references/procedures/e2e.md`, "The test" and "The device", to each task that writes or runs an e2e test of the product. Read both sections before you build that task. Carry the exact resolved path of that file in each fix brief and review brief of such a task. Instruct each recipient to read both sections.
+
 **Failed fixes.** Apply `<plugin>/references/procedures/build-briefs.md`, "Failed fixes".
 
 **Implementer prompt.** Append the blocks of `<plugin>/references/procedures/build-briefs.md`, "The implementer prompt", to every implementer prompt that the session writes, verbatim.

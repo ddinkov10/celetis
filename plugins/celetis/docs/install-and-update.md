@@ -61,7 +61,8 @@ details: the requirements, what the engine install makes, and the rules of `cele
   decision on the `generate` path also needs the window browser, and the host reviews its
   `browser_run_code_unsafe` call (`references/procedures/design/page-csp.md`). Each browser
   check (a Verify scenario of a web UI, the captures, the component research, the design review)
-  needs the background browser. Both browsers are Playwright MCP servers, and the plugin installs
+  needs the background browser. A scenario that is an e2e test uses the headless browser of the e2e
+  runner instead. Both browsers are Playwright MCP servers, and the plugin installs
   and configures neither (`references/procedures/browser/browser.md`, "The two browsers").
   The server `playwright` is the background browser, with `--isolated` and `--headless`. The server
   `playwright-window` is the window browser, with `--isolated` and no `--headless`. Each machine
@@ -89,6 +90,11 @@ details: the requirements, what the engine install makes, and the rules of `cele
   prints one line and goes on (`references/procedures/web-guidance/web-guidance.md`, "Unavailable"). Each consult
   runs `npx` with network access, and sends anonymous telemetry to Google unless the shell sets
   `DISABLE_TELEMETRY=1`.
+- For the e2e tests of a web, Android, or iOS product, an optional e2e runner. Only `/celetis:setup`
+  installs one, the runner `e2e`, and only after your yes. A lane never installs a runner. With no
+  runner, the lane goes on with no e2e test. The runner `e2e` 0.26.1 needs Node
+  `^22.22.3 || >=24.8.0`. A mobile target also needs Xcode or the Android SDK
+  ([setup](setup.md#the-e2e-runner)).
 - On macOS, herdr-core 0.1.19 (`hc`) with its running server, and the open window of the Herdr app
   0.1.18 (`herdr-app`), for each run and for the board: each session runs in a tab of the Herdr app
   (ADR-0058, ADR-0062). The host reports its status to herdr-core with no integration: Claude Code

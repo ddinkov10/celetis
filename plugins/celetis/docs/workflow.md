@@ -341,6 +341,13 @@ build", "During the build", and "After the landing". Before it publishes the pla
 asks you each consent that a Verify scenario or the landing needs: an act that disturbs your live
 tools, changes an account or a shared resource, or sends data to a service beyond the normal use
 of the session. An act on temporary data in the lane or in a scratch folder needs no consent.
+In a product with an e2e runner, a change with a repeatable UI scenario gets an e2e task, which
+adds the test to the product. The plan step asks you two questions of that task. The first is which
+runner a platform uses, when two cover it and no line picks one. The second is which device a mobile
+target uses, when its config names none. For a test account, "During the build" names each secret variable that you
+set on your machine.
+In a product with an e2e runner, a bug that shows in the UI gets a red e2e test in the `bug` step. For a mobile target with no `device`, that
+step asks the device question itself. Its `## Root cause` report holds the test, and the fix task adds it to the product.
 "Answers before the build" records each answer and its source (your message in the plan session,
 or the message of the coordinator session that passes on your words with `authority: maintainer`,
 with its date). The build uses that answer and does not ask again. "During the build" holds only
@@ -838,6 +845,12 @@ Claude Code and Codex TUI/CLI only (ADR-0016). A desktop probe has its own recor
 UNRUN desktop probe does not block complete CLI checks, and a desktop success does not close a CLI
 gap. An observed version is no minimum version.
 
+- **E2e tests in the lanes (#493).** partial. Hosts: Claude Code 2.1.353 and OpenCode 2.5.1 (their
+  `--version` output on 2026-12-20). Tools: e2e 0.26.1, @e2e-dev/web 0.17.2, @e2e-dev/mobile 0.13.1,
+  agent-device 0.21.45, with an iOS simulator (iPhone 17, iOS 26.3) on macOS with Xcode 27.3. Open:
+  a physical iPhone, connected and disconnected; Android (no `adb` on the Mac). Also open: native
+  Windows (WSL only), the MCP server of the runner in a step session, and Codex (ADR-0146).
+  Evidence: issue #493.
 - **A failed run names its cause and its recovery (#372).** partial. Hosts: Claude Code 2.1.332, with
   a fake Messages API (no answer of the real API). A 400 `invalid_request_error` with the body
   `probe: invalid request` gave the `error` value `unknown` of `StopFailure`, not `invalid_request`,

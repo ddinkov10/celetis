@@ -102,15 +102,18 @@ requirement in full.
   `impeccable`, a look decision takes the hand-built path with the quality bar of the plugin
   (`references/procedures/ui/quality-bar.md`).
 - The two browsers of the Verify scenarios, the captures, and the design review are Playwright MCP
-  servers. The server `playwright` is the background browser, with `--isolated` and
-  `--headless`. The server `playwright-window` is the window browser, with `--isolated` and no
-  `--headless`. The plugin installs and configures neither
+  servers. A scenario that is an e2e test uses the headless browser of the e2e runner instead. The
+  server `playwright` is the background browser, with `--isolated` and `--headless`. The
+  server `playwright-window` is the window browser, with `--isolated` and no `--headless`. The plugin
+  installs and configures neither
   (`references/procedures/browser/browser.md`, "The two browsers"). Each machine adds them as "Each machine:
   Claude Code" and "Each machine: Codex only" say.
 - Optional tools, which a session checks for and never installs: the skill `security-audit` for the
   security review of a trust boundary, a code-search tool and a web fetch tool for the research of a
   UI component, and the skill `modern-web-guidance` for a web UI. A missing tool is a recorded
   limit, and the lane goes on. The install commands are in the details.
+- Optional, for a web, Android, or iOS product: an e2e runner. Only `/celetis:setup` installs one,
+  after your yes ([The e2e runner](docs/setup.md#the-e2e-runner)).
 - On macOS, herdr-core 0.1.19 (`hc`) with its running server, and the open window of the Herdr app
   0.1.18 (`herdr-app`), for each run and for the board (ADR-0058, ADR-0062).
 - For the board: a Chromium browser.
@@ -565,7 +568,7 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:hotfix`](skills/hotfix/SKILL.md) | The lane for broken production: the root cause, a plan of one task, or two with its security review, `implement` and `verify` in one session, and the ship checklist |
 | | [`/celetis:chore`](skills/chore/SKILL.md) | The lane for a change with no change of behavior: the change, the verify gate, the commit, and the landing |
 | **Steps** | [`/celetis:specify`](skills/specify/SKILL.md) | The design step. It adds the project context, prior-art research, a logic demo with your verdict for each logic decision, and bounded probes for critical design unknowns to `superpowers:brainstorming`. The spec that you approve becomes the body of the issue |
-| | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds to `superpowers:writing-plans` the choice of the build flow, a capability score for each task, and a Verify phase. It adds a check on the real product for each accepted scenario and each other transition of the machine of a logic demo. It adds the extract, motion-pass, design-review, finish-review, design document, and security-review tasks where a change needs them. It posts the plan on the issue |
+| | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds to `superpowers:writing-plans` the choice of the build flow, a capability score for each task, and a Verify phase. It adds a check on the real product for each accepted scenario and each other transition of the machine of a logic demo. It adds the extract, motion-pass, design-review, finish-review, design document, e2e, and security-review tasks where a change needs them. It posts the plan on the issue |
 | | [`/celetis:implement`](skills/implement/SKILL.md) | The build step. It runs the plan with `superpowers:executing-plans` or `superpowers:subagent-driven-development`, as the `Execution:` line of the plan says, and adds the verify gate at the end of each task. A build task that edits a web or mobile UI file runs `context` and reads the craft floor of `impeccable` before its first UI edit. With no `impeccable`, it reads the quality bar of the plugin instead. It ends with the final review and the build mark |
 | | [`/celetis:verify`](skills/verify/SKILL.md) | The last step of the lanes `feature` and `bug`. It runs the Verify phase of the plan on the runtime of the project, in a fresh context with no history of the build, and lands the change. A hotfix runs it after `implement` in the same session |
 | **Review and memory** | [`/celetis:polishing-code-comments`](skills/polishing-code-comments/SKILL.md) | Removes and tightens the comments of a diff or a file |
