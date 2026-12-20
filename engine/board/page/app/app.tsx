@@ -11,6 +11,7 @@ import { Toaster } from '../toast/toaster.tsx';
 import { announcement } from '../ui.ts';
 import { UpdateDialog } from '../update/update.tsx';
 import { useGlobalKeys } from './keys.ts';
+import { ProtoPicker } from './proto-picker.tsx';
 import { Shell } from './shell.tsx';
 
 const Announcer = memo(() => {
@@ -39,6 +40,7 @@ export function App() {
     <CSPProvider disableStyleElements>
       <QueryClientProvider client={queryClient}>
         <Shell />
+        <ProtoPicker />
         <Announcer />
         <CountAnnouncer />
         <UpdateDialog />

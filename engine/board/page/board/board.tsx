@@ -1,3 +1,4 @@
+import { ScreenHeader } from '../app/screen.tsx';
 import { Queue } from '../queue/queue.tsx';
 import { badgeText, TABS, type Tab } from '../shell.ts';
 import { useShellStore } from '../store.ts';
@@ -16,6 +17,28 @@ export function BoardArea() {
   const { tab, details } = useShellStore((state) => state.shell);
   const agents = useShellStore((state) => state.inputs.badges.board);
   const queueCount = useShellStore((state) => state.inputs.queueCount);
+  const views = (
+    <TabsList activateOnFocus loopFocus id="tabs" aria-label="Work views">
+      {TABS.map((each) => (
+        <TabsTrigger
+          key={each}
+          value={each}
+          id={`tab-${each}`}
+          data-tab={each}
+          tabIndex={each === tab ? 0 : -1}
+          {...(CONTROLS[each] ? { 'aria-controls': CONTROLS[each] } : {})}
+          aria-label={each === 'agents' ? (agents === 0 ? 'Agents' : `Agents, ${agents} need you`) : undefined}
+        >
+          <span className="label">{each === 'queue' && queueCount > 0 ? `Queue ${queueCount}` : NAMES[each]}</span>
+          {each === 'agents' && (
+            <Badge variant="tab" id="agents-badge" hidden={agents === 0}>
+              {badgeText(agents)}
+            </Badge>
+          )}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  );
   return (
     <div
       className="relative flex min-h-0 flex-1 flex-col"
@@ -31,37 +54,13 @@ export function BoardArea() {
         }}
         render={<section />}
         // The container query measures the content box: 778px is a 780px pane inside its 1px borders.
-        className="@container isolate min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-panel"
+        className="@container isolate screen"
         id="pane"
         inert={details !== null}
         aria-label="Work views"
         tabIndex={-1}
       >
-        <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border px-2.5 py-2 phone:flex-wrap phone:p-1.5">
-          <TabsList activateOnFocus loopFocus id="tabs" aria-label="Work views">
-            {TABS.map((each) => (
-              <TabsTrigger
-                key={each}
-                value={each}
-                id={`tab-${each}`}
-                data-tab={each}
-                tabIndex={each === tab ? 0 : -1}
-                {...(CONTROLS[each] ? { 'aria-controls': CONTROLS[each] } : {})}
-                aria-label={each === 'agents' ? (agents === 0 ? 'Agents' : `Agents, ${agents} need you`) : undefined}
-              >
-                <span className="label">
-                  {each === 'queue' && queueCount > 0 ? `Queue ${queueCount}` : NAMES[each]}
-                </span>
-                {each === 'agents' && (
-                  <Badge variant="tab" id="agents-badge" hidden={agents === 0}>
-                    {badgeText(agents)}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <FilterMenu />
-        </div>
+        <ScreenHeader id="area-board-title" title="Board" views={views} acts={<FilterMenu />} />
         {/* A Base UI panel keeps a closed view mounted and inert for a frame: two boards, and a lost focus. */}
         {(tab === 'agents' || tab === 'pipeline') && (
           <div

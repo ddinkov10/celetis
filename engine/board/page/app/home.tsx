@@ -10,7 +10,7 @@ import { useInbox } from '../inbox/store.ts';
 import { useShellStore } from '../store.ts';
 import { Button } from '../ui/button.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
-import { AREA_SCREEN } from './area.ts';
+import { ScreenBody, ScreenHeader } from './screen.tsx';
 
 type Tab = 'all' | 'running' | Kind;
 type Spot = { list: string; index: number; key: string; node: HTMLElement };
@@ -50,7 +50,7 @@ export function Home() {
   const isInbox = tab !== 'running';
   const shown = tab === 'all' ? rows.filter((row) => row.kind !== 'done') : rows.filter((row) => row.kind === tab);
   const seeNeeds = () => {
-    flushSync(() => setTab((was) => (was === 'needs' || was === 'all' ? was : 'all')));
+    flushSync(() => setTab(tab === 'needs' ? tab : 'all'));
     const title = root.current?.querySelector<HTMLElement>('#inbox-title');
     title?.focus();
     title?.scrollIntoView({ block: 'nearest' });
@@ -91,97 +91,94 @@ export function Home() {
       document.getElementById('work')
     )?.focus();
   });
+  const views = (
+    <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+      <TabsList aria-label="Show">
+        {TABS.map((each) => (
+          <TabsTrigger key={each} value={each}>
+            {each === 'all' ? 'All' : each === 'running' ? 'Running' : WORD[each]}
+            <span className="text-[0.6875rem] text-muted-foreground tabular-nums">
+              {each === 'all' ? rows.length + running : each === 'running' ? running : count(each)}
+            </span>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
   return (
     <section
-      className={cn(
-        AREA_SCREEN,
-        'flex flex-col place-items-stretch gap-3 overflow-auto p-5 scroll-pb-24 phone:scroll-pb-[calc(var(--dock)+88px)] phone:p-3',
-      )}
+      className="screen"
       id="area-home"
       aria-labelledby="area-home-title"
       ref={root}
       onFocus={focusIn}
       onBlur={focusOut}
     >
-      <div className="flex flex-none flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm leading-[1.38] font-semibold tracking-[-0.012em] text-foreground" id="area-home-title">
-          Home
-        </h2>
-        <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-          <TabsList aria-label="Show">
-            {TABS.map((each) => (
-              <TabsTrigger key={each} value={each}>
-                {each === 'all' ? 'All' : each === 'running' ? 'Running' : WORD[each]}
-                <span className="text-[0.6875rem] text-muted-foreground tabular-nums">
-                  {each === 'all' ? rows.length + running : each === 'running' ? running : count(each)}
-                </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      </div>
-      {board && (
-        <>
-          <section className={cn(PANEL, 'flex-none')} aria-labelledby="inbox-since-title">
-            <header className={cn(HEAD, 'flex-wrap gap-y-1 py-2')}>
-              <h3 className={cn(NAME, 'phone:basis-full')} id="inbox-since-title">
-                Since you looked{' '}
-                {lookedAt && (
-                  <span className="ml-1 text-xs font-normal whitespace-nowrap text-muted-foreground">
-                    {clock(lookedAt)} · <span className="font-mono">{age(lookedAt, now)}</span>
-                  </span>
-                )}
-              </h3>
-              <p className="m-0 flex items-center gap-3.5 text-xs text-muted-foreground">
-                {COUNTS.map(([kind, mark, word]) => (
-                  <span key={kind} className="inline-flex items-center gap-1">
-                    <span aria-hidden="true">{mark}</span>
-                    <b className="font-medium text-foreground tabular-nums">{count(kind)}</b> {word}
-                  </span>
-                ))}
-              </p>
-              <Button
-                variant="ghost"
-                className="h-6 px-2 phone:h-11 phone:min-w-11"
-                disabled={rows.length === 0}
-                onClick={(event) => {
-                  const held = document.activeElement === event.currentTarget;
-                  flushSync(() => handleAll(rows));
-                  if (!held) return;
-                  const home = root.current;
-                  (
-                    home?.querySelector<HTMLElement>('#inbox-fold') ??
-                    home?.querySelector<HTMLElement>('#inbox-title') ??
-                    home?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-                  )?.focus();
-                }}
-              >
-                Got it
-              </Button>
-            </header>
-            <div className="mx-2.5 mb-2.5 rounded-xl border border-border bg-card p-[12px_14px_8px] shadow-raise">
-              <Curve board={board} rows={rows} now={now} looked={looked} />
+      <ScreenHeader id="area-home-title" title="Home" views={views} />
+      <ScreenBody>
+        {board && (
+          <>
+            <section className={cn(PANEL, 'flex-none')} aria-labelledby="inbox-since-title">
+              <header className={cn(HEAD, 'flex-wrap gap-y-1 py-2')}>
+                <h3 className={cn(NAME, 'phone:basis-full')} id="inbox-since-title">
+                  Since you looked{' '}
+                  {lookedAt && (
+                    <span className="ml-1 text-xs font-normal whitespace-nowrap text-muted-foreground">
+                      {clock(lookedAt)} · <span className="font-mono">{age(lookedAt, now)}</span>
+                    </span>
+                  )}
+                </h3>
+                <p className="m-0 flex items-center gap-3.5 text-xs text-muted-foreground">
+                  {COUNTS.map(([kind, mark, word]) => (
+                    <span key={kind} className="inline-flex items-center gap-1">
+                      <span aria-hidden="true">{mark}</span>
+                      <b className="font-medium text-foreground tabular-nums">{count(kind)}</b> {word}
+                    </span>
+                  ))}
+                </p>
+                <Button
+                  variant="ghost"
+                  className="h-6 px-2 phone:h-11 phone:min-w-11"
+                  disabled={rows.length === 0}
+                  onClick={(event) => {
+                    const held = document.activeElement === event.currentTarget;
+                    flushSync(() => handleAll(rows));
+                    if (!held) return;
+                    const home = root.current;
+                    (
+                      home?.querySelector<HTMLElement>('#inbox-fold') ??
+                      home?.querySelector<HTMLElement>('#inbox-title') ??
+                      home?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+                    )?.focus();
+                  }}
+                >
+                  Got it
+                </Button>
+              </header>
+              <div className="mx-2.5 mb-2.5 rounded-xl border border-border bg-card p-[12px_14px_8px] shadow-raise">
+                <Curve board={board} rows={rows} now={now} looked={looked} />
+              </div>
+            </section>
+            <div
+              className={cn(
+                'grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 phone:flex-none',
+                isAgents && isInbox && 'wide:grid-cols-2',
+              )}
+            >
+              {isAgents && <AgentsPanel board={board} now={now} onSeeNeeds={seeNeeds} />}
+              {isInbox && (
+                <InboxPanel
+                  board={board}
+                  rows={rows}
+                  shown={shown}
+                  kind={tab === 'all' ? 'all' : (tab as Kind)}
+                  now={now}
+                />
+              )}
             </div>
-          </section>
-          <div
-            className={cn(
-              'grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 phone:flex-none',
-              isAgents && isInbox && 'wide:grid-cols-2',
-            )}
-          >
-            {isAgents && <AgentsPanel board={board} now={now} onSeeNeeds={seeNeeds} />}
-            {isInbox && (
-              <InboxPanel
-                board={board}
-                rows={rows}
-                shown={shown}
-                kind={tab === 'all' ? 'all' : (tab as Kind)}
-                now={now}
-              />
-            )}
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </ScreenBody>
     </section>
   );
 }

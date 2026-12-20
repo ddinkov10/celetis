@@ -83,7 +83,8 @@ const server = Bun.serve({
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return new Response('the dev server sends only GET and HEAD', { status: 405, headers: { Allow: 'GET, HEAD' } });
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return new Response('no such path', { status: 404 });
+    if (url.pathname === '/proto.css') return new Response(Bun.file(raw), { headers: { 'Cache-Control': 'no-store' } });
+    if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/fonts/')) return new Response('no such path', { status: 404 });
     const headers = new Headers(request.headers);
     headers.set('host', boardHost);
     try {

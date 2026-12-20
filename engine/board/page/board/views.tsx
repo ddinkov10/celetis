@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import {
   type CSSProperties,
+  isValidElement,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -30,6 +31,7 @@ import { isUnread } from '../inbox/inbox.ts';
 import { useInbox } from '../inbox/store.ts';
 import { shellStore, useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
+import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { actionsOf } from './actions.ts';
 import { Card, type CardProps, type Env, UnreadDot } from './card.tsx';
 import { indexCards, layoutOf } from './cards.ts';
@@ -210,8 +212,7 @@ const HOLD_LABEL =
 const GLYPH: Record<string, string> = { needs: 'text-needs', running: 'text-working', idle: 'text-muted-foreground' };
 const COL = {
   now: 'flex min-h-0 min-w-0 flex-none flex-col @min-[778px]:overflow-hidden @min-[778px]:rounded-3xl @min-[778px]:border @min-[778px]:border-border @min-[778px]:bg-panel',
-  pipeline:
-    'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-[min(300px,80vw)] phone:flex-none',
+  pipeline: 'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-full phone:flex-1',
 };
 const HEAD = {
   now: '-top-2.5 sticky z-4 -mx-2.5 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4 @min-[778px]:static @min-[778px]:mx-0 @min-[778px]:min-h-[46px] @min-[778px]:pr-3.5',
@@ -503,6 +504,8 @@ export function Board() {
     [whole, picked],
   );
   const isFiltered = picked.length > 0;
+  const isPhone = useShellStore((state) => state.isPhone);
+  const [stage, setStage] = useState<string | null>(null);
   const now = useMemo(() => ({ read, board: live }), [read, live]);
   const [shown, setShown] = useState(now);
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -808,7 +811,7 @@ export function Board() {
       hold.length > 0 && (
         <section
           key="hold"
-          className="col col-span-full flex min-h-0 min-w-0 flex-row items-center gap-3 rounded-3xl border border-border bg-panel py-2 pr-2.5 pl-4 phone:w-[min(300px,80vw)] phone:flex-none phone:flex-col phone:items-stretch"
+          className="col col-span-full flex min-h-0 min-w-0 flex-row items-center gap-3 rounded-3xl border border-border bg-panel py-2 pr-2.5 pl-4 phone:flex-col phone:items-stretch phone:w-full phone:px-2.5"
           aria-labelledby="hold-title"
         >
           <h2 className={HOLD_LABEL} id="hold-title">
@@ -834,7 +837,7 @@ export function Board() {
         );
         const stop = stopOf(`s-${stage.key}`, items);
         return (
-          <section key={stage.key} className={`col ${COL.pipeline}`} aria-labelledby={`s-${stage.key}`}>
+          <section key={stage.key} className={cn('col', COL.pipeline)} aria-labelledby={`s-${stage.key}`}>
             <header className={HEAD.pipeline} title={stage.steps.join(', ')}>
               <h2 className={COL_NAME} id={`s-${stage.key}`}>
                 {stage.name}
@@ -856,8 +859,30 @@ export function Board() {
     ];
   };
 
+  const flow = isPhone && isPipeline ? pipeline([...needs, ...waiting, ...running, ...idle], board.flow) : null;
+  const steps = flow
+    ? [
+        ...flow.stages.map((each) => ({ key: String(each.key), name: each.name, count: each.cards.length })),
+        ...(flow.hold.length ? [{ key: 'hold', name: 'Not in a step', count: flow.hold.length }] : []),
+      ]
+    : [];
+  const at = steps.find((each) => each.key === stage) ?? steps.find((each) => each.count > 0) ?? steps[0];
+  const isAt = (node: ReactNode) => isValidElement(node) && String(node.key) === at?.key;
+
   return (
     <>
+      {at && (
+        <Tabs value={at.key} onValueChange={(value) => setStage(String(value))} className="flex-none">
+          <TabsList className="stage-strip" aria-label="Stages">
+            {steps.map((each) => (
+              <TabsTrigger key={each.key} value={each.key}>
+                {each.name}
+                <span className="text-[0.6875rem] text-muted-foreground tabular-nums">{each.count}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      )}
       <section className={humanCls} id="human" aria-labelledby="human-title" hidden={human.length === 0}>
         {human.length > 0 && (
           <h2 className={`${HOLD_LABEL} mr-1.5 phone:my-0.5 phone:mr-0 phone:ml-1.5 phone:basis-full`} id="human-title">
@@ -881,7 +906,7 @@ export function Board() {
         aria-busy="false"
         style={{ '--stages': String(Math.max(1, board.flow?.stages.length ?? 0)) } as CSSProperties}
       >
-        {isPipeline ? stages() : agents()}
+        {isPipeline ? (at ? stages().filter(isAt) : stages()) : agents()}
       </div>
     </>
   );

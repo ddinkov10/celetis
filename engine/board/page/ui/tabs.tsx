@@ -1,6 +1,6 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { cn } from 'cn';
-import type { FocusEvent } from 'react';
+import { type FocusEvent, useEffect, useLayoutEffect, useRef } from 'react';
 
 function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
   return <TabsPrimitive.Root data-slot="tabs" className={cn('group/tabs flex', className)} {...props} />;
@@ -13,9 +13,46 @@ function enterOnSelected(event: FocusEvent<HTMLDivElement>) {
   if (selected && selected !== event.target) selected.focus();
 }
 
+function useStrip() {
+  const root = useRef<HTMLDivElement>(null);
+  const shown = useRef<Element | null>(null);
+  const read = useRef(() => {
+    const list = root.current;
+    if (!list || list.clientWidth === 0) return;
+    const tab = list.querySelector('[role="tab"][aria-selected="true"]');
+    if (tab && tab !== shown.current) {
+      const [box, frame] = [tab.getBoundingClientRect(), list.getBoundingClientRect()];
+      list.scrollLeft += box.left - frame.left - (frame.width - box.width) / 2;
+      shown.current = tab;
+    }
+    list.toggleAttribute('data-before', list.scrollLeft > 1);
+    list.toggleAttribute('data-after', list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+  });
+  useLayoutEffect(() => read.current());
+  useEffect(() => {
+    const list = root.current;
+    if (!list) return;
+    const onScroll = () => read.current();
+    const observer = new ResizeObserver(() => {
+      shown.current = null;
+      read.current();
+    });
+    observer.observe(list);
+    for (const tab of list.children) observer.observe(tab);
+    list.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      list.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+  return root;
+}
+
 function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
+  const root = useStrip();
   return (
     <TabsPrimitive.List
+      ref={root}
       data-slot="tabs-list"
       onFocus={enterOnSelected}
       className={cn(

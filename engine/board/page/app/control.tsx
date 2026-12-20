@@ -13,8 +13,8 @@ import { Card, CardDescription, CardTitle } from '../ui/card.tsx';
 import { Toggle } from '../ui/toggle.tsx';
 import { capital, SERVER_DOWN } from '../ui.ts';
 import { UpdateControl } from '../update/update.tsx';
-import { AREA_SCREEN } from './area.ts';
 import { Icon } from './icon.tsx';
+import { ScreenBody, ScreenHeader } from './screen.tsx';
 
 type Tone = 'ok' | 'fail' | 'wait' | 'off';
 
@@ -287,39 +287,32 @@ function Preferences() {
 export function Control() {
   const { data, isError } = useQuery(viewOptions);
   return (
-    <section
-      className={cn(
-        AREA_SCREEN,
-        'content-start items-start justify-center justify-items-stretch gap-3.5 overflow-auto grid-cols-[minmax(0,min(100%,720px))] p-5 phone:scroll-pb-[calc(var(--dock)+8px)] phone:p-3',
-      )}
-      id="area-control"
-      aria-labelledby="area-control-title"
-    >
-      <h2 className="text-sm leading-[1.38] font-semibold tracking-[-0.012em] text-foreground" id="area-control-title">
-        Control
-      </h2>
-      <Card id="ctl-agents" tabIndex={-1} aria-labelledby="ctl-agents-title">
-        <CardTitle id="ctl-agents-title">Agents</CardTitle>
-        <CardDescription>
-          New default work uses the first available agent. Drag a handle, or press it for the move actions.
-        </CardDescription>
-        <div className="mt-3">
-          <AgentOrder />
-        </div>
-      </Card>
-      <Automation daemon={data?.daemon ?? null} isDown={isError} />
-      <Card id="ctl-updates" aria-labelledby="ctl-updates-title">
-        <CardTitle id="ctl-updates-title">Updates</CardTitle>
-        <CardDescription>
-          The installed engine and plugins of Celetis. Update and restart needs your click, and the daemon restarts
-          after it.
-        </CardDescription>
-        <div className="mt-3">
-          <UpdateControl />
-        </div>
-      </Card>
-      <Preferences />
-      <Status data={data} isDown={isError} />
+    <section className="screen" id="area-control" aria-labelledby="area-control-title">
+      <ScreenHeader id="area-control-title" title="Control" />
+      <ScreenBody isNarrow>
+        <Card id="ctl-agents" tabIndex={-1} aria-labelledby="ctl-agents-title">
+          <CardTitle id="ctl-agents-title">Agents</CardTitle>
+          <CardDescription>
+            New default work uses the first available agent. Drag a handle, or press it for the move actions.
+          </CardDescription>
+          <div className="mt-3">
+            <AgentOrder />
+          </div>
+        </Card>
+        <Automation daemon={data?.daemon ?? null} isDown={isError} />
+        <Card id="ctl-updates" aria-labelledby="ctl-updates-title">
+          <CardTitle id="ctl-updates-title">Updates</CardTitle>
+          <CardDescription>
+            The installed engine and plugins of Celetis. Update and restart needs your click, and the daemon restarts
+            after it.
+          </CardDescription>
+          <div className="mt-3">
+            <UpdateControl />
+          </div>
+        </Card>
+        <Preferences />
+        <Status data={data} isDown={isError} />
+      </ScreenBody>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 import { Icon } from '../app/icon.tsx';
+import { ScreenHeader } from '../app/screen.tsx';
 import { Timed } from '../board/parts.tsx';
 import { Button } from '../ui/button.tsx';
 import { Textarea } from '../ui/textarea.tsx';
@@ -78,85 +79,84 @@ export function CoordinatorPanel() {
   const [hint, tone] = hintOf({ text, busy, line, state: shown });
   const startLine = line?.act === 'open' ? line.text : null;
 
+  const meta = (
+    <>
+      <span
+        className="font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground"
+        id="coordinator-host"
+      >
+        {host}
+      </span>
+      <span
+        className={cn(
+          'inline-flex min-h-6 items-center gap-1.5 rounded-md py-1 pr-[9px] pl-[7px] font-sans text-[0.75rem] leading-[1.25] font-medium [&_.time]:font-mono [&_.time]:text-[0.75rem] [&_.time]:leading-none [&_.time]:font-normal [&_.time]:normal-nums',
+          shown === 'works' || shown === 'starting'
+            ? LIVE
+            : shown === 'dialog'
+              ? NEEDS
+              : 'bg-secondary text-card-foreground [&_.time]:text-muted-foreground',
+        )}
+        id="coordinator-head-state"
+      >
+        <span>{WORDS[shown]}</span>
+        {age && <Timed iso={age} isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'} />}
+      </span>
+    </>
+  );
+  const acts = (
+    <span className="ml-auto flex items-center gap-1.5">
+      <Button
+        type="button"
+        variant="quiet"
+        size="action"
+        className="phone:min-h-11"
+        id="coordinator-interrupt"
+        hidden={!can('interrupt')}
+        aria-busy={busy === 'interrupt'}
+        {...gate(busy && busy !== 'interrupt' ? wait : null, 'Press the stop key in the session')}
+        onClick={() => coordinator.interrupt()}
+      >
+        <span className="label">Interrupt</span>
+      </Button>
+      <Button
+        type="button"
+        variant="quiet"
+        size="action"
+        className="phone:min-h-11"
+        id="coordinator-end"
+        hidden={!can('end')}
+        aria-busy={busy === 'end'}
+        {...gate(busy && busy !== 'end' ? wait : null, 'Send the exit request of the host to the session')}
+        onClick={() => coordinator.end()}
+      >
+        <span className="label">End session</span>
+      </Button>
+      <Button
+        type="button"
+        variant="quiet"
+        size="action"
+        className="phone:min-h-11"
+        id="coordinator-go"
+        title="Show the tab of the session in the Herdr app"
+        hidden={!can('go') || !view.sessionId}
+        onClick={() => coordinator.go()}
+      >
+        <Icon name="go" />
+        <span className="label">Go</span>
+      </Button>
+    </span>
+  );
   return (
     <section
       ref={root}
-      className="coordinator group/co flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border border-border-strong bg-panel"
+      className="coordinator group/co screen"
       id="coordinator"
       aria-labelledby="coordinator-title"
       data-state={shown}
       data-stale={ended || chatCause !== null || linesCause !== null || aged ? '' : undefined}
       hidden={!isOpen}
     >
-      <header className="flex min-h-12 flex-none flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border py-2 pr-2.5 pl-5">
-        <h2
-          className="font-sans text-[0.875rem] leading-none font-semibold tracking-[-0.012em] text-foreground"
-          id="coordinator-title"
-        >
-          Coordinator
-        </h2>
-        <span
-          className="font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground"
-          id="coordinator-host"
-        >
-          {host}
-        </span>
-        <span
-          className={cn(
-            'inline-flex min-h-6 items-center gap-1.5 rounded-md py-1 pr-[9px] pl-[7px] font-sans text-[0.75rem] leading-[1.25] font-medium [&_.time]:font-mono [&_.time]:text-[0.75rem] [&_.time]:leading-none [&_.time]:font-normal [&_.time]:normal-nums',
-            shown === 'works' || shown === 'starting'
-              ? LIVE
-              : shown === 'dialog'
-                ? NEEDS
-                : 'bg-secondary text-card-foreground [&_.time]:text-muted-foreground',
-          )}
-          id="coordinator-head-state"
-        >
-          <span>{WORDS[shown]}</span>
-          {age && <Timed iso={age} isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'} />}
-        </span>
-        <span className="ml-auto flex items-center gap-1.5">
-          <Button
-            type="button"
-            variant="quiet"
-            size="action"
-            className="phone:min-h-11"
-            id="coordinator-interrupt"
-            hidden={!can('interrupt')}
-            aria-busy={busy === 'interrupt'}
-            {...gate(busy && busy !== 'interrupt' ? wait : null, 'Press the stop key in the session')}
-            onClick={() => coordinator.interrupt()}
-          >
-            <span className="label">Interrupt</span>
-          </Button>
-          <Button
-            type="button"
-            variant="quiet"
-            size="action"
-            className="phone:min-h-11"
-            id="coordinator-end"
-            hidden={!can('end')}
-            aria-busy={busy === 'end'}
-            {...gate(busy && busy !== 'end' ? wait : null, 'Send the exit request of the host to the session')}
-            onClick={() => coordinator.end()}
-          >
-            <span className="label">End session</span>
-          </Button>
-          <Button
-            type="button"
-            variant="quiet"
-            size="action"
-            className="phone:min-h-11"
-            id="coordinator-go"
-            title="Show the tab of the session in the Herdr app"
-            hidden={!can('go') || !view.sessionId}
-            onClick={() => coordinator.go()}
-          >
-            <Icon name="go" />
-            <span className="label">Go</span>
-          </Button>
-        </span>
-      </header>
+      <ScreenHeader id="coordinator-title" title="Coordinator" meta={meta} acts={acts} />
       <p
         className="m-0 flex-none border-b border-border bg-secondary px-5 py-2 text-[0.78125rem] text-foreground [overflow-wrap:anywhere] data-[tone=error]:shadow-[inset_3px_0_var(--danger)]"
         id="coordinator-banner"

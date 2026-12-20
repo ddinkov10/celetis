@@ -346,3 +346,307 @@
     display: none;
   }
 }
+
+.shell {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.shell #work {
+  gap: 0;
+  padding: 0;
+}
+.shell #work > div:first-child {
+  padding: 8px 16px;
+}
+.screen {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+.screen-head {
+  display: flex;
+  height: 64px;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.screen-title {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.screen-title h2 {
+  color: var(--fg);
+  font: 600 0.875rem / 1.4 var(--sans);
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+.screen-views {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+.screen-views::before {
+  width: 1px;
+  height: 16px;
+  flex: none;
+  background: var(--line-strong);
+  content: "";
+}
+.screen-views > [data-slot="tabs"] {
+  min-width: 0;
+  flex: 1;
+}
+.screen-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.screen-acts > * {
+  flex: none;
+}
+.screen-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  overflow: auto;
+  padding: 20px 16px;
+  scroll-padding-bottom: 96px;
+}
+.screen-body > * {
+  width: 100%;
+  max-width: 1280px;
+}
+.screen-body[data-narrow] > * {
+  max-width: 720px;
+}
+.shell #tp-board {
+  padding: 16px;
+}
+.shell #columns {
+  gap: 16px;
+  padding-inline: 0;
+}
+.shell #queue {
+  padding-inline: max(0px, (100% - 920px) / 2);
+}
+.shell #history-pane > * {
+  padding-inline: max(16px, (100% - 888px) / 2);
+}
+.shell #center,
+.shell #panel,
+.shell #scrim {
+  border-radius: 0;
+}
+.shell #panel {
+  border-width: 0 0 0 1px;
+}
+@container (max-width: 777px) {
+  .shell #tp-board {
+    --panel: var(--bg);
+  }
+  .shell #tp-board[aria-labelledby="tab-agents"] {
+    padding-bottom: 0;
+  }
+}
+[data-slot="tabs-list"] {
+  --before: 0px;
+  --after: 0px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+}
+[data-slot="tabs-list"][data-before] {
+  --before: 28px;
+}
+[data-slot="tabs-list"][data-after] {
+  --after: 28px;
+}
+@media (max-width: 719px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .shell #work {
+    padding-bottom: var(--dock);
+  }
+  .screen-head {
+    height: 56px;
+    gap: 10px;
+    padding: 0 12px;
+  }
+  .screen-views {
+    flex: 1;
+    gap: 10px;
+  }
+  .screen-body,
+  .shell #tp-board {
+    padding: 12px;
+  }
+  .shell #coordinator-host,
+  .shell #coordinator-head-state .time {
+    display: none;
+  }
+  .shell #coordinator-head-state {
+    white-space: nowrap;
+  }
+  .screen-title:not(:has(+ .screen-views)) {
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+  .screen-acts {
+    gap: 0;
+  }
+  .screen-acts > span {
+    gap: 0;
+  }
+  .screen-acts > span > button {
+    padding-inline: 8px;
+  }
+  .shell #coordinator-go {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .shell #coordinator-go > .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .screen-title {
+    gap: 6px;
+  }
+  .shell #coordinator-head-state {
+    padding-inline: 4px;
+  }
+  .screen-acts #domain-trigger {
+    width: 44px;
+    padding: 0;
+  }
+  .screen-acts #domain-trigger > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.proto-picker {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.82);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+    0 8px 24px rgba(0, 0, 0, 0.24),
+    0 2px 6px rgba(0, 0, 0, 0.12);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.proto-picker-highlight {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* The slide is enabled only after first paint (data-ready), so load doesn't animate. */
+.proto-picker[data-ready] .proto-picker-highlight {
+  transition:
+    transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+    width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proto-picker[data-ready] .proto-picker-highlight {
+    transition: none;
+  }
+}
+
+.proto-picker-item {
+  position: relative; /* sits above the highlight */
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    color 150ms ease-out,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .proto-picker-item:hover {
+    color: rgba(255, 255, 255, 0.85);
+  }
+}
+
+.proto-picker-item:active {
+  transform: scale(0.97);
+}
+
+.proto-picker-item:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline-offset: 2px;
+}
+
+.proto-picker-item[data-active] {
+  color: #fff;
+}
+
+.proto-picker-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.proto-picker-replay {
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.proto-picker[data-position="top"] {
+  bottom: auto;
+  top: 24px;
+}
