@@ -1,3 +1,5 @@
+import { Radio } from '@base-ui/react/radio';
+import { RadioGroup } from '@base-ui/react/radio-group';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -7,10 +9,12 @@ import { AgentOrder } from '../agents/agents.tsx';
 import { viewOptions } from '../query.ts';
 import { openShortcuts } from '../shortcuts/shortcuts.tsx';
 import { shellStore, useShellStore } from '../store.ts';
-import { THEME_WORDS } from '../theme/choice.ts';
+import { THEMES, type Theme, THEME_WORDS } from '../theme/choice.ts';
 import { Button } from '../ui/button.tsx';
 import { Card, CardDescription, CardTitle } from '../ui/card.tsx';
-import { Toggle } from '../ui/toggle.tsx';
+import { Kbd } from '../ui/kbd.tsx';
+import { ProtoSwitch } from '../ui/proto-switch.tsx';
+import { ProtoLayer } from './proto-layer.tsx';
 import { capital, SERVER_DOWN } from '../ui.ts';
 import { UpdateControl } from '../update/update.tsx';
 import { Icon } from './icon.tsx';
@@ -206,80 +210,46 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
   );
 }
 
+
 function Preferences() {
   const { theme, notify, keys } = useShellStore((state) => state.settings);
   const isNotifying = useShellStore((state) => state.control.isNotifying);
   const isBlocked = 'Notification' in window && Notification.permission === 'denied';
   const isOn = notify && !isBlocked;
-  const themeLabel = `Theme: ${THEME_WORDS[theme]}. Press to change`;
+  const notifyHelp = isBlocked
+    ? 'The browser blocks notifications for this page. Allow them in its site settings.'
+    : 'A system notification shows when a card needs you and the board is not in front.';
   return (
-    <Card id="ctl-prefs" aria-labelledby="ctl-prefs-title">
-      <CardTitle id="ctl-prefs-title">Notifications, keys, and theme</CardTitle>
-      <CardDescription>Settings of this browser. A change takes effect at once.</CardDescription>
-      <Row isFirst>
-        <RowText
-          id="notify"
-          label="Notify"
-          help="A system notification shows when a card needs you and the board is not in front."
-        />
-        <Toggle
-          variant="default"
-          size="sm"
-          id="notify"
-          className="phone:-ms-2 phone:min-h-11 phone:min-w-11 data-pressed:[&_.icon]:text-foreground"
-          pressed={isOn}
-          aria-busy={isNotifying || undefined}
-          title={
-            isBlocked
-              ? 'The browser blocks notifications for this page'
-              : isOn
-                ? 'A system notification shows when a card needs you'
-                : 'Show a system notification when a card needs you'
-          }
-          onPressedChange={() => void shellStore.toggleNotify()}
-        >
-          <Icon name={isOn ? 'bell' : 'bell-off'} />
-          <span className="text-muted-foreground">Notify</span>
-          <b className="font-medium text-card-foreground">{isBlocked ? 'blocked' : isOn ? 'on' : 'off'}</b>
-        </Toggle>
-      </Row>
-      <Row>
-        <RowText
-          id="keys"
-          label="Single-key shortcuts"
-          help="j k h l v d r / ?. The keys of a focused card always work."
-        />
-        <Toggle
-          id="keys-switch"
-          className="phone:min-h-11 phone:min-w-11"
-          pressed={keys}
-          aria-labelledby="keys-label"
-          aria-describedby="keys-help"
-          onPressedChange={(next) => shellStore.setKeys(next)}
-        >
-          {keys ? 'On' : 'Off'}
-        </Toggle>
-        <Button variant="ghost" id="keys-open" className={SMALL} title="Keyboard shortcuts (?)" onClick={openShortcuts}>
-          <Icon name="keyboard" />
-          <span>Keys</span>
-        </Button>
-      </Row>
-      <Row>
-        <RowText id="theme" label="Theme" help="System follows the setting of the device." />
-        <span className="text-[0.78125rem] text-card-foreground" id="theme-words">
-          {THEME_WORDS[theme]}
-        </span>
-        <Button
-          variant="ghost"
-          id="theme"
-          className="size-6 gap-0 rounded-sm p-0 transition-all duration-0 phone:size-11 [&_.icon]:size-3.5"
-          aria-label={themeLabel}
-          title={themeLabel}
-          onClick={() => shellStore.cycleTheme()}
-        >
-          <Icon name={`theme-${theme}`} />
-        </Button>
-      </Row>
+    <Card id="ctl-prefs" inset="none" className="overflow-hidden shadow-raise" aria-labelledby="ctl-prefs-title">
+      <CardTitle id="ctl-prefs-title" className="px-4 pt-3.5 pb-2.5">Notifications, keys, and theme</CardTitle>
+      <div className="ms-4 border-t border-border py-2.5 pe-4">
+        <div className="flex min-h-7 items-center gap-4 phone:min-h-11">
+          <span id="notify-label" className="min-w-0 flex-1 text-[0.8125rem] text-foreground">Notifications</span>
+          <ProtoSwitch id="notify" checked={isOn} isBusy={isNotifying} onChange={() => void shellStore.toggleNotify()} />
+        </div>
+        <p id="notify-help" className="m-0 max-w-[52ch] text-xs text-pretty text-muted-foreground">{notifyHelp}</p>
+      </div>
+      <div className="ms-4 border-t border-border py-2.5 pe-4">
+        <div className="flex min-h-7 items-center gap-4 phone:min-h-11">
+          <span id="keys-label" className="min-w-0 flex-1 text-[0.8125rem] text-foreground">Single-key shortcuts</span>
+          <ProtoSwitch id="keys" checked={keys} onChange={(next) => shellStore.setKeys(next)} />
+        </div>
+        <p id="keys-help" className="m-0 max-w-[52ch] text-xs text-pretty text-muted-foreground">The keys of a focused card always work.</p>
+      </div>
+      <button type="button" onClick={openShortcuts} className="ms-4 flex min-h-12 w-[calc(100%-16px)] items-center gap-2 border-0 border-t border-solid border-border bg-transparent py-2.5 ps-0 pe-4 text-start text-[0.8125rem] text-foreground focus-visible:-outline-offset-2 [&:hover_.icon]:text-foreground">
+        <span className="flex-1">All shortcuts</span>
+        <Kbd>?</Kbd>
+        <span className="text-muted-foreground [&_.icon]:size-3"><Icon name="chevron" /></span>
+      </button>
+      <div className="ms-4 flex min-h-12 items-center gap-4 border-t border-border py-2.5 pe-4">
+        <span id="theme-label" className="min-w-0 flex-1 text-[0.8125rem] text-foreground">Theme</span>
+        <span className="text-[0.8125rem] text-muted-foreground" aria-hidden="true">{THEME_WORDS[theme]}</span>
+        <RadioGroup aria-labelledby="theme-label" value={theme} onValueChange={(next) => shellStore.setTheme(next as Theme)} className="flex gap-0.5 rounded-[9px] border border-border bg-secondary p-0.5">
+          {THEMES.map((each) => (
+            <Radio.Root key={each} value={each} aria-label={THEME_WORDS[each]} title={THEME_WORDS[each]} className="grid h-[26px] w-9 cursor-pointer place-items-center rounded-[7px] border border-transparent text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 data-checked:border-border-strong data-checked:bg-card data-checked:text-foreground data-checked:shadow-raise phone:h-11 phone:w-11 [&_.icon]:size-3.5"><Icon name={`theme-${each}`} /></Radio.Root>
+          ))}
+        </RadioGroup>
+      </div>
     </Card>
   );
 }
@@ -313,6 +283,7 @@ export function Control() {
         <Preferences />
         <Status data={data} isDown={isError} />
       </ScreenBody>
+      <ProtoLayer />
     </section>
   );
 }
