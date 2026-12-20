@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-16
+2026-12-20
 
 ## Related
 
@@ -22,6 +22,7 @@
     `plugins/celetis/skills/record-architecture-decisions/template.md`: the four citers of the check.
   - `plugins/celetis/README.md`, `plugins/celetis/skills/guide/SKILL.md`, and `plugins/celetis/docs/issue-tracker.md`:
     the documents that name the constitution and its sections.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session holds the issue by block 5 in place of the question.
 
 ## Context
 
@@ -72,7 +73,7 @@ The product project owns the text. A product that has no file gets no check and 
 4. **A conflict stops the step.** A decision that breaks a hard limit, enters a non-goal, or costs a higher goal for a
    lower goal stops before the document is final. This holds for each decision that the document records, also an
    option or an approach that the maintainer picks. The step asks the maintainer one question with two choices: change
-   the design, or amend the constitution first with `/celetis:constitution`. A step does not start the amendment.
+   the design, or amend the constitution first with `/celetis:constitution`. A step does not start the amendment. An unattended session (ADR-0213) asks no question: block 5 holds the issue when no other design meets the issue.
 5. **The amendment lands on the lane.** The amendment is made in the lane worktree of the issue that found the conflict.
    Its commit lands with the change that needs it. The next run of the step reads the file again.
 6. **No engine check.** The engine does not refuse a spec or an ADR with no `## Constitution` section. The verify gate

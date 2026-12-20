@@ -1,7 +1,8 @@
 ## A stop in a step session
 
 A stop is not a question. Where a skill says to ask, the step text says which decisions to ask
-for: ask, and wait for the answer. When the step cannot go on and no such decision is open, hand
+for: ask, and wait for the answer. With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces each such question. When the step cannot go on and no such decision is open, hand
 the stop to the issue:
 
 - **The issue holds the reason:** a comment that the skill posts for this stop

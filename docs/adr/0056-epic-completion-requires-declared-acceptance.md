@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-15
+2026-12-20
 
 ## Related
 
@@ -13,6 +13,7 @@
 - [ADR-0045](0045-readiness-is-separate-from-build-completion.md).
 - [ADR-0055](0055-assistance-can-complete-verified-holds.md).
 - `engine/lib/epic.ts`, `engine/lib/epic-acceptance.ts`, and `skills/accept-epic/SKILL.md`.
+- [ADR-0213](0213-a-project-can-run-unattended.md): in a project with `unattended: true`, auto mode starts the acceptance of a waiting epic.
 
 ## Context
 
@@ -54,7 +55,7 @@ for parent completion. Last-child landing can invoke that guard for independent 
 Combined parents require the maintainer's explicit `accept-epic` session and a current submission
 bound to the definition, complete child snapshot, targets, results, and published evidence.
 The engine checks structural coverage and freshness. The session checks semantic coverage,
-evidence truth, loaded targets, and lifetime. Every required criterion part stays visible.
+evidence truth, loaded targets, and lifetime. Every required criterion part stays visible. In a project with `unattended: true`, auto mode starts that session in place of the maintainer (ADR-0213).
 
 Publish the accepted record before closing, with a stable identity that excludes only the current
 review session and time. Re-entry reads actual state and reconciles partial writes. Serialize
@@ -74,7 +75,7 @@ independent epic open.
 
 The accepted limits are:
 
-- **A1:** The maintainer starts parent acceptance. No scheduler, event watcher, or runner stage
+- **A1:** The maintainer starts parent acceptance. In a project with `unattended: true`, auto mode starts it as a run of the kind `accept` (ADR-0213). No other scheduler, event watcher, or runner stage
   is added. The board shows the waiting epic in Needs you, and its Accept act starts the session.
   A last child closed by hand uses the same explicit entry.
 - **A2:** The host usage-limit exception can permit child landing, but cannot complete a
@@ -90,7 +91,7 @@ The accepted limits are:
 Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: the maintainer sees the finished epic, so its change moves on.
-- Serves: 2 Autonomous steps: a hold stays only for the acceptance, an act outside the session, and the board starts it with one press.
+- Serves: 2 Autonomous steps: a hold stays only for the acceptance, an act outside the session, and the board starts it with one press. In an unattended project auto mode starts the acceptance too (ADR-0213).
 - Hard limits and non-goals: none touched.
 
 ## Alternatives considered
@@ -110,7 +111,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 ## Consequences
 
 Combined parents remain open until current evidence establishes their outcomes. Independent
-parents retain inexpensive completion. Explicit acceptance leaves a manual next action. The board
+parents retain inexpensive completion. Explicit acceptance leaves a manual next action, except in an unattended project (ADR-0213). The board
 shows that action as one Accept act. Semantic review remains necessary, because a structured
 envelope cannot prove its own truth.
 Partial writes retain evidence and require reconciliation rather than a direct-close repair.
@@ -118,7 +119,7 @@ No compatibility reader weakens existing unresolved declarations.
 
 ## Reconsider when
 
-- The product requires automatic parent scheduling or a parent implementation lane.
+- The product requires automatic parent scheduling in a project that is not unattended, or a parent implementation lane.
 - Cross-machine concurrent acceptance requires stronger serialization than local locks.
 - The evidence store can independently attest runtime observations and their authorship.
 - Direct external closure must be prevented rather than reported as outside Celetis enforcement.

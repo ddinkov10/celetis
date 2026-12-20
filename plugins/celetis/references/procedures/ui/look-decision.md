@@ -34,6 +34,7 @@ the brief.
   step 1 shows the path. The whole web app takes the `impeccable` path, also after an ask, unless `impeccable` is missing. After such an ask, step 1
   says that the ask does not apply to the whole app. Mobile has a hand-built form of a
   visual world only when `impeccable` is missing.
+- **An unattended session.** With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md`, "The steps", gives the path and the pick for each kind.
 - **The `impeccable` path** follows `<plugin>/references/procedures/design/design.md` for its check in step 1, and
   `<plugin>/references/procedures/design/pick.md` for its pick in step 3. It has one new variant, `1`: the locked card of the direction round or the accepted variant of `generate`. The
   maintainer picks it before the picker, the check, and the captures. A failed `impeccable` check

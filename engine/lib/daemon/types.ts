@@ -114,7 +114,14 @@ export const daemonIdentity = z.strictObject({
   socket: absolute,
 });
 
-const kinds: Record<RunInput['kind'], true> = { number: true, auto: true, queue: true, resume: true, assist: true };
+const kinds: Record<RunInput['kind'], true> = {
+  number: true,
+  auto: true,
+  queue: true,
+  resume: true,
+  assist: true,
+  accept: true,
+};
 const states: Record<RunState, true> = {
   starting: true,
   running: true,

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-20
 
 ## Related
 
@@ -30,6 +30,7 @@
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the change edits no declaration of
   `engine/lib/contract/contract.ts`, and the contract digest covers no configuration field, so the contract version
   stays.
+- [ADR-0213](0213-a-project-can-run-unattended.md): the gate lookup returns `auto` for each step in a project with `unattended: true`.
 
 ## Context
 
@@ -73,10 +74,10 @@ decision how this would look for long term and maintability".
    value of `triage`; and each gate value other than `manual` or `auto`. A reader has no conversion of the old form and
    no fallback to it. Setup converts the step form of `gates` to the lane form, and the value `me` to `manual`, in a
    file with no `schema` (ADR-0170).
-5. **One lookup.** `gateOf(gates, run)` of `engine/lib/workflow/workflow.ts` gives the gate of a decision from its lane
-   and its step: `gates.triage` for a decision with no lane or the step `triage`, else the value of the lane by
-   Decisions 2 and 3. `Gate` and `Gates` are defined in the same file, because that file imports no configuration code
-   (ADR-0033). The auto pick (`autoLoop`), the continue check of a run (`resolve`), and the board read
+5. **One lookup.** `gateOf(config, run)` of `engine/lib/workflow/workflow.ts` gives the gate of a decision from its lane
+   and its step. It returns `gates.triage` for a decision with no lane or the step `triage`. Else it returns the value of the lane by
+   Decisions 2 and 3. The types `Gate` and `Gates` are defined in the same file, because that file imports no configuration code
+   (ADR-0033). With `unattended: true` in `config`, `gateOf` returns `auto` first (ADR-0213). The auto pick (`autoLoop`), the continue check of a run (`resolve`), and the board read
    (`readDocument` of `engine/lib/board-read/board-read.ts`) call `gateOf` and read `gates` by no other path.
 6. **Auto mode and runs.** The two jobs of a gate keep their meaning, with the gate of Decision 5. The stop line of a
    `manual` gate in a run names the lane when the decision has one: `the gate of <step> in the lane <lane> is manual:

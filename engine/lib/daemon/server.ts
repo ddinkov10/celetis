@@ -63,6 +63,7 @@ import { daemonSockets, ensureFolder, privateState, type RepositoryLayout, write
 import { readTerminal } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { steps } from '../workflow/workflow.ts';
+import { type AutoRequest, autoAtStart, type Carried } from './autostart.ts';
 import { shortRevision, socketFolderRefusal } from './client.ts';
 import { beginHandover, cancelHandover, cancelLine, claimHandover, endHandover, nameSuccessor } from './handover.ts';
 import { createLandings, type Sink } from './landing.ts';
@@ -101,10 +102,8 @@ type Loop = {
   done: Promise<void>;
   selection: Selection;
 };
-type AutoRequest = Extract<DaemonRequest, { kind: 'auto' }>;
 type Successor = Readonly<{ engine: Engine; auto: Readonly<{ selection: Selection }> | null; common: string | null }>;
 type Spawn = Successor & Readonly<{ port: number; start: string; main: string; layout: RepositoryLayout }>;
-type Carried = AutoRequest | Readonly<{ refused: string }>;
 type Handover = Readonly<{ after: Identity | null; auto: Carried | null }>;
 
 const takeoverLine = 'daemon: the daemon takes over its runs; send the request again after its start';
@@ -1061,7 +1060,9 @@ async function serve(
       handlers.set(signal, handler);
       process.on(signal, handler);
     }
-    const port = (await createOperation(checkout, {}, 'main')).mainConfig?.board?.port ?? 4403;
+    const { mainConfig } = await createOperation(checkout, {}, 'main');
+    const port = mainConfig?.board?.port ?? 4403;
+    const unattended = mainConfig?.unattended === true;
     const env = { ...process.env };
     // PORT is the port of the board only, so runs and landings never get it.
     delete process.env.PORT;
@@ -1121,23 +1122,28 @@ async function serve(
     const server = Bun.serve({ unix: paths.socket, fetch: respond, error: crashed });
     await writeAtomic(paths.identity, `${JSON.stringify(identity)}\n`);
     console.log(`daemon: PID ${process.pid} serves ${paths.socket}`);
+    if (unattended)
+      console.log(
+        'daemon: .celetis.yaml sets unattended: auto mode starts each step, and no person approves a decision',
+      );
     if (handover.after) await endHandover(layout);
     const poll = setInterval(() => {
       void versionFolderGone(root).then((missing) => {
         if (missing) removed();
       });
     }, 5000);
+    const started = autoAtStart(handover.auto, unattended);
     if (handover.auto && 'refused' in handover.auto)
       console.error(
-        `daemon: this engine refuses the carried auto mode ${clip(printable(handover.auto.refused))}; auto mode stays off`,
+        `daemon: this engine refuses the carried auto mode ${clip(printable(handover.auto.refused))}${started ? '; auto mode starts with the host order of the config' : '; auto mode stays off'}`,
       );
-    else if (handover.auto) {
+    if (started) {
       const adopted = [...entries.values()].filter(({ handle }) => handle.input.kind === 'auto');
       const endCode = Promise.all(adopted.map(({ settled }) => settled)).then(
         () =>
           adopted.map(({ outcome }) => outcome?.code ?? exits.done).find((code) => code !== exits.done) ?? exits.done,
       );
-      const said = await auto(handover.auto, endCode);
+      const said = await auto(started, endCode);
       // The loop prints the line of its own refusal; only the stop refusal is not in the log yet.
       if (said.status === 503 && !said.answer.accepted) console.error(said.answer.line);
     }

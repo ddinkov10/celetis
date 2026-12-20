@@ -53,6 +53,7 @@ type StepFacts = {
   main: string;
   pluginRoot: string;
   landing: Config['landing'];
+  unattended?: boolean;
   recovery?: boolean;
 };
 const holds =

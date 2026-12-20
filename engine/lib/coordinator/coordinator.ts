@@ -370,6 +370,7 @@ export function createCoordinator(
         env: process.env,
         daemon: true,
         pluginDir: local ? plugin : null,
+        unattended: null,
       });
       const args = [...(session === null ? [] : adapter.sessionArguments(session)), ...interactive];
       const prompt = args.at(-1) ?? '';

@@ -52,7 +52,7 @@ no human act of the landing: use the recorded answer.
 Before creating a new runtime hold, apply `<plugin>/references/procedures/runtime-verification.md`,
 "Usage-limit exception". It preserves existing human holds and all other prerequisites.
 
-Before the file below is written, sort each act by `<plugin>/references/procedures/stop/check.md`: do the agent work, and ask each answer in words in the session. The file names only
+Before the file below is written, sort each act by `<plugin>/references/procedures/stop/check.md`: do the agent work, and ask each answer in words in the session. With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces this question. The file names only
 acts outside the session. In `verify`, post the new decisions by
 `<plugin>/references/procedures/stop/decide.md`, "The comment", before you run `before-landing`.
 
@@ -223,6 +223,10 @@ limit, a pick between repair options that lets this session go on is a live ques
 options and the `land:` lines. The count of refusals stays. Post the `## Landing refused`
 comment only for a stop of class 3; the comment is the verbatim output. In `verify`, first post the
 new decisions by `<plugin>/references/procedures/stop/decide.md`, "The comment".
+
+With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces
+this question. The act `landing-refused` below is then the hold, in place of the act `stopped` of that file.
+The comment `## Landing refused` is verbatim output, so first post one plain comment with the act that clears the hold.
 
 Write the output of the script to a file in a temporary directory outside the checkout, run
 `celetis --agent <host> issue <n> landing-refused <file>`, which posts it with `## Landing refused`

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-13
+2026-12-20
 
 ## Related
 
@@ -21,6 +21,7 @@
   - [ADR-0040](0040-the-planner-chooses-the-build-flow.md), "The gate": the third failed gate of one task stops the session
     in both flows.
   - [ADR-0008](0008-the-build-step-lands-the-change.md): the stop at the third refusal, and the limit of three refusals.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session uses the six blocks in place of the closed list.
 
 ## Context
 
@@ -52,7 +53,7 @@ on #509: "the goal is to minimize such interuptions that need the user".
    - a look pick, or no clear recommendation.
 
    An item holds only with a named fact. Each choice is
-   sorted by itself. The other steps keep their questions.
+   sorted by itself. The other steps keep their questions. In an unattended session, the six blocks of ADR-0213 replace the list in each step.
 2. **The list wins over each recommendation.** The session makes the recommendation. A reviewer or a child cannot make a choice
    safe by the word "recommended".
 3. **An unresolved material risk is sorted by the same list,** as if the defect is real. With no item, the review closes, and
@@ -99,7 +100,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - **A wrong sort.** The session judges the list, and no engine check confirms it. The named fact, the reading cases, and the
   record on the issue limit this.
 - **A late read.** In auto mode, `verify` can land before the maintainer reads a decision. The undo is then a new change. The
-  approval of the spec accepts this risk.
+  approval of the spec accepts this risk. In an unattended project, the field accepts it (ADR-0213).
 - **More repair cost.** A build can use up to five waves where it used one. Waves 4 and 5 use a fresh child at a higher level.
   The engine limit bounds the cost, and only a demonstrated Critical or Important finding starts a wave.
 - The coordinator session gets fewer questions (ADR-0097). A live question of a step still holds its run.

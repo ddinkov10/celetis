@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-20
 
 ## Related
 
@@ -25,6 +25,7 @@
   reason for the rejection of approach C.
 - `engine/README.md` ("The coordinator session"), `plugins/celetis/skills/coordinate/SKILL.md`, and
   `plugins/celetis/references/procedures/stop.md` ("The check before a stop") hold the rules that this record decides.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session asks no live question.
 
 ## Context
 
@@ -89,7 +90,7 @@ when").
    session that it opened; the coordinator posts no comment of its own for an answer; the request is one feature; and
    in a run session, text before the header is an unsent draft of the maintainer and no answer. One key of a fixed
    table, on one press of a person on the board, goes into the coordinator session while its host shows a dialog
-   (ADR-0106).
+   (ADR-0106). An unattended step session asks no live question (ADR-0213).
 3. **The coordinator session and its record.** `celetis coordinator` opens one interactive session of the host with
    the skill `coordinate` in a tab `Coordinator`; a second call brings the tab to the front (cases `o2`, `o3`, `o4`).
    The tab starts through the start barrier of a session tab, so the daemon gets a process identity. The record

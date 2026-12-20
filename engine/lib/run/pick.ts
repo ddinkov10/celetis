@@ -15,6 +15,24 @@ type PickTests = Readonly<{
   running(): boolean;
 }>;
 
+export type Quiet = Readonly<{ all: number; epics: ReadonlyMap<IssueKey, number> }>;
+
+export const noQuiet: Quiet = { all: 0, epics: new Map() };
+
+export function quietAfter(
+  quiet: Quiet,
+  refused: Readonly<{ kind: 'auto' | 'accept'; number: IssueKey }>,
+  now: number,
+): Quiet {
+  const until = now + 60_000;
+  return refused.kind === 'accept'
+    ? { ...quiet, epics: new Map(quiet.epics).set(refused.number, until) }
+    : { ...quiet, all: until };
+}
+
+export const isQuiet = (quiet: Quiet, key: IssueKey, now: number): boolean =>
+  now < Math.max(quiet.all, quiet.epics.get(key) ?? 0);
+
 const ranks: Readonly<Record<Priority, number>> = { urgent: 0, high: 1, medium: 2, low: 3 };
 
 const laneRank = ({ next }: Candidate) => (next.kind === 'run' && next.lane === 'hotfix' ? 0 : 1);

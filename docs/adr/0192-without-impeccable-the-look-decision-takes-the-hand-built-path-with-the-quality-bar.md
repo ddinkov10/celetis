@@ -2,12 +2,12 @@
 
 ## Date
 
-2026-12-09
+2026-12-20
 
 ## Related
 
 - [Issue #471](https://github.com/ddinkov10/celetis/issues/471): the spec (the body of the issue, `Spec: 2026-12-09`). It is gap 2 of [epic #467](https://github.com/ddinkov10/celetis/issues/467). In this record, "Approaches", "Prior art", and "Risks" name parts of it.
-- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the maintainer picks each look. This record replaces its decision "A missing `impeccable` stops a look decision and skips the review", and the two Consequences of a missing `impeccable`.
+- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the maintainer picks each look. An unattended session picks itself (ADR-0213). This record replaces its decision "A missing `impeccable` stops a look decision and skips the review", and the two Consequences of a missing `impeccable`.
 - [ADR-0159](0159-the-hand-built-prototype-picks-in-one-ask.md): this record replaces the end of decision 3 (the hand-over says that no craft floor was loaded). It also replaces the last sentence of decision 10 (a failed `impeccable` check still stops a look decision).
 - [ADR-0164](0164-a-look-decision-can-create-or-replace-the-visual-world.md): this record replaces the sentence "Mobile has no hand-built form" of decision 2.
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the quality bar is in Celetis words and restates no line of the craft floor.
@@ -15,6 +15,7 @@
 - [ADR-0191](0191-the-lane-keeps-design-md-current-with-init-extract-and-document.md): a missing `PRODUCT.md` of an installed `impeccable` runs `init`, and the extract pass keeps its one line.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - `plugins/celetis/references/procedures/ui/quality-bar.md`, "Missing" and "The craft floor" of `plugins/celetis/references/procedures/design/design.md`, "The two paths" of `plugins/celetis/references/procedures/ui/look-decision.md`, "The build tasks" of `plugins/celetis/references/procedures/design/build.md`, and "Without `impeccable`" of `plugins/celetis/references/procedures/design/review.md`.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session picks a look itself.
 
 ## Context
 

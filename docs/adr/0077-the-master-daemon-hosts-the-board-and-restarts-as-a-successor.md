@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-09
+2026-12-20
 
 ## Related
 
@@ -28,6 +28,7 @@
 - `docs/workflow.md` ("The master daemon": "The start", "The stop", "The takeover", "The
   restart"; "The board"); `engine/board/README.md` ("Start", "Open work during updates");
   `README.md` ("Updates").
+- [ADR-0213](0213-a-project-can-run-unattended.md): with `unattended: true`, each start of the daemon turns auto mode on, also a refused carried value.
 
 ## Context
 
@@ -93,18 +94,18 @@ claimed first, the stop waits for its start and stops it as a running daemon.
 
 **Auto mode carries over a restart.** When auto mode is `on` at the claim, the successor gets
 `--auto {"selection":…}` of the loop (ADR-0101) and makes that `POST /auto` with `on: true` after
-its identity file. A refusal goes to the log once, and auto mode stays off. The new loop takes its
+its identity file. A refusal goes to the log once, and auto mode stays off. A project with `unattended: true` is the exception: the successor turns auto mode on with the host order of the configuration (ADR-0213). The new loop takes its
 first issue only after each taken-over auto run ends (the decision of the maintainer of 2026-11-07). The
 maximum of agents (ADR-0182) replaces the limit of one issue at a time. When one of those
 runs ends with a nonzero code, the loop ends and auto mode is `off`, as after an issue run of the
 loop itself (the second decision of the maintainer of 2026-11-07). A normal start and a start
-after a crash keep auto mode off, and an auto on after a normal start does not wait.
+after a crash keep auto mode off, and an auto on after a normal start does not wait. With `unattended: true`, each start turns auto mode on (ADR-0213).
 
 **The successor argument list is a contract between two program versions.** The old program writes
 it, and the installed program reads it. A list of another shape exits 2 before the wait, because a
 successor that cannot read `--after` cannot wait safely. A `--auto` value that the new program
-refuses gives the safe result of a refused auto on: the successor waits, serves with auto mode off,
-and prints `daemon: this program refuses the carried auto mode <value>; auto mode stays off`. So a
+refuses gives the safe result of a refused auto on.
+The successor waits, serves with auto mode off, and prints `daemon: this engine refuses the carried auto mode <value>; auto mode stays off`. In a project with `unattended: true`, the line ends with `; auto mode starts with the host order of the config`, and the successor starts auto mode (ADR-0213). So a
 later change of `POST /auto` never leaves a repository with no daemon after a restart.
 
 Approach A reuses the stop and the takeover with no new state, gives the successor a new

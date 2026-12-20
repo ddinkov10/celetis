@@ -7,6 +7,9 @@ It ends with a new key, a picked key, or a stop; the caller says where it goes o
 
 ## The steps
 
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces the questions of steps 3 and 5, and the wait of step 7.
+
 1. **Read the open issues.** Run `celetis --agent <host> issue list`. On exit 6, report its
    `issue: blocked:` line and stop: create nothing. An empty list has no match: go to step 4.
 2. **Find the matches.** The reason of the request is its problem and its wanted outcome: the

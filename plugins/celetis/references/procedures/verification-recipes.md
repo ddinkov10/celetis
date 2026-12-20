@@ -10,7 +10,8 @@ Follow the project's `AGENTS.md` verification pointer to its feature-map section
 When choosing a home without a pointer, inspect existing verification documents first and reuse
 an appropriate home and its structure. Conflicting ownership requires a maintainer decision
 before editing. In `implement` or `verify`, first apply
-`<plugin>/references/procedures/stop/decide.md`, "The rule", to that conflict.
+`<plugin>/references/procedures/stop/decide.md`, "The rule", to that conflict. With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces this decision.
 Only when no suitable home exists and the project permits a new document, use
 `docs/verification.md`. Keep one short `AGENTS.md` pointer to the map or existing index. The map
 links documented flows; it needs no empty entries or native skill installation.

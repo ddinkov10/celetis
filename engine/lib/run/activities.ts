@@ -29,7 +29,7 @@ import {
 } from '../failure/failure.ts';
 import { hostAvailability } from '../host/host.ts';
 import { canRun, hostAdapter, type Need, requireCan, writeSessionEnv } from '../host/hosts.ts';
-import { assistPrompt, interactiveHost } from '../host/interactive.ts';
+import { acceptEpicPrompt, acceptEpicText, assistPrompt, interactiveHost } from '../host/interactive.ts';
 import { hosts } from '../host/names.ts';
 import type { SessionInput } from '../host/types.ts';
 import type { ObservedUsage, UsageAttempt } from '../host/usage.ts';
@@ -70,7 +70,16 @@ import {
 import type { TerminalStatus } from '../terminal/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { startPair } from '../workflow/effort.ts';
-import { type Run, type SessionWork, type Step, sameResult, tabLabel } from '../workflow/workflow.ts';
+import {
+  autoWork,
+  type Decision,
+  type EpicWait,
+  type Run,
+  type SessionWork,
+  type Step,
+  sameResult,
+  tabLabel,
+} from '../workflow/workflow.ts';
 import {
   type AttemptEnd,
   endOwnedAttempt,
@@ -219,6 +228,7 @@ function steered(session: Facts): Steered & Readonly<{ barrier: Identity; starte
   const { step, record, next, authority, choice, ticket, capture, owned, barrier, startedMs } = session;
   if (
     step === 'assist' ||
+    step === 'accept-epic' ||
     !record ||
     !next ||
     !authority ||
@@ -707,6 +717,149 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     a.terminalId === b.terminalId &&
     a.sessionId === b.sessionId &&
     a.sequence === b.sequence;
+  const endAtNewResult = async (
+    n: IssueKey,
+    host: Host,
+    id: string,
+    start: Decision,
+    startedMs: number,
+    ended: Promise<number | null>,
+    barrier: Identity,
+    abort: AbortSignal,
+  ) => {
+    const adapter = hostAdapter(host);
+    let retained: TurnKey | null = null;
+    let reported: string | null = null;
+    let waitFailed = false;
+    while (!abort.aborted) {
+      const cause = await waitTerminal(terminal, 60, { signal: abort });
+      if (abort.aborted) break;
+      if (cause !== null && !waitFailed) {
+        const line = `daemon: #${n} the step end cannot wait for the session: ${cause}; it reads the session each 5 seconds`;
+        console.error(line);
+        recordEvent({ name: 'step-end-wait', message: line, issue: n });
+      }
+      waitFailed = cause !== null;
+      if (await versionFolderGone(root)) {
+        await removal();
+      }
+      const observed = await sessionTurn(id, host, startedMs, abort);
+      const turn = observed?.turn;
+      if (observed && !observed.idle) {
+        retained = null;
+        if (!(await publish(host, 'checking', observed.turn))) return false;
+      } else if (turn) {
+        if (!sameTurn(turn, retained) && !(await publish(host, 'checking', turn))) return false;
+        const { next: first, line: firstLine } = await nextOf(n, await fresh(), abort);
+        let changed = false;
+        if (first.kind !== 'observed' && !sameResult(first, start)) {
+          const { next: second } = await nextOf(n, await fresh(), abort);
+          changed = second.kind !== 'observed' && sameResult(second, first);
+        }
+        const current = await sessionTurn(id, host, startedMs, abort);
+        if (!current) {
+          retained = null;
+          await clearStepEnd();
+        } else if (!current.idle || !sameTurn(turn, current.turn)) {
+          retained = null;
+          if (!(await publish(host, 'checking', current.turn))) return false;
+          if (current.idle) continue;
+        } else if (!abort.aborted) {
+          const held = heldBy(first, reported);
+          reported = held.path;
+          if (held.report) {
+            const line = `daemon: #${n} the step end waits: ${firstLine}`;
+            console.error(line);
+            recordEvent({ name: 'step-end-dirty', message: line, issue: n });
+          }
+          const verdict = verdictOf(first, changed);
+          const requested =
+            verdict === 'exiting'
+              ? await inSequence(terminal, async () => {
+                  if (abort.aborted) return null;
+                  const again = await sessionTurn(id, host, startedMs, abort);
+                  if (!again?.idle || !sameTurn(turn, again.turn)) return null;
+                  if (!(await publish(host, 'exiting', turn))) return false;
+                  exitBegun = true;
+                  // hc send can return seconds after the delivery, while it waits for a turn to start.
+                  const begun = performance.now();
+                  if (await requestExit(terminal, host, abort)) return begun;
+                  if (!abort.aborted) {
+                    await publish(host, 'waiting', turn);
+                    const line = `daemon: #${n} cannot request ${host} exit; the session stays open. Exit it in the tab ${tab} when ready.`;
+                    console.error(line);
+                    recordEvent({ name: 'exit-request', message: line, issue: n });
+                  }
+                  return false;
+                })
+              : null;
+          if (requested === false) return false;
+          if (requested !== null) {
+            const mark = startFiles(watchDir).terminated;
+            let settled = false;
+            let after: ReturnType<typeof setTimeout> | undefined;
+            const report = (name: string, line: string) => {
+              console.error(line);
+              recordEvent({ name, message: line, issue: n });
+            };
+            const signalHost = async () => {
+              try {
+                await writeFile(mark, '');
+              } catch {
+                return null;
+              }
+              const pid = await terminateChild(barrier, abort);
+              if (pid === null) await rm(mark, { force: true }).catch(() => {});
+              return pid;
+            };
+            const escalate = async () => {
+              if (settled || abort.aborted) return;
+              const pid = adapter.terminatesAfterGrace ? await signalHost() : null;
+              if (pid === null) {
+                if (!settled && !abort.aborted)
+                  report(
+                    'exit-timeout',
+                    `daemon: #${n} ${host} did not exit within 10 seconds; the session stays open. Exit it in the tab ${tab} when ready.`,
+                  );
+                return;
+              }
+              report(
+                'exit-signal',
+                process.platform === 'win32'
+                  ? `daemon: #${n} ${host} did not exit within 10 seconds; the daemon ended its host process (PID ${pid}).`
+                  : `daemon: #${n} ${host} did not exit within 10 seconds; the daemon sent SIGTERM to its host process (PID ${pid}).`,
+              );
+              if (settled || abort.aborted) return;
+              after = setTimeout(() => {
+                if (abort.aborted) return;
+                report(
+                  'exit-timeout',
+                  process.platform === 'win32'
+                    ? `daemon: #${n} ${host} did not exit within 10 seconds after the end of its host process; the session stays open. Exit it in the tab ${tab} when ready.`
+                    : `daemon: #${n} ${host} did not exit within 10 seconds after SIGTERM; the session stays open. Exit it in the tab ${tab} when ready.`,
+                );
+              }, exitGraceMs);
+            };
+            const timer = setTimeout(() => void escalate(), requested + exitGraceMs - performance.now());
+            try {
+              await Promise.race([ended, halted]);
+            } finally {
+              settled = true;
+              clearTimeout(timer);
+              clearTimeout(after);
+            }
+            return true;
+          }
+          if (verdict !== 'exiting' && !(await publish(host, verdict, turn))) return false;
+          retained = verdict === 'waiting' ? turn : null;
+        }
+      } else {
+        retained = null;
+        await clearStepEnd();
+      }
+      await pause(5000, undefined, { signal: abort }).catch(() => {});
+    }
+  };
   const endWhenDone = async (
     n: IssueKey,
     start: Run,
@@ -744,137 +897,16 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     }
     if (!saved || abort.aborted) return false;
     const id = (await readSession(main, n, common, locks)).session_id ?? '';
-    let retained: TurnKey | null = null;
-    let reported: string | null = null;
-    let waitFailed = false;
-    while (!abort.aborted) {
-      const cause = await waitTerminal(terminal, 60, { signal: abort });
-      if (abort.aborted) break;
-      if (cause !== null && !waitFailed) {
-        const line = `daemon: #${n} the step end cannot wait for the session: ${cause}; it reads the session each 5 seconds`;
-        console.error(line);
-        recordEvent({ name: 'step-end-wait', message: line, issue: n });
-      }
-      waitFailed = cause !== null;
-      if (await versionFolderGone(root)) {
-        await removal();
-      }
-      const observed = await sessionTurn(id, record.host, startedMs, abort);
-      const turn = observed?.turn;
-      if (observed && !observed.idle) {
-        retained = null;
-        if (!(await publish(record.host, 'checking', observed.turn))) return false;
-      } else if (turn) {
-        if (!sameTurn(turn, retained) && !(await publish(record.host, 'checking', turn))) return false;
-        const { next: first, line: firstLine } = await nextOf(n, await fresh(), abort);
-        let changed = false;
-        if (first.kind !== 'observed' && !sameResult(first, start)) {
-          const { next: second } = await nextOf(n, await fresh(), abort);
-          changed = second.kind !== 'observed' && sameResult(second, first);
-        }
-        const current = await sessionTurn(id, record.host, startedMs, abort);
-        if (!current) {
-          retained = null;
-          await clearStepEnd();
-        } else if (!current.idle || !sameTurn(turn, current.turn)) {
-          retained = null;
-          if (!(await publish(record.host, 'checking', current.turn))) return false;
-          if (current.idle) continue;
-        } else if (!abort.aborted) {
-          const held = heldBy(first, reported);
-          reported = held.path;
-          if (held.report) {
-            const line = `daemon: #${n} the step end waits: ${firstLine}`;
-            console.error(line);
-            recordEvent({ name: 'step-end-dirty', message: line, issue: n });
-          }
-          const verdict = verdictOf(first, changed);
-          const requested =
-            verdict === 'exiting'
-              ? await inSequence(terminal, async () => {
-                  if (abort.aborted) return null;
-                  const again = await sessionTurn(id, record.host, startedMs, abort);
-                  if (!again?.idle || !sameTurn(turn, again.turn)) return null;
-                  if (!(await publish(record.host, 'exiting', turn))) return false;
-                  exitBegun = true;
-                  // hc send can return seconds after the delivery, while it waits for a turn to start.
-                  const begun = performance.now();
-                  if (await requestExit(terminal, record.host, abort)) return begun;
-                  if (!abort.aborted) {
-                    await publish(record.host, 'waiting', turn);
-                    const line = `daemon: #${n} cannot request ${record.host} exit; the session stays open. Exit it in the tab ${tab} when ready.`;
-                    console.error(line);
-                    recordEvent({ name: 'exit-request', message: line, issue: n });
-                  }
-                  return false;
-                })
-              : null;
-          if (requested === false) return false;
-          if (requested !== null) {
-            const mark = startFiles(watchDir).terminated;
-            let settled = false;
-            let after: ReturnType<typeof setTimeout> | undefined;
-            const report = (name: string, line: string) => {
-              console.error(line);
-              recordEvent({ name, message: line, issue: n });
-            };
-            const signalHost = async () => {
-              try {
-                await writeFile(mark, '');
-              } catch {
-                return null;
-              }
-              const pid = await terminateChild(barrier, abort);
-              if (pid === null) await rm(mark, { force: true }).catch(() => {});
-              return pid;
-            };
-            const escalate = async () => {
-              if (settled || abort.aborted) return;
-              const pid = adapter.terminatesAfterGrace ? await signalHost() : null;
-              if (pid === null) {
-                if (!settled && !abort.aborted)
-                  report(
-                    'exit-timeout',
-                    `daemon: #${n} ${record.host} did not exit within 10 seconds; the session stays open. Exit it in the tab ${tab} when ready.`,
-                  );
-                return;
-              }
-              report(
-                'exit-signal',
-                process.platform === 'win32'
-                  ? `daemon: #${n} ${record.host} did not exit within 10 seconds; the daemon ended its host process (PID ${pid}).`
-                  : `daemon: #${n} ${record.host} did not exit within 10 seconds; the daemon sent SIGTERM to its host process (PID ${pid}).`,
-              );
-              if (settled || abort.aborted) return;
-              after = setTimeout(() => {
-                if (abort.aborted) return;
-                report(
-                  'exit-timeout',
-                  process.platform === 'win32'
-                    ? `daemon: #${n} ${record.host} did not exit within 10 seconds after the end of its host process; the session stays open. Exit it in the tab ${tab} when ready.`
-                    : `daemon: #${n} ${record.host} did not exit within 10 seconds after SIGTERM; the session stays open. Exit it in the tab ${tab} when ready.`,
-                );
-              }, exitGraceMs);
-            };
-            const timer = setTimeout(() => void escalate(), requested + exitGraceMs - performance.now());
-            try {
-              await Promise.race([ended, halted]);
-            } finally {
-              settled = true;
-              clearTimeout(timer);
-              clearTimeout(after);
-            }
-            return true;
-          }
-          if (verdict !== 'exiting' && !(await publish(record.host, verdict, turn))) return false;
-          retained = verdict === 'waiting' ? turn : null;
-        }
-      } else {
-        retained = null;
-        await clearStepEnd();
-      }
-      await pause(5000, undefined, { signal: abort }).catch(() => {});
+    return endAtNewResult(n, record.host, id, start, startedMs, ended, barrier, abort);
+  };
+  const stepEndStopped = (n: IssueKey, abort: AbortSignal) => (error: unknown) => {
+    const { message } = error as Error;
+    if (message && !abort.aborted) {
+      const line = `daemon: #${n} the step end stopped: ${message}; the session stays open. Exit it in the tab ${tab} when ready.`;
+      console.error(line);
+      recordEvent({ name: 'step-end-stopped', message: line, issue: n });
     }
+    throw error;
   };
   const forgetTab = async (change: Partial<RunRecord>) =>
     note(change).catch((error: unknown) => console.error((error as Error).message));
@@ -950,7 +982,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
           String(process.pid),
           host,
           attempt,
-          recovery ? 'recovery' : work === 'assist' ? 'assist' : '-',
+          recovery ? 'recovery' : work === 'assist' || work === 'accept-epic' ? 'assist' : '-',
           ...args,
         ]),
         env: engineTabEnv(),
@@ -1356,16 +1388,9 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     clearStepEnd,
     publish,
     endWhenDone: (...args: Parameters<typeof endWhenDone>) =>
-      endWhenDone(...args).catch((error: unknown) => {
-        const { message } = error as Error;
-        const n = args[0];
-        if (message && !args[7].aborted) {
-          const line = `daemon: #${n} the step end stopped: ${message}; the session stays open. Exit it in the tab ${tab} when ready.`;
-          console.error(line);
-          recordEvent({ name: 'step-end-stopped', message: line, issue: n });
-        }
-        throw error;
-      }),
+      endWhenDone(...args).catch(stepEndStopped(args[0], args[7])),
+    endAtNewResult: (...args: Parameters<typeof endAtNewResult>) =>
+      endAtNewResult(...args).catch(stepEndStopped(args[0], args[7])),
     closeUnreleased,
     closeTabs,
     sessionExit,
@@ -1393,13 +1418,30 @@ const unwatchedEnded = (
   code: number | null,
   attempt: string | null,
   failed: ResumeFailed,
+  unmoved: boolean,
 ): EventOf<'session-ended'> => ({
   kind: 'session-ended',
   code,
-  end: { scope: 'unwatched', passed: code === null ? exits.blocked : passOn(code), attempt, failed },
+  end: { scope: 'unwatched', passed: code === null ? exits.blocked : passOn(code), attempt, failed, unmoved },
 });
 const usageOf = (session: Facts): SessionUsage | null =>
   session.ticket === null || session.capture === null ? null : { ticket: session.ticket, capture: session.capture };
+
+const waitsStill = (next: Decision | Readonly<{ kind: 'observed' }>, wait: EpicWait) =>
+  next.kind !== 'observed' && sameResult(next, { kind: 'stop', reason: 'epic-waits', ...wait });
+
+async function epicUnmoved(io: Io, n: IssueKey): Promise<boolean> {
+  if (io.input.kind !== 'accept') return false;
+  try {
+    const { readDecision } = await import('../resolver/resolver.ts');
+    const { next, stderr } = await readDecision(n, await io.fresh());
+    process.stderr.write(stderr);
+    return next.kind === 'observed' || waitsStill(next, io.input.wait);
+  } catch (error) {
+    console.error(`daemon: #${n} cannot read the result of the acceptance: ${(error as Error).message}`);
+    return true;
+  }
+}
 
 async function resumeFailure(
   io: Io,
@@ -1494,7 +1536,7 @@ async function haltingUnwatched(io: Io, barrier: Identity, n: IssueKey, stop: St
     ? `${host} ${hostAdapter(host)
         .resumeArguments({ ...record, session_id: record.session_id ?? '' }, null)
         .join(' ')}`
-    : `celetis --agent ${host} assist ${n}`;
+    : `celetis --agent ${host} ${session.step === 'accept-epic' ? 'accept-epic' : 'assist'} ${n}`;
   const ownership: AttemptEnd = owned
     ? await endOwnedAttempt({ ...owned, main: io.place.main }, io.ownedOf(barrier), io.takeEvidence())
     : { kind: 'unverified', reason: 'the session has no attempt marker', running: [], signalled: [] };
@@ -1553,7 +1595,8 @@ async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own[
     const { step } = await selectSavedSession(io.place.main, issue, io.selection.explicit, io.place.common, io.locks);
     return { kind: 'admitted', step, now: Date.now() };
   }
-  if (io.input.kind !== 'auto') return { kind: 'admitted', step: null, now: Date.now() };
+  const { kind } = io.input;
+  if (kind !== 'auto' && kind !== 'accept') return { kind: 'admitted', step: null, now: Date.now() };
   // The read comes after the lock take, so a Set aside that writes under the issue lock cannot race this start.
   const aside = await readSetAside(io.place.common).catch((error: unknown) =>
     error instanceof Error && error.cause instanceof Error ? error.cause : new Error(String(error)),
@@ -1565,7 +1608,7 @@ async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own[
     };
   return aside.has(issue)
     ? { kind: 'aside', reason: `#${issue} is set aside; auto mode skips it` }
-    : { kind: 'admitted', step: null, now: Date.now() };
+    : { kind: 'admitted', step: kind === 'accept' ? 'accept-epic' : null, now: Date.now() };
 }
 
 async function binding(at: StateOf<'binding'>, io: Io): Promise<EventOf<Own['binding']>> {
@@ -1663,25 +1706,25 @@ async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['
   io.mark('slot-wait');
   await io.note({ line: at.scope === 'issue' ? at.line : { ...at.line, step: at.step } });
   const { kind } = io.input;
-  const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
   const step = at.scope === 'issue' ? at.resolution.next.step : at.step;
-  const waiter: Waiter = { id, issue, step, why, at: at.line.at, next: at.line.next };
-  const queued = () => {
-    const { working, max } = slots.view();
-    io.admit({ ok: true, waits: { working, max } });
-  };
   const stop = AbortSignal.any([io.quit.signal, io.halt.signal]);
   const left = (reason = 'the run left the line for a free slot', code: ExitCode = exits.prerequisite) => {
     slots.leave(id);
     stopped();
     return new HostError(`#${issue}: Stop: ${reason}; nothing started`, code);
   };
-  if (kind === 'auto') {
+  if (kind === 'auto' || step === 'accept-epic') {
     if (!(await slots.reserve(id))) throw left('no slot is free', exits.done);
     if (stop.aborted) throw left();
     io.mark('starting');
     return { kind: 'slot-taken' };
   }
+  const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
+  const waiter: Waiter = { id, issue, step, why, at: at.line.at, next: at.line.next };
+  const queued = () => {
+    const { working, max } = slots.view();
+    io.admit({ ok: true, waits: { working, max } });
+  };
   await slots.wait(waiter, stop, queued).catch(() => {
     throw left();
   });
@@ -1795,6 +1838,7 @@ async function prepareAssist(
     env: process.env,
     daemon: true,
     pluginDir: local ? plugin : null,
+    unattended: null,
   });
   const args = [...(sessionId === null ? [] : adapter.sessionArguments(sessionId)), ...interactive];
   return {
@@ -1824,8 +1868,80 @@ async function prepareAssist(
   };
 }
 
+async function prepareAccept(
+  at: Extract<StateOf<'preparing'>, { scope: 'unwatched' }>,
+  wait: EpicWait,
+  io: Io,
+): Promise<EventOf<'prepared'>> {
+  const { selection, checkout, stopped, requireStart, hooks, admit } = io;
+  const { main } = io.place;
+  const n = at.number;
+  io.operation = await createOperation(checkout, selection, 'main');
+  if (at.ready) await hooks.ready?.();
+  const { readDecision } = await import('../resolver/resolver.ts');
+  const { lineOf } = await import('../resolver/lines.ts');
+  const { next, stderr } = await readDecision(n, io.operation);
+  process.stderr.write(stderr);
+  if (next.kind === 'observed') die(lineOf(n, next), exits.blocked);
+  if (autoWork(io.operation.mainConfig as Config, next) !== 'acceptance' || !waitsStill(next, wait))
+    throw new HostError(`#${n} does not wait for this acceptance any more; nothing started`, exits.done);
+  const host = await interactiveHost(io.operation, 'accept-epic', 'celetis');
+  await preflight(async () => {
+    stopped();
+    await requireStart(n, host, io.operation.checkout.cwd, { kind: 'interactive', command: 'accept-epic' });
+  });
+  stopped();
+  const { root: plugin, local } = await sessionPlugin(host, main, io.place.root);
+  const skill = join(plugin, 'skills/accept-epic/SKILL.md');
+  if (!(await stat(skill).catch(() => null))?.isFile())
+    die(`cannot read the acceptance skill: ${skill}`, exits.prerequisite);
+  admit({ ok: true });
+  const adapter = hostAdapter(host);
+  const attempt = randomUUID();
+  const sessionId = adapter.startId();
+  const { args: interactive } = await adapter.interactiveArguments({
+    title: tabLabel(n, 'accept-epic'),
+    prompt: acceptEpicPrompt(host, n, plugin),
+    attempt,
+    cwd: main,
+    sessionId,
+    env: process.env,
+    daemon: true,
+    pluginDir: local ? plugin : null,
+    unattended: acceptEpicText(host, n, main, plugin),
+  });
+  return {
+    kind: 'prepared',
+    start: {
+      scope: 'unwatched',
+      work: 'accept-epic',
+      host,
+      args: [...(sessionId === null ? [] : adapter.sessionArguments(sessionId)), ...interactive],
+      record: null,
+      sessionId,
+      attempt,
+      entry: {
+        id: attempt,
+        issue: n,
+        work: 'accept-epic',
+        start: 'new',
+        host,
+        model: null,
+        effort: null,
+        startedAt: Date.now(),
+      },
+      session: { plugin: async () => plugin, stepText: null },
+      usage: null,
+      press: adapter.promptWaits ? (interactive.at(-1) ?? null) : null,
+    },
+  };
+}
+
 async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own['preparing']>> {
-  if (at.scope === 'unwatched') return io.input.kind === 'assist' ? prepareAssist(at, io) : prepareResume(at, io);
+  if (at.scope === 'unwatched') {
+    if (io.input.kind === 'accept') return prepareAccept(at, io.input.wait, io);
+    return io.input.kind === 'assist' ? prepareAssist(at, io) : prepareResume(at, io);
+  }
   const { stopped, requireStart, removal, say } = io;
   const { main, root, state } = io.place;
   const { operation: current, config, next, authority, decided, prompt } = at.resolution;
@@ -1836,6 +1952,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   const stepHost = at.host;
   const adapter = hostAdapter(stepHost);
   const sessionId = adapter.startId();
+  const unattended = config.unattended === true;
   const prepared = await preflight(async () => {
     stopped();
     await requireStart(issue, stepHost, current.checkout.cwd, { kind: 'step', step });
@@ -1843,7 +1960,16 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
     if (await versionFolderGone(root)) return null;
     const pair = startPair(decided, config.sessions?.[step], override);
     const text = () =>
-      stepText({ issue, step, host: stepHost, main, pluginRoot, landing: config.landing, recovery: retrying });
+      stepText({
+        issue,
+        step,
+        host: stepHost,
+        main,
+        pluginRoot,
+        landing: config.landing,
+        unattended: unattended || undefined,
+        recovery: retrying,
+      });
     const { args, applied, model } = await adapter.stepArguments({
       issue,
       step,
@@ -1851,6 +1977,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
       start: pair,
       sessionId,
       stepText: text,
+      unattended,
       pluginDir: local ? pluginRoot : null,
     });
     return { args, applied, model, pair, session: { plugin: async () => pluginRoot, stepText: text } };
@@ -2017,6 +2144,38 @@ async function adoptedLive(at: Extract<StateOf<'live'>, { scope: 'issue'; fresh:
   return { ...s, ended: sessionExit(session.folder, s.barrier) };
 }
 
+async function watchAcceptance(
+  io: Io,
+  n: IssueKey,
+  ended: Promise<number | null>,
+  barrier: Identity,
+): Promise<() => Promise<void>> {
+  const session = io.recorded?.session;
+  const id = session?.owned?.sessionId;
+  if (io.input.kind !== 'accept' || !session || !id || session.startedMs === null) return async () => {};
+  const { watch, stepEnd } = io.ledger;
+  stepEnd.issue = n;
+  stepEnd.owner = await daemonOf();
+  await io.publish(session.host, 'checking', null);
+  const watcher = new AbortController();
+  watch.watcher = watcher;
+  const start = { kind: 'stop', reason: 'epic-waits', ...io.input.wait } as const;
+  watch.watching = io
+    .endAtNewResult(n, session.host, id, start, session.startedMs, ended, barrier, watcher.signal)
+    .then(async (exiting) => {
+      if (!exiting) await io.clearStepEnd();
+    })
+    .catch(() => io.clearStepEnd());
+  return async () => {
+    watcher.abort();
+    await watch.watching;
+    watch.watching = undefined;
+    watch.watcher = undefined;
+    await io.clearStepEnd();
+    stepEnd.issue = undefined;
+  };
+}
+
 async function unwatchedEnd(
   io: Io,
   n: IssueKey,
@@ -2029,15 +2188,17 @@ async function unwatchedEnd(
   const watch = new AbortController();
   const signal = AbortSignal.any([watch.signal, io.detach.signal]);
   const failing = usage && io.watchFailure(n, usage.ticket, usage.capture, terminal, signal);
+  const endWatch = await watchAcceptance(io, n, ended, barrier);
   io.openStop();
   try {
     const code = await io.sessionEnd(ended);
     watch.abort();
     await failing;
+    await endWatch();
     const stop = io.claimStop();
     if (stop) return await haltingUnwatched(io, barrier, n, stop);
     const failed = await resumeFailure(io, n, work, code, terminal, usage);
-    return unwatchedEnded(code, io.recorded?.session?.owned?.id ?? null, failed);
+    return unwatchedEnded(code, io.recorded?.session?.owned?.id ?? null, failed, await epicUnmoved(io, n));
   } finally {
     watch.abort();
     io.claimStop();
@@ -2187,7 +2348,7 @@ async function ended(at: StateOf<'ended'>, io: Io): Promise<EventOf<Own['ended']
     const code = await io.sessionExit(session.folder, session.barrier);
     if (stop) return haltingUnwatched(io, session.barrier, at.number, stop);
     const failed = await resumeFailure(io, at.number, session.step, code, at.terminal, usageOf(session));
-    return unwatchedEnded(code, session.owned?.id ?? null, failed);
+    return unwatchedEnded(code, session.owned?.id ?? null, failed, await epicUnmoved(io, at.number));
   }
   const { sessionExit, observeUsage, usageWarning, locks } = io;
   const { main, common } = io.place;

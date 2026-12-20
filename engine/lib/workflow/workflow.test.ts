@@ -2,13 +2,19 @@ import { expect, test } from 'bun:test';
 import type { EpicChild } from '../epic/schemas.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import {
+  acceptanceLine,
+  autoWork,
   type EpicDeclaration,
   type EpicSnapshot,
+  gateOf,
+  labelOf,
   linkedKeys,
   linkLine,
   referenceLine,
   relinkedBody,
+  type Stop,
   sameResult,
+  tabLabel,
   waitingEpic,
 } from './workflow.ts';
 
@@ -139,4 +145,66 @@ test('two waiting stops with another why are different results', () => {
   expect(sameResult(waits('a', 1, 1), waits('a', 1, 1))).toBe(true);
   expect(sameResult(waits('a', 1, 1), waits('b', 1, 1))).toBe(false);
   expect(sameResult(waits('a', 1, 1), waits('a', 2, 2))).toBe(false);
+});
+
+test('unattended makes each gate auto, whatever gates says', () => {
+  const run = { lane: 'feature', step: 'plan' } as const;
+  expect(gateOf({ unattended: true }, run)).toBe('auto');
+  expect(gateOf({ unattended: true, gates: { feature: 'manual', triage: 'manual' } }, run)).toBe('auto');
+  expect(gateOf({ unattended: true, gates: { triage: 'manual' } }, { lane: null, step: 'triage' })).toBe('auto');
+  expect(gateOf({ unattended: false, gates: { feature: 'manual' } }, run)).toBe('manual');
+  expect(gateOf({ gates: { feature: 'auto' } }, run)).toBe('auto');
+  expect(gateOf({}, run)).toBe('manual');
+  expect(gateOf(null, run)).toBe('manual');
+});
+
+test('auto mode of an unattended project accepts a waiting epic, whatever autoLanes says', () => {
+  const next = waits('a', 1, 1);
+  expect(autoWork({ unattended: true }, next)).toBe('acceptance');
+  expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBe('acceptance');
+  expect(autoWork({ gates: { feature: 'auto' } }, next)).toBeNull();
+  expect(autoWork({ unattended: false }, next)).toBeNull();
+});
+
+test('auto mode takes a step with an auto gate in a lane of the list', () => {
+  const next = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;
+  expect(autoWork({ unattended: true }, next)).toBe('step');
+  expect(autoWork({ gates: { feature: 'auto' } }, next)).toBe('step');
+  expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBeNull();
+  expect(autoWork({}, next)).toBeNull();
+});
+
+test.each<Stop | Readonly<{ kind: 'observed' }>>([
+  ...(['wontfix', 'finished', 'deferred', 'needs-info', 'epic', 'land-by-hand', 'held', 'released'] as const).map(
+    (reason) => ({ kind: 'stop', reason }) as const,
+  ),
+  { kind: 'stop', reason: 'ready-for-human', variant: 'your-step' },
+  { kind: 'stop', reason: 'several-lanes', labels: ['bug', 'chore'] },
+  { kind: 'observed' },
+])('auto mode starts nothing for %j', (next) => {
+  expect(autoWork({ unattended: true }, next)).toBeNull();
+});
+
+test('each state of a waiting epic has its own acceptance line', () => {
+  const line = (why: string, closed: number, total: number) => acceptanceLine(key('9'), { why, closed, total });
+  expect(line('a', 1, 2)).toBe('accept-epic #9 1/2: a');
+  expect(new Set([line('a', 1, 2), line('b', 1, 2), line('a', 2, 2), line('a', 1, 3)]).size).toBe(4);
+});
+
+test('the acceptance line stays one line when the text of the epic has line breaks', () => {
+  const why = 'unresolved epic acceptance: body: unknown field a\r\n12\trun';
+  expect(acceptanceLine(key('9'), { why, closed: 1, total: 2 })).toBe(
+    'accept-epic #9 1/2: unresolved epic acceptance: body: unknown field a 12 run',
+  );
+});
+
+test('the acceptance line holds the replacement character for an unpaired surrogate of the epic', () => {
+  expect(acceptanceLine(key('9'), { why: 'unknown field a\u{d800}', closed: 1, total: 2 })).toBe(
+    'accept-epic #9 1/2: unknown field a\u{fffd}',
+  );
+});
+
+test('a tab label gives back each word, with its hyphen', () => {
+  expect(labelOf(tabLabel(key('9'), 'accept-epic'))).toEqual({ key: key('9'), word: 'accept-epic' });
+  expect(labelOf(tabLabel(key('9'), 'plan'))).toEqual({ key: key('9'), word: 'plan' });
 });

@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0017. Each issue number of this record is 
 
 ## Date
 
-2026-12-02
+2026-12-20
 
 ## Related
 
@@ -18,9 +18,10 @@ Source: ddinkov10/fwrh_calculator ADR-0017. Each issue number of this record is 
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`) and ADR-0005
   (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the step-end rule
 - ADR-0007 (`docs/adr/0007-specify-is-a-step-of-the-runner.md`): a `specify` session has no step
-  text
+  text, except in an unattended project (ADR-0213)
 - `.claude/agent-flow/step-prompt.md`, `.claude/agent-flow/step-prompt.test.sh`
 - `docs/agents/agent-flow.md`, `docs/agents/issue-tracker.md`
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session asks no question and holds the issue by its own rule.
 
 ## Context
 
@@ -182,7 +183,7 @@ The other parts of the decision:
   and no other session. `AGENTS.md` names that home and states no act of the two rules, because it
   loads in each session, also in a session that a person starts by hand.
 - **Rule 4 has three limits.** A stop is not a question: where a skill says to ask, rule 2 holds,
-  and a session that asks for a decision waits in its pane. The session adds `ready-for-human` only
+  and a session that asks for a decision waits in its pane. An unattended session (ADR-0213) asks no decision: it decides, or it holds the issue. The session adds `ready-for-human` only
   when the skill adds no label for the stop: a stop with a label of its skill (`needs-info` or
   `wontfix` of `/triage`, `ready-for-human` of `/hotfix` and of Land step 2) stays as the skill
   says. When the tracker does not answer, the session shows the message in its pane and stops.
@@ -235,7 +236,7 @@ One more option, for the home of the two rules:
   new plan is on the issue: a Run press on a built issue with no label lands the change.
 - A session that a person starts by hand and a `specify` session stay open at a stop, and they add
   no label.
-- A session that asks for a decision still waits in its pane and holds its script. A rule that
+- A session that asks for a decision still waits in its pane and holds its script. An unattended session asks none. A rule that
   moves a real question to the issue is the "Not now" of #394.
 - A stop that leaves a file that is not committed, in the lane worktree or in the main checkout,
   keeps the dirty-tree line: the resolver reads the working trees before the labels
@@ -266,5 +267,5 @@ One more option, for the home of the two rules:
   `## Landing refused` only for the reason of an issue that has the label. With a line for the
   comment, the label is not the only signal that ends a session.
 - Claude Code gives a session a supported way to end itself.
-- `specify` gets the step text: rules 4 and 5 then reach a session that waits for the approval of a
+- `specify` gets the step text only in an unattended project (ADR-0213). Rules 4 and 5 then reach a session that waits for the approval of a
   design.

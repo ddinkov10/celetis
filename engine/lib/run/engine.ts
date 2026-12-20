@@ -24,6 +24,7 @@ import {
 import { versionFolderGone } from '../install/version-folder.ts';
 import { childEnv } from '../process/process.ts';
 import { readSetAside } from '../queue/set-aside.ts';
+import type { Next } from '../resolver/lines.ts';
 import { projectMissingKey, projectNeedsGh, services } from '../services/services.ts';
 import { recordEvent } from '../state/events.ts';
 import { createLockOwner, type Identity, isRecorded, issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
@@ -31,11 +32,11 @@ import type { RepositoryLayout } from '../state/state.ts';
 import { closeTerminal, requireTerminals, TerminalError } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { Level, Model } from '../workflow/effort.ts';
-import { autoTakes, gateOf, type SessionWork, type Step } from '../workflow/workflow.ts';
+import { acceptanceLine, autoWork, type EpicWait, type SessionWork, type Step } from '../workflow/workflow.ts';
 import { activities, createIo, detachRun, die, failedOf, type Io, type Options, perform } from './activities.ts';
 import { transitionNotes } from './lifecycle.ts';
 import { type Effect, type Event, initial, on, type RunFacts, type State, type Working } from './machine.ts';
-import { pickIssue, pickOrder, skipText } from './pick.ts';
+import { isQuiet, noQuiet, pickIssue, pickOrder, quietAfter, skipText } from './pick.ts';
 import type { RunRecord } from './record.ts';
 
 export type Place = Readonly<{ main: string; top: string; common: string; state: RepositoryLayout; root: string }>;
@@ -51,7 +52,8 @@ export type RunInput =
   | Readonly<{ kind: 'auto'; number: IssueKey; selection: HostSelection }>
   | Readonly<{ kind: 'queue'; id: string; token: string; selection: HostSelection }>
   | Readonly<{ kind: 'resume'; number: IssueKey; selection: HostSelection }>
-  | Readonly<{ kind: 'assist'; number: IssueKey; selection: HostSelection }>;
+  | Readonly<{ kind: 'assist'; number: IssueKey; selection: HostSelection }>
+  | Readonly<{ kind: 'accept'; number: IssueKey; selection: HostSelection; wait: EpicWait }>;
 export type RunState =
   | 'starting'
   | 'running'
@@ -284,6 +286,11 @@ function begin(place: Place, input: RunInput, options: Started): { handle: RunHa
 
 const SLOT_RETRY_MS = 5_000;
 
+const epicWaitOf = (next: Next | undefined): EpicWait | null =>
+  next?.kind === 'stop' && next.reason === 'epic-waits'
+    ? { why: next.why, closed: next.closed, total: next.total }
+    : null;
+
 export function autoLoop(
   place: Place,
   input: { selection: HostSelection },
@@ -322,7 +329,7 @@ export function autoLoop(
   const live = new Set<Promise<void>>();
   let failure: ExitCode | null = null;
   let crash: { error: unknown } | null = null;
-  let quietUntil = 0;
+  let quiet = noQuiet;
   const drain = async () => {
     while (live.size) await Promise.allSettled([...live]);
   };
@@ -330,7 +337,10 @@ export function autoLoop(
     const until = performance.now() + ms;
     while (running() && failure === null && crash === null && performance.now() < until) await Bun.sleep(50);
   };
-  const pickRun = (number: IssueKey, checkout: CheckoutIdentity): Promise<boolean> => {
+  const pickRun = (
+    work: Extract<RunInput, { kind: 'auto' | 'accept' }>,
+    checkout: CheckoutIdentity,
+  ): Promise<boolean> => {
     let answer: (taken: boolean) => void = () => {};
     const answered = new Promise<boolean>((done) => {
       answer = done;
@@ -346,25 +356,21 @@ export function autoLoop(
       },
     };
     const run = options.launch(() =>
-      begin(
-        place,
-        { kind: 'auto', number, selection: input.selection },
-        {
-          hooks: { removed: hooks.removed, fatal: hooks.fatal },
-          locks: createLockOwner(main),
-          filter: { said: '', repeat: true },
-          checkout,
-          tabs,
-          journal: options.journal,
-          lifecycle: options.lifecycle,
-          slots,
-        },
-      ),
+      begin(place, work, {
+        hooks: { removed: hooks.removed, fatal: hooks.fatal },
+        locks: createLockOwner(main),
+        filter: { said: '', repeat: true },
+        checkout,
+        tabs,
+        journal: options.journal,
+        lifecycle: options.lifecycle,
+        slots,
+      }),
     );
     const ended = run.settled.then(
       ({ end, started }) => {
-        if (end.code !== exits.done) failure ??= end.code;
-        else if (!refused && !started) quietUntil = performance.now() + 60_000;
+        if (end.code !== exits.done && work.kind === 'auto') failure ??= end.code;
+        else if (!refused && !started) quiet = quietAfter(quiet, work, performance.now());
         answer(false);
       },
       (error: unknown) => {
@@ -398,8 +404,8 @@ export function autoLoop(
           return exits.done;
         }
         if (failure !== null || crash !== null) break;
-        if (performance.now() < quietUntil) {
-          await pause(quietUntil - performance.now());
+        if (performance.now() < quiet.all) {
+          await pause(quiet.all - performance.now());
           continue;
         }
         if (!(await options.slots.free())) {
@@ -435,10 +441,11 @@ export function autoLoop(
         } else if (rows && aside) {
           const { pick, skipped } = await pickIssue(pickOrder(rows), {
             async passes({ number: key, next }) {
-              if (next.kind !== 'run' || gateOf(config.gates, next) !== 'auto') return false;
-              if (!autoTakes(config.autoLanes, next)) return false;
-              if (aside.has(key)) return false;
-              return !((await lockHolder(main, issueLock(key))) || (await isRecorded(common, key, lineOf(key, next))));
+              if (autoWork(config, next) === null || aside.has(key) || isQuiet(quiet, key, performance.now()))
+                return false;
+              const wait = epicWaitOf(next);
+              const line = wait ? acceptanceLine(key, wait) : lineOf(key, next);
+              return !((await lockHolder(main, issueLock(key))) || (await isRecorded(common, key, line)));
             },
             blockers: (n) => tracker.blockers(n),
             running,
@@ -446,9 +453,11 @@ export function autoLoop(
           // No await may come between this check and `launch`, or a signal can miss the run.
           if (!running()) break;
           if (pick !== null) {
-            if (performance.now() < quietUntil) continue;
+            if (isQuiet(quiet, pick, performance.now())) continue;
             if (skipped.length) say(skipText(skipped));
-            started = await pickRun(pick, checkout);
+            const wait = epicWaitOf(rows.find(({ number }) => number === pick)?.next);
+            const picked = { number: pick, selection: input.selection };
+            started = await pickRun(wait ? { kind: 'accept', ...picked, wait } : { kind: 'auto', ...picked }, checkout);
             if (!started) {
               await pause(SLOT_RETRY_MS);
               continue;

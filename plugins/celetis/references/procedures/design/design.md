@@ -231,4 +231,4 @@ line of a look decision of "Missing".
 ## Can the session ask
 
 The session can ask when the item "Can the session ask" of `<plugin>/references/procedures/design/<host>.md` says so. A session that cannot ask opens no page and takes
-no card or variant. The session stops with the last setup action of "Missing", by `<plugin>/references/procedures/stop/stop.md`, "The two modes". A step session hands the stop to the issue (`<plugin>/references/procedures/stop/step-session.md`). An interactive session shows the stop.
+no card or variant. It stops with the last setup action of "Missing", by `<plugin>/references/procedures/stop/stop.md`, "The two modes". With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md`, "The steps", replaces the last two sentences.

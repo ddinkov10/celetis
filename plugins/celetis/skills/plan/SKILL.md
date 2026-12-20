@@ -96,6 +96,8 @@ Each task that `plan` adds counts, for example the security review. A plan of 2 
 - **During the build**: only acts outside the session (`<plugin>/references/procedures/stop/check.md`, class 3), never a consent. Each act prepares an agent check (for example a secret, or an install on the maintainer's machine), or is a precondition of the landing (for example an environment variable that the new code reads). An item names the act, the step that needs it (a Verify scenario, or Land), and its report: a line of a completed-step report whose first line is `## Human steps done`. The maintainer can post it, or assistance can record verified work and sourced human answers by `<plugin>/references/procedures/assisted-completion.md`.
 - **After the landing**: each check by hand on the built change. An item names its commands and its expected result.
 
+With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md`, "The steps", replaces each question and consent here and in "Terminal". In the form below, the source of a consent that the field gives is "the field `unattended`". The first sentence of the list then names that field in place of the plan session. An act of "During the build" is then item 2 of "What still blocks" of that file.
+
 A list with no item is one line: `**Answers before the build.** None.`, `**During the build.** None.`, or `**After the landing.** None.` A list with items has this form:
 
 ```markdown

@@ -107,7 +107,8 @@ credential. On a page that asks for a sign-in, it closes the tab and takes the o
 - Rung 4 gives the next source and a limit sentence.
 
 The only sign-in of the maintainer is the one of the pick, in the window browser, as
-`<plugin>/references/procedures/design/page-csp.md` says.
+`<plugin>/references/procedures/design/page-csp.md` says. With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md`, "What still blocks", item 2, replaces this sign-in.
 
 ## The session's own browser
 

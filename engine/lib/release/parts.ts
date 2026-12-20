@@ -16,6 +16,7 @@ import {
   marker,
   setupStatusClosing,
   stepHeader,
+  unattendedHeader,
   worktreePathLine,
 } from '../contract/contract.ts';
 import { markedForms, textError } from '../contract/deprecated.ts';
@@ -152,10 +153,13 @@ export function baselineOf(skills: readonly string[], markedSkills: readonly str
     main: '<main>',
     pluginRoot: '<plugin>',
     landing: '<landing>',
+    unattended: true,
     recovery: true,
   };
   for (const line of stepHeader(header).split('\n'))
     parts[`line step-header ${line.replace(/^- /, '').split(':')[0]}`] = value(line);
+  for (const line of unattendedHeader(header).split('\n'))
+    parts[`line unattended-header ${line.replace(/^- /, '').split(':')[0]}`] = value(line);
 
   const forms = commands.filter(({ internal }) => !internal).flatMap((entry) => entry.forms);
   addForms(parts, 'form', forms);

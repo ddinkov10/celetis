@@ -51,7 +51,8 @@ signature) through the tokens or theme of the product, with the data reads uncha
 of `1` follows `<plugin>/references/procedures/design/design.md`, "The craft floor", and takes its build
 path by item 11 of `<plugin>/references/procedures/design/pick.md`, "The pick". Variant `0` follows step 3.
 
-**Step 3, the hand-built form** (desktop, terminal, the web on the ask, and web or mobile with `impeccable` missing). Step 3, "The
+**Step 3, the hand-built form** (desktop, terminal, the web on the ask, and web or mobile with `impeccable` missing). With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md`, "The steps", gives this form and the pick. Step 3, "The
 hand-built path", holds, with these rules for this column:
 
 - **The count.** Build 3 new variants by default, 4 at most, and 2 at least.

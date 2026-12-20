@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-20
 
 ## Related
 
@@ -25,6 +25,7 @@
 - `openTab`, `startTab`, and `focusTerminal` of `engine/lib/terminal.ts`; `startSession` of
   `engine/lib/run-engine.ts`; the run-input parser of `engine/lib/run-record.ts`;
   `engine/README.md`, "The session tab"; and `engine/board/README.md`, "The commands of the board".
+- [ADR-0213](0213-a-project-can-run-unattended.md): in a project with `unattended: true`, each start turns auto mode on, also after a refused carried value.
 
 ## Context
 
@@ -164,7 +165,7 @@ and the two design probes of the spec.
   file moves to `daemon/refused/` (ADR-0151), and the session stays in its tab. A `resume` input never held `quiet`, so a resume record is still
   taken over. The old daemon gives the successor `--auto` with `quiet`, so the new daemon prints
   `daemon: this engine refuses the carried auto mode …; auto mode stays off`. After the update, the maintainer
-  starts each such run again and turns auto mode on again. Until the plugins update, a host whose plugin asks for
+  starts each such run again and turns auto mode on again. In a project with `unattended: true`, each start turns auto mode on, also after this refusal (ADR-0213). Until the plugins update, a host whose plugin asks for
   version 3 or the version 4 of #290 exits 3 for each step start, `assist`, `intake`, and the open of a new
   `celetis coordinator` session. The steps of the update were not run for this record.
 - **A second space is possible.** When the new space does not show within the poll limit, or the person renames the

@@ -123,13 +123,11 @@ async function readDocument(
     lanes: Object.fromEntries(Object.entries(lanes).map(([lane, definition]) => [lane, [...definition.steps]])),
     stages: stages.map((stage) => ({ name: stage.name, steps: [...stage.steps] })),
     gates: {
-      triage: { triage: gateOf(operation.mainConfig?.gates, { lane: null, step: 'triage' }) },
+      triage: { triage: gateOf(operation.mainConfig, { lane: null, step: 'triage' }) },
       ...Object.fromEntries(
         (Object.keys(lanes) as Lane[]).map((lane) => [
           lane,
-          Object.fromEntries(
-            lanes[lane].steps.map((step) => [step, gateOf(operation.mainConfig?.gates, { lane, step })]),
-          ),
+          Object.fromEntries(lanes[lane].steps.map((step) => [step, gateOf(operation.mainConfig, { lane, step })])),
         ]),
       ),
     },

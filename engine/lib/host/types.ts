@@ -12,6 +12,7 @@ export type StepStart = Readonly<{
   cwd: string;
   start: StartPair;
   stepText: () => Promise<string>;
+  unattended: boolean;
   sessionId: string | null;
   pluginDir: string | null;
 }>;
@@ -25,6 +26,7 @@ export type InteractiveStart = Readonly<{
   env: NodeJS.ProcessEnv;
   daemon: boolean;
   pluginDir: string | null;
+  unattended: string | null;
 }>;
 export type InteractiveArguments = { args: string[]; model: string | null };
 export type Capability = Readonly<{

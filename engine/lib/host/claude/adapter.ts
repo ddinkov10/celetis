@@ -33,18 +33,19 @@ export const claude: HostAdapter = {
   pin: async () => [],
   sessionEnv: async () => ({}),
   stepPrompt: invocation,
-  stepArguments: async ({ issue, step, start, stepText, pluginDir }) => ({
+  stepArguments: async ({ issue, step, start, stepText, unattended, pluginDir }) => ({
     args: [
       ...pluginFlag(pluginDir),
       '--permission-mode',
       'auto',
+      ...(unattended ? ['--disallowedTools', 'AskUserQuestion'] : []),
       '--model',
       start.model,
       '--effort',
       start.level,
       '-n',
       tabLabel(issue, step),
-      ...(step === 'specify' ? [] : ['--append-system-prompt', await stepText()]),
+      ...(step === 'specify' && !unattended ? [] : ['--append-system-prompt', await stepText()]),
       invocation(step, issue),
     ],
     applied: start.level,
@@ -58,8 +59,16 @@ export const claude: HostAdapter = {
     session.effort,
   ],
   sessionArguments: (sessionId) => ['--session-id', sessionId],
-  interactiveArguments: async ({ title, prompt, pluginDir }) => ({
-    args: [...pluginFlag(pluginDir), '-n', title, prompt],
+  interactiveArguments: async ({ title, prompt, pluginDir, unattended }) => ({
+    args: [
+      ...pluginFlag(pluginDir),
+      ...(unattended === null
+        ? []
+        : ['--permission-mode', 'auto', '--disallowedTools', 'AskUserQuestion', '--append-system-prompt', unattended]),
+      '-n',
+      title,
+      prompt,
+    ],
     model: null,
   }),
   startId: () => randomUUID(),

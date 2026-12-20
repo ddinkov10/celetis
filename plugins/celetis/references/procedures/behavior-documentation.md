@@ -34,7 +34,8 @@ existing session check and report before gates and commit. Documentation joins t
 commits and checks, with no standalone drift invocation, extra drift commit, or separate ledger.
 
 A relevant unresolved discrepancy prevents an unqualified completion claim. Use the caller's
-existing question, stop, and review handling. Report an unrelated pre-existing discrepancy
+existing question, stop, and review handling. With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces this question. Report an unrelated pre-existing discrepancy
 without expanding the change or blocking independent safe work.
 
 ## Standalone drift

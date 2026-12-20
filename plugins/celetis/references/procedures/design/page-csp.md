@@ -25,7 +25,7 @@ The Content-Security-Policy of a product page can block what the session puts in
 - **A page behind a sign-in.** The sign-in of the maintainer happens only in the window browser,
   for the pick. The isolated profile has no cookies. Open a new tab of the window browser with no
   CSP-bypass call. Make the maximize call of `<plugin>/references/procedures/browser/browser.md`,
-  "The two browsers", then go to the page. Ask the maintainer in the terminal to sign in there, as the item "The question" of `<plugin>/references/procedures/design/<host>.md` says. After the answer,
+  "The two browsers", then go to the page. Ask the maintainer in the terminal to sign in there, as the item "The question" of `<plugin>/references/procedures/design/<host>.md` says. With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md`, "What still blocks", item 2, replaces this question. After the answer,
   open a new bypassed tab of the window browser, and make the maximize call on it too. The tab
   shares the cookies of the same browser context.
   A sign-in can leave loopback, for example to an identity provider, so it never happens in a

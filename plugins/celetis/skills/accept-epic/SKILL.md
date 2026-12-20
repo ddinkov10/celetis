@@ -9,8 +9,9 @@ disable-model-invocation: true
 
 # /celetis:accept-epic — check the parent outcome
 
-Input: `#<n>`. The maintainer starts this explicit session. An epic has no lane worktree, build,
-or landing. This skill changes no retained product code and does not rebuild completed children.
+Input: `#<n>`. The maintainer starts this explicit session, or auto mode of a project with
+`unattended: true` starts it. An epic has no lane worktree, build, or landing. This skill changes
+no retained product code and does not rebuild completed children.
 
 ## 1. Read the current scope
 
@@ -27,7 +28,8 @@ not current proof.
 - **Closed:** report the observed state and end, with no new acceptance PASS.
 - **Unresolved declaration:** read `<plugin>/references/procedures/epic.md` and obtain a sourced scope
   decision. Preserve the parent body and publish the agreed definition through
-  `issue <n> epic <file>`, then read its current state.
+  `issue <n> epic <file>`, then read its current state. With `- unattended: yes` in the header of the
+  session, decide and record the missing declaration by that file.
 - **Independent:** run `celetis --agent <host> issue <n> complete-epic` without runtime work. Report
   its actual result. Use step 3 for a remaining block.
 - **Combined:** continue with step 2. Run available scenarios at their declared timing, including
@@ -40,7 +42,8 @@ not current proof.
   source. Keep their coverage in the ordinary runtime report; the parent needs no implementation
   plan. Retain every criterion part, including obligations of a child closed as `not_planned`.
   Ask for a recorded maintainer decision before changing acceptance meaning or declaring a
-  criterion inapplicable.
+  criterion inapplicable. With `- unattended: yes` in the header of the session,
+  `<plugin>/references/procedures/stop/unattended.md` replaces this question.
 - **The target.** Read `<plugin>/references/procedures/verification-recipes.md` and the project's
   relevant existing recipes. Read `<plugin>/references/procedures/runtime-verification.md`,
   "Confirming a target", "Evidence lifetime", and "Reports and deferred checks". Identify a safe
@@ -65,7 +68,8 @@ not current proof.
 
 Preserve existing holds. Direct their verified completion to assistance through
 `<plugin>/references/procedures/assisted-completion.md`; acceptance clears none. Assistance ends after
-its own completion. The maintainer then re-enters this skill; no run starts for the parent.
+its own completion. The maintainer then re-enters this skill. Auto mode of a project with
+`unattended: true` also starts it again.
 
 For a repair, read existing linked repair issues first. Reuse the issue that covers the failed
 criterion. If none exists, create and link a repair issue by the recipe of
@@ -78,6 +82,11 @@ heading-free file naming that exact block and required contribution, then run
 `celetis --agent <host> issue <n> stopped <file>` and end. A question remains open until answered;
 record its unresolved block when the session must end. Write no `Built` or `Before landing` on
 an epic. A pending child alone is a normal wait: report it without a hold.
+
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces each question of this step. An
+acceptance that does not pass then ends with `stopped` and its reason. The exception is an open
+repair child that this session made or found: the epic waits for that child, with no hold.
 
 ## 4. Submit current acceptance
 

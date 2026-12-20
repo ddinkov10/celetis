@@ -69,7 +69,7 @@ conflict after its final review. In order:
 6. Run the verify gate of the project, and renew the affected runtime evidence
    (`<plugin>/references/procedures/runtime-verification.md`, "Evidence lifetime").
 
-When the two sides change one behavior in mutually exclusive ways, check the spec, the plan, and the other issue. If none of them settles the choice, apply `<plugin>/references/procedures/stop/decide.md`, "The rule", in `implement` or `verify`. In each other step, ask a live question with the two behaviors (`<plugin>/references/procedures/stop/check.md`, class 2).
+When the two sides change one behavior in mutually exclusive ways, check the spec, the plan, and the other issue. If none of them settles the choice, apply `<plugin>/references/procedures/stop/decide.md`, "The rule", in `implement` or `verify`. In each other step, ask a live question with the two behaviors (`<plugin>/references/procedures/stop/check.md`, class 2). With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces this question.
 
 ## Before a landing or a removal
 

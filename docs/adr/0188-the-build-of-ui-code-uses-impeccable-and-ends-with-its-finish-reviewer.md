@@ -2,18 +2,19 @@
 
 ## Date
 
-2026-12-09
+2026-12-20
 
 ## Related
 
 - [Issue #470](https://github.com/ddinkov10/celetis/issues/470): the spec (the body of the issue, `Spec: 2026-12-09`). It is gap 1 of [epic #467](https://github.com/ddinkov10/celetis/issues/467).
-- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the maintainer picks each look, and the review refines and never redesigns. Its order sentence names the finish-review task.
+- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the maintainer picks each look, and the review refines and never redesigns. An unattended session picks itself (ADR-0213). Its order sentence names the finish-review task.
 - [ADR-0163](0163-a-motion-pass-builds-the-motion-of-a-ui-change.md): the closest precedent, a task that runs an `impeccable` command and its shipped reviewer. Its order sentence names the finish-review task.
 - [ADR-0164](0164-a-look-decision-can-create-or-replace-the-visual-world.md) and [ADR-0111](0111-a-security-review-runs-security-audit-on-a-trust-boundary-change.md): the design document task and the security-review task still come after the design review, and now after the finish review too.
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the text names the command and the reference file, and states only the Celetis changes.
 - [ADR-0192](0192-without-impeccable-the-look-decision-takes-the-hand-built-path-with-the-quality-bar.md): a build task with no `impeccable` reads the quality bar of the plugin, and the finish review keeps its one line.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - The files of the decision: `plugins/celetis/references/procedures/design/build.md`, `plugins/celetis/skills/implement/SKILL.md`, and `plugins/celetis/skills/plan/SKILL.md`.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session picks a look itself.
 
 ## Context
 

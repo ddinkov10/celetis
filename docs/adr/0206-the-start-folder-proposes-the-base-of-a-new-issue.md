@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-16
+2026-12-20
 
 ## Related
 
@@ -11,6 +11,7 @@
 - [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): the trunk replaces the default branch in decisions 1, 3, 4, and 5 and in the consequences below. `celetis base` also prints the trunk. With no field, the two are the same branch.
 - [ADR-0179](0179-a-free-text-request-checks-the-open-issues-in-agent-text.md): the module `new-issue.md`, which now also gets and saves the base.
 - `plugins/celetis/docs/workflow.md`, "The base of an issue", states the rules for the maintainer.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session decides the base by the rule in place of the question.
 
 ## Context
 
@@ -27,7 +28,7 @@ ADR-0205 lets an issue name the base of its lane, but a person had to name it by
 
 1. **The command.** `celetis base` prints the proposed base of its checkout and the default branch. A lane gives its lane base. Another branch gives itself, except a `prototype/` branch. A proposal that is not on `origin` becomes the default branch. The command writes nothing and reads no issue. A failed read is a nonzero exit and never gives the default branch.
 2. **The order of the sources.** The module `new-issue.md` takes the base from the first source that applies. The order is the branch that the request names for the work, the base of the epic that the request names, and the folder. The folder never overrides a label.
-3. **The question before the create.** When the base is the default branch, the session asks no new question. Else it shows the intent and the base with its source, and it creates no issue before the answer. After the question, the session does not read the folder again. An opt-out of the questions does not skip it, because the base decides what the next release contains. The yes also answers the "proceed?" of the caller. After a failed read with no named base, the session asks which branch is the base.
+3. **The question before the create.** When the base is the default branch, the session asks no new question. Else it shows the intent and the base with its source, and it creates no issue before the answer. After the question, the session does not read the folder again. An opt-out of the questions does not skip it, because the base decides what the next release contains. The yes also answers the "proceed?" of the caller. After a failed read with no named base, the session asks which branch is the base. An unattended session asks neither question: the rule of `stop/unattended.md` decides the base (ADR-0213).
 4. **The save.** Directly after the create, the session saves the confirmed base with the act of ADR-0205. After a refused save, it starts no route, no `triage`, no record, and no lane. It saves again when the cause is gone, and it never creates a second issue. After a failed `celetis base`, it always saves the named branch, because it does not know the default branch.
 5. **The `land:` line.** After a landing on a lane base that is not the default branch, `land` names the worktree that is on that base. It tells the maintainer to run `git pull` there. It does not move the worktree.
 

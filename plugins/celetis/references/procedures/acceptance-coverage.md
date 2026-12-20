@@ -9,6 +9,8 @@ Use the current approved feature specification as the source. For a bug, use the
 behavior and acceptance outcomes established by its issue and latest `## Root cause` report,
 including when neither has a literal `Done when` heading. A proposed fix supplies no requirement.
 Ask the maintainer when acceptance meaning is missing or conflicting.
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces this question.
 
 Add `## Acceptance coverage` to the plan, after its opening `### Your steps`, with this table:
 
@@ -43,6 +45,8 @@ acceptance meaning. When a conflict changes acceptance meaning, request a record
 decision. Keep that work blocked until the source resolves it; neither a proposed implementation
 nor a repair brief can silently weaken, remove, or invent an approved outcome. Use the caller's
 existing question and stop handling. This check adds no reviewer or review round.
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces this request.
 
 ## Changes
 
@@ -56,6 +60,8 @@ requirement change. A requirement change needs a recorded maintainer decision an
 authoritative specification through the existing workflow before dependent work. In-scope mapping
 corrections need no new plan publication; record each correction and its reason in the final
 runtime report so it survives scratch cleanup. A true replan uses existing publication and starts a new build.
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces this maintainer decision.
 
 ## Reporting
 

@@ -780,12 +780,12 @@ export const commands: readonly Entry[] = [
           'Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL.',
         ),
         ...changes,
-        purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). First, when no \`.celetis.yaml\` is on the way up to the Git top level, and another folder has one, it exits ${exits.prerequisite}. It then prints \`celetis: this folder is outside the project root <path>; start there\` and spawns no daemon. For each deprecated field that \`.celetis.yaml\` has, it then prints \`celetis: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\` on stderr. Before its other checks, it reads \`.celetis.yaml\`. When the file is missing or not valid, it exits ${exits.prerequisite} with \`daemon: .celetis.yaml: <reader line>\` and spawns no daemon. It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`. For a daemon of another revision that already runs, it prints no board line. After a start on the remote trunk tip, it prints the line. That needs a status of schema 1 with the board URL. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It also exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker or the \`pr\` landing. It also exits ${exits.prerequisite} when \`PLANE_API_KEY\` is not set in a project with the Plane tracker. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It also exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, before it spawns the daemon, it gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It also exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`,
+        purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). With \`unattended: true\`, auto mode then starts by itself. First, when no \`.celetis.yaml\` is on the way up to the Git top level, and another folder has one, it exits ${exits.prerequisite}. It then prints \`celetis: this folder is outside the project root <path>; start there\` and spawns no daemon. For each deprecated field that \`.celetis.yaml\` has, it prints \`celetis: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\` on stderr. Before its other checks, it reads \`.celetis.yaml\`. When the file is missing or not valid, it exits ${exits.prerequisite} with \`daemon: .celetis.yaml: <reader line>\` and spawns no daemon. It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`. For a daemon of another revision that already runs, it prints no board line. After a start on the remote trunk tip, it prints the line. That needs a status of schema 1 with the board URL. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker or the \`pr\` landing. It exits ${exits.prerequisite} when \`PLANE_API_KEY\` is not set in a project with the Plane tracker. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, it first gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`,
       }),
       form('daemon status', [], {
         ...helped(16, 'Shows the daemon, the board URL, its auto mode, and its runs.'),
         ...reads,
-        purpose: `Shows the daemon, the board URL, its auto mode, and one line per run. It also prints \`daemon: agents <working> of <max> work\`. For an invalid \`.celetis.yaml\`, it prints \`daemon: the maximum of agents cannot be read: <error>\`. For each start in the line, in the order of the line, it prints \`daemon: waits for a free slot: #<n> <step> (<reason>) <time>\`. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine.`,
+        purpose: `Shows the daemon, the board URL, its auto mode, and one line per run. When the \`.celetis.yaml\` of the main checkout sets \`unattended: true\`, it prints \`daemon: unattended\` after the line of auto mode. It also prints \`daemon: agents <working> of <max> work\`. For an invalid \`.celetis.yaml\`, it prints \`daemon: the maximum of agents cannot be read: <error>\`. For each start in the line, in the order of the line, it prints \`daemon: waits for a free slot: #<n> <step> (<reason>) <time>\`. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine.`,
       }),
       form('daemon stop', [], {
         ...helped(17, 'Stops the daemon and waits until its process ends.'),
@@ -1264,6 +1264,7 @@ export type StepHeader = Readonly<{
   main: string;
   pluginRoot: string;
   landing: string;
+  unattended?: boolean;
   recovery?: boolean;
 }>;
 
@@ -1277,6 +1278,18 @@ export function stepHeader(facts: StepHeader): string {
     `- main checkout: ${facts.main}`,
     `- plugin root: ${facts.pluginRoot}`,
     `- landing: ${facts.landing}`,
+    ...(facts.unattended ? ['- unattended: yes'] : []),
     ...(facts.recovery ? ['- recovery: yes'] : []),
+  ].join('\n');
+}
+
+export function unattendedHeader(facts: Pick<StepHeader, 'issue' | 'host' | 'main' | 'pluginRoot'>): string {
+  return [
+    'Celetis unattended session',
+    '- unattended: yes',
+    `- issue: #${facts.issue}`,
+    `- host: ${facts.host}`,
+    `- main checkout: ${facts.main}`,
+    `- plugin root: ${facts.pluginRoot}`,
   ].join('\n');
 }

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-20
 
 ## Related
 
@@ -17,6 +17,7 @@
   `docs/procedures/design.md`.
 - Addition 8 of `skills/specify/SKILL.md`, step 6 of `skills/bug/SKILL.md`, and "Carry the
   required behaviors" of `skills/plan/SKILL.md`.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session picks a look itself.
 
 ## Context
 
@@ -72,7 +73,7 @@ their findings to the product.
   requirement of the design, and `bug` as a requirement of the fix. `plan` gives each line a task
   or a Verify scenario, or states the reason that it drops the line. A look value of a model is a
   reference for `shape` and `generate` of `impeccable`, never a task target or the bar of the
-  Verify phase, and the pick stays the maintainer's. The maintainer answered "A".
+  Verify phase, and the pick stays the maintainer's. The maintainer answered "A". An unattended session picks itself (ADR-0213).
 - **A license for each source file.** The record names the license of the repository, from the
   license file when the API gives `NOASSERTION`, and `(no license)` when there is none. A task
   copies code only when that license permits it.

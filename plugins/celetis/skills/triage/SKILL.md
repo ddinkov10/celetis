@@ -50,6 +50,9 @@ large architectural change, not a mechanical edit. It is **`/celetis:feature`**,
 is either a regression (`/celetis:bug`) or never-was-fast (`/celetis:feature`). With no stated regression and no stated
 new-perf goal, ask the existence splitter; do not silently default to `/celetis:bug`.
 
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces these splitter questions.
+
 ## Few-shot classifier
 
 Clean mappings — classify silently, ask nothing:
@@ -73,6 +76,9 @@ Ambiguous — ask the one splitter that resolves it:
 | "Improve error handling in sync" | fixing a broken case (bug) vs. new resilience (feature) | is a specific case broken today, or is this new coverage? |
 | "Fix the export crash and add CSV export" | multi-type | split → bug (crash) + feature (CSV) |
 
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces the splitter of this table.
+
 ## Flow
 
 1. **Read the issue** as "Input" above says. Then **classify silently** against the ordered tree when the idea is clear. A clear idea produces zero questions.
@@ -88,6 +94,9 @@ Ambiguous — ask the one splitter that resolves it:
      stop.
    - **No-fit idea** → write why to a file, run `celetis --agent <host> issue <n> wontfix <file>`
      as the last act of the turn, and stop.
+
+   With `- unattended: yes` in the header of the session,
+   `<plugin>/references/procedures/stop/unattended.md` replaces the questions of steps 2 and 3.
 4. **Clean one-liner** — normalize the idea into the single-sentence description the lane consumes.
 5. **Decide the effort, route, announce, ask to continue**, in this order:
    1. Record the model and the effort level of the lane's first step per

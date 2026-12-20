@@ -112,7 +112,8 @@ A fresh session loads changed skills; an existing session does not reload them a
    - With the tracker `github`, first apply `<plugin>/skills/setup/priority-field.md`.
    - Run `write --tracker github|local|plane [--plane-url <url> --plane-workspace <workspace> --plane-project <project>] --hosts <host>[,<host>...] --landing pr|merge [--trunk <branch>] [--suite <file>] [--setup-file <path>] [--ignore <line>]... [--baseline-file <file>] [--domains-file <file>] [--priority-field]` with the answers. The value `<host>` is one of `claude`, `codex`, and `opencode`, each at most once, in the resolved order. The option `--suite` goes with `merge` only, and `local` and `plane` take `merge` only. The tracker `plane` needs the three `--plane-…` options, and no other tracker takes them.
    - Pass only the approved parts: `--setup-file` with the exact committed root-relative reference that passed its test, one `--ignore` for each approved line, and `--baseline-file` with the approved section. Pass `--domains-file` when `DOMAINS.md` made a file.
-   - Setup writes the reference, not application source, and gains no ownership of that source.
+   - Setup writes the reference, not application source.
+   - Never write or propose `unattended`.
    - Every host selection also creates or refreshes the marked Celetis instruction block; `<plugin>/docs/setup.md`, "`AGENTS.md`", defines its boundary.
    - If `write` fails:
      - Show its output, the failing path, `git status --short`, the complete diff of each changed or deleted setup path, and each new setup file in full.

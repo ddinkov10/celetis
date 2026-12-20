@@ -2,17 +2,18 @@
 
 ## Date
 
-2026-12-10
+2026-12-20
 
 ## Related
 
 - [Issue #468](https://github.com/ddinkov10/celetis/issues/468): the spec (the body of the issue, `Spec: 2026-12-09`). In this record, "Approaches", "What goes", and "The gate" name parts of it. It is gap 4 of epic #467.
 - [Issue #441](https://github.com/ddinkov10/celetis/issues/441): the text moved from `impeccable` 4.8.0 to 4.13.1.
-- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the maintainer picks each look. Each Celetis change that this record keeps also keeps the maintainer pick. This record replaces its sentence that names a version.
+- [ADR-0060](0060-impeccable-gives-the-options-of-web-and-mobile-look-decisions.md): the maintainer picks each look. An unattended session is the exception (ADR-0213). Each Celetis change that this record keeps also keeps the maintainer pick. This record replaces its sentence that names a version.
 - [ADR-0163](0163-a-motion-pass-builds-the-motion-of-a-ui-change.md) and [ADR-0164](0164-a-look-decision-can-create-or-replace-the-visual-world.md): their version sentences go for the same reason.
 - [ADR-0193](0193-the-design-review-scans-the-changed-states-compares-the-other-screens-and-keeps-each-ignore-narrow.md): the `detect` text cites `hooks.md`, "Triage findings", and the gate loses its one exception.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): the Codex host file keeps its text, and no Codex check ran.
 - `plugins/celetis/references/procedures/design/design.md`, "The lane points", and `checkImpeccableCitation` in `scripts/verify.ts`.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session picks a look itself.
 
 ## Context
 
@@ -53,7 +54,7 @@ Celetis text names the command or the CLI verb of `impeccable` and the reference
 Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: a new release of `impeccable` stops no UI change unless it changes a part that a Celetis change names.
-- Serves: 2 Autonomous steps: the overlay keeps the overrides that keep a step session in its turn while the maintainer picks.
+- Serves: 2 Autonomous steps: the overlay keeps the overrides that keep a step session in its turn while the maintainer picks. An unattended session picks itself (ADR-0213).
 - Serves: 4 Product neutrality: the text names roles and the reference files of a skill that each product installs.
 - Hard limits and non-goals: none touched.
 

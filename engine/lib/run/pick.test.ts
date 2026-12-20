@@ -4,7 +4,7 @@ import type { IssueKey } from '../tracker/key.ts';
 import type { Priority } from '../tracker/priority.ts';
 import type { Blocker } from '../tracker/tracker.ts';
 import type { Lane } from '../workflow/workflow.ts';
-import { type Candidate, pickIssue, pickOrder, skipText } from './pick.ts';
+import { type Candidate, isQuiet, noQuiet, pickIssue, pickOrder, type Quiet, quietAfter, skipText } from './pick.ts';
 
 afterEach(() => useGrammar('github'));
 
@@ -176,6 +176,44 @@ describe('pickIssue', () => {
     });
     expect(result.pick).toBeNull();
     expect(reads).toEqual(['1']);
+  });
+});
+
+describe('a refused start', () => {
+  const epic: Candidate = {
+    ...row('1'),
+    next: { kind: 'stop', reason: 'epic-waits', why: 'each child is closed', closed: 1, total: 1 },
+  };
+  const pickAt = async (quiet: Quiet, now: number) => {
+    const { pick } = await pickIssue(pickOrder([epic, row('2')]), {
+      passes: async ({ number }) => !isQuiet(quiet, number, now),
+      blockers: async () => [],
+      running: () => true,
+    });
+    return pick;
+  };
+  const refusedEpic = quietAfter(noQuiet, { kind: 'accept', number: key('1') }, 1_000);
+
+  test('of an acceptance leaves the next issue to auto mode', async () => {
+    expect(await pickAt(noQuiet, 1_000)).toBe(key('1'));
+    expect(await pickAt(refusedEpic, 1_000)).toBe(key('2'));
+  });
+
+  test('of an acceptance keeps that epic quiet for 60 seconds', async () => {
+    expect(await pickAt(refusedEpic, 60_999)).toBe(key('2'));
+    expect(await pickAt(refusedEpic, 61_000)).toBe(key('1'));
+  });
+
+  test('of a second epic keeps the first epic quiet', async () => {
+    const both = quietAfter(refusedEpic, { kind: 'accept', number: key('2') }, 31_000);
+    expect(await pickAt(both, 31_000)).toBeNull();
+    expect(await pickAt(both, 61_000)).toBe(key('1'));
+  });
+
+  test('of a step keeps each issue quiet for 60 seconds', async () => {
+    const quiet = quietAfter(noQuiet, { kind: 'auto', number: key('2') }, 1_000);
+    expect(await pickAt(quiet, 60_999)).toBeNull();
+    expect(await pickAt(quiet, 61_000)).toBe(key('1'));
   });
 });
 

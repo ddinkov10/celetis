@@ -17,6 +17,7 @@ import { type Identity, issueLock } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type EffortDecision, noOverride, type Override } from '../workflow/effort.ts';
 import {
+  acceptanceLine,
   autoTakes,
   gateOf,
   invocation,
@@ -24,6 +25,7 @@ import {
   lanes,
   type Run,
   type SessionWork,
+  type SlotWork,
   type Step as StepName,
   sameResult,
   skipped,
@@ -35,7 +37,8 @@ import type { RunRecord } from './record.ts';
 import type { SessionRecord } from './session.ts';
 
 export type RunFacts = Readonly<{ input: RunInput; shared: boolean }>;
-export const unwatched = (kind: RunInput['kind']): boolean => kind === 'resume' || kind === 'assist';
+export const unwatched = (kind: RunInput['kind']): boolean =>
+  kind === 'resume' || kind === 'assist' || kind === 'accept';
 
 export type Request = NonNullable<RunRecord['request']>;
 export type Loop = Readonly<{
@@ -157,7 +160,7 @@ export type State =
   | Readonly<{ kind: 'selecting'; issue: IssueFacts; resolution: Resolution }>
   | Readonly<{ kind: 'quota-wait'; issue: IssueFacts; wait: QuotaWait }>
   | Readonly<{ kind: 'slot-wait'; scope: 'issue'; issue: IssueFacts; resolution: Resolution; host: Host; line: Line }>
-  | Readonly<{ kind: 'slot-wait'; scope: 'unwatched'; number: IssueKey; step: StepName; line: Line }>
+  | Readonly<{ kind: 'slot-wait'; scope: 'unwatched'; number: IssueKey; step: SlotWork; line: Line }>
   | Readonly<{ kind: 'preparing'; scope: 'issue'; issue: IssueFacts; resolution: Resolution; host: Host }>
   | Readonly<{ kind: 'preparing'; scope: 'unwatched'; number: IssueKey; ready: boolean }>
   | Readonly<{ kind: 'opening'; scope: 'issue'; issue: IssueFacts; start: StepStart }>
@@ -198,13 +201,14 @@ export type SessionEnd = Readonly<
       passed: ExitCode;
       attempt: string | null;
       failed: (EndCause & Readonly<{ line: string }>) | null;
+      unmoved: boolean;
     }
 >;
 
 type Halted = Readonly<{ ownership: AttemptEnd; host: Host; tab: string; resume: string; attempt: string | null }>;
 export type Event =
   | Readonly<{ kind: 'started'; issue: IssueKey; request: Request | null; basis: Basis }>
-  | Readonly<{ kind: 'admitted'; step: StepName | null; now: number }>
+  | Readonly<{ kind: 'admitted'; step: SlotWork | null; now: number }>
   | Readonly<{ kind: 'slot-taken' }>
   | Readonly<{ kind: 'lock-held'; holder: string; flags: Flags }>
   | Readonly<{ kind: 'aside'; reason: string }>
@@ -440,7 +444,8 @@ function newIssue(number: IssueKey, first: Loop['first'], basis: Basis, request:
   return { number, loop, request, override, resolved: null, pending: null, line: null };
 }
 
-const nextAnywhere = (step: StepName) =>
+const nextAnywhere = (step: SlotWork) =>
+  step !== 'accept-epic' &&
   (Object.keys(lanes) as Lane[]).some(
     (lane) => (lanes[lane].steps as readonly StepName[]).includes(step) && isNextStep(lane, step),
   );
@@ -616,7 +621,7 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
         { kind: 'no-progress', issue: number, line },
       ]);
     }
-    if (loop.first !== 'any' && gateOf(config.gates, next) !== 'auto') {
+    if (loop.first !== 'any' && gateOf(config, next) !== 'auto') {
       const lane = next.lane === null ? '' : ` in the lane ${next.lane}`;
       const reason = `the gate of ${step}${lane} is manual: celetis --agent <host> run ${number} starts ${prompt}`;
       return closeWith('gate', reason, 'Use Continue queue to start this displayed step.', [say(reason)]);
@@ -826,13 +831,20 @@ function unwatchedDone(
   state: UnwatchedSession,
   code: number | null,
   end: Extract<SessionEnd, { scope: 'unwatched' }>,
+  { input }: RunFacts,
 ): Step<'ending'> {
   const { failed } = end;
-  return stopped(end.passed, '', [
+  const effects = [
     ...(failed
       ? failedEnd(state.number, end.attempt, code, failed, failed.line)
       : attemptEnd(state.number, end.attempt, { outcome: 'exited', code, reason: null })),
     ...(code === exits.done ? [finishTab(state.terminal)] : []),
+  ];
+  if (input.kind !== 'accept') return stopped(end.passed, '', effects);
+  const line = acceptanceLine(state.number, input.wait);
+  return ending({ ok: true, end: { kind: 'stopped', code: exits.done, reason: '' }, started: true }, [
+    ...effects,
+    ...(end.unmoved ? [{ kind: 'no-progress', issue: state.number, line } as const] : []),
   ]);
 }
 
@@ -1021,7 +1033,7 @@ export const on: Table = {
     },
     aside: (state, event, run) =>
       state.scope === 'unwatched'
-        ? ending({ ok: false, error: new Error('run machine: an unwatched run cannot take the aside of an auto run') })
+        ? stopped(exits.done, event.reason, [say(event.reason)])
         : endIssue(outcomeOf(state.issue, 'stopped', event.reason, null), state.issue.number, run, [say(event.reason)]),
     failed: outside,
   },
@@ -1182,10 +1194,10 @@ export const on: Table = {
     failed: scoped,
   },
   live: {
-    'session-ended': (state, event) => {
+    'session-ended': (state, event, run) => {
       const { end } = event;
       if (state.scope === 'unwatched')
-        return end.scope === 'unwatched' ? unwatchedDone(state, event.code, end) : astray(state, event.kind);
+        return end.scope === 'unwatched' ? unwatchedDone(state, event.code, end, run) : astray(state, event.kind);
       if (end.scope === 'unwatched') return astray(state, event.kind);
       return sessionDone(state, state.fresh, event.code, end);
     },
@@ -1241,10 +1253,10 @@ export const on: Table = {
     failed: outside,
   },
   ended: {
-    'session-ended': (state, event) => {
+    'session-ended': (state, event, run) => {
       const { end } = event;
       if (state.scope === 'unwatched')
-        return end.scope === 'unwatched' ? unwatchedDone(state, event.code, end) : astray(state, event.kind);
+        return end.scope === 'unwatched' ? unwatchedDone(state, event.code, end, run) : astray(state, event.kind);
       if (end.scope === 'unwatched') return astray(state, event.kind);
       return sessionDone(state, false, event.code, end);
     },

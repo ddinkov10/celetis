@@ -61,6 +61,8 @@ its name, and the break. The question has two choices: change
 the design, or amend the constitution first with `/celetis:constitution`. The question is a product
 decision of the maintainer (`<plugin>/references/procedures/stop/check.md`).
 The approval of the decision document does not answer it.
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces this question and the replies below.
 
 Only the maintainer starts `/celetis:constitution`, and only the approval in that invocation changes
 `CONSTITUTION.md`. The step reads the file; it never writes it and never invokes the skill.

@@ -38,6 +38,8 @@ it knows, to find a source. A candidate that no read source confirms gets no ter
 The terms step asks the maintainer nothing and adds no hold. A phrase with two meanings is an open
 point of the step that does the research: `specify` asks it, or marks it as an assumption after an
 opt-out, and `bug` takes it to its decision of step 6.
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces this question.
 
 Then state the problem in one sentence, with each found standard term in place of its phrase. A
 phrase with no standard term stays in the words of the person. State the problem, not the solution

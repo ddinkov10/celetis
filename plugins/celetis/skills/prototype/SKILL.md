@@ -16,7 +16,7 @@ Identify which question is being answered, using the user's prompt, the surround
 - **"Does this logic / state model feel right?"** → [LOGIC.md](LOGIC.md). Build a single shareable HTML file: a copy of the shell of the plugin, with an XState machine for each flow, its scenarios, and a diagram of the whole machine, that pushes the state machine through cases that are hard to reason about on paper, and that a non-developer can drive. `specify` builds this demo with no request for each logic decision ([LOGIC.md](LOGIC.md#the-logic-decision)).
 - **"What should this look like?"** → `<plugin>/references/procedures/ui/ui.md`. A look decision.
 
-The two branches produce very different artifacts, so getting this wrong wastes the whole prototype. If the question is genuinely ambiguous and the user isn't reachable, default to whichever branch better matches the surrounding code (a backend module → logic; a page or component → UI) and state the assumption at the top of the prototype.
+The two branches produce very different artifacts, so getting this wrong wastes the whole prototype. If the question is genuinely ambiguous and the user isn't reachable, default to whichever branch better matches the surrounding code (a backend module → logic; a page or component → UI) and state the assumption at the top of the prototype. With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces this question.
 
 ## Rules that apply to both
 

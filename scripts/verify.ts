@@ -37,6 +37,7 @@ import {
   servedContractsFile,
   setupStatusClosing,
   stepHeader,
+  unattendedHeader,
   updateHint,
   usageText,
   worktreePathLine,
@@ -1351,7 +1352,9 @@ export function contractDigest(): string {
       setupStatusClosing('<main>'),
       worktreePathLine('<path>'),
       stepHeader(header),
+      stepHeader({ ...header, unattended: true }),
       stepHeader({ ...header, recovery: true }),
+      unattendedHeader(header),
     ],
     commands: commands
       .map(({ command, agent, internal, sessionBound, exits, forms }) => ({

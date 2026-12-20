@@ -4,6 +4,9 @@ This file applies only in `implement` and `verify`, also for a hotfix and on re-
 choices the session makes itself. Each other skill keeps its questions by
 `<plugin>/references/procedures/stop/check.md`.
 
+With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md`
+applies in each step, in place of "The rule" and "What still asks".
+
 ## Contents
 
 - **The rule:** the acts for each choice.
@@ -96,7 +99,8 @@ The agent made these decisions. The maintainer did not approve them.
 - Decision: <the rest of the next line, unchanged>
 ```
 
-The skill names the time of the post.
+The skill names the time of the post. With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md`, "The record", gives the first line.
 
 Before the post, read `celetis --agent <host> issue <n> view`. Leave out each decision that a
 comment of "The reader" already holds. With no decision left, post nothing. On exit 6, the comment can

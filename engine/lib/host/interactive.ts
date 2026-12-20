@@ -8,7 +8,7 @@ import { beginUsageAttempt, readUsage, recordUsage, selectAgent } from '../agent
 import { HostError } from '../command/errors.ts';
 import type { Operation } from '../command/operation.ts';
 import { sourcePlugin } from '../contract/check.ts';
-import { type CommandName, exits } from '../contract/contract.ts';
+import { type CommandName, exits, unattendedHeader } from '../contract/contract.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { childEnv, hostEnv } from '../process/process.ts';
 import { requireWired } from '../setup/status.ts';
@@ -34,6 +34,12 @@ const acceptEpicPrompts = issuePrompts('accept-epic');
 
 export function acceptEpicPrompt(host: Host, issue: IssueKey, plugin: string): string {
   return acceptEpicPrompts[host](`#${issue}`, plugin);
+}
+
+export function acceptEpicText(host: Host, issue: IssueKey, main: string, pluginRoot: string): string {
+  return `${unattendedHeader({ issue, host, main, pluginRoot })}
+
+The daemon started this session, and no person is present. It is no step session. Apply \`<plugin>/references/procedures/stop/unattended.md\` to each question, approval, and stop of the skill.`;
 }
 
 export function assistPrompt(host: Host, issue: IssueKey, plugin: string, forCoordinator: boolean): string {
@@ -117,6 +123,7 @@ export async function runInteractive(
     env,
     daemon: false,
     pluginDir: local,
+    unattended: null,
   });
   attempt.model = model;
   const ticket = await beginUsageAttempt(common, attempt);

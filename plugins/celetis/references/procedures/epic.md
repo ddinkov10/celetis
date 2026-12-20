@@ -15,6 +15,8 @@ rationale or combined scenarios with their criterion, contributing children, pre
 expected behavior, timing, both loading links, and independent oracle. Keep each part of a
 compound outcome. A missing declaration stays unresolved; a question opt-out selects no mode.
 Record the maintainer's decision and source before publishing or changing acceptance meaning.
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces this agreement and this decision.
 
 ## A whole-app revision
 
@@ -26,6 +28,9 @@ A revision of the layout of a whole web app (`<plugin>/references/procedures/ui/
   child is one screen or one group of screens. The parent body holds the `## Diagnosis` section
   and the `## Prototype` record of the accepted skeleton, as decisions that bind each child. Agree
   the acceptance of the parent as for each epic.
+
+With `- unattended: yes` in the header of the session,
+`<plugin>/references/procedures/stop/unattended.md` replaces the accept of the skeleton and this agreement.
 
 ## Make the issue an epic
 
@@ -61,6 +66,9 @@ Apply `<plugin>/references/procedures/domain-label.md` to the child. The route s
 ```bash
 celetis --agent <host> issue <child> route feature
 ```
+
+A repair child of an acceptance can have another lane. Use `route bug` when built behavior differs
+from the failed criterion. Use `route feature` when the behavior does not exist.
 
 `link` exits 3 for a child with another parent, a closed issue, or a pull request: report the
 line and stop. Exit 6: report the line and stop; when it says that the link can exist, run `link`

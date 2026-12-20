@@ -11,7 +11,7 @@ Superset of `superpowers:brainstorming` for feature design. It delegates to brai
 
 ## The build rule
 
-`specify` is the first step of the chain `specify` → `plan` → `implement` → `verify`. Its product is the written spec, and `implement` is the only step that builds. Every request gets the written spec, whatever its size: the size sets only the length of the spec. The exceptions are the three ends with no spec, each under its rule below: a spike comment, an epic, and `wontfix`. The one approval of the session is the user's approval of that written text, because `plan` reads that same text.
+`specify` is the first step of the chain `specify` → `plan` → `implement` → `verify`. Its product is the written spec, and `implement` is the only step that builds. Every request gets the written spec, whatever its size: the size sets only the length of the spec. The exceptions are the three ends with no spec, each under its rule below: a spike comment, an epic, and `wontfix`. The one approval of the session is the user's approval of that written text, because `plan` reads that same text. With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces this approval, also in "Terminal", and each question of the brainstorming.
 
 Where the upstream skill tells the session to build, or to do the request, the session writes the spec. The session builds nothing that stays: no product code, no scaffolding, no dependency install, and no implementation skill. The only builds are throwaway, each under its addition below: a spike, the prototype of a look decision, and the logic demo of a logic decision.
 
@@ -23,6 +23,8 @@ Where the upstream skill tells the session to build, or to do the request, the s
 4. Layer the project additions below.
 
 ## Additions
+
+With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces each question, approval, pick, and verdict of these additions.
 
 1. **An opt-out skips the questions only.** When the user opts out of the questions, ask none outside a look decision, a logic decision, and a component research: write the spec from the issue and the repository, and mark each guess as an assumption. After an opt-out, each open point of the builder check becomes a marked assumption too. A look decision keeps its platform row and its pick: ask for them as `<plugin>/references/procedures/ui/ui.md`, "The procedure", says, and ask no question about its brief. A logic decision keeps its demo and its verdict (addition 9): ask the verdict question of `<plugin>/skills/prototype/LOGIC.md`, "The verdict", and ask no other question about the demo. A component research keeps its reference question, as `<plugin>/references/procedures/component-research/component-research.md`, "The reference question", says. The hand-over lists the assumptions, and the approval of the written spec covers them.
 2. **The builder check reads every written spec.** Run the upstream builder check before the hand-over of the spec to the user, whatever the length of the spec. Dispatch its reviewer per `<plugin>/references/procedures/dispatch/dispatch.md`, "One child", scored as a review. The digits are for the check, the read of one document, not for the feature (`<plugin>/references/procedures/capability-score.md`, "Who must score, when — the consumption rule"). Keep the reviewer identity for a scoped re-check. The upstream skill owns the rest of the check.

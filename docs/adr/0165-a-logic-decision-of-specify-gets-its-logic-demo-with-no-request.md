@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-06
+2026-12-20
 
 ## Related
 
@@ -12,6 +12,7 @@
 - [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the logic path pushes its demo on `prototype/<n>-<slug>`. This record keeps that rule and adds a commit for each round.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - `plugins/celetis/skills/prototype/LOGIC.md`, "The logic decision", "The verdict", "The record", and step 5; `plugins/celetis/skills/specify/SKILL.md`, the build rule and additions 1, 9, and 11; `plugins/celetis/docs/issue-tracker.md`, "What lives on the issue", "Logic demo".
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session builds the demo and records its own verdict.
 
 ## Context
 
@@ -30,7 +31,7 @@ On the trunk at 0c93fe8, `specify` built a prototype by itself only for a look d
 
 1. **A written test.** `LOGIC.md`, "The logic decision", defines a logic decision: a change that adds, removes, or changes a state, an event, or a transition of a state model or a workflow, and where a hard-case kind of step 3 (lifecycle, staleness, repeat, concurrency) applies to the changed part, or its result depends on the order of two or more events. A change with one linear path, a new field with no new state, and a set of pure functions with no current state are no logic decision. The test is the call of the session.
 2. **A demo with no request.** `specify` (addition 9) runs the test on each design that touches a state model or a workflow, and builds the demo of each logic decision with no offer and no request. The demo and its verdict come after the prior-art research and before any message that names an approach, and before the pick of a look decision of the same design. The Proposed machine models the flow of the request (ADR-0172), and the session proposes one flow where the request leaves it open.
-3. **The hand-over and the verdict of the maintainer.** `LOGIC.md`, step 4 and "The verdict": the hand-over is one message in fixed labeled parts. It tells the cases of the choices and the gaps, and up to 5 cases in total. Each told case is the story that `LogicDemo.storyText` writes from the machine (ADR-0172). For a demo that a step of a lane asked for, it asks a yes or no question for each choice of the session. It also asks whether the spec closes each gap of the design, and how, or accepts it. The verdict question has three parts: the flow as told, each choice, and each gap. One "yes" answers the flow and each choice, but no gap. A "no" to a choice, or a change of the flow, starts a new round, committed on the prototype branch before its hand-over. A table sorts each reply (D4). The verdict is the answer of the maintainer, verbatim; silence and "looks fine" to another question are no verdict. An opt-out of the questions keeps the verdict, and the short design counts a logic decision as open until its verdict.
+3. **The hand-over and the verdict of the maintainer.** `LOGIC.md`, step 4 and "The verdict": the hand-over is one message in fixed labeled parts. It tells the cases of the choices and the gaps, and up to 5 cases in total. Each told case is the story that `LogicDemo.storyText` writes from the machine (ADR-0172). For a demo that a step of a lane asked for, it asks a yes or no question for each choice of the session. It also asks whether the spec closes each gap of the design, and how, or accepts it. The verdict question has three parts: the flow as told, each choice, and each gap. One "yes" answers the flow and each choice, but no gap. A "no" to a choice, or a change of the flow, starts a new round, committed on the prototype branch before its hand-over. A table sorts each reply (D4). An unattended session (ADR-0213) builds the demo and closes each gap. It records its own verdict as a decision, with no hand-over to a person. The verdict is the answer of the maintainer, verbatim; silence and "looks fine" to another question are no verdict. An opt-out of the questions keeps the verdict, and the short design counts a logic decision as open until its verdict.
 4. **The record.** `LOGIC.md`, "The record": the spec holds a `## Logic demo` section after `## Prior art` and before the Approaches part, with eleven labeled slots (Question, Case, Rules, Machine, Rounds, Scenarios, Findings of today, Gaps of the design, Choices, Not confirmed in the code, Verdict; ADR-0172) and "none" in an empty slot. It holds no link. A design that touches a state model or a workflow and is no logic decision holds the section with one sentence, `None: <the reason>.` (D2), so no skip is silent.
 
 ## Constitution

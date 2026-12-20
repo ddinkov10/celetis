@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-19
+2026-12-20
 
 ## Related
 
@@ -14,6 +14,7 @@
 - [ADR-0204](0204-plane-is-a-third-tracker-behind-the-port.md): the Plane tracker and its hidden blockers.
 - `engine/lib/run/pick.ts`: `pickOrder`, `pickIssue`, and `skipText`. `autoLoop` of `engine/lib/run/engine.ts` calls them.
 - `plugins/celetis/docs/issue-tracker.md`, "The priority": the levels and the act `priority`.
+- [ADR-0213](0213-a-project-can-run-unattended.md): a waiting epic of an unattended project takes the order and the blocker test.
 
 ## Context
 
@@ -33,11 +34,11 @@ Auto mode took the lowest open issue that met its tests. An urgent issue waited 
    1. The lane. Each issue whose next step runs in the lane `hotfix` goes before each other issue, at any priority.
    2. The priority: `urgent`, `high`, `medium`, `low`. No priority has the rank of `medium`. This key also orders the hotfixes among themselves.
    3. `compareIssues`: the lower number first, and with the local tracker the older issue first.
-2. **The tests.** The tests of ADR-0096 stay and come first. Auto mode reads the blockers only for an issue that passes them, and it reads none after the pick. A blocker count of 0 needs no read.
+2. **The tests.** The tests of ADR-0096 stay and come first. In a project with `unattended: true`, an epic that waits for its acceptance passes them by its stop `epic-waits` (ADR-0213). It takes the order and the blocker test like each other issue. Auto mode reads the blockers only for an issue that passes them, and it reads none after the pick. A blocker count of 0 needs no read.
 3. **The blocker test.** Auto mode skips an issue with an open blocker. It also skips an issue whose blockers it cannot read, until the next pass. A list with no open blocker is unreadable when it is shorter than the count of blockers. An open count of 0 is the exception, because each hidden blocker is then closed.
 4. **The log.** Each skip is in the log line of the pass with its cause: `open blocker` or `blockers not readable`.
 5. **The home of the priority.** The priority lives in the tracker, and the engine keeps no copy. GitHub has the issue field `Priority`, Plane has the `priority` of the work item, and the local tracker has the metadata key `celetis-priority`.
-6. **Only auto mode.** A start with a number, a Run press, a queue run, and a resume have no blocker test and keep their order. The order of `next-step --open` stays.
+6. **Only auto mode.** A start with a number, a Run press, a queue run, and a resume have no blocker test and keep their order. The acceptance run that auto mode starts has the blocker test (ADR-0213). The order of `next-step --open` stays.
 
 ## Constitution
 

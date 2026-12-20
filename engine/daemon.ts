@@ -255,6 +255,14 @@ const clock = (ms: number) => new Date(ms).toTimeString().slice(0, 8);
 const rowLine = (row: RunRow) =>
   `daemon: run ${row.id.slice(0, 8)} ${row.kind} ${row.issue === null ? '-' : `#${row.issue}`} ${row.step ?? '-'} ${row.host ?? '-'} ${row.revision === undefined ? '-' : shortRevision(row.revision)} ${row.state} ${clock(row.changedMs)}: ${row.line ?? '-'}`;
 
+function unattendedProject(main: string): boolean {
+  try {
+    return readConfig(main).unattended === true;
+  } catch {
+    return false;
+  }
+}
+
 async function status(common: string): Promise<ExitCode> {
   const found = await findDaemon(common);
   if (found.kind === 'none') {
@@ -271,6 +279,7 @@ async function status(common: string): Promise<ExitCode> {
   );
   console.log(boardLine(read.board));
   console.log(`daemon: auto mode ${read.auto}`);
+  if (unattendedProject(daemon.main)) console.log('daemon: unattended');
   const { slots } = read;
   console.log(`daemon: agents ${slots.working} of ${slots.max ?? '?'} work`);
   if (slots.error !== null) console.log(`daemon: the maximum of agents cannot be read: ${slots.error}`);

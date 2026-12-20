@@ -9,6 +9,8 @@ cite it.
   write after an `issue` act.
 - **The check before a stop:** agent work, a live question, or a hold, in
   `<plugin>/references/procedures/stop/check.md`.
+- **The decisions of an unattended session:** the rule in place of each question, and what still
+  blocks, in `<plugin>/references/procedures/stop/unattended.md`.
 - **A stop in a step session:** the reason on the issue, and the act that ends the session, in
   `<plugin>/references/procedures/stop/step-session.md`.
 - **A Verify scenario that cannot run:** a guard refusal, the `## Before landing` hold, and its
@@ -32,7 +34,8 @@ outside the session (its class 3).
 
 - **In an interactive session**, which has no step text: show the user the message, and stop.
 - **In a step session**, which the daemon started with its step text: hand the stop to the issue
-  (`<plugin>/references/procedures/stop/step-session.md`).
+  (`<plugin>/references/procedures/stop/step-session.md`). With `- unattended: yes` in its header,
+  `<plugin>/references/procedures/stop/unattended.md` applies before the stop.
 
 The message of a block (a denied path, a missing tool, or an unsupported operation) names the
 exact block and the setup action. The block stops only the work that depends on it: continue each

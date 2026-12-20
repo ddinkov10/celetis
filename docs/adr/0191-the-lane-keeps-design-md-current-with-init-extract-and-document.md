@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-09
+2026-12-20
 
 ## Related
 
@@ -17,6 +17,7 @@
 - [ADR-0186](0186-the-plugin-cites-the-references-of-impeccable-and-states-only-its-changes.md): the lane points of this record use the overlay form.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): no Codex part changes, and no Codex check runs.
 - `plugins/celetis/references/procedures/design/design.md`, "The check" and "The lane points"; `plugins/celetis/references/procedures/design/product-files.md`; `plugins/celetis/references/procedures/design/extract.md`; `plugins/celetis/references/procedures/design/document.md`; `plugins/celetis/skills/plan/SKILL.md` (the extract task, the design document task, and the order of the last tasks).
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session takes the hand-built path and runs neither `init` nor `document` with a person.
 
 ## Context
 
@@ -49,7 +50,7 @@ The facts are from `impeccable` 4.13.1 (engine 0.1.35), read on 2026-12-09.
 
 The maintainer decided points 1 to 3 and the rule of point 6 (decision 1 of #467, and the replies "A", "a", and "A" above). The other points are calls of the specify session of #472.
 
-1. **The check runs `init` and `document`** (`product-files.md`). On the `impeccable` path of a look decision, a missing `PRODUCT.md` runs `init` with the maintainer, in place of the stop. A missing `DESIGN.md`, outside the world path, runs `document` in scan mode with the maintainer. The session commits each result on the lane branch before the options. `init` skips the configuration of live mode. The session commits `PRODUCT.md` and `.impeccable/config.json` only. A session that cannot ask stops, as before. When `init` ends with no `PRODUCT.md`, the look decision stops with the same setup action. When `document` ends with no `DESIGN.md`, the look decision goes on.
+1. **The check runs `init` and `document`** (`product-files.md`). On the `impeccable` path of a look decision, a missing `PRODUCT.md` runs `init` with the maintainer, in place of the stop. A missing `DESIGN.md`, outside the world path, runs `document` in scan mode with the maintainer. The session commits each result on the lane branch before the options. `init` skips the configuration of live mode. The session commits `PRODUCT.md` and `.impeccable/config.json` only. A session that cannot ask stops, as before. An unattended session is the exception: it takes the hand-built path and runs neither `init` nor `document` with a person (ADR-0213). When `init` ends with no `PRODUCT.md`, the look decision stops with the same setup action. When `document` ends with no `DESIGN.md`, the look decision goes on.
 2. **The extract task** (`extract.md`). A web or mobile UI change has an extract task after the build tasks and before the motion pass. When the lane diff adds or changes a token or a component, the task runs `extract`. It merges the repeated patterns of the same intent across the product into the shared ones, and changes each use. Otherwise it completes with no change. The task asks no question and writes no `DESIGN.md`.
 3. **The design document task runs for each UI change** (`document.md`). It comes after the last design task and before the security-review task. When the lane diff adds or changes a token or a component, it merges the change into `DESIGN.md` with no question. After a full run of `document`, it also writes `.impeccable/design.json`. On the world path it overwrites `DESIGN.md`, as ADR-0164 says. Outside the world path, a product with no `DESIGN.md` gets none from the task: the report names `/impeccable document`.
 4. **The order of the last tasks.** The extract task comes first, then the motion pass, the design review, and the finish review. Then come the design document task, the security review, and the Verify phase.
@@ -82,7 +83,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - R1: until #475 lands, the design review covers only the screens that `review.md` names. A merge of the extract task on any other screen gets no design review. The parity scenario of the Verify phase is the only check of that screen.
 - R4: "a change of a token or a component" is a judgment of the agent on the lane diff. A wrong "no change" leaves `DESIGN.md` stale for that change. The task report names the decision and each file that it read.
 - A reference of `impeccable` can ask in a step that the overlay does not answer. The design document task then takes its hand-written path, and the extract task completes with no change. The report names the question.
-- `init` or `document` in the check needs a session that can ask. A step that cannot ask stops with the setup action of "Missing", as before.
+- `init` or `document` in the check needs a session that can ask. A step that cannot ask stops with the setup action of "Missing", as before. An unattended session takes the hand-built path (ADR-0213).
 - R7: the Windows check is not done. Decision 6 of #467 plans a Verify pass on Windows by the maintainer, after the landing. The Codex parts are not checked (ADR-0146).
 - A change of the questions of `init`, `document`, or `extract` can break the overlay.
 

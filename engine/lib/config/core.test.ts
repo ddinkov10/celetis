@@ -10,7 +10,7 @@ import {
   validateConfig,
 } from './core.ts';
 
-const valid = 'schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n';
+const valid = 'schema: 9\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n';
 
 const refuse = (text: string) => {
   try {
@@ -105,9 +105,9 @@ describe('config', () => {
   });
 
   test('refuses a schema above the reader', () => {
-    const error = refuse('schema: 9\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
-    expect(error.message).toBe('the file has schema 9, a newer one');
-    expect(error.schema).toBe(9);
+    const error = refuse('schema: 10\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
+    expect(error.message).toBe('the file has schema 10, a newer one');
+    expect(error.schema).toBe(10);
   });
 });
 
@@ -217,7 +217,7 @@ describe('the tracker plane', () => {
   test('a schema 5 file converts with no other change', () => {
     expect(
       convertConfig('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 8']);
+    ).toEqual(['sets schema: 9']);
   });
 
   test('accepts a trunk', () => {
@@ -235,16 +235,19 @@ describe('the tracker plane', () => {
     },
   );
 
-  test('the schema is 8 and a schema 6 file converts with no other change', () => {
-    expect(configSchema).toBe(8);
+  test('the schema is 9 and a schema 8 file converts with no other change', () => {
+    expect(configSchema).toBe(9);
     expect(
-      convertConfig('schema: 6\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 8']);
+      convertConfig('schema: 8\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
+    ).toEqual(['sets schema: 9']);
   });
 
-  test('a schema 7 file validates without domains and converts with no other change', () => {
+  test('a schema 7 file validates without domains and unattended and converts with no other change', () => {
     expect(validateConfig(parseConfigText(valid)).domains).toBeUndefined();
-    expect(convertConfig(valid, null)?.changes).toEqual(['sets schema: 8']);
+    expect(validateConfig(parseConfigText(valid)).unattended).toBeUndefined();
+    expect(
+      convertConfig('schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
+    ).toEqual(['sets schema: 9']);
   });
 });
 
@@ -302,5 +305,28 @@ describe('the field domains', () => {
     expect(parseDomainsText('{}')).toEqual({});
     expect(() => parseDomainsText('')).toThrow('need one YAML document');
     expect(() => parseDomainsText('a: x\na: y\n')).toThrow('duplicate key');
+  });
+});
+
+describe('the field unattended', () => {
+  test.each(['true', 'false'])('accepts unattended: %s', (value) => {
+    expect(validateConfig(parseConfigText(`${valid}unattended: ${value}\n`)).unattended).toBe(value === 'true');
+    expect(validateConfig(parseConfigText(valid)).unattended).toBeUndefined();
+  });
+
+  test.each(['"yes"', 'null', '1', '[true]'])('refuses unattended: %s', (value) => {
+    const error = refuse(`${valid}unattended: ${value}\n`);
+    expect(error.field).toBe('unattended');
+    expect(error.message).toBe('need a boolean');
+  });
+
+  const merge = 'schema: 9\ntracker: github\nlanding: merge\nsuite: scripts/verify.ts\nagents:\n  order: [claude]\n';
+
+  test('unattended: true refuses holdLanding: true, and false accepts it', () => {
+    const error = refuse(`${merge}holdLanding: true\nunattended: true\n`);
+    expect(error.field).toBe('unattended');
+    expect(error.message).toBe('holdLanding: true asks for a person at each landing');
+    expect(validateConfig(parseConfigText(`${merge}holdLanding: true\nunattended: false\n`)).holdLanding).toBe(true);
+    expect(validateConfig(parseConfigText(`${merge}holdLanding: false\nunattended: true\n`)).unattended).toBe(true);
   });
 });

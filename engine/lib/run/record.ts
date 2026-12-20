@@ -14,7 +14,7 @@ import { writeAtomic } from '../state/state.ts';
 import { isSafeId } from '../terminal/terminal.ts';
 import { type IssueKey, parseKey } from '../tracker/key.ts';
 import { levels, models } from '../workflow/effort.ts';
-import { sessionWorks, steps } from '../workflow/workflow.ts';
+import { sessionWorks, slotWorks, steps } from '../workflow/workflow.ts';
 import type { RunState } from './engine.ts';
 import { convertSession, matchesSession, sessionRecord, sessionRecord2 } from './session.ts';
 
@@ -71,6 +71,12 @@ const model = z.enum(models).nullable();
 const input = z.discriminatedUnion('kind', [
   ...inputKinds(issueKey, { effort, model, step: step.optional() }),
   z.strictObject({ kind: z.literal('assist'), number: issueKey, selection }),
+  z.strictObject({
+    kind: z.literal('accept'),
+    number: issueKey,
+    selection,
+    wait: z.strictObject({ why: z.string(), closed: code, total: code }),
+  }),
 ]);
 
 const authority = z.strictObject({ plan: filled.nullable(), spec: z.string().nullable(), step });
@@ -141,15 +147,16 @@ function sessionHolds<R>(session: Facts<R>, kind: string, recordHolds: (record: 
   const unrouted = [session.next, session.authority, session.choice].every((each) => each === null);
   const captured = session.capture !== null && (session.ticket !== null || session.barrier === null);
   if ((session.barrier === null) !== (session.startedMs === null)) return false;
-  if (kind === 'assist')
+  if (kind === 'assist' || kind === 'accept')
     return (
-      session.step === 'assist' &&
+      session.step === (kind === 'assist' ? 'assist' : 'accept-epic') &&
       session.record === null &&
       unrouted &&
       session.ticket === null &&
       session.capture === null
     );
-  if (session.step === 'assist' || session.record === null || !recordHolds(session.record)) return false;
+  if (session.step === 'assist' || session.step === 'accept-epic') return false;
+  if (session.record === null || !recordHolds(session.record)) return false;
   if (kind === 'resume') return unrouted && captured;
   return session.next !== null && session.authority !== null && session.choice !== null && captured;
 }
@@ -183,7 +190,7 @@ const runBase = z.strictObject({
   session: sessionOf(sessionRecord).nullable(),
   state: members(runStates),
   changedMs: count,
-  line: z.strictObject({ at: code, next: flag, step: step.optional() }).optional(),
+  line: z.strictObject({ at: code, next: flag, step: z.enum(slotWorks).optional() }).optional(),
   stop: z.strictObject({ at: code, terminal: z.custom<string>(isSafeId), fresh: endCauseRecord.optional() }).optional(),
 });
 

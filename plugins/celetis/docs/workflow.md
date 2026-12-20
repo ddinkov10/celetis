@@ -92,14 +92,15 @@ start first. `celetis daemon status` shows the count and each start in the line.
 
 Auto mode of the daemon starts the steps whose gate is `auto`, in the lanes that `autoLanes` names,
 where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on with
-`celetis --agent <host> daemon auto on` and off with `celetis daemon auto off`, at any time. With
-the default gates no step is `auto`, so auto mode starts nothing. Auto mode starts the hotfixes
-first, then the other issues. Each of the two groups goes by
-[priority](issue-tracker.md#the-priority). No priority counts as `medium`, and equal issues go by
-number, or by age with the local tracker. It skips an issue with an open blocker, or with blockers
-that it cannot read, and the daemon log names that issue. A start of one issue by hand has no such
-test. Auto mode starts a run in each free slot, up to `maxAgents`, and does not wait for a run to
-end. A Run press or a queue run in the line goes before it. When a failure ends one run, auto mode
+`celetis --agent <host> daemon auto on` and off with `celetis daemon auto off`, at any time. A project
+with `unattended: true` needs no such command: each start of the daemon turns auto mode on, and
+`daemon auto off` holds until the next start. With the default gates no step is `auto`, so auto mode
+starts nothing. Auto mode starts the hotfixes first, then the other issues. Each of the two groups
+goes by [priority](issue-tracker.md#the-priority). No priority counts as `medium`, and equal issues
+go by number, or by age with the local tracker. It skips an issue with an open blocker, or with
+blockers that it cannot read, and the daemon log names that issue. A start of one issue by hand has
+no such test. Auto mode starts a run in each free slot, up to `maxAgents`, and does not wait for a run
+to end. A Run press or a queue run in the line goes before it. When a failure ends one run, auto mode
 starts no more runs, and the other runs continue.
 
 `celetis --agent <host> run resume <n>` reopens the saved session of a step
@@ -156,6 +157,13 @@ Celetis step session
 - landing: merge
 ```
 
+In a project with `unattended: true`, the header has the line `- unattended: yes` after the landing line
+(and before `- recovery: yes`). On Claude Code, the engine starts the session with
+`--disallowedTools AskUserQuestion`, so it has no question tool. On Codex and OpenCode, the engine closes no question tool.
+Their session gets the line and the step text, and it can still ask in plain text.
+The exception is `specify` on Codex: it gets no step text and no line. A session that a person starts by hand, a resume, and an
+assistance session get neither the line nor the limit.
+
 The plugin root is the host-installed plugin folder that holds the loaded skills, not the version
 folder of the engine: `requireContract` of `engine/lib/contract/check.ts` returns the resolved
 `installedRoot` of the host. The step text compares it with the `<plugin>` of the skill entry, and a
@@ -177,6 +185,11 @@ Rule 2 of the step text tells a session to publish with no wait for a review. `s
 the spec only after you approve the design, and nothing checks the design again after the publish.
 So that session asks and waits as a session that you start by hand does (ADR-0007).
 Codex also omits the step text for specify. Its configured developer instructions remain.
+
+In a project with `unattended: true`, the `specify` session of Claude Code gets the step text, with the
+header line `- unattended: yes`, and no question tool. Nobody is there to answer, so the session
+decides by the rule of the step text and records each decision on the issue. A Codex `specify`
+session still gets no step text there, so it can still ask. This is a limit of the unattended mode.
 
 ### The step end
 
@@ -295,8 +308,9 @@ session and a session that you start by hand have no step text (ADR-0011).
 
 In `implement` and `verify`, a session decides a small choice itself, unless an item of a closed list holds
 ([the rule](../references/procedures/stop/decide.md)). The comment `Decisions of the build of #<n>` on the issue holds each
-decision with its reason, its cost, and its undo. To reject a decision, write a message in the session. After the landing,
-open a new issue.
+decision with its reason, its cost, and its undo. In a session with the header line `- unattended: yes`,
+its first line is `Decisions of <step> of #<n>`. To reject a decision, write a message in the session.
+After the landing, open a new issue.
 
 After a stop with `ready-for-human`, complete its current requests and evidence, then start the
 normal step again. Assistance can perform permitted work and clear a verified hold through
@@ -741,6 +755,11 @@ an issue key, a Run press, a queue run, `run resume`, and `run retry` work in ea
 the list applies at the next read of auto mode and before the next step of its run, with no restart
 of the daemon.
 
+With `unattended: true`, auto mode also starts the acceptance of an epic that waits for it, whatever
+`autoLanes` says. It makes one attempt for each state of the epic: the reason of the wait and the count
+of the closed children. For a second attempt, run `/celetis:accept-epic #<n>`. On Codex and OpenCode,
+that session gets no unattended text, so it can wait for your answer.
+
 ```yaml
 schema: 1
 tracker: github
@@ -787,7 +806,7 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | The issue has an open human step | do what the printed line says: the latest `## Before landing` comment names the act. The line names the evidence that is missing: a `## Human steps done` report and the removal of `ready-for-human` after the comment, the report, or the removal (`docs/issue-tracker.md`, "Completing a human precondition") | as the first row |
 | The issue waits for a landing by hand | run `land` in your own shell, from the main checkout, as the line says | none: the landing finishes the issue |
 | The issue is an epic with an open child, or with no child | none: each child is an open issue with its own flow | — |
-| The epic waits for its acceptance: each child is closed | press Accept on its card in Needs you, or run `/celetis:accept-epic #<n>`, as the line says | the acceptance closes the epic |
+| The epic waits for its acceptance: each child is closed | press Accept on its card in Needs you, or run `/celetis:accept-epic #<n>`, as the line says. In a project with `unattended: true`, auto mode starts the acceptance one time for each state of the epic | the acceptance closes the epic |
 | The issue is finished, or closed as `wontfix` | none | — |
 | The working tree is dirty | commit or stash | as the first row |
 | A landing of the issue runs | none: a session lands the issue | start the script again when the landing ended |

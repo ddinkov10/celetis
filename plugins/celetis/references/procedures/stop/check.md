@@ -12,7 +12,8 @@ Before the step stops, sort each act that the stop would ask of the maintainer i
    session go on. Ask in the session (in a step session, by rule 2 of the step text): in the text
    of your message, name the exact act and why the step needs it, then end the turn, so that the
    turn shows as ended, and wait. A question that a procedure asks through the question tool of the host keeps that tool, for example the pick of `<plugin>/references/procedures/design/pick.md`, "The pick". The maintainer answers such a dialog in the tab. If the session ends with no answer, the
-   next run of the step asks again.
+   next run of the step asks again. With `- unattended: yes` in the header of the session,
+   `<plugin>/references/procedures/stop/unattended.md` replaces this class.
 3. **A hold.** The act needs the maintainer outside the session, or no answer lets this session go
    on: make the stop by the rules of its mode. The acts outside the session are:
    - Another machine or device.

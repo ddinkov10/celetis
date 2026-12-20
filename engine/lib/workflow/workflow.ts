@@ -1,4 +1,4 @@
-import type { Gates } from '../config/core.ts';
+import type { Config } from '../config/core.ts';
 import { deferredMarker, headings, type Kind, type Label, marker } from '../contract/contract.ts';
 import type { AcceptedEpicResult, EpicAcceptance, EpicChild, EpicSubmission, EpicTarget } from '../epic/schemas.ts';
 import { type IssueKey, keySource, parseKey } from '../tracker/key.ts';
@@ -23,8 +23,10 @@ const stepsOf = (lane: Lane): readonly LaneStep[] => lanes[lane].steps;
 
 export const laneSteps: readonly LaneStep[] = [...new Set(laneNames.flatMap(stepsOf))];
 export const steps: readonly Step[] = ['triage', ...laneSteps];
-export type SessionWork = Step | 'assist';
-export const sessionWorks: readonly SessionWork[] = [...steps, 'assist'];
+export type SlotWork = Step | 'accept-epic';
+export const slotWorks: readonly SlotWork[] = [...steps, 'accept-epic'];
+export type SessionWork = SlotWork | 'assist';
+export const sessionWorks: readonly SessionWork[] = [...slotWorks, 'assist'];
 
 const laneStageNames = ['Define', 'Plan', 'Implement'] as const;
 
@@ -114,7 +116,7 @@ export function tabLabel(key: IssueKey, word: string): string {
 }
 
 export function labelOf(label: string): { key: IssueKey; word: string } | null {
-  const match = new RegExp(`^#(${keySource()})(?: ([a-z]+))?`).exec(label);
+  const match = new RegExp(`^#(${keySource()})(?: ([a-z-]+))?`).exec(label);
   const key = captured(match);
   return key === null ? null : { key, word: match?.[2] ?? '' };
 }
@@ -374,7 +376,11 @@ export type RunState =
 
 export type Run = Readonly<{ kind: 'run'; step: Step; lane: Lane | null; state: RunState }>;
 
-export function gateOf(gates: Gates | undefined, run: Pick<Run, 'lane' | 'step'>): Gate {
+export type GateConfig = Pick<Config, 'gates' | 'unattended'>;
+
+export function gateOf(config: GateConfig | null | undefined, run: Pick<Run, 'lane' | 'step'>): Gate {
+  if (config?.unattended === true) return 'auto';
+  const gates = config?.gates;
   if (run.lane === null || run.step === 'triage') return gates?.triage ?? defaultGate;
   const value = gates?.[run.lane];
   if (typeof value === 'string') return value;
@@ -386,6 +392,20 @@ export function autoTakes(list: readonly AutoLane[] | undefined, run: Run): bool
   return list === undefined || list.includes(run.lane ?? 'triage');
 }
 
+export type EpicWait = Readonly<{ why: string; closed: number; total: number }>;
+
+export function autoWork(
+  config: Pick<Config, 'gates' | 'unattended' | 'autoLanes'>,
+  next: Decision | Readonly<{ kind: 'observed' }>,
+): 'step' | 'acceptance' | null {
+  if (next.kind === 'run') return gateOf(config, next) === 'auto' && autoTakes(config.autoLanes, next) ? 'step' : null;
+  return next.kind === 'stop' && next.reason === 'epic-waits' && config.unattended === true ? 'acceptance' : null;
+}
+
+export function acceptanceLine(n: IssueKey, { why, closed, total }: EpicWait): string {
+  return `accept-epic #${n} ${closed}/${total}: ${why.toWellFormed().replace(/\s+/g, ' ')}`;
+}
+
 export type Stop = Readonly<
   | {
       kind: 'stop';
@@ -394,7 +414,7 @@ export type Stop = Readonly<
   | { kind: 'stop'; reason: 'ready-for-human'; variant: 'landing-refused' | 'your-step' }
   | { kind: 'stop'; reason: 'human-step'; variant: HumanStep['missing'] }
   | { kind: 'stop'; reason: 'several-lanes'; labels: readonly string[] }
-  | { kind: 'stop'; reason: 'epic-waits'; why: string; closed: number; total: number }
+  | ({ kind: 'stop'; reason: 'epic-waits' } & EpicWait)
 >;
 
 export type Decision = Run | Stop;

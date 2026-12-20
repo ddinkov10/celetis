@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-20
 
 ## Related
 
@@ -17,6 +17,7 @@
 - [ADR-0109](0109-a-set-aside-record-keeps-auto-mode-away-from-an-issue.md): a board Stop adds the issue number to the set-aside record. A board Stop of an assist run does the same. This is the shared halt rule.
 - [ADR-0075](0075-the-names-of-the-workflow-the-daemon-and-a-run.md): the name map of the commands. This record adds `run assist <n>` and `coordinator end <n>` and changes no name in it.
 - [ADR-0126](0126-a-local-tracker-in-the-git-bug-format.md) and [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the contract version rule. This record raises the contract to 12 by that rule. The engine keeps serving contract 11 and 12, and ADR-0126 keeps its text as the record of contract 11.
+- [ADR-0213](0213-a-project-can-run-unattended.md): the run input kind `accept` joins `resume` and `assist` in `unwatched`.
 
 ## Context
 
@@ -26,7 +27,7 @@ An issue that a step parks with a hold (`needs-info` or `ready-for-human`) waits
 
 - The daemon watches an assist session the way it watches a resume run. A resume run has no step-end watch. The attention state of an assist run is `turn-ended` by the rule of a resume run (row 6 of the attention state in `engine/README.md`).
 - The engine has no session record for an assist run. The record of the stopped step stays, so `run resume <n>` still reopens that step after the assist run ends. An issue lock refuses a second run of the issue. This gives one session for each issue.
-- The run input `kind` gets the member `assist`. `unwatched(kind)` in `engine/lib/run/machine.ts` holds the resume and assist kinds, and the run machine in that file uses one scope `unwatched` for both. `engine/lib/run/engine.ts` exports `unwatched` again for the daemon and the coordinator dispatcher.
+- The run input `kind` gets the member `assist`. `unwatched(kind)` in `engine/lib/run/machine.ts` holds the resume, assist, and accept kinds (ADR-0213 adds `accept`). The run machine in that file uses one scope `unwatched` for each. `engine/lib/run/engine.ts` exports `unwatched` again for the daemon and the coordinator dispatcher.
 - `celetis coordinator end <n>` sends the exit request of the host, as the step end does. It refuses each run that is not an assist run.
 - The receiving session asks the allow in the text of its message and ends its turn. The guard is the skill text and the `authority` header that the engine writes. The engine does not know who allowed the removal, so the guard is against a confused agent and no security boundary (ADR-0097).
 - The project uses only Claude Code. The Codex path is not checked. The exit request works on Codex as ADR-0058 describes, but no assist run ran on Codex.

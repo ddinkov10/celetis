@@ -7,7 +7,7 @@ missing by `<plugin>/references/procedures/design/design.md`, "Missing", print i
 When it permits continuation, publish its report and continue the normal landing path.
 Otherwise the change does not land without the scenario. A guard that refuses its command
 (the host's approval review, the auto-mode classifier, the worktree guard, a `deny` rule) is a
-limit: try one safer form of the command, and take no other route. Run each other scenario. When the safer form fails and the maintainer can lift the guard in the session (`<plugin>/references/procedures/stop/<host>.md`), ask a live question. The question names the exact command, why the scenario needs it, and how to approve it. After an approval, run that command once more. A "no", a second refusal, or a guard
+limit: try one safer form of the command, and take no other route. Run each other scenario. When the safer form fails and the maintainer can lift the guard in the session (`<plugin>/references/procedures/stop/<host>.md`), ask a live question. The question names the exact command, why the scenario needs it, and how to approve it. After an approval, run that command once more. With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces this question. A "no", a second refusal, or a guard
 that the maintainer cannot lift in the session (a `deny` rule, or the worktree guard after its
 safer form) makes the hold of this section.
 

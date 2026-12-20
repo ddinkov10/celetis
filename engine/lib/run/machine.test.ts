@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { HostError } from '../command/errors.ts';
-import { passThrough } from '../contract/contract.ts';
+import { exits, passThrough } from '../contract/contract.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import { acceptanceLine } from '../workflow/workflow.ts';
 import type { Signalled } from './attempt-end.ts';
 import { detaches, type Event, initial, on, type RunFacts, type StateOf, signalledLine, unwatched } from './machine.ts';
 import type { RunRecord } from './record.ts';
@@ -17,6 +18,9 @@ const queueFacts: RunFacts = {
   shared: false,
 };
 const resumeInput = { kind: 'resume', number: issue, selection } as const;
+const wait = { why: 'combined acceptance requires a current submission', closed: 2, total: 2 };
+const acceptInput = { kind: 'accept', number: issue, selection, wait } as const;
+const acceptFacts: RunFacts = { input: acceptInput, shared: false };
 const basis = { lastHost: 'claude', last: null } as const;
 
 const started = { kind: 'started', issue, request: null, basis } as const;
@@ -41,6 +45,7 @@ describe('run machine', () => {
   test('admits a resume and an assist without a watch', () => {
     expect(unwatched('resume')).toBe(true);
     expect(unwatched('assist')).toBe(true);
+    expect(unwatched('accept')).toBe(true);
     expect(unwatched('number')).toBe(false);
     expect(unwatched('auto')).toBe(false);
     expect(unwatched('queue')).toBe(false);
@@ -82,6 +87,86 @@ describe('run machine', () => {
     const waiting = on.admitting.admitted(admitting, { kind: 'admitted', step: 'plan', now: 0 }, resumeFacts);
     expect(waiting.state.kind).toBe('slot-wait');
     expect(waiting.state).toMatchObject({ scope: 'unwatched' });
+  });
+
+  const liveAcceptance = () => {
+    const admitting = initial(acceptInput, undefined) as StateOf<'admitting'>;
+    const admitted = { kind: 'admitted', step: 'accept-epic', now: 0 } as const;
+    const waiting = on.admitting.admitted(admitting, admitted, acceptFacts);
+    const slotWait = waiting.state as StateOf<'slot-wait'>;
+    const preparing = on['slot-wait']['slot-taken'](slotWait, { kind: 'slot-taken' }, acceptFacts)
+      .state as StateOf<'preparing'>;
+    const start = {
+      scope: 'unwatched',
+      work: 'accept-epic',
+      host: 'claude',
+      args: [],
+      record: null,
+      sessionId: null,
+      attempt: 'a',
+      entry: {
+        id: 'a',
+        issue,
+        work: 'accept-epic',
+        start: 'new',
+        host: 'claude',
+        model: null,
+        effort: null,
+        startedAt: 1,
+      },
+      session: { plugin: async () => '/plugin', stepText: null },
+      usage: null,
+      press: null,
+    } as const;
+    const opening = on.preparing.prepared(preparing, { kind: 'prepared', start: { ...start, args: [] } }, acceptFacts)
+      .state as StateOf<'opening'>;
+    const reported = {
+      kind: 'barrier-reported',
+      terminal: 't',
+      tab: 'tab',
+      barrier: { pid: 7, start: 's' },
+      exit: Promise.resolve(1),
+      ticket: null,
+    } as const;
+    const live = on.opening['barrier-reported'](opening, reported, acceptFacts).state as StateOf<'live'>;
+    return { waiting, slotWait, preparing, opening, live };
+  };
+  const acceptanceEnd = (code: number, unmoved: boolean) =>
+    ({
+      kind: 'session-ended',
+      code,
+      end: { scope: 'unwatched', passed: passThrough(code), attempt: 'a', failed: null, unmoved },
+    }) as const;
+
+  test('takes an acceptance through a slot to a live session', () => {
+    const { waiting, slotWait, preparing, opening, live } = liveAcceptance();
+    expect([slotWait, preparing, opening, live].map(({ kind }) => kind)).toEqual([
+      'slot-wait',
+      'preparing',
+      'opening',
+      'live',
+    ]);
+    expect(slotWait).toMatchObject({ scope: 'unwatched', step: 'accept-epic', line: { next: false } });
+    expect(waiting.effects.map(({ kind }) => kind)).not.toContain('clear-aside');
+  });
+
+  test('records one attempt for an epic that still waits after its acceptance', () => {
+    const { live } = liveAcceptance();
+    const { state, effects } = on.live['session-ended'](live, acceptanceEnd(1, true), acceptFacts);
+    expect(state).toMatchObject({ kind: 'ending', result: { ok: true, end: { code: exits.done }, started: true } });
+    expect(effects).toContainEqual({ kind: 'no-progress', issue, line: acceptanceLine(issue, wait) });
+  });
+
+  test('records no row for an acceptance that changed the result of its epic', () => {
+    const { live } = liveAcceptance();
+    const { effects } = on.live['session-ended'](live, acceptanceEnd(1, false), acceptFacts);
+    expect(effects.map(({ kind }) => kind)).not.toContain('no-progress');
+  });
+
+  test('ends an acceptance of a set-aside epic with no session', () => {
+    const admitting = initial(acceptInput, undefined) as StateOf<'admitting'>;
+    const { state } = on.admitting.aside(admitting, { kind: 'aside', reason: 'r' }, acceptFacts);
+    expect(state).toMatchObject({ kind: 'ending', result: { ok: true, end: { code: exits.done }, started: false } });
   });
 
   test('detaches only a detached failure or a detached usage block', () => {

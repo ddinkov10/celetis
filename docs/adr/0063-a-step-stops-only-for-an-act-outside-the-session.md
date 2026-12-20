@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-14
+2026-12-20
 
 ## Related
 
@@ -25,6 +25,7 @@
   that cannot run", "Claude Code", "Codex"), rules 2 and 4 of `step-prompt.md`, `docs/procedures/worktree.md`
   ("A conflict with the trunk"), `docs/procedures/landing.md`, the skills `plan` and `implement`,
   `engine/worktree.ts`, and `engine/land.ts`.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session asks no live question, and it holds the issue for the six blocks.
 
 ## Context
 
@@ -80,7 +81,7 @@ resolution. `git pull --ff-only` moves a branch only when it is behind.
    `implement` and `verify` only for a choice that the closed list of [ADR-0203](0203-a-build-decides-a-small-choice-and-records-it.md) holds. The session decides each other
    quick pick itself. A hold stays only
    for an act outside the session. The maintainer accepted that a live question holds the queue
-   until the answer.
+   until the answer. A session with the header line `- unattended: yes` asks no live question: it decides, or it holds the issue (ADR-0213).
 2. **The merge stays in the step for now.** The agent resolves a conflict with the lane base itself.
    A merger skill or agent is a later enhancement.
 3. **One rule in the stop module, plus targeted fixes** (approach 1 of the spec).
@@ -96,7 +97,7 @@ stop would ask of the maintainer:
    knows) lets this session go on: the step asks in the text of its message and ends the turn, so
    that the turn shows as ended and the daemon can see it (ADR-0097). A question that a procedure
    asks through the question tool of the host keeps that tool. The step records the answer and its
-   source on the issue.
+   source on the issue. An unattended session asks no such question (ADR-0213).
 3. **A hold.** The act needs the maintainer outside the session (another machine or device, an
    account that the session does not have, a host trust or confirmation prompt, a secret, a change
    of the host settings, an install on the maintainer's machine, an explicit deferral), or no
@@ -113,14 +114,14 @@ publishes the plan: an act that disturbs the maintainer's live tools, changes an
 shared resource, or sends data to a service beyond the normal use of the session. It records each
 answer and its source in "Answers before the build", the first list of `### Your steps`.
 `implement` and the landing use that answer and do not ask again. "During the build" lists only
-acts outside the session.
+acts outside the session. An unattended `plan` records each consent for an act that the field can undo. It plans another check for each other consent (ADR-0213).
 
 **A guard refusal.** A Verify scenario whose command a guard refuses keeps its first rule: one
 safer form, and no other route. When the safer form also fails and the maintainer can lift the
 guard in the session, the step asks a live question that names the exact command and how to
 approve it, and after an approval it runs the command once more. A "no", a second refusal, or a
 guard that the maintainer cannot lift in the session (a `deny` rule, the worktree guard after its
-safer form) is the `## Before landing` hold of ADR-0011.
+safer form) is the `## Before landing` hold of ADR-0011. An unattended session holds the issue by block 2 of ADR-0213 and asks no question.
 
 **A conflict with the lane base.** `celetis worktree <n>` exits 4 on a conflict with the lane base. It
 keeps the lane checkout, leaves the branch at its tip with a clean tree and no merge in progress,
@@ -164,7 +165,7 @@ tab of `/permissions`, or a message that names the exact action. Codex: its own 
   an act outside the session. The list of class 3 and its examples limit this; the engine cannot
   check it.
 - **A live question holds the queue** until the maintainer answers (accepted, decision 1). If the
-  maintainer is away, nothing else moves.
+  maintainer is away, nothing else moves. An unattended project has no live question (ADR-0213).
 - **A general "yes" does not lift a Claude Code block.** The question names the exact action. A
   wrong answer form gives a second refusal and a hold.
 - **A Codex session with the approval policy `never`** cannot show an approval prompt, so its guard

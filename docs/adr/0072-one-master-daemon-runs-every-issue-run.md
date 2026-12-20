@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-20
 
 ## Related
 
@@ -18,6 +18,7 @@
 - `engine/lib/daemon-server.ts`, `engine/lib/daemon-types.ts`, `engine/lib/run-engine.ts`, and the
   `--daemon` dispatch of `engine/celetis-flow.ts`.
 - `docs/celetis-flow.md` ("The master daemon", "Limits").
+- [ADR-0213](0213-a-project-can-run-unattended.md): with `unattended: true`, each start of the daemon turns auto mode on.
 
 ## Context
 
@@ -69,7 +70,7 @@ end-to-end cycle of the factory."
   the usage watch, removes the step-end record, and keeps the released session, its tab, the owner
   record of its lock (the daemon and the session, for the adoption), the queue record, and the
   recovery record. A normal start and a start after a crash keep the automatic runner off; a
-  restart carries it over (ADR-0077).
+  restart carries it over (ADR-0077). With `unattended: true` in the main configuration, each start turns it on (ADR-0213).
 - **A run that ends leaves its locks to its live session.** The daemon outlives its runs, so a run
   that ends while its session lives replaces the daemon in each owner record that it holds with no
   runner. The lock is then free when the session ends, as after the exit of an old runner.

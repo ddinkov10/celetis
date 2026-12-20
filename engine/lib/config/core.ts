@@ -7,7 +7,7 @@ import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 8;
+export const configSchema = 9;
 
 type Path = (string | number)[];
 
@@ -353,6 +353,7 @@ export const configShape = z.strictObject({
   board: z.strictObject({ port: z.int().min(1024).max(65535).optional() }).optional(),
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: z.boolean().optional(),
+  unattended: z.boolean().optional(),
   trunk: z.string().refine(trunkName).optional(),
   domains: domains.optional(),
   suite: nulFree.optional(),
@@ -393,6 +394,7 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['maxAgents', integerLine],
   ['worktreeSetup', (value) => (typeof value === 'string' ? pathLine : 'need a string')],
   ['holdLanding', () => 'need a boolean'],
+  ['unattended', () => 'need a boolean'],
   ['trunk', () => trunkLine],
   ['suite', textLine],
   ['custom.*', textLine],
@@ -466,6 +468,8 @@ function crossFieldError(config: z.output<typeof configShape>): ConfigError | un
     return new ConfigError(['tracker'], 'the tracker plane needs the landing merge');
   if (config.holdLanding && config.landing === 'pr')
     return new ConfigError(['holdLanding'], 'the landing pr has no hold');
+  if (config.unattended && config.holdLanding)
+    return new ConfigError(['unattended'], 'holdLanding: true asks for a person at each landing');
   if (config.landing === 'merge' && config.suite === undefined) return new ConfigError(['suite'], 'required field');
   if (config.suite !== undefined) {
     const { suite } = config;

@@ -138,6 +138,10 @@ one-character diff runs the same lane.
    that the fix needs no new look or the bug does not show on screen, and the fix is
    self-contained.
 
+   With `- unattended: yes` in the header of the session,
+   `<plugin>/references/procedures/stop/unattended.md`, "The steps", replaces each question,
+   stop, and live opening of this step.
+
    **The move.** Before step 7, on a drift, make one issue for the move of the other components:
 
    1. Run `celetis --agent <host> issue list`. An open issue titled `Intent: Move the components of the job of #<n> to <the path that stays>` is that issue.

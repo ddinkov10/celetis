@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-19
+2026-12-20
 
 ## Related
 
@@ -32,6 +32,7 @@
 - [ADR-0211](0211-auto-mode-picks-by-lane-priority-and-blockers.md): the order of the pick and the blocker test.
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the change adds no declaration to
   `engine/lib/contract.ts`, so the contract version stays.
+- [ADR-0213](0213-a-project-can-run-unattended.md): with `unattended: true`, the gate of each step is `auto`, and auto mode also takes a waiting epic.
 
 ## Context
 
@@ -67,7 +68,7 @@ reason (spec, "Intent").
    is none of the five names are an invalid configuration, and the refusal names the field and the accepted names.
 2. **The pick.** With a list, auto mode takes an open issue only when its decision is a Run whose lane is in the
    list (`autoTakes` of `engine/lib/workflow.ts`). Each other condition of the pick stays: the gate `auto`, no row
-   in the record, and a free issue lock. ADR-0211 gives the order of the issues and the blocker test.
+   in the record, and a free issue lock. With `unattended: true`, the gate of each step is `auto`. Auto mode also takes an epic that waits for its acceptance. That epic has no lane and no list test (ADR-0213). ADR-0211 gives the order of the issues and the blocker test.
 3. **The run.** A run that auto mode started applies the same test before each step that it starts, the first step
    too. Before a step whose lane is outside the list, it prints one line with the issue, the name, and the start by
    hand, and ends the issue with the end kind `gate` and the code of a done run. It adds no row to the record. The
@@ -75,9 +76,9 @@ reason (spec, "Intent").
    and the gate. The quota recovery of a started step skips that branch, so it has no lane test.
 4. **No list.** With no `autoLanes`, auto mode takes each lane and each issue with no lane, as before. An empty
    list is refused: auto off already says "take nothing".
-5. **Only auto mode.** A run has one of five input kinds. Only the kind `auto` has the lane test. A start with a
-   number and a Run press (the kind `number`), a queue run (`queue`), `run resume` (`resume`), and an assist run
-   (`assist`) have none (ADR-0128).
+5. **Only auto mode.** A run has one of six input kinds. Only the kind `auto` has the lane test. The other kinds have
+   none (ADR-0128). They are `number` (a start with a number and a Run press), `queue`, `resume` (`run resume`),
+   `assist`, and `accept` (ADR-0213).
 6. **A live read.** The engine reads the list from the main checkout at each pick and before each step of a run of
    auto mode. The decision adds no state, lock, record, request field, command, or contract declaration.
 

@@ -68,6 +68,7 @@ A reference changes no container or placement that the maintainer stated.
 
 A session that cannot ask, by `<plugin>/references/procedures/design/design.md`, "Can the session ask", asks no reference question. The ladder reads the planned models, and the record has
 the limit sentence "The session could not ask for references". The research goes on. A session that cannot ask still runs rung 1.
+A session with `- unattended: yes` in its header cannot ask (`<plugin>/references/procedures/stop/unattended.md`, "The steps").
 
 ## The ladder
 

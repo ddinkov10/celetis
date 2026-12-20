@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-10
+2026-12-20
 
 ## Related
 
@@ -30,6 +30,7 @@
   `plugins/celetis/references/procedures/ui.md`.
 - `skills/plan/SKILL.md` (the design-review task and the `detect` scenario), step 6 of
   `skills/bug/SKILL.md`, and rules 2 and 5 of `step-prompt.md`.
+- [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session picks a look itself, and a `bug` decides a new look.
 
 ## Context
 
@@ -115,7 +116,7 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   that the text cites, that the installed version lacks counts as missing for its lane point (ADR-0186).
 - **No session picks a look for the maintainer.** THE ROLL is no pick, and an answer that a host
   gives by its own timeout is no answer. A session that cannot ask opens no page, takes no card,
-  and stops. This differs from gstack, whose unattended run takes the recommended option.
+  and stops. This differs from gstack, whose unattended run takes the recommended option. In a project with `unattended: true`, the session picks by the table "The steps" of `stop/unattended.md` and does not stop (ADR-0213).
 - **A browser pick is a question in the terminal.** The page shows the options. The terminal
   question waits for the maintainer. The session reads the page only after the answer, with
   `serve-question --wait` or a bounded `live-poll`. No blocking command runs before the answer.
@@ -144,7 +145,7 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   finding that needs a new look, and a drift in other code, goes in the task report. The finish-review task that follows it also keeps the pick
   (ADR-0188).
 - **A `bug` that touches UI/UX asks the maintainer** whether the fix needs a new look. The
-  session never answers for the maintainer.
+  session never answers for the maintainer. An unattended session decides it (ADR-0213).
 
 ## Constitution
 
@@ -152,7 +153,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: a look decision on the `impeccable` path reaches its pick.
   A missing command or file names its update.
-- Serves: 2 Autonomous steps: the pick waits as a live question in the terminal of the step
+- Serves: 2 Autonomous steps: the pick waits as a live question in the terminal of the step (not in an unattended session, ADR-0213)
   session. A missing `impeccable` adds no stop and no hold.
 - Serves: 4 Product neutrality: the text names roles, and each product owns its `PRODUCT.md` and
   its installation of `impeccable`.

@@ -88,7 +88,7 @@ is a context problem. Before that task or repair starts, stop by
 `<plugin>/references/procedures/stop/stop.md` with the path and cause.
 
 When a carried rule requires work outside the approved task or repair scope, or contradicts it,
-keep the approved scope. Before that task or repair starts, stop by `<plugin>/references/procedures/stop/stop.md` with a resolution request. The request names the lesson path, its digest, and the conflicting part of the scope.
+keep the approved scope. Before that task or repair starts, stop by `<plugin>/references/procedures/stop/stop.md` with a resolution request. The request names the lesson path, its digest, and the conflicting part of the scope. With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces this request.
 When the child of a plan task reports the conflict, the task runs already: stop before its next act. The sheet of the child gives the digest.
 
 ## Delivery
