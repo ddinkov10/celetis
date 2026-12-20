@@ -9,6 +9,7 @@ import { Shortcuts } from '../shortcuts/shortcuts.tsx';
 import { useShellStore } from '../store.ts';
 import { Toaster } from '../toast/toaster.tsx';
 import { announcement } from '../ui.ts';
+import { ProtoPicker } from '../ui/proto-variant.tsx';
 import { UpdateDialog } from '../update/update.tsx';
 import { useGlobalKeys } from './keys.ts';
 import { Shell } from './shell.tsx';
@@ -46,6 +47,7 @@ export function App() {
         <Palette />
         <Shortcuts />
         <Toaster />
+        <ProtoPicker />
       </QueryClientProvider>
     </CSPProvider>
   );

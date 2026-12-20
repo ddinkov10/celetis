@@ -2,6 +2,7 @@ import { Icon } from '../app/icon.tsx';
 import { SCREEN, ScreenBody, ScreenHeader } from '../app/screen.tsx';
 import { useShellStore } from '../store.ts';
 import { Card, CardTitle } from '../ui/card.tsx';
+import { useVariant } from '../ui/proto-variant.tsx';
 import { sparkPath, type Tile, tileOf } from './tiles.ts';
 
 const SMALL = 'm-0 text-[0.75rem] leading-normal';
@@ -9,7 +10,7 @@ const SMALL = 'm-0 text-[0.75rem] leading-normal';
 function TileCard({ tile }: { tile: Tile }) {
   const spark = tile.state.kind === 'line' ? sparkPath(tile.state.points) : null;
   return (
-    <Card className="p-[12px_14px] [box-shadow:var(--raise)]" role="group" aria-label={tile.name}>
+    <Card className={useVariant() === 0 ? 'p-[12px_14px] [box-shadow:var(--raise)]' : 'px-4 py-3.5 phone:px-4 phone:py-3.5'} role="group" aria-label={tile.name}>
       <CardTitle>{tile.label}</CardTitle>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="my-0 mr-auto ml-0 font-mono text-[1.5rem] leading-8 font-semibold text-foreground">

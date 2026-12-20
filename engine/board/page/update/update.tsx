@@ -1,8 +1,10 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { cn } from 'cn';
-import { type FocusEvent, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { type FocusEvent, type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Icon } from '../app/icon.tsx';
 import { Button } from '../ui/button.tsx';
+import { DialogFoot, DialogText, ProtoDialog } from '../ui/proto-dialog.tsx';
+import { useVariant } from '../ui/proto-variant.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { type UpdateShown, updateStore } from './state.ts';
 
@@ -162,6 +164,61 @@ function Content({ shown }: { shown: UpdateShown }) {
 }
 
 export function UpdateDialog() {
+  return useVariant() === 0 ? <UpdateDialogToday /> : <UpdateOne />;
+}
+
+function UpdateOne() {
+  const shown = useUpdate();
+  const title = useRef<HTMLHeadingElement>(null);
+  return (
+    <>
+      <p className="sr-only" id="update-status" role="status" aria-live="polite">{shown.status}</p>
+      <ProtoDialog
+        open={shown.isOpen}
+        onOpenChange={(next) => !next && updateStore.close()}
+        isPersistent
+        title={shown.title}
+        titleRef={title}
+        popup={{ id: 'update-dialog', initialFocus: title }}
+      >
+        <ViewBoundary snapshot={shown} fallback={null}>
+          <UpdateBody shown={shown} title={title} />
+        </ViewBoundary>
+      </ProtoDialog>
+    </>
+  );
+}
+
+function UpdateBody({ shown, title }: { shown: UpdateShown; title: RefObject<HTMLHeadingElement | null> }) {
+  const before = document.activeElement;
+  const start = useRef<HTMLButtonElement>(null);
+  const check = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if ((before === start.current && !shown.showStart) || (before === check.current && !shown.showCheck)) title.current?.focus();
+  });
+  return (
+    <>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <DialogText id="update-description">{shown.description}</DialogText>
+        {shown.release && (
+          <p id="update-release" className="m-0 mt-2.5 font-mono text-[0.6875rem] leading-[1.6] whitespace-pre-line wrap-anywhere text-muted-foreground">{shown.release}</p>
+        )}
+        {shown.isProgressBusy && (
+          <p id="update-progress" aria-hidden="true" className="m-0 mt-3 flex items-center gap-2 text-xs text-working before:size-[7px] before:flex-none before:rounded-full before:bg-current before:content-['']">{shown.progress}</p>
+        )}
+        {shown.diagnostic && <p id="update-error" className="m-0 mt-2.5 text-xs whitespace-pre-wrap wrap-anywhere text-[color:var(--danger)]">{shown.diagnostic}</p>}
+        {shown.recovery && <p id="update-recovery" className="m-0 mt-2.5 text-xs whitespace-pre-wrap wrap-anywhere text-card-foreground">{shown.recovery}</p>}
+      </div>
+      <DialogFoot>
+        <Button variant="secondary" size="action" id="update-later" onClick={updateStore.close}>{shown.later}</Button>
+        <Button ref={check} variant="primary" size="action" id="update-check" hidden={!shown.showCheck} aria-disabled={shown.isCheckDisabled} onClick={updateStore.check}>Check again</Button>
+        <Button ref={start} variant="primary" size="action" id="update-start" hidden={!shown.showStart} aria-disabled={shown.isStartDisabled} onClick={updateStore.confirm}>{shown.startLabel}</Button>
+      </DialogFoot>
+    </>
+  );
+}
+
+function UpdateDialogToday() {
   const shown = useUpdate();
   const popup = useRef<HTMLDivElement>(null);
   const seen = useRef({ isOpen: false, wasInside: false });

@@ -7,6 +7,8 @@ import { stateLabel } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { useDomains } from '../board/domain.tsx';
 import { Button } from '../ui/button.tsx';
+import { Segments } from '../ui/proto-settings.tsx';
+import { useVariant } from '../ui/proto-variant.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { type EntryView, type QueueState, queueStore, useQueue } from './state.ts';
@@ -247,6 +249,7 @@ function QueueBody() {
       section.querySelector<HTMLElement>('[data-control="heading"]');
     target?.focus({ preventScroll: true });
   });
+  const variant = useVariant();
   if (!board) return <section ref={root} className={SECTION} id="queue" />;
   const record = submitted?.record;
   const numbers = record?.numbers ?? [];
@@ -318,7 +321,7 @@ function QueueBody() {
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-card-foreground phone:flex-col phone:items-start phone:gap-1.5">
             <span>Agent</span>
-            {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings its own box, and preflight is off. */}
+            {variant === 0 ? (
             <div
               className="inline-flex max-w-full gap-0.5 rounded-[9px] bg-secondary p-0.5"
               role="group"
@@ -338,6 +341,19 @@ function QueueBody() {
                 </button>
               ))}
             </div>
+            ) : (
+              <Segments
+                aria-label="Queue agent"
+                value={chosen ?? ''}
+                onChange={(next) => queueStore.setAgent(next)}
+                items={choices.map(([value, text, isUsable]) => ({
+                  value,
+                  text,
+                  control: `agent-${value || 'default'}`,
+                  isDisabled: !isUsable || numbers.length > 0 || isBusy || !isAuthoritative,
+                }))}
+              />
+            )}
           </div>
           {isUncertain && (
             <TextButton

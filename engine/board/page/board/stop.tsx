@@ -1,18 +1,17 @@
 import { useRef } from 'react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-} from '../ui/alert-dialog.tsx';
+import { StopDialogToday } from '../today/stop.tsx';
+import { Button } from '../ui/button.tsx';
+import { DialogFoot, DialogText, ProtoDialog } from '../ui/proto-dialog.tsx';
+import { useVariant } from '../ui/proto-variant.tsx';
 import { pressAct, stopText } from './actions.ts';
 import { columnStop } from './keys.ts';
 import { screen, useScreen } from './state.ts';
 
 export function StopDialog() {
+  return useVariant() === 0 ? <StopDialogToday /> : <StopOne />;
+}
+
+function StopOne() {
   const stopFor = useScreen((state) => state.stopFor);
   const cancel = useRef<HTMLButtonElement>(null);
   const shown = useRef(stopFor);
@@ -39,20 +38,21 @@ export function StopDialog() {
   };
 
   return (
-    <AlertDialog open={stopFor !== null} onOpenChange={(isOpen) => !isOpen && screen.closeStop()}>
-      <AlertDialogContent initialFocus={cancel} finalFocus={focusAfter}>
-        <AlertDialogTitle>
-          {current && `Stop the ${current.card.step} session of #${current.card.number}?`}
-        </AlertDialogTitle>
-        <AlertDialogDescription>
-          The agent ends and its tab closes. The issue moves to Idle as set aside, and auto mode skips it. Resume opens
-          the saved session again.
-        </AlertDialogDescription>
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={cancel}>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={stop}>Stop session</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ProtoDialog
+      open={stopFor !== null}
+      onOpenChange={(isOpen) => !isOpen && screen.closeStop()}
+      isAlert
+      title={current ? `Stop the ${current.card.step} session of #${current.card.number}?` : ''}
+      popup={{ initialFocus: cancel, finalFocus: focusAfter }}
+    >
+      <DialogText className="overflow-auto p-4">
+        The agent ends and its tab closes. The issue moves to Idle as set aside, and auto mode skips it. Resume opens the
+        saved session again.
+      </DialogText>
+      <DialogFoot>
+        <Button ref={cancel} variant="secondary" size="action" onClick={screen.closeStop}>Cancel</Button>
+        <Button variant="primary" size="action" onClick={stop}>Stop session</Button>
+      </DialogFoot>
+    </ProtoDialog>
   );
 }

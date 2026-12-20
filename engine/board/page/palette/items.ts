@@ -159,6 +159,7 @@ export const paletteItems = (): PaletteItem[] => {
           const display = agentDisplay(id);
           items.push({
             group,
+            isAlternate: true,
             number: card.number,
             label: `Run with ${display}`,
             context: card.title,

@@ -1,6 +1,7 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { cn } from 'cn';
 import { type FocusEvent, useEffect, useLayoutEffect, useRef } from 'react';
+import { useVariant } from './proto-variant.tsx';
 
 function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
   return <TabsPrimitive.Root data-slot="tabs" className={cn('group/tabs flex', className)} {...props} />;
@@ -55,11 +56,13 @@ function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
 }
 
 function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+  const isOne = useVariant() === 1;
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
         'inline-flex min-h-[26px] flex-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2.5 py-0 text-[0.78125rem] leading-none font-medium whitespace-nowrap text-muted-foreground focus-visible:-outline-offset-2 aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-raise [&:hover]:text-foreground phone:min-h-11 phone:flex-[1_0_auto] phone:justify-center',
+        isOne && 'h-[26px] border border-transparent aria-selected:border-border-strong phone:h-11',
         className,
       )}
       {...props}

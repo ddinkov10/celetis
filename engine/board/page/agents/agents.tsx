@@ -89,7 +89,10 @@ function WaitLine({ wait, isBusy }: { wait: QuotaWait; isBusy: boolean }) {
   );
 }
 
-function AgentOrderBody() {
+const LIST_ROW =
+  'ms-4 flex min-h-12 items-center gap-2.5 border-t border-border py-1.5 pe-4 select-none [&_[data-handle]]:-ms-[7px] phone:[&_[data-handle]]:-ms-4';
+
+function AgentOrderBody({ isList }: { isList: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const marker = useRef<HTMLDivElement>(null);
@@ -224,14 +227,14 @@ function AgentOrderBody() {
           <>
             <ol
               ref={list}
-              className="relative m-0 list-none px-0 py-0.5"
+              className={isList ? 'relative m-0 list-none p-0' : 'relative m-0 list-none px-0 py-0.5'}
               aria-label="Agents in priority order"
               aria-busy={shown.isSaving}
             >
               {rows.map(({ host, rank, name, detail }, index) => (
                 <li
                   key={host}
-                  className={`${index > 0 ? 'mt-0.5' : ''} group/row relative ${ROW} [&:hover]:bg-secondary data-[dragging]:opacity-40`}
+                  className={isList ? `group/row relative ${LIST_ROW} data-[dragging]:opacity-40` : `${index > 0 ? 'mt-0.5' : ''} group/row relative ${ROW} [&:hover]:bg-secondary data-[dragging]:opacity-40`}
                   data-host={host}
                   data-excluded={rank === null ? '' : undefined}
                   data-dragging={drag.dragging === host ? '' : undefined}
@@ -316,11 +319,11 @@ function AgentOrderBody() {
   );
 }
 
-export function AgentOrder() {
+export function AgentOrder({ isList = false }: { isList?: boolean }) {
   const shown = useAgents((state) => state.shown);
   return (
     <ViewBoundary snapshot={shown} fallback={<div className={ROOT} id="agent-picker" />} onFail={agentStore.closeMenu}>
-      <AgentOrderBody />
+      <AgentOrderBody isList={isList} />
     </ViewBoundary>
   );
 }
