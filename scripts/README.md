@@ -207,9 +207,9 @@ does not serve (`engine/lib/contract/versions.json`). It also refuses a change o
 the printed digest to `engine/lib/contract/versions.json`. In a covered major
 ([ADR-0199](../docs/adr/0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md)), the old version
 stays served at each raise, so the old plugin text still runs with the new engine. In a major that is not covered,
-the maintainer chooses whether the old version stays served or goes. From the raise to 4 on, a dropped version also
-needs an exception entry or a raise ("The baseline of the major"). Raise `plugins/celetis/contract.json` too when
-the plugin text needs the new version. The digest covers no prose field (`description`, `help`, `purpose`,
+the maintainer chooses whether the old version stays served or goes. A dropped version also needs an exception
+entry or a raise ("The baseline of the major"). Raise `plugins/celetis/contract.json` too when the plugin text
+needs the new version. The digest covers no prose field (`description`, `help`, `purpose`,
 `meaning`, `prerequisite`, `writes`, `deprecated`).
 [ADR-0090](../docs/adr/0090-a-contract-version-replaces-the-same-revision-rule.md) records the rule and the known
 gaps of the digest.
@@ -219,9 +219,9 @@ lists that it reads) that keeps the digest of `engine/lib/config/schema.json`. W
 changed, raise `configSchema`, add its row to `plugins/celetis/docs/configuration.md`, "Schema versions", add its
 step to `rules` of `engine/lib/config/convert.ts`, and keep `schema` of `.celetis.yaml` at the number that the
 installed engine reads; else write the printed digest under the same number. In a covered major, a raise renames or
-removes no field: it only adds an optional one. After the change that raises `declaredMajor` to 4, the gate refuses
-a raise of `configSchema` whose step in `rules` is not empty. It does so also before the tag `v4.0.0` exists. "The
-baseline of the major" gives the rule and the ways out. The gate refuses the file only above `configSchema`, or
+removes no field: it only adds an optional one. Inside one major, the gate refuses a raise of `configSchema` whose
+step in `rules` is not empty. It does so also before the tag `v<X>.0.0` of that major exists. "The baseline of the
+major" gives the rule and the ways out. The gate refuses the file only above `configSchema`, or
 when it does not validate after the conversion of setup. The file goes to the new number after the landing and
 `celetis update`, at the next `/celetis:setup`, or in a later change that uses a new field. `scripts/build.ts`
 writes the number to `plugins/celetis/config-schema.json`.
@@ -229,8 +229,7 @@ writes the number to `plugins/celetis/config-schema.json`.
 ## The baseline of the major
 
 `scripts/baseline.json` lists the parts of the declared major, with one line for each part. The build writes
-it only while `declaredMajor` of `engine/lib/release/release.ts` is 4 or more. Below 4, the file does not exist. After
-a merge with a conflict in this file, run the build. From 4 on, the gate refuses a checkout in which Git does not track
+it. After a merge with a conflict in this file, run the build. The gate refuses a checkout in which Git does not track
 this file. Else an ignored copy passes the build check, and the next merge base has no baseline.
 
 `engine/lib/release/parts.ts` makes the parts of the tree:
@@ -387,8 +386,8 @@ from `engine/lib/contract/contract.ts`. It writes the engine entry `engine/celet
 `engine/bootstrap`. It also writes `plugins/celetis/hooks/entry.js`, which embeds
 `plugins/celetis/references/procedures/entry.md` and `plugins/celetis/references/procedures/entry/claude.md`. An
 edit of that file needs a run of the build. It also writes `plugins/celetis/config-schema.json`, the `configSchema`
-number of `engine/lib/config/core.ts`, which the plugin hook reads. While `declaredMajor` is 4 or more, it also
-writes `scripts/baseline.json` ("The baseline of the major"). The flag `--check` compares bytes, and modes on macOS
+number of `engine/lib/config/core.ts`, which the plugin hook reads. It also writes `scripts/baseline.json`
+("The baseline of the major"). The flag `--check` compares bytes, and modes on macOS
 and Linux, without writes. It also refuses an output that is a link. The build installs nothing. Add the file
 `engine/<name>.ts` with each new declared command.
 
