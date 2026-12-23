@@ -96,9 +96,10 @@ pin installer.
 - The `unit` job: the tracked unit tests, run by `bun test` with `scripts/unit-guard.ts` as its
   preload and a 1000 ms per-test timeout (ADR-0029). The gate admits only a `<name>.test.ts` file
   beside its tracked `<name>.ts` module below `engine/lib/` or in or below `engine/board/`, never
-  directly in `engine/lib/`. It admits none in `engine/board/page/` (ADR-0029). The second permitted
-  place is `tests/integration/<name>.test.ts`. The gate checks the format and the types of an
-  integration test and does not run it. It refuses each other test file (ADR-0029).
+  directly in `engine/lib/`. It admits none in `engine/board/page/` (ADR-0029). The two other permitted
+  places are `tests/integration/<name>.test.ts` and `tests/browser/<name>.test.ts`. The gate checks the
+  format and the types of an integration test and of a browser test, and does not run them. It refuses
+  each other test file (ADR-0029).
 - The generated files of the build.
 
 Before the jobs, `checkDependencies` checks that `engine/package.json`, `engine/bun.lock`, and
@@ -439,9 +440,11 @@ The workflow `release.yml` runs on a pushed release tag `v<X.Y.Z>` and stages th
 for the approval of the maintainer (ADR-0138, ADR-0169; "The release"). It is no check of a change
 either.
 
-The workflow `daily.yml` runs the integration tests on `main` once a day (ADR-0135; "The
-integration tests"). Its job `integration` installs the locked packages of the engine and `hc`. It
-removes `gh` from the runner, because the lab refuses a real `gh` in a system folder. When that job
+The workflow `daily.yml` runs the integration tests and the browser tests on `main` once a day
+(ADR-0135; "The integration tests"; "The browser tests"). Its job `tests` installs the locked packages
+of the engine, `hc`, and the browser. Each of the two kinds also runs when the other fails, unless
+the run is cancelled or the job reaches its time limit. The job removes `gh` from the
+runner, because the lab refuses a real `gh` in a system folder. When that job
 does not succeed on `main`, the job `report` opens an issue with the label `daily-tests`. While
 that issue is open, a later failed run adds a comment to it. A cancelled run reports nothing. The
 workflow is no check of a landing. Start it by hand with `gh workflow run daily.yml --ref main`.
@@ -459,6 +462,33 @@ bun --no-env-file --no-install --config=/dev/null --no-macros test --timeout=120
 The tests need the packages of `engine/node_modules` and a full lab. On Linux, put the `hc` of
 `scripts/install-tools.ts --herdr-core` on `PATH`. On a Mac, the lab needs the Herdr app. Do not change
 the checkout of the caller during a run, because `down` then exits 1.
+
+## The browser tests
+
+A file `tests/browser/<name>.test.ts` opens the board of a real daemon in headless Chromium, with
+Playwright Test on Bun. It runs at two sizes: `desktop` (1440×900) and `phone` (375×812). The verify
+gate does not run it, and no landing runs it. Run the tests from the root of the checkout:
+
+```sh
+bun --no-env-file --no-install --config=/dev/null --no-macros --bun engine/node_modules/@playwright/test/cli.js test --config=tests/browser/playwright.config.ts
+```
+
+To run one file, add its path, for example `tests/browser/board.test.ts`, at the end of the command.
+
+- **The needs.** The tests need what "The integration tests" names: the packages, a full lab, and no
+  change of the checkout during a run.
+- **The browser.** A run first installs the pinned headless shell when the browser cache does not hold
+  it. It removes no other browser from that cache. On Linux, the browser can also need system packages.
+  `cli.js install --with-deps --only-shell chromium` of the same package installs them. Set
+  `PLAYWRIGHT_SKIP_BROWSER_GC=1` for that command, because it can remove unused browsers from the cache.
+- **The page.** The tests read the built page. After an edit of the page source, run
+  `scripts/build.ts` first ("The build").
+- **The output.** The runner writes the files of a failure to `.celetis/scratch/browser-tests/`.
+- **A lab that stays.** A run can leave its lab when it is killed, or when it reaches `globalTimeout` of
+  `tests/browser/playwright.config.ts`. A start of the board that reaches the limit of its fixture
+  (200 seconds) leaves its lab too. Another session can have a
+  lab too. Find the right `/tmp/<id>` by the checkout and the fixture `celetis-test-*` in its `lab.json`.
+  Remove the lab with `herdr-lab.ts down <id>` ("The forms").
 
 ## The pin installer
 

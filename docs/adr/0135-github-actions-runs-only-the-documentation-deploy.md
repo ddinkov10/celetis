@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-23
+2026-12-24
 
 ## Related
 
@@ -15,6 +15,8 @@
 - [Issue #549](https://github.com/ddinkov10/celetis/issues/549): the spec of the workflow `daily` (the body of the
   issue, `Spec: 2026-12-23`), and its
   [Decisions of specify](https://github.com/ddinkov10/celetis/issues/549#issuecomment-8004053647).
+- [Issue #550](https://github.com/ddinkov10/celetis/issues/550): the spec of the browser tests, with its comment
+  "Decisions of specify of #550". [ADR-0029](0029-the-repository-keeps-no-tests.md) defines each kind of test.
 - [ADR-0144](0144-the-github-tracker-reads-only-the-text-of-trusted-authors.md): Celetis reads no issue of an author
   that it does not trust.
 - [ADR-0037](0037-one-bun-version.md): its role "CI" names `test.yml`. The file keeps its Bun pin, so that role stays
@@ -70,9 +72,13 @@ the source of each of its choices.
 3. **`docs.yml` deploys the site.** The workflow `release.yml` of a release tag also runs (ADR-0138). Each push to `main` publishes `https://ddinkov10.github.io/celetis/`.
 4. **The `merge` landing stays the check of a change.** `land` runs `scripts/verify.ts` as its suite on the commit that
    it lands. A run of `test` after that push could not stop the landing.
-5. **`daily.yml` runs the integration tests.** The workflow `daily` starts once a day on `main`, and by hand with
-   `workflow_dispatch`. It is no check of a landing.
-   - **The report.** When the job `integration` does not succeed on `main`, the job `report` opens an issue. While that
+5. **`daily.yml` runs the integration tests and the browser tests.** The workflow `daily` starts once a day on `main`,
+   and by hand with `workflow_dispatch`. It is no check of a landing.
+   - **The two kinds.** The job `tests` runs both kinds. Each kind also runs when the other fails, unless the run is
+     cancelled or the job reaches its time limit. One failed run makes one report, also when both kinds fail.
+   - **The browser.** The command of Playwright installs the pinned headless shell of Chromium. It is a `run:` step and no
+     action, so the allowlist stays.
+   - **The report.** When the job `tests` does not succeed on `main`, the job `report` opens an issue. While that
      issue is open, a later failed run adds a comment to it. A cancelled run reports nothing.
    - **The identity.** The label `daily-tests` identifies the issue, so an issue of a stranger cannot take the reports.
    - **The permissions.** The workflow has `contents: read`. Only the job `report` has `issues: write`, and it runs no
@@ -80,14 +86,16 @@ the source of each of its choices.
    - **The author.** The job uses the token of the workflow, so no secret is stored, and `github-actions[bot]` is the
      author. ADR-0144 keeps that issue away from agents, so a person hands each failure to a lane.
    - **The source.** The maintainer decided the daily run, the issue, and the comment (#547). The agent made the other
-     choices, and the maintainer did not approve them (`Decisions of specify of #549`, "Related").
+     choices, and the maintainer did not approve them (`Decisions of specify of #549` and `Decisions of
+     specify of #550`, "Related").
 
 ## Constitution
 
 Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: the documents that land reach their readers, and a broken landing shows within about a day.
-- Serves: 3 Verified landing: a daily run does one real landing with the real engine, so a fault of the landing shows.
+- Serves: 3 Verified landing: a daily run does one real landing with the real engine, so a fault of the landing shows. It
+  also opens the board in a browser.
 - Hard limits and non-goals: none touched. The landing path and its checks do not change.
 
 ## Alternatives considered
@@ -112,6 +120,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - A failed deploy shows only in GitHub Actions, and the site keeps its last good version.
 - A day can have no daily run. GitHub can drop a run, and it disables the schedule after 60 days with no repository
   activity. No check reports a run that did not start.
+- A failed download of the browser makes the run fail and starts a report, although the board is good.
 - The board and auto mode do not show the issue of a failed daily run.
 - No check before the landing covers the first real report with the token of the workflow. When GitHub refuses a report,
   the run stays red, and the next failed run tries again.

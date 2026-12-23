@@ -9,9 +9,9 @@ concurrency:
   group: daily
   cancel-in-progress: false
 jobs:
-  integration:
+  tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       DISABLE_UPDATES: "1"
       BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0"
@@ -32,9 +32,17 @@ jobs:
       - name: Integration tests
         timeout-minutes: 10
         run: bun --no-env-file --no-install --config=/dev/null --no-macros test --timeout=120000 ./tests/integration
+      - name: Install the browser
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: bun --no-env-file --no-install --config=/dev/null --no-macros --bun engine/node_modules/@playwright/test/cli.js install --with-deps --only-shell chromium
+      - name: Browser tests
+        if: ${{ !cancelled() }}
+        timeout-minutes: 14
+        run: bun --no-env-file --no-install --config=/dev/null --no-macros --bun engine/node_modules/@playwright/test/cli.js test --config=tests/browser/playwright.config.ts
   report:
-    needs: integration
-    if: github.ref == 'refs/heads/main' && !cancelled() && needs.integration.result != 'success'
+    needs: tests
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.tests.result != 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

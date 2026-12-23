@@ -92,9 +92,10 @@ only when it sits beside its tracked `<name>.ts` module under `engine/lib/` or `
 in `engine/board/page/` (ADR-0029). A unit test sits in a feature folder, never directly in
 `engine/lib/`. It starts no process, uses no network, and performs no file act, and the guard
 `scripts/unit-guard.ts` denies each such act. The gate runs each unit test file in the `unit` job. An
-integration test is a tracked `tests/integration/<name>.test.ts`, and the gate does not run it
-(`scripts/README.md`, "The integration tests"). The gate refuses each other tracked test file with a
-message that names the convention.
+integration test is a tracked `tests/integration/<name>.test.ts`, and a browser test is a tracked
+`tests/browser/<name>.test.ts`. The gate runs neither (`scripts/README.md`, "The integration tests"
+and "The browser tests"). The gate refuses each other tracked test file with a message that names the
+convention.
 
 ```sh
 BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/verify.ts
@@ -131,6 +132,11 @@ BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-instal
   `engine/lib/contract/contract.ts` or of the validation of `.celetis.yaml`, read
   `scripts/README.md`, "The contract version and the config schema": the gate refuses such a
   change that keeps the old digest.
+- End-to-end tests use Playwright; read `scripts/README.md`, "The browser tests", before writing or running one:
+
+  ```sh
+  bun --no-env-file --no-install --config=/dev/null --no-macros --bun engine/node_modules/@playwright/test/cli.js test --config=tests/browser/playwright.config.ts
+  ```
 
 ## General text
 

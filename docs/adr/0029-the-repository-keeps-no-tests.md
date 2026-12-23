@@ -1,8 +1,8 @@
-# The gate runs only fast unit tests, and a daily run holds the integration tests
+# The gate runs only fast unit tests, and a daily run holds the integration tests and the browser tests
 
 ## Date
 
-2026-12-23
+2026-12-24
 
 ## Related
 
@@ -10,6 +10,8 @@
   ddinkov10/celetis#490: the amendment that permits fast unit tests.
 - ddinkov10/celetis#547, "Decisions": the decisions of the maintainer for the integration tests.
   ddinkov10/celetis#549: the amendment that permits them. ADR-0135: the workflow `daily`.
+- ddinkov10/celetis#550: the amendment that permits the browser tests, with its comment "Decisions of
+  specify of #550".
 - ADR-0022: the verify gate is a fast check, and the full suite runs before the landing.
   ADR-0025: the toolchain runs on TypeScript and Bun.
 - `classify` in `scripts/verify.ts`, `toolPins` in `scripts/install-tools.ts`,
@@ -67,10 +69,10 @@ i don't need test in the repo. these are separate things."
 Source of both: the reply "A" in the specify session of 2026-12-11, and the spec of #490. The issue's
 "Decided by the maintainer" lists the reply at items 1 and 3.
 
-**The decision of the maintainer for the integration tests** (#547, "Decisions", 2026-12-20): "once a
+**The decision of the maintainer for the daily run** (#547, "Decisions", 2026-12-20): "once a
 day is ok and on fail to open issue".
 
-**The two kinds of test.** A unit test is a tracked file `<name>.test.ts` in the same folder as its
+**The three kinds of test.** A unit test is a tracked file `<name>.test.ts` in the same folder as its
 tracked `<name>.ts` module. That folder is `engine/board/` itself, or one level or more below
 `engine/lib/` or `engine/board/`. So `engine/lib` holds no test, and `engine/board/page/` holds
 none. It imports its module, other engine modules, the packages of the engine, and `bun:test`. It
@@ -87,11 +89,16 @@ use files. It uses the real engine of its checkout. It runs each engine command 
 command in a lab. The gate checks its format and its types, and never runs it. The workflow `daily`
 runs it (ADR-0135).
 
+A browser test is a tracked file `tests/browser/<name>.test.ts`. It opens the board of a real daemon in
+a lab, in headless Chromium. Playwright Test runs it on Bun. The gate checks its format and its types,
+and never runs it. The workflow `daily` runs it (ADR-0135). The agent chose Playwright, and the
+maintainer did not approve that choice ("Decisions of specify of #550").
+
 **Each other test file stays out.** `classify` refuses each other tracked path with a test suffix.
-Its line names the path and the two places above. `checkLayout` skips a unit test file. The test is
+Its line names the path and the three places above. `checkLayout` skips a unit test file. The test is
 a companion of its module, not a peer.
 
-These clauses narrow items 1 to 3 of #119. The repository keeps two kinds of test, and the gate
+These clauses narrow items 1 to 3 of #119. The repository keeps three kinds of test, and the gate
 runs only the unit tests.
 
 **The checks of the gate.** `scripts/verify.ts` sorts each tracked path and refuses a prohibited
@@ -113,8 +120,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: a task and a landing wait for one fast check, so a change reaches the
   trunk sooner.
-- Serves: 3 Verified landing: the daily run does one real landing with the real engine, and shows a
-  fault that its test checks.
+- Serves: 3 Verified landing: the daily run does one real landing with the real engine, and opens
+  the board in a browser. It shows a fault that its tests check.
 - Tension: 3 Verified landing: a regression in code that no unit test covers can pass the gate and
   land. Goal 1 is higher, and the maintainer accepted this risk for speed.
 - Tension: 4 Product neutrality: the check of the general-text rule went with the tests, so only
@@ -134,16 +141,22 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   `hooks/entry.ts`, or `exec` and `now` of `createBoard` in `board/server.ts`. Rejected by the
   maintainer: a removal edits shipped code, in part the trust boundary of the board, with no test
   left to show a break.
+- **`Bun.WebView` in the integration tests, in place of Playwright.** It adds no package. Rejected: its
+  API is experimental, and it has no role locators and no assertions that retry.
+- **The runner `e2e`, in place of Playwright.** Rejected: its gain is mobile apps, and the board has none.
+  It also needs Node.js.
+- **A browser test with stubbed `/api` answers.** Rejected: it passes when the server or its data is broken.
 
 ## Consequences
 
 - A task and a landing of this repository wait for one fast check, the gate.
-- **A check of the pure logic and of one landing.** The pure logic that a unit test
+- **A check of the pure logic, of one landing, and of one board view.** The pure logic that a unit test
   covers has an automatic check, which runs in the gate. The daily run covers one landing, with the
   landing `merge` and the local tracker. A regression in that landing can still pass the gate, and it
-  shows within about a day. The other code has no such check, and a regression there can pass the
-  gate. The next plugin update delivers it to each product project. The maintainer accepted this risk
-  for speed.
+  shows within about a day. The daily run also covers the view Agents of the board, at two sizes. A
+  fault that its test checks can pass the gate too, and it shows within about a day. The other code
+  has no such check, and a regression there can pass the gate. The next plugin update delivers it to
+  each product project. The maintainer accepted this risk for speed.
 - **No check of the skill text, apart from the citations.** The text rules guarded the general-text
   rule, the host-entry line, the bundled links, and the Claude permission rule that blocks a direct
   merge. The gate checks the citations (ADR-0047). Only review finds a product word in a skill. The skills also lose the hand-run step test.
