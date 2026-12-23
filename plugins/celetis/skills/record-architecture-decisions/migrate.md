@@ -34,8 +34,8 @@ changes no decision, so it does not apply the constitution check.
    removed text by `<plugin>/skills/record-architecture-decisions/SKILL.md`, "Citations".
 4. Delete each record with no current decision left, and each record that only restates a rule that
    a check enforces. A record that a check enforces only in part keeps the why and the part that no
-   check enforces, and names the check. A record in doubt stays, and the list of step 7 flags it.
-   Update each citation of a deleted record by
+   check enforces. It names the check in `## Confirmation`. A record in doubt stays, and the list
+   of step 7 flags it. Update each citation of a deleted record by
    `<plugin>/skills/record-architecture-decisions/SKILL.md`, "Citations".
 5. Find an index whose only job is to show the chains. Name it, and its generator when the product
    owns one, in the list of step 7. Delete neither file in this step. A product

@@ -51,7 +51,8 @@ surprises a reader who has no context, and when it is the result of a real trade
 alternatives. A choice of lane type, a routine change, and an obvious choice get no ADR.
 
 The record format has a part for the alternatives that the project rejected, and a part that names
-the conditions under which the decision should be reconsidered. The
+the conditions under which the decision should be reconsidered. A record can also have a part that
+names the check or the review that confirms the decision. The
 [template](../../plugins/celetis/skills/record-architecture-decisions/template.md) holds the full
 format. [ADR-0094](../adr/0094-the-lesson-store-lives-in-celetis-lessons.md) is an example: it has
 a part for the alternatives, and its last part, "Reconsider when", lists the events that would

@@ -34,6 +34,14 @@ decision used, and why it was dropped.
 
 What improves, what gets harder, what risks remain.
 
+## Confirmation
+
+The check or the review that confirms that the project follows the decision. Name a check by its
+name or path. Name a review by what it looks at.
+
+(omit this section when no specific check or review does that; a general "code review" is not an
+entry)
+
 ## Reconsider when
 
 Which assumptions or constraints changing would justify revisiting this decision.

@@ -21,7 +21,8 @@ Preserve existing product `docs/adr/README.md` and `docs/adr/template.md` withou
 deleting them.
 
 A confirmed missing `docs/adr/` means no records. A read creates no store. Validate existing ADR
-records against the record format in the plugin template and the product policy. A record in the
+records against the record format in the plugin template and the product policy. The
+`## Confirmation` section is optional, and a record without it is valid. A record in the
 old form (`<plugin>/references/procedures/project-context.md`, "The decision records") is a valid
 record of the old format, not a malformed record. An access
 failure or a malformed record is an error: report its path and cause, then stop before writing.
@@ -57,8 +58,8 @@ If any one is missing, do not write an ADR; state "no ADR needed". A lane-type v
 makes obvious are not ADRs.
 
 A record holds one decision and its reasons. It states what the code does only as far as the why
-needs it. Where a check enforces the rule, the record names the check and gives the why. It does
-not restate the rule.
+needs it. Where a check enforces the rule, the record names the check in `## Confirmation` and gives
+the why. It does not restate the rule.
 
 Check the path of each file before a create, an edit, or a delete, also a citation edit. The path
 and its parent paths must be in the project and must not be symlinks. When a check fails, stop
@@ -72,11 +73,14 @@ Write by these acts:
    - Move the dropped approach into `## Alternatives considered`, with the reason it was dropped.
    - Set `## Date` to the date of this change.
    - Apply `<plugin>/references/procedures/constitution.md` again, and rewrite `## Constitution`.
+   - Add, rewrite, or remove `## Confirmation` by the condition of the template. It never names a
+     check of the old decision.
    - Update each citation of a removed clause or section by "Citations".
 2. When all three hold and no record exists, create one. Create `docs/adr/` only then. Copy the
    plugin template to `docs/adr/NNNN-short-title.md` and fill every section. Before filling the
    sections, apply `<plugin>/references/procedures/constitution.md`; omit the `## Constitution`
-   section of the template when the project has no `CONSTITUTION.md`.
+   section of the template when the project has no `CONSTITUTION.md`. Omit `## Confirmation` by the
+   condition of the template too.
 
    For `NNNN`, first run `git rev-parse --is-shallow-repository`. When it prints `true`, run
    `git fetch --unshallow`. When the fetch fails, report its error and stop before the write. Then
