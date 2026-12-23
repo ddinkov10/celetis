@@ -16,6 +16,11 @@ details: the requirements, what the engine install makes, and the rules of `cele
   names the file. On a Claude Code release before 2.1.299, the entry hook makes no entry, and the
   session takes "Entry without the hook" of `references/procedures/entry.md`, as on Codex. A Codex
   release before 0.162.1 is not supported.
+- Claude Code 2.1.354 or later is recommended, not required. The Claude Code documentation names
+  that version for Opus 5.6 and Sonnet 5.6
+  ([Model configuration](https://code.claude.com/docs/en/model-config)). On the Anthropic API, the
+  model aliases `opus` and `sonnet` gave these two models on 2.1.357. They gave Opus 5.5 and
+  Sonnet 5.5 on 2.1.299 and 2.1.353.
 - `gh` (logged in), Bun 1.4.4 or later, `git` 2.31 or later, and the engine `celetis` ("First
   install") on `PATH`. No jq or Perl runtime is needed. On macOS and Linux, the engine starts Bun
   through `env -S`: the `env` of macOS and of GNU coreutils 8.30 or later has `-S`; the `env` of

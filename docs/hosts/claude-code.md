@@ -130,6 +130,12 @@ names its model in `resolvedModel` and has no `effort` field (#367).
 
 - 2.1.299 is the floor: the hook reads the `skill.prompt` fields `source`, `pluginName`, and
   `path`, which came in that release (`plugins/celetis/README.md`, "Requirements").
+- 2.1.354 is the recommended version: the vendor documentation names it for Opus 5.6 and Sonnet 5.6.
+  The aliases `opus` and `sonnet` were observed in `claude -p` runs on macOS with the Anthropic API
+  on 2026-12-23 (#558). They ran Opus 5.5 and Sonnet 5.5 on 2.1.299 and 2.1.353. They ran Opus 5.6
+  and Sonnet 5.6 on 2.1.357. Each run completed its tool calls. The floor stays, because no evidence shows that an
+  older version stopped working with Celetis (`plugins/celetis/docs/compatibility.md`, "The
+  exceptions").
 - 2.1.312 is the release on which the facts entry was built (#105).
 - 2.1.330, observed with a private home on 2026-11-23 (#370): a new session with no reload loads
   the install record. The `reload_plugins` control request loads the copy at the `HEAD` of the

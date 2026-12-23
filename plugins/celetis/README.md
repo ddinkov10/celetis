@@ -71,7 +71,8 @@ requirement in full.
   ([Acceptance status](docs/workflow.md#acceptance-status)).
 - The selected host CLI: Claude Code 2.1.299 or later, or Codex CLI 0.162.1 or later. These versions
   are a floor, not proof of the full workflow ([Acceptance
-  status](docs/workflow.md#acceptance-status)). On Windows, an npm `.cmd` or `.bat` shim of the
+  status](docs/workflow.md#acceptance-status)). Claude Code 2.1.354 or later is recommended, for
+  Opus 5.6 and Sonnet 5.6. On Windows, an npm `.cmd` or `.bat` shim of the
   host is refused with exit 3 and a line that names the file.
 - `gh` (logged in), Bun 1.4.4 or later, `git` 2.31 or later, and the engine `celetis` ("First
   install") on `PATH`. No jq or Perl runtime is needed. On macOS and Linux, the engine starts Bun
