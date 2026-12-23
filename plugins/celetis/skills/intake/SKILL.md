@@ -57,8 +57,8 @@ Intake fires BEFORE any other action on a raw request. These rules are absolute:
 - **Do not design solutions.** `Problem` is in the user's words. `Done when` is an outcome,
   not an implementation. No architecture, no code path, no library choice.
 - **Fill `Repro` completely.** The intent is the reproduction source of truth. Copy every
-  replication input from the source into `Repro` — site URL, script URL, username, password,
-  steps — verbatim.
+  replication input from the source into `Repro` verbatim, by
+  `<plugin>/references/procedures/intent.md`, "No secrets".
 - **Stop at "proceed?".** After the intent is on the issue and the base is settled, do nothing else. Step 2 holds the question, the wait, the answers, and the stop of a step session. It also says when the person already answered.
 
 ## Red Flags — STOP
