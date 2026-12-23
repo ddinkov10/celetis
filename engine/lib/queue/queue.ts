@@ -192,7 +192,7 @@ function entried(record: Schema4Record, invalid: (cause: string) => never): Queu
   }
 }
 
-function historical(value: unknown, file: string): QueueRecord {
+export function convertQueue(value: unknown, file: string): QueueRecord {
   const invalid = (cause: string): never => {
     throw new HostError(`queue: ${file}: schema ${schemaText(value)} to 5: ${cause}`, exits.usage);
   };
@@ -325,7 +325,7 @@ export async function prepareQueue(_main: string, common: string, owner: LockOwn
     currentRecord(first);
     return;
   }
-  const decided = historical(first.value, first.path);
+  const decided = convertQueue(first.value, first.path);
   const context = `queue: ${first.path}: schema ${schemaText(first.value)} to 5`;
   const issue: IssueKey | undefined = decided.numbers[0];
   if (!owner.owns('queue') && issue !== undefined && owner.owns(issueLock(issue)))
@@ -359,7 +359,7 @@ export async function prepareQueue(_main: string, common: string, owner: LockOwn
       currentRecord(owned);
       return;
     }
-    const ownedTarget = historical(owned.value, owned.path);
+    const ownedTarget = convertQueue(owned.value, owned.path);
     if (ownedTarget.id !== decided.id || ownedTarget.numbers[0] !== issue)
       throw new HostError(
         `${context}: identity or current unfinished issue changed during preparation`,
@@ -373,7 +373,7 @@ export async function prepareQueue(_main: string, common: string, owner: LockOwn
         currentRecord(locked);
         return;
       }
-      const target = historical(locked.value, locked.path);
+      const target = convertQueue(locked.value, locked.path);
       if (target.id !== decided.id || target.numbers[0] !== issue)
         throw new HostError(
           `${context}: identity or current unfinished issue changed under the write lock`,
@@ -399,7 +399,7 @@ export async function readQueue(main: string, common?: string, owner?: LockOwner
   const source = await snapshot(common);
   if (!source) return null;
   if (!oldSchema(source)) return currentRecord(source);
-  historical(source.value, source.path);
+  convertQueue(source.value, source.path);
   if (owner) await prepareQueue(main, common, owner);
   else await requestStatePreparation(main, { kind: 'queue' });
   return currentQueue(common);

@@ -113,10 +113,10 @@ them.
 ## Consequences
 
 - A task and a landing of this repository wait for one fast check, the gate.
-- **A check of the pure logic, and no check of the rest.** The pure logic of the five areas of #490
-  has an automatic check, which runs in the gate. A regression in the rest of `scripts/` (the
-  runner, the locks, the resolver, the landing) or in the board passes the gate. The next plugin
-  update delivers it to each product project. The maintainer accepted this risk for speed.
+- **A check of the pure logic, and no check of the rest.** The pure logic that a unit test
+  covers has an automatic check, which runs in the gate. The other code has no such check, and a
+  regression there can pass the gate. The next plugin update delivers it to each product project. The
+  maintainer accepted this risk for speed.
 - **No check of the skill text, apart from the citations.** The text rules guarded the general-text
   rule, the host-entry line, the bundled links, and the Claude permission rule that blocks a direct
   merge. The gate checks the citations (ADR-0047). Only review finds a product word in a skill. The skills also lose the hand-run step test.
