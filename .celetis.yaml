@@ -21,6 +21,7 @@ gates:
   chore: auto
   hotfix: auto
 autoLanes: [triage, bug]
+unattended: true
 board:
   port: 4404
 opencodeProfiles:
