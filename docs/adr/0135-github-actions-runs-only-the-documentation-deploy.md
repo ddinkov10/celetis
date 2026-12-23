@@ -1,8 +1,8 @@
-# GitHub Actions runs only the documentation deploy of this repository
+# GitHub Actions runs the documentation deploy and the daily tests of this repository
 
 ## Date
 
-2026-12-02
+2026-12-23
 
 ## Related
 
@@ -10,6 +10,13 @@
   [its root cause](https://github.com/ddinkov10/celetis/issues/385#issuecomment-7113520159), which holds the answer of
   the maintainer.
 - [The plan of #385](https://github.com/ddinkov10/celetis/issues/385#issuecomment-7113607500).
+- [Issue #547](https://github.com/ddinkov10/celetis/issues/547): the epic of the tests, with the decisions of the
+  maintainer of 2026-12-20.
+- [Issue #549](https://github.com/ddinkov10/celetis/issues/549): the spec of the workflow `daily` (the body of the
+  issue, `Spec: 2026-12-23`), and its
+  [Decisions of specify](https://github.com/ddinkov10/celetis/issues/549#issuecomment-8004053647).
+- [ADR-0144](0144-the-github-tracker-reads-only-the-text-of-trusted-authors.md): Celetis reads no issue of an author
+  that it does not trust.
 - [ADR-0037](0037-one-bun-version.md): its role "CI" names `test.yml`. The file keeps its Bun pin, so that role stays
   true.
 
@@ -20,9 +27,13 @@ repository, so `.github/workflows/docs.yml` never ran, and the repository had no
 source and the visibility as the acts before the first deploy, and did not name the Actions setting. With Actions on,
 `.github/workflows/test.yml` also runs on each push to `main` and on each pull request, unless it is disabled.
 
+The unit tests of the gate do not run the real daemon, Git, and files, so a fault of the landing can pass the gate. The
+maintainer did not want a CI run on each push to `main`, because of its cost. The maintainer then said: "once a day is ok
+and on fail to open issue".
+
 ## Constraints and evidence
 
-All reads are from 2026-11-23, and the
+The reads of this list are from 2026-11-23, and the
 [runtime report of #385](https://github.com/ddinkov10/celetis/issues/385#issuecomment-7114053413) holds them.
 
 - Before the change, `actions/permissions` answered `enabled: false`, and `pages` and the public URL answered 404.
@@ -38,9 +49,19 @@ All reads are from 2026-11-23, and the
 - The fork approval policy is `first_time_contributors`, so a fork pull request can add a workflow, and only the run of
   a first-time contributor waits for approval.
 
+The facts of this list are from 2026-12-23, and the spec of #549 holds them.
+
+- GitHub runs a scheduled workflow only on the default branch, and it can delay or drop a run at high load. In a public
+  repository, it disables the schedule after 60 days with no repository activity.
+- The default workflow token of this repository is read-only.
+- Only a user with triage access can set a label.
+- On a GitHub runner, the lab refuses to start while `/usr/bin` holds the real `gh`. After the removal of `gh`,
+  [run 51406222058](https://github.com/ddinkov10/celetis/actions/runs/51406222058) landed a change with the real daemon.
+
 ## Decision
 
-The maintainer chose this on 2026-11-23 (option 1, "Docs only", in the bug session of #385).
+The maintainer chose the items 1 to 4 on 2026-11-23 (option 1, "Docs only", in the bug session of #385). Item 5 names
+the source of each of its choices.
 
 1. **GitHub Actions is on, with an allowlist.** `allowed_actions` is `selected`, `github_owned_allowed` is `true`,
    `verified_allowed` is `false`, and `patterns_allowed` is `["oven-sh/setup-bun@*"]`.
@@ -49,12 +70,24 @@ The maintainer chose this on 2026-11-23 (option 1, "Docs only", in the bug sessi
 3. **`docs.yml` deploys the site.** The workflow `release.yml` of a release tag also runs (ADR-0138). Each push to `main` publishes `https://ddinkov10.github.io/celetis/`.
 4. **The `merge` landing stays the check of a change.** `land` runs `scripts/verify.ts` as its suite on the commit that
    it lands. A run of `test` after that push could not stop the landing.
+5. **`daily.yml` runs the integration tests.** The workflow `daily` starts once a day on `main`, and by hand with
+   `workflow_dispatch`. It is no check of a landing.
+   - **The report.** When the job `integration` does not succeed on `main`, the job `report` opens an issue. While that
+     issue is open, a later failed run adds a comment to it. A cancelled run reports nothing.
+   - **The identity.** The label `daily-tests` identifies the issue, so an issue of a stranger cannot take the reports.
+   - **The permissions.** The workflow has `contents: read`. Only the job `report` has `issues: write`, and it runs no
+     action and no code of the repository.
+   - **The author.** The job uses the token of the workflow, so no secret is stored, and `github-actions[bot]` is the
+     author. ADR-0144 keeps that issue away from agents, so a person hands each failure to a lane.
+   - **The source.** The maintainer decided the daily run, the issue, and the comment (#547). The agent made the other
+     choices, and the maintainer did not approve them (`Decisions of specify of #549`, "Related").
 
 ## Constitution
 
-Read: `CONSTITUTION.md`, amended 2026-11-12.
+Read: `CONSTITUTION.md`, amended 2026-12-02.
 
-- Serves: 1 Intent to release: the documents that land reach their readers.
+- Serves: 1 Intent to release: the documents that land reach their readers, and a broken landing shows within about a day.
+- Serves: 3 Verified landing: a daily run does one real landing with the real engine, so a fault of the landing shows.
 - Hard limits and non-goals: none touched. The landing path and its checks do not change.
 
 ## Alternatives considered
@@ -62,19 +95,30 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - **Keep `test` on.** It repeats the gate after the landing, on Linux, and it cannot stop a landing that already
   happened. The maintainer did not choose it.
 - **Keep Actions off.** `docs.yml` cannot run, so the site cannot deploy through the workflow of ADR-0122.
+- **Run the integration tests on each push to `main`.** The maintainer did not choose it, because of its cost.
+- **Report with an action, for example `create-an-issue`.** The allowlist refuses it, and code of a third party gets a
+  token that writes issues.
+- **Report with a token of the maintainer.** Celetis then reads the issue. The repository must store that secret, and only
+  the maintainer can make it.
 
 ## Consequences
 
 - A person with no GitHub login can read the site, and each push to `main` deploys it.
-- No job runs the verify gate on Linux. A defect that shows only on Linux can land.
+- No job runs the verify gate on Linux before a landing. A defect that shows only on Linux can land.
 - A workflow step that uses an action outside the allowlist fails until the maintainer changes the allowlist.
 - The enabled workflows of the branches and the tags are no enforced limit. A new branch or a fork pull
   request that adds a workflow file can run it, and an old run can be re-run. The allowlist limits `uses:`, not `run:`.
 - The actions of `docs.yml` stay on their tags. The allowlist limits their owners and does not pin their commits.
 - A failed deploy shows only in GitHub Actions, and the site keeps its last good version.
+- A day can have no daily run. GitHub can drop a run, and it disables the schedule after 60 days with no repository
+  activity. No check reports a run that did not start.
+- The board and auto mode do not show the issue of a failed daily run.
+- No check before the landing covers the first real report with the token of the workflow. When GitHub refuses a report,
+  the run stays red, and the next failed run tries again.
 
 ## Reconsider when
 
 - The landing of this repository changes to `pr`, which needs a passing check on the pull request.
 - The maintainer wants a Linux check of each change.
 - A workflow needs an action outside the allowlist.
+- The maintainer wants a lane to start from the issue of a failed daily run.

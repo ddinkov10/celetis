@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-23
 
 ## Related
 
@@ -12,7 +12,7 @@
 - [ADR-0043](0043-the-help-list-is-the-one-source-of-the-typed-commands.md): the help list.
 - [ADR-0078](0078-the-master-daemon-runs-each-landing.md): `land` is a client of the master daemon
   when one runs.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate is the only check.
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate is the only check of a landing.
 - `engine/lib/contract.ts` (`exitClasses`, `exits`, `commands`, `launcherForms`, `issueActs`,
   `usage`), `scripts/build.ts` (the generated blocks), `scripts/verify.ts` (`checkContract`,
   `bindings`, `otherPrograms`).

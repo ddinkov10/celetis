@@ -120,10 +120,11 @@ export function classify(path: string, source: Buffer, tests: ReadonlySet<string
     /^#![^\n]*\b(?:bash|sh|dash|zsh|perl|jq|node)\b/.test(source.toString('utf8', 0, 512))
   )
     throw new Error(`verify: prohibited program: ${path}`);
+  if (/^tests\/integration\/[^/]+\.test\.ts$/.test(path)) return 'typescript';
   if (/[._](?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/.test(path)) {
     if (tests.has(path)) return 'typescript';
     throw new Error(
-      `verify: test file: ${path}: a unit test is <name>.test.ts beside its tracked <name>.ts module below engine/lib/ or engine/board/, never engine/board/page/, and it sits in a feature folder, never directly in engine/lib/ (ADR-0029)`,
+      `verify: test file: ${path}: a unit test is <name>.test.ts beside its tracked <name>.ts module below engine/lib/ or engine/board/, never engine/board/page/, and it sits in a feature folder, never directly in engine/lib/; an integration test is tests/integration/<name>.test.ts (ADR-0029)`,
     );
   }
   if (path.startsWith(plugin) && /\.tsx?$/.test(path))

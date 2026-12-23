@@ -79,20 +79,22 @@ A check that uses the Herdr app or the hc core runs in a lab of `scripts/herdr-l
 the maintainer's window or core, and needs no consent and no human act. Run each engine command,
 fixture Git command, and fixture host session in a lab, through `run`. A check with no terminal
 uses `up --no-herdr`. A check of the daemon, a run, or the board takes its issues from a fake `gh`
-first on `PATH`. Before you plan or run such a check, read `scripts/README.md`, "The use of the
-lab". It gives the steps of a lab, the fake `gh`, the Herdr proof of a change, and what a Linux lab
-check proves. Its sections "The forms" and "The guards" give the commands and the guards of the
-lab.
+first on `PATH`, or from the local tracker. Before you plan or run such a check, read
+`scripts/README.md`, "The use of the lab". It gives the steps of a lab, the fake `gh`, the Herdr
+proof of a change, and what a Linux lab check proves. Its sections "The forms" and "The guards" give
+the commands and the guards of the lab.
 
 ## Verify gate
 
-`scripts/verify.ts` is the verify gate and the only check of this repository. Its last line is
+`scripts/verify.ts` is the verify gate and the only check of a landing. Its last line is
 `verify: PASS`. The `merge` landing runs it as its suite. A tracked `<name>.test.ts` is a unit test
 only when it sits beside its tracked `<name>.ts` module under `engine/lib/` or `engine/board/`, never
 in `engine/board/page/` (ADR-0029). A unit test sits in a feature folder, never directly in
 `engine/lib/`. It starts no process, uses no network, and performs no file act, and the guard
-`scripts/unit-guard.ts` denies each such act. The gate runs each unit test file in the `unit` job. It
-refuses each other tracked test file with a message that names the convention.
+`scripts/unit-guard.ts` denies each such act. The gate runs each unit test file in the `unit` job. An
+integration test is a tracked `tests/integration/<name>.test.ts`, and the gate does not run it
+(`scripts/README.md`, "The integration tests"). The gate refuses each other tracked test file with a
+message that names the convention.
 
 ```sh
 BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/verify.ts

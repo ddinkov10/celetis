@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-23
 
 ## Related
 
@@ -79,7 +79,7 @@ One package owns command code. Products keep only their configuration and wiring
 cutover is atomic because partial callers cannot serve a fresh product. Product readiness
 and cutover are not conditions of the plugin landing. Open work may need a voluntary restart when
 a replaced resource is needed. Fresh sessions load new skills. The native results above are
-historical evidence. The repository keeps only the verify gate under ADR-0029; it has no test fixtures or manual harnesses.
+historical evidence. Under ADR-0029, the verify gate is the only check of a landing; the repository has no test fixtures or manual harnesses.
 
 ## Reconsider when
 

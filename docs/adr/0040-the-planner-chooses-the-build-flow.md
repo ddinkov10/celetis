@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-13
+2026-12-23
 
 ## Related
 
@@ -17,7 +17,7 @@
   updates itself.
 - [ADR-0011](0011-a-step-session-hands-a-stop-to-the-issue.md): a step session hands a stop to the
   issue.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps only fast unit tests. TDD
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate runs only fast unit tests. TDD
   stays a method.
 
 ## Context

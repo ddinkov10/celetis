@@ -77,7 +77,7 @@ agent that waits.
 - Browser sources are TypeScript. `scripts/build.ts` generates the browser bundles `theme.js` and `board.js`,
   and the stylesheet `app.css` with the Tailwind CLI of the lockfile.
   Product repositories run no build.
-- `scripts/verify.ts` is the only check of this repository. Its `unit` job runs each tracked unit test beside its module, and it refuses each other test file (ADR-0029).
+- `scripts/verify.ts` is the only check of a landing. Its `unit` job runs each tracked unit test beside its module. A daily run holds the integration tests of `tests/integration/`, and the gate refuses each other test file (ADR-0029).
 - Full keyboard use is part of the product: single-key shortcuts, `⌘K` search, and card focus
   rules.
 
@@ -106,9 +106,10 @@ agent that waits.
 - `engine/board/fonts/`: Geist and Geist Mono with `OFL.txt`.
 
 The repository is public. Its only deployment is the documentation site at
-`https://ddinkov10.github.io/celetis/` (`.github/workflows/docs.yml`, ADR-0122). GitHub Actions does
-not run the verify gate (ADR-0135). It has no customers, testimonials, pricing, or usage metrics.
-Future work must not invent them.
+`https://ddinkov10.github.io/celetis/` (`.github/workflows/docs.yml`, ADR-0122). GitHub Actions runs
+the integration tests once a day. GitHub Actions does not run the verify gate before a landing
+(ADR-0135). The repository has no customers, testimonials, pricing, or usage metrics. Future work must not invent
+them.
 
 ## Product Principles
 

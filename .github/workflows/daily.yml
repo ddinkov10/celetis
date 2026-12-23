@@ -1,0 +1,60 @@
+name: daily
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: daily
+  cancel-in-progress: false
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DISABLE_UPDATES: "1"
+      BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Install engine dependencies
+        run: bun --no-env-file --no-install --config=/dev/null --no-macros scripts/worktree-setup.ts "$GITHUB_WORKSPACE"
+      - name: Install hc
+        run: bun --no-env-file --no-install --config=/dev/null --no-macros scripts/install-tools.ts "$RUNNER_TEMP/celetis-tools" --herdr-core
+      - name: Remove the real gh, which the lab refuses in a system folder
+        run: sudo rm -f /usr/bin/gh
+      - name: Integration tests
+        timeout-minutes: 10
+        run: bun --no-env-file --no-install --config=/dev/null --no-macros test --timeout=120000 ./tests/integration
+  report:
+    needs: integration
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.integration.result != 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Report the failed run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          facts="Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          Commit: $GITHUB_SHA"
+          issues="$(gh api --method GET --paginate 'repos/{owner}/{repo}/issues' -f state=open -f labels=daily-tests -f per_page=100 --jq '.[] | select(has("pull_request") | not) | .number')"
+          issue="$(sort -n <<< "$issues" | sed -n 1p)"
+          if [[ -n "$issue" ]]; then
+            gh api --silent "repos/{owner}/{repo}/issues/$issue/comments" -f body="$facts"
+          else
+            gh label create daily-tests --force --color B60205 --description "A failed run of the workflow daily"
+            gh api --silent 'repos/{owner}/{repo}/issues' -f title='The daily tests fail on main' -f 'labels[]=daily-tests' -f body="$facts
+
+          Celetis does not read this issue, because a bot opened it. To start the repair, run \`/celetis:bug\` with the text of the failure. Close this issue after the repair."
+          fi

@@ -1,13 +1,15 @@
-# The repository keeps only fast unit tests, and the verify gate runs them
+# The gate runs only fast unit tests, and a daily run holds the integration tests
 
 ## Date
 
-2026-12-02
+2026-12-23
 
 ## Related
 
 - ddinkov10/celetis#119: the spec of this change, with the decisions of the maintainer.
   ddinkov10/celetis#490: the amendment that permits fast unit tests.
+- ddinkov10/celetis#547, "Decisions": the decisions of the maintainer for the integration tests.
+  ddinkov10/celetis#549: the amendment that permits them. ADR-0135: the workflow `daily`.
 - ADR-0022: the verify gate is a fast check, and the full suite runs before the landing.
   ADR-0025: the toolchain runs on TypeScript and Bun.
 - `classify` in `scripts/verify.ts`, `toolPins` in `scripts/install-tools.ts`,
@@ -65,23 +67,32 @@ i don't need test in the repo. these are separate things."
 Source of both: the reply "A" in the specify session of 2026-12-11, and the spec of #490. The issue's
 "Decided by the maintainer" lists the reply at items 1 and 3.
 
-**The one test.** A tracked file `<name>.test.ts` sits in the same folder as its tracked `<name>.ts`
-module. That folder is `engine/board/` itself, or one level or more below `engine/lib/` or
-`engine/board/`. So `engine/lib` holds no test, and `engine/board/page/` holds none. It imports its
-module, other engine modules, the packages of the engine, and `bun:test`. It holds its data in the file and reads
-no fixture file. It starts no process, uses no network, and performs no file act. A unit test reads
-no clock, no random source, and no ambient environment. The gate runs each such file in the `unit`
-job with `scripts/unit-guard.ts` as its preload and a 1000 ms per-test timeout. The timeout stops a
-waiting test, and a synchronous loop blocks the job until it returns. The guard denies each act of
-`scripts/unit-guard.ts` at the `import`, the `require`, and the `process.getBuiltinModule` entry in
-Bun 1.4.4 on macOS. The probe of each act observed the denial.
+**The decision of the maintainer for the integration tests** (#547, "Decisions", 2026-12-20): "once a
+day is ok and on fail to open issue".
+
+**The two kinds of test.** A unit test is a tracked file `<name>.test.ts` in the same folder as its
+tracked `<name>.ts` module. That folder is `engine/board/` itself, or one level or more below
+`engine/lib/` or `engine/board/`. So `engine/lib` holds no test, and `engine/board/page/` holds
+none. It imports its module, other engine modules, the packages of the engine, and `bun:test`. It
+holds its data in the file and reads no fixture file. It starts no process, uses no network, and
+performs no file act. A unit test reads no clock, no random source, and no ambient environment. The
+gate runs each such file in the `unit` job with `scripts/unit-guard.ts` as its preload and a 1000 ms
+per-test timeout. The timeout stops a waiting test, and a synchronous loop blocks the job until it
+returns. The guard denies each act of `scripts/unit-guard.ts` at the `import`, the `require`, and
+the `process.getBuiltinModule` entry in Bun 1.4.4 on macOS. The probe of each act observed the
+denial.
+
+An integration test is a tracked file `tests/integration/<name>.test.ts`. It can start processes and
+use files. It uses the real engine of its checkout. It runs each engine command and each fixture Git
+command in a lab. The gate checks its format and its types, and never runs it. The workflow `daily`
+runs it (ADR-0135).
 
 **Each other test file stays out.** `classify` refuses each other tracked path with a test suffix.
-Its line names the path and the convention above. `checkLayout` skips a unit test file. The test is
+Its line names the path and the two places above. `checkLayout` skips a unit test file. The test is
 a companion of its module, not a peer.
 
-These two clauses narrow items 1 to 3 of #119: the repository keeps one kind of test, and the gate
-runs it.
+These clauses narrow items 1 to 3 of #119. The repository keeps two kinds of test, and the gate
+runs only the unit tests.
 
 **The checks of the gate.** `scripts/verify.ts` sorts each tracked path and refuses a prohibited
 program. It runs Biome, actionlint, the config read, the three `tsc` runs, `scripts/build.ts
@@ -95,6 +106,20 @@ convention above does not meet.
 product roles "the verify gate" and "the full suite" stay: the rows "The verify gate" and "The full
 suite" of `README.md`, "`AGENTS.md`", and Land step 3 of `implement`. This record does not replace
 them.
+
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Serves: 1 Intent to release: a task and a landing wait for one fast check, so a change reaches the
+  trunk sooner.
+- Serves: 3 Verified landing: the daily run does one real landing with the real engine, and shows a
+  fault that its test checks.
+- Tension: 3 Verified landing: a regression in code that no unit test covers can pass the gate and
+  land. Goal 1 is higher, and the maintainer accepted this risk for speed.
+- Tension: 4 Product neutrality: the check of the general-text rule went with the tests, so only
+  review finds a product word in a skill. Goal 1 is higher, and the tests went for speed.
+- Hard limits and non-goals: none touched. The gate must still pass on the tip that lands.
 
 ## Alternatives considered
 
@@ -113,10 +138,12 @@ them.
 ## Consequences
 
 - A task and a landing of this repository wait for one fast check, the gate.
-- **A check of the pure logic, and no check of the rest.** The pure logic that a unit test
-  covers has an automatic check, which runs in the gate. The other code has no such check, and a
-  regression there can pass the gate. The next plugin update delivers it to each product project. The
-  maintainer accepted this risk for speed.
+- **A check of the pure logic and of one landing.** The pure logic that a unit test
+  covers has an automatic check, which runs in the gate. The daily run covers one landing, with the
+  landing `merge` and the local tracker. A regression in that landing can still pass the gate, and it
+  shows within about a day. The other code has no such check, and a regression there can pass the
+  gate. The next plugin update delivers it to each product project. The maintainer accepted this risk
+  for speed.
 - **No check of the skill text, apart from the citations.** The text rules guarded the general-text
   rule, the host-entry line, the bundled links, and the Claude permission rule that blocks a direct
   merge. The gate checks the citations (ADR-0047). Only review finds a product word in a skill. The skills also lose the hand-run step test.

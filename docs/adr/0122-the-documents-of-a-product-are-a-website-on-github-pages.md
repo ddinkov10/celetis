@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-23
 
 ## Related
 
@@ -17,7 +17,7 @@
   `document` through `plugins/celetis/references/procedures/document-homes.md`, and the rule of the homes is the same.
 - [ADR-0095](0095-the-shared-agent-text-lives-in-references.md): the homes are a module because two skills read them.
   The text of the site files is in `plugins/celetis/skills/docs-site/site.md` because only one skill reads it.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): "The verify gate is the only check of this repository." stays true.
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): "The verify gate is the only check of this repository." stays true for a landing.
   The workflow `test` is disabled (ADR-0135). The new workflow `.github/workflows/docs.yml` deploys the site after a
   landing and gates no landing (Decision 8).
 - [ADR-0115](0115-the-engine-pins-its-packages-in-a-lockfile.md), decision 1: "The repository root, `scripts/`, and

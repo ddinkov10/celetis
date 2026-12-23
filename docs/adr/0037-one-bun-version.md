@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-13
+2026-12-23
 
 ## Related
 
@@ -17,7 +17,7 @@
   ADR-0035 removed the libc wrapper of the board. The board adapter still calls `realpath` on its entrypoint
   only after its read check. The notes of Bun 1.4.4 do not say that the EACCES result changed, so
   that order stays.
-- [ADR-0029](0029-the-repository-keeps-no-tests.md): the repository keeps only fast unit tests, so no check
+- [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate runs only fast unit tests, so no unit test
   runs an engine command. The runtime changes of Bun 1.4.3 and 1.4.4 get a check by hand, V5 of
   the Verify phase of the plan.
 - [ADR-0035](0035-the-board-is-a-part-of-the-engine.md): the board command `engine/board.ts` calls
@@ -107,11 +107,11 @@ has four roles:
 
 **One source in the code.** `bunFloor`, the constant `floor` of `engine/lib/config.ts`, is the only
 source of the version in the code. `engine/lib/host.ts` and `scripts/build.ts` import
-it. Other places keep a literal, because they cannot import code. The CI workflows `test.yml` and
-`docs.yml` are YAML, and `setup-bun` installs Bun from their `bun-version`; the gate keeps no
-workflow literal equal to `bunFloor` (ADR-0122). The two bootstrap blocks of `README.md` run
-before they find the plugin. `engine/package.json` holds the `@types/bun` pin, and the gate keeps
-it equal to `bunFloor` (ADR-0119).
+it. Other places keep a literal, because they cannot import code. The workflows `test.yml`,
+`docs.yml`, `release.yml`, and `daily.yml` are YAML, and `setup-bun` installs Bun from their
+`bun-version`. The gate keeps no workflow literal equal to `bunFloor` (ADR-0122). The two
+bootstrap blocks of `README.md` run before they find the plugin. `engine/package.json` holds the
+`@types/bun` pin, and the gate keeps it equal to `bunFloor` (ADR-0119).
 
 **No compatibility path.** The floor goes up from 1.4.2 to 1.4.4. An older Bun stops with the
 floor line. No fallback, no second floor, and no migration keep Bun 1.4.2 or 1.4.3 in use.

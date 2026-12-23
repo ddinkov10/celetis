@@ -96,8 +96,9 @@ pin installer.
 - The `unit` job: the tracked unit tests, run by `bun test` with `scripts/unit-guard.ts` as its
   preload and a 1000 ms per-test timeout (ADR-0029). The gate admits only a `<name>.test.ts` file
   beside its tracked `<name>.ts` module below `engine/lib/` or in or below `engine/board/`, never
-  directly in `engine/lib/`. It admits none in `engine/board/page/`, and it refuses each other test file
-  (ADR-0029).
+  directly in `engine/lib/`. It admits none in `engine/board/page/` (ADR-0029). The second permitted
+  place is `tests/integration/<name>.test.ts`. The gate checks the format and the types of an
+  integration test and does not run it. It refuses each other test file (ADR-0029).
 - The generated files of the build.
 
 Before the jobs, `checkDependencies` checks that `engine/package.json`, `engine/bun.lock`, and
@@ -438,6 +439,27 @@ The workflow `release.yml` runs on a pushed release tag `v<X.Y.Z>` and stages th
 for the approval of the maintainer (ADR-0138, ADR-0169; "The release"). It is no check of a change
 either.
 
+The workflow `daily.yml` runs the integration tests on `main` once a day (ADR-0135; "The
+integration tests"). Its job `integration` installs the locked packages of the engine and `hc`. It
+removes `gh` from the runner, because the lab refuses a real `gh` in a system folder. When that job
+does not succeed on `main`, the job `report` opens an issue with the label `daily-tests`. While
+that issue is open, a later failed run adds a comment to it. A cancelled run reports nothing. The
+workflow is no check of a landing. Start it by hand with `gh workflow run daily.yml --ref main`.
+
+## The integration tests
+
+A file `tests/integration/<name>.test.ts` can start processes, use Git, write files, and use the lab
+of `scripts/herdr-lab.ts`. The verify gate does not run it, and no landing runs it. Run the tests
+from the root of the checkout:
+
+```sh
+bun --no-env-file --no-install --config=/dev/null --no-macros test --timeout=120000 ./tests/integration
+```
+
+The tests need the packages of `engine/node_modules` and a full lab. On Linux, put the `hc` of
+`scripts/install-tools.ts --herdr-core` on `PATH`. On a Mac, the lab needs the Herdr app. Do not change
+the checkout of the caller during a run, because `down` then exits 1.
+
 ## The pin installer
 
 `scripts/install-tools.ts` owns the pins of `actionlint`, Claude Code, and herdr-core. It runs after
@@ -633,7 +655,8 @@ checks", gives the rule for a check with a fixture.
   A check makes its fixture repositories after `up`, through `run` and `seed`.
 - A check of the daemon, a run, or the board takes its issues from a fake `gh` first on `PATH`.
   That `gh` answers `gh api` from local files, for a local fixture repository with no remote, so
-  the check needs no GitHub repository, no real issue, and no human step.
+  the check needs no GitHub repository, no real issue, and no human step. A check can also set
+  `tracker: local` in the fixture, which needs no `gh`.
 - A check of a Plane project takes its records from the fake Plane server. Run
   `bun scripts/fake-plane.ts <state file> [<port>]` in the lab. It listens on 127.0.0.1 and prints
   `fake-plane: http://127.0.0.1:<port>`. The workspace is `lab`, the project is `ABC`, and the key is
