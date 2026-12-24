@@ -109,7 +109,7 @@ export function IssueRow({
       data-number={number}
     >
       <span className={cn('relative flex-none')}>{lead ?? <Glyph sign={sign} isLabelled={isWordShown} />}</span>
-      <div className="flex min-w-0 flex-1 items-start gap-x-4 gap-y-2.5 phone:flex-wrap phone:gap-y-1">
+      <div className={cn('flex min-w-0 flex-1 items-start gap-x-4 phone:flex-wrap', size === 'line' ? 'gap-y-1' : 'gap-y-3')}>
         <div className="grid min-w-0 flex-1 justify-items-start gap-1 phone:basis-full">
           {onOpen ? (
             <button
