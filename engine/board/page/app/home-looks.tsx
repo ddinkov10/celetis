@@ -52,10 +52,7 @@ const viewOf = (board: Board, row: Row) => {
 };
 
 const Unread = () => (
-  <>
-    &nbsp;
-    <span className="inline-block size-1.5 rounded-full bg-working align-[2px]" role="img" aria-label="Unread" />
-  </>
+  <span className="ml-1.5 inline-block size-1.5 rounded-full bg-working align-[2px]" role="img" aria-label="Unread" />
 );
 
 const Handle = ({ row, title }: { row: Row; title: string }) => (

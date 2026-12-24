@@ -168,8 +168,13 @@ export function IssueRow({
               onClick={onOpen}
             >
               <span className="block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid">
-                {title}
-                {mark}
+                {mark ? title.slice(0, title.lastIndexOf(' ') + 1) : title}
+                {mark && (
+                  <span className="whitespace-nowrap">
+                    {title.slice(title.lastIndexOf(' ') + 1)}
+                    {mark}
+                  </span>
+                )}
               </span>
             </button>
           ) : (

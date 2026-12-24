@@ -80,7 +80,7 @@ export function ThroughputChange({ board }: { board: Board }) {
             </div>
             <dl className="m-0 grid grid-cols-2 border-y border-border bg-panel text-sm">
               {([['Last 7 days', view.now], ['7 days before', view.before]] as const).map(([name, value]) => (
-                <div key={name} className="flex items-baseline justify-between gap-2 border-l border-border px-5 py-2.5 first:border-l-0 phone:px-4">
+                <div key={name} className="flex items-baseline justify-between gap-2 border-l border-border px-5 py-2.5 first:border-l-0 rail:flex-col rail:gap-0.5 phone:px-4">
                   <dt className="text-muted-foreground">{name}</dt>
                   <dd className="m-0 font-mono font-medium text-foreground">
                     {textOf(kind, value)}
