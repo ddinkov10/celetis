@@ -7,6 +7,8 @@ import { Button } from '../ui/button.tsx';
 import { Textarea } from '../ui/textarea.tsx';
 import { SERVER_DOWN } from '../ui.ts';
 import { coordinator, timeOf, useCoordinator } from './coordinator.ts';
+import { useVariant } from '../app/variant.ts';
+import { EmptyBlock } from './empty-looks.tsx';
 import { CoordinatorLog } from './log.tsx';
 import { bannerOf, hintOf, IN_FLIGHT, LIMIT, sendBlock, WORDS } from './rules.ts';
 
@@ -78,6 +80,21 @@ export function CoordinatorPanel() {
   const block = sendBlock({ busy, state: shown, canSay: can('say'), text });
   const [hint, tone] = hintOf({ text, busy, line, state: shown });
   const startLine = line?.act === 'open' ? line.text : null;
+  const variant = useVariant();
+  const isEmpty = variant === 1 && absent && state.entries.length === 0 && view.actions.includes('open');
+  const startAct = (
+    <Button
+      type="button"
+      variant="primary"
+      size="action"
+      className="phone:min-h-11"
+      id="coordinator-start"
+      {...gate(wait, 'Start a coordinator session in a quiet tab of the Herdr app')}
+      onClick={() => coordinator.start()}
+    >
+      <span className="label">{ended ? 'Start a new session' : 'Start a session'}</span>
+    </Button>
+  );
 
   return (
     <section
@@ -170,7 +187,15 @@ export function CoordinatorPanel() {
       >
         {banner}
       </p>
-      <div className="relative flex min-h-0 flex-1">
+      {isEmpty && (
+        <EmptyBlock
+          title="No coordinator session"
+          text="Start a session to steer the runs from here."
+          error={startLine}
+          act={startAct}
+        />
+      )}
+      <div className="relative flex min-h-0 flex-1" hidden={isEmpty}>
         <CoordinatorLog />
       </div>
       <div className="flex flex-none flex-col gap-2 px-[max(14px,calc((100%-104ch)/2-14px))] pb-3.5 font-mono text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5">
@@ -217,7 +242,7 @@ export function CoordinatorPanel() {
         <div
           className="flex flex-wrap items-center gap-x-3 gap-y-2 font-sans text-[0.78125rem] leading-[1.5]"
           id="coordinator-start-block"
-          hidden={!(absent && view.actions.includes('open'))}
+          hidden={isEmpty || !(absent && view.actions.includes('open'))}
         >
           <p
             className="m-0 flex-[1_1_100%] text-destructive [overflow-wrap:anywhere] whitespace-pre-line"
@@ -227,17 +252,7 @@ export function CoordinatorPanel() {
           >
             {startLine}
           </p>
-          <Button
-            type="button"
-            variant="primary"
-            size="action"
-            className="phone:min-h-11"
-            id="coordinator-start"
-            {...gate(wait, 'Start a coordinator session in a quiet tab of the Herdr app')}
-            onClick={() => coordinator.start()}
-          >
-            <span className="label">{ended ? 'Start a new session' : 'Start a session'}</span>
-          </Button>
+          {!isEmpty && startAct}
         </div>
       </div>
     </section>

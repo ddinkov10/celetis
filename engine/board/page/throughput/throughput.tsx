@@ -2,6 +2,8 @@ import { Icon } from '../app/icon.tsx';
 import { SCREEN, ScreenBody, ScreenHeader } from '../app/screen.tsx';
 import { useShellStore } from '../store.ts';
 import { Card, CardTitle } from '../ui/card.tsx';
+import { useVariant } from '../app/variant.ts';
+import { ThroughputChange } from './looks.tsx';
 import { sparkPath, type Tile, tileOf } from './tiles.ts';
 
 const SMALL = 'm-0 text-[0.75rem] leading-normal';
@@ -56,13 +58,18 @@ function TileCard({ tile }: { tile: Tile }) {
 
 export function Throughput() {
   const board = useShellStore((state) => state.inputs.board);
+  const variant = useVariant();
   return (
     <section className={SCREEN} id="area-throughput" aria-labelledby="area-throughput-title">
       <ScreenHeader id="area-throughput-title" title="Throughput" />
       <ScreenBody>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 min-[720px]:grid-cols-2">
-          {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
-        </div>
+        {variant === 1 ? (
+          board && <ThroughputChange board={board} />
+        ) : (
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 min-[720px]:grid-cols-2">
+            {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
+          </div>
+        )}
       </ScreenBody>
     </section>
   );

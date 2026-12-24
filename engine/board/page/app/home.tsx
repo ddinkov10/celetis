@@ -10,6 +10,9 @@ import { useInbox } from '../inbox/store.ts';
 import { useShellStore } from '../store.ts';
 import { Button } from '../ui/button.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
+import { exampleLooked, exampleRows } from '../example.ts';
+import { HomeSplit } from './home-looks.tsx';
+import { useVariant } from './variant.ts';
 import { SCREEN, ScreenBody, ScreenHeader } from './screen.tsx';
 
 type Tab = 'all' | 'running' | Kind;
@@ -38,8 +41,9 @@ function useNow() {
 
 export function Home() {
   const board = useShellStore((state) => state.inputs.board);
-  const looked = useInbox((state) => state?.looked ?? null);
-  const rows = useRows();
+  const looked = exampleLooked(useInbox((state) => state?.looked ?? null));
+  const rows = exampleRows(useRows());
+  const variant = useVariant();
   const now = useNow();
   const [tab, setTab] = useState<Tab>('all');
   const root = useRef<HTMLElement>(null);
@@ -119,7 +123,8 @@ export function Home() {
         }
       />
       <ScreenBody>
-        {board && (
+        {board && variant === 1 && <HomeSplit board={board} rows={rows} now={now} looked={looked} tab={tab} />}
+        {board && variant === 0 && (
           <>
             <section className={cn(PANEL, 'flex-none')} aria-labelledby="inbox-since-title">
               <header className={cn(HEAD, 'flex-wrap gap-y-1 py-2')}>

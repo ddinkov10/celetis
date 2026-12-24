@@ -120,6 +120,8 @@ export function IssueRow({
   steps,
   acts,
   onOpen,
+  mark,
+  itemKey,
 }: {
   size: keyof typeof SIZE;
   lead: ReactNode;
@@ -132,6 +134,8 @@ export function IssueRow({
   steps?: ReactNode;
   acts?: ReactNode;
   onOpen?: () => void;
+  mark?: ReactNode;
+  itemKey?: string;
 }) {
   const name = cn('min-w-0 font-medium text-foreground [overflow-wrap:anywhere]', SIZE[size].title);
   const line = [
@@ -146,6 +150,7 @@ export function IssueRow({
         SIZE[size].row,
       )}
       data-number={number}
+      data-key={itemKey}
       data-state={state}
     >
       <span className="grid size-5 flex-none place-items-center">{lead}</span>
@@ -164,6 +169,7 @@ export function IssueRow({
             >
               <span className="block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid">
                 {title}
+                {mark}
               </span>
             </button>
           ) : (
