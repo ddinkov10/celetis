@@ -76,7 +76,7 @@ function Intake() {
   return (
     <div className="flex flex-none flex-col items-stretch gap-1.5">
       <Button
-        variant="outline"
+        variant="secondary"
         id="intake"
         aria-describedby="intake-reason"
         aria-disabled={reason !== null}
@@ -136,7 +136,7 @@ function Destination({ area, mark, children }: { area: Area; mark?: Mark; childr
       <span className="label min-w-0 flex-1 rail:flex-none">{AREA_NAMES[area]}</span>
       {badge && (
         <Badge
-          variant="count"
+          variant="needs"
           id={badge.id}
           className="rail:absolute rail:top-[3px] rail:left-[calc(50%+4px)]"
           hidden={count === 0}
@@ -202,7 +202,7 @@ function Sidebar() {
         </span>
         <h1 className="sr-only">Agent board</h1>
         <span
-          className="min-w-0 truncate text-sm leading-none font-semibold tracking-[-0.012em] text-foreground rail:max-w-full rail:text-[0.6875rem] rail:font-medium rail:text-card-foreground"
+          className="min-w-0 truncate text-base leading-none font-semibold tracking-[-0.012em] text-foreground rail:max-w-full rail:text-[0.6875rem] rail:font-medium rail:text-card-foreground"
           id="repo"
           title={data?.repo}
         >
@@ -211,12 +211,12 @@ function Sidebar() {
       </SidebarHeader>
       <Intake />
       <Button
-        variant="outline"
+        variant="secondary"
         id="find"
         onClick={openPalette}
         aria-label="Search or run a step: the cards, history, and commands"
         aria-keyshortcuts="Control+K Meta+K /"
-        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground hover:bg-secondary hover:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
+        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
       >
         <Icon name="search" />
         <span className="min-w-0 flex-1 truncate rail:flex-none rail:text-card-foreground phone:hidden">Search</span>
@@ -311,9 +311,9 @@ function Work() {
 function DockItem({ className, ...props }: ComponentProps<typeof Button>) {
   return (
     <Button
-      variant="ghost"
+      variant="quiet"
       className={cn(
-        'relative h-14 flex-col gap-1 rounded-xl border-0 p-0 transition-all duration-0 hover:bg-transparent text-[0.6875rem] leading-none text-muted-foreground aria-[current=page]:text-foreground aria-expanded:text-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[5px] aria-[current=page]:[&_.icon]:bg-accent aria-expanded:[&_.icon]:bg-accent',
+        'relative h-14 flex-col gap-1 rounded-xl border-0 p-0 transition-all duration-0 [&:hover]:bg-transparent text-[0.6875rem] leading-none text-muted-foreground aria-[current=page]:text-foreground aria-expanded:text-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[5px] aria-[current=page]:[&_.icon]:bg-accent aria-expanded:[&_.icon]:bg-accent',
         className,
       )}
       {...props}
@@ -341,7 +341,7 @@ function DockDestination({ area, mark, children }: { area: Area; mark?: Mark; ch
       <span className="label max-w-full truncate">{AREA_NAMES[area]}</span>
       {badge && (
         <Badge
-          variant="count"
+          variant="needs"
           className="absolute top-0.5 left-[calc(50%+6px)]"
           id={area === 'board' ? 'now-badge' : `pb-${area}-badge`}
           hidden={count === 0}

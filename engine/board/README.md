@@ -1019,11 +1019,15 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
 - A change of the count, of `max`, of the line, or of `slots.error` announces through the polite
   status line, on each tab. The read joins this text with the other notices of that read.
 - Throughput holds the two delivery tiles, Landed per week and Intent to landing.
-- Board has the tabs Agents (Needs you, Running, and Idle, with the strip Human sessions above),
-  Pipeline (one column for each item of `flow.stages`, and the strip Not in a step for an issue whose
-  step is in no stage), Queue, and History. The details of a card open as a modal sheet over the
-  tabs. The page holds one shell state: the area, the tab of Board, and the details of one card or
-  none, so the details, Queue, and History never open over each other.
+- Board has four tabs. Agents holds Needs you, Running, and Idle, with the strip Human sessions
+  above. Pipeline holds one column for each item of `flow.stages`, and the fold Not in a step for an
+  issue whose step is in no stage. The other tabs are Queue and History. The details of a card open as
+  a modal sheet over the tabs. The sheet opens with the focus on its title, and the next Tab goes to
+  the control after it.
+  Conversation hides the first heading of the issue body when its text equals the issue title. It also
+  accepts the title without `Intent: `, and a heading after the line `Spec: <date>`. The page holds one
+  shell state: the area, the tab of Board, and the details of one card or none, so the details, Queue,
+  and History never open over each other.
 - Each screen has one header row: the title, then its views, then its acts. The title of Board is
   `Board`, and its tabs stand beside it. The page has no status bar. Queue has no `Back to board`
   button. History has no close button and no `landed` chip. The two buttons of a held card have no
@@ -1042,17 +1046,34 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   a change of tab. When the shown stage goes, the first stage with a card shows. When a card leaves
   the shown stage, the focus goes to the stop of the shown stage, else to the selected tab. From
   720 px, Pipeline shows each stage and no strip.
+- From 720 px, Not in a step is a fold above the stages, with a chevron, its name, and the count. It
+  starts closed at each load. Open, its cards are in a grid that wraps, at most 40% of the window
+  high, with its own scroll. It opens before the focus goes to a card inside it: for a search result,
+  `Go to #<n>`, and the close of the details. The keys `j` and `k` skip its cards while it is closed.
+  It closes when its last card leaves. Below 720 px it is a stage of the strip and has no fold.
+- A stage with cards is at least 190 px wide. An empty stage says `No issues` and is at least 108 px
+  wide. When the stages do not fit, it narrows to 30 px at least. Below 108 px, its name, count, and
+  text are vertical text. The head of a stage has its name and then its count.
 - The filter hides cards of Agents and Pipeline, rows of Queue, and entries of History that match no chosen
   name. An issue with no domain matches only `No domain`. Home, the counts of the tabs, the title of the
   browser tab, the search, and the Human sessions strip ignore it. An empty column says `No issue matches
-  the filter`.
+  the filter` in one line, so the column does not grow.
 - With a filter, the button `<n> hidden issue needs you` shows beside Domain. Below 1100 px
   its text is `<n> hidden`. A press clears the filter and moves the focus to the Domain button.
 - With a filter, the move buttons of Queue are off, with the title `Clear the filter to move an issue`.
   Remove and Add stay on, and `<n> remaining` counts the whole queue.
-- Waiting cards are in one closed row after the groups of Needs you, with the note that no act from
-  you is due. The column Needs you holds only issue work, so the count of what needs you can be more
-  than the column.
+- From 780 px of pane width, Agents shows three equal columns. Each has a frame, a head with the name and
+  the count, and its own scroll. Below 780 px the columns stack and the page scrolls.
+- Each group of Needs you has a label and its count. Waiting cards are in one closed fold at the end of
+  the Needs you list. It shows a chevron, `Waiting`, and the count.
+- An open fold has one group for each set of blockers, labeled `Blocked by <refs>`, and a group
+  labeled `Deferred by you`. With one blocker, its title shows as the `title` of the label. The cards
+  of the fold are muted. The column Needs you holds only issue work, so the count of what needs you
+  can be more than the column.
+- An epic row of Idle is one line: a chevron, the title cut with an ellipsis, the number, and the count.
+  The number hides when the row is narrower than 260 px. The open children are indented, with no line.
+- From 780 px, a row under the Needs you list says `<n> more below` while a card is out of sight. A
+  press scrolls to the first such card and focuses it. Below 780 px the row does not show.
 - Control holds the sections `Agents` (the agent order), `Automation`, `Updates` (the update control
   of "Start"), `Notifications, keys, and theme`, and `Board status` (the tracker read, `herdr`, and
   `Daemon`). Each section is a list of rows. Refresh sits in the row of the tracker read. The section of the keys and the theme has the
@@ -1249,7 +1270,7 @@ Of the cards and the page:
 
 - The board does not show the `step` of a `blocked` row: such a card is in Not in a step of Pipeline
   and has no lane track.
-- Before the first good read, Pipeline has no stage column: the strip Not in a step holds each
+- Before the first good read, Pipeline has no stage column: the fold Not in a step holds each
   session of an issue.
 - A start of the server forgets the times of the Run, Resume, and Assist presses.
 - The count of changed lines is against the lane base of a lane that names one, else the trunk.

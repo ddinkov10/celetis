@@ -148,7 +148,7 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
           name={name}
           action={
             <Button
-              variant="outline"
+              variant="secondary"
               id="refresh"
               className="phone:min-h-11 phone:min-w-11 data-done:[&_.icon]:text-ready"
               aria-busy={control.refresh === 'busy' || undefined}

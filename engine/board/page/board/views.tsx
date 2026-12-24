@@ -38,7 +38,7 @@ import { indexCards, layoutOf } from './cards.ts';
 import { useDomains } from './domain.tsx';
 import { columnId, columnStop, FOLD, isStop, reachable, STOPS, showHints, stopKey } from './keys.ts';
 import { moveCards } from './move.ts';
-import { IconButton, Mark, Timed, useKeptScroll } from './parts.tsx';
+import { Empty, IconButton, IssueCount, Mark, SectionLabel, Timed, useKeptScroll } from './parts.tsx';
 import { areaStop, closeDetails, openDetails, type ScreenState, screen, stageStop, useScreen, view } from './state.ts';
 
 type Held = {
@@ -148,15 +148,14 @@ const UNMEASURED: Measure = { isMeasured: false, below: new Set(), text: '', fad
 
 const measureOf = (columns: HTMLElement, isPipeline: boolean): Measure => {
   const body = columns.querySelector<HTMLElement>('.col-needs .col-body');
-  const wrap = body?.querySelector<HTMLElement>('.tail-wrap');
+  const wrap = columns.querySelector<HTMLElement>('.col-needs .tail-wrap');
   const below = new Set<string>();
   const counts = new Map<string, { short: string; count: number }>();
   if (body && wrap) {
-    const bottom =
-      Math.min(
-        body.getBoundingClientRect().bottom,
-        (columns.parentElement as HTMLElement).getBoundingClientRect().bottom,
-      ) - (wrap.hidden ? 0 : wrap.offsetHeight);
+    const bottom = Math.min(
+      body.getBoundingClientRect().bottom,
+      (columns.parentElement as HTMLElement).getBoundingClientRect().bottom,
+    );
     for (const node of body.querySelectorAll<HTMLElement>('.card[data-key]')) {
       if (node.closest('.wait-fold') || node.getBoundingClientRect().bottom <= bottom + 1) continue;
       below.add(node.dataset.key ?? '');
@@ -210,24 +209,29 @@ const useMeasure = (columns: RefObject<HTMLDivElement | null>, isPipeline: boole
   return measure;
 };
 
-const HOLD_LABEL =
-  'flex-none text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase';
 const GLYPH: Record<string, string> = { needs: 'text-needs', running: 'text-working', idle: 'text-muted-foreground' };
 const COL = {
   now: 'flex min-h-0 min-w-0 flex-none flex-col @min-[780px]:overflow-hidden @min-[780px]:rounded-3xl @min-[780px]:border @min-[780px]:border-border @min-[780px]:bg-panel',
-  pipeline: 'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-full phone:flex-none',
+  pipeline:
+    'flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-full phone:flex-none phone:border-0 phone:bg-transparent',
 };
 const HEAD = {
-  now: '-top-4 phone:-top-3 sticky z-4 -mx-4 phone:-mx-3 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4 phone:px-3 @min-[780px]:static @min-[780px]:mx-0 @min-[780px]:min-h-[46px] @min-[780px]:pr-3.5',
-  pipeline: 'flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4',
+  now: '-top-4 phone:-top-3 sticky z-4 -mx-4 phone:-mx-3 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4 phone:px-3 @min-[780px]:static @min-[780px]:mx-0 @min-[780px]:min-h-11 @min-[780px]:pr-3.5',
+  pipeline:
+    'flex min-h-[46px] flex-none flex-wrap content-center items-center gap-x-2.5 gap-y-0.5 pr-3.5 pl-4 phone:px-0',
 };
 const BODY = {
-  now: 'relative flex min-h-0 flex-none flex-col gap-2.5 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:px-2.5 @min-[780px]:pt-1',
+  now: 'relative flex min-h-0 flex-none flex-col gap-2 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:px-2.5 @min-[780px]:pt-1',
   pipeline:
-    'relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-1 pb-3 [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]',
+    'relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-1 pb-3 phone:-mx-1 phone:px-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]',
+};
+const NARROW = {
+  col: '@container',
+  head: '@max-[106px]:flex-nowrap @max-[106px]:justify-start @max-[106px]:pt-2 @max-[106px]:pr-0 @max-[106px]:pb-2 @max-[106px]:pl-0 @max-[106px]:[writing-mode:vertical-rl]',
+  body: '@max-[106px]:px-0 @max-[106px]:[&>.empty]:self-center @max-[106px]:[&>.empty]:p-0 @max-[106px]:[&>.empty]:[writing-mode:vertical-rl] @max-[106px]:[&>.empty]:whitespace-nowrap',
 };
 const COL_NAME =
-  'min-w-0 flex-1 font-sans text-[0.84375rem] leading-[1.125rem] font-semibold tracking-[-0.01em] text-foreground';
+  'min-w-0 truncate font-sans text-base leading-[1.125rem] font-semibold tracking-[-0.01em] text-foreground';
 const GHOSTS = ['h-[116px]', 'h-[92px]', 'h-[76px] opacity-60'];
 
 const glyph = (key: Column, hasWaits = false) => (
@@ -295,7 +299,7 @@ function HumanPill({
       <button
         type="button"
         className={cn(
-          'inline-flex min-w-0 items-center gap-2 self-stretch rounded-l-lg border-0 bg-transparent py-0 pr-2 pl-[7px] font-sans text-[0.78125rem] leading-none font-medium whitespace-nowrap text-muted-foreground',
+          'inline-flex min-w-0 items-center gap-2 self-stretch rounded-l-lg border-0 bg-transparent py-0 pr-2 pl-[7px] font-sans text-sm leading-none font-medium whitespace-nowrap text-muted-foreground',
           isSelected && 'is-selected',
         )}
         data-key={cardKey}
@@ -329,7 +333,7 @@ function HumanPill({
       <Timed
         iso={card.since}
         isFine={LIVE.has(card.state as string)}
-        className="mr-1.5 flex-none font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground normal-nums"
+        className="mr-1.5 flex-none font-mono text-xs leading-none font-normal text-muted-foreground normal-nums"
       />
       {go && (
         <IconButton
@@ -343,27 +347,58 @@ function HumanPill({
   );
 }
 
-type Place = Pick<CardProps, 'column' | 'isCompact' | 'level' | 'isHold'>;
+type Place = Pick<CardProps, 'column' | 'level'>;
 
-const WAIT_PLACE: Place = { column: 'waiting', isCompact: true, level: 'h4' };
+const WAIT_PLACE: Place = { column: 'waiting', level: 'h4' };
 
 function WaitHead({ group }: { group: WaitGroup }) {
   const [first, ...others] = group.blockers;
   return (
-    <h3 className="m-0 flex items-baseline gap-1.5 px-1 py-0.5 text-[0.78125rem] font-semibold text-foreground">
-      {first ? (
-        <span className="flex-none font-mono font-medium text-muted-foreground">
-          {group.blockers.map((blocker) => blocker.ref).join(', ')}
-        </span>
-      ) : (
-        <span className="min-w-0 wrap-anywhere">Deferred by you</span>
-      )}
-      {first && others.length === 0 && first.title && <span className="min-w-0 wrap-anywhere">{first.title}</span>}
-      <span className="ml-auto flex-none font-medium text-muted-foreground tabular-nums">
-        {group.cards.length}
-        <span className="sr-only">{group.cards.length === 1 ? ' issue' : ' issues'}</span>
-      </span>
-    </h3>
+    <div className="flex items-center gap-2 px-1 pt-1.5 pb-2">
+      <SectionLabel
+        level="h3"
+        title={first && others.length === 0 && first.title ? first.title : undefined}
+        className="min-w-0 wrap-anywhere"
+      >
+        {first ? `Blocked by ${group.blockers.map((blocker) => blocker.ref).join(', ')}` : 'Deferred by you'}
+      </SectionLabel>
+      <IssueCount count={group.cards.length} />
+    </div>
+  );
+}
+
+function Fold({
+  name,
+  level,
+  id,
+  count,
+  isOpen,
+  onOpen,
+  children,
+}: {
+  name: string;
+  level: 'h2' | 'h3';
+  id?: string;
+  count: number;
+  isOpen: boolean;
+  onOpen: (isOpen: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      className="wait-fold group/fold flex-none"
+      open={isOpen}
+      onToggle={(event) => onOpen(event.currentTarget.open)}
+    >
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-1 phone:min-h-11 [&::-webkit-details-marker]:hidden [&:hover]:bg-secondary [&_.icon]:size-3.5 [&_.icon]:text-muted-foreground [&_.icon]:transition-transform group-open/fold:[&_.icon]:rotate-90">
+        <Icon name="chevron" />
+        <SectionLabel level={level} id={id}>
+          {name}
+        </SectionLabel>
+        <IssueCount count={count} />
+      </summary>
+      {children}
+    </details>
   );
 }
 
@@ -379,31 +414,16 @@ function WaitingRow({
   render: (card: CardData) => ReactNode;
 }) {
   return (
-    <details
-      className="wait-fold mt-0.5 rounded-xl border border-border [&[open]>summary_.icon]:rotate-90"
-      open={isOpen}
-      onToggle={(event) => screen.setWaitingOpen(event.currentTarget.open)}
-    >
-      <summary className="flex min-h-[38px] cursor-pointer list-none items-center gap-2 rounded-[11px] px-3 py-1.5 text-[0.78125rem] font-medium text-card-foreground hover:bg-[color-mix(in_srgb,var(--fg3)_10%,transparent)] hover:text-foreground phone:min-h-11 [&::-webkit-details-marker]:hidden [&_.icon]:size-[13px] [&_.icon]:flex-none [&_.icon]:transition-transform [&_.icon]:duration-150 [&_.icon]:ease-[ease]">
-        <Icon name="chevron" />
-        <span>Waiting</span>
-        <span className="font-semibold tabular-nums">
-          {count}
-          <span className="sr-only">{count === 1 ? ' issue' : ' issues'}</span>
-        </span>
-        <span className="ml-auto font-normal text-muted-foreground">No act from you now</span>
-      </summary>
-      <div className="flex flex-col gap-2.5 px-2 pt-1 pb-2.5">
+    <Fold name="Waiting" level="h3" count={count} isOpen={isOpen} onOpen={screen.setWaitingOpen}>
+      <div className="flex flex-col gap-2 pt-1">
         {groups.map((group) => (
-          <div key={group.key} className="flex flex-col gap-1.5">
+          <div key={group.key} className="flex flex-col gap-2">
             <WaitHead group={group} />
-            <div className="ml-1.5 flex flex-col gap-2 border-l border-l-border-strong pl-3">
-              {group.cards.map(render)}
-            </div>
+            {group.cards.map(render)}
           </div>
         ))}
       </div>
-    </details>
+    </Fold>
   );
 }
 
@@ -425,7 +445,7 @@ const useColumnEvents = (columns: RefObject<HTMLDivElement | null>) =>
       const key = node?.dataset.key;
       if (key === undefined || !screen.index().byKey.has(key)) return;
       event.preventDefault();
-      screen.openMenu(key, 'actions', Boolean(node?.classList.contains('compact')));
+      screen.openMenu(key, 'actions');
     };
     const focus = (event: FocusEvent) => {
       const stop = (event.target as Element).closest<HTMLElement>(STOPS);
@@ -450,7 +470,7 @@ const useColumnEvents = (columns: RefObject<HTMLDivElement | null>) =>
       board.removeEventListener('focusin', focus);
       board.removeEventListener('focusout', blur);
     };
-  }, [columns]);
+  });
 
 const useUnread = (): ReadonlySet<string> => {
   const listed = useInbox((state, last) =>
@@ -494,6 +514,7 @@ export function Board() {
   const menu = useScreen((state) => state.menu);
   const columnStops = useScreen((state) => state.columnStops);
   const waitingOpen = useScreen((state) => state.waitingOpen);
+  const holdOpen = useScreen((state) => state.holdOpen);
   const isPhone = useShellStore((state) => state.isPhone);
   const [pressedStage, setPressedStage] = useState<string | null>(null);
   const columns = useRef<HTMLDivElement>(null);
@@ -543,8 +564,8 @@ export function Board() {
     return root ? [root, ...root.querySelectorAll<HTMLElement>('.col-body')] : [];
   }, board);
   const boardCls = isPipeline
-    ? 'grid min-h-0 flex-1 grid-cols-[repeat(var(--stages),minmax(200px,1fr))] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-x-auto [scroll-padding-inline:0_56px] data-[fade]:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] phone:flex phone:overflow-x-hidden'
-    : 'flex min-h-0 flex-none flex-col gap-1.5 overflow-visible @min-[780px]:grid @min-[780px]:flex-1 @min-[780px]:grid-cols-[minmax(380px,1.3fr)_1fr_0.95fr] @min-[780px]:grid-rows-[minmax(0,1fr)] @min-[780px]:gap-4 data-[calm]:@min-[780px]:grid-cols-[repeat(3,1fr)]';
+    ? 'grid min-h-0 flex-1 grid-cols-(--cols) grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-x-auto [scroll-padding-inline:0_56px] not-phone:-mx-4 not-phone:px-4 not-phone:[scroll-padding-inline:16px_56px] data-[fade]:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] phone:flex phone:overflow-x-hidden phone:-mx-1 phone:px-1'
+    : 'flex min-h-0 flex-none flex-col gap-1.5 overflow-visible @min-[780px]:grid @min-[780px]:flex-1 @min-[780px]:grid-cols-[repeat(3,minmax(0,1fr))] @min-[780px]:grid-rows-[minmax(0,1fr)] @min-[780px]:gap-4';
   const humanCls =
     'flex flex-none flex-wrap items-center gap-1.5 rounded-xl border border-border bg-panel py-1.5 pr-2 pl-3 phone:p-2';
   if (!board || !env)
@@ -578,7 +599,6 @@ export function Board() {
         isUnread={card.number !== null && unread.has(card.number)}
         isStop={key === stop}
         isBelow={place.column === 'needs' && !isPipeline && measure.isMeasured ? measure.below.has(key) : undefined}
-        isPipeline={isPipeline}
         menu={menu?.key === key ? menu : null}
         env={env}
         isAside={has(asides)}
@@ -609,14 +629,13 @@ export function Board() {
     const group = `${scope}-${epic.number}`;
     const isOpen = openEpics.has(epic.number);
     const hasHiddenUnread = !isOpen && cards.some((card) => card.number !== null && unread.has(card.number));
-    const EPIC_MONO = 'flex-none font-mono text-[0.75rem] leading-[1.125rem] font-normal text-muted-foreground';
     return (
-      <div key={id} className="epic-group flex flex-none flex-col gap-2" data-epic={epic.number}>
+      <div key={id} className="epic-group flex flex-none flex-col gap-2 @container" data-epic={epic.number}>
         <button
           type="button"
           className={cn(
-            'epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-start gap-2 rounded-xl border border-border bg-secondary px-3 py-2.5 text-left font-sans text-[0.8125rem] leading-[1.125rem] font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent [&_.icon]:mt-px [&_.icon]:flex-none [&_.icon]:text-card-foreground [&_.icon]:[transition:transform_0.15s]',
-            isOpen && '[&_.icon]:[transform:rotate(90deg)]',
+            'epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-left font-sans text-sm leading-[1.125rem] font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent [&_.icon]:flex-none [&_.icon]:text-card-foreground [&_.icon]:transition-transform',
+            isOpen && '[&_.icon]:rotate-90',
           )}
           tabIndex={group === stop ? 0 : -1}
           id={`${id}-row`}
@@ -624,20 +643,18 @@ export function Board() {
           data-group={group}
           aria-expanded={isOpen}
           aria-controls={id}
+          title={epic.title}
           onClick={() => screen.setEpicOpen(epic.number, !isOpen)}
         >
           <Icon name="chevron" />
-          <span className={EPIC_MONO}>{`#${epic.number}`}</span>
-          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{epic.title}</span>
-          <span className={EPIC_MONO}>
-            {cards.length}
-            <span className="sr-only">{cards.length === 1 ? ' issue' : ' issues'}</span>
-          </span>
-          <UnreadDot className={hasHiddenUnread ? 'mt-[5px]' : 'mt-[5px] hidden'} />
+          <span className="min-w-0 flex-1 truncate">{epic.title}</span>
+          <span className="flex-none font-mono text-xs leading-[1.125rem] font-normal text-card-foreground @max-[260px]:hidden">{`#${epic.number}`}</span>
+          <IssueCount count={cards.length} />
+          <UnreadDot className={hasHiddenUnread ? undefined : 'hidden'} />
         </button>
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would change the DOM that the old readers and the styles find */}
         <div
-          className="epic-children ml-1.5 flex flex-col gap-2 border-l border-l-border-strong pl-3"
+          className="epic-children flex flex-col gap-2 pl-4"
           id={id}
           hidden={!isOpen}
           role="group"
@@ -658,6 +675,14 @@ export function Board() {
       ]
     : [];
   const shownKey = isPhone ? shownStage(stageTabs, pressedStage) : null;
+  const stageCount = piped?.stages.length ?? 0;
+  const fullCount = piped?.stages.filter((stage) => stage.cards.length).length ?? 0;
+  const spare = `calc((100% - ${fullCount * 190 + (stageCount - 1) * 16}px) / ${stageCount - fullCount})`;
+  const stageCols = piped?.stages.length
+    ? piped.stages
+        .map((stage) => (stage.cards.length ? 'minmax(190px,1fr)' : `minmax(clamp(30px,${spare},108px),0.4fr)`))
+        .join(' ')
+    : 'minmax(190px,1fr)';
   const agents = () =>
     COLUMNS.map(({ key, name, note, empty: [emptyTitle, emptyText] }) => {
       const cards = board.columns[key];
@@ -669,7 +694,7 @@ export function Board() {
               each.cards.map((card) => ({
                 kind: 'card' as const,
                 card,
-                place: { column: key, isCompact: each.isCompact, level: 'h4' as const },
+                place: { column: key, level: 'h4' as const },
               })),
             )
           : key === 'idle'
@@ -681,13 +706,11 @@ export function Board() {
                         epic: item.epic,
                         scope: 'idle',
                         cards: item.cards,
-                        place: { column: key, isCompact: true, level: 'h3' },
+                        place: { column: key, level: 'h3' },
                       }
-                    : { kind: 'card', card: item.card, place: { column: key, isCompact: true, level: 'h3' } },
+                    : { kind: 'card', card: item.card, place: { column: key, level: 'h3' } },
               )
-            : cards.map(
-                (card): Item => ({ kind: 'card', card, place: { column: key, isCompact: false, level: 'h3' } }),
-              );
+            : cards.map((card): Item => ({ kind: 'card', card, place: { column: key, level: 'h3' } }));
       const held = key === 'needs' ? waitGroups(waiting) : [];
       const heldItems = held.flatMap((group) =>
         group.cards.map((card): Item => ({ kind: 'card', card, place: WAIT_PLACE })),
@@ -700,68 +723,35 @@ export function Board() {
             <h2 className={COL_NAME} id={`h-${key}`}>
               {name}
             </h2>
-            <Badge variant="column">{cards.length}</Badge>
+            <IssueCount count={cards.length} />
           </header>
           <div className={`col-body ${BODY.now}`}>
-            {cards.length === 0 && held.length === 0 ? (
-              <div
-                className={cn(
-                  'empty mt-1 flex flex-col items-center gap-1 rounded-xl border px-5 py-8 text-center',
-                  key === 'needs' && !isFiltered
-                    ? 'border-solid border-[color-mix(in_srgb,var(--ready)_25%,transparent)] bg-[color-mix(in_srgb,var(--ready)_5%,transparent)] [&_.icon]:text-ready'
-                    : 'border-dashed border-border-strong [&_.icon]:text-muted-foreground',
-                  '[&_.icon]:mb-1.5 [&_.icon]:size-[22px]',
-                )}
-                tabIndex={-1}
-              >
-                <Icon name={key === 'needs' && !isFiltered ? 'clear' : `col-${key}`} />
-                <p className="m-0 font-sans text-[0.8125rem] leading-[1.4] font-semibold text-foreground">
-                  {isFiltered ? FILTERED : emptyTitle}
-                </p>
-                {!isFiltered && (
-                  <p className="m-0 max-w-[32ch] text-[0.75rem] leading-normal text-balance text-muted-foreground">
-                    {emptyText}
-                  </p>
-                )}
-              </div>
-            ) : key === 'needs' ? (
+            {cards.length === 0 && (
+              <Empty
+                title={isFiltered ? FILTERED : emptyTitle}
+                text={isFiltered ? undefined : emptyText}
+                isClear={key === 'needs' && !isFiltered}
+              />
+            )}
+            {key === 'needs' ? (
               <>
-                {cards.length === 0 && (
-                  <p
-                    className={cn(
-                      'empty m-0 mt-1 rounded-xl border px-3 py-2.5 text-[0.8125rem] font-semibold text-foreground',
-                      isFiltered
-                        ? 'border-dashed border-border-strong'
-                        : 'border-solid border-[color-mix(in_srgb,var(--ready)_25%,transparent)] bg-[color-mix(in_srgb,var(--ready)_5%,transparent)]',
-                    )}
-                    tabIndex={-1}
-                  >
-                    {isFiltered ? FILTERED : emptyTitle}
-                  </p>
-                )}
-                {groups.map((each, at) => (
+                {groups.map((each) => (
                   // biome-ignore lint/a11y/useSemanticElements: a fieldset would change the DOM that the old readers and the styles find
                   <div
                     key={each.key}
-                    className={cn('group flex flex-col gap-2', at > 0 && 'mt-0.5')}
+                    className="group flex flex-col gap-2"
                     data-group={each.key}
                     data-short={each.short}
                     role="group"
                     aria-labelledby={`g-${each.key}`}
                   >
-                    <h3
-                      className={cn(
-                        'sticky top-6 phone:top-7 z-3 -mx-4 phone:-mx-3 flex items-center gap-[7px] @min-[780px]:top-0 @min-[780px]:-mx-2.5 bg-panel px-4 phone:px-3 pt-2.5 pb-2 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] uppercase',
-                        each.key === 'answer' ? 'text-needs' : 'text-muted-foreground',
-                      )}
-                      id={`g-${each.key}`}
-                    >
-                      <span>{each.label}</span>
-                      <span className="font-medium tracking-[0] tabular-nums">{each.cards.length}</span>
-                    </h3>
-                    {each.cards.map((card) =>
-                      cardOf(card, { column: 'needs', isCompact: each.isCompact, level: 'h4' }, stop),
-                    )}
+                    <div className="flex items-center gap-2 px-1 pt-1.5 pb-2">
+                      <SectionLabel level="h3" id={`g-${each.key}`}>
+                        {each.label}
+                      </SectionLabel>
+                      <IssueCount count={each.cards.length} />
+                    </div>
+                    {each.cards.map((card) => cardOf(card, { column: 'needs', level: 'h4' }, stop))}
                   </div>
                 ))}
                 {held.length > 0 && (
@@ -772,33 +762,36 @@ export function Board() {
                     render={(card) => cardOf(card, WAIT_PLACE, waitingOpen ? stop : undefined)}
                   />
                 )}
-                <div
-                  className="tail-wrap sticky bottom-0 z-3 -mx-4 phone:-mx-3 @min-[780px]:-mx-2.5 bg-[linear-gradient(to_bottom,transparent,var(--panel)_35%)] px-4 phone:px-3 @min-[780px]:px-3 pt-2.5 pb-3"
-                  hidden={measure.text === ''}
-                >
-                  <button
-                    type="button"
-                    className="tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-[0.78125rem] leading-none font-medium text-card-foreground shadow-raise [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-[13px] [&_.icon]:[transform:rotate(90deg)]"
-                    onClick={() => {
-                      const first = [...document.querySelectorAll<HTMLElement>('.col-needs .card[data-key]')].find(
-                        (node) => measure.below.has(node.dataset.key ?? ''),
-                      );
-                      first?.scrollIntoView({
-                        block: 'center',
-                        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-                      });
-                      first?.focus({ preventScroll: true });
-                    }}
-                  >
-                    <Icon name="chevron" />
-                    <span>{measure.text}</span>
-                  </button>
-                </div>
               </>
             ) : (
               items.map((item) => itemOf(item, stop))
             )}
           </div>
+          {key === 'needs' && (
+            <div
+              className="tail-wrap hidden flex-none px-2.5 py-2 @min-[780px]:not-[[hidden]]:block"
+              hidden={measure.text === ''}
+            >
+              <button
+                type="button"
+                className="tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-sm leading-none font-medium text-card-foreground shadow-raise [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-3.5 [&_.icon]:rotate-90"
+                aria-label={measure.text}
+                onClick={() => {
+                  const first = [...document.querySelectorAll<HTMLElement>('.col-needs .card[data-key]')].find((node) =>
+                    measure.below.has(node.dataset.key ?? ''),
+                  );
+                  first?.scrollIntoView({
+                    block: 'center',
+                    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                  });
+                  first?.focus({ preventScroll: true });
+                }}
+              >
+                <Icon name="chevron" />
+                <span>{measure.text.split(':')[0]}</span>
+              </button>
+            </div>
+          )}
         </section>
       );
     });
@@ -809,28 +802,48 @@ export function Board() {
     ...running.map((card): [CardData, Column] => [card, 'running']),
     ...idle.map((card): [CardData, Column] => [card, 'idle']),
   ]);
-  const placeOf = (card: CardData): Place => ({ column: where.get(card) ?? 'idle', isCompact: true, level: 'h3' });
+  const placeOf = (card: CardData): Place => ({ column: where.get(card) ?? 'idle', level: 'h3' });
   const stages = () => {
     const { stages: list, hold } = piped as NonNullable<typeof piped>;
     const holdItems: Item[] = hold.map((card) => ({
       kind: 'card',
       card,
-      place: { ...placeOf(card), isHold: true },
+      place: placeOf(card),
     }));
-    const holdStop = stopOf('hold-title', holdItems);
+    const holdStop = stopOf('hold-title', isPhone || holdOpen ? holdItems : []);
     return [
       hold.length > 0 && (shownKey === null || shownKey === 'hold') && (
         <section
           key="hold"
-          className="col col-span-full flex min-h-0 min-w-0 flex-row items-center gap-3 rounded-3xl border border-border bg-panel py-2 pr-2.5 pl-4 phone:w-full phone:flex-none phone:flex-col phone:items-stretch"
+          className={cn('col col-span-full min-w-0', isPhone && 'flex min-h-0 w-full flex-none flex-col gap-3 py-2')}
           aria-labelledby="hold-title"
         >
-          <h2 className={HOLD_LABEL} id="hold-title">
-            Not in a step
-          </h2>
-          <div className="flex min-w-0 gap-2 overflow-x-auto p-0.5 phone:flex-col phone:overflow-x-hidden phone:overflow-y-auto">
-            {holdItems.map((item) => itemOf(item, holdStop))}
-          </div>
+          {isPhone ? (
+            <>
+              <div className="flex flex-none items-center gap-2">
+                <SectionLabel level="h2" id="hold-title">
+                  Not in a step
+                </SectionLabel>
+                <IssueCount count={hold.length} />
+              </div>
+              <div className="-mx-1 flex min-w-0 flex-col gap-2 overflow-y-auto px-1 py-0.5">
+                {holdItems.map((item) => itemOf(item, holdStop))}
+              </div>
+            </>
+          ) : (
+            <Fold
+              name="Not in a step"
+              level="h2"
+              id="hold-title"
+              count={hold.length}
+              isOpen={holdOpen}
+              onOpen={screen.setHoldOpen}
+            >
+              <div className="grid max-h-[40vh] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 overflow-y-auto pt-1 pb-2">
+                {holdItems.map((item) => itemOf(item, holdStop))}
+              </div>
+            </Fold>
+          )}
         </section>
       ),
       ...list
@@ -849,21 +862,24 @@ export function Board() {
                 : { kind: 'card', card: item.card, place: placeOf(item.card) },
           );
           const stop = stopOf(`s-${stage.key}`, items);
+          const narrow = stage.cards.length ? undefined : NARROW;
           return (
-            <section key={stage.key} className={`col ${COL.pipeline}`} aria-labelledby={`s-${stage.key}`}>
-              <header className={HEAD.pipeline} title={stage.steps.join(', ')}>
+            <section
+              key={stage.key}
+              className={cn('col', COL.pipeline, narrow?.col)}
+              aria-labelledby={`s-${stage.key}`}
+            >
+              <header className={cn(HEAD.pipeline, narrow?.head)} title={stage.steps.join(', ')}>
                 <h2 className={COL_NAME} id={`s-${stage.key}`}>
                   {stage.name}
                 </h2>
-                <Badge variant="column">{stage.cards.length}</Badge>
+                <IssueCount count={stage.cards.length} />
               </header>
-              <div className={`col-body ${BODY.pipeline}`}>
+              <div className={cn('col-body', BODY.pipeline, narrow?.body)}>
                 {stage.cards.length ? (
                   items.map((item) => itemOf(item, stop))
                 ) : (
-                  <p className="mx-0.5 my-1 rounded-xl border border-dashed border-border-strong p-3.5 text-center text-[0.75rem] text-muted-foreground">
-                    {isFiltered ? FILTERED : 'No issue at this step'}
-                  </p>
+                  <Empty title={isFiltered ? FILTERED : 'No issues'} />
                 )}
               </div>
             </section>
@@ -884,7 +900,7 @@ export function Board() {
             {stageTabs.map((stage) => (
               <TabsTrigger key={stage.key} value={stage.key} id={`stage-tab-${stage.key}`}>
                 <span>{stage.name}</span>
-                <span className="tabular-nums text-muted-foreground">{stage.count}</span>
+                <Badge variant="number">{stage.count}</Badge>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -892,9 +908,13 @@ export function Board() {
       )}
       <section className={humanCls} id="human" aria-labelledby="human-title" hidden={human.length === 0}>
         {human.length > 0 && (
-          <h2 className={`${HOLD_LABEL} mr-1.5 phone:my-0.5 phone:mr-0 phone:ml-1.5 phone:basis-full`} id="human-title">
+          <SectionLabel
+            level="h2"
+            id="human-title"
+            className="mr-1.5 flex-none phone:my-0.5 phone:mr-0 phone:ml-1.5 phone:basis-full"
+          >
             Human sessions
-          </h2>
+          </SectionLabel>
         )}
         {human.map((card) => {
           const key = keyFor(card);
@@ -908,10 +928,9 @@ export function Board() {
         className={boardCls}
         id="columns"
         data-view={isPipeline ? 'pipeline' : 'now'}
-        data-calm={!isPipeline && whole && whole.columns.needs.length === 0 ? '' : undefined}
         data-fade={measure.fade ? '' : undefined}
         aria-busy="false"
-        style={{ '--stages': String(Math.max(1, board.flow?.stages.length ?? 0)) } as CSSProperties}
+        style={{ '--cols': stageCols } as CSSProperties}
       >
         {isPipeline ? stages() : agents()}
       </div>

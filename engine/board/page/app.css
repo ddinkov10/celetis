@@ -13,66 +13,6 @@
 @custom-variant rail (@media (min-width: 720px) and (max-width: 1099px));
 @custom-variant wide (@media (min-width: 1100px));
 @custom-variant no-hover (@media (hover: none));
-@custom-variant cq-259 (@container (max-width: 259px));
-@custom-variant cq-300 (@container (max-width: 300px));
-@custom-variant cq-340 (@container (max-width: 340px));
-@custom-variant cq-360 (@container (max-width: 360px));
-@custom-variant open-317 {
-  @media (min-width: 720px) {
-    @container (max-width: 317px) {
-      @slot;
-    }
-  }
-}
-@custom-variant open-353 {
-  @media (min-width: 720px) {
-    @container (max-width: 353px) {
-      @slot;
-    }
-  }
-}
-@custom-variant open-288 {
-  @media (min-width: 720px) and (hover: none) {
-    @container (max-width: 288px) {
-      @slot;
-    }
-  }
-}
-@custom-variant open-324 {
-  @media (min-width: 720px) and (hover: none) {
-    @container (max-width: 324px) {
-      @slot;
-    }
-  }
-}
-@custom-variant open-333 {
-  @media (max-width: 719px) {
-    @container (max-width: 333px) {
-      @slot;
-    }
-  }
-}
-@custom-variant open-369 {
-  @media (max-width: 719px) {
-    @container (max-width: 369px) {
-      @slot;
-    }
-  }
-}
-@custom-variant open-304 {
-  @media (max-width: 719px) and (hover: none) {
-    @container (max-width: 304px) {
-      @slot;
-    }
-  }
-}
-@custom-variant open-340 {
-  @media (max-width: 719px) and (hover: none) {
-    @container (max-width: 340px) {
-      @slot;
-    }
-  }
-}
 
 @font-face {
   font-family: Geist;
@@ -217,11 +157,20 @@
 }
 
 @theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
   --animate-turn: turn 0.9s linear infinite;
   --animate-turn-slow: turn 1.2s linear infinite;
   --animate-flow: flow 1.6s linear infinite;
   --animate-flow-fast: flow 1.4s linear infinite;
-  --animate-attention: attention 3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-breathe: breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-panel-in: panel-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-rise-in: rise-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -255,15 +204,6 @@
     }
     50% {
       transform: scale(0.55);
-    }
-  }
-  @keyframes attention {
-    0%,
-    100% {
-      opacity: 0.15;
-    }
-    50% {
-      opacity: 1;
     }
   }
   @keyframes flow {

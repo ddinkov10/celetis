@@ -98,10 +98,10 @@ const cardPress = (node: HTMLElement, key: string): (() => void) | undefined => 
       if (what) void copy(card.act as string, what);
     },
     s: () => {
-      if (!node.classList.contains('compact'))
-        act(actionsOf(card).find((action) => action.id === 'aside' || action.id === 'stop'));
+      const head = actionsOf(card).find((action) => action.id === 'aside' || action.id === 'stop');
+      if (head) act(head);
     },
-    m: () => screen.openMenu(cardKey, 'actions', node.classList.contains('compact')),
+    m: () => screen.openMenu(cardKey, 'actions'),
   };
   return presses[key];
 };

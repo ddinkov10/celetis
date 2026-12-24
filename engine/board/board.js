@@ -17388,15 +17388,10 @@ var twMerge = instance.merge;
 // engine/board/page/ui/button.tsx
 var jsx_runtime = __toESM(require_jsx_runtime());
 var TAP = 'phone:relative phone:before:absolute phone:before:top-1/2 phone:before:left-1/2 phone:before:h-[max(100%,44px)] phone:before:w-[max(100%,44px)] phone:before:content-[""] phone:before:[transform:translate(-50%,-50%)]';
-var FADE = "transition-[background-color,border-color,opacity,transform] duration-150";
-var LABEL = "text-[0.78125rem] leading-none font-medium whitespace-nowrap";
+var LABEL = "text-sm leading-none font-medium whitespace-nowrap";
 var variants = cva("group/button inline-flex shrink-0 select-none items-center justify-center rounded-lg border border-transparent py-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] aria-busy:cursor-progress aria-busy:opacity-70 motion-safe:aria-busy:[&_.icon]:animate-turn aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.42] aria-disabled:active:scale-100 [&_svg]:shrink-0", {
   variants: {
     variant: {
-      default: `${FADE} bg-primary text-primary-foreground hover:opacity-90`,
-      outline: `${FADE} border-border bg-secondary text-foreground hover:border-border-strong hover:bg-accent`,
-      ghost: `${FADE} bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground`,
-      link: `${FADE} bg-transparent text-primary underline-offset-4 hover:underline`,
       primary: `${TAP} select-auto [transition:background-color_.15s,border-color_.15s,opacity_.15s,transform_.1s] bg-primary text-primary-foreground [&:hover:not([aria-disabled=true])]:opacity-[0.88]`,
       secondary: `${TAP} select-auto [transition:background-color_.15s,border-color_.15s,opacity_.15s,transform_.1s] border-border bg-secondary text-foreground [&:hover]:border-border-strong [&:hover]:bg-accent`,
       quiet: `${TAP} select-auto [transition:background-color_.15s,border-color_.15s,opacity_.15s,transform_.1s] bg-transparent text-card-foreground [&:hover]:bg-accent [&:hover]:text-foreground`,
@@ -17408,12 +17403,12 @@ var variants = cva("group/button inline-flex shrink-0 select-none items-center j
       icon: "size-[26px] rounded-[7px] p-0 [&_.icon]:size-3.5"
     }
   },
-  defaultVariants: { variant: "default", size: "default" }
+  defaultVariants: { variant: "primary", size: "default" }
 });
 var buttonVariants = (props) => cn(variants(props));
 function Button2({
   className,
-  variant = "default",
+  variant = "primary",
   size = "default",
   ...props
 }) {
@@ -25440,7 +25435,7 @@ var COLUMNS = [
     key: "needs",
     name: "Needs you",
     note: "Answer, unblock, or run the next step",
-    empty: ["No issue needs you", "No agent of an issue waits, and no step is stuck."]
+    empty: ["No issue needs you"]
   },
   {
     key: "running",
@@ -25456,18 +25451,17 @@ var COLUMNS = [
   }
 ];
 var GROUPS = [
-  { key: "answer", label: "Waits for your answer", short: "waiting", states: ["waits"], isCompact: false },
-  { key: "stuck", label: "Stuck", short: "stuck", states: ["failed", "no-progress", "dirty-tree"], isCompact: false },
+  { key: "answer", label: "Waits for your answer", short: "waiting", states: ["waits"] },
+  { key: "stuck", label: "Stuck", short: "stuck", states: ["failed", "no-progress", "dirty-tree"] },
   {
     key: "input",
     label: "Your input on the issue",
     short: "need your input on the issue",
-    states: ["blocked"],
-    isCompact: true
+    states: ["blocked"]
   },
-  { key: "paused", label: "Paused by usage limits", short: "paused", states: ["quota-wait"], isCompact: true },
-  { key: "held", label: "Held for landing", short: "held", states: ["held"], isCompact: true },
-  { key: "ready", label: "Ready to run", short: "ready to run", states: null, isCompact: true }
+  { key: "paused", label: "Paused by usage limits", short: "paused", states: ["quota-wait"] },
+  { key: "held", label: "Held for landing", short: "held", states: ["held"] },
+  { key: "ready", label: "Ready to run", short: "ready to run", states: null }
 ];
 var STATES = {
   works: "works",
@@ -28229,7 +28223,7 @@ function Icon({ name }) {
 // engine/board/page/ui/dialog.tsx
 var jsx_runtime3 = __toESM(require_jsx_runtime());
 var BACKDROP = "fixed inset-0 isolate z-[110] bg-black/50 backdrop-blur-[2px] transition-opacity ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0";
-var FADE2 = {
+var FADE = {
   center: "duration-200 data-ending-style:duration-150",
   search: "duration-[160ms] data-ending-style:duration-[120ms]"
 };
@@ -28263,7 +28257,7 @@ var DialogFoot = ({ children }) => /* @__PURE__ */ jsx_runtime3.jsx("div", {
   children
 });
 var DialogText = (props) => /* @__PURE__ */ jsx_runtime3.jsx(DialogDescription, {
-  className: "m-0 text-[0.78125rem] leading-normal text-pretty text-card-foreground",
+  className: "m-0 text-sm leading-normal text-pretty text-card-foreground",
   ...props
 });
 function Dialog({
@@ -28305,7 +28299,7 @@ function Dialog({
       ref: portal,
       children: [
         /* @__PURE__ */ jsx_runtime3.jsx(Part.Backdrop, {
-          className: cn(BACKDROP, FADE2[size === "search" ? "search" : "center"]),
+          className: cn(BACKDROP, FADE[size === "search" ? "search" : "center"]),
           onMouseDown: isPersistent ? (event) => event.preventDefault() : undefined
         }),
         /* @__PURE__ */ jsx_runtime3.jsxs(Part.Popup, {
@@ -28322,7 +28316,7 @@ function Dialog({
                   id: titleId,
                   ref: titleRef,
                   tabIndex: -1,
-                  className: "m-0 min-w-0 flex-1 py-2.5 text-sm leading-[1.4] font-semibold text-balance text-foreground outline-none",
+                  className: "m-0 min-w-0 flex-1 py-2.5 text-base leading-[1.4] font-semibold text-balance text-foreground outline-none",
                   children: title
                 }),
                 /* @__PURE__ */ jsx_runtime3.jsx(DialogCloseButton, {})
@@ -28986,6 +28980,7 @@ var state3 = {
   menu: null,
   columnStops: new Map,
   waitingOpen: false,
+  holdOpen: false,
   now: Date.now()
 };
 var emit2 = (next, isSync = true) => {
@@ -29023,6 +29018,12 @@ var board = () => {
     projected = { read, launches, board: project(read, launches) };
   return projected.board;
 };
+var holdOf = ({ columns, flow }) => pipeline([...columns.needs, ...columns.waiting, ...columns.running, ...columns.idle], flow).hold;
+var isHeld = (card) => {
+  const shown = board();
+  return shown !== null && holdOf(shown).includes(card);
+};
+var isFoldShown = () => view() === "pipeline" && !shellStore.get().isPhone;
 var NO_CARDS = { byKey: new Map, keyOf: new Map };
 var indexed = null;
 var index4 = () => {
@@ -29081,6 +29082,7 @@ var accept = (next) => {
         store.remove(name);
   }
   const isFirst = state3.read === null;
+  const projected = project(next, launches);
   emitFor("read", {
     ...state3,
     read: next,
@@ -29090,12 +29092,13 @@ var accept = (next) => {
     stops,
     refusals,
     startFailures,
-    waitingOpen: state3.waitingOpen && project(next, launches).columns.waiting.length > 0
+    waitingOpen: state3.waitingOpen && projected.columns.waiting.length > 0,
+    holdOpen: state3.holdOpen && holdOf(projected).length > 0
   });
   if (isFirst)
     openFragment();
   const menuCard = state3.menu && index4().byKey.get(state3.menu.key);
-  if (state3.menu !== null && (!menuCard || menuCard.column === "waiting" && view() === "now" && !state3.waitingOpen))
+  if (state3.menu !== null && (!menuCard || menuCard.column === "waiting" && view() === "now" && !state3.waitingOpen || isFoldShown() && !state3.holdOpen && isHeld(menuCard.card)))
     emitFor("quiet", { ...state3, menu: null });
 };
 var pressId = (card, action) => `${keyOf(card)} ${action.id}`;
@@ -29129,7 +29132,7 @@ var numberOf = (key) => {
   const entry = index4().byKey.get(key);
   return entry ? entry.card.number : parseKey(key.slice(2));
 };
-var PANEL_FOCUS = '[data-slot="button"]';
+var PANEL_FOCUS = "#panel-title";
 var hiddenFocus = null;
 document.addEventListener("focusout", (event) => {
   hiddenFocus = event.target instanceof HTMLElement && !event.target.checkVisibility() ? event.target : null;
@@ -29197,15 +29200,23 @@ var setWaitingOpen = (isOpen) => {
   if (state3.waitingOpen !== isOpen)
     emit2({ ...state3, waitingOpen: isOpen });
 };
+var setHoldOpen = (isOpen) => {
+  if (state3.holdOpen !== isOpen)
+    emit2({ ...state3, holdOpen: isOpen });
+};
 var revealCard = (key) => {
   const shown = board();
   const entry = index4().byKey.get(key);
   if (entry?.column === "waiting")
     setWaitingOpen(true);
-  if (!shown || entry?.column !== "idle" || !entry.card.epic || state3.openEpics.has(entry.card.epic.number))
+  if (!shown || !entry)
     return;
-  const { columns, flow } = shown;
-  if (view() === "pipeline" && pipeline([...columns.needs, ...columns.waiting, ...columns.running, ...columns.idle], flow).hold.includes(entry.card))
+  if (view() === "pipeline" && isHeld(entry.card)) {
+    if (isFoldShown())
+      setHoldOpen(true);
+    return;
+  }
+  if (entry.column !== "idle" || !entry.card.epic || state3.openEpics.has(entry.card.epic.number))
     return;
   screen.setEpicOpen(entry.card.epic.number, true);
 };
@@ -29302,6 +29313,7 @@ var screen = {
   setEpicOpen: (epic, isOpen) => setEpicsOpen((open) => isOpen ? open.add(epic) : open.delete(epic)),
   setEpicsOpen,
   setWaitingOpen,
+  setHoldOpen,
   launches: () => state3.launches,
   setLaunches: (change) => emit2({ ...state3, launches: edited(new Map(state3.launches), change) }),
   startFailures: () => state3.startFailures,
@@ -29321,7 +29333,7 @@ var screen = {
     emitFor("quiet", { ...state3, stopFor: { card, key: screen.index().keyOf.get(card) ?? keyOf(card) } });
   },
   closeStop: () => emitFor("quiet", { ...state3, stopFor: null }),
-  openMenu: (key, kind, isCompact) => emitFor("quiet", { ...state3, menu: { key, kind, isCompact } }),
+  openMenu: (key, kind) => emitFor("quiet", { ...state3, menu: { key, kind } }),
   closeMenu: (key, kind) => {
     if (state3.menu?.key === key && state3.menu.kind === kind)
       emitFor("quiet", { ...state3, menu: null });
@@ -29971,10 +29983,11 @@ var cardPress = (node, key) => {
         copy(card.act, what);
     },
     s: () => {
-      if (!node.classList.contains("compact"))
-        act(actionsOf(card).find((action) => action.id === "aside" || action.id === "stop"));
+      const head = actionsOf(card).find((action) => action.id === "aside" || action.id === "stop");
+      if (head)
+        act(head);
     },
-    m: () => screen.openMenu(cardKey, "actions", node.classList.contains("compact"))
+    m: () => screen.openMenu(cardKey, "actions")
   };
   return presses[key];
 };
@@ -33054,7 +33067,7 @@ var jsx_runtime5 = __toESM(require_jsx_runtime());
 function Kbd({ className, ...props }) {
   return /* @__PURE__ */ jsx_runtime5.jsx("kbd", {
     "data-slot": "kbd",
-    className: cn("inline-grid min-h-5 min-w-[22px] place-items-center rounded-sm border border-b-2 border-border-strong bg-secondary px-[5px] py-0 font-mono text-[0.6875rem] leading-none font-medium text-foreground", className),
+    className: cn("inline-grid min-h-5 min-w-[22px] place-items-center rounded-sm border border-b-2 border-border-strong bg-secondary px-[5px] py-0 font-mono text-xs leading-none font-medium text-foreground", className),
     ...props
   });
 }
@@ -34390,7 +34403,7 @@ function Card({
 function CardTitle({ className, ...props }) {
   return /* @__PURE__ */ jsx_runtime6.jsx("h3", {
     "data-slot": "card-title",
-    className: cn("text-sm leading-[1.4] font-semibold text-foreground", className),
+    className: cn("text-base leading-[1.4] font-semibold text-foreground", className),
     ...props
   });
 }
@@ -34445,11 +34458,11 @@ function SettingsRow({
         children: [
           /* @__PURE__ */ jsx_runtime7.jsx("span", {
             id: `${id}-label`,
-            className: "min-w-0 flex-1 text-[0.8125rem] text-foreground",
+            className: "min-w-0 flex-1 text-sm text-foreground",
             children: label
           }),
           value !== undefined && /* @__PURE__ */ jsx_runtime7.jsx("span", {
-            className: "min-w-0 text-end text-[0.8125rem] wrap-anywhere text-muted-foreground tabular-nums",
+            className: "min-w-0 text-end text-sm wrap-anywhere text-muted-foreground tabular-nums",
             children: value
           }),
           children
@@ -34879,6 +34892,15 @@ function Shortcuts() {
 }
 
 // engine/board/page/palette/items.ts
+var onCard = (key, act) => {
+  revealCard(key);
+  const done = act();
+  requestAnimationFrame(() => {
+    if (document.activeElement === document.body)
+      document.querySelector(`#tp-board [data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  });
+  return done;
+};
 var shell3 = () => shellStore.get().shell;
 var settings = () => shellStore.get().settings;
 var { setEpicOpen } = screen;
@@ -34957,16 +34979,19 @@ var paletteItems = () => {
   if (!data || !shown)
     return [];
   const items = [];
-  const add = (group, card, _key, action) => items.push({
-    group,
-    number: card.number,
-    label: unnamed(action.name, card.number),
-    context: card.title,
-    icon: action.icon,
-    tone: group === "Needs you" ? "needs" : null,
-    key: "",
-    run: action.href ? () => openUrl(action.href) : action.run
-  });
+  const add = (group, card, key, action) => {
+    const act = action.href ? () => openUrl(action.href) : action.run;
+    items.push({
+      group,
+      number: card.number,
+      label: unnamed(action.name, card.number),
+      context: card.title,
+      icon: action.icon,
+      tone: group === "Needs you" ? "needs" : null,
+      key: "",
+      run: () => onCard(key, act)
+    });
+  };
   const goTo = [];
   for (const [column, group] of [
     ["needs", "Needs you"],
@@ -35025,11 +35050,11 @@ var paletteItems = () => {
             tone: group === "Needs you" ? "needs" : null,
             key: "",
             title: runTitle(card.step, data.flow, card.effort),
-            run: async () => {
+            run: () => onCard(key, async () => {
               const started = await launch(card, "/api/run", id);
               if (started)
                 toast(started.waits ?? `Started the ${card.step} step of #${card.number} with ${display} in a new herdr tab`);
-            }
+            })
           });
         }
       }
@@ -35266,7 +35291,7 @@ function Search() {
                 event.preventBaseUIHandler();
             },
             placeholder: `Search an issue, a step, or a command; ${grammar().kind === "local" ? "a key" : "#n"} jumps to an issue`,
-            className: "min-w-0 flex-1 self-stretch bg-transparent text-sm text-foreground [border:0] [outline:0] placeholder:text-muted-foreground"
+            className: "min-w-0 flex-1 self-stretch bg-transparent text-base text-foreground [border:0] [outline:0] placeholder:text-muted-foreground"
           }),
           /* @__PURE__ */ jsx_runtime10.jsx(DialogCloseButton, {})
         ]
@@ -35343,6 +35368,26 @@ function Palette() {
 // engine/board/page/board/panel.tsx
 var import_react21 = __toESM(require_react());
 
+// engine/board/tones.ts
+var TABLE = new Map([
+  ["waits", { tone: "needs", icon: "target" }],
+  ["blocked", { tone: "needs", icon: "person" }],
+  ["works", { tone: "working", icon: "works" }],
+  ["starts", { tone: "working", icon: "works" }],
+  ["failed", { tone: "danger", icon: "alert" }],
+  ["no-progress", { tone: "danger", icon: "alert" }],
+  ["dirty-tree", { tone: "caution", icon: "diff" }],
+  ["set-aside", { tone: "neutral", icon: "aside" }],
+  ["stopping", { tone: "neutral", icon: "stop" }],
+  ["quota-wait", { tone: "neutral", icon: "clock" }],
+  ["slot-wait", { tone: "neutral", icon: "clock" }]
+]);
+var PENDING = { tone: "neutral", icon: "pending" };
+function toneOf(state, isMuted) {
+  const entry = TABLE.get(state ?? "") ?? PENDING;
+  return isMuted ? { tone: "neutral", icon: entry.icon } : entry;
+}
+
 // engine/board/page/inbox/rows.ts
 var import_react15 = __toESM(require_react());
 var UNDO_LIFETIME = 1e4;
@@ -35406,7 +35451,7 @@ function InboxBar() {
         ]
       }),
       /* @__PURE__ */ jsx_runtime11.jsx(Button2, {
-        variant: "ghost",
+        variant: "quiet",
         disabled: !next,
         onClick: () => next && openRow(next.number),
         children: "Next"
@@ -35426,15 +35471,15 @@ function InboxBar() {
 }
 
 // engine/board/page/ui/badge.tsx
-var badgeVariants = cva("group/badge inline-flex w-fit shrink-0 gap-1 overflow-hidden whitespace-nowrap rounded-sm border border-transparent text-[0.6875rem] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:pointer-events-none", {
+var badgeVariants = cva("group/badge inline-flex w-fit shrink-0 gap-1 overflow-hidden whitespace-nowrap rounded-sm border border-transparent text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:pointer-events-none", {
   variants: {
     variant: {
       default: "h-5 items-center justify-center bg-primary px-2 text-primary-foreground",
       secondary: "h-5 items-center justify-center bg-secondary px-2 text-secondary-foreground",
       outline: "h-5 items-center justify-center border-border px-2 text-foreground",
-      column: "inline-grid h-auto min-h-5 w-auto min-w-6 shrink justify-normal gap-[normal] place-items-center overflow-visible whitespace-normal border-0 bg-accent px-[7px] font-sans text-[0.71875rem] leading-none font-medium text-card-foreground normal-nums transition-[all] duration-0 ease-[ease]",
-      tab: "block h-[18px] w-auto min-w-[18px] shrink gap-[normal] overflow-visible rounded-[9px] border-0 bg-needs px-[5px] text-center font-sans leading-[18px] font-semibold text-primary-foreground transition-[all] duration-0 ease-[ease]",
-      count: "h-[18px] items-center justify-center border-0 min-w-[18px] rounded-[9px] bg-needs px-[5px] leading-[18px] text-primary-foreground"
+      number: "h-auto min-h-5 min-w-6 items-center justify-center overflow-visible border-0 bg-accent px-1.5 font-sans leading-none font-medium text-card-foreground",
+      needs: "h-[18px] min-w-[18px] items-center justify-center border-0 rounded-[9px] bg-needs px-[5px] leading-[18px] text-primary-foreground",
+      state: "h-auto max-w-full min-w-0 items-center gap-1.5 overflow-hidden border-0 px-1.5 py-0.5 leading-4 font-medium [&>.icon]:size-[13px] [&>.icon]:flex-none"
     }
   },
   defaultVariants: { variant: "default" }
@@ -36938,7 +36983,7 @@ if (false)
 // engine/board/page/ui/segments.tsx
 var jsx_runtime13 = __toESM(require_jsx_runtime());
 var TRACK = "flex w-fit max-w-full gap-0.5 rounded-[9px] border border-border bg-secondary p-0.5";
-var SEGMENT = "inline-flex h-[26px] flex-none cursor-pointer items-center justify-center rounded-[7px] border border-transparent px-2.5 text-[0.78125rem] leading-none font-medium whitespace-nowrap text-muted-foreground transition-[background-color,border-color,color,box-shadow] duration-150 hover:text-foreground focus-visible:-outline-offset-2 data-checked:border-border-strong data-checked:bg-card data-checked:text-foreground data-checked:shadow-raise aria-selected:border-border-strong aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-raise aria-disabled:cursor-not-allowed aria-disabled:opacity-45 phone:h-11 phone:min-w-11 [&_.icon]:size-3.5";
+var SEGMENT = "inline-flex h-[26px] flex-none cursor-pointer items-center justify-center rounded-[7px] border border-transparent px-2.5 text-sm leading-none font-medium whitespace-nowrap text-muted-foreground transition-[background-color,border-color,color,box-shadow] duration-150 hover:text-foreground focus-visible:-outline-offset-2 data-checked:border-border-strong data-checked:bg-card data-checked:text-foreground data-checked:shadow-raise aria-selected:border-border-strong aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-raise aria-disabled:cursor-not-allowed aria-disabled:opacity-45 phone:h-11 phone:min-w-11 [&_.icon]:size-3.5";
 function Segments({
   value,
   onValueChange,
@@ -37013,7 +37058,7 @@ function TabsList2({ className, ...props }) {
     ref: root,
     "data-slot": "tabs-list",
     onFocus: enterOnSelected,
-    className: cn("scroll-cue-x min-w-0 items-center overflow-x-auto phone:flex-1", TRACK, className),
+    className: cn("scroll-cue-x min-w-0 items-center overflow-x-auto phone:w-auto phone:flex-1", TRACK, className),
     ...props
   });
 }
@@ -37033,6 +37078,30 @@ function TabsContent(props) {
 
 // engine/board/page/board/conversation.tsx
 var import_react20 = __toESM(require_react());
+
+// engine/board/heading.ts
+var HEADING = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t\r]*$/;
+var SPEC = /^Spec: \d{4}-\d{2}-\d{2}[ \t\r]*$/;
+var isBlank = (line) => line.trim() === "";
+function bodyWithoutTitle(body, title) {
+  const names = [title, title.replace(/^Intent: /, "")];
+  const lines = body.split(`
+`);
+  let at = lines.findIndex((line) => !isBlank(line));
+  if (at >= 0 && SPEC.test(lines[at] ?? "")) {
+    at = lines.findIndex((line, index) => index > at && !isBlank(line));
+  }
+  if (at < 0)
+    return body;
+  const heading = HEADING.exec(lines[at] ?? "");
+  if (!heading || !names.includes(heading[1] ?? ""))
+    return body;
+  let end = at + 1;
+  while (end < lines.length && isBlank(lines[end] ?? ""))
+    end++;
+  return [...lines.slice(0, at), ...lines.slice(end)].join(`
+`);
+}
 
 // engine/board/page/board/markdown.tsx
 var import_react19 = __toESM(require_react());
@@ -49116,13 +49185,13 @@ function remarkGfm(options) {
 // engine/board/page/board/parts.tsx
 var import_react18 = __toESM(require_react());
 var jsx_runtime15 = __toESM(require_jsx_runtime());
-var WARNING = "m-0 rounded-lg border border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] px-2.5 py-2 text-[0.75rem] leading-[1.45] text-foreground [overflow-wrap:anywhere]";
+var WARNING = "m-0 rounded-lg border border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] px-2.5 py-2 text-xs leading-[1.45] text-foreground [overflow-wrap:anywhere]";
 var MARK = "grid min-h-[18px] w-[18px] flex-none place-items-center rounded-xs";
-var LETTER = `${MARK} font-sans text-[0.6875rem] leading-none font-semibold text-foreground`;
+var LETTER = `${MARK} font-sans text-xs leading-none font-semibold text-foreground`;
 var BOXED = "bg-accent [box-shadow:inset_0_0_0_1px_var(--line-strong)]";
 var NUM = "whitespace-nowrap text-card-foreground tabular-nums";
 var NUM_LINK = `inline-flex min-h-6 min-w-6 items-center [&:hover]:text-foreground ${TAP}`;
-var CHIP = "inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-[0.71875rem] leading-none font-medium whitespace-nowrap [&_.icon]:size-3";
+var CHIP = "inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-xs leading-none font-medium whitespace-nowrap [&_.icon]:size-3";
 var CHIP_LINK = `[&:hover]:border-border-strong [&:hover]:text-foreground ${TAP}`;
 var NEUTRAL = "border-border bg-secondary text-card-foreground";
 var GOOD = "border-[color-mix(in_srgb,var(--ready)_28%,transparent)] bg-[color-mix(in_srgb,var(--ready)_8%,transparent)] text-ready";
@@ -49130,15 +49199,100 @@ var WAITING = `${NEUTRAL} [&_.icon]:text-muted-foreground`;
 var CHIP_TONES = {
   pr: `${NEUTRAL} font-mono font-normal`,
   "checks-pass": GOOD,
-  "checks-fail": "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] text-destructive",
+  "checks-fail": "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))]",
   "checks-pending": WAITING,
   "review-approved": GOOD,
   "review-changes": "border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_8%,transparent)] text-caution",
   "review-required": WAITING
 };
-var GATE = "inline-flex min-h-[18px] cursor-help items-center rounded-xs px-1.5 font-sans text-[0.6875rem] leading-none font-medium";
+var GATE = "inline-flex min-h-[18px] cursor-help items-center rounded-xs px-1.5 font-sans text-xs leading-none font-medium";
 var GATE_ON = "bg-[color-mix(in_srgb,var(--ready)_13%,transparent)] text-ready";
 var GATE_OFF = "border border-dashed border-border-strong bg-transparent text-card-foreground";
+var TONES = {
+  needs: "bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))]",
+  working: "bg-[color-mix(in_srgb,var(--working)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--working))]",
+  danger: "bg-[color-mix(in_srgb,var(--danger)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))]",
+  caution: "bg-[color-mix(in_srgb,var(--amber)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--amber))]",
+  neutral: "bg-accent text-card-foreground"
+};
+function StateLabel({ card, isMuted = false }) {
+  const { tone, icon } = toneOf(card.state, isMuted);
+  const word = card.state ? stateLabel(card) : card.step ? `Next: ${card.step}` : "No step";
+  return /* @__PURE__ */ jsx_runtime15.jsxs(Badge, {
+    variant: "state",
+    className: cn(TONES[tone], card.state === "starts" && "motion-safe:[&>.icon]:animate-turn"),
+    title: word ?? undefined,
+    children: [
+      /* @__PURE__ */ jsx_runtime15.jsx(Icon, {
+        name: icon
+      }),
+      /* @__PURE__ */ jsx_runtime15.jsx("span", {
+        className: "block truncate first-letter:uppercase",
+        children: word
+      })
+    ]
+  });
+}
+var IssueState = ({ state }) => /* @__PURE__ */ jsx_runtime15.jsxs(Badge, {
+  variant: "state",
+  className: TONES.neutral,
+  children: [
+    /* @__PURE__ */ jsx_runtime15.jsx(Icon, {
+      name: state === "open" ? "pending" : "clear"
+    }),
+    /* @__PURE__ */ jsx_runtime15.jsx("span", {
+      children: state === "open" ? "Open" : "Closed"
+    })
+  ]
+});
+function SectionLabel({
+  level: Level,
+  id,
+  title,
+  className,
+  children
+}) {
+  return /* @__PURE__ */ jsx_runtime15.jsx(Level, {
+    id,
+    title,
+    className: cn("m-0 text-xs font-semibold text-card-foreground", className),
+    children
+  });
+}
+function Empty({ title, text, isClear = false }) {
+  return /* @__PURE__ */ jsx_runtime15.jsxs("p", {
+    className: "empty m-0 px-1 py-2 text-sm text-muted-foreground",
+    tabIndex: -1,
+    children: [
+      /* @__PURE__ */ jsx_runtime15.jsxs("span", {
+        className: "inline-flex items-center gap-1.5 align-top font-medium text-card-foreground [&_.icon]:size-3.5 [&_.icon]:text-ready",
+        children: [
+          isClear && /* @__PURE__ */ jsx_runtime15.jsx(Icon, {
+            name: "clear"
+          }),
+          title
+        ]
+      }),
+      text && /* @__PURE__ */ jsx_runtime15.jsx("span", {
+        className: "block",
+        children: text
+      })
+    ]
+  });
+}
+function IssueCount({ count }) {
+  return /* @__PURE__ */ jsx_runtime15.jsxs(Badge, {
+    variant: "number",
+    className: "relative",
+    children: [
+      count,
+      /* @__PURE__ */ jsx_runtime15.jsx("span", {
+        className: "sr-only",
+        children: count === 1 ? " issue" : " issues"
+      })
+    ]
+  });
+}
 function Link({
   className,
   anchorClassName,
@@ -49370,8 +49524,8 @@ var jsx_runtime16 = __toESM(require_jsx_runtime());
 var ALIGN = { left: "text-left", center: "text-center", right: "text-right" };
 var LINK = "underline underline-offset-2";
 var CELL = "border border-border px-2.5 py-1.5 align-top [overflow-wrap:normal]";
-var BODY = cn("flex min-w-0 flex-col gap-3 text-[0.8125rem] leading-normal text-foreground [overflow-wrap:anywhere]", "[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty", "[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold", "[&_h1]:text-[1.03125rem] [&_h2]:text-[0.875rem] [&_:is(h3,h4,h5,h6)]:text-[0.8125rem]", "[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-[7px]", "[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground", "[&_:not(pre)>code]:rounded-[4px] [&_:not(pre)>code]:bg-secondary [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.75rem]", "[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border");
-var PRE = "overflow-x-auto rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre [overflow-wrap:normal]";
+var BODY = cn("flex min-w-0 flex-col gap-3 text-sm leading-normal text-foreground [overflow-wrap:anywhere]", "[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty", "[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold", "[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm", "[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-[7px]", "[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground", "[&_:not(pre)>code]:rounded-[4px] [&_:not(pre)>code]:bg-secondary [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-xs", "[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border");
+var PRE = "overflow-x-auto rounded-lg bg-secondary p-2.5 font-mono text-xs leading-[1.55] font-normal whitespace-pre [overflow-wrap:normal]";
 var issueUrl = (url, key, tag, images) => {
   if (tag === "img" && key === "src")
     return Object.hasOwn(images, url) ? images[url] : url;
@@ -49460,10 +49614,10 @@ function IssueMarkdown({ text, images }) {
 
 // engine/board/page/board/conversation.tsx
 var jsx_runtime17 = __toESM(require_jsx_runtime());
-var HEAD = "flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] leading-normal text-muted-foreground";
+var HEAD = "flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-normal text-muted-foreground";
 var NO_ITEMS = new Set;
 var Time = ({ at }) => /* @__PURE__ */ jsx_runtime17.jsx("time", {
-  className: "font-mono text-[0.71875rem] font-normal tabular-nums",
+  className: "font-mono text-xs font-normal tabular-nums",
   dateTime: at,
   children: clock(at, true)
 });
@@ -49549,6 +49703,7 @@ function Conversation({
     if (comments !== null)
       onCount?.(comments);
   }, [comments, onCount]);
+  const body = view?.title ? bodyWithoutTitle(view.body, view.title) : view?.body;
   const failure = error && /* @__PURE__ */ jsx_runtime17.jsx("p", {
     className: WARNING,
     children: `Cannot read the issue: ${error.message}`
@@ -49560,9 +49715,8 @@ function Conversation({
           /* @__PURE__ */ jsx_runtime17.jsxs("div", {
             className: "flex flex-wrap items-center gap-1.5",
             children: [
-              /* @__PURE__ */ jsx_runtime17.jsx(Badge, {
-                variant: "secondary",
-                children: view.state === "open" ? "Open" : "Closed"
+              /* @__PURE__ */ jsx_runtime17.jsx(IssueState, {
+                state: view.state
               }),
               view.labels.map((label) => /* @__PURE__ */ jsx_runtime17.jsx(Badge, {
                 variant: "outline",
@@ -49578,14 +49732,14 @@ function Conversation({
                 className: "flex flex-col gap-2",
                 children: [
                   /* @__PURE__ */ jsx_runtime17.jsx("h3", {
-                    className: "m-0 text-[0.75rem] leading-normal font-medium text-card-foreground",
+                    className: "m-0 text-xs leading-normal font-medium text-card-foreground",
                     children: "Description"
                   }),
-                  view.body ? /* @__PURE__ */ jsx_runtime17.jsx(IssueMarkdown, {
-                    text: view.body,
+                  body ? /* @__PURE__ */ jsx_runtime17.jsx(IssueMarkdown, {
+                    text: body,
                     images: view.images
                   }) : /* @__PURE__ */ jsx_runtime17.jsx("p", {
-                    className: "m-0 text-[0.8125rem] text-muted-foreground",
+                    className: "m-0 text-sm text-muted-foreground",
                     children: "No description."
                   })
                 ]
@@ -49599,7 +49753,7 @@ function Conversation({
           })
         ]
       }) : failure ?? /* @__PURE__ */ jsx_runtime17.jsx("p", {
-        className: "m-0 text-[0.8125rem] text-muted-foreground",
+        className: "m-0 text-sm text-muted-foreground",
         children: "Loading the issue…"
       }),
       /* @__PURE__ */ jsx_runtime17.jsx("p", {
@@ -49613,39 +49767,13 @@ function Conversation({
 
 // engine/board/page/board/panel.tsx
 var jsx_runtime18 = __toESM(require_jsx_runtime());
-var SECTION_LABEL = "sec-label flex items-center gap-[7px] text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase";
-var MONO_ASIDE = "font-mono text-[0.71875rem] leading-none font-normal normal-nums";
-var TONES = {
-  waits: "text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))] bg-[color-mix(in_srgb,var(--needs-tint)_11%,transparent)]",
-  blocked: "text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))] bg-[color-mix(in_srgb,var(--needs-tint)_11%,transparent)]",
-  works: "text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] bg-[color-mix(in_srgb,var(--working)_13%,transparent)]",
-  starts: "text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] bg-[color-mix(in_srgb,var(--working)_13%,transparent)]",
-  "no-progress": "text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))] bg-[color-mix(in_srgb,var(--danger)_13%,transparent)]",
-  failed: "text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))] bg-[color-mix(in_srgb,var(--danger)_13%,transparent)]",
-  "dirty-tree": "text-[color-mix(in_srgb,var(--fg)_20%,var(--amber))] bg-[color-mix(in_srgb,var(--amber)_13%,transparent)]"
-};
-var MUTED_TONE = "bg-accent text-card-foreground";
+var MONO_ASIDE = "font-mono text-xs leading-none font-normal normal-nums";
 var NODE_TONES = {
-  waits: "text-needs",
-  blocked: "text-needs",
-  works: "text-working",
-  starts: "text-working",
-  "no-progress": "text-destructive",
-  failed: "text-destructive",
-  "dirty-tree": "text-caution"
-};
-var PILL_ICONS = {
-  works: "works",
-  starts: "works",
-  waits: "target",
-  "no-progress": "alert",
-  failed: "alert",
-  "set-aside": "aside",
-  stopping: "stop",
-  "dirty-tree": "diff",
-  blocked: "person",
-  "quota-wait": "clock",
-  "slot-wait": "clock"
+  needs: "text-needs",
+  working: "text-working",
+  danger: "text-destructive",
+  caution: "text-caution",
+  neutral: ""
 };
 var ASKS = {
   dialog: ["question", "waits for your answer"],
@@ -49656,12 +49784,13 @@ function Section({ title, aside = null, children }) {
   return /* @__PURE__ */ jsx_runtime18.jsxs("section", {
     className: "flex flex-col gap-2",
     children: [
-      /* @__PURE__ */ jsx_runtime18.jsxs("h3", {
-        className: SECTION_LABEL,
+      /* @__PURE__ */ jsx_runtime18.jsxs(SectionLabel, {
+        level: "h3",
+        className: "flex items-center gap-[7px]",
         children: [
           title,
           aside && /* @__PURE__ */ jsx_runtime18.jsx("span", {
-            className: cn(MONO_ASIDE, "ml-auto tracking-[0] normal-case"),
+            className: cn(MONO_ASIDE, "ml-auto text-muted-foreground"),
             children: aside
           })
         ]
@@ -49670,7 +49799,7 @@ function Section({ title, aside = null, children }) {
     ]
   });
 }
-var TEXT = "m-0 text-[0.8125rem] leading-[1.45] text-card-foreground [overflow-wrap:anywhere]";
+var TEXT = "m-0 text-sm leading-[1.45] text-card-foreground [overflow-wrap:anywhere]";
 function Failure({ failure }) {
   return /* @__PURE__ */ jsx_runtime18.jsxs(jsx_runtime18.Fragment, {
     children: [
@@ -49684,7 +49813,7 @@ function Failure({ failure }) {
       /* @__PURE__ */ jsx_runtime18.jsx(Section, {
         title: "What happened",
         children: /* @__PURE__ */ jsx_runtime18.jsx("p", {
-          className: "m-0 max-h-48 max-w-[80ch] overflow-y-auto rounded-lg border border-border bg-secondary px-2.5 py-2 font-mono text-[0.71875rem] leading-[1.5] text-card-foreground [overflow-wrap:anywhere] whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+          className: "m-0 max-h-48 max-w-[80ch] overflow-y-auto rounded-lg border border-border bg-secondary px-2.5 py-2 font-mono text-xs leading-[1.5] text-card-foreground [overflow-wrap:anywhere] whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
           children: failure.detail
         })
       }),
@@ -49712,7 +49841,7 @@ function Failure({ failure }) {
   });
 }
 var Screen = ({ card }) => card.screen?.length ? /* @__PURE__ */ jsx_runtime18.jsx("pre", {
-  className: "m-0 rounded-lg border border-border bg-secondary px-3 py-2.5 font-mono text-[0.71875rem] leading-[1.55] font-normal [overflow-wrap:anywhere] whitespace-pre-wrap text-foreground",
+  className: "m-0 rounded-lg border border-border bg-secondary px-3 py-2.5 font-mono text-xs leading-[1.55] font-normal [overflow-wrap:anywhere] whitespace-pre-wrap text-foreground",
   children: card.screen.join(`
 `)
 }) : null;
@@ -49722,7 +49851,7 @@ function Ask({ card, actions, registry }) {
     className: "flex flex-col gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--needs-tint)_34%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_6%,var(--card))] px-3.5 py-3",
     children: [
       /* @__PURE__ */ jsx_runtime18.jsxs("div", {
-        className: "flex items-center gap-2 text-[0.75rem] text-muted-foreground [&_.icon]:size-3.5 [&_.icon]:text-needs",
+        className: "flex items-center gap-2 text-xs text-muted-foreground [&_.icon]:size-3.5 [&_.icon]:text-needs",
         children: [
           /* @__PURE__ */ jsx_runtime18.jsx(Icon, {
             name: glyph
@@ -49749,7 +49878,7 @@ function Ask({ card, actions, registry }) {
         className: "flex items-center justify-between gap-2",
         children: [
           /* @__PURE__ */ jsx_runtime18.jsx("span", {
-            className: "inline-flex items-center gap-1.5 text-[0.75rem] text-muted-foreground",
+            className: "inline-flex items-center gap-1.5 text-xs text-muted-foreground",
             children: "Answer it in the terminal pane."
           }),
           actions.slice(0, 1).map((action) => /* @__PURE__ */ jsx_runtime18.jsx(ActionButton, {
@@ -49782,17 +49911,17 @@ function Steps({
         className: "relative col-span-full grid min-h-8 grid-cols-subgrid items-center gap-2.5 not-last:after:absolute not-last:after:top-[23px] not-last:after:left-[7.5px] not-last:after:h-[18px] not-last:after:w-px not-last:after:bg-border-strong not-last:after:content-['']",
         children: [
           /* @__PURE__ */ jsx_runtime18.jsx("span", {
-            className: cn("grid size-4 place-items-center text-muted-foreground [&_.icon]:size-3.5", step.state === "done" && "rounded-[50%] bg-accent text-card-foreground [&_.icon]:size-[11px] [&_.icon]:stroke-2", step.state === "now" && cn("text-foreground", !isWaiting && NODE_TONES[card.state])),
+            className: cn("grid size-4 place-items-center text-muted-foreground [&_.icon]:size-3.5", step.state === "done" && "rounded-[50%] bg-accent text-card-foreground [&_.icon]:size-[11px] [&_.icon]:stroke-2", step.state === "now" && cn("text-foreground", !isWaiting && NODE_TONES[toneOf(card.state, false).tone])),
             children: /* @__PURE__ */ jsx_runtime18.jsx(Icon, {
-              name: step.state === "done" ? "check" : step.state === "now" ? PILL_ICONS[card.state] ?? "pending" : "pending"
+              name: step.state === "done" ? "check" : step.state === "now" ? toneOf(card.state, false).icon : "pending"
             })
           }),
           /* @__PURE__ */ jsx_runtime18.jsx("span", {
-            className: cn("font-mono text-[0.78125rem] leading-none font-normal text-card-foreground", step.state === "now" && "font-medium text-foreground", step.state === "next" && "text-muted-foreground"),
+            className: cn("font-mono text-sm leading-none font-normal text-card-foreground", step.state === "now" && "font-medium text-foreground", step.state === "next" && "text-muted-foreground"),
             children: step.name
           }),
           /* @__PURE__ */ jsx_runtime18.jsxs("span", {
-            className: cn("justify-self-end text-[0.75rem] text-muted-foreground", step.state === "now" && "first-letter:uppercase"),
+            className: cn("justify-self-end text-xs text-muted-foreground", step.state === "now" && "first-letter:uppercase"),
             children: [
               step.state === "done" ? "done" : step.state === "now" ? card.state ? stateLabel(card) : "next" : "",
               step.state === "next" && /* @__PURE__ */ jsx_runtime18.jsx("span", {
@@ -49818,11 +49947,11 @@ function Facts({ rows }) {
       return /* @__PURE__ */ jsx_runtime18.jsxs(import_react21.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime18.jsx("dt", {
-            className: cn("text-[0.78125rem] leading-[1.875rem] text-muted-foreground", !isText && "[align-self:start]"),
+            className: cn("text-sm leading-[1.875rem] text-muted-foreground", !isText && "[align-self:start]"),
             children: term
           }),
           /* @__PURE__ */ jsx_runtime18.jsx("dd", {
-            className: cn("m-0 min-w-0 [overflow-wrap:anywhere] whitespace-normal text-foreground", isText ? "py-1.5 font-mono text-[0.75rem] leading-normal font-normal" : "py-0 font-sans text-[0.78125rem] leading-normal font-normal"),
+            className: cn("m-0 min-w-0 [overflow-wrap:anywhere] whitespace-normal text-foreground", isText ? "py-1.5 font-mono text-xs leading-normal font-normal" : "py-0 font-sans text-sm leading-normal font-normal"),
             children: value
           }),
           copyable ? /* @__PURE__ */ jsx_runtime18.jsx(IconButton, {
@@ -49881,7 +50010,13 @@ function cardParts(card, isWaiting) {
         children: capital(card.epicWait.why)
       })
     ],
-    card.act && !COPIES[card.state] && ["Your act", card.act],
+    card.act && !COPIES[card.state] && [
+      "Your act",
+      /* @__PURE__ */ jsx_runtime18.jsx("span", {
+        className: "block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal",
+        children: card.act
+      })
+    ],
     card.rowHold?.reason && [
       "Reason",
       /* @__PURE__ */ jsx_runtime18.jsx("span", {
@@ -49906,17 +50041,19 @@ function cardParts(card, isWaiting) {
         className: cn("flex flex-wrap gap-2", hasHelp && "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 phone:grid-cols-1 phone:justify-items-start phone:gap-y-1"),
         children: actions.map((action, index) => /* @__PURE__ */ jsx_runtime18.jsxs(import_react21.Fragment, {
           children: [
-            action.group && action.group !== actions[index - 1]?.group && /* @__PURE__ */ jsx_runtime18.jsx("span", {
-              className: cn("mt-1 basis-full text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase", hasHelp && "[grid-column:1/-1]"),
+            action.group && action.group !== actions[index - 1]?.group && /* @__PURE__ */ jsx_runtime18.jsx(SectionLabel, {
+              level: "h3",
+              className: cn("mt-1 basis-full", hasHelp && "[grid-column:1/-1]"),
               children: action.group
             }),
             /* @__PURE__ */ jsx_runtime18.jsx(ActionButton, {
               card,
               action,
+              isQuiet: action !== actions.find((each) => !each.isGhost),
               className: cn("phone:min-h-11", hasHelp && firstGroup !== -1 && index >= firstGroup && "justify-self-start [grid-column:1/-1]")
             }),
             action.help && /* @__PURE__ */ jsx_runtime18.jsx("span", {
-              className: "self-center text-[0.75rem] text-muted-foreground",
+              className: "self-center text-xs text-muted-foreground",
               children: action.help
             })
           ]
@@ -49968,7 +50105,6 @@ function cardParts(card, isWaiting) {
         [card.type, card.step === card.type ? null : card.step].map((part, at) => part && /* @__PURE__ */ jsx_runtime18.jsxs(import_react21.Fragment, {
           children: [
             /* @__PURE__ */ jsx_runtime18.jsx("span", {
-              className: "opacity-60",
               children: "·"
             }),
             /* @__PURE__ */ jsx_runtime18.jsx("span", {
@@ -49988,19 +50124,11 @@ function cardParts(card, isWaiting) {
           children: card.title || (card.number === null ? "A session" : `Issue #${card.number}`)
         }),
         /* @__PURE__ */ jsx_runtime18.jsxs("div", {
-          className: "mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.78125rem] text-muted-foreground",
+          className: "mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted-foreground",
           children: [
-            /* @__PURE__ */ jsx_runtime18.jsxs("span", {
-              className: cn("inline-flex min-h-6 items-center gap-1.5 rounded-[7px] py-1 pr-[9px] pl-[7px] text-[0.75rem] leading-[1.25] font-medium [&_.icon]:size-[13px]", (state && !isWaiting && (state !== "waits" || asks) ? TONES[state] : undefined) ?? MUTED_TONE, state === "starts" && "[&_.icon]:animate-turn [&_.icon]:text-working"),
-              children: [
-                /* @__PURE__ */ jsx_runtime18.jsx(Icon, {
-                  name: state ? PILL_ICONS[state] ?? "pending" : "pending"
-                }),
-                /* @__PURE__ */ jsx_runtime18.jsx("span", {
-                  className: "[overflow-wrap:anywhere] whitespace-normal first-letter:uppercase",
-                  children: state ? stateLabel(card) : `next: ${card.step}`
-                })
-              ]
+            /* @__PURE__ */ jsx_runtime18.jsx(StateLabel, {
+              card,
+              isMuted: isWaiting || state === "waits" && !asks
             }),
             card.state !== "starts" && /* @__PURE__ */ jsx_runtime18.jsxs(jsx_runtime18.Fragment, {
               children: [
@@ -50010,7 +50138,7 @@ function cardParts(card, isWaiting) {
                 /* @__PURE__ */ jsx_runtime18.jsx(Timed, {
                   iso: card.since,
                   isFine: Boolean(card.sessionId) && LIVE.has(card.state),
-                  className: "font-mono text-[0.75rem] leading-none font-normal normal-nums"
+                  className: "font-mono text-xs leading-none font-normal normal-nums"
                 })
               ]
             })
@@ -50026,11 +50154,12 @@ function cardParts(card, isWaiting) {
   };
 }
 var Title = ({ children }) => /* @__PURE__ */ jsx_runtime18.jsx("h2", {
-  className: "m-0 text-[1.03125rem] leading-[1.4] font-semibold tracking-[-0.016em] text-pretty text-foreground [overflow-wrap:anywhere]",
+  tabIndex: -1,
+  className: "m-0 text-lg font-semibold tracking-[-0.016em] text-pretty text-foreground [overflow-wrap:anywhere]",
   id: "panel-title",
   children
 });
-var CLOSED = "m-0 text-[0.8125rem] text-muted-foreground";
+var CLOSED = "m-0 text-sm text-muted-foreground";
 var useIssue = (number) => useQuery({
   queryKey: issueKey(number, screen.read()?.revisions[number] ?? null),
   queryFn: readIssue,
@@ -50050,9 +50179,8 @@ function IssueTitle({ number }) {
       }),
       data && /* @__PURE__ */ jsx_runtime18.jsx("div", {
         className: "mt-2.5 flex",
-        children: /* @__PURE__ */ jsx_runtime18.jsx(Badge, {
-          variant: "secondary",
-          children: data.state === "open" ? "Open" : "Closed"
+        children: /* @__PURE__ */ jsx_runtime18.jsx(IssueState, {
+          state: data.state
         })
       })
     ]
@@ -50102,7 +50230,7 @@ var closedParts = (source) => source.kind === "landed" ? {
         children: source.entry.title
       }),
       /* @__PURE__ */ jsx_runtime18.jsx("p", {
-        className: "mt-2.5 mb-0 text-[0.78125rem] text-muted-foreground",
+        className: "mt-2.5 mb-0 text-sm text-muted-foreground",
         children: `Landed on ${source.trunk} in ${source.entry.sha.slice(0, 7)}, ${clock(source.entry.committedAt, true)}`
       })
     ]
@@ -50140,7 +50268,7 @@ function Details({ source }) {
         className: "relative flex min-h-12 flex-none items-center gap-1 pr-2.5 pb-px pl-4 phone:min-h-14",
         children: [
           /* @__PURE__ */ jsx_runtime18.jsx("div", {
-            className: "flex min-w-0 flex-1 items-center gap-[7px] overflow-hidden font-mono text-[0.71875rem] leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center",
+            className: "flex min-w-0 flex-1 items-center gap-[7px] overflow-hidden font-mono text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center",
             children: head
           }),
           open,
@@ -50182,7 +50310,7 @@ function Details({ source }) {
                     children: [
                       "Conversation ",
                       comments !== null && /* @__PURE__ */ jsx_runtime18.jsx(Badge, {
-                        variant: "secondary",
+                        variant: "number",
                         children: comments
                       })
                     ]
@@ -50230,6 +50358,8 @@ function Panel() {
     last.current = { key: details, card: found.card };
   const source = found ?? (details !== null && last.current?.key === details ? { kind: "card", card: last.current.card, isWaiting: false } : null);
   const kept = useKeptFocus((box, lost) => {
+    if (lost.id === "panel-title")
+      return box.querySelector("#panel-title");
     const label = lost.getAttribute("aria-label");
     if (!label)
       return null;
@@ -50838,7 +50968,7 @@ function ToastItem({ toast }) {
       }),
       /* @__PURE__ */ jsx_runtime19.jsx(ToastAction, {
         render: /* @__PURE__ */ jsx_runtime19.jsx(Button2, {
-          variant: "outline",
+          variant: "secondary",
           className: "phone:min-h-11 phone:min-w-11"
         })
       }),
@@ -51113,7 +51243,7 @@ function ScreenHeader({
         className: "flex min-w-0 flex-none items-center gap-2.5 phone:gap-1.5",
         children: [
           /* @__PURE__ */ jsx_runtime21.jsx("h2", {
-            className: "text-sm leading-[1.38] font-semibold tracking-[-0.012em] whitespace-nowrap text-foreground",
+            className: "text-base leading-[1.38] font-semibold tracking-[-0.012em] whitespace-nowrap text-foreground",
             id,
             children: title
           }),
@@ -52047,7 +52177,7 @@ function FilterMenu() {
                   children: "Filter by domain"
                 }),
                 [...domains, NO_DOMAIN].map((name) => /* @__PURE__ */ jsx_runtime23.jsxs("label", {
-                  className: `flex min-h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 text-[0.8125rem] hover:bg-accent phone:min-h-11 ${name === NO_DOMAIN ? "mt-1 border-t border-border text-muted-foreground" : "text-foreground"}`,
+                  className: `flex min-h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-accent phone:min-h-11 ${name === NO_DOMAIN ? "mt-1 border-t border-border text-muted-foreground" : "text-foreground"}`,
                   children: [
                     /* @__PURE__ */ jsx_runtime23.jsx("input", {
                       type: "checkbox",
@@ -52060,7 +52190,7 @@ function FilterMenu() {
                       children: label(name)
                     }),
                     /* @__PURE__ */ jsx_runtime23.jsx("span", {
-                      className: "font-mono text-[0.71875rem] text-muted-foreground tabular-nums",
+                      className: "font-mono text-xs text-muted-foreground tabular-nums",
                       children: counts.get(name)
                     })
                   ]
@@ -52083,7 +52213,7 @@ function FilterMenu() {
           type: "button",
           title: "Clear the filter and show them",
           "aria-label": plural2(hidden, "hidden issue needs you", "hidden issues need you"),
-          className: "inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-[0.78125rem] leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_60%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_14%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2",
+          className: "inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_60%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_14%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2",
           onClick: clear,
           children: [
             /* @__PURE__ */ jsx_runtime23.jsx("span", {
@@ -52576,7 +52706,7 @@ function Queue() {
 // engine/board/page/board/history.tsx
 var import_react29 = __toESM(require_react());
 var jsx_runtime25 = __toESM(require_jsx_runtime());
-var NOTE3 = "my-3.5 text-[0.75rem] text-muted-foreground";
+var NOTE3 = "my-3.5 text-xs text-muted-foreground";
 var ACTION = "w-7 p-0 [grid-area:action] phone:min-h-11 phone:min-w-11";
 var LINK2 = "[a&:hover]:underline [a&:hover]:underline-offset-[3px]";
 var makeVisual = async (number) => {
@@ -52607,7 +52737,7 @@ function VisualControl({ entry, isPressed }) {
   if (state === "making") {
     const name = `The visual of #${number} is in the making`;
     return /* @__PURE__ */ jsx_runtime25.jsx("span", {
-      className: "inline-flex min-h-7 w-7 items-center justify-center gap-1.5 rounded-lg border phone:min-h-11 phone:min-w-11 border-[color-mix(in_srgb,var(--working)_30%,transparent)] bg-[color-mix(in_srgb,var(--working)_10%,transparent)] p-0 text-[0.78125rem] leading-none font-medium text-[color-mix(in_srgb,var(--working)_80%,var(--fg))] [grid-area:action] [&_.icon]:size-[13px] [&_.icon]:animate-turn",
+      className: "inline-flex min-h-7 w-7 items-center justify-center gap-1.5 rounded-lg border phone:min-h-11 phone:min-w-11 border-[color-mix(in_srgb,var(--working)_30%,transparent)] bg-[color-mix(in_srgb,var(--working)_10%,transparent)] p-0 text-sm leading-none font-medium text-[color-mix(in_srgb,var(--working)_80%,var(--fg))] [grid-area:action] [&_.icon]:size-[13px] [&_.icon]:animate-turn",
       role: "status",
       tabIndex: -1,
       "aria-label": name,
@@ -52647,7 +52777,7 @@ function Landed({
         children: /* @__PURE__ */ jsx_runtime25.jsx("div", {
           className: "mx-auto flex min-h-12 w-full max-w-[920px] items-center justify-between gap-3 px-4 py-2.5 phone:min-h-14 phone:px-3",
           children: /* @__PURE__ */ jsx_runtime25.jsx("h2", {
-            className: "m-0 text-[0.875rem] text-foreground [overflow-wrap:anywhere]",
+            className: "m-0 text-base text-foreground [overflow-wrap:anywhere]",
             children: history2 ? `Landed on ${history2.trunk}` : "Landed history"
           })
         })
@@ -52673,16 +52803,16 @@ function Landed({
               entries.length ? /* @__PURE__ */ jsx_runtime25.jsx("ol", {
                 className: "m-0 grid list-none grid-cols-[minmax(46px,max-content)_minmax(0,1fr)_auto] gap-x-2.5 p-0",
                 children: entries.map((entry) => /* @__PURE__ */ jsx_runtime25.jsxs("li", {
-                  className: "col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-[0.8125rem] [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary",
+                  className: "col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-sm [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary",
                   children: [
                     /* @__PURE__ */ jsx_runtime25.jsxs("button", {
                       type: "button",
-                      className: "group/open grid cursor-pointer grid-cols-subgrid items-baseline rounded-md phone:min-h-11 border-0 bg-transparent p-0 text-left text-[0.8125rem] [grid-area:title] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+                      className: "group/open grid cursor-pointer grid-cols-subgrid items-baseline rounded-md phone:min-h-11 border-0 bg-transparent p-0 text-left text-sm [grid-area:title] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
                       "data-history-key": entry.number,
                       onClick: () => openIssue(entry.number, "conversation", "history"),
                       children: [
                         /* @__PURE__ */ jsx_runtime25.jsx("span", {
-                          className: "font-mono text-[0.75rem] text-muted-foreground",
+                          className: "font-mono text-xs text-muted-foreground",
                           children: `#${entry.number}`
                         }),
                         /* @__PURE__ */ jsx_runtime25.jsx("span", {
@@ -52692,7 +52822,7 @@ function Landed({
                       ]
                     }),
                     /* @__PURE__ */ jsx_runtime25.jsxs("span", {
-                      className: "flex items-baseline gap-1.5 text-[0.75rem] text-muted-foreground [align-self:start] [grid-area:meta]",
+                      className: "flex items-baseline gap-1.5 text-xs text-muted-foreground [align-self:start] [grid-area:meta]",
                       children: [
                         /* @__PURE__ */ jsx_runtime25.jsx(CommitLink, {
                           entry
@@ -52732,7 +52862,7 @@ function Landed({
 }
 function CommitLink({ entry }) {
   return /* @__PURE__ */ jsx_runtime25.jsx(Link, {
-    className: cn("font-mono text-[0.75rem] text-muted-foreground", LINK2),
+    className: cn("font-mono text-xs text-muted-foreground", LINK2),
     url: entry.commitUrl,
     label: `Commit ${entry.sha}`,
     title: entry.sha,
@@ -54524,7 +54654,7 @@ function DropdownMenuContent({
 function DropdownMenuItem({ className, ...props }) {
   return /* @__PURE__ */ jsx_runtime26.jsx(MenuItem, {
     "data-slot": "dropdown-menu-item",
-    className: cn("grid min-h-8 w-full cursor-pointer grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[7px] px-[9px] py-1.5 text-left text-[0.8125rem] outline-none [&:hover]:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-45 phone:min-h-11 [&_.icon]:size-3.5 [&_.icon]:text-muted-foreground [&_kbd]:min-h-5 [&_kbd]:min-w-5 [&_kbd]:text-[0.6875rem] [&_kbd]:text-card-foreground pointer-coarse:[&_kbd]:hidden phone:[&_kbd]:hidden", className),
+    className: cn("grid min-h-8 w-full cursor-pointer grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[7px] px-[9px] py-1.5 text-left text-sm outline-none [&:hover]:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-45 phone:min-h-11 [&_.icon]:size-3.5 [&_.icon]:text-muted-foreground [&_kbd]:min-h-5 [&_kbd]:min-w-5 [&_kbd]:text-xs [&_kbd]:text-card-foreground pointer-coarse:[&_kbd]:hidden phone:[&_kbd]:hidden", className),
     ...props
   });
 }
@@ -54566,7 +54696,7 @@ function Entries({ list, close }) {
             children: entry.label
           }),
           entry.tag && /* @__PURE__ */ jsx_runtime27.jsx("em", {
-            className: "flex-none rounded-full bg-accent px-[7px] py-px text-[0.6875rem] text-foreground not-italic",
+            className: "flex-none rounded-full bg-accent px-[7px] py-px text-xs text-foreground not-italic",
             children: entry.tag
           })
         ]
@@ -54669,28 +54799,31 @@ function HeldPanel({ card }) {
         className: "flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5",
         children: [
           held && /* @__PURE__ */ jsx_runtime28.jsxs("span", {
-            className: "inline-flex min-w-0 gap-[5px] font-mono text-[0.6875rem] leading-none whitespace-nowrap text-muted-foreground tabular-nums",
+            className: "inline-flex min-w-0 flex-wrap items-baseline gap-[5px] font-mono text-xs leading-none text-muted-foreground tabular-nums",
             children: [
               /* @__PURE__ */ jsx_runtime28.jsxs("span", {
                 title: "Head commit",
+                className: "whitespace-nowrap",
                 children: [
                   "head ",
                   /* @__PURE__ */ jsx_runtime28.jsx("button", {
                     type: "button",
                     "aria-label": `Copy the full head SHA ${short(held.head)}`,
                     title: "Copy the full head SHA",
-                    className: `${TAP} cursor-pointer rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`,
+                    className: `${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`,
                     onClick: () => void copy(held.head, "head SHA"),
                     children: short(held.head)
+                  }),
+                  /* @__PURE__ */ jsx_runtime28.jsx("span", {
+                    "aria-hidden": "true",
+                    className: "ml-[5px]",
+                    children: "·"
                   })
                 ]
               }),
               /* @__PURE__ */ jsx_runtime28.jsx("span", {
-                "aria-hidden": "true",
-                children: "·"
-              }),
-              /* @__PURE__ */ jsx_runtime28.jsx("span", {
                 title: "Patch ID",
+                className: "whitespace-nowrap",
                 children: `patch ${short(held.patch)}`
               })
             ]
@@ -54773,18 +54906,6 @@ function HeldPanel({ card }) {
 
 // engine/board/page/board/card.tsx
 var jsx_runtime29 = __toESM(require_jsx_runtime());
-var STATUS_ICONS = {
-  works: "works",
-  starts: "works",
-  waits: "target",
-  "no-progress": "alert",
-  failed: "alert",
-  stopping: "stop",
-  "dirty-tree": "diff",
-  blocked: "person",
-  "quota-wait": "clock",
-  "slot-wait": "clock"
-};
 function UnreadDot({ className }) {
   return /* @__PURE__ */ jsx_runtime29.jsx("i", {
     className: cn("size-[7px] flex-none rounded-[50%] bg-foreground shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]", className),
@@ -54804,14 +54925,14 @@ var SEG_NOW = {
   "dirty-tree": "bg-caution [box-shadow:none]",
   starts: "bg-transparent [box-shadow:inset_0_0_0_1.5px_var(--working)]"
 };
-var segOf = (state, cardState) => state === "done" ? "w-3.5 bg-muted-foreground [box-shadow:none] cq-259:w-1.5" : state === "now" ? `w-5 cq-259:w-2.5 ${SEG_NOW[cardState ?? ""] ?? "bg-foreground [box-shadow:none]"}` : "w-3.5 bg-transparent [box-shadow:inset_0_0_0_1px_var(--fg3)] cq-259:w-1.5";
+var segOf = (state, cardState) => state === "done" ? "w-3.5 bg-muted-foreground [box-shadow:none] @max-[339px]:w-2" : state === "now" ? `w-5 @max-[339px]:w-2 ${SEG_NOW[cardState ?? ""] ?? "bg-foreground [box-shadow:none]"}` : "w-3.5 bg-transparent [box-shadow:inset_0_0_0_1px_var(--fg3)] @max-[339px]:w-2";
 function Track({ card, flow, isMuted }) {
   const steps = laneTrack(card, flow);
   if (!steps)
     return null;
   const at = steps.findIndex((step) => step.state === "now");
   return /* @__PURE__ */ jsx_runtime29.jsx("span", {
-    className: "ml-auto inline-flex flex-none items-center gap-[3px] pl-2 cq-259:pl-0",
+    className: "ml-auto inline-flex flex-none items-center gap-[3px] @max-[219px]:hidden",
     "data-track": "",
     role: "img",
     "aria-label": `Step ${at + 1} of ${steps.length}: ${steps[at]?.name}`,
@@ -54824,144 +54945,26 @@ function Track({ card, flow, isMuted }) {
 function StartLabel({ pair }) {
   const name = startName(pair);
   return /* @__PURE__ */ jsx_runtime29.jsx("span", {
-    className: "inline-flex min-h-[18px] cursor-help items-stretch font-mono text-[0.6875rem] leading-none font-medium whitespace-nowrap text-card-foreground",
+    className: "inline-flex cursor-help items-center gap-1.5 font-mono text-xs leading-4 font-normal whitespace-nowrap text-muted-foreground",
     title: name,
     role: "img",
     "aria-label": name,
-    children: ["model", "level"].map((part) => {
-      const isDefault = pair.source[part] === "default";
-      const bothDefault = pair.source.model === "default" && pair.source.level === "default";
-      return /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-        className: cn("inline-flex items-center gap-[3px] px-[7px] text-foreground [&_svg.icon]:size-[9px]", part === "model" ? "rounded-l-[9px] bg-[color-mix(in_srgb,var(--fg)_17%,transparent)]" : "rounded-r-[9px] bg-accent text-card-foreground", part === "level" && pair.source.model !== "default" && !isDefault && "ml-px", isDefault && "border border-dashed border-current bg-transparent px-1.5 text-muted-foreground", isDefault && part === "level" && bothDefault && "border-l-0 pl-[7px]"),
-        "data-part": part,
-        "data-source": pair.source[part],
-        children: [
-          pair.source[part] === "pinned" && /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
-            name: "pin"
-          }),
-          /* @__PURE__ */ jsx_runtime29.jsx("span", {
-            children: pair[part]
-          })
-        ]
-      }, part);
-    })
-  });
-}
-var STATE_TEXT = {
-  works: "text-working",
-  waits: "text-needs",
-  blocked: "text-needs",
-  "dirty-tree": "text-caution",
-  "no-progress": "text-destructive",
-  failed: "text-destructive"
-};
-var STATUS = "inline-flex items-center overflow-hidden font-sans text-[0.75rem] leading-[1.2] font-medium [&>*]:flex-none [&>*]:whitespace-nowrap [&>:last-child]:min-w-0 [&>:last-child]:text-ellipsis [&_.icon]:size-[13px]";
-var STEP = "font-mono text-[0.95em]";
-var DETAIL2 = "font-normal text-muted-foreground before:mr-[7px] before:opacity-70 before:content-['·'_/_'']";
-function Status({
-  card,
-  env,
-  hasGlyph = true,
-  isShort = false,
-  isMuted = false,
-  className
-}) {
-  const quiet = isShort ? "text-muted-foreground" : "text-card-foreground";
-  if (card.state === "set-aside")
-    return /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-      className: cn(STATUS, "min-w-0 gap-1 rounded-[999px] border border-dashed border-border-strong py-px pr-[7px] pl-[5px] text-card-foreground [&>:last-child]:flex-[0_1_auto] [&>:last-child]:overflow-hidden [&_.icon]:size-3", className),
+    children: ["model", "level"].map((part) => /* @__PURE__ */ jsx_runtime29.jsxs("span", {
+      className: "inline-flex items-center gap-[3px] [&_svg.icon]:size-[9px]",
+      "data-part": part,
+      "data-source": pair.source[part],
       children: [
-        /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
-          name: "aside"
+        pair.source[part] === "pinned" && /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
+          name: "pin"
         }),
         /* @__PURE__ */ jsx_runtime29.jsx("span", {
-          className: "font-semibold text-foreground first-letter:uppercase",
-          children: stateLabel(card)
-        }),
-        card.step && /* @__PURE__ */ jsx_runtime29.jsx("span", {
-          className: cn(DETAIL2, STEP, "cq-300:hidden"),
-          children: card.step
+          children: pair[part]
         })
       ]
-    });
-  if (card.state) {
-    const agent = isShort ? null : agentOf(card, env.registry);
-    return /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-      className: cn(STATUS, "min-w-0 gap-[7px] [&>:last-child]:flex-[0_1_auto] [&>:last-child]:overflow-hidden", isMuted ? "text-card-foreground" : STATE_TEXT[card.state] ?? quiet, card.state === "starts" && "[&_.icon]:animate-turn [&_.icon]:text-working", className),
-      children: [
-        hasGlyph && /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
-          name: STATUS_ICONS[card.state] ?? "pending"
-        }),
-        /* @__PURE__ */ jsx_runtime29.jsx("span", {
-          className: "first-letter:uppercase",
-          children: stateLabel(card)
-        }),
-        agent && /* @__PURE__ */ jsx_runtime29.jsx("span", {
-          className: cn(DETAIL2, "cq-360:absolute cq-360:-m-px cq-360:size-px cq-360:overflow-hidden cq-360:[clip:rect(0_0_0_0)] cq-360:whitespace-nowrap"),
-          children: agent.name
-        }),
-        !isShort && card.step && card.step !== card.type && /* @__PURE__ */ jsx_runtime29.jsx("span", {
-          className: cn(DETAIL2, STEP, "cq-300:hidden"),
-          children: card.step
-        })
-      ]
-    });
-  }
-  if (!card.step)
-    return /* @__PURE__ */ jsx_runtime29.jsx("span", {
-      className: cn(STATUS, "min-w-0 gap-[7px] [&>:last-child]:overflow-hidden", quiet, className)
-    });
-  return /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-    className: cn(STATUS, "min-w-[auto] gap-1 overflow-visible [&>:last-child]:flex-none [&>:last-child]:overflow-visible [&_.icon]:text-muted-foreground", isShort && "flex-wrap gap-y-1", quiet, className),
-    children: [
-      hasGlyph && /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
-        name: "pending"
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsx("span", {
-        className: "font-normal text-muted-foreground",
-        children: "next"
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsx("span", {
-        className: cn(STEP, "font-normal text-foreground"),
-        children: card.step
-      }),
-      card.effort && /* @__PURE__ */ jsx_runtime29.jsx(StartLabel, {
-        pair: card.effort
-      }),
-      card.gate === "auto" && /* @__PURE__ */ jsx_runtime29.jsx(GateLabel, {
-        mode: env.auto
-      })
-    ]
+    }, part))
   });
 }
-function LiveLine({ card }) {
-  if (!card.diff)
-    return null;
-  return /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-    className: "flex min-h-[18px] min-w-0 items-center gap-2 font-mono text-[0.75rem] leading-none font-normal text-card-foreground [&_.icon]:size-[13px] [&_.icon]:text-working",
-    title: "Changed since the branch left its base",
-    children: [
-      /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
-        name: "diff"
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsx("span", {
-        className: "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap",
-        children: `${card.diff.files} ${card.diff.files === 1 ? "file" : "files"} changed`
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-        className: "ml-auto flex-none text-muted-foreground tabular-nums",
-        children: [
-          /* @__PURE__ */ jsx_runtime29.jsx("i", {
-            className: "text-card-foreground not-italic",
-            children: `+${card.diff.added}`
-          }),
-          ` −${card.diff.removed}`
-        ]
-      })
-    ]
-  });
-}
-var ACT = "m-0 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_22%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_7%,transparent)] px-2.5 py-2 text-[0.75rem] leading-[1.45] text-card-foreground [overflow-wrap:anywhere]";
+var ACT = "m-0 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_22%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_7%,transparent)] px-2.5 py-2 text-xs leading-[1.45] text-card-foreground [overflow-wrap:anywhere]";
 function ActLine({ card }) {
   const what = copyWhat(card);
   const act = card.act;
@@ -54974,7 +54977,7 @@ function ActLine({ card }) {
     className: cn(ACT, "flex items-center gap-1.5 border-border bg-secondary py-[3px] pr-[3px] pl-2.5"),
     children: [
       /* @__PURE__ */ jsx_runtime29.jsx("code", {
-        className: "min-w-0 flex-1 font-mono text-[0.71875rem] leading-normal font-normal text-foreground [overflow-wrap:normal]",
+        className: "min-w-0 flex-1 font-mono text-xs leading-normal font-normal text-foreground [overflow-wrap:normal]",
         title: act,
         children: shortPath(act).split("/").map((part, index) => /* @__PURE__ */ jsx_runtime29.jsx(import_react32.Fragment, {
           children: index ? [/* @__PURE__ */ jsx_runtime29.jsx("wbr", {}, "w"), `/${part}`] : part
@@ -54991,7 +54994,8 @@ function ActLine({ card }) {
   });
 }
 function EpicTrack({ wait }) {
-  return /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
+  return /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+    className: "flex min-w-0 items-center gap-2 font-mono text-xs leading-[1.3] font-normal text-muted-foreground",
     children: [
       /* @__PURE__ */ jsx_runtime29.jsx("span", {
         className: "inline-flex min-w-0 items-center gap-[3px]",
@@ -55009,8 +55013,8 @@ function EpicTrack({ wait }) {
     ]
   });
 }
-var NOTE4 = "m-0 text-[0.75rem] leading-[1.45] [overflow-wrap:anywhere]";
-function StartLine({ number, launch, isCompact }) {
+var NOTE4 = "m-0 text-xs leading-[1.45] [overflow-wrap:anywhere]";
+function StartLine({ number, launch }) {
   const now = useScreen((state) => state.now);
   const isSlow = launch.phase === "pending" && now - launch.at >= SLOW_START;
   import_react32.useEffect(() => {
@@ -55018,110 +55022,30 @@ function StartLine({ number, launch, isCompact }) {
       screen.announceStart(number);
   }, [isSlow, number]);
   return /* @__PURE__ */ jsx_runtime29.jsx("p", {
-    className: cn(NOTE4, "text-card-foreground", isCompact && "col-[2/-1]"),
+    className: cn(NOTE4, "text-card-foreground"),
     "data-number": number,
     hidden: !isSlow,
     children: isSlow ? `${SLOW_START_TEXT} · ${age(new Date(launch.at).toISOString(), now, true)}` : null
   });
 }
-function StartNote({
-  card,
-  failure,
-  launch,
-  isCompact
-}) {
+function StartNote({ card, failure, launch }) {
   if (failure !== undefined)
     return /* @__PURE__ */ jsx_runtime29.jsx("p", {
-      className: cn(NOTE4, "text-destructive", isCompact && "col-[2/-1]"),
+      className: cn(NOTE4, "text-destructive"),
       children: `Last start failed: ${failure}`
     });
   if (card.state !== "starts" || card.number === null || launch?.phase !== "pending")
     return null;
   return /* @__PURE__ */ jsx_runtime29.jsx(StartLine, {
     number: card.number,
-    launch,
-    isCompact
-  });
-}
-function DetailsButton({ cardKey }) {
-  const isOpen = useShellStore((state) => state.shell.details === cardKey);
-  return /* @__PURE__ */ jsx_runtime29.jsx("button", {
-    type: "button",
-    className: "inline-flex min-h-6 min-w-6 cursor-pointer items-center rounded-md border border-transparent bg-transparent px-2 font-sans text-[0.75rem] font-medium text-card-foreground underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid phone:min-h-11",
-    "aria-expanded": isOpen,
-    "aria-controls": "panel",
-    onClick: (event) => {
-      event.stopPropagation();
-      if (isOpen)
-        closeDetails(true);
-      else
-        openDetails(cardKey);
-    },
-    children: isOpen ? "Hide details" : "Details"
-  });
-}
-function FailureLine({ card, failure, actions }) {
-  return /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-    className: "flex flex-wrap items-center gap-x-3 gap-y-2",
-    children: [
-      /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-        className: "min-w-0 flex-1 basis-[15rem]",
-        children: [
-          /* @__PURE__ */ jsx_runtime29.jsxs("p", {
-            className: "m-0 flex min-w-0 items-baseline text-[0.78125rem] leading-[1.45] text-card-foreground",
-            children: [
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: "flex-none font-semibold text-destructive",
-                children: failure.label
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: "flex-none whitespace-pre text-muted-foreground",
-                children: " · "
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: "min-w-0 truncate",
-                children: failure.detail
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime29.jsx("p", {
-            className: "m-0 flex items-center gap-1.5 text-[0.75rem] leading-[1.45] text-card-foreground [&_.icon]:size-[13px]",
-            role: "status",
-            children: failure.retry && /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-              children: [
-                /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
-                  name: "clock"
-                }),
-                /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-                  children: [
-                    retryLead(failure.retry),
-                    /* @__PURE__ */ jsx_runtime29.jsx("time", {
-                      dateTime: new Date(failure.retry.at).toISOString(),
-                      children: clockAt(failure.retry.at)
-                    })
-                  ]
-                })
-              ]
-            })
-          })
-        ]
-      }),
-      actions.length > 0 && /* @__PURE__ */ jsx_runtime29.jsx("div", {
-        className: "flex flex-none flex-wrap items-center gap-2",
-        children: actions.map((action) => /* @__PURE__ */ jsx_runtime29.jsx(ActionButton, {
-          card,
-          action,
-          className: "phone:h-11"
-        }, action.id))
-      })
-    ]
+    launch
   });
 }
 function AsideChip({ action }) {
   const isOpen = action.isBusy;
   return /* @__PURE__ */ jsx_runtime29.jsxs("button", {
     type: "button",
-    className: cn('group/chip ml-1 inline-flex [&_.icon]:size-[13px] h-[26px] min-w-[26px] shrink-0 cursor-pointer items-center gap-0 py-0 rounded-[7px] border border-transparent bg-transparent px-1.5 text-[0.75rem] font-medium text-muted-foreground transition-[background,border-color,color,gap] duration-150 ease-[ease] group-focus-within/card:text-card-foreground group-[:hover]/card:text-card-foreground focus-visible:gap-[5px] focus-visible:border-border focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring no-hover:gap-[5px] phone:relative phone:before:absolute phone:before:top-1/2 phone:before:left-1/2 phone:before:h-[max(100%,44px)] phone:before:w-[max(100%,44px)] phone:before:content-[""] phone:before:[transform:translate(-50%,-50%)]', !action.isDisabled && "[&:hover]:gap-[5px] [&:hover]:border-border [&:hover]:bg-accent [&:hover]:text-foreground", action.isDisabled && "cursor-not-allowed opacity-[0.42]", isOpen && "cursor-not-allowed gap-[5px] opacity-70"),
+    className: cn('group/chip inline-flex [&_.icon]:size-[13px] h-[26px] min-w-[26px] shrink-0 cursor-pointer items-center gap-0 py-0 rounded-[7px] border border-transparent bg-transparent px-1.5 text-xs font-medium text-muted-foreground transition-[background,border-color,color,gap] duration-150 ease-[ease] group-focus-within/card:text-card-foreground group-[:hover]/card:text-card-foreground focus-visible:gap-[5px] focus-visible:border-border focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring no-hover:gap-[5px] phone:relative phone:before:absolute phone:before:top-1/2 phone:before:left-1/2 phone:before:h-[max(100%,44px)] phone:before:w-[max(100%,44px)] phone:before:content-[""] phone:before:[transform:translate(-50%,-50%)]', !action.isDisabled && "[&:hover]:gap-[5px] [&:hover]:border-border [&:hover]:bg-accent [&:hover]:text-foreground", action.isDisabled && "cursor-not-allowed opacity-[0.42]", isOpen && "cursor-not-allowed gap-[5px] opacity-70"),
     title: action.title,
     "aria-label": action.name,
     "aria-disabled": action.isDisabled ? "true" : undefined,
@@ -55150,7 +55074,6 @@ function CardMenu({
   kind,
   card,
   cardKey,
-  isCompact,
   menu,
   anchor,
   trigger,
@@ -55162,7 +55085,7 @@ function CardMenu({
   return /* @__PURE__ */ jsx_runtime29.jsxs(DropdownMenu, {
     open: menu === kind,
     modal: false,
-    onOpenChange: (isOpen) => isOpen ? screen.openMenu(cardKey, kind, isCompact) : close(),
+    onOpenChange: (isOpen) => isOpen ? screen.openMenu(cardKey, kind) : close(),
     children: [
       children,
       /* @__PURE__ */ jsx_runtime29.jsxs(DropdownMenuContent, {
@@ -55180,40 +55103,16 @@ function CardMenu({
     ]
   });
 }
-var RINGS = {
-  flat: {
-    none: "[box-shadow:none]",
-    fg: "[box-shadow:0_0_0_1px_color-mix(in_srgb,var(--fg3)_80%,transparent)]",
-    needs: "[box-shadow:none]"
-  },
-  plain: {
-    none: "[box-shadow:var(--raise)]",
-    fg: "[box-shadow:0_0_0_1px_color-mix(in_srgb,var(--fg3)_80%,transparent),var(--raise)]",
-    needs: "[box-shadow:0_0_0_1px_color-mix(in_srgb,var(--needs)_80%,transparent),var(--raise)]"
-  },
-  stripe: {
-    none: "[box-shadow:inset_3px_0_0_var(--needs-tint),var(--raise)]",
-    fg: "[box-shadow:inset_3px_0_0_var(--needs-tint),0_0_0_1px_color-mix(in_srgb,var(--fg3)_80%,transparent),var(--raise)]",
-    needs: "[box-shadow:inset_3px_0_0_var(--needs-tint),0_0_0_1px_color-mix(in_srgb,var(--needs)_80%,transparent),var(--raise)]"
-  }
-};
-var lookOf = (isSelected, isWaits, isStripe, isFlat) => cn(isSelected ? isWaits ? "border-[color-mix(in_srgb,var(--needs)_80%,transparent)]" : "border-[color-mix(in_srgb,var(--fg3)_80%,transparent)]" : isWaits ? "border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)]" : "[&:hover]:border-border-strong", isWaits ? "isolate bg-[color-mix(in_srgb,var(--needs-tint)_6%,var(--card))] [--fg3:var(--fg2)] before:pointer-events-none before:absolute before:inset-0 before:z-[-1] before:animate-attention before:rounded-[inherit] before:bg-[color-mix(in_srgb,var(--needs-tint)_10%,transparent)] before:content-[''] motion-reduce:before:opacity-70" : "[&:hover]:bg-card-hover", isFlat && "bg-transparent", RINGS[isFlat ? "flat" : isStripe ? "stripe" : "plain"][isSelected ? isWaits ? "needs" : "fg" : "none"]);
-var OPEN2 = {
-  stop: { idle: "open-288:hidden open-304:hidden", busy: "open-317:hidden open-333:hidden" },
-  aside: { idle: "open-324:hidden open-340:hidden", busy: "open-353:hidden open-369:hidden" }
-};
+var META = "font-mono text-xs leading-4 font-normal text-muted-foreground";
 var Card2 = import_react32.memo(function Card2({
   card,
   cardKey,
   column,
-  isCompact,
   level,
   isSelected,
   isUnread,
   isStop,
   isBelow,
-  isHold,
-  isPipeline,
   menu,
   env,
   refusal,
@@ -55230,28 +55129,13 @@ var Card2 = import_react32.memo(function Card2({
   });
   const actions = actionsOf(card);
   const failureActions = actions.filter(isFailureAction);
-  const [main] = isCompact ? actions : actions.filter((action) => !isFailureAction(action));
+  const [main] = actions.filter((action) => !isFailureAction(action));
   const isQuiet = column !== "needs";
   const isWaiting = column === "waiting";
   const text = card.title || `Issue #${card.number}`;
   const Heading = level;
-  const title = /* @__PURE__ */ jsx_runtime29.jsx(Heading, {
-    className: cn("m-0 line-clamp-2 min-w-0 font-sans text-[0.875rem] leading-[1.38] font-semibold tracking-[-0.012em] text-pretty text-foreground [&_a:hover]:underline [&_a:hover]:decoration-border-strong [&_a:hover]:underline-offset-3", isCompact && "text-[0.8125rem] leading-[1.125rem] font-medium"),
-    id: `t-${cardKey}`,
-    title: text,
-    children: /* @__PURE__ */ jsx_runtime29.jsx(Link, {
-      className: "",
-      url: card.url,
-      children: text
-    })
-  });
-  const number = /* @__PURE__ */ jsx_runtime29.jsx(Num, {
-    className: isCompact ? "flex-none" : undefined,
-    url: card.url,
-    children: `#${card.number}`
-  });
   const runs = runEntries(card);
-  const hasTrigger = menu !== null && (menu.kind === "run" ? runs.length > 0 : menu.isCompact === isCompact);
+  const hasTrigger = menu !== null && (menu.kind === "run" ? runs.length > 0 : true);
   const open = hasTrigger ? menu.kind : null;
   import_react32.useEffect(() => {
     if (menu !== null && !hasTrigger)
@@ -55261,7 +55145,6 @@ var Card2 = import_react32.memo(function Card2({
     kind: "run",
     card,
     cardKey,
-    isCompact,
     menu: open,
     anchor: runWith,
     trigger: runWith,
@@ -55272,7 +55155,7 @@ var Card2 = import_react32.memo(function Card2({
       className: buttonVariants({
         variant: "icon",
         size: "icon",
-        className: cn("[&_.i-chevron]:[transform:rotate(90deg)]", isCompact && "phone:h-11 phone:min-w-11")
+        className: "[&_.i-chevron]:[transform:rotate(90deg)] phone:h-11 phone:min-w-11"
       }),
       "aria-label": runs.includes("rule") ? "Run with another agent or at another level" : "Run with another agent",
       title: runs.includes("rule") ? "Run with another agent or at another level" : "Run with another agent",
@@ -55281,324 +55164,224 @@ var Card2 = import_react32.memo(function Card2({
       })
     })
   });
-  const isIconOnly = isPipeline && isCompact && main !== undefined && !main.isMain;
-  const mainButton = main ? /* @__PURE__ */ jsx_runtime29.jsx(ActionButton, {
-    card,
-    action: main,
-    isQuiet,
-    className: cn(isCompact ? "phone:h-11 phone:min-w-11" : "phone:h-11", isCompact && !runMenu && "[grid-area:1/3] cq-259:justify-self-start cq-259:[grid-area:3/2]", isIconOnly && "w-7 p-0 [&_.label]:hidden")
-  }, main.id) : null;
   const aside = card.state === "set-aside" && card.path ? `The lane worktree has uncommitted changes: ${shortPath(card.path)}` : null;
   const headAct = actions.find((action) => action.id === "aside" || action.id === "stop");
-  const chipKind = headAct?.icon === "stop" ? "stop" : headAct?.icon === "aside" ? "aside" : null;
-  const hideOnOpen = chipKind ? cn(OPEN2[chipKind].idle, headAct?.isBusy && OPEN2[chipKind].busy) : "";
-  const isWaits = card.state === "waits";
-  const isNext = !card.state && Boolean(card.step);
-  const className = cn("@container cursor-default", isCompact ? "compact flex-col grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-[5px] py-2.5 pr-2.5 pl-3" : "flex flex-col gap-2 px-3.5 py-3", "relative flex-none transition-[border-color,background-color] duration-150 ease-[ease]", lookOf(isSelected, isWaits, isPipeline && column === "needs", isWaiting), isHold && "w-[340px] phone:w-auto", isSelected && "is-selected", isUnread && "is-unread", column === "needs" && "is-needs");
-  const warning = isCompact ? cn(WARNING, "col-[2/-1] mt-1.5 px-2 py-[5px]") : WARNING;
-  const moreTrigger = /* @__PURE__ */ jsx_runtime29.jsx(DropdownMenuTrigger, {
-    ref: more,
-    className: buttonVariants({
-      variant: "icon",
-      size: "icon",
-      className: "-mt-[5px] -mr-1.5 -mb-[5px] phone:-mt-1.5 phone:-mr-2 phone:-mb-1.5 phone:size-11"
-    }),
-    "aria-label": "More actions (m)",
-    title: "More actions (m)",
-    children: /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
-      name: "dots"
-    })
-  });
-  const timed = card.state !== "starts" && /* @__PURE__ */ jsx_runtime29.jsx(Timed, {
-    iso: card.since,
-    isFine: Boolean(card.sessionId) && LIVE.has(card.state),
-    className: "mr-0.5 font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground normal-nums cq-360:mr-auto"
-  });
-  const agent = agentOf(card, env.registry);
-  const body = isCompact ? /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-    children: [
-      /* @__PURE__ */ jsx_runtime29.jsx(Mark, {
-        card,
-        registry: env.registry
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-        className: "contents",
-        children: [
-          title,
-          card.epicWait ? /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-            children: [
-              /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-                className: "col-[2/-1] flex min-w-0 items-center gap-2 font-mono text-[0.75rem] leading-[1.3] font-normal text-muted-foreground",
-                children: [
-                  number,
-                  /* @__PURE__ */ jsx_runtime29.jsx(EpicTrack, {
-                    wait: card.epicWait
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsxs("p", {
-                className: "col-[2/-1] m-0 text-[0.75rem] leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]",
-                children: [
-                  /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                    className: "font-semibold text-needs",
-                    children: "Waits for its acceptance."
-                  }),
-                  " ",
-                  capital(/[.!?]$/.test(card.epicWait.why) ? card.epicWait.why : `${card.epicWait.why}.`)
-                ]
-              })
-            ]
-          }) : /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-            className: "col-[2/-1] flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 overflow-hidden font-mono text-[0.75rem] leading-[1.3] font-normal text-muted-foreground",
-            children: [
-              number,
-              card.type && card.type !== card.step && /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-                className: "inline-flex flex-none gap-1.5 whitespace-nowrap cq-340:hidden",
-                children: [
-                  /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                    className: "opacity-60",
-                    children: "·"
-                  }),
-                  card.type
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: isNext ? "hidden flex-none whitespace-nowrap opacity-60" : "flex-none whitespace-nowrap opacity-60",
-                children: "·"
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsx(Status, {
-                card,
-                env,
-                hasGlyph: card.state === "starts",
-                isShort: true,
-                isMuted: isWaiting,
-                className: "flex-[0_1_auto] whitespace-nowrap"
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime29.jsx(StartNote, {
-            card,
-            failure,
-            launch,
-            isCompact: true
-          }),
-          card.warning && /* @__PURE__ */ jsx_runtime29.jsx("p", {
-            className: warning,
-            children: card.warning
-          }),
-          aside && /* @__PURE__ */ jsx_runtime29.jsx("p", {
-            className: warning,
-            children: aside
-          }),
-          card.state === "held" && /* @__PURE__ */ jsx_runtime29.jsx("div", {
-            className: "col-[2/-1] mt-1",
-            children: /* @__PURE__ */ jsx_runtime29.jsx(HeldPanel, {
-              card
-            })
-          })
-        ]
-      }),
-      mainButton && (runMenu ? /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-        className: "inline-flex items-center gap-1.5 [grid-area:1/3] cq-259:justify-self-start cq-259:[grid-area:3/2]",
-        children: [
-          mainButton,
-          runMenu
-        ]
-      }) : mainButton),
-      isUnread && /* @__PURE__ */ jsx_runtime29.jsx(UnreadDot, {
-        className: "absolute top-[9px] left-[5px]"
-      })
-    ]
-  }) : card.failure ? /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-    children: [
-      /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-        className: "flex min-h-[18px] min-w-0 items-center gap-x-[7px] gap-y-1 font-mono cq-360:flex-wrap text-[0.71875rem] leading-none font-normal whitespace-nowrap text-muted-foreground phone:min-h-8 [&>*]:flex-none",
-        children: [
-          isUnread && /* @__PURE__ */ jsx_runtime29.jsx(UnreadDot, {}),
-          /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-            className: "inline-flex items-center gap-1.5 font-sans text-[0.75rem] font-semibold text-destructive [&_.icon]:size-[13px]",
-            children: [
-              /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
-                name: "alert"
-              }),
-              "Failed"
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime29.jsx("span", {
-            className: "opacity-60",
-            children: "·"
-          }),
-          number,
-          card.step && /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-            children: [
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: "opacity-60",
-                children: "·"
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                children: card.step
-              })
-            ]
-          }),
-          agent && /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-            children: [
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: "opacity-60 cq-360:hidden",
-                children: "·"
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: "flex-[0_1_auto]! min-w-0 truncate font-sans cq-360:sr-only",
-                children: agent.name
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime29.jsxs("span", {
-            className: "ml-auto inline-flex items-center gap-1",
-            children: [
-              headAct && /* @__PURE__ */ jsx_runtime29.jsx(AsideChip, {
-                action: headAct
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsx(DetailsButton, {
-                cardKey
-              }),
-              moreTrigger
-            ]
-          })
-        ]
-      }),
-      title,
-      /* @__PURE__ */ jsx_runtime29.jsx(FailureLine, {
-        card,
-        failure: card.failure,
-        actions: failureActions
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsx(StartNote, {
-        card,
-        failure,
-        launch,
-        isCompact: false
-      }),
-      card.warning && /* @__PURE__ */ jsx_runtime29.jsx("p", {
-        className: warning,
-        children: card.warning
-      }),
-      refusal && /* @__PURE__ */ jsx_runtime29.jsx("p", {
-        className: warning,
-        children: refusal
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-        className: "flex min-h-7 items-center justify-end gap-2",
-        children: [
-          timed,
-          mainButton,
-          runMenu
-        ]
-      })
-    ]
-  }) : /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-    children: [
-      /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-        className: "flex h-[18px] min-w-0 items-center gap-[7px] [&:not(:has(>[data-track]))>button:first-of-type]:ml-auto font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground phone:min-h-8",
-        children: [
-          isUnread && /* @__PURE__ */ jsx_runtime29.jsx(UnreadDot, {}),
-          /* @__PURE__ */ jsx_runtime29.jsx(Mark, {
-            card,
-            registry: env.registry,
-            identifiedByText: Boolean(card.state)
-          }),
-          number,
-          card.type && /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
-            children: [
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: cn("opacity-60", hideOnOpen),
-                children: "·"
-              }),
-              /* @__PURE__ */ jsx_runtime29.jsx("span", {
-                className: cn("min-w-0 overflow-hidden text-ellipsis whitespace-nowrap", hideOnOpen),
-                children: card.type
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime29.jsx(Track, {
-            card,
-            flow: env.flow,
-            isMuted: isWaiting
-          }),
-          headAct && /* @__PURE__ */ jsx_runtime29.jsx(AsideChip, {
-            action: headAct
-          }),
-          moreTrigger
-        ]
-      }),
-      title,
-      /* @__PURE__ */ jsx_runtime29.jsx(StartNote, {
-        card,
-        failure,
-        launch,
-        isCompact: false
-      }),
-      card.state === "works" && /* @__PURE__ */ jsx_runtime29.jsx(LiveLine, {
-        card
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsx(PrChips, {
-        pr: card.pr
-      }),
-      card.act && card.state !== "no-progress" && /* @__PURE__ */ jsx_runtime29.jsx(ActLine, {
-        card
-      }),
-      card.warning && /* @__PURE__ */ jsx_runtime29.jsx("p", {
-        className: warning,
-        children: card.warning
-      }),
-      refusal && /* @__PURE__ */ jsx_runtime29.jsx("p", {
-        className: warning,
-        children: refusal
-      }),
-      card.state === "held" && /* @__PURE__ */ jsx_runtime29.jsx(HeldPanel, {
-        card
-      }),
-      /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-        className: "flex min-h-7 items-center justify-between gap-2.5 cq-360:flex-col cq-360:items-stretch",
-        children: [
-          /* @__PURE__ */ jsx_runtime29.jsx(Status, {
-            card,
-            env,
-            isMuted: isWaiting
-          }),
-          /* @__PURE__ */ jsx_runtime29.jsxs("div", {
-            className: "flex flex-none items-center gap-2 cq-360:justify-end",
-            children: [
-              timed,
-              mainButton,
-              runMenu
-            ]
-          })
-        ]
-      })
-    ]
-  });
+  const chipAct = headAct === main ? undefined : headAct;
+  const buttons = [...failureActions, ...main ? [main] : []];
+  const diff = card.state === "works" && card.diff;
   return /* @__PURE__ */ jsx_runtime29.jsx(CardMenu, {
     kind: "actions",
     card,
     cardKey,
-    isCompact,
     menu: open,
-    anchor: isCompact ? node : more,
-    trigger: isCompact ? node : more,
+    anchor: more,
+    trigger: more,
     column: columnOf,
     list: () => menuOf(card, cardKey),
-    children: /* @__PURE__ */ jsx_runtime29.jsx(Card, {
+    children: /* @__PURE__ */ jsx_runtime29.jsxs(Card, {
       inset: "none",
       render: /* @__PURE__ */ jsx_runtime29.jsx("article", {}),
       ref: node,
-      className: `card ${className}`,
+      className: cn("card @container relative flex flex-none cursor-default flex-col gap-2 rounded-xl px-3.5 py-3 transition-[border-color,background-color] duration-150 ease-[ease] [box-shadow:var(--raise)] [&:hover]:bg-card-hover", isSelected ? "border-muted-foreground" : "[&:hover]:border-border-strong"),
       "data-state": card.state ?? "next",
       "data-key": cardKey,
       "data-url": card.url ?? undefined,
       "data-hidden": isBelow === undefined ? undefined : String(isBelow),
       tabIndex: isStop ? 0 : -1,
       "aria-labelledby": `t-${cardKey}`,
-      children: body
+      children: [
+        /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+          className: "flex min-w-0 items-center gap-2.5",
+          children: [
+            /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+              className: "flex h-5 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 overflow-hidden",
+              children: [
+                /* @__PURE__ */ jsx_runtime29.jsx(StateLabel, {
+                  card,
+                  isMuted: isWaiting
+                }),
+                card.state && card.step && /* @__PURE__ */ jsx_runtime29.jsx("span", {
+                  className: cn(META, "h-5 content-center whitespace-nowrap"),
+                  children: card.step
+                }),
+                !card.state && card.gate === "auto" && /* @__PURE__ */ jsx_runtime29.jsx(GateLabel, {
+                  mode: env.auto
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime29.jsx(Track, {
+              card,
+              flow: env.flow,
+              isMuted: isWaiting
+            })
+          ]
+        }),
+        /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+          className: "flex items-start gap-2",
+          children: [
+            isUnread && /* @__PURE__ */ jsx_runtime29.jsx(UnreadDot, {
+              className: "mt-[7px]"
+            }),
+            /* @__PURE__ */ jsx_runtime29.jsx(Heading, {
+              className: "m-0 line-clamp-2 min-w-0 flex-1 font-sans text-base leading-5 font-semibold tracking-[-0.012em] text-pretty text-foreground [overflow-wrap:anywhere] [&_a:hover]:underline [&_a:hover]:decoration-border-strong [&_a:hover]:underline-offset-3",
+              id: `t-${cardKey}`,
+              title: text,
+              children: /* @__PURE__ */ jsx_runtime29.jsx(Link, {
+                className: "",
+                url: card.url,
+                children: text
+              })
+            })
+          ]
+        }),
+        card.failure && /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
+          children: [
+            /* @__PURE__ */ jsx_runtime29.jsxs("p", {
+              className: "m-0 flex min-w-0 text-xs leading-[1.45] text-card-foreground",
+              title: `${card.failure.label} · ${card.failure.detail}`,
+              children: [
+                /* @__PURE__ */ jsx_runtime29.jsx("span", {
+                  className: "flex-none font-semibold text-destructive",
+                  children: card.failure.label
+                }),
+                /* @__PURE__ */ jsx_runtime29.jsx("span", {
+                  className: "flex-none whitespace-pre text-muted-foreground",
+                  children: " · "
+                }),
+                /* @__PURE__ */ jsx_runtime29.jsx("span", {
+                  className: "min-w-0 truncate",
+                  children: card.failure.detail
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime29.jsx("p", {
+              className: "m-0 flex items-center gap-1.5 text-xs leading-[1.45] text-card-foreground empty:hidden [&_.icon]:size-[13px]",
+              role: "status",
+              children: card.failure.retry && /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
+                children: [
+                  /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
+                    name: "clock"
+                  }),
+                  /* @__PURE__ */ jsx_runtime29.jsxs("span", {
+                    children: [
+                      retryLead(card.failure.retry),
+                      /* @__PURE__ */ jsx_runtime29.jsx("time", {
+                        dateTime: new Date(card.failure.retry.at).toISOString(),
+                        children: clockAt(card.failure.retry.at)
+                      })
+                    ]
+                  })
+                ]
+              })
+            })
+          ]
+        }),
+        card.epicWait && /* @__PURE__ */ jsx_runtime29.jsxs(jsx_runtime29.Fragment, {
+          children: [
+            /* @__PURE__ */ jsx_runtime29.jsx(EpicTrack, {
+              wait: card.epicWait
+            }),
+            /* @__PURE__ */ jsx_runtime29.jsxs("p", {
+              className: "m-0 text-xs leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]",
+              children: [
+                /* @__PURE__ */ jsx_runtime29.jsx("span", {
+                  className: "font-semibold text-foreground",
+                  children: "Waits for its acceptance."
+                }),
+                " ",
+                capital(/[.!?]$/.test(card.epicWait.why) ? card.epicWait.why : `${card.epicWait.why}.`)
+              ]
+            })
+          ]
+        }),
+        /* @__PURE__ */ jsx_runtime29.jsx(StartNote, {
+          card,
+          failure,
+          launch
+        }),
+        /* @__PURE__ */ jsx_runtime29.jsx(PrChips, {
+          pr: card.pr
+        }),
+        card.act && card.state !== "no-progress" && /* @__PURE__ */ jsx_runtime29.jsx(ActLine, {
+          card
+        }),
+        card.warning && /* @__PURE__ */ jsx_runtime29.jsx("p", {
+          className: WARNING,
+          children: card.warning
+        }),
+        aside && /* @__PURE__ */ jsx_runtime29.jsx("p", {
+          className: WARNING,
+          children: aside
+        }),
+        refusal && /* @__PURE__ */ jsx_runtime29.jsx("p", {
+          className: WARNING,
+          children: refusal
+        }),
+        card.state === "held" && /* @__PURE__ */ jsx_runtime29.jsx(HeldPanel, {
+          card
+        }),
+        /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+          className: "flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5",
+          children: [
+            /* @__PURE__ */ jsx_runtime29.jsxs("div", {
+              className: cn("flex h-5 min-w-0 flex-[1_1_112px] flex-wrap items-center gap-x-2.5 overflow-hidden", !card.state && card.effort && "flex-[1_1_max-content]"),
+              children: [
+                /* @__PURE__ */ jsx_runtime29.jsx(Mark, {
+                  card,
+                  registry: env.registry
+                }),
+                /* @__PURE__ */ jsx_runtime29.jsx(Num, {
+                  url: card.url,
+                  children: `#${card.number}`
+                }),
+                !card.state && card.effort && /* @__PURE__ */ jsx_runtime29.jsx(StartLabel, {
+                  pair: card.effort
+                }),
+                card.state !== "starts" && /* @__PURE__ */ jsx_runtime29.jsx(Timed, {
+                  iso: card.since,
+                  isFine: Boolean(card.sessionId) && LIVE.has(card.state),
+                  className: cn(META, "whitespace-nowrap normal-nums")
+                }),
+                diff && /* @__PURE__ */ jsx_runtime29.jsxs("span", {
+                  className: cn(META, "whitespace-nowrap tabular-nums"),
+                  title: `${diff.files} ${diff.files === 1 ? "file" : "files"} changed since the branch left its base`,
+                  children: [
+                    /* @__PURE__ */ jsx_runtime29.jsx("i", {
+                      className: "text-card-foreground not-italic",
+                      children: `+${diff.added}`
+                    }),
+                    ` −${diff.removed}`
+                  ]
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime29.jsxs("span", {
+              className: "ml-auto inline-flex max-w-full flex-none flex-wrap items-center justify-end gap-1",
+              children: [
+                buttons.map((action, at) => /* @__PURE__ */ jsx_runtime29.jsx(ActionButton, {
+                  card,
+                  action,
+                  isQuiet: isQuiet || at > 0,
+                  className: "phone:h-11"
+                }, action.id)),
+                runMenu,
+                chipAct && /* @__PURE__ */ jsx_runtime29.jsx(AsideChip, {
+                  action: chipAct
+                }),
+                /* @__PURE__ */ jsx_runtime29.jsx(DropdownMenuTrigger, {
+                  ref: more,
+                  className: buttonVariants({ variant: "icon", size: "icon", className: "phone:size-11" }),
+                  "aria-label": "More actions (m)",
+                  title: "More actions (m)",
+                  children: /* @__PURE__ */ jsx_runtime29.jsx(Icon, {
+                    name: "dots"
+                  })
+                })
+              ]
+            })
+          ]
+        })
+      ]
     })
   });
 });
@@ -55748,11 +55531,11 @@ var useRescue = (menu) => {
 var UNMEASURED = { isMeasured: false, below: new Set, text: "", fade: false };
 var measureOf = (columns, isPipeline) => {
   const body = columns.querySelector(".col-needs .col-body");
-  const wrap = body?.querySelector(".tail-wrap");
+  const wrap = columns.querySelector(".col-needs .tail-wrap");
   const below = new Set;
   const counts = new Map;
   if (body && wrap) {
-    const bottom = Math.min(body.getBoundingClientRect().bottom, columns.parentElement.getBoundingClientRect().bottom) - (wrap.hidden ? 0 : wrap.offsetHeight);
+    const bottom = Math.min(body.getBoundingClientRect().bottom, columns.parentElement.getBoundingClientRect().bottom);
     for (const node of body.querySelectorAll(".card[data-key]")) {
       if (node.closest(".wait-fold") || node.getBoundingClientRect().bottom <= bottom + 1)
         continue;
@@ -55799,21 +55582,25 @@ var useMeasure = (columns, isPipeline) => {
   }, [columns]);
   return measure;
 };
-var HOLD_LABEL = "flex-none text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase";
 var GLYPH = { needs: "text-needs", running: "text-working", idle: "text-muted-foreground" };
 var COL = {
   now: "flex min-h-0 min-w-0 flex-none flex-col @min-[780px]:overflow-hidden @min-[780px]:rounded-3xl @min-[780px]:border @min-[780px]:border-border @min-[780px]:bg-panel",
-  pipeline: "flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-full phone:flex-none"
+  pipeline: "flex min-h-0 min-w-0 flex-col rounded-3xl border border-border bg-panel phone:w-full phone:flex-none phone:border-0 phone:bg-transparent"
 };
 var HEAD2 = {
-  now: "-top-4 phone:-top-3 sticky z-4 -mx-4 phone:-mx-3 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4 phone:px-3 @min-[780px]:static @min-[780px]:mx-0 @min-[780px]:min-h-[46px] @min-[780px]:pr-3.5",
-  pipeline: "flex min-h-[46px] flex-none items-center gap-2.5 pr-3.5 pl-4"
+  now: "-top-4 phone:-top-3 sticky z-4 -mx-4 phone:-mx-3 flex min-h-10 flex-none items-center gap-2.5 bg-panel px-4 phone:px-3 @min-[780px]:static @min-[780px]:mx-0 @min-[780px]:min-h-11 @min-[780px]:pr-3.5",
+  pipeline: "flex min-h-[46px] flex-none flex-wrap content-center items-center gap-x-2.5 gap-y-0.5 pr-3.5 pl-4 phone:px-0"
 };
 var BODY2 = {
-  now: "relative flex min-h-0 flex-none flex-col gap-2.5 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:px-2.5 @min-[780px]:pt-1",
-  pipeline: "relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-1 pb-3 [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]"
+  now: "relative flex min-h-0 flex-none flex-col gap-2 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:px-2.5 @min-[780px]:pt-1",
+  pipeline: "relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-1 pb-3 phone:-mx-1 phone:px-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]"
 };
-var COL_NAME = "min-w-0 flex-1 font-sans text-[0.84375rem] leading-[1.125rem] font-semibold tracking-[-0.01em] text-foreground";
+var NARROW = {
+  col: "@container",
+  head: "@max-[106px]:flex-nowrap @max-[106px]:justify-start @max-[106px]:pt-2 @max-[106px]:pr-0 @max-[106px]:pb-2 @max-[106px]:pl-0 @max-[106px]:[writing-mode:vertical-rl]",
+  body: "@max-[106px]:px-0 @max-[106px]:[&>.empty]:self-center @max-[106px]:[&>.empty]:p-0 @max-[106px]:[&>.empty]:[writing-mode:vertical-rl] @max-[106px]:[&>.empty]:whitespace-nowrap"
+};
+var COL_NAME = "min-w-0 truncate font-sans text-base leading-[1.125rem] font-semibold tracking-[-0.01em] text-foreground";
 var GHOSTS = ["h-[116px]", "h-[92px]", "h-[76px] opacity-60"];
 var glyph = (key, hasWaits = false) => /* @__PURE__ */ jsx_runtime30.jsx("span", {
   className: cn("grid size-[18px] flex-none place-items-center", GLYPH[key], hasWaits && "[&_.core]:origin-[8px_8px] [&_.core]:animate-breathe"),
@@ -55863,7 +55650,7 @@ function HumanPill({
     children: [
       /* @__PURE__ */ jsx_runtime30.jsxs("button", {
         type: "button",
-        className: cn("inline-flex min-w-0 items-center gap-2 self-stretch rounded-l-lg border-0 bg-transparent py-0 pr-2 pl-[7px] font-sans text-[0.78125rem] leading-none font-medium whitespace-nowrap text-muted-foreground", isSelected && "is-selected"),
+        className: cn("inline-flex min-w-0 items-center gap-2 self-stretch rounded-l-lg border-0 bg-transparent py-0 pr-2 pl-[7px] font-sans text-sm leading-none font-medium whitespace-nowrap text-muted-foreground", isSelected && "is-selected"),
         "data-key": cardKey,
         title: "Show the details and the screen of this session",
         onClick: () => isSelected ? closeDetails(true) : openDetails(cardKey),
@@ -55888,7 +55675,7 @@ function HumanPill({
       /* @__PURE__ */ jsx_runtime30.jsx(Timed, {
         iso: card.since,
         isFine: LIVE.has(card.state),
-        className: "mr-1.5 flex-none font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground normal-nums"
+        className: "mr-1.5 flex-none font-mono text-xs leading-none font-normal text-muted-foreground normal-nums"
       }),
       go && /* @__PURE__ */ jsx_runtime30.jsx(IconButton, {
         name: "go",
@@ -55899,33 +55686,55 @@ function HumanPill({
     ]
   });
 }
-var WAIT_PLACE = { column: "waiting", isCompact: true, level: "h4" };
+var WAIT_PLACE = { column: "waiting", level: "h4" };
 function WaitHead({ group }) {
   const [first, ...others] = group.blockers;
-  return /* @__PURE__ */ jsx_runtime30.jsxs("h3", {
-    className: "m-0 flex items-baseline gap-1.5 px-1 py-0.5 text-[0.78125rem] font-semibold text-foreground",
+  return /* @__PURE__ */ jsx_runtime30.jsxs("div", {
+    className: "flex items-center gap-2 px-1 pt-1.5 pb-2",
     children: [
-      first ? /* @__PURE__ */ jsx_runtime30.jsx("span", {
-        className: "flex-none font-mono font-medium text-muted-foreground",
-        children: group.blockers.map((blocker) => blocker.ref).join(", ")
-      }) : /* @__PURE__ */ jsx_runtime30.jsx("span", {
+      /* @__PURE__ */ jsx_runtime30.jsx(SectionLabel, {
+        level: "h3",
+        title: first && others.length === 0 && first.title ? first.title : undefined,
         className: "min-w-0 wrap-anywhere",
-        children: "Deferred by you"
+        children: first ? `Blocked by ${group.blockers.map((blocker) => blocker.ref).join(", ")}` : "Deferred by you"
       }),
-      first && others.length === 0 && first.title && /* @__PURE__ */ jsx_runtime30.jsx("span", {
-        className: "min-w-0 wrap-anywhere",
-        children: first.title
-      }),
-      /* @__PURE__ */ jsx_runtime30.jsxs("span", {
-        className: "ml-auto flex-none font-medium text-muted-foreground tabular-nums",
+      /* @__PURE__ */ jsx_runtime30.jsx(IssueCount, {
+        count: group.cards.length
+      })
+    ]
+  });
+}
+function Fold({
+  name,
+  level,
+  id,
+  count,
+  isOpen,
+  onOpen,
+  children
+}) {
+  return /* @__PURE__ */ jsx_runtime30.jsxs("details", {
+    className: "wait-fold group/fold flex-none",
+    open: isOpen,
+    onToggle: (event) => onOpen(event.currentTarget.open),
+    children: [
+      /* @__PURE__ */ jsx_runtime30.jsxs("summary", {
+        className: "flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-1 phone:min-h-11 [&::-webkit-details-marker]:hidden [&:hover]:bg-secondary [&_.icon]:size-3.5 [&_.icon]:text-muted-foreground [&_.icon]:transition-transform group-open/fold:[&_.icon]:rotate-90",
         children: [
-          group.cards.length,
-          /* @__PURE__ */ jsx_runtime30.jsx("span", {
-            className: "sr-only",
-            children: group.cards.length === 1 ? " issue" : " issues"
+          /* @__PURE__ */ jsx_runtime30.jsx(Icon, {
+            name: "chevron"
+          }),
+          /* @__PURE__ */ jsx_runtime30.jsx(SectionLabel, {
+            level,
+            id,
+            children: name
+          }),
+          /* @__PURE__ */ jsx_runtime30.jsx(IssueCount, {
+            count
           })
         ]
-      })
+      }),
+      children
     ]
   });
 }
@@ -55935,52 +55744,24 @@ function WaitingRow2({
   isOpen,
   render
 }) {
-  return /* @__PURE__ */ jsx_runtime30.jsxs("details", {
-    className: "wait-fold mt-0.5 rounded-xl border border-border [&[open]>summary_.icon]:rotate-90",
-    open: isOpen,
-    onToggle: (event) => screen.setWaitingOpen(event.currentTarget.open),
-    children: [
-      /* @__PURE__ */ jsx_runtime30.jsxs("summary", {
-        className: "flex min-h-[38px] cursor-pointer list-none items-center gap-2 rounded-[11px] px-3 py-1.5 text-[0.78125rem] font-medium text-card-foreground hover:bg-[color-mix(in_srgb,var(--fg3)_10%,transparent)] hover:text-foreground phone:min-h-11 [&::-webkit-details-marker]:hidden [&_.icon]:size-[13px] [&_.icon]:flex-none [&_.icon]:transition-transform [&_.icon]:duration-150 [&_.icon]:ease-[ease]",
+  return /* @__PURE__ */ jsx_runtime30.jsx(Fold, {
+    name: "Waiting",
+    level: "h3",
+    count,
+    isOpen,
+    onOpen: screen.setWaitingOpen,
+    children: /* @__PURE__ */ jsx_runtime30.jsx("div", {
+      className: "flex flex-col gap-2 pt-1",
+      children: groups.map((group) => /* @__PURE__ */ jsx_runtime30.jsxs("div", {
+        className: "flex flex-col gap-2",
         children: [
-          /* @__PURE__ */ jsx_runtime30.jsx(Icon, {
-            name: "chevron"
+          /* @__PURE__ */ jsx_runtime30.jsx(WaitHead, {
+            group
           }),
-          /* @__PURE__ */ jsx_runtime30.jsx("span", {
-            children: "Waiting"
-          }),
-          /* @__PURE__ */ jsx_runtime30.jsxs("span", {
-            className: "font-semibold tabular-nums",
-            children: [
-              count,
-              /* @__PURE__ */ jsx_runtime30.jsx("span", {
-                className: "sr-only",
-                children: count === 1 ? " issue" : " issues"
-              })
-            ]
-          }),
-          /* @__PURE__ */ jsx_runtime30.jsx("span", {
-            className: "ml-auto font-normal text-muted-foreground",
-            children: "No act from you now"
-          })
+          group.cards.map(render)
         ]
-      }),
-      /* @__PURE__ */ jsx_runtime30.jsx("div", {
-        className: "flex flex-col gap-2.5 px-2 pt-1 pb-2.5",
-        children: groups.map((group) => /* @__PURE__ */ jsx_runtime30.jsxs("div", {
-          className: "flex flex-col gap-1.5",
-          children: [
-            /* @__PURE__ */ jsx_runtime30.jsx(WaitHead, {
-              group
-            }),
-            /* @__PURE__ */ jsx_runtime30.jsx("div", {
-              className: "ml-1.5 flex flex-col gap-2 border-l border-l-border-strong pl-3",
-              children: group.cards.map(render)
-            })
-          ]
-        }, group.key))
-      })
-    ]
+      }, group.key))
+    })
   });
 }
 var cardAt = (target) => target instanceof Element ? target.closest(".card[data-key]") : null;
@@ -56003,7 +55784,7 @@ var useColumnEvents = (columns) => import_react33.useEffect(() => {
     if (key === undefined || !screen.index().byKey.has(key))
       return;
     event.preventDefault();
-    screen.openMenu(key, "actions", Boolean(node?.classList.contains("compact")));
+    screen.openMenu(key, "actions");
   };
   const focus = (event) => {
     const stop = event.target.closest(STOPS);
@@ -56030,7 +55811,7 @@ var useColumnEvents = (columns) => import_react33.useEffect(() => {
     board.removeEventListener("focusin", focus);
     board.removeEventListener("focusout", blur);
   };
-}, [columns]);
+});
 var useUnread = () => {
   const listed = useInbox((state, last) => state === null || last === null ? "" : Object.keys(state.entries).filter((number) => isUnread(state, last, number)).join(" "));
   return import_react33.useMemo(() => new Set(listed.split(" ")), [listed]);
@@ -56061,6 +55842,7 @@ function Board() {
   const menu = useScreen((state) => state.menu);
   const columnStops = useScreen((state) => state.columnStops);
   const waitingOpen = useScreen((state) => state.waitingOpen);
+  const holdOpen = useScreen((state) => state.holdOpen);
   const isPhone = useShellStore((state) => state.isPhone);
   const [pressedStage, setPressedStage] = import_react33.useState(null);
   const columns = import_react33.useRef(null);
@@ -56097,7 +55879,7 @@ function Board() {
     const root = columns.current?.parentElement;
     return root ? [root, ...root.querySelectorAll(".col-body")] : [];
   }, board);
-  const boardCls = isPipeline ? "grid min-h-0 flex-1 grid-cols-[repeat(var(--stages),minmax(200px,1fr))] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-x-auto [scroll-padding-inline:0_56px] data-[fade]:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] phone:flex phone:overflow-x-hidden" : "flex min-h-0 flex-none flex-col gap-1.5 overflow-visible @min-[780px]:grid @min-[780px]:flex-1 @min-[780px]:grid-cols-[minmax(380px,1.3fr)_1fr_0.95fr] @min-[780px]:grid-rows-[minmax(0,1fr)] @min-[780px]:gap-4 data-[calm]:@min-[780px]:grid-cols-[repeat(3,1fr)]";
+  const boardCls = isPipeline ? "grid min-h-0 flex-1 grid-cols-(--cols) grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-x-auto [scroll-padding-inline:0_56px] not-phone:-mx-4 not-phone:px-4 not-phone:[scroll-padding-inline:16px_56px] data-[fade]:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] phone:flex phone:overflow-x-hidden phone:-mx-1 phone:px-1" : "flex min-h-0 flex-none flex-col gap-1.5 overflow-visible @min-[780px]:grid @min-[780px]:flex-1 @min-[780px]:grid-cols-[repeat(3,minmax(0,1fr))] @min-[780px]:grid-rows-[minmax(0,1fr)] @min-[780px]:gap-4";
   const humanCls = "flex flex-none flex-wrap items-center gap-1.5 rounded-xl border border-border bg-panel py-1.5 pr-2 pl-3 phone:p-2";
   if (!board || !env)
     return /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
@@ -56138,7 +55920,6 @@ function Board() {
       isUnread: card.number !== null && unread.has(card.number),
       isStop: key === stop,
       isBelow: place.column === "needs" && !isPipeline && measure.isMeasured ? measure.below.has(key) : undefined,
-      isPipeline,
       menu: menu?.key === key ? menu : null,
       env,
       isAside: has(asides),
@@ -56161,50 +55942,43 @@ function Board() {
     const group = `${scope}-${epic.number}`;
     const isOpen = openEpics.has(epic.number);
     const hasHiddenUnread = !isOpen && cards.some((card) => card.number !== null && unread.has(card.number));
-    const EPIC_MONO = "flex-none font-mono text-[0.75rem] leading-[1.125rem] font-normal text-muted-foreground";
     return /* @__PURE__ */ jsx_runtime30.jsxs("div", {
-      className: "epic-group flex flex-none flex-col gap-2",
+      className: "epic-group flex flex-none flex-col gap-2 @container",
       "data-epic": epic.number,
       children: [
         /* @__PURE__ */ jsx_runtime30.jsxs("button", {
           type: "button",
-          className: cn("epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-start gap-2 rounded-xl border border-border bg-secondary px-3 py-2.5 text-left font-sans text-[0.8125rem] leading-[1.125rem] font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent [&_.icon]:mt-px [&_.icon]:flex-none [&_.icon]:text-card-foreground [&_.icon]:[transition:transform_0.15s]", isOpen && "[&_.icon]:[transform:rotate(90deg)]"),
+          className: cn("epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-left font-sans text-sm leading-[1.125rem] font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent [&_.icon]:flex-none [&_.icon]:text-card-foreground [&_.icon]:transition-transform", isOpen && "[&_.icon]:rotate-90"),
           tabIndex: group === stop ? 0 : -1,
           id: `${id}-row`,
           "data-epic": epic.number,
           "data-group": group,
           "aria-expanded": isOpen,
           "aria-controls": id,
+          title: epic.title,
           onClick: () => screen.setEpicOpen(epic.number, !isOpen),
           children: [
             /* @__PURE__ */ jsx_runtime30.jsx(Icon, {
               name: "chevron"
             }),
             /* @__PURE__ */ jsx_runtime30.jsx("span", {
-              className: EPIC_MONO,
-              children: `#${epic.number}`
-            }),
-            /* @__PURE__ */ jsx_runtime30.jsx("span", {
-              className: "min-w-0 flex-1 [overflow-wrap:anywhere]",
+              className: "min-w-0 flex-1 truncate",
               children: epic.title
             }),
-            /* @__PURE__ */ jsx_runtime30.jsxs("span", {
-              className: EPIC_MONO,
-              children: [
-                cards.length,
-                /* @__PURE__ */ jsx_runtime30.jsx("span", {
-                  className: "sr-only",
-                  children: cards.length === 1 ? " issue" : " issues"
-                })
-              ]
+            /* @__PURE__ */ jsx_runtime30.jsx("span", {
+              className: "flex-none font-mono text-xs leading-[1.125rem] font-normal text-card-foreground @max-[260px]:hidden",
+              children: `#${epic.number}`
+            }),
+            /* @__PURE__ */ jsx_runtime30.jsx(IssueCount, {
+              count: cards.length
             }),
             /* @__PURE__ */ jsx_runtime30.jsx(UnreadDot, {
-              className: hasHiddenUnread ? "mt-[5px]" : "mt-[5px] hidden"
+              className: hasHiddenUnread ? undefined : "hidden"
             })
           ]
         }),
         /* @__PURE__ */ jsx_runtime30.jsx("div", {
-          className: "epic-children ml-1.5 flex flex-col gap-2 border-l border-l-border-strong pl-3",
+          className: "epic-children flex flex-col gap-2 pl-4",
           id,
           hidden: !isOpen,
           role: "group",
@@ -56221,6 +55995,10 @@ function Board() {
     ...piped.hold.length > 0 ? [{ key: "hold", name: "Not in a step", count: piped.hold.length }] : []
   ] : [];
   const shownKey = isPhone ? shownStage(stageTabs, pressedStage) : null;
+  const stageCount = piped?.stages.length ?? 0;
+  const fullCount = piped?.stages.filter((stage) => stage.cards.length).length ?? 0;
+  const spare = `calc((100% - ${fullCount * 190 + (stageCount - 1) * 16}px) / ${stageCount - fullCount})`;
+  const stageCols = piped?.stages.length ? piped.stages.map((stage) => stage.cards.length ? "minmax(190px,1fr)" : `minmax(clamp(30px,${spare},108px),0.4fr)`).join(" ") : "minmax(190px,1fr)";
   const agents = () => COLUMNS.map(({ key, name, note, empty: [emptyTitle, emptyText] }) => {
     const cards = board.columns[key];
     const id = `col-${key}`;
@@ -56228,14 +56006,14 @@ function Board() {
     const items = key === "needs" ? groups.flatMap((each) => each.cards.map((card) => ({
       kind: "card",
       card,
-      place: { column: key, isCompact: each.isCompact, level: "h4" }
+      place: { column: key, level: "h4" }
     }))) : key === "idle" ? groupEpics(cards, () => true).map((item) => item.kind === "group" ? {
       kind: "epic",
       epic: item.epic,
       scope: "idle",
       cards: item.cards,
-      place: { column: key, isCompact: true, level: "h3" }
-    } : { kind: "card", card: item.card, place: { column: key, isCompact: true, level: "h3" } }) : cards.map((card) => ({ kind: "card", card, place: { column: key, isCompact: false, level: "h3" } }));
+      place: { column: key, level: "h3" }
+    } : { kind: "card", card: item.card, place: { column: key, level: "h3" } }) : cards.map((card) => ({ kind: "card", card, place: { column: key, level: "h3" } }));
     const held = key === "needs" ? waitGroups(waiting) : [];
     const heldItems = held.flatMap((group) => group.cards.map((card) => ({ kind: "card", card, place: WAIT_PLACE })));
     const stop = stopOf(id, waitingOpen ? [...items, ...heldItems] : items);
@@ -56254,92 +56032,78 @@ function Board() {
               id: `h-${key}`,
               children: name
             }),
-            /* @__PURE__ */ jsx_runtime30.jsx(Badge, {
-              variant: "column",
-              children: cards.length
+            /* @__PURE__ */ jsx_runtime30.jsx(IssueCount, {
+              count: cards.length
             })
           ]
         }),
-        /* @__PURE__ */ jsx_runtime30.jsx("div", {
+        /* @__PURE__ */ jsx_runtime30.jsxs("div", {
           className: `col-body ${BODY2.now}`,
-          children: cards.length === 0 && held.length === 0 ? /* @__PURE__ */ jsx_runtime30.jsxs("div", {
-            className: cn("empty mt-1 flex flex-col items-center gap-1 rounded-xl border px-5 py-8 text-center", key === "needs" && !isFiltered ? "border-solid border-[color-mix(in_srgb,var(--ready)_25%,transparent)] bg-[color-mix(in_srgb,var(--ready)_5%,transparent)] [&_.icon]:text-ready" : "border-dashed border-border-strong [&_.icon]:text-muted-foreground", "[&_.icon]:mb-1.5 [&_.icon]:size-[22px]"),
-            tabIndex: -1,
+          children: [
+            cards.length === 0 && /* @__PURE__ */ jsx_runtime30.jsx(Empty, {
+              title: isFiltered ? FILTERED : emptyTitle,
+              text: isFiltered ? undefined : emptyText,
+              isClear: key === "needs" && !isFiltered
+            }),
+            key === "needs" ? /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
+              children: [
+                groups.map((each) => /* @__PURE__ */ jsx_runtime30.jsxs("div", {
+                  className: "group flex flex-col gap-2",
+                  "data-group": each.key,
+                  "data-short": each.short,
+                  role: "group",
+                  "aria-labelledby": `g-${each.key}`,
+                  children: [
+                    /* @__PURE__ */ jsx_runtime30.jsxs("div", {
+                      className: "flex items-center gap-2 px-1 pt-1.5 pb-2",
+                      children: [
+                        /* @__PURE__ */ jsx_runtime30.jsx(SectionLabel, {
+                          level: "h3",
+                          id: `g-${each.key}`,
+                          children: each.label
+                        }),
+                        /* @__PURE__ */ jsx_runtime30.jsx(IssueCount, {
+                          count: each.cards.length
+                        })
+                      ]
+                    }),
+                    each.cards.map((card) => cardOf(card, { column: "needs", level: "h4" }, stop))
+                  ]
+                }, each.key)),
+                held.length > 0 && /* @__PURE__ */ jsx_runtime30.jsx(WaitingRow2, {
+                  groups: held,
+                  count: waiting.length,
+                  isOpen: waitingOpen,
+                  render: (card) => cardOf(card, WAIT_PLACE, waitingOpen ? stop : undefined)
+                })
+              ]
+            }) : items.map((item) => itemOf(item, stop))
+          ]
+        }),
+        key === "needs" && /* @__PURE__ */ jsx_runtime30.jsx("div", {
+          className: "tail-wrap hidden flex-none px-2.5 py-2 @min-[780px]:not-[[hidden]]:block",
+          hidden: measure.text === "",
+          children: /* @__PURE__ */ jsx_runtime30.jsxs("button", {
+            type: "button",
+            className: "tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-sm leading-none font-medium text-card-foreground shadow-raise [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-3.5 [&_.icon]:rotate-90",
+            "aria-label": measure.text,
+            onClick: () => {
+              const first = [...document.querySelectorAll(".col-needs .card[data-key]")].find((node) => measure.below.has(node.dataset.key ?? ""));
+              first?.scrollIntoView({
+                block: "center",
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+              });
+              first?.focus({ preventScroll: true });
+            },
             children: [
               /* @__PURE__ */ jsx_runtime30.jsx(Icon, {
-                name: key === "needs" && !isFiltered ? "clear" : `col-${key}`
+                name: "chevron"
               }),
-              /* @__PURE__ */ jsx_runtime30.jsx("p", {
-                className: "m-0 font-sans text-[0.8125rem] leading-[1.4] font-semibold text-foreground",
-                children: isFiltered ? FILTERED : emptyTitle
-              }),
-              !isFiltered && /* @__PURE__ */ jsx_runtime30.jsx("p", {
-                className: "m-0 max-w-[32ch] text-[0.75rem] leading-normal text-balance text-muted-foreground",
-                children: emptyText
+              /* @__PURE__ */ jsx_runtime30.jsx("span", {
+                children: measure.text.split(":")[0]
               })
             ]
-          }) : key === "needs" ? /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
-            children: [
-              cards.length === 0 && /* @__PURE__ */ jsx_runtime30.jsx("p", {
-                className: cn("empty m-0 mt-1 rounded-xl border px-3 py-2.5 text-[0.8125rem] font-semibold text-foreground", isFiltered ? "border-dashed border-border-strong" : "border-solid border-[color-mix(in_srgb,var(--ready)_25%,transparent)] bg-[color-mix(in_srgb,var(--ready)_5%,transparent)]"),
-                tabIndex: -1,
-                children: isFiltered ? FILTERED : emptyTitle
-              }),
-              groups.map((each, at) => /* @__PURE__ */ jsx_runtime30.jsxs("div", {
-                className: cn("group flex flex-col gap-2", at > 0 && "mt-0.5"),
-                "data-group": each.key,
-                "data-short": each.short,
-                role: "group",
-                "aria-labelledby": `g-${each.key}`,
-                children: [
-                  /* @__PURE__ */ jsx_runtime30.jsxs("h3", {
-                    className: cn("sticky top-6 phone:top-7 z-3 -mx-4 phone:-mx-3 flex items-center gap-[7px] @min-[780px]:top-0 @min-[780px]:-mx-2.5 bg-panel px-4 phone:px-3 pt-2.5 pb-2 text-[0.6875rem] leading-none font-semibold tracking-[0.07em] uppercase", each.key === "answer" ? "text-needs" : "text-muted-foreground"),
-                    id: `g-${each.key}`,
-                    children: [
-                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
-                        children: each.label
-                      }),
-                      /* @__PURE__ */ jsx_runtime30.jsx("span", {
-                        className: "font-medium tracking-[0] tabular-nums",
-                        children: each.cards.length
-                      })
-                    ]
-                  }),
-                  each.cards.map((card) => cardOf(card, { column: "needs", isCompact: each.isCompact, level: "h4" }, stop))
-                ]
-              }, each.key)),
-              held.length > 0 && /* @__PURE__ */ jsx_runtime30.jsx(WaitingRow2, {
-                groups: held,
-                count: waiting.length,
-                isOpen: waitingOpen,
-                render: (card) => cardOf(card, WAIT_PLACE, waitingOpen ? stop : undefined)
-              }),
-              /* @__PURE__ */ jsx_runtime30.jsx("div", {
-                className: "tail-wrap sticky bottom-0 z-3 -mx-4 phone:-mx-3 @min-[780px]:-mx-2.5 bg-[linear-gradient(to_bottom,transparent,var(--panel)_35%)] px-4 phone:px-3 @min-[780px]:px-3 pt-2.5 pb-3",
-                hidden: measure.text === "",
-                children: /* @__PURE__ */ jsx_runtime30.jsxs("button", {
-                  type: "button",
-                  className: "tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-[0.78125rem] leading-none font-medium text-card-foreground shadow-raise [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-[13px] [&_.icon]:[transform:rotate(90deg)]",
-                  onClick: () => {
-                    const first = [...document.querySelectorAll(".col-needs .card[data-key]")].find((node) => measure.below.has(node.dataset.key ?? ""));
-                    first?.scrollIntoView({
-                      block: "center",
-                      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-                    });
-                    first?.focus({ preventScroll: true });
-                  },
-                  children: [
-                    /* @__PURE__ */ jsx_runtime30.jsx(Icon, {
-                      name: "chevron"
-                    }),
-                    /* @__PURE__ */ jsx_runtime30.jsx("span", {
-                      children: measure.text
-                    })
-                  ]
-                })
-              })
-            ]
-          }) : items.map((item) => itemOf(item, stop))
+          })
         })
       ]
     }, key);
@@ -56350,30 +56114,51 @@ function Board() {
     ...running.map((card) => [card, "running"]),
     ...idle.map((card) => [card, "idle"])
   ]);
-  const placeOf = (card) => ({ column: where.get(card) ?? "idle", isCompact: true, level: "h3" });
+  const placeOf = (card) => ({ column: where.get(card) ?? "idle", level: "h3" });
   const stages = () => {
     const { stages: list, hold } = piped;
     const holdItems = hold.map((card) => ({
       kind: "card",
       card,
-      place: { ...placeOf(card), isHold: true }
+      place: placeOf(card)
     }));
-    const holdStop = stopOf("hold-title", holdItems);
+    const holdStop = stopOf("hold-title", isPhone || holdOpen ? holdItems : []);
     return [
-      hold.length > 0 && (shownKey === null || shownKey === "hold") && /* @__PURE__ */ jsx_runtime30.jsxs("section", {
-        className: "col col-span-full flex min-h-0 min-w-0 flex-row items-center gap-3 rounded-3xl border border-border bg-panel py-2 pr-2.5 pl-4 phone:w-full phone:flex-none phone:flex-col phone:items-stretch",
+      hold.length > 0 && (shownKey === null || shownKey === "hold") && /* @__PURE__ */ jsx_runtime30.jsx("section", {
+        className: cn("col col-span-full min-w-0", isPhone && "flex min-h-0 w-full flex-none flex-col gap-3 py-2"),
         "aria-labelledby": "hold-title",
-        children: [
-          /* @__PURE__ */ jsx_runtime30.jsx("h2", {
-            className: HOLD_LABEL,
-            id: "hold-title",
-            children: "Not in a step"
-          }),
-          /* @__PURE__ */ jsx_runtime30.jsx("div", {
-            className: "flex min-w-0 gap-2 overflow-x-auto p-0.5 phone:flex-col phone:overflow-x-hidden phone:overflow-y-auto",
+        children: isPhone ? /* @__PURE__ */ jsx_runtime30.jsxs(jsx_runtime30.Fragment, {
+          children: [
+            /* @__PURE__ */ jsx_runtime30.jsxs("div", {
+              className: "flex flex-none items-center gap-2",
+              children: [
+                /* @__PURE__ */ jsx_runtime30.jsx(SectionLabel, {
+                  level: "h2",
+                  id: "hold-title",
+                  children: "Not in a step"
+                }),
+                /* @__PURE__ */ jsx_runtime30.jsx(IssueCount, {
+                  count: hold.length
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx_runtime30.jsx("div", {
+              className: "-mx-1 flex min-w-0 flex-col gap-2 overflow-y-auto px-1 py-0.5",
+              children: holdItems.map((item) => itemOf(item, holdStop))
+            })
+          ]
+        }) : /* @__PURE__ */ jsx_runtime30.jsx(Fold, {
+          name: "Not in a step",
+          level: "h2",
+          id: "hold-title",
+          count: hold.length,
+          isOpen: holdOpen,
+          onOpen: screen.setHoldOpen,
+          children: /* @__PURE__ */ jsx_runtime30.jsx("div", {
+            className: "grid max-h-[40vh] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 overflow-y-auto pt-1 pb-2",
             children: holdItems.map((item) => itemOf(item, holdStop))
           })
-        ]
+        })
       }, "hold"),
       ...list.filter((stage) => shownKey === null || shownKey === String(stage.key)).map((stage) => {
         const items = groupEpics(stage.cards, (card) => where.get(card) === "idle").map((item) => item.kind === "group" ? {
@@ -56384,12 +56169,13 @@ function Board() {
           place: placeOf(item.cards[0])
         } : { kind: "card", card: item.card, place: placeOf(item.card) });
         const stop = stopOf(`s-${stage.key}`, items);
+        const narrow = stage.cards.length ? undefined : NARROW;
         return /* @__PURE__ */ jsx_runtime30.jsxs("section", {
-          className: `col ${COL.pipeline}`,
+          className: cn("col", COL.pipeline, narrow?.col),
           "aria-labelledby": `s-${stage.key}`,
           children: [
             /* @__PURE__ */ jsx_runtime30.jsxs("header", {
-              className: HEAD2.pipeline,
+              className: cn(HEAD2.pipeline, narrow?.head),
               title: stage.steps.join(", "),
               children: [
                 /* @__PURE__ */ jsx_runtime30.jsx("h2", {
@@ -56397,17 +56183,15 @@ function Board() {
                   id: `s-${stage.key}`,
                   children: stage.name
                 }),
-                /* @__PURE__ */ jsx_runtime30.jsx(Badge, {
-                  variant: "column",
-                  children: stage.cards.length
+                /* @__PURE__ */ jsx_runtime30.jsx(IssueCount, {
+                  count: stage.cards.length
                 })
               ]
             }),
             /* @__PURE__ */ jsx_runtime30.jsx("div", {
-              className: `col-body ${BODY2.pipeline}`,
-              children: stage.cards.length ? items.map((item) => itemOf(item, stop)) : /* @__PURE__ */ jsx_runtime30.jsx("p", {
-                className: "mx-0.5 my-1 rounded-xl border border-dashed border-border-strong p-3.5 text-center text-[0.75rem] text-muted-foreground",
-                children: isFiltered ? FILTERED : "No issue at this step"
+              className: cn("col-body", BODY2.pipeline, narrow?.body),
+              children: stage.cards.length ? items.map((item) => itemOf(item, stop)) : /* @__PURE__ */ jsx_runtime30.jsx(Empty, {
+                title: isFiltered ? FILTERED : "No issues"
               })
             })
           ]
@@ -56432,8 +56216,8 @@ function Board() {
               /* @__PURE__ */ jsx_runtime30.jsx("span", {
                 children: stage.name
               }),
-              /* @__PURE__ */ jsx_runtime30.jsx("span", {
-                className: "tabular-nums text-muted-foreground",
+              /* @__PURE__ */ jsx_runtime30.jsx(Badge, {
+                variant: "number",
                 children: stage.count
               })
             ]
@@ -56446,9 +56230,10 @@ function Board() {
         "aria-labelledby": "human-title",
         hidden: human.length === 0,
         children: [
-          human.length > 0 && /* @__PURE__ */ jsx_runtime30.jsx("h2", {
-            className: `${HOLD_LABEL} mr-1.5 phone:my-0.5 phone:mr-0 phone:ml-1.5 phone:basis-full`,
+          human.length > 0 && /* @__PURE__ */ jsx_runtime30.jsx(SectionLabel, {
+            level: "h2",
             id: "human-title",
+            className: "mr-1.5 flex-none phone:my-0.5 phone:mr-0 phone:ml-1.5 phone:basis-full",
             children: "Human sessions"
           }),
           human.map((card) => {
@@ -56467,10 +56252,9 @@ function Board() {
         className: boardCls,
         id: "columns",
         "data-view": isPipeline ? "pipeline" : "now",
-        "data-calm": !isPipeline && whole && whole.columns.needs.length === 0 ? "" : undefined,
         "data-fade": measure.fade ? "" : undefined,
         "aria-busy": "false",
-        style: { "--stages": String(Math.max(1, board.flow?.stages.length ?? 0)) },
+        style: { "--cols": stageCols },
         children: isPipeline ? stages() : agents()
       })
     ]
@@ -56500,10 +56284,15 @@ function BoardArea() {
       children: [
         /* @__PURE__ */ jsx_runtime31.jsx("span", {
           className: "label",
-          children: each === "queue" && queueCount > 0 ? `Queue ${queueCount}` : NAMES[each]
+          children: NAMES[each]
+        }),
+        " ",
+        each === "queue" && queueCount > 0 && /* @__PURE__ */ jsx_runtime31.jsx(Badge, {
+          variant: "number",
+          children: queueCount
         }),
         each === "agents" && /* @__PURE__ */ jsx_runtime31.jsx(Badge, {
-          variant: "tab",
+          variant: "needs",
           id: "agents-badge",
           hidden: agents === 0,
           children: badgeText(agents)
@@ -58594,7 +58383,7 @@ function SidebarMenuButton({ className, render, ...props }) {
   return useRender({
     defaultTagName: "button",
     props: mergeProps({
-      className: cn("relative flex h-[34px] w-full items-center gap-2.5 rounded-lg border border-transparent bg-transparent pr-2 pl-2.5 text-left text-[0.78125rem] leading-none font-medium text-card-foreground transition-[background-color,color] duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring aria-[current=page]:border-border aria-[current=page]:bg-accent aria-[current=page]:text-foreground [&_.icon]:shrink-0", "rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1]", className)
+      className: cn("relative flex h-[34px] w-full items-center gap-2.5 rounded-lg border border-transparent bg-transparent pr-2 pl-2.5 text-left text-sm leading-none font-medium text-card-foreground transition-[background-color,color] duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring aria-[current=page]:border-border aria-[current=page]:bg-accent aria-[current=page]:text-foreground [&_.icon]:shrink-0", "rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1]", className)
     }, props),
     render,
     state: { slot: "sidebar-menu-button" }
@@ -59167,7 +58956,7 @@ var useNow = () => {
   }, []);
   return now;
 };
-function Status2({ data, isDown }) {
+function Status({ data, isDown }) {
   const now = useNow();
   const control = useShellStore((state) => state.control);
   const source = data?.source ?? { readAt: null, error: null };
@@ -59195,7 +58984,7 @@ function Status2({ data, isDown }) {
           title: freshTitle,
           name,
           action: /* @__PURE__ */ jsx_runtime41.jsxs(Button2, {
-            variant: "outline",
+            variant: "secondary",
             id: "refresh",
             className: "phone:min-h-11 phone:min-w-11 data-done:[&_.icon]:text-ready",
             "aria-busy": control.refresh === "busy" || undefined,
@@ -59346,7 +59135,7 @@ function Control() {
             })
           }),
           /* @__PURE__ */ jsx_runtime41.jsx(Preferences, {}),
-          /* @__PURE__ */ jsx_runtime41.jsx(Status2, {
+          /* @__PURE__ */ jsx_runtime41.jsx(Status, {
             data,
             isDown: isError
           })
@@ -59681,7 +59470,7 @@ function Item3({ itemKey, title, meta, badge, status, tone, time, isUnread, open
             ]
           }),
           done && /* @__PURE__ */ jsx_runtime43.jsx(Button2, {
-            variant: "ghost",
+            variant: "quiet",
             className: "h-6 min-w-6 px-2 phone:h-11 phone:min-w-11",
             "aria-label": `Done: ${title}`,
             onClick: done,
@@ -59843,7 +59632,7 @@ function AgentsPanel({ board, now, onSeeNeeds }) {
             children: [
               /* @__PURE__ */ jsx_runtime43.jsxs(PopoverTrigger2, {
                 render: /* @__PURE__ */ jsx_runtime43.jsx(Button2, {
-                  variant: "ghost",
+                  variant: "quiet",
                   className: "h-6 px-2 phone:h-11 phone:min-w-11"
                 }),
                 children: [
@@ -60036,7 +59825,7 @@ function InboxPanel({
             children: kind === "all" ? "Needs you" : WORD[kind]
           }),
           /* @__PURE__ */ jsx_runtime43.jsx(Badge, {
-            variant: "column",
+            variant: "number",
             children: shown.length
           })
         ]
@@ -60228,7 +60017,7 @@ function Home() {
                       }, kind))
                     }),
                     /* @__PURE__ */ jsx_runtime44.jsx(Button2, {
-                      variant: "ghost",
+                      variant: "quiet",
                       className: "h-6 px-2 phone:h-11 phone:min-w-11",
                       disabled: rows.length === 0,
                       onClick: (event) => {
@@ -60321,7 +60110,7 @@ function Intake() {
     className: "flex flex-none flex-col items-stretch gap-1.5",
     children: [
       /* @__PURE__ */ jsx_runtime45.jsxs(Button2, {
-        variant: "outline",
+        variant: "secondary",
         id: "intake",
         "aria-describedby": "intake-reason",
         "aria-disabled": reason !== null,
@@ -60394,7 +60183,7 @@ function Destination({ area, mark, children }) {
         children: AREA_NAMES[area]
       }),
       badge && /* @__PURE__ */ jsx_runtime45.jsx(Badge, {
-        variant: "count",
+        variant: "needs",
         id: badge.id,
         className: "rail:absolute rail:top-[3px] rail:left-[calc(50%+4px)]",
         hidden: count === 0,
@@ -60465,7 +60254,7 @@ function Sidebar2() {
             children: "Agent board"
           }),
           /* @__PURE__ */ jsx_runtime45.jsx("span", {
-            className: "min-w-0 truncate text-sm leading-none font-semibold tracking-[-0.012em] text-foreground rail:max-w-full rail:text-[0.6875rem] rail:font-medium rail:text-card-foreground",
+            className: "min-w-0 truncate text-base leading-none font-semibold tracking-[-0.012em] text-foreground rail:max-w-full rail:text-[0.6875rem] rail:font-medium rail:text-card-foreground",
             id: "repo",
             title: data?.repo,
             children: data?.repo
@@ -60474,12 +60263,12 @@ function Sidebar2() {
       }),
       /* @__PURE__ */ jsx_runtime45.jsx(Intake, {}),
       /* @__PURE__ */ jsx_runtime45.jsxs(Button2, {
-        variant: "outline",
+        variant: "secondary",
         id: "find",
         onClick: openPalette,
         "aria-label": "Search or run a step: the cards, history, and commands",
         "aria-keyshortcuts": "Control+K Meta+K /",
-        className: "h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground hover:bg-secondary hover:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5",
+        className: "h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5",
         children: [
           /* @__PURE__ */ jsx_runtime45.jsx(Icon, {
             name: "search"
@@ -60592,8 +60381,8 @@ function Work() {
 }
 function DockItem({ className, ...props }) {
   return /* @__PURE__ */ jsx_runtime45.jsx(Button2, {
-    variant: "ghost",
-    className: cn("relative h-14 flex-col gap-1 rounded-xl border-0 p-0 transition-all duration-0 hover:bg-transparent text-[0.6875rem] leading-none text-muted-foreground aria-[current=page]:text-foreground aria-expanded:text-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[5px] aria-[current=page]:[&_.icon]:bg-accent aria-expanded:[&_.icon]:bg-accent", className),
+    variant: "quiet",
+    className: cn("relative h-14 flex-col gap-1 rounded-xl border-0 p-0 transition-all duration-0 [&:hover]:bg-transparent text-[0.6875rem] leading-none text-muted-foreground aria-[current=page]:text-foreground aria-expanded:text-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[5px] aria-[current=page]:[&_.icon]:bg-accent aria-expanded:[&_.icon]:bg-accent", className),
     ...props
   });
 }
@@ -60617,7 +60406,7 @@ function DockDestination({ area, mark, children }) {
         children: AREA_NAMES[area]
       }),
       badge && /* @__PURE__ */ jsx_runtime45.jsx(Badge, {
-        variant: "count",
+        variant: "needs",
         className: "absolute top-0.5 left-[calc(50%+6px)]",
         id: area === "board" ? "now-badge" : `pb-${area}-badge`,
         hidden: count === 0,

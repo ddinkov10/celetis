@@ -29,9 +29,10 @@ export function BoardArea() {
           {...(CONTROLS[each] ? { 'aria-controls': CONTROLS[each] } : {})}
           aria-label={each === 'agents' ? (agents === 0 ? 'Agents' : `Agents, ${agents} need you`) : undefined}
         >
-          <span className="label">{each === 'queue' && queueCount > 0 ? `Queue ${queueCount}` : NAMES[each]}</span>
+          <span className="label">{NAMES[each]}</span>{' '}
+          {each === 'queue' && queueCount > 0 && <Badge variant="number">{queueCount}</Badge>}
           {each === 'agents' && (
-            <Badge variant="tab" id="agents-badge" hidden={agents === 0}>
+            <Badge variant="needs" id="agents-badge" hidden={agents === 0}>
               {badgeText(agents)}
             </Badge>
           )}

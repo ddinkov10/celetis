@@ -20,7 +20,7 @@ export function InboxBar() {
       <span className="mr-auto text-[0.75rem] text-muted-foreground">
         Inbox · {index + 1} of {rows.length}
       </span>
-      <Button variant="ghost" disabled={!next} onClick={() => next && openRow(next.number)}>
+      <Button variant="quiet" disabled={!next} onClick={() => next && openRow(next.number)}>
         Next
       </Button>
       <Button

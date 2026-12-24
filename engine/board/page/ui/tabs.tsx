@@ -46,7 +46,7 @@ function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
       ref={root}
       data-slot="tabs-list"
       onFocus={enterOnSelected}
-      className={cn('scroll-cue-x min-w-0 items-center overflow-x-auto phone:flex-1', TRACK, className)}
+      className={cn('scroll-cue-x min-w-0 items-center overflow-x-auto phone:w-auto phone:flex-1', TRACK, className)}
       {...props}
     />
   );

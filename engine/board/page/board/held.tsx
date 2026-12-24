@@ -70,21 +70,23 @@ export function HeldPanel({ card }: { card: Card }) {
     <>
       <div data-held="" className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
         {held && (
-          <span className="inline-flex min-w-0 gap-[5px] font-mono text-[0.6875rem] leading-none whitespace-nowrap text-muted-foreground tabular-nums">
-            <span title="Head commit">
+          <span className="inline-flex min-w-0 flex-wrap items-baseline gap-[5px] font-mono text-xs leading-none text-muted-foreground tabular-nums">
+            <span title="Head commit" className="whitespace-nowrap">
               {'head '}
               <button
                 type="button"
                 aria-label={`Copy the full head SHA ${short(held.head)}`}
                 title="Copy the full head SHA"
-                className={`${TAP} cursor-pointer rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`}
+                className={`${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`}
                 onClick={() => void copy(held.head, 'head SHA')}
               >
                 {short(held.head)}
               </button>
+              <span aria-hidden="true" className="ml-[5px]">
+                ·
+              </span>
             </span>
-            <span aria-hidden="true">·</span>
-            <span title="Patch ID">{`patch ${short(held.patch)}`}</span>
+            <span title="Patch ID" className="whitespace-nowrap">{`patch ${short(held.patch)}`}</span>
           </span>
         )}
         <div className="ml-auto inline-flex flex-none items-center gap-1">

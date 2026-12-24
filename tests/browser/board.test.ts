@@ -45,7 +45,7 @@ test('the board shows the card of an issue', async ({ page, board, viewport }) =
     .getByRole('region', { name: 'Idle', exact: true })
     .getByRole('article', { name: intent, exact: true });
   await expect(card).toBeVisible();
-  await expect(card.getByText('triage', { exact: true })).toBeVisible();
+  await expect(card.getByText('Next: triage', { exact: true })).toBeVisible();
   await expect(card.getByText(intent, { exact: true })).toBeVisible();
   expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(viewport?.width ?? 0);
   expect(errors).toEqual([]);

@@ -89,7 +89,7 @@ function Item({ itemKey, title, meta, badge, status, tone, time, isUnread, open,
         </span>
         {done && (
           <Button
-            variant="ghost"
+            variant="quiet"
             className="h-6 min-w-6 px-2 phone:h-11 phone:min-w-11"
             aria-label={`Done: ${title}`}
             onClick={done}
@@ -255,7 +255,7 @@ export function AgentsPanel({ board, now, onSeeNeeds }: { board: Board; now: num
         </span>
         {max !== null && (
           <Popover>
-            <PopoverTrigger render={<Button variant="ghost" className="h-6 px-2 phone:h-11 phone:min-w-11" />}>
+            <PopoverTrigger render={<Button variant="quiet" className="h-6 px-2 phone:h-11 phone:min-w-11" />}>
               Max {max}
             </PopoverTrigger>
             <PopoverContent>
@@ -386,7 +386,7 @@ export function InboxPanel({
         <h3 className={NAME} id="inbox-title" tabIndex={-1}>
           {kind === 'all' ? 'Needs you' : WORD[kind]}
         </h3>
-        <Badge variant="column">{shown.length}</Badge>
+        <Badge variant="number">{shown.length}</Badge>
       </header>
       {shown.length > 0 ? (
         <ul className={LIST} data-list="inbox">

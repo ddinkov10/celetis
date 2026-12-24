@@ -25,20 +25,6 @@
         "reason": "DESIGN.md: Typography"
       },
       {
-        "rule": "side-tab",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-12-10T14:52:09.750Z",
-        "reason": "DESIGN.md: Components, Cards / Containers, Compact card"
-      },
-      {
-        "rule": "edge-flush-cards",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-12-10T14:52:09.837Z",
-        "reason": "https://github.com/ddinkov10/celetis/issues/476: Binding decisions"
-      },
-      {
         "rule": "text-occlusion",
         "value": "*",
         "files": ["http://127.0.0.1:*/#issue=*"],

@@ -5,7 +5,7 @@ import { Icon } from '../app/icon.tsx';
 
 export const TRACK = 'flex w-fit max-w-full gap-0.5 rounded-[9px] border border-border bg-secondary p-0.5';
 export const SEGMENT =
-  'inline-flex h-[26px] flex-none cursor-pointer items-center justify-center rounded-[7px] border border-transparent px-2.5 text-[0.78125rem] leading-none font-medium whitespace-nowrap text-muted-foreground transition-[background-color,border-color,color,box-shadow] duration-150 hover:text-foreground focus-visible:-outline-offset-2 data-checked:border-border-strong data-checked:bg-card data-checked:text-foreground data-checked:shadow-raise aria-selected:border-border-strong aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-raise aria-disabled:cursor-not-allowed aria-disabled:opacity-45 phone:h-11 phone:min-w-11 [&_.icon]:size-3.5';
+  'inline-flex h-[26px] flex-none cursor-pointer items-center justify-center rounded-[7px] border border-transparent px-2.5 text-sm leading-none font-medium whitespace-nowrap text-muted-foreground transition-[background-color,border-color,color,box-shadow] duration-150 hover:text-foreground focus-visible:-outline-offset-2 data-checked:border-border-strong data-checked:bg-card data-checked:text-foreground data-checked:shadow-raise aria-selected:border-border-strong aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-raise aria-disabled:cursor-not-allowed aria-disabled:opacity-45 phone:h-11 phone:min-w-11 [&_.icon]:size-3.5';
 
 type Item<T extends string> = { value: T; text: string; control?: string; isDisabled?: boolean };
 type Items<T extends string> = (Item<T> & { icon?: never })[] | (Item<T> & { icon: string })[];

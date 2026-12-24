@@ -4,12 +4,12 @@ import { compareKeys, type IssueKey, isKey, parseHandle } from '../lib/tracker/k
 import type { Level, RowSource, StartPair } from '../lib/workflow/effort.ts';
 import type { Gate } from '../lib/workflow/workflow.ts';
 import type { Board, Card, Column, CoordinatorView, Diff, Flow, HoldBlocker, ParentEpic, Pull } from './types.ts';
-export const COLUMNS: { key: Column; name: string; note: string; empty: [string, string] }[] = [
+export const COLUMNS: { key: Column; name: string; note: string; empty: [string, string?] }[] = [
   {
     key: 'needs',
     name: 'Needs you',
     note: 'Answer, unblock, or run the next step',
-    empty: ['No issue needs you', 'No agent of an issue waits, and no step is stuck.'],
+    empty: ['No issue needs you'],
   },
   {
     key: 'running',
@@ -26,18 +26,17 @@ export const COLUMNS: { key: Column; name: string; note: string; empty: [string,
 ];
 
 export const GROUPS = [
-  { key: 'answer', label: 'Waits for your answer', short: 'waiting', states: ['waits'], isCompact: false },
-  { key: 'stuck', label: 'Stuck', short: 'stuck', states: ['failed', 'no-progress', 'dirty-tree'], isCompact: false },
+  { key: 'answer', label: 'Waits for your answer', short: 'waiting', states: ['waits'] },
+  { key: 'stuck', label: 'Stuck', short: 'stuck', states: ['failed', 'no-progress', 'dirty-tree'] },
   {
     key: 'input',
     label: 'Your input on the issue',
     short: 'need your input on the issue',
     states: ['blocked'],
-    isCompact: true,
   },
-  { key: 'paused', label: 'Paused by usage limits', short: 'paused', states: ['quota-wait'], isCompact: true },
-  { key: 'held', label: 'Held for landing', short: 'held', states: ['held'], isCompact: true },
-  { key: 'ready', label: 'Ready to run', short: 'ready to run', states: null, isCompact: true },
+  { key: 'paused', label: 'Paused by usage limits', short: 'paused', states: ['quota-wait'] },
+  { key: 'held', label: 'Held for landing', short: 'held', states: ['held'] },
+  { key: 'ready', label: 'Ready to run', short: 'ready to run', states: null },
 ];
 
 export const STATES: Record<string, string> = {

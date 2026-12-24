@@ -113,7 +113,7 @@ function Search() {
             if (event.key === 'Home' || event.key === 'End') event.preventBaseUIHandler();
           }}
           placeholder={`Search an issue, a step, or a command; ${grammar().kind === 'local' ? 'a key' : '#n'} jumps to an issue`}
-          className="min-w-0 flex-1 self-stretch bg-transparent text-sm text-foreground [border:0] [outline:0] placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 self-stretch bg-transparent text-base text-foreground [border:0] [outline:0] placeholder:text-muted-foreground"
         />
         <DialogCloseButton />
       </div>

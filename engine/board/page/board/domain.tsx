@@ -97,7 +97,7 @@ export function FilterMenu() {
             {[...domains, NO_DOMAIN].map((name) => (
               <label
                 key={name}
-                className={`flex min-h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 text-[0.8125rem] hover:bg-accent phone:min-h-11 ${name === NO_DOMAIN ? 'mt-1 border-t border-border text-muted-foreground' : 'text-foreground'}`}
+                className={`flex min-h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-accent phone:min-h-11 ${name === NO_DOMAIN ? 'mt-1 border-t border-border text-muted-foreground' : 'text-foreground'}`}
               >
                 <input
                   type="checkbox"
@@ -106,9 +106,7 @@ export function FilterMenu() {
                   onChange={() => toggle(name)}
                 />
                 <span className="min-w-0 flex-1 wrap-anywhere">{label(name)}</span>
-                <span className="font-mono text-[0.71875rem] text-muted-foreground tabular-nums">
-                  {counts.get(name)}
-                </span>
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">{counts.get(name)}</span>
               </label>
             ))}
           </fieldset>
@@ -125,7 +123,7 @@ export function FilterMenu() {
             type="button"
             title="Clear the filter and show them"
             aria-label={plural(hidden, 'hidden issue needs you', 'hidden issues need you')}
-            className="inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-[0.78125rem] leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_60%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_14%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2"
+            className="inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_60%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_14%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2"
             onClick={clear}
           >
             <span className="hidden wide:inline">

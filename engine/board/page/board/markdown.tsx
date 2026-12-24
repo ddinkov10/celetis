@@ -12,17 +12,17 @@ const ALIGN: Record<string, string> = { left: 'text-left', center: 'text-center'
 const LINK = 'underline underline-offset-2';
 const CELL = 'border border-border px-2.5 py-1.5 align-top [overflow-wrap:normal]';
 const BODY = cn(
-  'flex min-w-0 flex-col gap-3 text-[0.8125rem] leading-normal text-foreground [overflow-wrap:anywhere]',
+  'flex min-w-0 flex-col gap-3 text-sm leading-normal text-foreground [overflow-wrap:anywhere]',
   '[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold',
-  '[&_h1]:text-[1.03125rem] [&_h2]:text-[0.875rem] [&_:is(h3,h4,h5,h6)]:text-[0.8125rem]',
+  '[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm',
   '[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-[7px]',
   '[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground',
-  '[&_:not(pre)>code]:rounded-[4px] [&_:not(pre)>code]:bg-secondary [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.75rem]',
+  '[&_:not(pre)>code]:rounded-[4px] [&_:not(pre)>code]:bg-secondary [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-xs',
   '[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border',
 );
 const PRE =
-  'overflow-x-auto rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre [overflow-wrap:normal]';
+  'overflow-x-auto rounded-lg bg-secondary p-2.5 font-mono text-xs leading-[1.55] font-normal whitespace-pre [overflow-wrap:normal]';
 
 export const issueUrl = (url: string, key: string, tag: string, images: Images): string => {
   if (tag === 'img' && key === 'src') return Object.hasOwn(images, url) ? (images[url] as string) : url;

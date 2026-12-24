@@ -16,7 +16,7 @@ import { useDomains } from './domain.tsx';
 import { Link, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
 import { openIssue, screen, useScreen } from './state.ts';
 
-const NOTE = 'my-3.5 text-[0.75rem] text-muted-foreground';
+const NOTE = 'my-3.5 text-xs text-muted-foreground';
 const ACTION = 'w-7 p-0 [grid-area:action] phone:min-h-11 phone:min-w-11';
 const LINK = '[a&:hover]:underline [a&:hover]:underline-offset-[3px]';
 
@@ -50,7 +50,7 @@ function VisualControl({ entry, isPressed }: { entry: HistoryRow; isPressed: boo
     const name = `The visual of #${number} is in the making`;
     return (
       <span
-        className="inline-flex min-h-7 w-7 items-center justify-center gap-1.5 rounded-lg border phone:min-h-11 phone:min-w-11 border-[color-mix(in_srgb,var(--working)_30%,transparent)] bg-[color-mix(in_srgb,var(--working)_10%,transparent)] p-0 text-[0.78125rem] leading-none font-medium text-[color-mix(in_srgb,var(--working)_80%,var(--fg))] [grid-area:action] [&_.icon]:size-[13px] [&_.icon]:animate-turn"
+        className="inline-flex min-h-7 w-7 items-center justify-center gap-1.5 rounded-lg border phone:min-h-11 phone:min-w-11 border-[color-mix(in_srgb,var(--working)_30%,transparent)] bg-[color-mix(in_srgb,var(--working)_10%,transparent)] p-0 text-sm leading-none font-medium text-[color-mix(in_srgb,var(--working)_80%,var(--fg))] [grid-area:action] [&_.icon]:size-[13px] [&_.icon]:animate-turn"
         role="status"
         tabIndex={-1}
         aria-label={name}
@@ -93,7 +93,7 @@ function Landed({
     <>
       <div className="flex-none">
         <div className="mx-auto flex min-h-12 w-full max-w-[920px] items-center justify-between gap-3 px-4 py-2.5 phone:min-h-14 phone:px-3">
-          <h2 className="m-0 text-[0.875rem] text-foreground [overflow-wrap:anywhere]">
+          <h2 className="m-0 text-base text-foreground [overflow-wrap:anywhere]">
             {history ? `Landed on ${history.trunk}` : 'Landed history'}
           </h2>
         </div>
@@ -115,20 +115,20 @@ function Landed({
                   {entries.map((entry) => (
                     <li
                       key={entry.number}
-                      className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-[0.8125rem] [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary"
+                      className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-sm [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary"
                     >
                       <button
                         type="button"
-                        className="group/open grid cursor-pointer grid-cols-subgrid items-baseline rounded-md phone:min-h-11 border-0 bg-transparent p-0 text-left text-[0.8125rem] [grid-area:title] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                        className="group/open grid cursor-pointer grid-cols-subgrid items-baseline rounded-md phone:min-h-11 border-0 bg-transparent p-0 text-left text-sm [grid-area:title] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                         data-history-key={entry.number}
                         onClick={() => openIssue(entry.number, 'conversation', 'history')}
                       >
-                        <span className="font-mono text-[0.75rem] text-muted-foreground">{`#${entry.number}`}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{`#${entry.number}`}</span>
                         <span className="text-foreground [overflow-wrap:anywhere] group-hover/open:underline group-hover/open:underline-offset-[3px]">
                           {entry.title}
                         </span>
                       </button>
-                      <span className="flex items-baseline gap-1.5 text-[0.75rem] text-muted-foreground [align-self:start] [grid-area:meta]">
+                      <span className="flex items-baseline gap-1.5 text-xs text-muted-foreground [align-self:start] [grid-area:meta]">
                         <CommitLink entry={entry} />
                         <span aria-hidden="true">·</span>
                         <time dateTime={entry.committedAt} title={`Commit time: ${clock(entry.committedAt, true)}`}>
@@ -163,7 +163,7 @@ function Landed({
 function CommitLink({ entry }: { entry: HistoryRow }) {
   return (
     <Link
-      className={cn('font-mono text-[0.75rem] text-muted-foreground', LINK)}
+      className={cn('font-mono text-xs text-muted-foreground', LINK)}
       url={entry.commitUrl}
       label={`Commit ${entry.sha}`}
       title={entry.sha}

@@ -140,7 +140,7 @@ export function Home() {
                   ))}
                 </p>
                 <Button
-                  variant="ghost"
+                  variant="quiet"
                   className="h-6 px-2 phone:h-11 phone:min-w-11"
                   disabled={rows.length === 0}
                   onClick={(event) => {

@@ -19,7 +19,7 @@ export function ScreenHeader({
     <header className="flex h-16 flex-none items-center gap-3 border-b border-border px-4 phone:h-14 phone:gap-2.5 phone:px-3">
       <div className="flex min-w-0 flex-none items-center gap-2.5 phone:gap-1.5">
         <h2
-          className="text-sm leading-[1.38] font-semibold tracking-[-0.012em] whitespace-nowrap text-foreground"
+          className="text-base leading-[1.38] font-semibold tracking-[-0.012em] whitespace-nowrap text-foreground"
           id={id}
         >
           {title}

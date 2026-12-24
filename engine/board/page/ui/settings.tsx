@@ -46,13 +46,11 @@ export function SettingsRow({
   return (
     <div className={cn(SETTINGS_ROW, 'py-2.5', className)}>
       <div className="flex min-h-7 items-center gap-4 phone:min-h-11">
-        <span id={`${id}-label`} className="min-w-0 flex-1 text-[0.8125rem] text-foreground">
+        <span id={`${id}-label`} className="min-w-0 flex-1 text-sm text-foreground">
           {label}
         </span>
         {value !== undefined && (
-          <span className="min-w-0 text-end text-[0.8125rem] wrap-anywhere text-muted-foreground tabular-nums">
-            {value}
-          </span>
+          <span className="min-w-0 text-end text-sm wrap-anywhere text-muted-foreground tabular-nums">{value}</span>
         )}
         {children}
       </div>

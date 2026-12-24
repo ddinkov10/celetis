@@ -4,7 +4,7 @@ import { keyOf, runTitle } from '../../view.ts';
 import { agentStore } from '../agents/state.ts';
 import { actionsOf, agentDisplay, launch, onTracker } from '../board/actions.ts';
 import { toggleHistory, toggleView } from '../board/keys.ts';
-import { openDetails, screen, setArea, setTab } from '../board/state.ts';
+import { openDetails, revealCard, screen, setArea, setTab } from '../board/state.ts';
 import { coordinator } from '../coordinator/coordinator.ts';
 import { AREA_ICONS, AREA_NAMES, AREAS, type Area, type Shell } from '../shell.ts';
 import { openShortcuts } from '../shortcuts/shortcuts.tsx';
@@ -12,6 +12,17 @@ import { shellStore } from '../store.ts';
 import { THEME_WORDS } from '../theme/choice.ts';
 import { toast } from '../toast/toast.ts';
 import { openUrl } from '../ui.ts';
+
+const onCard = (key: string, act: () => unknown) => {
+  revealCard(key);
+  const done = act();
+  // The palette input can hold the focus until the next frame
+  requestAnimationFrame(() => {
+    if (document.activeElement === document.body)
+      document.querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  });
+  return done;
+};
 
 const shell = (): Shell => shellStore.get().shell;
 const settings = () => shellStore.get().settings;
@@ -102,7 +113,8 @@ export const paletteItems = (): PaletteItem[] => {
   const shown = screen.board();
   if (!data || !shown) return [];
   const items: PaletteItem[] = [];
-  const add = (group: string, card: Card, _key: string, action: Action) =>
+  const add = (group: string, card: Card, key: string, action: Action) => {
+    const act = action.href ? () => openUrl(action.href) : (action.run as () => unknown);
     items.push({
       group,
       number: card.number,
@@ -111,8 +123,9 @@ export const paletteItems = (): PaletteItem[] => {
       icon: action.icon,
       tone: group === 'Needs you' ? 'needs' : null,
       key: '',
-      run: action.href ? () => openUrl(action.href) : (action.run as () => unknown),
+      run: () => onCard(key, act),
     });
+  };
   const goTo: PaletteItem[] = [];
   for (const [column, group] of [
     ['needs', 'Needs you'],
@@ -167,14 +180,15 @@ export const paletteItems = (): PaletteItem[] => {
             tone: group === 'Needs you' ? 'needs' : null,
             key: '',
             title: runTitle(card.step, (data as Board).flow, card.effort),
-            run: async () => {
-              const started = await launch(card, '/api/run', id);
-              if (started)
-                toast(
-                  started.waits ??
-                    `Started the ${card.step} step of #${card.number} with ${display} in a new herdr tab`,
-                );
-            },
+            run: () =>
+              onCard(key, async () => {
+                const started = await launch(card, '/api/run', id);
+                if (started)
+                  toast(
+                    started.waits ??
+                      `Started the ${card.step} step of #${card.number} with ${display} in a new herdr tab`,
+                  );
+              }),
           });
         }
       }

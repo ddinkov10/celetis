@@ -2,23 +2,25 @@ import { cn } from 'cn';
 import { type FocusEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import type { Registry } from '../../../lib/host/names.ts';
 import type { Pull } from '../../../lib/resolver/types.ts';
+import { type Tone, toneOf } from '../../tones.ts';
 import type { Action, Card, DaemonView } from '../../types.ts';
-import { age, agentOf, clock, knownAgent, prFacts } from '../../view.ts';
+import { age, agentOf, clock, knownAgent, prFacts, stateLabel } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { Badge } from '../ui/badge.tsx';
 import { Button, buttonVariants, TAP } from '../ui/button.tsx';
 import { AGENT_ICONS, safeUrl, TYPES } from '../ui.ts';
 import { pressId, screen, useScreen } from './state.ts';
 
 export const WARNING =
-  'm-0 rounded-lg border border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] px-2.5 py-2 text-[0.75rem] leading-[1.45] text-foreground [overflow-wrap:anywhere]';
+  'm-0 rounded-lg border border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] px-2.5 py-2 text-xs leading-[1.45] text-foreground [overflow-wrap:anywhere]';
 
 const MARK = 'grid min-h-[18px] w-[18px] flex-none place-items-center rounded-xs';
-const LETTER = `${MARK} font-sans text-[0.6875rem] leading-none font-semibold text-foreground`;
+const LETTER = `${MARK} font-sans text-xs leading-none font-semibold text-foreground`;
 const BOXED = 'bg-accent [box-shadow:inset_0_0_0_1px_var(--line-strong)]';
 const NUM = 'whitespace-nowrap text-card-foreground tabular-nums';
 const NUM_LINK = `inline-flex min-h-6 min-w-6 items-center [&:hover]:text-foreground ${TAP}`;
 const CHIP =
-  'inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-[0.71875rem] leading-none font-medium whitespace-nowrap [&_.icon]:size-3';
+  'inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-xs leading-none font-medium whitespace-nowrap [&_.icon]:size-3';
 const CHIP_LINK = `[&:hover]:border-border-strong [&:hover]:text-foreground ${TAP}`;
 const NEUTRAL = 'border-border bg-secondary text-card-foreground';
 const GOOD =
@@ -28,7 +30,7 @@ const CHIP_TONES: Record<string, string> = {
   pr: `${NEUTRAL} font-mono font-normal`,
   'checks-pass': GOOD,
   'checks-fail':
-    'border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] text-destructive',
+    'border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))]',
   'checks-pending': WAITING,
   'review-approved': GOOD,
   'review-changes':
@@ -36,9 +38,82 @@ const CHIP_TONES: Record<string, string> = {
   'review-required': WAITING,
 };
 const GATE =
-  'inline-flex min-h-[18px] cursor-help items-center rounded-xs px-1.5 font-sans text-[0.6875rem] leading-none font-medium';
+  'inline-flex min-h-[18px] cursor-help items-center rounded-xs px-1.5 font-sans text-xs leading-none font-medium';
 const GATE_ON = 'bg-[color-mix(in_srgb,var(--ready)_13%,transparent)] text-ready';
 const GATE_OFF = 'border border-dashed border-border-strong bg-transparent text-card-foreground';
+
+const TONES: Record<Tone, string> = {
+  needs:
+    'bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))]',
+  working:
+    'bg-[color-mix(in_srgb,var(--working)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--working))]',
+  danger: 'bg-[color-mix(in_srgb,var(--danger)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))]',
+  caution: 'bg-[color-mix(in_srgb,var(--amber)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--amber))]',
+  neutral: 'bg-accent text-card-foreground',
+};
+
+export function StateLabel({ card, isMuted = false }: { card: Card; isMuted?: boolean }) {
+  const { tone, icon } = toneOf(card.state, isMuted);
+  const word = card.state ? stateLabel(card) : card.step ? `Next: ${card.step}` : 'No step';
+  return (
+    <Badge
+      variant="state"
+      className={cn(TONES[tone], card.state === 'starts' && 'motion-safe:[&>.icon]:animate-turn')}
+      title={word ?? undefined}
+    >
+      <Icon name={icon} />
+      <span className="block truncate first-letter:uppercase">{word}</span>
+    </Badge>
+  );
+}
+
+export const IssueState = ({ state }: { state: string }) => (
+  <Badge variant="state" className={TONES.neutral}>
+    <Icon name={state === 'open' ? 'pending' : 'clear'} />
+    <span>{state === 'open' ? 'Open' : 'Closed'}</span>
+  </Badge>
+);
+
+export function SectionLabel({
+  level: Level,
+  id,
+  title,
+  className,
+  children,
+}: {
+  level: 'h2' | 'h3' | 'h4';
+  id?: string;
+  title?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Level id={id} title={title} className={cn('m-0 text-xs font-semibold text-card-foreground', className)}>
+      {children}
+    </Level>
+  );
+}
+
+export function Empty({ title, text, isClear = false }: { title: string; text?: string; isClear?: boolean }) {
+  return (
+    <p className="empty m-0 px-1 py-2 text-sm text-muted-foreground" tabIndex={-1}>
+      <span className="inline-flex items-center gap-1.5 align-top font-medium text-card-foreground [&_.icon]:size-3.5 [&_.icon]:text-ready">
+        {isClear && <Icon name="clear" />}
+        {title}
+      </span>
+      {text && <span className="block">{text}</span>}
+    </p>
+  );
+}
+
+export function IssueCount({ count }: { count: number }) {
+  return (
+    <Badge variant="number" className="relative">
+      {count}
+      <span className="sr-only">{count === 1 ? ' issue' : ' issues'}</span>
+    </Badge>
+  );
+}
 
 export function Link({
   className,

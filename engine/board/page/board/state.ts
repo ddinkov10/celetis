@@ -24,9 +24,10 @@ export type ScreenState = Readonly<{
   refusals: ReadonlyMap<IssueKey | null, Refusal>;
   visualPresses: ReadonlySet<IssueKey>;
   pressing: ReadonlySet<string>;
-  menu: Readonly<{ key: string; kind: MenuKind; isCompact: boolean }> | null;
+  menu: Readonly<{ key: string; kind: MenuKind }> | null;
   columnStops: ReadonlyMap<string, string>;
   waitingOpen: boolean;
+  holdOpen: boolean;
   now: number;
 }>;
 export type MenuKind = 'actions' | 'run';
@@ -52,6 +53,7 @@ let state: ScreenState = {
   menu: null,
   columnStops: new Map(),
   waitingOpen: false,
+  holdOpen: false,
   now: Date.now(),
 };
 
@@ -88,6 +90,13 @@ const board = (): Board | null => {
     projected = { read, launches, board: project(read, launches) };
   return projected.board;
 };
+const holdOf = ({ columns, flow }: Board) =>
+  pipeline([...columns.needs, ...columns.waiting, ...columns.running, ...columns.idle], flow).hold;
+const isHeld = (card: Card) => {
+  const shown = board();
+  return shown !== null && holdOf(shown).includes(card);
+};
+const isFoldShown = () => view() === 'pipeline' && !shellStore.get().isPhone;
 const NO_CARDS: CardIndex = { byKey: new Map(), keyOf: new Map() };
 let indexed: { board: Board | null; view: View; index: CardIndex } | null = null;
 const index = (): CardIndex => {
@@ -144,6 +153,7 @@ const accept = (next: Board) => {
     for (const name of store.keys(SEEN_TURN)) if (!running.has(name.slice(SEEN_TURN.length))) store.remove(name);
   }
   const isFirst = state.read === null;
+  const projected = project(next, launches);
   emitFor('read', {
     ...state,
     read: next,
@@ -153,11 +163,17 @@ const accept = (next: Board) => {
     stops,
     refusals,
     startFailures,
-    waitingOpen: state.waitingOpen && project(next, launches).columns.waiting.length > 0,
+    waitingOpen: state.waitingOpen && projected.columns.waiting.length > 0,
+    holdOpen: state.holdOpen && holdOf(projected).length > 0,
   });
   if (isFirst) openFragment();
   const menuCard = state.menu && index().byKey.get(state.menu.key);
-  if (state.menu !== null && (!menuCard || (menuCard.column === 'waiting' && view() === 'now' && !state.waitingOpen)))
+  if (
+    state.menu !== null &&
+    (!menuCard ||
+      (menuCard.column === 'waiting' && view() === 'now' && !state.waitingOpen) ||
+      (isFoldShown() && !state.holdOpen && isHeld(menuCard.card)))
+  )
     emitFor('quiet', { ...state, menu: null });
 };
 
@@ -195,7 +211,7 @@ export const numberOf = (key: string): IssueKey | null => {
   return entry ? entry.card.number : parseKey(key.slice(2));
 };
 
-const PANEL_FOCUS = '[data-slot="button"]';
+const PANEL_FOCUS = '#panel-title';
 
 let hiddenFocus: Element | null = null;
 document.addEventListener('focusout', (event) => {
@@ -282,19 +298,20 @@ const setWaitingOpen = (isOpen: boolean) => {
   if (state.waitingOpen !== isOpen) emit({ ...state, waitingOpen: isOpen });
 };
 
-const revealCard = (key: string) => {
+const setHoldOpen = (isOpen: boolean) => {
+  if (state.holdOpen !== isOpen) emit({ ...state, holdOpen: isOpen });
+};
+
+export const revealCard = (key: string) => {
   const shown = board();
   const entry = index().byKey.get(key);
   if (entry?.column === 'waiting') setWaitingOpen(true);
-  if (!shown || entry?.column !== 'idle' || !entry.card.epic || state.openEpics.has(entry.card.epic.number)) return;
-  const { columns, flow } = shown;
-  if (
-    view() === 'pipeline' &&
-    pipeline([...columns.needs, ...columns.waiting, ...columns.running, ...columns.idle], flow).hold.includes(
-      entry.card,
-    )
-  )
+  if (!shown || !entry) return;
+  if (view() === 'pipeline' && isHeld(entry.card)) {
+    if (isFoldShown()) setHoldOpen(true);
     return;
+  }
+  if (entry.column !== 'idle' || !entry.card.epic || state.openEpics.has(entry.card.epic.number)) return;
   screen.setEpicOpen(entry.card.epic.number, true);
 };
 
@@ -409,6 +426,7 @@ export const screen = {
     setEpicsOpen((open) => (isOpen ? open.add(epic) : open.delete(epic))),
   setEpicsOpen,
   setWaitingOpen,
+  setHoldOpen,
   launches: () => state.launches,
   setLaunches: (change: (launches: Map<IssueKey, Launch>) => void) =>
     emit({ ...state, launches: edited(new Map(state.launches), change) }),
@@ -433,8 +451,7 @@ export const screen = {
     emitFor('quiet', { ...state, stopFor: { card, key: screen.index().keyOf.get(card) ?? keyOf(card) } });
   },
   closeStop: () => emitFor('quiet', { ...state, stopFor: null }),
-  openMenu: (key: string, kind: MenuKind, isCompact: boolean) =>
-    emitFor('quiet', { ...state, menu: { key, kind, isCompact } }),
+  openMenu: (key: string, kind: MenuKind) => emitFor('quiet', { ...state, menu: { key, kind } }),
   closeMenu: (key: string, kind: MenuKind) => {
     if (state.menu?.key === key && state.menu.kind === kind) emitFor('quiet', { ...state, menu: null });
   },

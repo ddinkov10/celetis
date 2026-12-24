@@ -4,6 +4,7 @@ import { Fragment, type ReactElement, type ReactNode, useCallback, useEffect, us
 import type { Registry } from '../../../lib/host/names.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { RowSource, StartPair } from '../../../lib/workflow/effort.ts';
+import { type Tone, toneOf } from '../../tones.ts';
 import type { Action, Board, Card, CardFailure, DaemonView, Flow, HistoryRow } from '../../types.ts';
 import {
   agentOf,
@@ -33,50 +34,29 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { capital, copy, safeUrl } from '../ui.ts';
 import { detailActions, onTracker } from './actions.ts';
 import { Conversation } from './conversation.tsx';
-import { ActionButton, GateLabel, IconButton, Mark, Num, PrChips, Timed, useKeptFocus, WARNING } from './parts.tsx';
+import {
+  ActionButton,
+  GateLabel,
+  IconButton,
+  IssueState,
+  Mark,
+  Num,
+  PrChips,
+  SectionLabel,
+  StateLabel,
+  Timed,
+  useKeptFocus,
+  WARNING,
+} from './parts.tsx';
 import { closeDetails, numberOf, screen, setDetailsTab, useScreen } from './state.ts';
 
-// The class sec-label has no rule: the detect scenario reads it to leave the 11.5px aside of the label alone.
-const SECTION_LABEL =
-  'sec-label flex items-center gap-[7px] text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase';
-const MONO_ASIDE = 'font-mono text-[0.71875rem] leading-none font-normal normal-nums';
-const TONES: Record<string, string> = {
-  waits:
-    'text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))] bg-[color-mix(in_srgb,var(--needs-tint)_11%,transparent)]',
-  blocked:
-    'text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))] bg-[color-mix(in_srgb,var(--needs-tint)_11%,transparent)]',
-  works:
-    'text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] bg-[color-mix(in_srgb,var(--working)_13%,transparent)]',
-  starts:
-    'text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] bg-[color-mix(in_srgb,var(--working)_13%,transparent)]',
-  'no-progress':
-    'text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))] bg-[color-mix(in_srgb,var(--danger)_13%,transparent)]',
-  failed: 'text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))] bg-[color-mix(in_srgb,var(--danger)_13%,transparent)]',
-  'dirty-tree':
-    'text-[color-mix(in_srgb,var(--fg)_20%,var(--amber))] bg-[color-mix(in_srgb,var(--amber)_13%,transparent)]',
-};
-const MUTED_TONE = 'bg-accent text-card-foreground';
-const NODE_TONES: Record<string, string> = {
-  waits: 'text-needs',
-  blocked: 'text-needs',
-  works: 'text-working',
-  starts: 'text-working',
-  'no-progress': 'text-destructive',
-  failed: 'text-destructive',
-  'dirty-tree': 'text-caution',
-};
-const PILL_ICONS: Record<string, string> = {
-  works: 'works',
-  starts: 'works',
-  waits: 'target',
-  'no-progress': 'alert',
-  failed: 'alert',
-  'set-aside': 'aside',
-  stopping: 'stop',
-  'dirty-tree': 'diff',
-  blocked: 'person',
-  'quota-wait': 'clock',
-  'slot-wait': 'clock',
+const MONO_ASIDE = 'font-mono text-xs leading-none font-normal normal-nums';
+const NODE_TONES: Record<Tone, string> = {
+  needs: 'text-needs',
+  working: 'text-working',
+  danger: 'text-destructive',
+  caution: 'text-caution',
+  neutral: '',
 };
 const ASKS: Record<string, [string, string]> = {
   dialog: ['question', 'waits for your answer'],
@@ -87,16 +67,16 @@ const COPIES: Record<string, string> = { 'no-progress': 'command', 'set-aside': 
 function Section({ title, aside = null, children }: { title: string; aside?: string | null; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className={SECTION_LABEL}>
+      <SectionLabel level="h3" className="flex items-center gap-[7px]">
         {title}
-        {aside && <span className={cn(MONO_ASIDE, 'ml-auto tracking-[0] normal-case')}>{aside}</span>}
-      </h3>
+        {aside && <span className={cn(MONO_ASIDE, 'ml-auto text-muted-foreground')}>{aside}</span>}
+      </SectionLabel>
       {children}
     </section>
   );
 }
 
-const TEXT = 'm-0 text-[0.8125rem] leading-[1.45] text-card-foreground [overflow-wrap:anywhere]';
+const TEXT = 'm-0 text-sm leading-[1.45] text-card-foreground [overflow-wrap:anywhere]';
 
 function Failure({ failure }: { failure: CardFailure }) {
   return (
@@ -105,7 +85,7 @@ function Failure({ failure }: { failure: CardFailure }) {
         <p className={cn(TEXT, 'text-foreground')}>{failure.label}</p>
       </Section>
       <Section title="What happened">
-        <p className="m-0 max-h-48 max-w-[80ch] overflow-y-auto rounded-lg border border-border bg-secondary px-2.5 py-2 font-mono text-[0.71875rem] leading-[1.5] text-card-foreground [overflow-wrap:anywhere] whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
+        <p className="m-0 max-h-48 max-w-[80ch] overflow-y-auto rounded-lg border border-border bg-secondary px-2.5 py-2 font-mono text-xs leading-[1.5] text-card-foreground [overflow-wrap:anywhere] whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
           {failure.detail}
         </p>
       </Section>
@@ -128,7 +108,7 @@ function Failure({ failure }: { failure: CardFailure }) {
 
 const Screen = ({ card }: { card: Card }) =>
   card.screen?.length ? (
-    <pre className="m-0 rounded-lg border border-border bg-secondary px-3 py-2.5 font-mono text-[0.71875rem] leading-[1.55] font-normal [overflow-wrap:anywhere] whitespace-pre-wrap text-foreground">
+    <pre className="m-0 rounded-lg border border-border bg-secondary px-3 py-2.5 font-mono text-xs leading-[1.55] font-normal [overflow-wrap:anywhere] whitespace-pre-wrap text-foreground">
       {card.screen.join('\n')}
     </pre>
   ) : null;
@@ -137,7 +117,7 @@ function Ask({ card, actions, registry }: { card: Card; actions: Action[]; regis
   const [glyph, verb] = ASKS[card.waitFor as string] ?? ['target', 'waits for your answer'];
   return (
     <div className="flex flex-col gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--needs-tint)_34%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_6%,var(--card))] px-3.5 py-3">
-      <div className="flex items-center gap-2 text-[0.75rem] text-muted-foreground [&_.icon]:size-3.5 [&_.icon]:text-needs">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground [&_.icon]:size-3.5 [&_.icon]:text-needs">
         <Icon name={glyph} />
         <b className="font-medium text-card-foreground">{agentOf(card, registry)?.name ?? 'The agent'}</b>
         <span>{verb}</span>
@@ -150,7 +130,7 @@ function Ask({ card, actions, registry }: { card: Card; actions: Action[]; regis
       </div>
       <Screen card={card} />
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[0.75rem] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           Answer it in the terminal pane.
         </span>
         {actions.slice(0, 1).map((action) => (
@@ -194,22 +174,18 @@ function Steps({
                 'grid size-4 place-items-center text-muted-foreground [&_.icon]:size-3.5',
                 step.state === 'done' &&
                   'rounded-[50%] bg-accent text-card-foreground [&_.icon]:size-[11px] [&_.icon]:stroke-2',
-                step.state === 'now' && cn('text-foreground', !isWaiting && NODE_TONES[card.state as string]),
+                step.state === 'now' && cn('text-foreground', !isWaiting && NODE_TONES[toneOf(card.state, false).tone]),
               )}
             >
               <Icon
                 name={
-                  step.state === 'done'
-                    ? 'check'
-                    : step.state === 'now'
-                      ? (PILL_ICONS[card.state as string] ?? 'pending')
-                      : 'pending'
+                  step.state === 'done' ? 'check' : step.state === 'now' ? toneOf(card.state, false).icon : 'pending'
                 }
               />
             </span>
             <span
               className={cn(
-                'font-mono text-[0.78125rem] leading-none font-normal text-card-foreground',
+                'font-mono text-sm leading-none font-normal text-card-foreground',
                 step.state === 'now' && 'font-medium text-foreground',
                 step.state === 'next' && 'text-muted-foreground',
               )}
@@ -218,7 +194,7 @@ function Steps({
             </span>
             <span
               className={cn(
-                'justify-self-end text-[0.75rem] text-muted-foreground',
+                'justify-self-end text-xs text-muted-foreground',
                 step.state === 'now' && 'first-letter:uppercase',
               )}
             >
@@ -248,20 +224,15 @@ function Facts({ rows }: { rows: (Fact | null | false | '' | undefined)[] }) {
           const isText = typeof value === 'string';
           return (
             <Fragment key={term}>
-              <dt
-                className={cn(
-                  'text-[0.78125rem] leading-[1.875rem] text-muted-foreground',
-                  !isText && '[align-self:start]',
-                )}
-              >
+              <dt className={cn('text-sm leading-[1.875rem] text-muted-foreground', !isText && '[align-self:start]')}>
                 {term}
               </dt>
               <dd
                 className={cn(
                   'm-0 min-w-0 [overflow-wrap:anywhere] whitespace-normal text-foreground',
                   isText
-                    ? 'py-1.5 font-mono text-[0.75rem] leading-normal font-normal'
-                    : 'py-0 font-sans text-[0.78125rem] leading-normal font-normal',
+                    ? 'py-1.5 font-mono text-xs leading-normal font-normal'
+                    : 'py-0 font-sans text-sm leading-normal font-normal',
                 )}
               >
                 {value}
@@ -348,7 +319,13 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
             {capital(card.epicWait.why)}
           </span>,
         ],
-        card.act && !COPIES[card.state as string] && ['Your act', card.act],
+        card.act &&
+          !COPIES[card.state as string] && [
+            'Your act',
+            <span className="block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal">
+              {card.act}
+            </span>,
+          ],
         card.rowHold?.reason && [
           'Reason',
           <span className="block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal">
@@ -379,24 +356,20 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
           {actions.map((action, index) => (
             <Fragment key={action.id}>
               {action.group && action.group !== actions[index - 1]?.group && (
-                <span
-                  className={cn(
-                    'mt-1 basis-full text-[0.6875rem] leading-none font-semibold tracking-[0.07em] text-muted-foreground uppercase',
-                    hasHelp && '[grid-column:1/-1]',
-                  )}
-                >
+                <SectionLabel level="h3" className={cn('mt-1 basis-full', hasHelp && '[grid-column:1/-1]')}>
                   {action.group}
-                </span>
+                </SectionLabel>
               )}
               <ActionButton
                 card={card}
                 action={action}
+                isQuiet={action !== actions.find((each) => !each.isGhost)}
                 className={cn(
                   'phone:min-h-11',
                   hasHelp && firstGroup !== -1 && index >= firstGroup && 'justify-self-start [grid-column:1/-1]',
                 )}
               />
-              {action.help && <span className="self-center text-[0.75rem] text-muted-foreground">{action.help}</span>}
+              {action.help && <span className="self-center text-xs text-muted-foreground">{action.help}</span>}
             </Fragment>
           ))}
         </div>
@@ -431,7 +404,7 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
           (part, at) =>
             part && (
               <Fragment key={at}>
-                <span className="opacity-60">·</span>
+                <span>·</span>
                 <span>{part}</span>
               </Fragment>
             ),
@@ -442,26 +415,15 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
     title: (
       <>
         <Title>{card.title || (card.number === null ? 'A session' : `Issue #${card.number}`)}</Title>
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.78125rem] text-muted-foreground">
-          <span
-            className={cn(
-              'inline-flex min-h-6 items-center gap-1.5 rounded-[7px] py-1 pr-[9px] pl-[7px] text-[0.75rem] leading-[1.25] font-medium [&_.icon]:size-[13px]',
-              (state && !isWaiting && (state !== 'waits' || asks) ? TONES[state] : undefined) ?? MUTED_TONE,
-              state === 'starts' && '[&_.icon]:animate-turn [&_.icon]:text-working',
-            )}
-          >
-            <Icon name={state ? (PILL_ICONS[state] ?? 'pending') : 'pending'} />
-            <span className="[overflow-wrap:anywhere] whitespace-normal first-letter:uppercase">
-              {state ? stateLabel(card) : `next: ${card.step}`}
-            </span>
-          </span>
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted-foreground">
+          <StateLabel card={card} isMuted={isWaiting || (state === 'waits' && !asks)} />
           {card.state !== 'starts' && (
             <>
               <span>since</span>
               <Timed
                 iso={card.since}
                 isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)}
-                className="font-mono text-[0.75rem] leading-none font-normal normal-nums"
+                className="font-mono text-xs leading-none font-normal normal-nums"
               />
             </>
           )}
@@ -475,14 +437,15 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
 
 const Title = ({ children }: { children: ReactNode }) => (
   <h2
-    className="m-0 text-[1.03125rem] leading-[1.4] font-semibold tracking-[-0.016em] text-pretty text-foreground [overflow-wrap:anywhere]"
+    tabIndex={-1}
+    className="m-0 text-lg font-semibold tracking-[-0.016em] text-pretty text-foreground [overflow-wrap:anywhere]"
     id="panel-title"
   >
     {children}
   </h2>
 );
 
-const CLOSED = 'm-0 text-[0.8125rem] text-muted-foreground';
+const CLOSED = 'm-0 text-sm text-muted-foreground';
 
 const useIssue = (number: IssueKey) =>
   useQuery({
@@ -502,7 +465,7 @@ function IssueTitle({ number }: { number: IssueKey }) {
       <Title>{data?.title || `Issue #${number}`}</Title>
       {data && (
         <div className="mt-2.5 flex">
-          <Badge variant="secondary">{data.state === 'open' ? 'Open' : 'Closed'}</Badge>
+          <IssueState state={data.state} />
         </div>
       )}
     </>
@@ -551,7 +514,7 @@ const closedParts = (source: Exclude<Source, { kind: 'card' }>): Parts =>
         title: (
           <>
             <Title>{source.entry.title}</Title>
-            <p className="mt-2.5 mb-0 text-[0.78125rem] text-muted-foreground">
+            <p className="mt-2.5 mb-0 text-sm text-muted-foreground">
               {`Landed on ${source.trunk} in ${source.entry.sha.slice(0, 7)}, ${clock(source.entry.committedAt, true)}`}
             </p>
           </>
@@ -578,7 +541,7 @@ function Details({ source }: { source: Source }) {
   return (
     <>
       <div className="relative flex min-h-12 flex-none items-center gap-1 pr-2.5 pb-px pl-4 phone:min-h-14">
-        <div className="flex min-w-0 flex-1 items-center gap-[7px] overflow-hidden font-mono text-[0.71875rem] leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-[7px] overflow-hidden font-mono text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center">
           {head}
         </div>
         {open}
@@ -605,7 +568,7 @@ function Details({ source }: { source: Source }) {
             <TabsList loopFocus aria-label="Card details" className="self-start phone:self-stretch">
               <TabsTrigger value="status">Status</TabsTrigger>
               <TabsTrigger value="conversation">
-                Conversation {comments !== null && <Badge variant="secondary">{comments}</Badge>}
+                Conversation {comments !== null && <Badge variant="number">{comments}</Badge>}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="status" className="flex flex-col gap-5">
@@ -648,6 +611,7 @@ export function Panel() {
       ? { kind: 'card', card: last.current.card, isWaiting: false }
       : null);
   const kept = useKeptFocus<HTMLElement>((box, lost) => {
+    if (lost.id === 'panel-title') return box.querySelector<HTMLElement>('#panel-title');
     const label = lost.getAttribute('aria-label');
     if (!label) return null;
     return (

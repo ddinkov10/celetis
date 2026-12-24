@@ -51,7 +51,7 @@ export const DialogFoot = ({ children }: { children: ReactNode }) => (
 );
 
 export const DialogText = (props: Omit<Plain.Description.Props, 'className'>) => (
-  <Plain.Description className="m-0 text-[0.78125rem] leading-normal text-pretty text-card-foreground" {...props} />
+  <Plain.Description className="m-0 text-sm leading-normal text-pretty text-card-foreground" {...props} />
 );
 
 type DialogProps = {
@@ -122,7 +122,7 @@ export function Dialog({
                 id={titleId}
                 ref={titleRef}
                 tabIndex={-1}
-                className="m-0 min-w-0 flex-1 py-2.5 text-sm leading-[1.4] font-semibold text-balance text-foreground outline-none"
+                className="m-0 min-w-0 flex-1 py-2.5 text-base leading-[1.4] font-semibold text-balance text-foreground outline-none"
               >
                 {title}
               </Part.Title>

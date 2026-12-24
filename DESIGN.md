@@ -43,14 +43,15 @@ colors:
 typography:
   headline:
     fontFamily: "Geist, Segoe UI, system-ui, sans-serif"
-    fontSize: "16.5px"
+    fontSize: "17px"
     fontWeight: 600
-    lineHeight: 1.4
+    lineHeight: 1.5
+    letterSpacing: "-0.016em"
   title:
     fontFamily: "Geist, Segoe UI, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 600
-    lineHeight: 1.38
+    lineHeight: 1.43
     letterSpacing: "-0.012em"
   body:
     fontFamily: "Geist, Segoe UI, system-ui, sans-serif"
@@ -59,18 +60,17 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: "Geist, Segoe UI, system-ui, sans-serif"
-    fontSize: "12.5px"
+    fontSize: "13px"
     fontWeight: 500
     lineHeight: 1
-  label-caps:
+  small:
     fontFamily: "Geist, Segoe UI, system-ui, sans-serif"
-    fontSize: "11px"
+    fontSize: "12px"
     fontWeight: 600
     lineHeight: 1
-    letterSpacing: "0.07em"
   mono:
     fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "11.5px"
+    fontSize: "12px"
     fontWeight: 400
     lineHeight: 1
 rounded:
@@ -101,15 +101,22 @@ components:
     rounded: "{rounded.md}"
     padding: "0 11px"
     height: "28px"
-  button-ghost:
+  button-secondary:
     backgroundColor: "{colors.veil}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
     padding: "0 11px"
     height: "28px"
-  button-ghost-hover:
+  button-secondary-hover:
     backgroundColor: "{colors.veil-strong}"
+  button-quiet:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    padding: "0 11px"
+    height: "28px"
   button-icon:
     backgroundColor: "transparent"
     textColor: "{colors.ink-faint}"
@@ -149,12 +156,6 @@ components:
     rounded: "{rounded.xs}"
     padding: "0 6px"
     height: "18px"
-  effort-chip:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-muted}"
-    rounded: "{rounded.capsule}"
-    padding: "0 6px"
-    height: "18px"
   column:
     backgroundColor: "{colors.console-grey}"
     rounded: "{rounded.surface}"
@@ -165,8 +166,6 @@ components:
     padding: "12px 14px"
   card-hover:
     backgroundColor: "{colors.card-slate-hover}"
-  card-waits:
-    backgroundColor: "color-mix(in srgb, #ff7a45 6%, #19191d)"
   palette:
     backgroundColor: "{colors.card-slate}"
     textColor: "{colors.ink-muted}"
@@ -244,7 +243,8 @@ redefines every color token. It loads nothing from the network and carries its o
 - Hairline borders and translucent fills instead of heavy shadows.
 - Geist for words and Geist Mono for numbers, paths, and identifiers.
 - Small, dense, keyboard-first controls with a visible focus ring.
-- Motion only for state: the beacon pulse, the working flow, card moves, and the entry of the details sheet.
+- Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer,
+  and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion.
   A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98.
   The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion.
 
@@ -255,12 +255,7 @@ decoration.
 
 ### Primary
 
-- **Beacon Orange** (`beacon-orange`): the color of "needs you". It marks the Needs you column
-  glyph, the `need you` count, the border and pulse of a card in the state `waits`, the current lane
-  segment of a card in Needs you that waits or is blocked, the dot and the words of a human session at an unseen ended turn, and the
-  orange dot of the tab icon. `beacon-tint` is the lighter
-  partner that tints the backgrounds of cards in the state `waits` and act lines. Light theme: `beacon-orange-light`
-  for text and marks, `beacon-tint-light` for tints.
+- **Beacon Orange** (`beacon-orange`): the color of "needs you". It marks the Needs you column glyph and the state label of a card that needs you. It marks the orange count of navigation and of the Agents tab. It marks the current lane segment of a card that waits or is blocked, outside Waiting. It marks the dot and the words of a human session at an unseen ended turn. It also marks the orange dot of the tab icon. `beacon-tint` is the lighter partner. It tints that state label and an act line. It tints the ask block of the sheet and a dialog item of a human session. It tints the hidden count of the domain filter and a dialog of the Coordinator. It tints the Needs you badge of a Home row and the update control. Light theme: `beacon-orange-light` for text and marks, `beacon-tint-light` for tints.
 
 ### Secondary
 
@@ -280,11 +275,11 @@ decoration.
 ### Neutral
 
 - **Tower Night** (`tower-night`): the page background. Light theme: **Tower Day** (`tower-day`).
-- **Console Grey** (`console-grey`): columns, the details panel, and sticky group labels.
+- **Console Grey** (`console-grey`): columns and the details panel.
 - **Card Slate** (`card-slate`): cards, the search palette, menus, the sections of Control, toasts,
   and the active view tab.
   `card-slate-hover` is its hover step.
-- **Veil** (`veil`, `veil-strong`): translucent fills for ghost buttons, tags, the search field, and
+- **Veil** (`veil`, `veil-strong`): translucent fills for secondary buttons, tags, the search field, and
   hover states.
 - **Hairline** (`hairline`, `hairline-strong`): 1px borders. The strong step is for hover, the
   details panel, and scrollbars.
@@ -314,7 +309,7 @@ signal color.
 **Body Font:** Geist (with Segoe UI, system-ui, sans-serif)
 **Label/Mono Font:** Geist Mono (with ui-monospace, SFMono-Regular, Menlo, monospace)
 
-**Character:** Geist is a neutral, engineered sans that stays legible at 11–14px. Geist Mono marks
+**Character:** Geist is a neutral, engineered sans that stays legible at 12–14px. Geist Mono marks
 anything a machine wrote: issue numbers, PR numbers, SHAs, paths, commands, effort levels, and line
 deltas.
 
@@ -323,15 +318,14 @@ The `px` values in this section are the sizes at that default.
 
 ### Hierarchy
 
-- **Headline** (600, 16.5px, 1.4): the title in the details panel. It is the largest text in normal
+- **Headline** (600, 17px, 1.5, -0.016em): the title in the details panel. It is the largest text in normal
   use.
-- **Title** (600, 14px, 1.38, -0.012em): card titles, clamped to two lines. The brand name uses the
+- **Title** (600, 14px, 1.43, -0.012em): card titles, clamped to two lines. The brand name uses the
   same size and weight at line height 1.
 - **Body** (400, 13px, 1.5): the base text of the page, toasts, and act lines (12px).
-- **Label** (500, 12.5px, 1): buttons, the pane tabs, and the search field.
-- **Label Caps** (600, 11px, 0.07em, uppercase): group labels in Needs you, such as "Waits for your
-  answer".
-- **Mono** (400, 11.5px, 1): the card head (number, type, and agent) and code act lines.
+- **Label** (500, 13px, 1): buttons, the pane tabs, and the search field.
+- **Small** (600, 12px, 1): section labels in sentence case, such as `Waiting`. The state label and the chips use 500.
+- **Mono** (400, 12px, 1): the step of a card, its foot row (number, model, level, age, and line deltas), and code act lines.
 
 ### Named Rules
 
@@ -361,8 +355,8 @@ you keeps a line for the cards below the fold.
   destinations scroll in their own
   box down to Home and Board, so the foot keeps its place; below that height the sidebar
   scrolls inside itself.
-- **Rail:** from 720px to 1099px the sidebar is an 88px icon rail. Each item is an icon above an
-  11px label, 50px high, and the badges of Home and Board sit at the top right of its icon. The foot
+- **Rail:** from 720px to 1099px the sidebar is an 88px icon rail. Each item is an icon above its
+  label, 50px high, and the badges of Home and Board sit at the top right of its icon. The foot
   does not show. The mark of the Control item keeps its 8px dot, at the top right of its icon,
   in the same colors.
 - **Phone:** below 720px the sidebar is a slim top bar of 56px.
@@ -384,13 +378,21 @@ you keeps a line for the cards below the fold.
   The domain filter sits at the right end of the head of Board, after the tabs. It appears only when the project names domains.
   The button `Domain` opens a checkbox list of the domains of `.celetis.yaml`, ending with `No domain`. Each row shows its count of open issues. `Clear` resets the filter. A filter that hides issues that need you shows a Beacon Orange count. It reads `N hidden issues need you`, or `N hidden` below 1100px, and clears the filter.
 - **Agents:** the Human sessions strip (one slim strip at the top), then Needs you, Running, and Idle.
-  From a pane width of 780px they are three columns with a 16px gap. Needs you is the widest
-  (`minmax(380px, 1.3fr)`), then Running (`1fr`) and Idle (`0.95fr`). The three are equal
-  while Needs you is empty. Each column is a Console Grey box with a hairline and a 16px radius.
-  Its head stays at the top and its body scrolls inside the box; the tab panel does not scroll.
-  Below 780px the three are one scroll list, each with a sticky 40px head. The list, its heads, and its foot take the page background.
-- **Pipeline:** each stage column keeps 200px at least for its cards. The columns are 16px apart and scroll inside the pane, with a 56px fade at the right edge while columns are cut.
-  Below 720px one stage shows at a time. The strip `Stages` at the top holds a tab for each stage, with its count. A tab `Not in a step` comes last, and it shows only when a card is there.
+  From a pane width of 780px they are three equal columns with a 16px gap. Each column is a Console
+  Grey box with a hairline and a 16px radius. Its head stays at the top and its body scrolls inside
+  the box; the tab panel does not scroll. Below 780px the three are one scroll list with a 6px gap.
+  Each head there is sticky and 40px high at least. The heads, the lists, and the Human sessions
+  strip take the page background there.
+- **Pipeline:** a fold `Not in a step` sits above the stage columns, in the form of the Waiting fold.
+  It is closed at load and keeps its own open state. Its cards sit in a grid that wraps, with columns
+  of 280px at least, and it scrolls above 40% of the window height. A stage with cards keeps 190px at
+  least. An empty stage is 108px wide at least. When the stages do not fit, it narrows to 30px at
+  least. Below 108px, its name, count, and text are vertical text, centered in the stage. The columns are 16px
+  apart and scroll inside the pane, with a 56px fade at the right edge while columns are cut. A stage
+  head is 46px high at least. Below a long name, the count wraps to a second line. An empty stage
+  reads `No issues`.
+  Below 720px one stage shows at a time. The strip `Stages` at the top holds a tab for each stage,
+  with its count. A tab `Not in a step` comes last, only when a card is there, and it has no fold.
 - **Details:** a card opens as a modal sheet over the right side of the pane.
   The sheet is `clamp(360px, 30vw, 452px)` wide.
   It covers the full height of the pane, the header included, and has Float.
@@ -429,7 +431,7 @@ you keeps a line for the cards below the fold.
   A hidden polite status line announces each change of the count of Home.
   Details that open from a link or from any other area close to Board.
 - **Placeholder screens:** none. Throughput shows the header `Throughput` and the two delivery tiles of "Trend tile", in one column, or in two from 720px, with a 12px gap.
-- **Rhythm:** gaps of 6, 8, 10, 14, and 16px. Cards stack with a 10px gap; parts inside a card with 8px.
+- **Rhythm:** gaps of 6, 8, 10, 14, and 16px. Cards stack with an 8px gap, as the parts inside a card do.
 
 Responsive steps:
 
@@ -442,7 +444,7 @@ Responsive steps:
 - Touch targets grow to 44px below 720px; each pointer target is at least 24px from 720px.
 - The tab list scrolls in its own box when its tabs do not fit. At 320px no region scrolls the page
   sideways: a region that needs more width scrolls in its own box.
-- Cards use container queries: below 360px card width the foot stacks and the agent name hides.
+- Cards use container queries. Below 340px of card content the lane segments are 8px wide. Below 220px the Lane Track hides. The foot row wraps.
 
 ## Elevation & Depth
 
@@ -473,10 +475,9 @@ Only the backdrop of a modal dialog blurs the page, at 2px.
 ## Shapes
 
 Corners are gently rounded and nest: an inner shape is smaller than its container. Columns use 16px.
-The search palette, each dialog, cards, and toasts use 12px. The details panel has radius 0, and the queue has no box.
+The search palette, each dialog, cards, and toasts use 12px. The sheet has radius 0, and the queue has no box.
 Controls use 8px, the pane tab track 9px around 7px tabs, tags 6px, and small marks 5px.
-Dots are full circles. Borders are always 1px hairlines. The start label draws each default value
-with a dashed outline.
+Dots are full circles. Borders are always 1px hairlines.
 
 **The Nesting Rule.** A child radius is never larger than its parent radius. A 7px tab sits in a 9px
 track; a 12px card sits in a 16px column.
@@ -487,18 +488,21 @@ track; a 12px card sits in a 16px column.
 
 Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 
+- **Levels:** four, Primary, Secondary, Quiet, and Icon.
 - **Shape:** gently rounded (8px), 28px high, 0 11px padding, Label type, 13px icon.
-- **Primary:** an Ink fill with Ink On text. It is the main button of a card in Needs you. Hover
-  lowers the opacity to 0.88.
-- **Ghost:** a Veil fill, a hairline border, and Ink text. Hover moves to Veil Strong and the strong
-  hairline. New intake is a ghost button: the sidebar and the bars have no Ink-filled button,
-  because the Ink fill stays for the main button of a card.
+- **Primary:** an Ink fill with Ink On text. It is the main act of a card in Needs you, also in
+  Pipeline. An act marked ghost stays secondary. Each other card has a secondary main button. A card
+  has at most one primary button. Hover lowers the opacity to 0.88.
+- **Secondary:** a Veil fill, a hairline border, and Ink text. Hover moves to Veil Strong and the strong
+  hairline. New intake is a secondary button.
+  The sidebar, the top bar, and the bottom bar have no Ink-filled button.
+- **Quiet:** no fill and no border, with Ink Muted text. Hover adds Veil Strong and Ink.
 - **Icon:** a 26px square with a 7px radius, transparent, Ink Faint; hover adds Veil Strong and Ink.
-- **Head act:** the act button in a card head before More (Set aside, Stop). It is a 26px icon button
-  with a 7px radius, Ink Faint, and a 13px icon. On hover and on keyboard focus it takes a Veil
-  Strong fill, a hairline, and Ink, and its label (12px, 500) slides open in 0.2s. With no hover the
-  label always shows, and with reduced motion it does not move. While the act waits, the button
-  shows its busy label (`Setting aside`, `Stopping`) at 0.7 opacity with `cursor: not-allowed`.
+- **Foot act:** Set aside or Stop, in the foot row before More, unless it is the main button. It is a
+  26px icon button with a 7px radius, Ink Faint, and a 13px icon. On hover and on keyboard focus it
+  takes a Veil Strong fill, a hairline, and Ink, and its label (12px, 500) slides open in 0.2s. With
+  no hover the label always shows, and with reduced motion it does not move. While the act waits, the
+  button shows its busy label (`Setting aside`, `Stopping`) at 0.7 opacity with `cursor: not-allowed`.
 - **States:** press scales to 0.97 in 0.1s. Busy shows a spinning icon and 0.7 opacity. Disabled
   is 0.42 opacity with `cursor: not-allowed`, and keeps its accessible reason.
 - **Domain filter:** a button `Domain` at the right end of the head of Board, with its checkbox list in a
@@ -509,15 +513,11 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 
 - **Tag:** a 22px chip with a Veil fill for PR, checks, and review state. Check and review tags take
   an 8% tint and a 28–30% border of their state color.
-- **Status pill:** a 24px minimum pill that wraps its text. The text is the state color mixed with
-  Ink (30% Ink for blue and red, 20% for orange and amber) on the same tint, 4.5:1 in both themes.
-- **Set-aside pill:** the status of a set-aside card. It has a 1px dashed strong hairline, a 999px
-  radius, no fill, and 1px 7px 1px 5px padding. It holds a 12px pause icon, the text `set aside` in
-  Ink at 600, and the step in Geist Mono.
-- **Gate:** an 18px label. `auto` is Go Green on a 13% green tint. While auto mode is off or stopping, it reads `auto off` in Ink Muted text with a 1px dashed strong hairline and no fill. `manual` shows no gate label. In a narrow Pipeline card the step, the start label, and the gate wrap to the next line instead of clipping.
-- **Start label:** an 18px Geist Mono capsule of two segments, the model and then the level. The
-  model segment has the stronger fill. A pinned value has a pin icon, and a default value has a
-  dashed outline in the text color, with no fill.
+- **State label:** a Badge with the state icon and the state word. It holds one line, and an ellipsis cuts the word; its full text is in `title`. The text is the state color mixed with Ink (30% Ink for blue and red, 20% for orange and amber) on the same tint, 4.5:1 in both themes. Set-aside, stopping, and the quota and slot waits use the neutral tone.
+- **Issue state:** `Open` or `Closed` in the same neutral form, with an icon.
+- **Count:** a neutral chip with the number. It follows the name of a column, group, or fold. It also shows in an epic row and on the Conversation and Queue tabs. A screen reader hears `issue` or `issues` after the number of a column, a stage, a group, a fold, or an epic row. Navigation and the Agents tab use the orange Badge (see Navigation).
+- **Gate:** an 18px label in the state row of a card with no state. `auto` is Go Green on a 13% green tint. While auto mode is off or stopping, it reads `auto off` in Ink Muted text with a 1px dashed strong hairline and no fill. `manual` shows no gate label.
+- **Start label:** the model and the level of a ready card, as plain Geist Mono text in Ink Faint in the foot row. A pinned value has a small pin before it. The full name is in `title` and `aria-label`.
 
 ### Cards / Containers
 
@@ -526,81 +526,91 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 - **Shadow Strategy:** Raise (see Elevation & Depth).
 - **Border:** a 1px hairline; the strong hairline on hover.
 - **Internal Padding:** 12px 14px on an issue card, with an 8px gap between rows. A trend tile has 14px 16px.
-- **More below:** the button at the foot of Needs you. It is full width and 34px high, with a Card
-  Slate fill, a 1px strong hairline, an 8px radius, Raise, and Ink Muted text at 500, 12.5px. Hover
-  moves to Ink text and a 60% Ink Faint border.
-- **Unread dot:** a 7px Ink dot with a 3px ring of 14% Ink, at the start of the top row of a card. It
+- **Anatomy:** one card form in each column. The state row holds the state label, then the step in
+  Geist Mono or the gate, and the Lane Track at the right. The title row holds the unread dot and the
+  title in Title type, at most two lines. The foot row starts with the agent icon, the number, the model,
+  and the level. With no agent, it starts with the icon of the type. Then come the age, the line
+  deltas, the buttons, the run menu, the foot act, and More. A part shows only when it applies. Notes,
+  such as a failure, an act line, or a warning, sit between the title and the foot row.
+- **More below:** a button in its own row under the list of Needs you, from a pane width of 780px, while
+  cards lie below. It is full width and 34px high at least, with an 8px radius. It has a Card Slate fill, a 1px strong
+  hairline, Raise, and Ink Muted text at 500, 13px. It reads `<n> more below` after a
+  down chevron. Hover moves to Ink text and a 60% Ink Faint border. A press goes to the first card
+  below and focuses it.
+- **Unread dot:** a 7px Ink dot with a 3px ring of 14% Ink, in the title row before the title. It
   shows while the Inbox holds a change of the issue that you did not open. Hover, focus, and a blur
   of the window do not remove it. A human session keeps its own turn mark.
-- **Waits card:** the card of the state `waits`, an agent that waits for your answer. It has a 55%
-  Beacon Orange border, a 6% orange tint, and a slow pulse of the tint (3s). This card is the beacon
-  of the tower.
-- **Waiting row:** a native `details` at the foot of Needs you, with a 1px hairline and a 12px
-  radius, closed at each load. Its summary is 38px high (44px on a phone), in 12.5px at 500 and Ink
-  Muted: a 13px chevron (90° down open, 0.15s), `Waiting`, the count at 600, and `No act from you
-  now` in Ink Faint at the end. Hover gives a 10% Ink Faint fill and Ink text. Each group has a head
-  in 12.5px at 600 and Ink: the blocker refs in Geist Mono at 500 and Ink Faint, else `Deferred by
-  you`, then the count in Ink Faint. Its cards sit beside a 1px strong left hairline, indented 12px, as
-  the children of an epic. A waiting card is compact, with no Beacon Orange, no fill, and no shadow,
-  also in Pipeline. Its current lane segment is Ink, its status is Ink Muted, and its Open agent button is
-  a ghost button.
-- **Compact card:** a one-row variant for Idle, Pipeline, and the last two groups of Needs you. In
-  Pipeline, the main button keeps its label, and a card that needs you has a 3px Beacon Orange inside
-  left edge.
-- **Start line:** one 12px line at full width under the meta of a compact card, and after the title of
-  a full card. A slow start shows the progress line in Ink Muted after 5s; a failed start shows
+- **Card that waits for your answer:** the state `waits`. It has the same surface as each other card.
+  It has no Beacon Orange surface, no orange border, and no pulse. The orange state label, the primary
+  button, and the first place in Needs you carry the signal.
+- **Waiting fold:** a native `details` at the end of Needs you, closed at each load, with no box, border,
+  or radius of its own. Its summary is 36px high at least (44px on a phone), with an 8px radius. It holds a
+  14px Ink Faint chevron that turns 90° when open, the section label `Waiting`, and the count. Hover
+  gives a Veil fill. Each group has a section label, `Blocked by <refs>` or `Deferred by you`, and its
+  count. With one blocker, the tooltip of that label gives its title. The cards are 8px apart, with no
+  left line and no indent.
+- **Card of the Waiting column:** neutral in each state, also in Pipeline. Its state label keeps its
+  icon, its current lane segment is Ink, and its main button is secondary.
+- **Start line:** one 12px line between the title and the foot row. A slow start shows the progress line in Ink Muted after 5s; a failed start shows
   `Last start failed:` and its cause in Fault Red.
-- **Human session item:** a 28px item in the Human sessions strip, a slim band of about 36px
-  (2px block padding, 6px gap, an 11px label). At an ended turn that you have not seen, the item
-  carries the quiet mark: the dot is Beacon Orange in place of Ink Muted, the state words
+- **Human session item:** a 28px item (46px on a phone) in the Human sessions strip, a slim band.
+  The strip has 6px block padding (8px on a phone), a 6px gap, and a section label. At an ended turn
+  that you have not seen, the item carries the quiet mark: the dot is Beacon Orange in place of Ink Muted, the state words
   `your turn` are Beacon Orange, and the title takes weight 600, with no tint, no border change, and
   no pulse. On a narrow width the state words shorten with an ellipsis before the title does. A seen ended turn keeps the Ink Muted dot and `turn ended`. A dialog item keeps its
   55% Beacon Orange border and its tint.
-- **Epic group row:** a full-width button with a Veil fill, a 1px hairline, and a 12px radius; hover
-  moves to Veil Strong and the strong hairline. It holds a 16px chevron (right closed, 90° down open,
-  0.15s), the number in Geist Mono, the title that wraps in full, and the count. Open children sit
-  beside a 1px strong left hairline, indented 12px. It uses no signal color.
+- **Epic group row:** a full-width button of one line, 40px high at least (44px on a phone). It has a
+  Veil fill, a 1px hairline, and a 12px radius. Hover moves to Veil Strong and the strong hairline. It
+  holds a chevron (right closed, down open), the title with an ellipsis, the number in Geist Mono, and
+  the count. The number hides in a row narrower than 260px. A closed row with unread children shows
+  the unread dot. Open children are indented 16px, with no left line. It uses no signal color.
 - **History row:** an issue number in Geist Mono and Ink Faint, the title, the short commit and its
   time in Ink Faint, and one 28px icon control (44px on a phone) that holds the visual action in all
   its states; it names itself by `aria-label` and `title`. The number and the title are one button
   that opens the details of the issue. The list is the grid and each row is a subgrid, so the number
   column has one width for all rows and the titles start at one x. The open `History` button keeps a Veil
   Strong fill and a strong hairline.
-- **Column:** Console Grey, a hairline border, a 16px radius, and a 46px head with a state glyph and
-  a count.
+- **Column:** Console Grey, a hairline border, a 16px radius, and a head with a state glyph and a
+  count. The head is 44px high at least in Agents and 46px in Pipeline. Below a pane width of 780px,
+  a Pipeline column takes the page background, and an Agents column has no box. Below 720px a Pipeline
+  column has no box either.
 
 ### Details panel
 
 The details of a card or of a landed issue open as a modal sheet over the right side of the tabs. It is a Console Grey
 region with a strong left hairline and radius 0, scrolling in its own box. The head is 48px high
-(56px on a phone) and holds the number in Geist Mono, the open control, and the close control. Under
-it come the Headline title, one line of state (the step and age of a card, or
-`Landed on <trunk> in <sha>, <time>` of a landed issue), and the tabs. The sheet takes the focus
-when it opens, and Escape, the close control, or a press on the dim layer closes it.
+(56px on a phone). It holds the agent icon, the number, the type, and the step in Geist Mono, then
+the open control and the close control. A human session has the words `human session` for a number.
+The head of a landed issue, or of an issue with no card, holds only the number and the controls. Under
+it come the Headline title, one line of state, and the tabs. The line of state of a card is its state
+label and the time since. A starting card shows no time. A landed issue has `Landed on <trunk> in <sha>, <time>`, and a key with no
+card has its issue state. The sheet opens with the focus on its title, and Tab moves to the first
+control after it. The sheet has one primary act: the first act that is not a ghost. Escape, the close
+control, or a press on the dim layer closes it, and the focus returns to the opener.
 
 - **Tabs:** Status and Conversation, in the look of the Pane tabs (a Veil track, 26px tabs, 44px on a
-  phone). Conversation carries the count of its comments as a Veil chip. Only the selected tab is in
+  phone). Conversation carries the count of its comments as a neutral count chip. Only the selected tab is in
   the Tab order, and ArrowLeft and ArrowRight move between them. A card opens on Status. A key with no
   card opens on Conversation, and its Status holds one line. The open issue and its tab are in the URL
   fragment `#issue=<key>&tab=<tab>`.
 - **Conversation:** a meta row, then one timeline.
-  - The meta row holds the state chip (`Open` or `Closed`) and the labels. The state chip is a Veil
-    chip with Ink text, not an Ink fill: an Ink fill means the main action of a card (the Ink Action
-    Rule). The labels are outline chips.
+  - The meta row holds the issue state (`Open` or `Closed`, the Issue state form) and the labels. The
+    labels are outline chips.
   - The timeline is an ordered list, oldest first, with 16px between items and a hairline between
-    them. The first item is headed `Description` (12px, 500). A comment shows its author (500, Ink)
-    and its time (Geist Mono, 11.5px, Ink Faint) above its body. A label change is one line: `Added`
+    them. The first item is headed `Description` (12px, 500, Ink Muted). A comment shows its author (500,
+    Ink Muted) and its time (Geist Mono, 12px, Ink Faint) above its body. A label change is one line: `Added`
     or `Removed`, the label as an outline chip, and the time.
+  - A first heading that equals the title, also after a `Spec: <date>` line, does not show.
   - `New` is the one Ink-filled chip of the timeline. It marks each item that the last content did not
     hold, and a hidden `role="status"` line announces the count.
   - The Markdown of a body is 13px on 1.5 in Ink, with 12px blocks of gap and no browser margin.
-    Headings are 600 (16.5px, 14px, then 13px) with 4px more above. A list indents 18px. A quote has
+    Headings are 600 (17px, 14px, then 13px) with 4px more above. A list indents 18px. A quote has
     a 2px strong hairline and 18px of padding. A paragraph, an item, and a quote wrap as pretty text.
     Code is Geist Mono, 12px, on Veil, and a block scrolls on its own row. A table has hairline cells;
     its words wrap at spaces, never inside a word, and its box scrolls when the table is still wider.
     The box is a region named from its first header cells (`Table: Tab, Shows`) with a tab stop.
-  - A state text in Ink Muted takes the place of the timeline: `Loading the issue…`, `No description.`,
-    or the warning `Cannot read the issue: <cause>`.
+  - A state text in Ink Faint takes the place of the timeline: `Loading the issue…` or
+    `No description.`. A failed read shows the amber warning `Cannot read the issue: <cause>` in Ink.
 
 ### Trend tile
 
@@ -638,13 +648,13 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
 
 ### Navigation
 
-- **Sidebar items:** New intake and Search are 32px rows: New intake is a ghost button. Search is
-  a Veil field with a 1px hairline, an 8px radius, and a key cap with `⌘K` or `Ctrl K`. A destination
-  is a 34px row with a 16px icon and a 12.5px label in Ink Muted; it turns Ink on a Veil fill on
+- **Sidebar items:** New intake and Search are 32px rows. New intake is a secondary button.
+  Search is a Veil field with a 1px hairline, an 8px radius, and a key cap with `⌘K` or `Ctrl K`. A destination
+  is a 34px row with a 16px icon and a 13px label in Ink Muted. It turns Ink on a Veil fill on
   hover. The current destination has a Veil Strong fill, a 1px hairline, and Ink text, and it
   carries `aria-current="page"`. Home and Board carry the badge at the right end of their rows, and
-  Coordinator carries the coordinator mark there. On the rail each item is an icon above an 11px
-  label, 50px high, with the badge or the mark at the top right of the icon. The focus ring of a destination sits inside its row, because the destinations can scroll.
+  Coordinator carries the coordinator mark there. On the rail each item is an icon above a 12px
+  label. The item is 50px high. The badge or the mark sits at the top right of the icon. The focus ring of a destination sits inside its row, because the destinations can scroll.
 - **Bottom bar:** below 720px only, a 70px bar fixed to the bottom edge, with a top hairline and the
   page background, and no hide on scroll. It has five items of equal width, in the order of the sidebar:
   Home, Board, Coordinator, Control, and Throughput. Each item is an 18px icon above an 11px label.
@@ -652,26 +662,26 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   Home and Board carry the badge. Coordinator carries the coordinator mark (a 7px mark at the top right of its icon).
   Control carries the mark of the controls (an 8px dot at the top right of its icon).
   The bar sits below the panels and above the page, and a toast sits above it.
-- **Badge:** a Beacon Orange pill with Ink On text, 18px high, 18px wide at least, with 5px of
-  side padding and a 600 11px tabular count. The badge of Home, also on the bottom bar, counts the issues that the Inbox counts. It counts an issue in Needs you or Failed with a change that you did not handle. The badge of Board, also on
+- **Badge:** a Beacon Orange pill with Ink On text, 18px high, 18px wide at least. It has 5px of
+  side padding and a 600 12px tabular count. The badge of Home, also on the bottom bar, counts the issues that the Inbox counts. It counts an issue in Needs you or Failed with a change that you did not handle. The badge of Board, also on
   the tab Agents and on the bottom bar, counts the issues of Needs you that the Inbox counts and the human sessions, and it leaves out an issue that you handled; the coordinator dialog
   counts only in the title of the browser tab and its icon. A badge hides at 0 and has a box in
   each area and width.
 - **Pane tabs:** a Veil track with a 1px hairline, a 9px radius, and 2px padding. A tab is 26px high
-  (44px on a phone) with a 7px radius and 12.5px Ink Faint text. The selected tab is Card Slate
+  (44px on a phone) with a 7px radius and 13px Ink Faint text. The selected tab is Card Slate
   with the strong hairline, Raise, and Ink text. The tab list scrolls in its own box when its tabs do not fit, and it centres the selected tab.
   A fade of 28px sits at each end while tabs lie beyond it (the utility `scroll-cue-x`). Under reduced motion, or with no support for scroll-driven animation, a thin scrollbar is the cue instead. Its
   focus ring sits inside the tab.
 - **Segmented control:** a radio group for one fixed choice, as the queue agent. The track is
   Veil with a 1px hairline, a 9px radius, and 2px padding. A segment is 26px high (44px on a phone) with a 7px
-  radius and 12.5px Ink Faint text. The checked segment is Card Slate with the strong hairline, Raise, and Ink text.
+  radius and 13px Ink Faint text. The checked segment is Card Slate with the strong hairline, Raise, and Ink text.
   It has `aria-checked="true"`. A disabled segment is dimmed and keeps `aria-disabled="true"`.
 - **Foot of the sidebar:** the key hints, 12px Ink Faint text, below a top hairline, from 1100px.
   The controls of the board are on the Control screen. Below 720px the foot does not show, and the
   page keeps the banner of a failed read at the top of the work area.
-- **Menu rows:** the run menu shows the icon of each agent in place of the run icon, and the agent
-  that the card details name has a `Default` tag after its label: Ink Muted on Veil Strong, 11px,
-  outside the label that can be cut. Level rows keep the run icon, and the current level the check.
+- **Menu rows:** the run menu shows the icon of each agent in place of the run icon. The agent
+  that the card details name has a `Default` tag after its label. The tag is Ink on Veil
+  Strong at 12px, outside the label that can be cut. Level rows keep the run icon, and the current level the check.
   Each agent icon is 16px.
 - **Menu:** on a phone it keeps 12px from each screen edge, wraps its labels, has rows of 44px or
   more, and shows no key hints. A coarse pointer shows no key hints at any width.
@@ -704,12 +714,12 @@ A conversation column that fills the area Coordinator, with no frame and no radi
   It shows the host in 11.5px Geist Mono Ink Faint and the state pill with its age.
   Its acts are text-style acts (Interrupt, End session, Go) at the right. It has no Close.
   On a phone the host and the age hide. The state word stays, and Go is a 44px icon button.
-  The pill is Current Blue on a 12% tint while it starts or works and Beacon Orange on a 12% tint for a dialog; its text and its age take the mix of the Status pill.
+  The pill is Current Blue on a 12% tint while it starts or works, and Beacon Orange on a 12% tint for a dialog. Its text and its age take the mix of the state label.
 - **Lines:** the line of a failed read or an ended session sits under the head on Veil at 12.5px
   (a failed read adds a 3px Fault Red edge), and the chat dims to 0.7.
-- **Chat:** Geist at 13px on 1.55, Ink, in a column of at most 72ch with at least 20px of side
-  padding, entries 14px apart; long words wrap, and the chat has no horizontal scroll. `Go to the
-  end` is a ghost button on Card Slate with Raise, centred 10px above the bottom edge.
+- **Chat:** Geist at 13px on 1.55, Ink, in a column of at most 72ch with at least 20px of side padding.
+  Entries are 14px apart. Long words wrap. The chat has no horizontal scroll.
+  `Go to the end` is a secondary button on Card Slate with Raise, centred 10px above the bottom edge.
 - **Message:** the message of the maintainer is a right bubble on Veil Strong with a 14px radius,
   at most 80% wide, with its line breaks kept. The message of the coordinator has no bubble and
   takes the full width: paragraphs, headings at 13.5px 600, lists, quotes, inline code on Veil in
@@ -740,12 +750,13 @@ A conversation column that fills the area Coordinator, with no frame and no radi
 
 ### Lane Track (signature)
 
-A row of 14px × 6px segments with a 3px radius at the right of each card. Done steps are solid Ink
-Faint; later steps are a 1px Ink Faint outline with no fill. The current step is 20px wide and takes
-the state color: Ink when idle, a moving Current Blue flow (1.6s) while the agent works, Beacon
-Orange when it waits or is blocked, Fault Red for no progress, and Caution Amber for a dirty tree.
-A run that starts shows the current step as a 1.5px Current Blue outline. Each mark is at least 3:1
-against the card in both themes, and the track keeps its `Step n of m` name.
+A row of 14px × 6px segments with a 3px radius at the right of the state row of each card. Done steps
+are solid Ink Faint; later steps are a 1px Ink Faint outline with no fill. The current step is 20px
+wide and takes the state color. It is Ink when idle or in Waiting. While the agent works, it is a
+moving Current Blue flow (1.6s). It is Beacon Orange when the card waits or is blocked. It is Fault Red
+for no progress or failed, and Caution Amber for a dirty tree. A run that starts shows the current step as a 1.5px Current Blue
+outline. Each mark is at least 3:1 against the card in both themes, and the track keeps its
+`Step n of m` name.
 
 ### Epic Track
 
@@ -759,7 +770,7 @@ The person closes it, and a change of the screen away from Control closes it too
 It says what happens and the action, with no revision list and no note.
 For an offer with an exact release, it also shows `Version`, `Revision`, and `Integrity`.
 
-- **Title:** 14px at 600, Ink, in the head with the close button. The line below is 12.5px Ink Muted at line height 1.5.
+- **Title:** 14px at 600, Ink, in the head with the close button. The line below is 13px Ink Muted at line height 1.5.
 - **Lines of a state:** the busy line in Current Blue during a check, an update, or a restart; the
   error line in Fault Red and the recovery line in Ink Muted after a failure.
 - **Actions:** in the ruled foot, at the right, with an 8px gap: the secondary button first, then the Primary button.
@@ -794,17 +805,22 @@ Each row has a top hairline and a 16px inset, 10px above and below, and a height
 ### Key cap
 
 A key cap is at least 22px wide and 20px high, with a 6px radius, a Veil fill, and the strong hairline.
-The bottom edge is 2px. Its text is 11px Geist Mono at 500, Ink. In a menu row, a key cap
+The bottom edge is 2px. Its text is 12px Geist Mono at 500, Ink. In a menu row, a key cap
 is at least 20px wide and has Ink Muted text.
 The key caps of the Coordinator dialog keep their own form.
 
 ### Toast
 
 A Card Slate layer with Float, a 12px radius, and Body type, fixed 48px above the bottom center. It
-rises in over 0.24s. It names the failed press above the server line. A toast with an action holds an
-outline button after its text, such as `Undo`, 44px high on a phone; it hides after 10 seconds, and
-the hide waits while the pointer or the focus is on the toast. The announcement of a toast with an
+rises in over 0.24s. It names the failed press above the server line. A toast with an action holds a secondary button after its text, such as `Undo`, 44px high on a phone.
+It hides after 10 seconds, and the hide waits while the pointer or the focus is on the toast. The announcement of a toast with an
 action holds only the visible text of the toast and ends with `Actions available.`
+
+### Shared parts
+
+- **Section label:** a heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name.
+- **Empty:** one 13px Ink Faint line with no box. Its title is Ink Muted at 500, and an optional second line stays Ink Faint. A `clear` icon in Go Green stands before the title when Needs you is clear.
+- **State label and count:** see Chips.
 
 ## Do's and Don'ts
 

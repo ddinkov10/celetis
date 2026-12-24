@@ -31,7 +31,7 @@ export function Entries({ list, close }: { list: () => (MenuEntry | 'rule')[]; c
         <div className="flex min-w-0 items-center gap-2">
           <span>{entry.label}</span>
           {entry.tag && (
-            <em className="flex-none rounded-full bg-accent px-[7px] py-px text-[0.6875rem] text-foreground not-italic">
+            <em className="flex-none rounded-full bg-accent px-[7px] py-px text-xs text-foreground not-italic">
               {entry.tag}
             </em>
           )}
