@@ -18,7 +18,9 @@ import type { IssueKey } from '../tracker/key.ts';
 import { type EffortDecision, noOverride, type Override } from '../workflow/effort.ts';
 import {
   acceptanceLine,
+  asUnattended,
   autoTakes,
+  type GateConfig,
   gateOf,
   invocation,
   type Lane,
@@ -209,7 +211,7 @@ type Halted = Readonly<{ ownership: AttemptEnd; host: Host; tab: string; resume:
 export type Event =
   | Readonly<{ kind: 'started'; issue: IssueKey; request: Request | null; basis: Basis }>
   | Readonly<{ kind: 'admitted'; step: SlotWork | null; now: number }>
-  | Readonly<{ kind: 'slot-taken' }>
+  | Readonly<{ kind: 'slot-taken'; unattended: boolean }>
   | Readonly<{ kind: 'lock-held'; holder: string; flags: Flags }>
   | Readonly<{ kind: 'aside'; reason: string }>
   | Readonly<{ kind: 'bound' }>
@@ -542,6 +544,19 @@ const left = (number: IssueKey): Step<'ending'> => {
   return ending({ ok: true, end: { kind: 'closed', code: exits.done, reason }, started: false }, [say(reason)]);
 };
 
+function closeAtGate(
+  issue: IssueFacts,
+  config: GateConfig,
+  next: Run,
+  finished: readonly Effect[],
+): Step<'closing'> | null {
+  const { number, loop } = issue;
+  if (loop.first === 'any' || gateOf(config, next) === 'auto') return null;
+  const lane = next.lane === null ? '' : ` in the lane ${next.lane}`;
+  const reason = `the gate of ${next.step}${lane} is manual: celetis --agent <host> run ${number} starts ${invocation(next.step, number)}`;
+  return close(issue, 'gate', reason, 'Use Continue queue to start this displayed step.', [...finished, say(reason)]);
+}
+
 function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: RunFacts): Step<Targets['resolving']> {
   const before = state.issue;
   const { next, authority, line, config, recovery } = event;
@@ -621,11 +636,8 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
         { kind: 'no-progress', issue: number, line },
       ]);
     }
-    if (loop.first !== 'any' && gateOf(config, next) !== 'auto') {
-      const lane = next.lane === null ? '' : ` in the lane ${next.lane}`;
-      const reason = `the gate of ${step}${lane} is manual: celetis --agent <host> run ${number} starts ${prompt}`;
-      return closeWith('gate', reason, 'Use Continue queue to start this displayed step.', [say(reason)]);
-    }
+    const gated = closeAtGate(issue, config, next, finished);
+    if (gated) return gated;
   }
   return {
     state: {
@@ -1110,22 +1122,20 @@ export const on: Table = {
     failed: inside,
   },
   'slot-wait': {
-    'slot-taken': (state) =>
-      state.scope === 'issue'
-        ? {
-            state: {
-              kind: 'preparing',
-              scope: 'issue',
-              issue: { ...state.issue, line: null },
-              resolution: state.resolution,
-              host: state.host,
-            },
-            effects: [{ kind: 'note', change: { line: undefined } }],
-          }
-        : {
-            state: { kind: 'preparing', scope: 'unwatched', number: state.number, ready: true },
-            effects: [{ kind: 'note', change: { line: undefined } }],
-          },
+    'slot-taken': (state, event) => {
+      const effects: Effect[] = [{ kind: 'note', change: { line: undefined } }];
+      if (state.scope === 'unwatched')
+        return { state: { kind: 'preparing', scope: 'unwatched', number: state.number, ready: true }, effects };
+      const { issue, resolution, host } = state;
+      const config = asUnattended(resolution.operation.mainConfig as Config, event.unattended);
+      const gated = issue.loop.retrying ? null : closeAtGate(issue, config, resolution.next, []);
+      return (
+        gated ?? {
+          state: { kind: 'preparing', scope: 'issue', issue: { ...issue, line: null }, resolution, host },
+          effects,
+        }
+      );
+    },
     failed: (state, event, run) => (state.scope === 'issue' ? inside(state, event) : failure(event.failure, run)),
   },
   preparing: {

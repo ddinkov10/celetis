@@ -80,7 +80,10 @@ gets no request. An answer that cannot be read is an unknown outcome.
 **A start with one number** asks the daemon for a run of the issue. The run starts the step of the
 decision, whatever its gate, and at each session end it starts each next step whose gate is `auto`.
 The run ends the issue at the first of these, in this order: a stop, the same step again ("no
-progress"), a refused skip, or a `manual` gate. With the default gates, each next step is `manual`.
+progress"), a refused skip, or a `manual` gate. With the default gates, and with no unattended project
+or time, each next step is `manual`. A run that waited for a free slot checks the gate again when the
+slot comes. A `manual` gate then ends the issue, and the run gives the slot back. A step that a person
+started, and a retry after a usage limit, have no such check.
 
 **The maximum of agents.** The daemon starts a step session only while fewer step sessions work
 than `maxAgents` of the main `.celetis.yaml` (default 3). The keeper `engine/lib/daemon/slots.ts` keeps the
@@ -137,8 +140,8 @@ tests:
 - Its lock is free.
 - It passes the blocker test.
 
-In a project with `unattended: true`, an epic that waits for its acceptance takes the place of the first
-two tests ("The acceptance of an epic").
+In an unattended project or time, a waiting epic takes the place of the first two tests
+("The acceptance of an epic").
 
 Auto mode runs that issue as a start with one number, but starts no `manual` step. It does not wait
 for that run: it picks again at once, as long as the keeper has a free slot ("The maximum of
@@ -153,7 +156,8 @@ The command `celetis --agent <host> next-step --open` shows the decision of each
 not show the order of auto mode or the blocker test. [The master daemon](#the-master-daemon), "The
 requests", gives auto off.
 
-**The acceptance of an epic.** In a project with `unattended: true`, auto mode also takes an open epic with the stop
+**The acceptance of an epic.** In a project with `unattended: true`, or in an unattended time, auto mode
+also takes an open epic with the stop
 `epic-waits`. The run has the kind `accept` and opens one `accept-epic` session in the main checkout, in
 a new background tab.
 
@@ -378,9 +382,11 @@ invariants of it:
   `unattended: true` in the main `.celetis.yaml`, each start turns auto mode on after its identity
   file (`engine/lib/daemon/autostart.ts`), also after a crash. A carried selection wins; with none,
   the host order of the config decides, and a refused carried value no longer keeps auto mode off.
+  The field replaces a carried unattended time ("The unattended time").
   The start prints `daemon: .celetis.yaml sets unattended: ...`. `daemon status` prints
-  `daemon: unattended` after the line of auto mode. `daemon auto off` holds until the next start,
-  also the start after an update. Auto mode is off at each other start, also after a crash.
+  `daemon: unattended` after the line of auto mode. In another project, it prints
+  `daemon: unattended this time` there in the unattended time. `daemon auto off` holds until the
+  next start, also the start after an update. Auto mode is off at each other start, also after a crash.
 
 The socket folder is private to the user, and the daemon uses no token: any process of the same user
 can send a request. On Windows, SYSTEM and the administrators can also reach the folder, and the
@@ -448,6 +454,36 @@ auto on or auto off in that wait wins: the waiting auto on answers 200 and start
 run that ends with a nonzero code ends the loop, and the status then says `off`. The other runs of
 the loop continue to their end. A run that ends with `no slot is free` is no such failure.
 This holds also for an auto run that a successor daemon took over.
+
+**The unattended time.** `POST /auto` with `on: true` and `"unattended": true` turns auto mode on and
+starts the unattended time. In that time, each step that starts is unattended, as in a project with
+`unattended: true`. A step of a queue run and of a run by a person is also unattended. Only the memory
+of the daemon holds the time (`engine/lib/daemon/unattended.ts`).
+
+- **The request.** Only a person sends it, with `celetis daemon auto on --unattended` or
+  `celetis sauron`. The latest request wins: an auto on with no key makes auto mode attended and keeps
+  its selection. With `unattended: true` in the main `.celetis.yaml`, the key has no effect.
+- **The refusals.** The request gets 409 with exit 3 when `holdLanding` is `true` or `.celetis.yaml`
+  is not valid. It gets the same while auto mode ends and other runs of
+  the loop still work. This is so after a failed run of auto mode or an error of the loop. A refusal
+  changes nothing, and the daemon log has its line once.
+- **The end.** Auto off, a run of auto mode that ends with a nonzero code, each other end of the loop,
+  and a stop end the time. Such a run that the daemon took over ends it at once, also while another
+  run works.
+- **The restart.** A successor continues the time ("The restart"). A failure between the claim and the
+  exit of the old daemon also ends the time. The successor then gets only the selection. The carried
+  request holds the time from the read of the main config to the start of the loop. So a step of a
+  taken-over run that starts in that window is unattended too. An auto request of a person in that
+  window wins.
+- **The log and the status.** The daemon writes
+  `daemon: the unattended time starts; no person approves a decision` and
+  `daemon: the unattended time ends; each next step can ask`. It also writes the line of the end when a
+  restart carries the time and no successor starts. Three cases write no such line: a crash, a
+  successor that refuses the carried value, and a restart with `unattended: true` in `.celetis.yaml`.
+  In the last case, the field replaces the time. The status has the field `unattended`.
+  It is `true` while the unattended time is on and a new step gets it. In a project with
+  `unattended: true`, a request starts no time, so the value is then `false`. With
+  `holdLanding: true` or a file that is not valid, a fresh read gives `false` and writes no line.
 
 **The locks of a run.** Each run has its own lock owner. A run that ends while its session lives
 (for example after a quota recovery that cannot prove that the session stopped) leaves each lock
@@ -605,18 +641,22 @@ It runs the installed engine after an update, and the staged trunk copy after a 
 3. The spawn. After the release of `daemon`, the daemon starts one detached successor through the
    entry `engine/celetis` of the engine of the restart. That engine is the installed engine after an
    update, and the trunk copy after a landing or a move. The successor runs the internal form
-   `daemon --daemon --after <pid> <start>`, with `--auto <JSON>` when auto mode is `on`. Its
-   environment has no `HC_SCOPE`, and its `PORT` is the actual board port. Before the spawn of a restart to a trunk copy, the daemon moves `current` of
-   the trunk copy store to the revision of the successor; a failed move prints its line and exits 6
-   with no spawn. A failed spawn exits 6; the runs stay detached for the next start.
+   `daemon --daemon --after <pid> <start>`, with `--auto <JSON>` when auto mode is `on`. The JSON
+   holds the selection, and `"unattended": true` in the unattended time. With that key, the old daemon
+   writes no line of the end of the time when the successor starts. The successor writes a line of its
+   start. When no successor starts, the log gets the line of the end. "The unattended time", "The log and
+   the status", gives the cases with no such line. The environment of the successor has no
+   `HC_SCOPE`, and its `PORT` is the actual board port. Before the spawn of a restart to
+   a trunk copy, the daemon moves `current` of the trunk copy store to the revision of the successor;
+   a failed move prints its line and exits 6 with no spawn. A failed spawn exits 6; the runs stay detached for the next start.
 4. The wait. The successor waits for a definite `gone` of the old daemon (an `unknown` read waits
    too). After 60 seconds it stops with exit 3 and no lock.
 5. The port. The board of the successor tries the port of `PORT` first, so the page reconnects at
    its URL. Only the board gets that `PORT`: no run or landing suite gets the board port.
-6. Auto mode. The successor makes `POST /auto` with `on: true` after its identity file, with the
-   selection of the old loop; a refusal goes to the log once, and auto mode stays off. With
-   `unattended: true`, the successor turns auto mode on also when it carries none or a refused value,
-   with the host order of the config. Auto mode that was `off` or `stopping` at the claim stays off,
+6. Auto mode. The successor makes `POST /auto` with `on: true` after its identity file. The request
+   has the selection of the old loop and its unattended time. A refusal goes to the log once, and auto
+   mode stays off. With `unattended: true`, the successor turns auto mode on also when it carries none or a
+   refused value, with the host order of the config. Auto mode that was `off` or `stopping` at the claim stays off,
    except in such a project. The new loop takes its first issue only
    after each taken-over run of auto mode ends.
 
@@ -779,9 +819,9 @@ leading literal words of a form outside the tool. Forms of the same tool are exe
   whose `checkout` is in no Celetis source checkout runs the installed engine when it serves, and
   else refuses. So to check a changed form in a lane, run
   `"$PWD/engine/celetis"` by its path, not through the server. This does not check a changed form of
-  `land`, `queue`, `run`, `coordinator`, `assist`, `intake`, or `daemon`, or any form in the main
-  checkout: the entry runs these with the trunk copy. Run the script of such a command in the lane
-  by its path instead:
+  `land`, `queue`, `run`, `coordinator`, `assist`, `accept-epic`, `intake`, `daemon`, or `sauron`. It also checks
+  no form of the main checkout. The entry runs those commands, and each form of the main checkout,
+  with the trunk copy. Run the script of such a command in the lane by its path instead:
   `bun --no-env-file --no-install --config=/dev/null --no-macros engine/<name>.ts --agent <host> <arguments>`.
 - **No timeout and no kill.** The server sets no timer on a child and sends it no signal, also for
   `land` and `worktree`. A cancel of the client does not end the child.

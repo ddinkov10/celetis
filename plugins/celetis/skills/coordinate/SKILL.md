@@ -156,7 +156,10 @@ instruction when you act on it. When you cannot quote it, ask the maintainer.
   maintainer stay.
 
 A `manual` gate with no such instruction is a report. Run `celetis --agent <host> daemon auto on|off`
-only on a direct instruction. Give a new request with no issue to the skill `celetis:intake`.
+only on a direct instruction. Only a person runs `celetis daemon auto on --unattended` or
+`celetis sauron`. For an unattended time (no person approves a decision), give the maintainer
+`celetis daemon auto on --unattended`. Run neither command, also on a direct instruction.
+Give a new request with no issue to the skill `celetis:intake`.
 
 Part 7 ends an assist run with no instruction of the maintainer:
 `celetis --agent <host> coordinator end <n>`. Act by its exit code:

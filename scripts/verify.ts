@@ -1316,19 +1316,21 @@ export const bindings = (files: ReadonlyMap<string, string>): readonly Binding[]
 
 export const checkContract = (files: ReadonlyMap<string, string>): string[] => scan(files).errors;
 
-const flagShape = ({ name, value, optional, repeats }: Flag) => ({
+const flagShape = ({ name, value, optional, repeats, person }: Flag) => ({
   name,
   value: value ?? null,
   optional,
   repeats: repeats ?? false,
+  person: person ?? false,
 });
-const formShape = ({ words, flags, rest, passThrough, read, names }: Form) => ({
+const formShape = ({ words, flags, rest, passThrough, read, names, person }: Form) => ({
   words,
   flags: flags.map(flagShape),
   rest: rest ?? null,
   passThrough: passThrough !== undefined,
   read: read ?? null,
   names: names ?? null,
+  person: person ?? false,
 });
 
 export function contractDigest(): string {

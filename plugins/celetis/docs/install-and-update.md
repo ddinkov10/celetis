@@ -192,8 +192,8 @@ equal value, makes the folder a product folder.
 
 These rules complete the table:
 
-- `land`, `queue`, `run`, `coordinator`, `assist`, `intake`, and `daemon` use the trunk copy, also in a
-  linked worktree, so a client and the daemon keep one revision. To check a changed form of such a
+- `land`, `queue`, `run`, `coordinator`, `assist`, `accept-epic`, `intake`, `daemon`, and `sauron` use the trunk copy,
+  also in a linked worktree. So a client and the daemon keep one revision. To check a changed form of such a
   command in a linked worktree before the landing, run its script there by its path:
   `bun --no-env-file --no-install --config=/dev/null --no-macros engine/<name>.ts --agent <host> <arguments>`.
   The script skips the entry, so the code of the worktree runs.

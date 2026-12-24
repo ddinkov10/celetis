@@ -70,7 +70,7 @@ end-to-end cycle of the factory."
   the usage watch, removes the step-end record, and keeps the released session, its tab, the owner
   record of its lock (the daemon and the session, for the adoption), the queue record, and the
   recovery record. A normal start and a start after a crash keep the automatic runner off; a
-  restart carries it over (ADR-0077). With `unattended: true` in the main configuration, each start turns it on (ADR-0213).
+  restart carries it over, with its unattended time (ADR-0077, ADR-0213). With `unattended: true` in the main configuration, each start turns it on (ADR-0213).
 - **A run that ends leaves its locks to its live session.** The daemon outlives its runs, so a run
   that ends while its session lives replaces the daemon in each owner record that it holds with no
   runner. The lock is then free when the session ends, as after the exit of an old runner.

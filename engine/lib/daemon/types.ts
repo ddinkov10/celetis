@@ -23,7 +23,7 @@ export const unprovedStopAct =
   'End those processes, then restart the daemon: celetis daemon stop, then celetis daemon start.';
 export const codexStopLine = 'The daemon cannot prove the end of a Codex session. Close its tab, then use Set aside.';
 export const requestUsage =
-  'usage: GET /status | POST /run {"number":<issue>,"selection":<selection>,"effort":<level>|null,"model":<model>|null} | POST /auto {"on":<boolean>,"selection":<selection>} | POST /queue {"id":<uuid>,"choice":<choice>} | POST /resume {"number":<issue>,"selection":<selection>} | POST /assist {"number":<issue>,"selection":<selection>} | POST /stop {} | POST /retry {"number":<issue>,"waitId":<text>} | POST /aside {"number":<issue>} | POST /halt {"number":<issue>,"terminal":<id>} | POST /continue {"number":<issue>,"terminal":<id>|null} | POST /fresh {"number":<issue>,"terminal":<id>|null} | POST /queue/action {"action":<action>,"selection":<selection>} | POST /queue/reconcile {} | POST /land {"number":<issue>,"subject":<subject>,"selection":<selection>,"from":<path>} or {"branch":<branch>,"remove":<boolean>,"selection":<selection>,"from":<path>} or {"update":<branch>,"selection":<selection>,"from":<path>} | POST /held-land {"number":<issue>,"head":<commit>,"patch":<commit>} | POST /held-discard {"number":<issue>} | POST /trunk-move {"target":<commit>} | POST /coordinator/open {"selection":<selection>} | POST /coordinator/read {"number":<issue>} | POST /coordinator/send {"number":<issue>,"authority":"maintainer"|"coordinator","text":<text>,"token":<uuid>} | POST /coordinator/end-assist {"number":<issue>,"token":<uuid>}; <selection> is {"explicit"?:"claude"|"codex"|"opencode","environment"?:<text>}; <level> is low|medium|high|xhigh|max; <model> is haiku|sonnet|opus|fable; <choice> is {"kind":"default"} or {"kind":"explicit","host":"claude"|"codex"|"opencode"}; <action> is a queue action of celetis queue action';
+  'usage: GET /status | POST /run {"number":<issue>,"selection":<selection>,"effort":<level>|null,"model":<model>|null} | POST /auto {"on":<boolean>,"selection":<selection>,"unattended"?:true} | POST /queue {"id":<uuid>,"choice":<choice>} | POST /resume {"number":<issue>,"selection":<selection>} | POST /assist {"number":<issue>,"selection":<selection>} | POST /stop {} | POST /retry {"number":<issue>,"waitId":<text>} | POST /aside {"number":<issue>} | POST /halt {"number":<issue>,"terminal":<id>} | POST /continue {"number":<issue>,"terminal":<id>|null} | POST /fresh {"number":<issue>,"terminal":<id>|null} | POST /queue/action {"action":<action>,"selection":<selection>} | POST /queue/reconcile {} | POST /land {"number":<issue>,"subject":<subject>,"selection":<selection>,"from":<path>} or {"branch":<branch>,"remove":<boolean>,"selection":<selection>,"from":<path>} or {"update":<branch>,"selection":<selection>,"from":<path>} | POST /held-land {"number":<issue>,"head":<commit>,"patch":<commit>} | POST /held-discard {"number":<issue>} | POST /trunk-move {"target":<commit>} | POST /coordinator/open {"selection":<selection>} | POST /coordinator/read {"number":<issue>} | POST /coordinator/send {"number":<issue>,"authority":"maintainer"|"coordinator","text":<text>,"token":<uuid>} | POST /coordinator/end-assist {"number":<issue>,"token":<uuid>}; <selection> is {"explicit"?:"claude"|"codex"|"opencode","environment"?:<text>}; <level> is low|medium|high|xhigh|max; <model> is haiku|sonnet|opus|fable; <choice> is {"kind":"default"} or {"kind":"explicit","host":"claude"|"codex"|"opencode"}; <action> is a queue action of celetis queue action';
 
 const text = bounded(textLimit);
 const filled = text.refine((value) => value.length > 0);
@@ -50,7 +50,12 @@ const bodies = {
       model: z.enum(models).nullable(),
     }),
   ),
-  auto: routed('auto', z.strictObject({ on: z.boolean(), selection })),
+  auto: routed(
+    'auto',
+    z
+      .strictObject({ on: z.boolean(), selection, unattended: z.literal(true).optional() })
+      .refine(({ on, unattended }) => on || unattended === undefined),
+  ),
   queue: routed('queue', z.strictObject({ id: uuidText, choice: agentChoice })),
   resume: routed('resume', z.strictObject({ number: issueKey, selection })),
   assist: routed('assist', z.strictObject({ number: issueKey, selection })),
@@ -201,6 +206,7 @@ const daemonStatus = z.strictObject({
   landings: z.array(landingRow),
   coordinator: z.boolean(),
   coordinatorRevision: revisionText.nullable().optional(),
+  unattended: z.boolean().optional(),
   slots: slotsView,
 });
 const statusShape = daemonStatus.extend({

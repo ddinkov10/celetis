@@ -36,18 +36,44 @@ describe('the body of /land', () => {
   });
 });
 
-describe('the landing rows of the status', () => {
-  const status = (landings: unknown[]) => ({
-    schema: 1,
-    daemon: { schema: 1, pid: 1, start: 's', revision: 'a'.repeat(40), main: from, common: from, socket: from },
-    board: 'http://127.0.0.1:1',
-    auto: 'off',
-    runs: [],
-    landings,
-    coordinator: false,
-    slots: { working: 0, max: null, error: null, line: [] },
+describe('the body of /auto', () => {
+  const on = { on: true, selection: {} };
+
+  test('takes auto mode on, attended and unattended', () => {
+    expect(parseRequest('POST', '/auto', on)).toEqual({ kind: 'auto', ...on });
+    expect(parseRequest('POST', '/auto', { ...on, unattended: true })).toEqual({
+      kind: 'auto',
+      ...on,
+      unattended: true,
+    });
   });
 
+  test.each([
+    ['off with unattended', { on: false, selection: {}, unattended: true }],
+    ['unattended: false', { ...on, unattended: false }],
+    ['a text', { ...on, unattended: 'yes' }],
+  ])('refuses %s with 400', (_, body) => {
+    expect(parseRequest('POST', '/auto', body)).toMatchObject({ status: 400 });
+  });
+});
+
+const status = (landings: unknown[]) => ({
+  schema: 1,
+  daemon: { schema: 1, pid: 1, start: 's', revision: 'a'.repeat(40), main: from, common: from, socket: from },
+  board: 'http://127.0.0.1:1',
+  auto: 'off',
+  runs: [],
+  landings,
+  coordinator: false,
+  slots: { working: 0, max: null, error: null, line: [] },
+});
+
+test('a status can say that the unattended time is on', () => {
+  expect(parseStatus({ ...status([]), unattended: true }).unattended).toBe(true);
+  expect(parseStatus(status([])).unattended).toBeUndefined();
+});
+
+describe('the landing rows of the status', () => {
   test('accepts a row of a branch, a row of an update, and a row of an issue', () => {
     const read = parseStatus(
       status([

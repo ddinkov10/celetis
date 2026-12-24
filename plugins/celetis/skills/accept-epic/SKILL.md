@@ -9,9 +9,9 @@ disable-model-invocation: true
 
 # /celetis:accept-epic — check the parent outcome
 
-Input: `#<n>`. The maintainer starts this explicit session, or auto mode of a project with
-`unattended: true` starts it. An epic has no lane worktree, build, or landing. This skill changes
-no retained product code and does not rebuild completed children.
+Input: `#<n>`. The maintainer starts this explicit session, or auto mode starts it in a project with
+`unattended: true` or in the unattended time of a project. An epic has no lane worktree, build, or
+landing. This skill changes no retained product code and does not rebuild completed children.
 
 ## 1. Read the current scope
 
@@ -68,8 +68,8 @@ not current proof.
 
 Preserve existing holds. Direct their verified completion to assistance through
 `<plugin>/references/procedures/assisted-completion.md`; acceptance clears none. Assistance ends after
-its own completion. The maintainer then re-enters this skill. Auto mode of a project with
-`unattended: true` also starts it again.
+its own completion. The maintainer then re-enters this skill. Auto mode also starts it
+again, in a project with `unattended: true` or in the unattended time of a project.
 
 For a repair, read existing linked repair issues first. Reuse the issue that covers the failed
 criterion. If none exists, create and link a repair issue by the recipe of

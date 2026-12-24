@@ -449,8 +449,9 @@ through the shared guard. It validates the parent's full issue URL before comple
 in another repository stays open; the command prints its canonical URL and directs explicit
 acceptance from that repository's main checkout.
 A combined or unresolved parent stays open; the next action is `/celetis:accept-epic #<parent>`.
-The maintainer also uses that explicit skill after a last child closes by hand. In a project with
-`unattended: true`, auto mode starts the acceptance of a waiting epic ([Gates](workflow.md#gates)).
+The maintainer also uses that explicit skill after a last child closes by hand. With
+`unattended: true`, or in an unattended time, auto mode starts the acceptance of a waiting epic
+([Gates](workflow.md#gates)).
 Pending children alone create no human hold. Parent acceptance cannot undo child landing or block its cleanup.
 
 The sub-issues API takes the child's database ID, not its issue number.
@@ -610,8 +611,9 @@ an access or write failure. A published record with an open parent is partial co
 Acceptance preserves holds and writes `stopped` for a decision, access need, or repair it cannot
 resolve. It writes no `Built` or `Before landing`. Verified assistance can clear the block under
 [Assisted completion](../references/procedures/assisted-completion.md), then ends. The maintainer re-enters
-`/celetis:accept-epic #<n>`. Auto mode of a project with `unattended: true` starts one acceptance for
-each state of a waiting epic; the maintainer starts each further one.
+`/celetis:accept-epic #<n>`. Auto mode with `unattended: true`, or in
+an unattended time, starts one acceptance for each state of a waiting epic; the maintainer starts
+each further one.
 
 ## Completing a human precondition
 

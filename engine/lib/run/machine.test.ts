@@ -89,12 +89,42 @@ describe('run machine', () => {
     expect(waiting.state).toMatchObject({ scope: 'unwatched' });
   });
 
+  const slotTaken = (run: RunFacts, unattended: boolean, retrying = false) => {
+    const { issue: facts } = on.starting.started({ kind: 'starting' }, started, run).state as IssueAdmission;
+    const next = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;
+    const state = {
+      kind: 'slot-wait',
+      scope: 'issue',
+      issue: { ...facts, loop: { ...facts.loop, retrying }, resolved: next },
+      resolution: { operation: { mainConfig: { gates: { feature: 'manual' } } }, next },
+      host: 'claude',
+      line: { at: 0, next: false },
+    } as unknown as StateOf<'slot-wait'>;
+    return on['slot-wait']['slot-taken'](state, { kind: 'slot-taken', unattended }, run);
+  };
+
+  test('closes at a manual gate when the unattended time ended in the wait for a slot', () => {
+    const { state, effects } = slotTaken(queueFacts, false);
+    const reason = `the gate of plan in the lane feature is manual: celetis --agent <host> run ${issue} starts /celetis:plan #${issue}`;
+    expect(state).toMatchObject({ kind: 'closing', cause: { kind: 'outcome', outcome: { kind: 'gate', reason } } });
+    expect(effects).toEqual([{ kind: 'say', line: reason, record: null }]);
+  });
+
+  test('prepares a step past a manual gate in the unattended time, or when a person started it', () => {
+    expect(slotTaken(queueFacts, true).state.kind).toBe('preparing');
+    expect(slotTaken(numberFacts, false).state.kind).toBe('preparing');
+  });
+
+  test('prepares the next agent of a started step past a manual gate', () => {
+    expect(slotTaken(queueFacts, false, true).state.kind).toBe('preparing');
+  });
+
   const liveAcceptance = () => {
     const admitting = initial(acceptInput, undefined) as StateOf<'admitting'>;
     const admitted = { kind: 'admitted', step: 'accept-epic', now: 0 } as const;
     const waiting = on.admitting.admitted(admitting, admitted, acceptFacts);
     const slotWait = waiting.state as StateOf<'slot-wait'>;
-    const preparing = on['slot-wait']['slot-taken'](slotWait, { kind: 'slot-taken' }, acceptFacts)
+    const preparing = on['slot-wait']['slot-taken'](slotWait, { kind: 'slot-taken', unattended: false }, acceptFacts)
       .state as StateOf<'preparing'>;
     const start = {
       scope: 'unwatched',

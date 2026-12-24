@@ -18,7 +18,7 @@ Source: ddinkov10/fwrh_calculator ADR-0017. Each issue number of this record is 
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`) and ADR-0005
   (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the step-end rule
 - ADR-0007 (`docs/adr/0007-specify-is-a-step-of-the-runner.md`): a `specify` session has no step
-  text, except in an unattended project (ADR-0213)
+  text, except for an unattended step (ADR-0213)
 - `.claude/agent-flow/step-prompt.md`, `.claude/agent-flow/step-prompt.test.sh`
 - `docs/agents/agent-flow.md`, `docs/agents/issue-tracker.md`
 - [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session asks no question and holds the issue by its own rule.
@@ -267,5 +267,5 @@ One more option, for the home of the two rules:
   `## Landing refused` only for the reason of an issue that has the label. With a line for the
   comment, the label is not the only signal that ends a session.
 - Claude Code gives a session a supported way to end itself.
-- `specify` gets the step text only in an unattended project (ADR-0213). Rules 4 and 5 then reach a session that waits for the approval of a
+- `specify` gets the step text only for an unattended step (ADR-0213). Rules 4 and 5 then reach a session that waits for the approval of a
   design.

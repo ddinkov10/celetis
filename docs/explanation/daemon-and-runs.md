@@ -182,8 +182,9 @@ seconds. The loop takes each free slot and holds the lock `auto`
 ([The start of a step](../../engine/README.md#the-start-of-a-step), "Auto mode";
 [The master daemon](../../engine/README.md#the-master-daemon), "The requests").
 
-The gates decide how far an issue goes. With the default gates, no step is `auto`, so auto mode
-starts nothing. A project sets `gates` and `autoLanes` in the `.celetis.yaml` of the main checkout.
+The gates decide how far an issue goes. With the default gates, and with no unattended
+project or time, no step is `auto`, so auto mode starts nothing. A project sets `gates` and
+`autoLanes` in the `.celetis.yaml` of the main checkout.
 `gates` holds the gates of each lane apart, so the bug lane can run with no stop while the feature
 lane stops before `plan`.
 `autoLanes` limits only auto mode. A numbered start, a Run press, a queue run, and a resume work in
@@ -202,6 +203,9 @@ Auto mode also has these rules:
   daemon, also the start after an update. A fault or an invalid `.celetis.yaml` ends auto mode.
   An edit of `unattended` applies from the next step that starts. A change to `true` in a running
   daemon needs `daemon auto on` or a new start.
+- A person can also start one unattended time, with no edit of the file.
+  [A project that runs unattended](../../plugins/celetis/docs/configuration.md#a-project-that-runs-unattended)
+  gives its start, its end, and its limits.
 - Auto off stops new picks. Each issue run that the loop took continues to its end. The status says
   `stopping` until then.
 - An issue run that ends with a nonzero code ends the loop, and auto mode goes off. The other runs

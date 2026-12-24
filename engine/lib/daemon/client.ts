@@ -1,6 +1,7 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { HostError } from '../command/errors.ts';
+import { readConfig } from '../config/config.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { selectHost } from '../host/host.ts';
 import { enginePaths, readEngine } from '../install/installation.ts';
@@ -120,6 +121,23 @@ export async function readStatus(common: string, signal?: AbortSignal): Promise<
   if (response.status !== 200)
     throw new HostError(`daemon: the daemon answered status ${response.status} to the status request`, exits.blocked);
   return parseStatus(value);
+}
+
+export async function report(common: string): Promise<DaemonStatus> {
+  try {
+    return await readStatus(common);
+  } catch (error) {
+    if (!(error instanceof HostError)) throw error;
+    throw new HostError(error.message, exits.blocked);
+  }
+}
+
+export function unattendedProject(main: string): boolean {
+  try {
+    return readConfig(main).unattended === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function readBoard(common: string, signal?: AbortSignal): Promise<string> {

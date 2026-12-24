@@ -117,7 +117,7 @@ and the two design probes of the spec.
    `run retry <n> <wait-id> --quiet`, which ignored the option before. The requests `POST /run`, `/auto`, `/queue`,
    and `/queue/action` have no `quiet`, and a body with it gets the refusal of a body with a key that is not exact.
    The run inputs `number`, `auto`, and `queue`, and their validation in `engine/lib/run-record.ts`, have no
-   `quiet`. The loop of auto mode keeps only its selection, and the successor gets `--auto {"selection":…}`. No
+   `quiet`. The loop of auto mode keeps its selection and its unattended time (ADR-0213), and the successor gets `--auto {"selection":…}`, with `"unattended": true` in that time. No
    option replaces `--quiet`: no `--focus`, and no field in any request or record. The matches of the word `quiet`
    that remain in `engine/` and `scripts/` are another role (for example `git … --quiet` and the `quiet` argument of
    `tracked` in `engine/lib/landing/landing.ts`), except the argument `quiet` of `open` of

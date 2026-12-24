@@ -378,6 +378,10 @@ export type Run = Readonly<{ kind: 'run'; step: Step; lane: Lane | null; state: 
 
 export type GateConfig = Pick<Config, 'gates' | 'unattended'>;
 
+export function asUnattended<C extends GateConfig>(config: C, unattended: boolean): C {
+  return unattended ? { ...config, unattended: true } : config;
+}
+
 export function gateOf(config: GateConfig | null | undefined, run: Pick<Run, 'lane' | 'step'>): Gate {
   if (config?.unattended === true) return 'auto';
   const gates = config?.gates;

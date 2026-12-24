@@ -28,7 +28,7 @@
 - `docs/workflow.md` ("The master daemon": "The start", "The stop", "The takeover", "The
   restart"; "The board"); `engine/board/README.md` ("Start", "Open work during updates");
   `README.md` ("Updates").
-- [ADR-0213](0213-a-project-can-run-unattended.md): with `unattended: true`, each start of the daemon turns auto mode on, also a refused carried value.
+- [ADR-0213](0213-a-project-can-run-unattended.md): with `unattended: true`, each start of the daemon turns auto mode on, also a refused carried value. The unattended time of [issue #562](https://github.com/ddinkov10/celetis/issues/562) joins the carried value.
 
 ## Context
 
@@ -93,8 +93,12 @@ stop comes first, the successor does not serve, and the stop prints the same lin
 claimed first, the stop waits for its start and stops it as a running daemon.
 
 **Auto mode carries over a restart.** When auto mode is `on` at the claim, the successor gets
-`--auto {"selection":…}` of the loop (ADR-0101) and makes that `POST /auto` with `on: true` after
-its identity file. A refusal goes to the log once, and auto mode stays off. A project with `unattended: true` is the exception: the successor turns auto mode on with the host order of the configuration (ADR-0213). The new loop takes its
+`--auto {"selection":…}` of the loop (ADR-0101). In the unattended time, the value also has
+`"unattended": true` (ADR-0213). The successor makes that `POST /auto` with `on: true` after its identity file. A refusal goes to the log once, and auto mode stays off. A project with `unattended: true` is the exception: the successor turns auto mode on with the host order of the configuration (ADR-0213).
+From its read of the main configuration until the loop starts, the successor holds the carried
+request. So a step of a taken-over run or of a queue run that starts in that window is unattended
+too. Else that step would ask a question with no person there. An auto request of a person in that
+window wins. The new loop takes its
 first issue only after each taken-over auto run ends (the decision of the maintainer of 2026-11-07). The
 maximum of agents (ADR-0182) replaces the limit of one issue at a time. When one of those
 runs ends with a nonzero code, the loop ends and auto mode is `off`, as after an issue run of the

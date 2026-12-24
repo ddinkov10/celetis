@@ -55,7 +55,7 @@ for parent completion. Last-child landing can invoke that guard for independent 
 Combined parents require the maintainer's explicit `accept-epic` session and a current submission
 bound to the definition, complete child snapshot, targets, results, and published evidence.
 The engine checks structural coverage and freshness. The session checks semantic coverage,
-evidence truth, loaded targets, and lifetime. Every required criterion part stays visible. In a project with `unattended: true`, auto mode starts that session in place of the maintainer (ADR-0213).
+evidence truth, loaded targets, and lifetime. Every required criterion part stays visible. In a project with `unattended: true`, or in an unattended time, auto mode starts that session in place of the maintainer (ADR-0213).
 
 Publish the accepted record before closing, with a stable identity that excludes only the current
 review session and time. Re-entry reads actual state and reconciles partial writes. Serialize
@@ -75,7 +75,7 @@ independent epic open.
 
 The accepted limits are:
 
-- **A1:** The maintainer starts parent acceptance. In a project with `unattended: true`, auto mode starts it as a run of the kind `accept` (ADR-0213). No other scheduler, event watcher, or runner stage
+- **A1:** The maintainer starts parent acceptance. In a project with `unattended: true`, or in an unattended time, auto mode starts it as a run of the kind `accept` (ADR-0213). No other scheduler, event watcher, or runner stage
   is added. The board shows the waiting epic in Needs you, and its Accept act starts the session.
   A last child closed by hand uses the same explicit entry.
 - **A2:** The host usage-limit exception can permit child landing, but cannot complete a
@@ -111,7 +111,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 ## Consequences
 
 Combined parents remain open until current evidence establishes their outcomes. Independent
-parents retain inexpensive completion. Explicit acceptance leaves a manual next action, except in an unattended project (ADR-0213). The board
+parents retain inexpensive completion. Explicit acceptance leaves a manual next action, except in an unattended project or time (ADR-0213). The board
 shows that action as one Accept act. Semantic review remains necessary, because a structured
 envelope cannot prove its own truth.
 Partial writes retain evidence and require reconciliation rather than a direct-close repair.

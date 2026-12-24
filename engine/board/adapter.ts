@@ -30,6 +30,7 @@ export type BoardDaemon = Readonly<{
     >,
   ): Promise<unknown>;
   status(): Promise<DaemonStatus>;
+  unattended(): boolean;
   coordinator: Readonly<{
     facts(): CoordinatorFacts | null;
     open(): Promise<unknown>;
@@ -55,6 +56,7 @@ export type Adapter = Readonly<{
   replaceAgentOrder(order: readonly Host[], expectedVersion: string): Promise<AgentOrder>;
   retryQuota(number: IssueKey, waitId: string): Promise<void>;
   status(): Promise<DaemonStatus>;
+  unattended(): boolean;
   reconcileQueue(): Promise<QueueView>;
   coordinator(): CoordinatorFacts | null;
   openCoordinator(): Promise<void>;
@@ -122,6 +124,7 @@ export async function celetisAdapter(
     return run(process.execPath, bunArgs((await engine()).entry, args), { cwd: main, timeout: 30_000, env });
   };
   return {
+    unattended: () => daemon.unattended(),
     intake: (choice) => argv([...agentFlag(choice), 'intake']),
     assist: (number, choice) => argv([...agentFlag(choice), 'assist', number]),
     acceptEpic: (number, choice) => argv([...agentFlag(choice), 'accept-epic', number]),

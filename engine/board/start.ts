@@ -53,9 +53,17 @@ export async function startBoard(
   const server = createBoard({
     main,
     top,
-    read: (signal) => readBoard(main, adapter.reconcileQueue, AbortSignal.any([signal, work.signal])),
+    read: (signal) =>
+      readBoard(main, adapter.reconcileQueue, AbortSignal.any([signal, work.signal]), adapter.unattended),
     readTargets: (keys, previous, signal) =>
-      readBoardTargets(main, adapter.reconcileQueue, keys, previous, AbortSignal.any([signal, work.signal])),
+      readBoardTargets(
+        main,
+        adapter.reconcileQueue,
+        keys,
+        previous,
+        AbortSignal.any([signal, work.signal]),
+        adapter.unattended,
+      ),
     hints: () => readRefreshHints(common),
     revisions: (signal) => readRevisions(main, AbortSignal.any([signal, work.signal])),
     delay: readDelay,

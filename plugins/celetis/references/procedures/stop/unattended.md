@@ -38,6 +38,8 @@ on, take that path. Where a text stops such a session, apply this rule in place 
 2. **Only a person can do it.** Examples are a secret, a login, a device, a trust prompt, the approval
    of an update, and a refusal by a guard of the host. Take no other route around a guard. A change
    that sets or removes `unattended` in `.celetis.yaml` is this item: only a person sets that field.
+   A start of the unattended time of the project is this item too. Only a person starts it, with
+   `celetis daemon auto on --unattended` or `celetis sauron`.
 3. **A security risk or a failed check.** The option accepts a known security risk. Or it goes on
    after a required check with FAIL or with no valid result. The two exceptions of
    `<plugin>/references/procedures/stop/decide.md`, "What still asks", item 3, stay. A repair limit
@@ -51,7 +53,7 @@ on, take that path. Where a text stops such a session, apply this rule in place 
    repository lets the session derive one.
 
 A different result for a real user and a look pick are no blocks. A consent for an act that can be
-undone is no block: the person who set the field gave it.
+undone is no block: the person who set the field or started the unattended time gave it.
 
 ## The steps
 
@@ -68,7 +70,7 @@ this table gives it:
 | A component research | Uses the limit sentence for a session that cannot ask. |
 | An epic | Decides the children and the acceptance, records them, and creates the children. |
 | `bug` | Decides an undefined state and a new look. It prefers the fix that brings back the defined look. |
-| `plan` | Records each consent for an act that can be undone as given by the field. Plans another check in place of each other consent, or blocks. |
+| `plan` | Records each consent for an act that can be undone as given by the field or by the unattended time. Plans another check in place of each other consent, or blocks. |
 
 ## The record
 

@@ -32,7 +32,7 @@ const excluded: ReadonlySet<string> = new Set(['update', 'install', 'agents', 'r
 const sessionBoundCommands: ReadonlySet<string> = new Set(['dispatch']);
 
 const covered = (entry: Entry, form: Form) =>
-  entry.agent && !entry.internal && !entry.sessionBound && form.passThrough !== sessionCode;
+  entry.agent && !entry.internal && !entry.sessionBound && !form.person && form.passThrough !== sessionCode;
 
 function flagParameter(flag: Flag): Parameter {
   const name = flag.name.slice(2);
@@ -54,6 +54,8 @@ export function parametersOf(form: Form): Parameter[] {
   return [...words, ...form.flags.map(flagParameter)];
 }
 
+const offered = (form: Form) => parametersOf({ ...form, flags: form.flags.filter(({ person }) => !person) });
+
 const textOf = ({ purpose, help }: Form) => purpose ?? help?.summary;
 
 const absent = (value: Input[string]) =>
@@ -61,7 +63,7 @@ const absent = (value: Input[string]) =>
 const present = (input: Input) => Object.keys(input).filter((key) => !absent(input[key]));
 
 function selects(form: Form, input: Input): boolean {
-  const own = parametersOf(form);
+  const own = offered(form);
   const given = present(input);
   return (
     own.every(({ name, required }) => !required || given.includes(name)) &&
@@ -96,7 +98,7 @@ const leadOf = ({ words }: Form) => {
 function descriptionOf(forms: readonly Form[]): string[] {
   if (forms.length === 1) return [textOf(forms[0] as Form) ?? ''];
   return forms.map((form) => {
-    const names = parametersOf(form)
+    const names = offered(form)
       .filter(({ required }) => required)
       .map(({ name }) => name);
     return `\`${formText(form)}\` (${names.join(', ')}): ${textOf(form)}`;
@@ -116,7 +118,7 @@ export function toolSet(entries: readonly Entry[]): readonly Tool[] {
       if (!group.entries.includes(entry)) group.entries.push(entry);
     }
   return [...groups.values()].map(({ name, command, entries: owners, forms }) => {
-    const lists = forms.map(parametersOf);
+    const lists = forms.map(offered);
     const parameters = new Map<string, Parameter>();
     for (const parameter of lists.flat())
       if (!parameters.has(parameter.name))
@@ -202,7 +204,7 @@ export function checkTools(entries: readonly Entry[]): string[] {
         if (!form.words.includes(key) || literal(key) || switched(key))
           fail(`\`${text}\` declares a name for ${key}, which is no slot or enum word of the form`);
       if (!covered(entry, form)) {
-        if (entry.agent && !entry.internal && !entry.sessionBound && !notCovered.includes(text))
+        if (entry.agent && !entry.internal && !entry.sessionBound && !form.person && !notCovered.includes(text))
           fail(`\`${text}\` is an agent form with no tool and is not covered; give it a tool or add it to notCovered`);
         continue;
       }
@@ -211,7 +213,7 @@ export function checkTools(entries: readonly Entry[]): string[] {
       for (const word of form.words)
         if ((slot(word) || choice(word)) && nameOf(form, word) === undefined)
           fail(`\`${text}\`: the word ${word} has no parameter name; declare one in names`);
-      const names = parametersOf(form).map(({ name }) => name);
+      const names = offered(form).map(({ name }) => name);
       for (const name of new Set(names.filter((name, at) => names.indexOf(name) !== at)))
         fail(`\`${text}\` gives the parameter ${name} twice`);
       if (names.includes('checkout'))
@@ -234,7 +236,7 @@ export function checkTools(entries: readonly Entry[]): string[] {
         `the tool ${tool.name} holds a form of ${tool.command}, which binds its records to the current session, and an MCP server keeps the session ID of its start`,
       );
     const kinds = new Map<string, Parameter>();
-    for (const parameter of tool.forms.flatMap(parametersOf)) {
+    for (const parameter of tool.forms.flatMap(offered)) {
       const prior = kinds.get(parameter.name);
       if (!prior) kinds.set(parameter.name, parameter);
       else if (prior.kind !== parameter.kind || prior.values?.join('|') !== parameter.values?.join('|'))
@@ -242,8 +244,8 @@ export function checkTools(entries: readonly Entry[]): string[] {
     }
     tool.forms.forEach((first, at) => {
       for (const second of tool.forms.slice(at + 1)) {
-        const one = parametersOf(first);
-        const two = parametersOf(second);
+        const one = offered(first);
+        const two = offered(second);
         const union = [...one, ...two].filter(({ required }) => required).map(({ name }) => name);
         const shared = one.filter(({ name }) => two.some((each) => each.name === name)).map(({ name }) => name);
         for (const names of [union, shared]) {
@@ -258,7 +260,7 @@ export function checkTools(entries: readonly Entry[]): string[] {
             );
         }
       }
-      const result = argumentsOf(tool, sample(parametersOf(first)), entries);
+      const result = argumentsOf(tool, sample(offered(first)), entries);
       if (result.kind === 'refused')
         fail(`\`${formText(first)}\`: the sample input is refused: ${result.line.split('\n')[0]}`);
       else if (usedFlags(result.argv, first) === null)

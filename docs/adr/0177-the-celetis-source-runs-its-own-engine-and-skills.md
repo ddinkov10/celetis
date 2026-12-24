@@ -115,8 +115,8 @@ a Celetis source that the maintainer marked. This is approach A of the spec. The
    | The main source checkout | The trunk copy (Decision 4) |
    | A product checkout, or no checkout | The installed engine, as before |
 
-   Three rules complete the table. The daemon commands `land`, `queue`, `run`, `coordinator`, `assist`, `intake`, and
-   `daemon` run the trunk copy also in a lane checkout, because the landing and the daemon run the trunk copy and the
+   Three rules complete the table. The daemon commands `land`, `queue`, `run`, `coordinator`, `assist`, `accept-epic`, `intake`,
+   `daemon`, and `sauron` run the trunk copy also in a lane checkout. The landing and the daemon run the trunk copy. The
    revision guard of ADR-0148 refuses a client of another revision. A lane that changes such a command checks it by running
    its script by path: `bun --no-env-file --no-install --config=/dev/null --no-macros engine/<name>.ts --agent <host> ...`.
    `install`, `update`, an internal form of `daemon` (an argument that starts with `--`), and the hosts `codex` and
@@ -226,13 +226,13 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 ## Consequences
 
-- A landed change is live for the daemon and for the main checkout with no update command, and a lane runs its own engine
-  for each command except the seven daemon commands (Decision 2), which run the trunk copy, `land` included. A product project
-  runs only the installed copy.
+- A landed change is live for the daemon and for the main checkout with no update command. A lane runs its own engine
+  for each command except the daemon commands (Decision 2). The daemon commands, `land` included, run the trunk copy. A
+  product project runs only the installed copy.
 - The first command in a clean main checkout installs the trunk copy: a clone and a package install. A cold package cache with
   no registry exits 6.
-- A broken engine in a lane stops the commands and the tools of the sessions in that lane, except the seven daemon commands,
-  which run the trunk copy. No fallback runs. The maintainer repairs it from a session in the main checkout.
+- A broken engine in a lane stops the commands and the tools of the sessions in that lane. The daemon commands are the
+  exception, because they run the trunk copy. No fallback runs. The maintainer repairs it from a session in the main checkout.
 - A session that the maintainer starts in a dirty main checkout loads the working files as its skills, and its commands run the
   trunk copy. A difference shows as a usage error or a skill that names an act that the trunk copy lacks. A session that moves
   into a lane keeps the skills of the folder where it started.

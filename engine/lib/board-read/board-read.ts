@@ -30,6 +30,7 @@ import { domainNames, domainsOf } from '../workflow/domain.ts';
 import { levels } from '../workflow/effort.ts';
 import { hasPage, visualPage } from '../workflow/visual.ts';
 import {
+  asUnattended,
   folderPrefix,
   gateOf,
   type Lane,
@@ -74,8 +75,13 @@ const reconciled = (reconcile: Reconcile, signal: AbortSignal) =>
     reconcile().then(resolve, reject);
   });
 
-export async function readBoard(main: string, reconcile: Reconcile, signal: AbortSignal): Promise<Document> {
-  return readDocument(main, reconcile, signal);
+export async function readBoard(
+  main: string,
+  reconcile: Reconcile,
+  signal: AbortSignal,
+  unattended: () => boolean,
+): Promise<Document> {
+  return readDocument(main, reconcile, signal, unattended);
 }
 
 export async function readBoardTargets(
@@ -84,8 +90,9 @@ export async function readBoardTargets(
   numbers: readonly IssueKey[],
   previous: Document,
   signal: AbortSignal,
+  unattended: () => boolean,
 ): Promise<Document> {
-  return readDocument(main, reconcile, signal, { numbers, previous });
+  return readDocument(main, reconcile, signal, unattended, { numbers, previous });
 }
 
 export function mergeRows(
@@ -101,6 +108,7 @@ async function readDocument(
   main: string,
   reconcile: Reconcile,
   signal: AbortSignal,
+  unattended: () => boolean,
   target?: { numbers: readonly IssueKey[]; previous: Document },
 ): Promise<Document> {
   const operation = await createOperation(await locateCheckouts(main), {}, 'main');
@@ -119,15 +127,16 @@ async function readDocument(
       : config.tracker !== 'github'
         ? await localHistory(main, config.tracker, tracker, signal, config.trunk ?? null, domains)
         : await readHistory(client(main, signal), common, config.trunk ?? null, domains);
+  const mode = asUnattended(config, unattended());
   const flow: Flow = {
     lanes: Object.fromEntries(Object.entries(lanes).map(([lane, definition]) => [lane, [...definition.steps]])),
     stages: stages.map((stage) => ({ name: stage.name, steps: [...stage.steps] })),
     gates: {
-      triage: { triage: gateOf(operation.mainConfig, { lane: null, step: 'triage' }) },
+      triage: { triage: gateOf(mode, { lane: null, step: 'triage' }) },
       ...Object.fromEntries(
         (Object.keys(lanes) as Lane[]).map((lane) => [
           lane,
-          Object.fromEntries(lanes[lane].steps.map((step) => [step, gateOf(operation.mainConfig, { lane, step })])),
+          Object.fromEntries(lanes[lane].steps.map((step) => [step, gateOf(mode, { lane, step })])),
         ]),
       ),
     },

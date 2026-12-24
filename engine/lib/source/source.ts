@@ -19,6 +19,7 @@ export const daemonCommands: ReadonlySet<string> = new Set([
   'accept-epic',
   'intake',
   'daemon',
+  'sauron',
 ]);
 
 const own: Selection = { kind: 'own' };

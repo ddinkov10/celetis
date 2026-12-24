@@ -100,18 +100,19 @@ of the CLI in a child process. This is approach A of the spec, and the maintaine
    starts it with `celetis --agent claude mcp`. The server is in the Claude manifest and in no `.mcp.json`, because the
    Codex plugin shares the folder `plugins/celetis/` and must not start a server that names the host `claude`. The
    command is the bare name `celetis`, which the probe of the spec started on Windows.
-2. **One tool for each name of a covered form.** A form is covered when its entry has `agent: true`, the entry is not
-   `internal` or `sessionBound` (`dispatch`, ADR-0130), and the form does not hand the terminal to a host session. The
+2. **One tool for each name of a covered form.** A form is covered when its entry has `agent: true`, and the entry is not
+   `internal` or `sessionBound` (`dispatch`, ADR-0130). The form also does not hand the terminal to a host session. It is
+   also not a form that only a person runs (`person` of the contract, ADR-0213). The
    name of a tool is the literal words of its form, joined by `_` (`issue <n> route ...` gives `issue_route`), and the
    covered forms with one name make one tool. The parameters come from the placeholders, the enum words, and the flags
-   of the forms. The contract declares the names of the placeholders that are not words, and the flags that repeat. Each
+   of the forms. A flag that only a person uses gives no parameter. The contract declares the names of the placeholders that are not words, and the flags that repeat. Each
    tool has the required parameter `checkout`, the absolute path of an existing folder, because the server cannot know
    the lane worktree that a session enters after its start. The description of a tool is the text of its own forms, then the description of the entry that owns them (ADR-0183). The text of a form is its `purpose`, or else the `help` summary of the form.
    The digest does not cover this prose (ADR-0130).
 3. **Not covered.** `intake`, `assist`, and `visual` start a host session in the terminal of the caller. `update`,
    `install`, `agents`, `root`, and `mcp` have `agent: false` in the contract, so they get no tool, and the agent text
    that runs `agents read` or `update check` keeps the shell command. `update` is also under the hard limit "No agent
-   approval of an update". The internal forms of `daemon` are separate entries. `toolSet` builds no tool for the first
+   approval of an update". The form `sauron` is one that only a person runs, so it gets no tool. The internal forms of `daemon` are separate entries. `toolSet` builds no tool for the first
    group, for the internal forms, and for the forms of `dispatch`, and the gate refuses a tool that holds a form of
    `update`, `install`, `agents`, `root`, `mcp`, or `dispatch` (ADR-0130).
 4. **A child process for each call, through the program entry.** The server starts `process.execPath` with `bunArgs` and

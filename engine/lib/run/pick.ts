@@ -15,6 +15,11 @@ type PickTests = Readonly<{
   running(): boolean;
 }>;
 
+export type End = 'run' | 'error';
+
+export const holdLine =
+  '.celetis.yaml sets holdLanding: true, which asks for a person at each landing; auto mode does not run unattended';
+
 export type Quiet = Readonly<{ all: number; epics: ReadonlyMap<IssueKey, number> }>;
 
 export const noQuiet: Quiet = { all: 0, epics: new Map() };

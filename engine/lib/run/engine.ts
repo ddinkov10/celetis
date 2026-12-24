@@ -32,11 +32,18 @@ import type { RepositoryLayout } from '../state/state.ts';
 import { closeTerminal, requireTerminals, TerminalError } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { Level, Model } from '../workflow/effort.ts';
-import { acceptanceLine, autoWork, type EpicWait, type SessionWork, type Step } from '../workflow/workflow.ts';
+import {
+  acceptanceLine,
+  asUnattended,
+  autoWork,
+  type EpicWait,
+  type SessionWork,
+  type Step,
+} from '../workflow/workflow.ts';
 import { activities, createIo, detachRun, die, failedOf, type Io, type Options, perform } from './activities.ts';
 import { transitionNotes } from './lifecycle.ts';
 import { type Effect, type Event, initial, on, type RunFacts, type State, type Working } from './machine.ts';
-import { isQuiet, noQuiet, pickIssue, pickOrder, quietAfter, skipText } from './pick.ts';
+import { type End, holdLine, isQuiet, noQuiet, pickIssue, pickOrder, quietAfter, skipText } from './pick.ts';
 import type { RunRecord } from './record.ts';
 
 export type Place = Readonly<{ main: string; top: string; common: string; state: RepositoryLayout; root: string }>;
@@ -70,7 +77,12 @@ export type Admission =
   | Readonly<{ ok: true; waits?: Readonly<{ working: number; max: number | null }> }>
   | Readonly<{ ok: false; line: string; code: ExitCode }>;
 export type RunEnd = Readonly<{ kind: 'closed' | 'gate' | 'stopped' | 'detached'; code: ExitCode; reason: string }>;
-export type RunHooks = Readonly<{ ready?: () => Promise<void>; removed: () => void; fatal: () => void }>;
+export type RunHooks = Readonly<{
+  ready?: () => Promise<void>;
+  removed: () => void;
+  fatal: () => void;
+  unattended: () => boolean;
+}>;
 export type RunView = Readonly<{
   issue: IssueKey | null;
   numbers: readonly IssueKey[] | null;
@@ -299,7 +311,9 @@ export function autoLoop(
     active: () => boolean;
     signal: AbortSignal;
     launch: <T extends Readonly<{ handle: RunHandle }>>(start: () => T) => T;
+    unattended: () => boolean;
     leaving?: () => void;
+    ending: (why: End) => void;
     journal: Journal;
     lifecycle: Lifecycle;
     slots: Slots;
@@ -330,12 +344,13 @@ export function autoLoop(
   let failure: ExitCode | null = null;
   let crash: { error: unknown } | null = null;
   let quiet = noQuiet;
+  const picking = () => running() && failure === null && crash === null;
   const drain = async () => {
     while (live.size) await Promise.allSettled([...live]);
   };
   const pause = async (ms: number) => {
     const until = performance.now() + ms;
-    while (running() && failure === null && crash === null && performance.now() < until) await Bun.sleep(50);
+    while (picking() && performance.now() < until) await Bun.sleep(50);
   };
   const pickRun = (
     work: Extract<RunInput, { kind: 'auto' | 'accept' }>,
@@ -357,7 +372,7 @@ export function autoLoop(
     };
     const run = options.launch(() =>
       begin(place, work, {
-        hooks: { removed: hooks.removed, fatal: hooks.fatal },
+        hooks: { removed: hooks.removed, fatal: hooks.fatal, unattended: hooks.unattended },
         locks: createLockOwner(main),
         filter: { said: '', repeat: true },
         checkout,
@@ -369,11 +384,14 @@ export function autoLoop(
     );
     const ended = run.settled.then(
       ({ end, started }) => {
-        if (end.code !== exits.done && work.kind === 'auto') failure ??= end.code;
-        else if (!refused && !started) quiet = quietAfter(quiet, work, performance.now());
+        if (end.code !== exits.done && work.kind === 'auto') {
+          if (failure === null) options.ending('run');
+          failure ??= end.code;
+        } else if (!refused && !started) quiet = quietAfter(quiet, work, performance.now());
         answer(false);
       },
       (error: unknown) => {
+        if (crash === null) options.ending('error');
         crash ??= { error };
         answer(false);
       },
@@ -394,85 +412,98 @@ export function autoLoop(
       admit({ ok: true });
       if (options.adopted) {
         const code = await Promise.race([options.adopted, aborted]);
-        if (code) return code;
+        if (code) {
+          options.ending('run');
+          return code;
+        }
         initial = undefined;
       }
-      while (running() && failure === null && crash === null) {
-        if (await versionFolderGone(root)) {
-          hooks.removed();
-          await aborted;
-          return exits.done;
-        }
-        if (failure !== null || crash !== null) break;
-        if (performance.now() < quiet.all) {
-          await pause(quiet.all - performance.now());
-          continue;
-        }
-        if (!(await options.slots.free())) {
-          say('no free slot; auto mode asks again each 5 seconds');
-          await pause(SLOT_RETRY_MS);
-          continue;
-        }
-        const current = initial ?? (await fresh());
-        initial = undefined;
-        const config = current.mainConfig as Config;
-        if (current.choice.kind === 'explicit' && (await sourcePlugin(current.host, main, root)) === null)
-          await (await import('../plugin/policy.ts')).requireUpdatePolicy(current.host, main);
-        const { nextOpen } = await import('../resolver/resolver.ts');
-        const { lineOf } = await import('../resolver/lines.ts');
-        const { tracker } = services(config, main, signal);
-        if (pulled === undefined || performance.now() - pulled >= 60_000) {
-          pulled = performance.now();
-          await tracker.pull('daemon');
-          process.stderr.write(tracker.stderr());
-        }
-        const { rows, stderr } = await nextOpen(current, 'batch', signal);
-        process.stderr.write(stderr);
-        if (signal.aborted) break;
-        let started = false;
-        const aside =
-          rows &&
-          (await readSetAside(common).catch((error: unknown) =>
-            error instanceof Error ? error : new Error(String(error)),
-          ));
-        if (aside instanceof Error) {
-          const cause = aside.cause instanceof Error ? aside.cause.message : aside.message;
-          say(`stop cannot read the set-aside record: ${cause}; auto mode asks again each 60 seconds`);
-        } else if (rows && aside) {
-          const { pick, skipped } = await pickIssue(pickOrder(rows), {
-            async passes({ number: key, next }) {
-              if (autoWork(config, next) === null || aside.has(key) || isQuiet(quiet, key, performance.now()))
-                return false;
-              const wait = epicWaitOf(next);
-              const line = wait ? acceptanceLine(key, wait) : lineOf(key, next);
-              return !((await lockHolder(main, issueLock(key))) || (await isRecorded(common, key, line)));
-            },
-            blockers: (n) => tracker.blockers(n),
-            running,
-          });
-          // No await may come between this check and `launch`, or a signal can miss the run.
-          if (!running()) break;
-          if (pick !== null) {
-            if (isQuiet(quiet, pick, performance.now())) continue;
-            if (skipped.length) say(skipText(skipped));
-            const wait = epicWaitOf(rows.find(({ number }) => number === pick)?.next);
-            const picked = { number: pick, selection: input.selection };
-            started = await pickRun(wait ? { kind: 'accept', ...picked, wait } : { kind: 'auto', ...picked }, checkout);
-            if (!started) {
-              await pause(SLOT_RETRY_MS);
-              continue;
+      do {
+        while (picking()) {
+          if (await versionFolderGone(root)) {
+            hooks.removed();
+            await aborted;
+            await drain();
+            options.leaving?.();
+            return exits.done;
+          }
+          if (!picking()) break;
+          if (performance.now() < quiet.all) {
+            await pause(quiet.all - performance.now());
+            continue;
+          }
+          if (!(await options.slots.free())) {
+            say('no free slot; auto mode asks again each 5 seconds');
+            await pause(SLOT_RETRY_MS);
+            continue;
+          }
+          const current = initial ?? (await fresh());
+          initial = undefined;
+          const config = current.mainConfig as Config;
+          if (options.unattended() && config.holdLanding === true) die(holdLine, exits.prerequisite);
+          if (current.choice.kind === 'explicit' && (await sourcePlugin(current.host, main, root)) === null)
+            await (await import('../plugin/policy.ts')).requireUpdatePolicy(current.host, main);
+          const { nextOpen } = await import('../resolver/resolver.ts');
+          const { lineOf } = await import('../resolver/lines.ts');
+          const { tracker } = services(config, main, signal);
+          if (pulled === undefined || performance.now() - pulled >= 60_000) {
+            pulled = performance.now();
+            await tracker.pull('daemon');
+            process.stderr.write(tracker.stderr());
+          }
+          const { rows, stderr } = await nextOpen(current, 'batch', signal);
+          process.stderr.write(stderr);
+          if (signal.aborted) break;
+          let started = false;
+          const aside =
+            rows &&
+            (await readSetAside(common).catch((error: unknown) =>
+              error instanceof Error ? error : new Error(String(error)),
+            ));
+          if (aside instanceof Error) {
+            const cause = aside.cause instanceof Error ? aside.cause.message : aside.message;
+            say(`stop cannot read the set-aside record: ${cause}; auto mode asks again each 60 seconds`);
+          } else if (rows && aside) {
+            const { pick, skipped } = await pickIssue(pickOrder(rows), {
+              async passes({ number: key, next }) {
+                const mode = asUnattended(config, hooks.unattended());
+                if (autoWork(mode, next) === null || aside.has(key) || isQuiet(quiet, key, performance.now()))
+                  return false;
+                const wait = epicWaitOf(next);
+                const line = wait ? acceptanceLine(key, wait) : lineOf(key, next);
+                return !((await lockHolder(main, issueLock(key))) || (await isRecorded(common, key, line)));
+              },
+              blockers: (n) => tracker.blockers(n),
+              running,
+            });
+            // No await may come between this check and `launch`, or a signal can miss the run.
+            if (!running()) break;
+            if (pick !== null) {
+              if (isQuiet(quiet, pick, performance.now())) continue;
+              if (skipped.length) say(skipText(skipped));
+              const wait = epicWaitOf(rows.find(({ number }) => number === pick)?.next);
+              const picked = { number: pick, selection: input.selection };
+              started = await pickRun(
+                wait ? { kind: 'accept', ...picked, wait } : { kind: 'auto', ...picked },
+                checkout,
+              );
+              if (!started) {
+                await pause(SLOT_RETRY_MS);
+                continue;
+              }
+            } else {
+              const skips = skipped.length ? `${skipText(skipped)}; ` : '';
+              say(`no auto step can start; ${skips}auto mode asks again each 60 seconds`);
             }
           } else {
-            const skips = skipped.length ? `${skipText(skipped)}; ` : '';
-            say(`no auto step can start; ${skips}auto mode asks again each 60 seconds`);
+            const line = `stop cannot read the open issues from ${tracker.name}`;
+            if (say(line)) recordEvent({ name: 'issues-read', message: `daemon: ${line}` });
           }
-        } else {
-          const line = `stop cannot read the open issues from ${tracker.name}`;
-          if (say(line)) recordEvent({ name: 'issues-read', message: `daemon: ${line}` });
+          if (!started) await pause(60_000);
         }
-        if (!started) await pause(60_000);
-      }
-      await drain();
+        while (live.size && !picking()) await Bun.sleep(50);
+      } while (picking());
+      options.leaving?.();
       if (crash !== null) throw crash.error;
       return failure ?? exits.done;
     } catch (error) {
@@ -483,6 +514,7 @@ export function autoLoop(
       }
       throw error;
     } finally {
+      if (!signal.aborted) options.ending('error');
       await drain();
       options.leaving?.();
       const id = tabs.finished;

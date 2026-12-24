@@ -71,6 +71,7 @@ import type { TerminalStatus } from '../terminal/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { startPair } from '../workflow/effort.ts';
 import {
+  asUnattended,
   autoWork,
   type Decision,
   type EpicWait,
@@ -1639,7 +1640,7 @@ async function binding(at: StateOf<'binding'>, io: Io): Promise<EventOf<Own['bin
 }
 
 async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own['resolving']>> {
-  const { stopped, removal, nextOperation, say, nextOf, halt, recovery } = io;
+  const { stopped, removal, nextOperation, say, nextOf, halt, recovery, hooks } = io;
   const { main, root } = io.place;
   const issue = at.issue.number;
   const n = issue;
@@ -1649,7 +1650,6 @@ async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own[
     await removal();
   }
   const current = await nextOperation();
-  const config = current.mainConfig as Config;
   const bound = recovery as QuotaRecovery | null;
   let permit: Awaited<ReturnType<typeof validateRecovery>> | undefined;
   if (retrying && bound?.lane && bound.attempt)
@@ -1663,7 +1663,7 @@ async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own[
   return {
     kind: 'resolved',
     operation: current,
-    config,
+    config: asUnattended(current.mainConfig as Config, hooks.unattended()),
     next,
     decided,
     authority,
@@ -1717,7 +1717,7 @@ async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['
     if (!(await slots.reserve(id))) throw left('no slot is free', exits.done);
     if (stop.aborted) throw left();
     io.mark('starting');
-    return { kind: 'slot-taken' };
+    return { kind: 'slot-taken', unattended: io.hooks.unattended() };
   }
   const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
   const waiter: Waiter = { id, issue, step, why, at: at.line.at, next: at.line.next };
@@ -1730,7 +1730,7 @@ async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['
   });
   if (stop.aborted) throw left();
   io.mark('starting');
-  return { kind: 'slot-taken' };
+  return { kind: 'slot-taken', unattended: io.hooks.unattended() };
 }
 
 async function prepareResume(
@@ -1883,7 +1883,8 @@ async function prepareAccept(
   const { next, stderr } = await readDecision(n, io.operation);
   process.stderr.write(stderr);
   if (next.kind === 'observed') die(lineOf(n, next), exits.blocked);
-  if (autoWork(io.operation.mainConfig as Config, next) !== 'acceptance' || !waitsStill(next, wait))
+  const config = asUnattended(io.operation.mainConfig as Config, hooks.unattended());
+  if (autoWork(config, next) !== 'acceptance' || !waitsStill(next, wait))
     throw new HostError(`#${n} does not wait for this acceptance any more; nothing started`, exits.done);
   const host = await interactiveHost(io.operation, 'accept-epic', 'celetis');
   await preflight(async () => {
@@ -1942,7 +1943,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
     if (io.input.kind === 'accept') return prepareAccept(at, io.input.wait, io);
     return io.input.kind === 'assist' ? prepareAssist(at, io) : prepareResume(at, io);
   }
-  const { stopped, requireStart, removal, say } = io;
+  const { stopped, requireStart, removal, say, hooks } = io;
   const { main, root, state } = io.place;
   const { operation: current, config, next, authority, decided, prompt } = at.resolution;
   const { step } = next;
@@ -1952,7 +1953,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   const stepHost = at.host;
   const adapter = hostAdapter(stepHost);
   const sessionId = adapter.startId();
-  const unattended = config.unattended === true;
+  const unattended = asUnattended(current.mainConfig as Config, hooks.unattended()).unattended === true;
   const prepared = await preflight(async () => {
     stopped();
     await requireStart(issue, stepHost, current.checkout.cwd, { kind: 'step', step });

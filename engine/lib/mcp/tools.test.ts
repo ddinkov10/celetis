@@ -58,6 +58,19 @@ describe('mcp tools', () => {
     expect(argumentsOf(land, { update: 'develop', branch: 'develop' }, commands).kind).toBe('refused');
   });
 
+  test('leaves out each part that only a person runs', () => {
+    const auto = tools.find(({ name }) => name === 'daemon_auto');
+    if (auto === undefined) throw new Error('no tool daemon_auto');
+    expect(auto.parameters.map(({ name }) => name)).toEqual(['state']);
+    expect(argumentsOf(auto, { state: 'on' }, commands)).toEqual({ kind: 'argv', argv: ['daemon', 'auto', 'on'] });
+    const refused = argumentsOf(auto, { state: 'on', unattended: true }, commands);
+    expect(refused.kind === 'refused' ? refused.line.split('\n')[0] : '').toBe(
+      'daemon_auto: unattended is no parameter of this tool',
+    );
+    expect(commands.map(({ command }) => String(command))).toContain('sauron');
+    expect(tools.map(({ command }) => String(command))).not.toContain('sauron');
+  });
+
   test('gives base', () => {
     const base = tools.find(({ name }) => name === 'base');
     expect(base?.readOnly).toBe(true);

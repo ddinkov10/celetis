@@ -3,6 +3,7 @@ import type { EpicChild } from '../epic/schemas.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import {
   acceptanceLine,
+  asUnattended,
   autoWork,
   type EpicDeclaration,
   type EpicSnapshot,
@@ -158,10 +159,20 @@ test('unattended makes each gate auto, whatever gates says', () => {
   expect(gateOf(null, run)).toBe('manual');
 });
 
+test('the unattended time acts as the field for a gate and a pick', () => {
+  const config = { gates: { feature: 'manual' }, autoLanes: ['bug'] } as const;
+  const run = { lane: 'feature', step: 'plan' } as const;
+  expect(gateOf(asUnattended(config, true), run)).toBe('auto');
+  expect(gateOf(asUnattended(config, false), run)).toBe('manual');
+  expect(asUnattended(config, false)).toBe(config);
+  expect(asUnattended({ unattended: true }, false).unattended).toBe(true);
+});
+
 test('auto mode of an unattended project accepts a waiting epic, whatever autoLanes says', () => {
   const next = waits('a', 1, 1);
   expect(autoWork({ unattended: true }, next)).toBe('acceptance');
   expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBe('acceptance');
+  expect(autoWork(asUnattended({ gates: {}, autoLanes: ['bug'] }, true), next)).toBe('acceptance');
   expect(autoWork({ gates: { feature: 'auto' } }, next)).toBeNull();
   expect(autoWork({ unattended: false }, next)).toBeNull();
 });
@@ -171,6 +182,7 @@ test('auto mode takes a step with an auto gate in a lane of the list', () => {
   expect(autoWork({ unattended: true }, next)).toBe('step');
   expect(autoWork({ gates: { feature: 'auto' } }, next)).toBe('step');
   expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBeNull();
+  expect(autoWork(asUnattended({ gates: {}, autoLanes: ['bug'] }, true), next)).toBeNull();
   expect(autoWork({}, next)).toBeNull();
 });
 

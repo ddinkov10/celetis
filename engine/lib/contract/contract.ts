@@ -125,6 +125,7 @@ export type CommandName =
   | 'queue'
   | 'root'
   | 'run'
+  | 'sauron'
   | 'setup'
   | 'update'
   | 'visual'
@@ -136,6 +137,7 @@ export type Flag = Readonly<{
   optional: boolean;
   repeats?: true;
   deprecated?: string;
+  person?: true;
 }>;
 export type Form = Readonly<{
   words: readonly string[];
@@ -147,6 +149,7 @@ export type Form = Readonly<{
   read?: boolean;
   names?: Readonly<Record<string, string>>;
   deprecated?: string;
+  person?: true;
 }>;
 export type Entry = Readonly<{
   command: CommandName;
@@ -167,11 +170,12 @@ const optional = (name: `--${string}`, value?: string): Flag => ({ name, ...(val
 const form = (
   words: string | readonly string[],
   flags: readonly Flag[] = [],
-  extra: Pick<Form, 'rest' | 'help' | 'purpose' | 'passThrough' | 'read' | 'names' | 'deprecated'> = {},
+  extra: Pick<Form, 'rest' | 'help' | 'purpose' | 'passThrough' | 'read' | 'names' | 'deprecated' | 'person'> = {},
 ): Form => ({ words: typeof words === 'string' ? words.split(' ') : words, flags, ...extra });
 const helped = (order: number, summary: string) => ({ help: { order, summary } });
 export const sessionCode = 'the exit code of the host session';
 const repeated = (flag: Flag): Flag => ({ ...flag, repeats: true });
+const personal = { person: true } as const;
 const reads = { read: true } as const;
 const changes = { read: false } as const;
 const digitNames = {
@@ -785,18 +789,18 @@ export const commands: readonly Entry[] = [
       form('daemon status', [], {
         ...helped(16, 'Shows the daemon, the board URL, its auto mode, and its runs.'),
         ...reads,
-        purpose: `Shows the daemon, the board URL, its auto mode, and one line per run. When the \`.celetis.yaml\` of the main checkout sets \`unattended: true\`, it prints \`daemon: unattended\` after the line of auto mode. It also prints \`daemon: agents <working> of <max> work\`. For an invalid \`.celetis.yaml\`, it prints \`daemon: the maximum of agents cannot be read: <error>\`. For each start in the line, in the order of the line, it prints \`daemon: waits for a free slot: #<n> <step> (<reason>) <time>\`. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine.`,
+        purpose: `Shows the daemon, the board URL, its auto mode, and one line per run. When the \`.celetis.yaml\` of the main checkout sets \`unattended: true\`, it prints \`daemon: unattended\` after the line of auto mode. In another project, it prints \`daemon: unattended this time\` there while an unattended time is on. It also prints \`daemon: agents <working> of <max> work\`. For an invalid \`.celetis.yaml\`, it prints \`daemon: the maximum of agents cannot be read: <error>\`. For each start in the line, in the order of the line, it prints \`daemon: waits for a free slot: #<n> <step> (<reason>) <time>\`. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine.`,
       }),
       form('daemon stop', [], {
         ...helped(17, 'Stops the daemon and waits until its process ends.'),
         ...changes,
         purpose: `Stops the daemon and waits until its process ends. It exits ${exits.done} when the process ended or no daemon runs, and ${exits.blocked} when the process stays for 60 seconds.`,
       }),
-      form('daemon auto on|off', [], {
+      form('daemon auto on|off', [{ ...optional('--unattended'), ...personal }], {
         ...helped(18, 'Turns auto mode of the daemon on or off, and prints its state.'),
         ...changes,
         names: { 'on|off': 'state' },
-        purpose: `Turns auto mode of the daemon on or off and prints \`daemon: auto mode <state>\`. With \`--agent\` it selects the host of the auto steps. It exits ${exits.done} with the state. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine. It exits with the code of a refusal. It exits ${exits.blocked} when the outcome is unknown.`,
+        purpose: `Turns auto mode of the daemon on or off and prints \`daemon: auto mode <state>\`. With \`--agent\` it selects the host of the auto steps. It exits ${exits.done} with the state. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine. It exits with the code of a refusal. It exits ${exits.blocked} when the outcome is unknown. Only a person runs \`daemon auto on --unattended\`. It turns auto mode on and starts one unattended time, which ends with auto mode. It then also prints \`daemon: unattended this time; no person approves a decision\` and \`daemon: to end it, run celetis daemon auto off\`. In a project with \`unattended: true\`, it starts no unattended time and prints \`daemon: unattended\` in place of these two lines. With \`holdLanding: true\`, it changes nothing, prints one line that names the field, and exits ${exits.prerequisite}. While auto mode ends because of a failed run or an error, it also changes nothing and exits ${exits.prerequisite}. With \`off\`, the flag exits ${exits.usage}. \`daemon auto on\` with no flag makes a running auto mode attended, except in a project with \`unattended: true\`.`,
       }),
       form('daemon events', [optional('--after', '<id>')], {
         ...reads,
@@ -804,6 +808,12 @@ export const commands: readonly Entry[] = [
       }),
     ],
     `Starts, reads, and stops the master daemon of the repository of the current folder (\`engine/README.md\`, "The master daemon"). The optional \`--agent\` selects nothing, except for \`auto\`. Each form other than \`events\` exits ${exits.blocked} when a daemon is known but its process or socket does not answer. Each form other than \`events\` exits ${exits.prerequisite} when a daemon runs and another user can reach the socket folder. Each of these forms exits ${exits.blocked} when the access list cannot be read. Any other form exits ${exits.usage}`,
+  ),
+  entry(
+    'sauron',
+    true,
+    [form('sauron', [], personal)],
+    `Only a person runs it. It sends the request of \`daemon auto on --unattended\`, with the same exits and the same refusals. On success, it prints an eye and one empty line, then the lines of that form. On a refusal, it prints no eye. The eye has color only in a terminal, with \`NO_COLOR\` empty or not set, and with a \`TERM\` other than \`dumb\`. The option \`--agent\` selects the host of the auto steps. Any other argument exits ${exits.usage}`,
   ),
   entry(
     'coordinator',
