@@ -42,7 +42,7 @@ const GATE =
 const GATE_ON = 'bg-[color-mix(in_srgb,var(--ready)_13%,transparent)] text-ready';
 const GATE_OFF = 'border border-dashed border-border-strong bg-transparent text-card-foreground';
 
-const TONES: Record<Tone, string> = {
+export const TONES: Record<Tone, string> = {
   needs:
     'bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))]',
   working:

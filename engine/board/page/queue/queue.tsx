@@ -5,11 +5,13 @@ import type { Step } from '../../../lib/workflow/workflow.ts';
 import { isShown } from '../../domains.ts';
 import { stateLabel } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { useVariant } from '../app/variant.ts';
 import { useDomains } from '../board/domain.tsx';
 import { Button } from '../ui/button.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
 import { Segments } from '../ui/segments.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
+import { QueueLook } from './look.tsx';
 import { type EntryView, type QueueState, queueStore, useQueue } from './state.ts';
 
 const DISABLED = 'aria-disabled:cursor-default aria-disabled:opacity-50';
@@ -224,6 +226,7 @@ function QueueBody() {
   const focused = useFocusedKey(root, controlKey);
   const queue = useQueue((state) => state);
   const { board, submitted, isBusy, isUncertain, state, isAuthoritative, chosen, available } = queue;
+  const variant = useVariant();
   const picked = useDomains();
   const isFiltered = picked.length > 0;
   const isMatch = (number: IssueKey) => isShown(queueStore.find(number)?.domains, picked);
@@ -245,7 +248,7 @@ function QueueBody() {
       (isEnabled(active) || key.startsWith('agent-'))
     )
       return;
-    const controls = [...section.querySelectorAll<HTMLElement>('[data-control]')].filter(isEnabled);
+    const controls = [...section.querySelectorAll<HTMLElement>('[data-control]')].filter((one) => isEnabled(one) && one.offsetParent !== null);
     const target =
       controls.find((control) => controlKey(control) === key) ??
       controls.find((control) => /^(up|down|remove|add)-/.test(controlKey(control) ?? '')) ??
@@ -280,6 +283,7 @@ function QueueBody() {
         scrollOffset = event.currentTarget.scrollTop;
       }}
     >
+      {variant === 1 ? <QueueLook queue={queue} /> : (
       <div className="mx-auto w-full max-w-[920px]">
         <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
           <div className="flex min-w-0 items-baseline gap-2.5">
@@ -402,6 +406,7 @@ function QueueBody() {
           </section>
         </div>
       </div>
+      )}
     </section>
   );
 }

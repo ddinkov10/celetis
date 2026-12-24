@@ -6,6 +6,7 @@ import { knownAgent } from '../../view.ts';
 import { shellStore } from '../store.ts';
 import { toast } from '../toast/toast.ts';
 import { announce } from '../ui.ts';
+import { exampleAct } from '../example.ts';
 
 export type QueueState = Readonly<{
   board: Board | null;
@@ -76,17 +77,7 @@ const request = async (action: QueueAction) => {
   announce('Saving the queue');
   emit();
   try {
-    const response = await fetch('/api/queue', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        action,
-        ...(action.kind === 'add' && chosenHost(submitted?.record) ? { agent: chosenHost(submitted?.record) } : {}),
-      }),
-      signal: AbortSignal.timeout(150_000),
-    });
-    if (!response.ok) throw new Error(((await response.json()) as { error: string }).error);
-    accept((await response.json()) as QueueView);
+    accept(await exampleAct(action));
     announce(action.kind === 'add' ? `#${action.number} is saved in the queue` : 'The queue is saved');
   } catch (error) {
     uncertain = true;
