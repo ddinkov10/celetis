@@ -122,21 +122,21 @@ components:
     backgroundColor: "{colors.veil}"
     rounded: "{rounded.capsule}"
     padding: "2px"
-    height: "30px"
+    height: "32px"
   view-switch-active:
     backgroundColor: "{colors.card-slate}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
     rounded: "{rounded.inner}"
-    height: "24px"
+    height: "26px"
   search-field:
     backgroundColor: "{colors.veil}"
     textColor: "{colors.ink-faint}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
-    padding: "0 5px 0 10px"
-    height: "30px"
-    width: "200px"
+    padding: "0 6px 0 10px"
+    height: "32px"
+    width: "100%"
   tag:
     backgroundColor: "{colors.veil}"
     textColor: "{colors.ink-muted}"
@@ -170,7 +170,7 @@ components:
   palette:
     backgroundColor: "{colors.card-slate}"
     textColor: "{colors.ink-muted}"
-    rounded: "{rounded.xl}"
+    rounded: "{rounded.lg}"
     width: "min(640px, calc(100vw - 32px))"
   toast:
     backgroundColor: "{colors.card-slate}"
@@ -178,6 +178,38 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.lg}"
     padding: "10px 8px 10px 12px"
+  switch:
+    backgroundColor: "transparent"
+    rounded: "9999px"
+    padding: "3px"
+    width: "32px"
+    height: "20px"
+  switch-on:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ink-on}"
+  settings-row:
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    padding: "10px 16px 10px 0"
+  key-cap:
+    backgroundColor: "{colors.veil}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0 5px"
+    height: "20px"
+    width: "22px"
+  dialog:
+    backgroundColor: "{colors.card-slate}"
+    textColor: "{colors.ink-muted}"
+    rounded: "{rounded.lg}"
+    width: "min(400px, calc(100vw - 32px))"
+  dialog-list:
+    width: "min(480px, calc(100vw - 32px))"
+  dialog-close:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-faint}"
+    rounded: "{rounded.inner}"
+    size: "26px"
 ---
 
 # Design System: Celetis Agent Board
@@ -194,9 +226,11 @@ appears as a state signal or in the selected agent icons. Each state signal has 
 The mood is calm, precise, and utilitarian. The density is high but ordered: small type (13px
 body), tight controls (28px), and a strict three-column field. The page must read at a glance after
 hours of use, so it uses no decorative graphics. It is never a marketing dashboard: no decorative
-gradients, no charts, no hero graphics. The exceptions are the trend tile of Throughput and the curve of `Since you looked`: a small line with
-no axes, no fill, and no gradient. The board shows nothing of one product. Only the folder
-name of the checkout appears in the sidebar (and the phone top bar), so the same look fits any repository.
+gradients, no charts, no hero graphics. The exceptions are the trend tile of Throughput and the curve
+of `Since you looked`. The line of the trend tile has no axes, no fill, and no gradient. The curve
+has three gridlines and a 5% Ink area fill. The board shows nothing of one product. Only the folder
+name of the checkout appears in the sidebar (and the phone top bar), so the same look fits any
+repository.
 
 The board follows the light or dark theme of the OS until the maintainer picks Light or Dark with
 the theme control; the choice stays in the browser. Dark is the base definition, and light
@@ -210,8 +244,9 @@ redefines every color token. It loads nothing from the network and carries its o
 - Hairline borders and translucent fills instead of heavy shadows.
 - Geist for words and Geist Mono for numbers, paths, and identifiers.
 - Small, dense, keyboard-first controls with a visible focus ring.
-- Motion only for state: the beacon pulse, the working flow, and card moves. All of it stops for
-  reduced motion.
+- Motion only for state: the beacon pulse, the working flow, card moves, and the entry of the details sheet.
+  A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98.
+  The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion.
 
 ## Colors
 
@@ -367,15 +402,14 @@ you keeps a line for the cards below the fold.
 - **Control screen:** the header holds the title `Control`. The body scrolls, with 20px of inset above and below (16px at the sides, 12px on a phone).
   It holds one centred column, at most 720px wide. Its parts are 16px apart, the gap of `ScreenBody`: five sections in this order: `Agents`,
   `Automation`, `Updates`, `Notifications, keys, and theme`, and `Board status`. A section is a
-  Card Slate card with a 1px hairline, a 12px radius, Raise, and 20px padding (16px on a phone). It
-  has a 14px 600 Ink heading and a 12.5px Ink Faint description 8px below it. A settings row has
-  its label (13px at 500, Ink) with a 12px Ink Faint help line at the start and its control at
-  the end; below 720px the control wraps under the label. Rows are apart by a hairline. The
-  switch `Single-key shortcuts` is a button with the words `On` or `Off`, in the look of the
-  Segmented control: Card Slate with Raise and Ink text while pressed, a Veil fill and Ink Muted
-  text otherwise. The status rows of `Board status` (the tracker read, `herdr`, and the daemon) are
-  full-width rows of a dot and words with no ellipsis, above Refresh. The section `Agents` shows the
-  agent order as an inline list (see "Agent order").
+  Card Slate card with a 1px hairline, a 12px radius, and Raise. The section itself has no padding.
+  Its head has 14px at the top, 16px at the sides, and 10px at the bottom. It holds a 14px 600 Ink heading.
+  A 12px Ink Faint description sits 2px below the heading. A settings row (see "Settings row") has its label and its control on one line.
+  The section `Notifications, keys, and theme` holds `Notifications`, `Single-key shortcuts`, `All shortcuts`, and `Theme`.
+  `Notifications` and `Single-key shortcuts` are switches (see "Switch"). The row `All shortcuts` is a button with a `?` key cap and a chevron.
+  With no hover, `Single-key shortcuts` and `All shortcuts` do not show. The status rows of `Board status` are the tracker read, `herdr`, and the daemon.
+  Each status row is full width, at least 48px high, with a dot and words and no ellipsis. Refresh is in the tracker row.
+  The section `Agents` shows the agent order as an inline list (see "Agent order").
 - **Home:** the Inbox, a screen with a header and a scrolling body. The body has 20px of inset above and below, 16px at the sides (12px on a phone), and a 16px gap.
   The header holds the title `Home` and the tabs All, Running, Needs you, Failed, and Done (each with its count).
   The panel `Since you looked` gives the last look time, the counts in words, the button `Got it`, and a curve that is `aria-hidden`.
@@ -430,16 +464,17 @@ Shadows are small and have two jobs only.
 above the page uses Float. No other shadow exists.
 
 **The Ring Not Glow Rule.** Selection and focus are rings: a 2px Current Blue outline with a 2px
-offset for focus, and a 1px Ink Faint ring for the selected card. Never use a colored glow.
+offset for focus, except the inset rings of Focus. A selected card has a 1px Ink Faint ring.
+Never use a colored glow.
 
 **The No Blur Rule.** The sidebar, the pane of the tabs, and the bars of the phone have no backdrop blur.
 Only the backdrop of a modal dialog blurs the page, at 2px.
 
 ## Shapes
 
-Corners are gently rounded and nest: an inner shape is smaller than its container. Surfaces use 16px
-(columns, the details panel, the queue, the keys dialog), cards, toasts, and the update dialog 12px,
-the palette 14px, controls 8px, the pane tab track 9px around 7px tabs, tags 6px, and small marks 5px.
+Corners are gently rounded and nest: an inner shape is smaller than its container. Columns use 16px.
+The search palette, each dialog, cards, and toasts use 12px. The details panel has radius 0, and the queue has no box.
+Controls use 8px, the pane tab track 9px around 7px tabs, tags 6px, and small marks 5px.
 Dots are full circles. Borders are always 1px hairlines. The start label draws each default value
 with a dashed outline.
 
@@ -490,7 +525,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 - **Background:** Card Slate; Card Slate Hover on hover.
 - **Shadow Strategy:** Raise (see Elevation & Depth).
 - **Border:** a 1px hairline; the strong hairline on hover.
-- **Internal Padding:** 12px 14px, with an 8px gap between rows.
+- **Internal Padding:** 12px 14px on an issue card, with an 8px gap between rows. A trend tile has 14px 16px.
 - **More below:** the button at the foot of Needs you. It is full width and 34px high, with a Card
   Slate fill, a 1px strong hairline, an 8px radius, Raise, and Ink Muted text at 500, 12.5px. Hover
   moves to Ink text and a 60% Ink Faint border.
@@ -571,7 +606,7 @@ when it opens, and Escape, the close control, or a press on the dim layer closes
 
 The tile of Throughput. It is a card with no action: no hover change, no tooltip, no focus stop.
 
-- **Shape:** Card Slate, a 1px hairline, a 12px radius, Raise, and 12px 14px padding. Two tiles
+- **Shape:** Card Slate, a 1px hairline, a 12px radius, Raise, and 14px 16px padding. Two tiles
   sit in one row; they take one column below 720px.
 - **Parts, top to bottom:** the label (600, 14px, Ink); a row with the value at the left and the line
   at the right; the unit; the change; the window. The unit, the change, and the window are 12px. The
@@ -585,23 +620,26 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   `aria-label` with the label, value, unit, change, window, and source.
 - **Change:** an arrow icon (16px) for a larger or smaller value, and no arrow for no change. No
   signal color marks a good or a bad change; the words say `faster`, `slower`, `more`, or `fewer`.
-- **States:** a state text in Ink Faint replaces the line: `Too few samples yet`,
-  `Too few landings yet` (`No landings listed` for a local project, which lists no landings),
-  `Reading the history`, or `The history read failed`. After a failed
+- **States:** a state text in Ink Faint replaces the line: `Too few landings yet`, `Reading the history`, or
+  `The history read failed`. A local project shows `No landings listed`, because it lists no landings. After a failed
   read with a good line, the line stays and the window says `last read <time>`.
 
 ### Inputs / Fields
 
 - **Search field:** a Veil field with a hairline border and an 8px radius, a 32px row of the sidebar
   (see Sidebar items) and a 44px button of the phone top bar. It opens the palette.
-- **Palette:** a 640px Card Slate dialog with a 14px radius and Float. Its input row is 52px high
-  with 14.5px text and no visible outline; the caret is Current Blue.
-- **Focus:** a 2px Current Blue outline with a 2px offset on every focusable element.
+- **Palette:** a 640px Card Slate dialog with a 12px radius and Float. Its input row is 48px high
+  with 14px text, a close button, and no visible outline; the caret is Current Blue.
+  A word query shows one row for each issue. Another action adds its row for a word that only it has.
+  An exact number lists `Go to #<n>` first, then each action of the card.
+  A partial number shows only the `Go to` row of each issue, so Enter starts nothing there. A landed issue keeps its link row.
+- **Focus:** a 2px Current Blue outline with a 2px offset on every focusable element. An inset ring is the exception: a 2px outline with a -2px offset.
+  A container that clips an outward ring gets an inset ring. Examples are a palette row, a segment, a menu row, a dialog close button, and the drag handle of an agent row.
 
 ### Navigation
 
-- **Sidebar items:** New intake and Search are 32px rows: New intake is a ghost button, and Search is
-  a Veil field with a 1px hairline, an 8px radius, and the key hint `⌘K` in Ink Faint. A destination
+- **Sidebar items:** New intake and Search are 32px rows: New intake is a ghost button. Search is
+  a Veil field with a 1px hairline, an 8px radius, and a key cap with `⌘K` or `Ctrl K`. A destination
   is a 34px row with a 16px icon and a 12.5px label in Ink Muted; it turns Ink on a Veil fill on
   hover. The current destination has a Veil Strong fill, a 1px hairline, and Ink text, and it
   carries `aria-current="page"`. Home and Board carry the badge at the right end of their rows, and
@@ -620,14 +658,14 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   counts only in the title of the browser tab and its icon. A badge hides at 0 and has a box in
   each area and width.
 - **Pane tabs:** a Veil track with a 1px hairline, a 9px radius, and 2px padding. A tab is 26px high
-  (44px on a phone) with a 7px radius and 12.5px Ink Faint text; the selected tab is Card Slate
-  with Raise and Ink text. The tab list scrolls in its own box when its tabs do not fit, and it centres the selected tab.
+  (44px on a phone) with a 7px radius and 12.5px Ink Faint text. The selected tab is Card Slate
+  with the strong hairline, Raise, and Ink text. The tab list scrolls in its own box when its tabs do not fit, and it centres the selected tab.
   A fade of 28px sits at each end while tabs lie beyond it (the utility `scroll-cue-x`). Under reduced motion, or with no support for scroll-driven animation, a thin scrollbar is the cue instead. Its
   focus ring sits inside the tab.
-- **Segmented control:** a group of buttons for one fixed choice, as the queue agent. The track is
-  Veil with a 9px radius and 2px padding. A segment is 26px high (44px on a phone) with a 7px
-  radius and 12.5px Ink Muted text; the pressed segment is Card Slate with Raise and Ink text and
-  has `aria-pressed="true"`. A disabled segment is dimmed and keeps `aria-disabled="true"`.
+- **Segmented control:** a radio group for one fixed choice, as the queue agent. The track is
+  Veil with a 1px hairline, a 9px radius, and 2px padding. A segment is 26px high (44px on a phone) with a 7px
+  radius and 12.5px Ink Faint text. The checked segment is Card Slate with the strong hairline, Raise, and Ink text.
+  It has `aria-checked="true"`. A disabled segment is dimmed and keeps `aria-disabled="true"`.
 - **Foot of the sidebar:** the key hints, 12px Ink Faint text, below a top hairline, from 1100px.
   The controls of the board are on the Control screen. Below 720px the foot does not show, and the
   page keeps the banner of a failed read at the top of the work area.
@@ -637,10 +675,9 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   Each agent icon is 16px.
 - **Menu:** on a phone it keeps 12px from each screen edge, wraps its labels, has rows of 44px or
   more, and shows no key hints. A coarse pointer shows no key hints at any width.
-- **Theme control:** a 24px icon-only button at the end of the row `Theme` of Control, after the
-  words of the current choice (`System`, `Light`, or `Dark`, 12.5px Ink Muted). It is Ink Faint,
-  Ink on hover, with the 14px icon of the current choice: a half-filled circle for System, a sun
-  for Light, and a moon for Dark. On a phone it is 44px square.
+- **Theme control:** a radio group of three icon segments at the end of the row `Theme` of Control. It uses the Segmented control.
+  Each segment is 36×26px (44×44px on a phone) and has a 14px icon: a half-filled circle, a sun, or a moon.
+  The row shows the word of the choice (`System`, `Light`, or `Dark`) in 13px Ink Faint before the group.
 - **Update control:** a 24px button in the section `Updates` of Control (44px high on a phone)
   whose label names the update state. Only **Update available** and **Restart needed**, the states
   that need you, take the accent: Beacon Orange text on a 10% Beacon Tint fill (13% on hover).
@@ -716,19 +753,50 @@ A row of 14px × 6px segments with a 3px radius and a 3px gap. It replaces the L
 
 ### Update dialog
 
-The update dialog is a short card: a nonmodal layer that sits 8px below the update control in the
-section `Updates` of Control, with its left edge at the control, and above the control when the
-space below is too small (above the bottom bar on a phone), with Float, Card Slate, a 1px hairline border, a 12px radius, 18px 18px 16px padding, and a width of
-272px (at most the viewport less 24px). It says only what happens and the action: no revision
-list and no note.
+The update dialog is a modal dialog of the question size (see "Dialog form").
+From 720px it is 400px wide and centered over the backdrop. Below 720px it is a full-width sheet at the bottom.
+The person closes it, and a change of the screen away from Control closes it too. A press on the backdrop does not close it.
+It says what happens and the action, with no revision list and no note.
+For an offer with an exact release, it also shows `Version`, `Revision`, and `Integrity`.
 
-- **Title:** 14px at 600, Ink. One line below it is 12.5px Ink Faint at line height 1.5.
+- **Title:** 14px at 600, Ink, in the head with the close button. The line below is 12.5px Ink Muted at line height 1.5.
 - **Lines of a state:** the busy line in Current Blue during a check, an update, or a restart; the
   error line in Fault Red and the recovery line in Ink Muted after a failure.
-- **Actions:** a column of full-width buttons, 34px high, the Primary button first and a
-  transparent secondary button with a hairline border (Ink Muted, Veil and Ink on hover) under it.
-- **Phone:** below 720px the dialog keeps a 12px right inset, sits 8px above the bottom bar, and
-  the buttons are 44px high.
+- **Actions:** in the ruled foot, at the right, with an 8px gap: the secondary button first, then the Primary button.
+  Each button is 32px high (44px on a phone). Below 720px the buttons fill the foot in equal columns.
+
+### Dialog form
+
+The search palette, the shortcuts, and each question use one form: a Card Slate layer with Float, a 1px hairline, and a 12px radius.
+
+- **Head:** 48px high with a 14px 600 title, a ruled lower edge, and a 26px close button (44px on a phone).
+  The palette has its input in the head.
+- **Body and foot:** the body scrolls. The head and the foot stay. The body of a question has 16px of padding.
+  The lists of the search and the shortcuts have their own insets. The foot has a top hairline.
+- **Widths:** 400px for a question, 480px for the shortcuts, and 640px for the search.
+- **Backdrop:** black at 50% with a 2px blur.
+- **Motion:** the dialog fades in, rises 8px, and scales from 0.98. It leaves the same way.
+- **Phone:** below 720px a question and the shortcuts are a full-width sheet at the bottom.
+  The search stays 12px from the edges.
+
+### Switch
+
+A 32×20px pill with a 12px thumb. Off, it has an Ink Faint border and thumb. On, it has an Ink fill and an Ink On thumb.
+The name is the label of its row, and it does not change with the state. Its target is 24px (44px on a phone).
+While a save runs, it is dimmed with a progress cursor.
+
+### Settings row
+
+A row has a 13px 400 Ink label, a value or a control at the end, and a 12px Ink Faint help line.
+The help line sits under the line of the label and the control. The control does not wrap on a phone.
+Each row has a top hairline and a 16px inset, 10px above and below, and a height of 48px or more.
+
+### Key cap
+
+A key cap is at least 22px wide and 20px high, with a 6px radius, a Veil fill, and the strong hairline.
+The bottom edge is 2px. Its text is 11px Geist Mono at 500, Ink. In a menu row, a key cap
+is at least 20px wide and has Ink Muted text.
+The key caps of the Coordinator dialog keep their own form.
 
 ### Toast
 
@@ -755,8 +823,8 @@ action holds only the visible text of the toast and ends with `Actions available
 ### Don't:
 
 - **Don't** add decorative gradients, charts, illustrations, or hero graphics. The board is not a
-  marketing dashboard. The exceptions are the trend tile of Throughput and the curve of `Since you looked`: a small line with no axes, no
-  fill, and no gradient.
+  marketing dashboard. The exceptions are the trend tile of Throughput and the curve of `Since you looked`.
+  The line of the trend tile has no axes, no fill, and no gradient. The curve has three gridlines and a 5% Ink area fill.
 - **Don't** fill a button or a card with a solid signal color.
 - **Don't** add a shadow other than Raise and Float.
 - **Don't** load a font, an icon, or a script from the network.

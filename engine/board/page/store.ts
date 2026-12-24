@@ -84,13 +84,13 @@ async function toggleNotify(): Promise<void> {
   if (Notification.permission === 'denied') {
     setNotify(false);
     toast('The browser blocks notifications for this page', {
-      detail: 'Allow them in the site settings of the browser, then press Notify again.',
+      detail: 'Allow them in the site settings of the browser, then turn on Notifications again.',
       isError: true,
     });
   } else if (Notification.permission === 'default') {
     setNotify(false);
     toast('Notifications stay off', {
-      detail: 'The browser did not get your permission. Press Notify again to answer it.',
+      detail: 'The browser did not get your permission. Turn on Notifications again to answer it.',
     });
   } else {
     setNotify(!state.settings.notify);

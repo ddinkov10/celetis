@@ -259,4 +259,5 @@ export type PaletteItem = MenuEntry & {
   context?: string;
   tone?: string | null;
   isGoTo?: boolean;
+  isAlternate?: boolean;
 };

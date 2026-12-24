@@ -35,14 +35,8 @@ export const paletteStore = {
   },
 };
 
-export const openPalette = (): void => {
-  try {
-    // A reopen during the close cancels its completion, so the picked act runs here.
-    paletteStore.takePicked()?.run();
-  } finally {
-    set({ isOpen: true, items: paletteItems(), query: '', session: state.session + 1 });
-  }
-};
+export const openPalette = (): void =>
+  set({ isOpen: true, items: paletteItems(), query: '', session: state.session + 1 });
 
 export const usePalette = <T>(select: (state: PaletteState) => T): T =>
   useSyncExternalStore(paletteStore.subscribe, () => select(state));

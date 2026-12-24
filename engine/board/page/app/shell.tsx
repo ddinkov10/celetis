@@ -244,9 +244,7 @@ function Sidebar() {
           {hints.map((pair) => (
             <span className="inline-flex items-center gap-1.5" key={pair.join(' ')}>
               {pair.slice(0, -1).map((key) => (
-                <Kbd className="min-h-[18px] min-w-[18px] px-1" key={key}>
-                  {key}
-                </Kbd>
+                <Kbd key={key}>{key}</Kbd>
               ))}
               {pair.at(-1)}
             </span>
@@ -374,7 +372,7 @@ function BottomBar() {
     <nav
       id="bar"
       aria-label="Screens"
-      className="fixed inset-x-0 bottom-0 z-[7] hidden h-[var(--dock)] grid-cols-[repeat(5,minmax(0,1fr))] items-center border-t border-border bg-background px-2 py-1.5 [anchor-name:--bar] phone:grid"
+      className="fixed inset-x-0 bottom-0 z-[7] hidden h-[var(--dock)] grid-cols-[repeat(5,minmax(0,1fr))] items-center border-t border-border bg-background px-2 py-1.5 phone:grid"
     >
       {AREAS.map((area) =>
         area === 'control' ? (

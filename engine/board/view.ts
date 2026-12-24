@@ -234,7 +234,7 @@ export const isYourTurn = (card: Card, seen: SeenTurn) =>
 export const turnLine = (card: Card) =>
   card.title ? `Human session "${card.title}": your turn` : 'A human session: your turn';
 
-// The chip, title, tab icon, and Notify count this list: a human session in a dialog or at an unseen ended turn too,
+// The chip, title, tab icon, and notifications count this list: a human session in a dialog or at an unseen ended turn too,
 // and an issue that the Inbox counts. The Needs you column counts only columns.needs (#142).
 export const needsYou = (
   { columns, coordinator }: Pick<Board, 'columns' | 'coordinator'>,
@@ -337,25 +337,47 @@ export const pipeline = (cards: Card[], flow: Partial<Flow> | null | undefined) 
   return { stages, hold: cards.filter((card) => !placed.has(card)) };
 };
 
-export const filterItems = <T extends { number: IssueKey | null; label: string; context?: string; isGoTo?: boolean }>(
-  items: T[],
-  query: string,
-): T[] => {
+export type SearchItem = {
+  group: string;
+  number: IssueKey | null;
+  label: string;
+  context?: string;
+  isGoTo?: boolean;
+  isAlternate?: boolean;
+};
+
+export const exactNumber = (query: string) =>
+  new RegExp(`^#?(${grammar().query})$`).exec(query.trim().toLowerCase())?.[1] as IssueKey | undefined;
+
+export const filterItems = <T extends SearchItem>(items: T[], query: string): T[] => {
   const text = query.trim().toLowerCase();
-  if (text === '') return items.filter((item) => !item.isGoTo);
-  const number = new RegExp(`^#?(${grammar().query})$`).exec(text)?.[1];
+  const isMain = (item: T) => !item.isGoTo && !item.isAlternate;
+  if (text === '') return items.filter(isMain);
+  const number = exactNumber(text);
   if (number) {
-    const found = items.filter((item) => item.number?.startsWith(number));
-    const exact = found.filter((item) => item.number === number);
+    const exact = items.filter((item) => item.number === number);
+    const others = items.filter((item) => item.number?.startsWith(number) && item.number !== number);
+    const onlyRow = ({ number: key }: T) =>
+      others.find((item) => item.number === key && item.isGoTo) ??
+      others.find((item) => item.number === key && isMain(item));
     return [
       ...exact.filter((item) => item.isGoTo),
       ...exact.filter((item) => !item.isGoTo),
       ...items.filter((item) => item.number === null && item.context === text),
-      ...found.filter((item) => item.number !== number),
+      ...others.filter((item) => item === onlyRow(item)),
     ];
   }
   const words = text.split(/\s+/);
-  return items.filter(
-    (item) => !item.isGoTo && words.every((word) => `${item.label} ${item.context ?? ''}`.toLowerCase().includes(word)),
-  );
+  const mainLabel = (item: T) =>
+    items
+      .find((other) => other.number === item.number && other.group === item.group && isMain(other))
+      ?.label.toLowerCase() ?? '';
+  return items.filter((item) => {
+    if (item.isGoTo || !words.every((word) => `${item.label} ${item.context ?? ''}`.toLowerCase().includes(word)))
+      return false;
+    if (!item.isAlternate) return true;
+    const label = item.label.toLowerCase();
+    const main = mainLabel(item);
+    return words.some((word) => label.includes(word) && !main.includes(word));
+  });
 };

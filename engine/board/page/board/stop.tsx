@@ -1,13 +1,6 @@
 import { useRef } from 'react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-} from '../ui/alert-dialog.tsx';
+import { Button } from '../ui/button.tsx';
+import { Dialog, DialogBody, DialogFoot, DialogText } from '../ui/dialog.tsx';
 import { pressAct, stopText } from './actions.ts';
 import { columnStop } from './keys.ts';
 import { screen, useScreen } from './state.ts';
@@ -39,20 +32,30 @@ export function StopDialog() {
   };
 
   return (
-    <AlertDialog open={stopFor !== null} onOpenChange={(isOpen) => !isOpen && screen.closeStop()}>
-      <AlertDialogContent initialFocus={cancel} finalFocus={focusAfter}>
-        <AlertDialogTitle>
-          {current && `Stop the ${current.card.step} session of #${current.card.number}?`}
-        </AlertDialogTitle>
-        <AlertDialogDescription>
+    <Dialog
+      open={stopFor !== null}
+      onOpenChange={(isOpen) => !isOpen && screen.closeStop()}
+      isAlert
+      isPersistent
+      size="question"
+      title={current ? `Stop the ${current.card.step} session of #${current.card.number}?` : ''}
+      initialFocus={cancel}
+      finalFocus={focusAfter}
+    >
+      <DialogBody>
+        <DialogText>
           The agent ends and its tab closes. The issue moves to Idle as set aside, and auto mode skips it. Resume opens
           the saved session again.
-        </AlertDialogDescription>
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={cancel}>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={stop}>Stop session</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </DialogText>
+      </DialogBody>
+      <DialogFoot>
+        <Button ref={cancel} variant="secondary" size="action" onClick={screen.closeStop}>
+          Cancel
+        </Button>
+        <Button variant="primary" size="action" onClick={stop}>
+          Stop session
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }

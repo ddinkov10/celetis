@@ -1,15 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Card, HeldView } from '../../types.ts';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-} from '../ui/alert-dialog.tsx';
 import { Button, TAP } from '../ui/button.tsx';
+import { Dialog, DialogBody, DialogFoot, DialogText } from '../ui/dialog.tsx';
 import { announce, copy } from '../ui.ts';
 import { discardHeld, landHeld } from './actions.ts';
 import { WARNING } from './parts.tsx';
@@ -123,25 +115,36 @@ export function HeldPanel({ card }: { card: Card }) {
       </div>
       {held && <Moved card={card} held={held} id={noteId} />}
       {held?.state === 'released' && refused?.head === held.head && <p className={WARNING}>{refused.line}</p>}
-      <AlertDialog open={isOpen} onOpenChange={setOpen}>
-        <AlertDialogContent initialFocus={cancel}>
-          <AlertDialogTitle>Discard #{card.number}?</AlertDialogTitle>
-          <AlertDialogDescription>
+      <Dialog
+        open={isOpen}
+        onOpenChange={setOpen}
+        isAlert
+        isPersistent
+        size="question"
+        title={`Discard #${card.number}?`}
+        initialFocus={cancel}
+      >
+        <DialogBody>
+          <DialogText>
             The issue closes as wontfix and the worktree goes. The commits stay on the origin branch.
-          </AlertDialogDescription>
-          <AlertDialogFooter>
-            <AlertDialogCancel ref={cancel}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setOpen(false);
-                void press('discard', () => discardHeld(card));
-              }}
-            >
-              Discard change
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          </DialogText>
+        </DialogBody>
+        <DialogFoot>
+          <Button ref={cancel} variant="secondary" size="action" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="action"
+            onClick={() => {
+              setOpen(false);
+              void press('discard', () => discardHeld(card));
+            }}
+          >
+            Discard change
+          </Button>
+        </DialogFoot>
+      </Dialog>
     </>
   );
 }

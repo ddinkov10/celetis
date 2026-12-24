@@ -137,12 +137,14 @@ the labels, and the dialog are in `engine/board/page/update/state.ts` and `engin
 - The page reads the update status with `GET /api/update` (every 5 seconds while visible, every 15
   while hidden, every second during an update or a reconnect). That read answers the update view that
   the daemon holds in memory and does no remote discovery.
-- A check approves no installation and does not refresh issues. The dialog is nonmodal and closes
-  only by the person; **Hide progress** does not cancel the update. Only the separate **Update and
-  restart** decision approves an offer: one exact offer for one attempt, and the browser sends only
-  the offer ID. A stale offer, a conflict, or a failure needs a new check and decision. The native
-  update locks and validation also apply. The dialog of an offer that moves an engine from npm
-  names the exact release: the version, the full revision, and the integrity.
+- A check approves no installation and does not refresh issues. The dialog is modal. It closes by
+  the person or when the screen leaves Control, and a backdrop press does not close it. **Hide
+  progress** does not cancel the update.
+  Only the separate **Update and restart** decision approves an offer: one exact offer for one
+  attempt, and the browser sends only the offer ID. A stale offer, a conflict, or a failure needs a
+  new check and decision. The native update locks and validation also apply. The dialog of an offer
+  that moves an engine from npm names the exact release: the version, the full revision, and the
+  integrity.
 - The daemon checks at its start and 10 minutes after each check that does not fail. A failed check,
   also a manual one, sets no timer. A check has a limit of 120 seconds and does not wait for issue
   or terminal reads. The page never retries a check or a start by itself.
@@ -483,7 +485,7 @@ sees a live session with no record during the takeover
 - Land of a `held` card sends the head and the patch that the card shows, and the daemon refuses a
   mismatch. Land is disabled when the `tip` of the row differs from its `head` or is `null`, because
   the lane branch moved or the board cannot read the tip. A `released` row keeps Land enabled,
-  because the daemon checks the content. Discard asks for a confirmation first. Both buttons send
+  because the daemon checks the content. Discard asks a question first. Both buttons send
   nothing while a Land or Discard press runs, or while the daemon runs or queues the landing.
 - The card menu has Hold landing when the row is `holdable`, also on a session card and with a dirty
   main checkout.
@@ -1052,18 +1054,20 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   you is due. The column Needs you holds only issue work, so the count of what needs you can be more
   than the column.
 - Control holds the sections `Agents` (the agent order), `Automation`, `Updates` (the update control
-  of "Start"), `Notifications, keys, and theme`, and `Board status` (the tracker read, `herdr`,
-  `Daemon`, and Refresh). Automation only reads: the mode of the daemon changes in a terminal with
+  of "Start"), `Notifications, keys, and theme`, and `Board status` (the tracker read, `herdr`, and
+  `Daemon`). Each section is a list of rows. Refresh sits in the row of the tracker read. The section of the keys and the theme has the
+  switches `Notifications` and `Single-key shortcuts`, the row `All shortcuts`, and the choice of the
+  theme. A device with no hover hides the two key rows. Automation only reads: the mode of the daemon changes in a terminal with
   `celetis daemon auto on` or `celetis daemon auto off`. The item `Daemon` shows `daemon` of each
   placement ("The data"), and the page shows a board server that does not answer as a daemon that
   does not run. The item has no state for a daemon that runs another program.
 - A human session needs you when its host reports `blocked`, or when its host reports `idle`,
   `done`, or `error` and you have not seen that ended turn. You see a turn when you open the details
-  of the session or press its Go; a new hc `turn` is unseen again. The count of what needs you (the
-  badge of Board and of the tab Agents, the title of the browser tab, the dot of the tab icon, and
-  Notify) holds both cases, and it leaves out an issue that you handled in the Inbox until that
-  issue changes again. The state `waits for your answer` of the coordinator session counts in
-  the title and the dot, not in the badge of Board.
+  of the session or press its Go; a new hc `turn` is unseen again. The count of what needs you holds
+  both cases. It sets the badge of Board and of the tab Agents, the browser tab title, the tab icon
+  dot, and the system notifications. It leaves out an issue that you handled in the Inbox until that
+  issue changes again. The state `waits for your answer` of the coordinator session counts in the
+  title and the dot, not in the badge of Board.
 - The Coordinator area holds the chat of the coordinator session: a log of the entries of `chat`, a
   message field, and the acts that `actions` of the view allows. The page reads
   `GET /api/coordinator?since=<revision>` each 2 seconds, only while the chat shows and the page is in
@@ -1076,7 +1080,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   `starts` with the last conversation dimmed as not current. Only a good read with the state `none`
   ends the chat.
 - A page keeps seven choices in the storage of the browser. They are the area, the tab of Board, the
-  Notify switch, and the switch of the single-key shortcuts. They are also the open epic groups, the
+  switch `Notifications`, and the switch of the single-key shortcuts. They are also the open epic groups, the
   domain filter, and the theme (System stores nothing). It also keeps the last ended turn of the coordinator session that the chat
   showed and of each human session that you saw. It also keeps the Inbox of the repository: for each
   issue, the counters of its changes, of its handling, and of its reading. A board on another port
@@ -1098,22 +1102,23 @@ no issue give no fragment.
 
 | Key | Act |
 |---|---|
-| `⌘K` (`Ctrl K` off macOS), `/` | Opens the search: issue work that needs you, running cards, the steps that can start, human sessions, landed issues, and the commands of the board. `#<n>` lists `Go to #<n>` and the actions of the card. `Enter` runs no action unless you move to one. |
+| `⌘K` (`Ctrl K` off macOS), `/` | Opens the search: issue work that needs you, running cards, the steps that can start, human sessions, landed issues, and the commands of the board. A word query shows one row for each issue, with its main action at the right. Another action shows only for a word that the main action lacks. `#<n>` lists a group `#<n> <title>`. It holds `Go to #<n>` first and highlighted, then the other actions of the card. Each issue whose number only starts with `<n>` follows with one row, its `Go to`. A landed issue has no `Go to`, so its row opens the issue. `Enter` on a full or a partial number starts no act. Type the full number to get the actions of a card. With no hover, the foot of key hints is gone. |
 | `j`, `k`, `↓`, `↑` | The next or the previous card. |
 | `h`, `l`, `←`, `→` | The column on the left or on the right. |
 | `Enter` | The main button of the card (Go, Run, Resume, Open agent, Open shell, or Open issue). |
 | `Space` | The details of the card. |
 | `m` | All actions of the card, with the `Run at <level>` entries of a `ready` card. |
 | `o`, `c` | Opens the issue; copies the command or the path. |
-| `s` | Sets a stuck card aside, or opens the Stop dialog of a session card. |
+| `s` | Sets a stuck card aside, or opens the stop question of a session card. |
 | `v`, `d` | Switches between the tabs Agents and Pipeline; opens or closes the tab History. |
 | `r`, `?` | Reads the issues again; shows the list of keys. |
 
 The keys `v`, `d`, `r`, `?`, and `/` work in each area. The keys of a card do nothing where no card
-shows: outside Board, and in the tabs Queue and History. The row `Single-key shortcuts` of Control
+shows: outside Board, and in the tabs Queue and History. The switch `Single-key shortcuts` of Control
 turns the single-key shortcuts off; the keys of a focused card or epic group always work. While the
-details show, the card keys do nothing. While the Stop dialog is open, the single-key shortcuts do
-nothing. Times follow `clock` and `age` of `engine/board/view.ts`: a 24-hour local time, and an
+details show, the card keys do nothing. While a question is open (Stop or Discard), the single-key shortcuts do
+nothing. Each question, the list of keys, and the search use one dialog frame with one layer. The
+questions ignore a press on the backdrop. The dialog that opens last is on top. The list of keys has two groups, `On the board` and `On a focused card or epic group`, and the switch `Single-key shortcuts` in its foot. Times follow `clock` and `age` of `engine/board/view.ts`: a 24-hour local time, and an
 English month in a time with a date.
 
 **The errors.**
@@ -1139,9 +1144,9 @@ English month in a time with a date.
   retries by itself.
 - Agent-state read, order-save, and usage-limit Retry errors show a public cause with no local
   filesystem path. A stale order replacement shows the current order and asks for the change again.
-- Notify shows a system notification only while the page is open in a tab, for an issue that the Inbox
-  raises, a human session that waits or ends an unseen turn, and a coordinator that waits or ends
-  its turn.
+- The switch `Notifications` turns on a system notification. The notification shows only while the page is open in a tab.
+  It covers an issue that the Inbox raises. It covers a human session that waits or ends an unseen
+  turn. It covers a coordinator that waits or ends its turn.
 
 ## Versions
 

@@ -5,7 +5,6 @@ import { screen } from '../board/state.ts';
 import { openPalette, paletteStore } from '../palette/state.ts';
 import { isShortcutsOpen, openShortcuts } from '../shortcuts/shortcuts.tsx';
 import { shellStore } from '../store.ts';
-import { updateStore } from '../update/state.ts';
 
 const settings = () => shellStore.get().settings;
 
@@ -26,7 +25,7 @@ export function useGlobalKeys(): void {
     const onKey = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
-        (event.target instanceof Node && document.getElementById('update-dialog')?.contains(event.target))
+        (event.target instanceof Node && document.querySelector('#update-dialog[data-open]')?.contains(event.target))
       )
         return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -42,14 +41,11 @@ export function useGlobalKeys(): void {
         event.altKey ||
         isShortcutsOpen() ||
         paletteStore.get().isOpen ||
-        screen.get().stopFor !== null
+        screen.get().stopFor !== null ||
+        document.querySelector('[data-slot="dialog-content"][data-open]')
       )
         return;
       if ((event.target as Element).closest?.<HTMLElement>('input, textarea, select, [contenteditable]')) return;
-      if (event.key === 'Escape' && updateStore.dismiss()) {
-        event.preventDefault();
-        return;
-      }
       if (handleKey(event)) return;
       const press = settings().keys && KEYS[event.key];
       if (!press) return;

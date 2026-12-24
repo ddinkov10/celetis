@@ -7,10 +7,12 @@ import { AgentOrder } from '../agents/agents.tsx';
 import { viewOptions } from '../query.ts';
 import { openShortcuts } from '../shortcuts/shortcuts.tsx';
 import { shellStore, useShellStore } from '../store.ts';
-import { THEME_WORDS } from '../theme/choice.ts';
+import { THEME_WORDS, THEMES } from '../theme/choice.ts';
 import { Button } from '../ui/button.tsx';
-import { Card, CardDescription, CardTitle } from '../ui/card.tsx';
-import { Toggle } from '../ui/toggle.tsx';
+import { Kbd } from '../ui/kbd.tsx';
+import { Segments } from '../ui/segments.tsx';
+import { SETTINGS_ROW, SettingsCard, SettingsRow } from '../ui/settings.tsx';
+import { Switch } from '../ui/switch.tsx';
 import { capital, SERVER_DOWN } from '../ui.ts';
 import { UpdateControl } from '../update/update.tsx';
 import { Icon } from './icon.tsx';
@@ -24,66 +26,37 @@ const AUTO: Record<DaemonView['auto'], { tone: Tone; title: string; words: strin
   stopping: { tone: 'off', title: 'Auto mode stops after its current work.', words: 'Auto mode is stopping.' },
 };
 
-const SMALL =
-  'h-6 gap-[7px] rounded-sm border-0 px-2 transition-all duration-0 text-xs font-normal phone:min-h-11 phone:min-w-11';
-
 function Code({ children }: { children: string }) {
   return <code className="font-mono text-xs leading-none">{children}</code>;
-}
-
-function Row({ isFirst = false, children }: { isFirst?: boolean; children: ReactNode }) {
-  return (
-    <div
-      className={cn(
-        'mt-3.5 flex flex-wrap items-center justify-end gap-x-4 gap-y-2.5 phone:justify-start',
-        !isFirst && 'border-t border-border pt-3.5',
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-function RowText({ id, label, help }: { id: string; label: string; help: string }) {
-  return (
-    <div className="min-w-0 flex-[1_1_280px] phone:basis-full">
-      <span className="text-[0.8125rem] font-medium text-foreground" id={`${id}-label`}>
-        {label}
-      </span>
-      <p className="mt-0.5 mb-0 text-xs leading-[1.45] text-pretty text-muted-foreground" id={`${id}-help`}>
-        {help}
-      </p>
-    </div>
-  );
 }
 
 function Automation({ daemon, isDown }: { daemon: DaemonView | null; isDown: boolean }) {
   const auto = isDown ? null : (daemon?.auto ?? null);
   return (
-    <Card id="ctl-auto" aria-labelledby="ctl-auto-title">
-      <CardTitle id="ctl-auto-title">Automation</CardTitle>
-      <CardDescription>
-        Auto mode of the daemon starts each auto step by itself. The board shows its state only.
-      </CardDescription>
-      <p className="mt-3 mb-0 text-[0.8125rem] text-card-foreground" id="ctl-auto-state">
-        {isDown ? (
-          <>
-            No daemon answers. Start it in a terminal: <Code>celetis daemon start</Code>
-          </>
-        ) : auto ? (
-          AUTO[auto].words
-        ) : (
-          'The daemon state is not read yet.'
-        )}
-      </p>
-      <p className="mt-3 mb-0 text-[0.8125rem] text-card-foreground" id="ctl-auto-command" hidden={auto === null}>
-        {auto && (
-          <>
-            Change it in a terminal: <Code>{`celetis daemon auto ${auto === 'on' ? 'off' : 'on'}`}</Code>
-          </>
-        )}
-      </p>
-    </Card>
+    <SettingsCard id="ctl-auto" title="Automation">
+      <SettingsRow
+        id="ctl-auto-mode"
+        label="Auto mode"
+        value={isDown ? 'No daemon answers' : auto ? capital(auto) : 'Not read yet'}
+        help={
+          isDown ? (
+            <>
+              Start the daemon in a terminal: <Code>celetis daemon start</Code>
+            </>
+          ) : (
+            <>
+              The daemon starts each auto step by itself.
+              {auto && (
+                <>
+                  {' '}
+                  Change it in a terminal: <Code>{`celetis daemon auto ${auto === 'on' ? 'off' : 'on'}`}</Code>
+                </>
+              )}
+            </>
+          )
+        }
+      />
+    </SettingsCard>
   );
 }
 
@@ -100,28 +73,34 @@ function StatusRow({
   title,
   name,
   children,
+  action,
 }: {
   id: string;
   tone: Tone;
   title: string;
   name: string;
   children: ReactNode;
+  action?: ReactNode;
 }) {
   return (
-    <span
-      className="mt-3 flex min-h-7 min-w-0 items-center gap-[7px] text-[0.8125rem] tabular-nums"
+    <li
       id={id}
       data-tone={tone}
       title={title || undefined}
+      className={cn(SETTINGS_ROW, 'flex min-h-12 items-center gap-3 py-2 text-[0.8125rem]')}
     >
-      <i className={cn('size-1.5 flex-none rounded-full', DOT[tone])} />
-      <span className="text-muted-foreground">{name}</span>
+      <span className="min-w-0 flex-1 text-foreground">{name}</span>
       <span
-        className={cn('min-w-0 font-medium wrap-anywhere', tone === 'fail' ? 'text-caution' : 'text-card-foreground')}
+        className={cn(
+          'inline-flex min-w-0 items-center gap-2 text-end wrap-anywhere tabular-nums',
+          tone === 'fail' ? 'text-caution' : 'text-muted-foreground',
+        )}
       >
-        {children}
+        <i className={cn('size-1.5 flex-none rounded-full', DOT[tone])} />
+        <span>{children}</span>
       </span>
-    </span>
+      {action}
+    </li>
   );
 }
 
@@ -160,49 +139,56 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
         }
       : { text: 'checking', tone: 'wait' as const, title: '' };
   return (
-    <Card id="ctl-status" aria-labelledby="ctl-status-title">
-      <CardTitle id="ctl-status-title">Board status</CardTitle>
-      <CardDescription>What the board reads, and the parts that Run and Go use.</CardDescription>
-      <StatusRow id="fresh" tone={freshTone} title={freshTitle} name={name}>
-        {isDown ? (
-          SERVER_DOWN
-        ) : source.error ? (
-          `cannot read: ${source.error}`
-        ) : source.readAt ? (
-          <>
-            read{' '}
-            <time className="time tabular-nums" dateTime={source.readAt} title={clock(source.readAt, true)}>
-              {age(source.readAt, now)} ago
-            </time>
-          </>
-        ) : (
-          'no data yet'
-        )}
-      </StatusRow>
-      <StatusRow
-        id="terminal"
-        tone={terminalTone}
-        title={terminal?.error ? `herdr: ${terminal.error}` : 'Run and Go use herdr'}
-        name="herdr"
-      >
-        {terminal?.ok === true ? 'up' : terminal?.ok === false ? 'down' : 'checking'}
-      </StatusRow>
-      <StatusRow id="daemon" tone={daemonItem.tone} title={daemonItem.title} name="Daemon">
-        {daemonItem.text}
-      </StatusRow>
-      <Button
-        variant="outline"
-        id="refresh"
-        className="mt-3 phone:min-h-11 phone:min-w-11 data-done:[&_.icon]:text-ready"
-        aria-busy={control.refresh === 'busy' || undefined}
-        data-done={control.refresh === 'done' ? '' : undefined}
-        title={control.refresh === 'done' ? `${readAgain}: done` : `${readAgain} (r)`}
-        onClick={() => void shellStore.refresh()}
-      >
-        <Icon name="refresh" />
-        <span className="label">Refresh</span>
-      </Button>
-    </Card>
+    <SettingsCard id="ctl-status" title="Board status">
+      <ul className="m-0 list-none p-0">
+        <StatusRow
+          id="fresh"
+          tone={freshTone}
+          title={freshTitle}
+          name={name}
+          action={
+            <Button
+              variant="outline"
+              id="refresh"
+              className="phone:min-h-11 phone:min-w-11 data-done:[&_.icon]:text-ready"
+              aria-busy={control.refresh === 'busy' || undefined}
+              data-done={control.refresh === 'done' ? '' : undefined}
+              title={control.refresh === 'done' ? `${readAgain}: done` : `${readAgain} (r)`}
+              onClick={() => void shellStore.refresh()}
+            >
+              <Icon name="refresh" />
+              <span className="label">Refresh</span>
+            </Button>
+          }
+        >
+          {isDown ? (
+            SERVER_DOWN
+          ) : source.error ? (
+            `cannot read: ${source.error}`
+          ) : source.readAt ? (
+            <>
+              read{' '}
+              <time className="time tabular-nums" dateTime={source.readAt} title={clock(source.readAt, true)}>
+                {age(source.readAt, now)} ago
+              </time>
+            </>
+          ) : (
+            'no data yet'
+          )}
+        </StatusRow>
+        <StatusRow
+          id="terminal"
+          tone={terminalTone}
+          title={terminal?.error ? `herdr: ${terminal.error}` : 'Run and Go use herdr'}
+          name="herdr"
+        >
+          {terminal?.ok === true ? 'up' : terminal?.ok === false ? 'down' : 'checking'}
+        </StatusRow>
+        <StatusRow id="daemon" tone={daemonItem.tone} title={daemonItem.title} name="Daemon">
+          {daemonItem.text}
+        </StatusRow>
+      </ul>
+    </SettingsCard>
   );
 }
 
@@ -210,77 +196,55 @@ function Preferences() {
   const { theme, notify, keys } = useShellStore((state) => state.settings);
   const isNotifying = useShellStore((state) => state.control.isNotifying);
   const isBlocked = 'Notification' in window && Notification.permission === 'denied';
-  const isOn = notify && !isBlocked;
-  const themeLabel = `Theme: ${THEME_WORDS[theme]}. Press to change`;
   return (
-    <Card id="ctl-prefs" aria-labelledby="ctl-prefs-title">
-      <CardTitle id="ctl-prefs-title">Notifications, keys, and theme</CardTitle>
-      <CardDescription>Settings of this browser. A change takes effect at once.</CardDescription>
-      <Row isFirst>
-        <RowText
+    <SettingsCard id="ctl-prefs" title="Notifications, keys, and theme">
+      <SettingsRow
+        id="notify"
+        label="Notifications"
+        help={
+          isBlocked
+            ? 'The browser blocks notifications for this page. Allow them in its site settings.'
+            : 'A system notification shows when a card needs you and the board is not in front.'
+        }
+      >
+        <Switch
           id="notify"
-          label="Notify"
-          help="A system notification shows when a card needs you and the board is not in front."
+          checked={notify && !isBlocked}
+          isBusy={isNotifying}
+          onCheckedChange={() => void shellStore.toggleNotify()}
         />
-        <Toggle
-          variant="default"
-          size="sm"
-          id="notify"
-          className="phone:-ms-2 phone:min-h-11 phone:min-w-11 data-pressed:[&_.icon]:text-foreground"
-          pressed={isOn}
-          aria-busy={isNotifying || undefined}
-          title={
-            isBlocked
-              ? 'The browser blocks notifications for this page'
-              : isOn
-                ? 'A system notification shows when a card needs you'
-                : 'Show a system notification when a card needs you'
-          }
-          onPressedChange={() => void shellStore.toggleNotify()}
-        >
-          <Icon name={isOn ? 'bell' : 'bell-off'} />
-          <span className="text-muted-foreground">Notify</span>
-          <b className="font-medium text-card-foreground">{isBlocked ? 'blocked' : isOn ? 'on' : 'off'}</b>
-        </Toggle>
-      </Row>
-      <Row>
-        <RowText
-          id="keys"
-          label="Single-key shortcuts"
-          help="j k h l v d r / ?. The keys of a focused card always work."
-        />
-        <Toggle
-          id="keys-switch"
-          className="phone:min-h-11 phone:min-w-11"
-          pressed={keys}
-          aria-labelledby="keys-label"
-          aria-describedby="keys-help"
-          onPressedChange={(next) => shellStore.setKeys(next)}
-        >
-          {keys ? 'On' : 'Off'}
-        </Toggle>
-        <Button variant="ghost" id="keys-open" className={SMALL} title="Keyboard shortcuts (?)" onClick={openShortcuts}>
-          <Icon name="keyboard" />
-          <span>Keys</span>
-        </Button>
-      </Row>
-      <Row>
-        <RowText id="theme" label="Theme" help="System follows the setting of the device." />
-        <span className="text-[0.78125rem] text-card-foreground" id="theme-words">
-          {THEME_WORDS[theme]}
+      </SettingsRow>
+      <SettingsRow
+        id="keys"
+        label="Single-key shortcuts"
+        help="The keys of a focused card always work."
+        className="no-hover:hidden"
+      >
+        <Switch id="keys" checked={keys} onCheckedChange={(next) => shellStore.setKeys(next)} />
+      </SettingsRow>
+      <button
+        type="button"
+        onClick={openShortcuts}
+        className={cn(
+          'flex min-h-12 w-[calc(100%-16px)] items-center gap-2 border-0 border-solid bg-transparent py-2.5 ps-0 text-start text-[0.8125rem] text-foreground focus-visible:-outline-offset-2 no-hover:hidden [&:hover_.icon]:text-foreground',
+          SETTINGS_ROW,
+        )}
+      >
+        <span className="flex-1">All shortcuts</span>
+        <Kbd>?</Kbd>
+        <span className="text-muted-foreground [&_.icon]:size-3">
+          <Icon name="chevron" />
         </span>
-        <Button
-          variant="ghost"
-          id="theme"
-          className="size-6 gap-0 rounded-sm p-0 transition-all duration-0 phone:size-11 [&_.icon]:size-3.5"
-          aria-label={themeLabel}
-          title={themeLabel}
-          onClick={() => shellStore.cycleTheme()}
-        >
-          <Icon name={`theme-${theme}`} />
-        </Button>
-      </Row>
-    </Card>
+      </button>
+      <SettingsRow id="theme" label="Theme" value={THEME_WORDS[theme]}>
+        <Segments
+          aria-labelledby="theme-label"
+          value={theme}
+          onValueChange={(next) => shellStore.setTheme(next)}
+          items={THEMES.map((each) => ({ value: each, text: THEME_WORDS[each], icon: `theme-${each}` }))}
+        />
+      </SettingsRow>
+    </SettingsCard>
   );
 }
 
@@ -290,26 +254,24 @@ export function Control() {
     <section className={SCREEN} id="area-control" aria-labelledby="area-control-title">
       <ScreenHeader id="area-control-title" title="Control" />
       <ScreenBody isNarrow>
-        <Card id="ctl-agents" tabIndex={-1} aria-labelledby="ctl-agents-title">
-          <CardTitle id="ctl-agents-title">Agents</CardTitle>
-          <CardDescription>
-            New default work uses the first available agent. Drag a handle, or press it for the move actions.
-          </CardDescription>
-          <div className="mt-3">
-            <AgentOrder />
-          </div>
-        </Card>
+        <SettingsCard
+          id="ctl-agents"
+          tabIndex={-1}
+          title="Agents"
+          note="New default work uses the first available agent. Drag a handle, or press it for the move actions."
+        >
+          <AgentOrder />
+        </SettingsCard>
         <Automation daemon={data?.daemon ?? null} isDown={isError} />
-        <Card id="ctl-updates" aria-labelledby="ctl-updates-title">
-          <CardTitle id="ctl-updates-title">Updates</CardTitle>
-          <CardDescription>
-            The installed engine and plugins of Celetis. Update and restart needs your click, and the daemon restarts
-            after it.
-          </CardDescription>
-          <div className="mt-3">
+        <SettingsCard id="ctl-updates" title="Updates">
+          <SettingsRow
+            id="ctl-updates-celetis"
+            label="Engine and plugins"
+            help="An update starts only after your click. The daemon restarts after it."
+          >
             <UpdateControl />
-          </div>
-        </Card>
+          </SettingsRow>
+        </SettingsCard>
         <Preferences />
         <Status data={data} isDown={isError} />
       </ScreenBody>

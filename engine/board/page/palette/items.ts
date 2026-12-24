@@ -161,6 +161,7 @@ export const paletteItems = (): PaletteItem[] => {
             group,
             number: card.number,
             label: `Run with ${display}`,
+            isAlternate: true,
             context: card.title,
             icon: 'run',
             tone: group === 'Needs you' ? 'needs' : null,

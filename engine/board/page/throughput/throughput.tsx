@@ -9,7 +9,7 @@ const SMALL = 'm-0 text-[0.75rem] leading-normal';
 function TileCard({ tile }: { tile: Tile }) {
   const spark = tile.state.kind === 'line' ? sparkPath(tile.state.points) : null;
   return (
-    <Card className="p-[12px_14px] [box-shadow:var(--raise)]" role="group" aria-label={tile.name}>
+    <Card role="group" aria-label={tile.name}>
       <CardTitle>{tile.label}</CardTitle>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="my-0 mr-auto ml-0 font-mono text-[1.5rem] leading-8 font-semibold text-foreground">

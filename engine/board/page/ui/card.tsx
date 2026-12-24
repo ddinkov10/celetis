@@ -5,7 +5,7 @@ import { cn } from 'cn';
 import type * as React from 'react';
 
 const cardVariants = cva('group/card rounded-xl border border-border bg-card text-card-foreground', {
-  variants: { inset: { default: 'min-w-0 p-5 shadow-raise phone:p-4', none: '' } },
+  variants: { inset: { default: 'min-w-0 px-4 py-3.5 shadow-raise', none: '' } },
   defaultVariants: { inset: 'default' },
 });
 

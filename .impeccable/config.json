@@ -177,6 +177,20 @@
         "files": ["http://127.0.0.1:*/"],
         "createdAt": "2026-12-20T10:29:11.283Z",
         "reason": "DESIGN.md: Components, Buttons, Domain filter; Elevation & Depth, Float"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": ["engine/board/app.css"],
+        "createdAt": "2026-12-23T19:48:57.234Z",
+        "reason": "DESIGN.md: Typography"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "files": ["engine/board/app.css"],
+        "createdAt": "2026-12-23T19:48:57.251Z",
+        "reason": "DESIGN.md: Typography"
       }
     ]
   },

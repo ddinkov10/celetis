@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0010. Each issue number of this record is 
 
 ## Date
 
-2026-12-14
+2026-12-23
 
 ## Related
 
@@ -53,7 +53,7 @@ progress. The maintainer accepted eleven upgrades and said that the system desig
   folder is the dirty lane worktree. The server builds both from its own data, and it
   refuses a path that is not under `.claude/worktrees/` of the main checkout.
 - **The page keeps reading while its tab is hidden**, each 15 seconds, with `?local=1`: the server
-  then makes no `gh` call. A Notify switch shows a system
+  then makes no `gh` call. The Notifications switch shows a system
   notification for each card that enters Needs you while the board is not in front.
 - **A hotfix with a next step is in Needs you**, first.
 - **The page grows a detail panel, a search, a card menu, a status bar, and a second view.** The
@@ -78,8 +78,8 @@ progress. The maintainer accepted eleven upgrades and said that the system desig
 - The one `gh pr list` call returns more data (the check runs of each open pull request).
 - The server runs `git` in a lane worktree. It runs it only with `--no-optional-locks`, only in the
   main checkout or under `.claude/worktrees/`, and with no shell.
-- A browser that blocks notifications shows `blocked` on the Notify switch, and the tab title still
-  works.
+- When a browser blocks notifications, the Notifications switch is off and its help line says so. The
+  tab title still works.
 
 ## Reconsider when
 

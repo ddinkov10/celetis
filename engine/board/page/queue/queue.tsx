@@ -8,6 +8,7 @@ import { Icon } from '../app/icon.tsx';
 import { useDomains } from '../board/domain.tsx';
 import { Button } from '../ui/button.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
+import { Segments } from '../ui/segments.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { type EntryView, type QueueState, queueStore, useQueue } from './state.ts';
 
@@ -26,7 +27,6 @@ const SUBHEAD = 'text-[0.8125rem]';
 const MISSES = 'No issue matches the filter.';
 const SECTION =
   'group/queue min-h-0 min-w-0 flex-1 overflow-y-auto text-foreground phone:scroll-pb-[calc(var(--dock)+8px)]';
-const SEGMENT = `min-h-[26px] rounded-[7px] border-0 bg-transparent px-2.5 py-0 text-[0.78125rem] leading-none font-medium whitespace-nowrap text-card-foreground phone:min-h-11 phone:px-2 [&:hover:not([aria-disabled=true])]:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:[box-shadow:var(--raise)] ${DISABLED}`;
 
 let scrollOffset = 0;
 
@@ -238,7 +238,12 @@ function QueueBody() {
     const key = focused.current;
     if (!section || key === null) return;
     const active = document.activeElement;
-    if (active instanceof HTMLElement && section.contains(active) && controlKey(active) === key && isEnabled(active))
+    if (
+      active instanceof HTMLElement &&
+      section.contains(active) &&
+      controlKey(active) === key &&
+      (isEnabled(active) || key.startsWith('agent-'))
+    )
       return;
     const controls = [...section.querySelectorAll<HTMLElement>('[data-control]')].filter(isEnabled);
     const target =
@@ -318,26 +323,17 @@ function QueueBody() {
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-card-foreground phone:flex-col phone:items-start phone:gap-1.5">
             <span>Agent</span>
-            {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings its own box, and preflight is off. */}
-            <div
-              className="inline-flex max-w-full gap-0.5 rounded-[9px] bg-secondary p-0.5"
-              role="group"
+            <Segments
               aria-label="Queue agent"
-            >
-              {choices.map(([value, text, isUsable]) => (
-                <button
-                  key={value || 'default'}
-                  type="button"
-                  className={SEGMENT}
-                  data-control={`agent-${value || 'default'}`}
-                  aria-pressed={(chosen ?? '') === value}
-                  aria-disabled={!isUsable || numbers.length > 0 || isBusy || !isAuthoritative}
-                  onClick={pressed(() => queueStore.setAgent(value))}
-                >
-                  {text}
-                </button>
-              ))}
-            </div>
+              value={chosen ?? ''}
+              onValueChange={(value) => queueStore.setAgent(value)}
+              items={choices.map(([value, text, isUsable]) => ({
+                value,
+                text,
+                control: `agent-${value || 'default'}`,
+                isDisabled: !isUsable || numbers.length > 0 || isBusy || !isAuthoritative,
+              }))}
+            />
           </div>
           {isUncertain && (
             <TextButton
