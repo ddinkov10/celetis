@@ -1,3 +1,5 @@
+import type { QueueEntry } from '../lib/queue/types.ts';
+
 export type Tone = 'needs' | 'working' | 'danger' | 'caution' | 'neutral';
 
 type Entry = Readonly<{ tone: Tone; icon: string }>;
@@ -21,4 +23,22 @@ const PENDING: Entry = { tone: 'neutral', icon: 'pending' };
 export function toneOf(state: string | null, isMuted: boolean): Entry {
   const entry = TABLE.get(state ?? '') ?? PENDING;
   return isMuted ? { tone: 'neutral', icon: entry.icon } : entry;
+}
+
+export type Sign = Readonly<{ tone: Tone; icon: string; word: string }>;
+
+const sign = (state: string, word: string): Sign => ({ ...toneOf(state, false), word });
+
+export function entrySign(state: QueueEntry['state'], hasError: boolean): Sign {
+  if (state === 'me-gate') return sign('blocked', 'Waiting for approval');
+  if (hasError || state === 'error') return sign('failed', 'Stopped');
+  if (state === 'quota-wait') return sign('quota-wait', 'Waiting for quota');
+  return state === 'starting' ? sign('starts', 'Starting') : sign('works', 'Running');
+}
+
+export function queueSign(state: 'empty' | 'running' | 'me-gate' | 'error', isBusy: boolean): Sign {
+  if (isBusy) return { ...PENDING, word: 'Saving the queue' };
+  if (state === 'empty') return { tone: 'neutral', icon: 'clear', word: 'Ready for work' };
+  if (state === 'me-gate') return sign('blocked', 'Your approval is needed');
+  return state === 'error' ? sign('failed', 'An issue of the queue stopped') : sign('works', 'The queue runs');
 }

@@ -3,6 +3,7 @@ import { cn } from 'cn';
 import { useState } from 'react';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { isShown } from '../../domains.ts';
+import type { Sign } from '../../tones.ts';
 import type { BoardHistory, HistoryRow } from '../../types.ts';
 import { clock } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
@@ -14,10 +15,10 @@ import { SERVER_DOWN } from '../ui.ts';
 import { act } from './actions.ts';
 import { useDomains } from './domain.tsx';
 import { Link, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
+import { IssueList, IssueRow, StateSign } from './row.tsx';
 import { openIssue, screen, useScreen } from './state.ts';
 
-const NOTE = 'my-3.5 text-xs text-muted-foreground';
-const ACTION = 'w-7 p-0 [grid-area:action] phone:min-h-11 phone:min-w-11';
+const LANDED: Sign = { tone: 'neutral', icon: 'check', word: 'Landed' };
 const LINK = '[a&:hover]:underline [a&:hover]:underline-offset-[3px]';
 
 const makeVisual = async (number: IssueKey) => {
@@ -27,53 +28,51 @@ const makeVisual = async (number: IssueKey) => {
   screen.setVisualPresses((presses) => presses.delete(number));
 };
 
-function VisualControl({ entry, isPressed }: { entry: HistoryRow; isPressed: boolean }) {
+function VisualAct({ entry, isPressed }: { entry: HistoryRow; isPressed: boolean }) {
   const { number } = entry;
   const state = isPressed && entry.visual === 'none' ? 'starting' : entry.visual;
   if (state === 'ready') {
-    const name = `Open the visual of #${number}`;
     return (
       <a
-        className={buttonVariants({ variant: 'secondary', size: 'action', className: ACTION })}
+        className={buttonVariants({ variant: 'secondary', size: 'action', className: 'phone:min-h-11' })}
         href={`/visual/${entry.sha}`}
         target="_blank"
         rel="noreferrer"
-        aria-label={name}
-        title={name}
+        aria-label={`Open visual of #${number}`}
         data-visual={number}
       >
         <Icon name="open" />
+        Open visual
       </a>
     );
   }
   if (state === 'making') {
-    const name = `The visual of #${number} is in the making`;
     return (
       <span
-        className="inline-flex min-h-7 w-7 items-center justify-center gap-1.5 rounded-lg border phone:min-h-11 phone:min-w-11 border-[color-mix(in_srgb,var(--working)_30%,transparent)] bg-[color-mix(in_srgb,var(--working)_10%,transparent)] p-0 text-sm leading-none font-medium text-[color-mix(in_srgb,var(--working)_80%,var(--fg))] [grid-area:action] [&_.icon]:size-[13px] [&_.icon]:animate-turn"
+        className="inline-flex min-h-7 items-center gap-1.5 px-[11px] text-sm font-medium text-working phone:-ml-[11px] phone:min-h-11 [&_.icon]:size-[13px] motion-safe:[&_.icon]:animate-turn-slow"
         role="status"
         tabIndex={-1}
-        aria-label={name}
-        title={name}
+        aria-label={`Making visual of #${number}`}
         data-visual={number}
       >
-        <Icon name="pending" />
+        <Icon name="works" />
+        Making visual
       </span>
     );
   }
-  const name = state === 'starting' ? `Starting the visual of #${number}` : `Make the visual of #${number}`;
+  const text = state === 'starting' ? 'Starting visual' : 'Make visual';
   return (
     <Button
-      variant="secondary"
+      variant="quiet"
       size="action"
-      className={ACTION}
+      className="phone:-ml-[11px] phone:min-h-11"
       aria-busy={state === 'starting' ? 'true' : undefined}
-      aria-label={name}
-      title={name}
+      aria-label={`${text} of #${number}`}
       data-visual={number}
       onClick={state === 'starting' ? undefined : () => void makeVisual(number)}
     >
       <Icon name="diff" />
+      {text}
     </Button>
   );
 }
@@ -89,81 +88,64 @@ function Landed({
 }) {
   const picked = useDomains();
   const entries = history?.entries.filter((entry) => isShown(entry.domains, picked)) ?? [];
+  let empty: string | null = null;
+  if (!history) empty = error ? `Cannot read history: ${error}` : 'Loading landed history…';
+  else if (!entries.length) {
+    empty = picked.length ? 'No landed issue matches the filter.' : `No landed issues found on ${history.trunk}.`;
+  }
   return (
-    <>
-      <div className="flex-none">
-        <div className="mx-auto flex min-h-12 w-full max-w-[920px] items-center justify-between gap-3 px-4 py-2.5 phone:min-h-14 phone:px-3">
-          <h2 className="m-0 text-base text-foreground [overflow-wrap:anywhere]">
+    <div className="min-h-0 flex-1 overflow-y-auto phone:scroll-pb-[calc(var(--dock)+8px)]">
+      <div className="mx-auto w-full max-w-[920px] px-4 pb-8 phone:px-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-6 pb-5 phone:pt-4 phone:pb-4">
+          <h2 className="m-0 text-lg font-semibold text-foreground [overflow-wrap:anywhere]">
             {history ? `Landed on ${history.trunk}` : 'Landed history'}
           </h2>
+          {history && <span className="ml-auto text-sm text-muted-foreground">Latest 20 issues</span>}
         </div>
+        {history && error && (
+          <p className={cn(WARNING, 'mb-4')} role="status">
+            {`${error}. History shows the last good read.`}
+          </p>
+        )}
+        <IssueList name="Landed issues" empty={empty}>
+          {entries.map((entry) => (
+            <IssueRow
+              key={entry.number}
+              size="compact"
+              lead={<StateSign sign={LANDED} isNamed />}
+              number={entry.number}
+              title={entry.title}
+              onOpen={() => openIssue(entry.number, 'conversation', 'history')}
+              facts={[
+                { key: 'commit', content: <CommitLink entry={entry} /> },
+                {
+                  key: 'time',
+                  content: (
+                    <time dateTime={entry.committedAt} title={`Commit time: ${clock(entry.committedAt, true)}`}>
+                      {clock(entry.committedAt, true)}
+                    </time>
+                  ),
+                },
+              ]}
+              acts={<VisualAct entry={entry} isPressed={presses.has(entry.number)} />}
+            />
+          ))}
+        </IssueList>
+        {history?.url && (
+          <Link
+            className="mt-3 inline-block px-1 text-sm text-card-foreground underline underline-offset-[3px] [overflow-wrap:anywhere]"
+            url={history.url}
+          >{`View ${history.trunk}`}</Link>
+        )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto phone:scroll-pb-[calc(var(--dock)+8px)]">
-        <div className="mx-auto w-full max-w-[920px] px-4 pb-4 phone:px-3">
-          {!history ? (
-            <p className={NOTE}>{error ? `Cannot read history: ${error}` : 'Loading landed history…'}</p>
-          ) : (
-            <>
-              {error && (
-                <p className={WARNING} role="status">
-                  {`${error}. History shows the last good read.`}
-                </p>
-              )}
-              <p className={NOTE}>Latest 20 issues.</p>
-              {entries.length ? (
-                <ol className="m-0 grid list-none grid-cols-[minmax(46px,max-content)_minmax(0,1fr)_auto] gap-x-2.5 p-0">
-                  {entries.map((entry) => (
-                    <li
-                      key={entry.number}
-                      className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-border py-4 text-sm [grid-template-areas:'title_title_action'_'._meta_action'] [&:hover]:bg-secondary"
-                    >
-                      <button
-                        type="button"
-                        className="group/open grid cursor-pointer grid-cols-subgrid items-baseline rounded-md phone:min-h-11 border-0 bg-transparent p-0 text-left text-sm [grid-area:title] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-                        data-history-key={entry.number}
-                        onClick={() => openIssue(entry.number, 'conversation', 'history')}
-                      >
-                        <span className="font-mono text-xs text-muted-foreground">{`#${entry.number}`}</span>
-                        <span className="text-foreground [overflow-wrap:anywhere] group-hover/open:underline group-hover/open:underline-offset-[3px]">
-                          {entry.title}
-                        </span>
-                      </button>
-                      <span className="flex items-baseline gap-1.5 text-xs text-muted-foreground [align-self:start] [grid-area:meta]">
-                        <CommitLink entry={entry} />
-                        <span aria-hidden="true">·</span>
-                        <time dateTime={entry.committedAt} title={`Commit time: ${clock(entry.committedAt, true)}`}>
-                          {clock(entry.committedAt, true)}
-                        </time>
-                      </span>
-                      <VisualControl entry={entry} isPressed={presses.has(entry.number)} />
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className={NOTE}>
-                  {picked.length
-                    ? 'No landed issue matches the filter.'
-                    : `No landed issues found on ${history.trunk}.`}
-                </p>
-              )}
-              {history.url && (
-                <Link
-                  className="mt-4 inline-block text-card-foreground underline underline-offset-[3px] [overflow-wrap:anywhere]"
-                  url={history.url}
-                >{`View ${history.trunk}`}</Link>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </>
+    </div>
   );
 }
 
 function CommitLink({ entry }: { entry: HistoryRow }) {
   return (
     <Link
-      className={cn('font-mono text-xs text-muted-foreground', LINK)}
+      className={cn('relative font-mono text-xs text-muted-foreground', LINK)}
       url={entry.commitUrl}
       label={`Commit ${entry.sha}`}
       title={entry.sha}

@@ -18,7 +18,12 @@ export function Segments<T extends string>({
   ...name
 }: { value: T; onValueChange(next: T): void; items: Items<T> } & Name) {
   return (
-    <RadioGroup value={value} onValueChange={(next) => onValueChange(next as T)} className={TRACK} {...name}>
+    <RadioGroup
+      value={value}
+      onValueChange={(next) => onValueChange(next as T)}
+      className={cn(TRACK, 'flex-wrap')}
+      {...name}
+    >
       {items.map((item) => (
         <Radio.Root
           key={item.value}

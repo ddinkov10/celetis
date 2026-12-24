@@ -1062,6 +1062,10 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   its text is `<n> hidden`. A press clears the filter and moves the focus to the Domain button.
 - With a filter, the move buttons of Queue are off, with the title `Clear the filter to move an issue`.
   Remove and Add stay on, and `<n> remaining` counts the whole queue.
+- In Queue, the list `Add from the board` is closed at each load. It keeps its open or closed state
+  at a change of tab. An issue in the queue does not show there. The agent choice is in that list.
+- The Move up, Move down, and Remove buttons of a waiting issue show on hover and on focus. On a
+  device with no hover, they always show.
 - From 780 px of pane width, Agents shows three equal columns. Each has a frame, a head with the name and
   the count, and its own scroll. Below 780 px the columns stack and the page scrolls.
 - Each group of Needs you has a label and its count. Waiting cards are in one closed fold at the end of

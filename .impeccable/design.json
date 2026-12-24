@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T21:12:00Z",
+  "generatedAt": "2026-12-24T16:30:13Z",
   "title": "Design System: Celetis Agent Board",
   "extensions": {
     "colorMeta": {
@@ -149,6 +149,11 @@
         "name": "dialog",
         "value": "entry 0.2s, exit 0.15s, translateY(8px) scale(0.98)",
         "purpose": "The entry and the exit of a dialog; the search palette uses an entry of 0.16s and an exit of 0.12s."
+      },
+      {
+        "name": "rise-in-fast",
+        "value": "rise-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "A new row of a Queue or History list rises in, and each row rises in the first time that its list shows rows."
       }
     ],
     "breakpoints": [
@@ -275,7 +280,7 @@
       "Hairline borders and translucent fills instead of heavy shadows.",
       "Geist for words and Geist Mono for numbers, paths, and identifiers.",
       "Small, dense, keyboard-first controls with a visible focus ring.",
-      "Motion only for state: the breathing Needs you glyph, the working flow, card moves, and the entry of the details sheet. A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98. The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion."
+      "Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer, and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion. A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98. A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s. The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion."
     ],
     "rules": [
       {
@@ -321,7 +326,7 @@
       {
         "name": "The Nesting Rule",
         "body": "A child radius is never larger than its parent radius. A 7px tab sits in a 9px track; a 12px card sits in a 16px column.",
-        "section": "elevation"
+        "section": "shapes"
       }
     ],
     "dos": [

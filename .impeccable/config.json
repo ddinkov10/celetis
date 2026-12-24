@@ -158,13 +158,6 @@
         "reason": "https://github.com/ddinkov10/celetis/issues/428: Design, The shell"
       },
       {
-        "rule": "text-occlusion",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/"],
-        "createdAt": "2026-12-20T10:29:11.283Z",
-        "reason": "DESIGN.md: Components, Buttons, Domain filter; Elevation & Depth, Float"
-      },
-      {
         "rule": "overused-font",
         "value": "geist",
         "files": ["engine/board/app.css"],

@@ -1,31 +1,8 @@
-import { test as base, expect } from '../../engine/node_modules/@playwright/test/index.js';
-import { openLab } from '../lab.ts';
+import { expect } from '../../engine/node_modules/@playwright/test/index.js';
+import { test, titles } from './fixture.ts';
 
-const title = 'show a card on the board';
+const title = titles[0];
 const intent = `Intent: ${title}`;
-
-const test = base.extend<{ board: string }>({
-  board: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures of a fixture from this pattern
-    async ({}, use) => {
-      const lab = openLab();
-      try {
-        await lab.createProject('');
-        await lab.createIssue(title);
-        const started = await lab.celetis(lab.project, 'daemon', 'start');
-        const url = /daemon: board (http:\S+)/.exec(started)?.[1];
-        if (!url) throw new Error(`no board URL in: ${started}`);
-        await use(url);
-        await lab.celetis(lab.project, 'daemon', 'stop');
-        const down = await lab.down();
-        expect(down.code, down.stdout + down.stderr).toBe(0);
-      } finally {
-        await lab.close();
-      }
-    },
-    { timeout: 200_000 },
-  ],
-});
 
 test('the board shows the card of an issue', async ({ page, board, viewport }) => {
   const errors: string[] = [];

@@ -42,10 +42,12 @@ let snapshot: QueueState = {
   available: [],
 };
 const cards = () => Object.values(board?.columns ?? {}).flat();
-const available = () =>
-  cards().flatMap(({ number, ...card }) =>
-    number !== null && !card.sessionId && card.run && card.step ? [{ ...card, number }] : [],
+const available = () => {
+  const queued = new Set(submitted?.record?.numbers);
+  return cards().flatMap(({ number, ...card }) =>
+    number !== null && !queued.has(number) && !card.sessionId && card.run && card.step ? [{ ...card, number }] : [],
   );
+};
 const find = (number: IssueKey) => cards().find((card) => card.number === number);
 const expected = () => ({ id: submitted?.record?.id ?? null });
 const closed = (items: readonly QueueItem[]) =>

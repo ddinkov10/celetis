@@ -246,6 +246,7 @@ redefines every color token. It loads nothing from the network and carries its o
 - Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer,
   and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion.
   A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98.
+  A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s.
   The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion.
 
 ## Colors
@@ -265,8 +266,8 @@ decoration.
 
 ### Tertiary
 
-- **Go Green** (`go-green`): ready and passed. It marks the `auto` gate, passing checks, approved
-  reviews, and the landed-history dot. Light theme: `go-green-light`.
+- **Go Green** (`go-green`): ready and passed. It marks the `auto` gate, passing checks, and approved
+  reviews. Light theme: `go-green-light`.
 - **Fault Red** (`fault-red`): failure. It marks `no progress`, failing checks, and danger pills.
   Light theme: `fault-red-light`.
 - **Caution Amber** (`caution-amber`): a dirty worktree and requested changes. Light theme:
@@ -319,12 +320,13 @@ The `px` values in this section are the sizes at that default.
 ### Hierarchy
 
 - **Headline** (600, 17px, 1.5, -0.016em): the title in the details panel. It is the largest text in normal
-  use.
+  use. The h2 of Queue and of History has the size and weight of Headline, with no letter spacing.
 - **Title** (600, 14px, 1.43, -0.012em): card titles, clamped to two lines. The brand name uses the
   same size and weight at line height 1.
 - **Body** (400, 13px, 1.5): the base text of the page, toasts, and act lines (12px).
 - **Label** (500, 13px, 1): buttons, the pane tabs, and the search field.
 - **Small** (600, 12px, 1): section labels in sentence case, such as `Waiting`. The state label and the chips use 500.
+- **Queue headings:** each h3 of Queue (Started, Up next, and Add from the board) is 13px at 600, in Ink (`text-foreground`). Queue does not follow the Section label of Shared parts, which is 12px in Ink Muted.
 - **Mono** (400, 12px, 1): the step of a card, its foot row (number, model, level, age, and line deltas), and code act lines.
 
 ### Named Rules
@@ -475,7 +477,7 @@ Only the backdrop of a modal dialog blurs the page, at 2px.
 ## Shapes
 
 Corners are gently rounded and nest: an inner shape is smaller than its container. Columns use 16px.
-The search palette, each dialog, cards, and toasts use 12px. The sheet has radius 0, and the queue has no box.
+The search palette, each dialog, cards, and toasts use 12px. A list of Queue and History stands in a frame with a 12px radius. Its empty line sits inside the frame. The sheet has radius 0.
 Controls use 8px, the pane tab track 9px around 7px tabs, tags 6px, and small marks 5px.
 Dots are full circles. Borders are always 1px hairlines.
 
@@ -515,7 +517,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   an 8% tint and a 28–30% border of their state color.
 - **State label:** a Badge with the state icon and the state word. It holds one line, and an ellipsis cuts the word; its full text is in `title`. The text is the state color mixed with Ink (30% Ink for blue and red, 20% for orange and amber) on the same tint, 4.5:1 in both themes. Set-aside, stopping, and the quota and slot waits use the neutral tone.
 - **Issue state:** `Open` or `Closed` in the same neutral form, with an icon.
-- **Count:** a neutral chip with the number. It follows the name of a column, group, or fold. It also shows in an epic row and on the Conversation and Queue tabs. A screen reader hears `issue` or `issues` after the number of a column, a stage, a group, a fold, or an epic row. Navigation and the Agents tab use the orange Badge (see Navigation).
+- **Count:** a neutral chip with the number. It follows the name of a column, group, fold, or Queue heading. It also shows in an epic row and on the Conversation and Queue tabs. A screen reader hears `issue` or `issues` after the number of a column, a stage, a group, a fold, or an epic row. A Queue heading follows the same rule. Navigation and the Agents tab use the orange Badge (see Navigation).
 - **Gate:** an 18px label in the state row of a card with no state. `auto` is Go Green on a 13% green tint. While auto mode is off or stopping, it reads `auto off` in Ink Muted text with a 1px dashed strong hairline and no fill. `manual` shows no gate label.
 - **Start label:** the model and the level of a ready card, as plain Geist Mono text in Ink Faint in the foot row. A pinned value has a small pin before it. The full name is in `title` and `aria-label`.
 
@@ -564,12 +566,18 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   holds a chevron (right closed, down open), the title with an ellipsis, the number in Geist Mono, and
   the count. The number hides in a row narrower than 260px. A closed row with unread children shows
   the unread dot. Open children are indented 16px, with no left line. It uses no signal color.
-- **History row:** an issue number in Geist Mono and Ink Faint, the title, the short commit and its
-  time in Ink Faint, and one 28px icon control (44px on a phone) that holds the visual action in all
-  its states; it names itself by `aria-label` and `title`. The number and the title are one button
-  that opens the details of the issue. The list is the grid and each row is a subgrid, so the number
-  column has one width for all rows and the titles start at one x. The open `History` button keeps a Veil
-  Strong fill and a strong hairline.
+- **Issue row:** the row of Queue and of History (`engine/board/page/board/row.tsx`). It has a lead place at the left, the title, a line of facts, and the acts at the right. On a phone, the acts go below the text.
+  Its sizes are `large` (title 14px, 18px above and below) and `compact` (title 13px, 9px above and below, 12px on a phone). Started rows are `large`, and the other rows are `compact`.
+  The line of facts is 12px in Ink Faint, and its state word takes the tone color at 500. It holds the state word of a started row, the issue number in Geist Mono, and the facts of the row. Such facts include the agent of a started row, the next step of a waiting row, and the commit and time of a History row.
+  Each row after the first has a 1px hairline above it. The hover fill is Veil. A row that its list did not hold rises in (see Key Characteristics).
+- **Issue row frame:** the rows of a Queue or History list stand in one frame: Card Slate, a 1px hairline, a 12px radius, and Raise. The frame clips its rows to the radius. The Started and Up next headings stand 8px above their frame. The Add from the board heading is inside its frame.
+- **Issue row notes:** each note is a 13px line of text in Ink Muted, below the line of facts. A long note wraps. A started row shows its item error and its act text, when each exists.
+- **Issue row title:** in History, the title is a button that opens the details of the issue. In Queue, the title is plain text. On a phone the History title button has a 44px tap area (`TAP`). Only the hit area grows; the layout stays the same.
+- **Issue row state:** the state word and the sign of a started row take their tone from `engine/board/tones.ts`. A quota wait is neutral. A landed History row has a neutral sign.
+- **Issue row step bar:** one segment for each step, with the step name in 12px under it. The bar is at most 440px wide. A started row without lane steps shows its step as a fact of the line instead. The current step segment has the tone of the state, and its name is Ink.
+- **Issue row acts:** the order tools of Queue (move up, move down, remove) show on hover and when focus is in the row. On a device with no hover, they always show.
+  The visual act of History has three forms. When the visual is ready, it is the link `Open visual`. When there is no visual, it is the button `Make visual`, which reads `Starting visual` after a press or while the server reports `starting`. While the visual is made, it is the status line `Making visual`. Each names itself by `aria-label`. Each visual act is 28px high (44px on a phone).
+- **Agent choice:** the agent choice of Add from the board wraps when it is wider than its frame. On a phone the label and the choice stack.
 - **Column:** Console Grey, a hairline border, a 16px radius, and a head with a state glyph and a
   count. The head is 44px high at least in Agents and 46px in Pipeline. Below a pane width of 780px,
   a Pipeline column takes the page background, and an Agents column has no box. Below 720px a Pipeline
