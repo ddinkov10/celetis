@@ -37,7 +37,8 @@ export type Store = Readonly<{
   bugIds(): Promise<ReadonlyMap<string, string>>;
   resolve(key: string): Promise<string>;
   bug(id: string): Promise<Bug>;
-  bugs(): Promise<Readonly<{ bugs: readonly Bug[]; refused: readonly Readonly<{ ref: string; rule: string }>[] }>>;
+  refs(): Promise<Refs>;
+  bugs(at: Refs): Promise<Readonly<{ bugs: readonly Bug[]; refused: ReadonlyMap<string, FormatError> }>>;
   identities(): Promise<ReadonlyMap<string, Identity>>;
   writable(): Promise<string | null>;
   self(): Promise<string | null>;
@@ -56,7 +57,8 @@ const maxJump = 1_000_000;
 const maxFollowed = 2 ** 52;
 const attempts = 5;
 
-type Ref = Readonly<{ id: string; tip: string; commit: boolean }>;
+export type Ref = Readonly<{ id: string; tip: string; commit: boolean }>;
+export type Refs = Readonly<{ bugs: readonly Ref[]; identities: readonly Ref[] }>;
 type Objects = Readonly<{
   parents: ReadonlyMap<string, readonly string[]>;
   entries: ReadonlyMap<string, readonly Entry[]>;
@@ -124,7 +126,7 @@ export function openStore(main: string, signal?: AbortSignal): Store {
     return result.stdout;
   }
 
-  async function refs(): Promise<Readonly<{ bugs: Ref[]; identities: Ref[] }>> {
+  async function refs(): Promise<Refs> {
     const out = await must(['for-each-ref', '--format=%(objectname) %(objecttype) %(refname)', bugRefs, identityRefs]);
     const bugs: Ref[] = [];
     const identities: Ref[] = [];
@@ -190,8 +192,8 @@ export function openStore(main: string, signal?: AbortSignal): Store {
       version: objects.versions.get(commit) ?? null,
     }));
 
-  async function read(scope: 'all' | 'none' | string, extra: readonly string[] = []): Promise<State> {
-    const all = await refs();
+  async function read(scope: 'all' | 'none' | string, extra: readonly string[] = [], at?: Refs): Promise<State> {
+    const all = at ?? (await refs());
     const chosen = scope === 'all' ? all.bugs : scope === 'none' ? [] : all.bugs.filter((r) => r.id === scope);
     const tips = [...chosen, ...all.identities].filter((r) => r.commit).map((r) => r.tip);
     const own = await load(tips);
@@ -387,12 +389,11 @@ export function openStore(main: string, signal?: AbortSignal): Store {
       return valid(await read(id), id);
     },
 
-    async bugs() {
-      const state = await read('all');
-      return {
-        bugs: [...state.bugs.values()],
-        refused: [...state.refused].map(([id, error]) => ({ ref: `${bugRefs}${id}`, rule: error.message })),
-      };
+    refs,
+
+    async bugs(at) {
+      const { bugs, refused } = await read('all', [], at);
+      return { bugs: [...bugs.values()], refused };
     },
 
     async identities() {

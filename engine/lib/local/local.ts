@@ -36,6 +36,7 @@ import {
   setStatus,
   snapshot,
 } from './format.ts';
+import { rowCache } from './rows.ts';
 import { type NewOp, openStore, StoreError } from './store.ts';
 import { localTips, pullIssues, pushIssues, SyncError } from './sync.ts';
 
@@ -170,6 +171,16 @@ export function attachment(value: string): Readonly<{ file: string; alt: string 
   return at < 0 ? { file: value, alt: basename(value) } : { file: value.slice(0, at), alt: value.slice(at + 1) };
 }
 
+type Row = Readonly<
+  { id: string; createClock: number } & (
+    | { rule: string }
+    | { rule: null; issue: Issue; parent: string | null; reason: ReturnType<typeof reasonOf> }
+  )
+>;
+type Valid = Extract<Row, { rule: null }>;
+
+const listed = rowCache<Row>();
+
 export function localTracker(main: string, signal?: AbortSignal): Tracker {
   const store = openStore(main, signal);
   let stderr = '';
@@ -216,31 +227,46 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
 
   type Refusal = Readonly<{ ref: string; rule: string }>;
 
-  async function scan(): Promise<Readonly<{ reads: readonly Read[]; refused: readonly Refusal[] }>> {
-    const { bugs, refused } = await store.bugs();
-    const reads: Read[] = [];
-    const skipped: Refusal[] = [...refused];
-    for (const bug of [...bugs].sort((a, b) => a.createClock - b.createClock || (a.id < b.id ? -1 : 1))) {
-      try {
-        const shot = snapshot(bug);
-        reads.push({ bug, shot, issue: issueOf(bug, shot) });
-      } catch (error) {
-        if (!(error instanceof FormatError)) throw error;
-        skipped.push({ ref: `${bugRefs}${bug.id}`, rule: error.message });
+  async function scan(
+    wanted: ReadonlySet<IssueKey> = new Set(),
+  ): Promise<Readonly<{ reads: readonly Valid[]; refused: readonly Refusal[]; shots: ReadonlyMap<string, Snapshot> }>> {
+    const refs = await store.refs();
+    const shots = new Map<string, Snapshot>();
+    const again = (id: string) => wanted.has(keyOf(id));
+    const rows = await listed(main, refs, again, async (part) => {
+      const { bugs, refused } = await store.bugs({ bugs: part, identities: refs.identities });
+      const parsed = new Map<string, Row>();
+      for (const [id, { message }] of refused) parsed.set(id, { id, createClock: 0, rule: message });
+      for (const bug of bugs) {
+        const { id, createClock } = bug;
+        try {
+          const shot = snapshot(bug);
+          const issue = issueOf(bug, shot);
+          parsed.set(id, { id, createClock, rule: null, issue, parent: parentOf(bug, shot), reason: reasonOf(shot) });
+          if (again(id)) shots.set(id, shot);
+        } catch (error) {
+          if (!(error instanceof FormatError)) throw error;
+          parsed.set(id, { id, createClock, rule: error.message });
+        }
       }
-    }
-    return { reads, refused: skipped };
+      return parsed;
+    });
+    const reads: Valid[] = [];
+    const refused: Refusal[] = [];
+    for (const row of rows.sort((a, b) => a.createClock - b.createClock || (a.id < b.id ? -1 : 1)))
+      if (row.rule === null) reads.push(row);
+      else refused.push({ ref: `${bugRefs}${row.id}`, rule: row.rule });
+    return { reads, refused, shots };
   }
 
-  async function all(): Promise<readonly Read[]> {
-    const { reads, refused } = await scan();
+  async function all(wanted?: ReadonlySet<IssueKey>) {
+    const { reads, refused, shots } = await scan(wanted);
     for (const { ref, rule } of refused)
       stderr += `issue: warning: ${ref} is not a valid local issue: ${rule}; it is skipped\n`;
-    return reads;
+    return { reads, shots };
   }
 
-  const childrenOf = (reads: readonly Read[], epic: string) =>
-    reads.filter(({ bug, shot }) => shot.metadata.get(bug.id)?.[parentKey] === epic);
+  const childrenOf = (reads: readonly Valid[], epic: string) => reads.filter(({ parent }) => parent === epic);
 
   async function epicChildren(n: IssueKey) {
     const { bug } = await load(n);
@@ -250,12 +276,12 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
       throw failure(
         new Error(`${first.ref} is not a valid local issue: ${first.rule}; the children of #${n} are not known`),
       );
-    const kids = childrenOf(reads, bug.id).map(({ bug: child, shot: kid, issue: one }) => ({
+    const kids = childrenOf(reads, bug.id).map(({ id, reason, issue: one }) => ({
       url: one.url,
-      id: child.id,
+      id,
       number: one.key,
       state: one.state,
-      stateReason: reasonOf(kid),
+      stateReason: reason,
       closedAt: one.closedAt,
     }));
     return parseEpicChildren(kids, localForms);
@@ -313,8 +339,8 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
     }),
     issue: reported(async (n: IssueKey) => (await load(n)).issue),
     issues: guard(async (state: Issue['state'] | 'all', label?: string) =>
-      (await all())
-        .map(({ issue }) => issue)
+      (await all()).reads
+        .map(({ issue }) => ({ ...issue, labels: [...issue.labels] }))
         .filter(
           (issue) =>
             (state === 'all' || issue.state === state) && (label === undefined || issue.labels.includes(label)),
@@ -340,7 +366,7 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
     }),
     children: reported(async (n: IssueKey) => {
       const { bug } = await load(n);
-      return childrenOf(await all(), bug.id).map(
+      return childrenOf((await all()).reads, bug.id).map(
         ({ issue }): Child => ({ key: issue.key, title: issue.title, url: issue.url, state: issue.state }),
       );
     }),
@@ -387,7 +413,8 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
     }),
     timelines: guard(async (issues: readonly Issue[]) => {
       const self = await store.self();
-      const entries = new Map((await all()).map(({ issue, shot }) => [issue.key, entriesOf(shot, self)]));
+      const { shots } = await all(new Set(issues.map(({ key }) => key)));
+      const entries = new Map([...shots].map(([id, shot]) => [keyOf(id), entriesOf(shot, self)]));
       return new Map(
         issues.map(({ key }) => {
           const found = entries.get(key);
