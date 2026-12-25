@@ -37102,8 +37102,9 @@ var import_react20 = __toESM(require_react());
 var HEADING = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t\r]*$/;
 var SPEC = /^Spec: \d{4}-\d{2}-\d{2}[ \t\r]*$/;
 var isBlank = (line) => line.trim() === "";
+var withoutIntent = (title) => title.replace(/^Intent: /, "");
 function bodyWithoutTitle(body, title) {
-  const names = [title, title.replace(/^Intent: /, "")];
+  const names = [title, withoutIntent(title)];
   const lines = body.split(`
 `);
   let at = lines.findIndex((line) => !isBlank(line));
@@ -51390,9 +51391,14 @@ function IssueRow({
   notes = [],
   steps,
   acts,
-  onOpen
+  onOpen,
+  mark,
+  itemKey,
+  isRead = false
 }) {
-  const name = cn("min-w-0 font-medium text-foreground [overflow-wrap:anywhere]", SIZE2[size].title);
+  const name = cn("min-w-0 [overflow-wrap:anywhere]", isRead ? "font-normal text-muted-foreground" : "font-medium text-foreground", SIZE2[size].title);
+  const cut = title.lastIndexOf(" ") + 1;
+  const isTailKept = title.length - cut <= 24;
   const line = [
     ...sign ? [{ key: "sign", content: /* @__PURE__ */ jsx_runtime22.jsx("span", {
       className: cn("font-medium", INK[sign.tone]),
@@ -51407,6 +51413,7 @@ function IssueRow({
   return /* @__PURE__ */ jsx_runtime22.jsxs("li", {
     className: cn("group/row flex gap-3 border-t border-border px-4 transition-colors duration-150 first:border-t-0 hover:bg-secondary phone:px-3 motion-safe:data-new:animate-rise-in-fast", SIZE2[size].row),
     "data-number": number,
+    "data-key": itemKey,
     "data-state": state,
     children: [
       /* @__PURE__ */ jsx_runtime22.jsx("span", {
@@ -51422,11 +51429,27 @@ function IssueRow({
               onOpen ? /* @__PURE__ */ jsx_runtime22.jsx("button", {
                 type: "button",
                 className: cn(name, TAP, "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none"),
-                "data-history-key": number,
+                "data-history-key": itemKey === undefined ? number : undefined,
                 onClick: onOpen,
                 children: /* @__PURE__ */ jsx_runtime22.jsx("span", {
                   className: "block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid",
-                  children: title
+                  children: mark && isTailKept ? /* @__PURE__ */ jsx_runtime22.jsxs(jsx_runtime22.Fragment, {
+                    children: [
+                      title.slice(0, cut),
+                      /* @__PURE__ */ jsx_runtime22.jsxs("span", {
+                        className: "whitespace-nowrap",
+                        children: [
+                          title.slice(cut),
+                          mark
+                        ]
+                      })
+                    ]
+                  }) : /* @__PURE__ */ jsx_runtime22.jsxs(jsx_runtime22.Fragment, {
+                    children: [
+                      title,
+                      mark
+                    ]
+                  })
                 })
               }) : /* @__PURE__ */ jsx_runtime22.jsx("span", {
                 className: name,
