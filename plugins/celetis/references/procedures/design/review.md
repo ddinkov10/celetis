@@ -213,7 +213,7 @@ When "Missing" of `<plugin>/references/procedures/design/design.md` gives the de
 ## The detect scenario
 
 On the web only. On the running page, run the CLI verb `detect` of `impeccable` with `--json`
-and `--viewport <W>x<H>` on the URL. Run it once for each size of the platform row:
+and `--viewport <W>x<H>` on the URL. Run one scan for each platform-row size, four at a time:
 
 - Exit 0: evidence of no primary findings, not proof of quality.
 - Exit 2: FAIL. Its fix fixes the finding, or records an ignore by "The ignores".
