@@ -107,6 +107,8 @@ const rules = {
 } as const;
 
 const maxJump = 1_000_000;
+// A root clock has no parent to bound it, so a forged clock near 2^53 would make each next clock unsafe.
+const maxFollowed = 2 ** 52;
 
 const strings = z.custom<Record<string, string>>(
   (value) =>
@@ -289,6 +291,27 @@ function only(numbers: readonly number[]): number | null {
 
 export function entryClock(entries: readonly Entry[], kind: 'edit' | 'create'): number | null {
   return only(entryNumbers(entries, `${kind}-clock`));
+}
+
+// checkBug puts the highest edit clock of a valid issue in its tip, so the first valid claim is the highest clock.
+export async function highestClock<C extends Readonly<{ clock: number }>>(
+  claims: readonly C[],
+  open: (part: readonly C[]) => Promise<(claim: C) => unknown>,
+): Promise<number> {
+  const sorted = claims.toSorted((a, b) => b.clock - a.clock);
+  for (let at = 0, size = 1; at < sorted.length; at += size, size *= 2) {
+    const part = sorted.slice(at, at + size);
+    const check = await open(part);
+    for (const claim of part) {
+      try {
+        check(claim);
+        return Math.min(claim.clock, maxFollowed);
+      } catch (error) {
+        if (!(error instanceof FormatError)) throw error;
+      }
+    }
+  }
+  return 0;
 }
 
 function decodeOp(value: unknown, id: string, at: string): Op {

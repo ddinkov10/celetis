@@ -12,6 +12,7 @@ import {
   encodePack,
   entryClock,
   FormatError,
+  highestClock,
   type Identity,
   type IdentityCommit,
   type RawCommit,
@@ -53,8 +54,6 @@ const bugRefs = 'refs/bugs/';
 const identityRefs = 'refs/identities/';
 const zero = '0000000000000000000000000000000000000000';
 const maxJump = 1_000_000;
-// A root clock has no parent to bound it, so a forged clock near 2^53 would make each next clock unsafe.
-const maxFollowed = 2 ** 52;
 const attempts = 5;
 
 type Ref = Readonly<{ id: string; tip: string; commit: boolean }>;
@@ -257,32 +256,20 @@ export function openStore(main: string, signal?: AbortSignal): Store {
     });
   }
 
-  // The order of the edit clocks puts the highest one of a valid issue in its tip, so only the top claims need a check.
   async function highest(state: State, kind: 'edit' | 'create'): Promise<number> {
     const refs = state.bugRefs.filter((r) => r.commit);
     const holders = kind === 'edit' ? refs : await rootsOf(refs);
     const trees = await objectsOf(holders.map((r) => `${r.tip}^{tree}`));
     const tips = new Map(refs.map((r) => [r.id, r.tip]));
-    const claims = holders
-      .flatMap(({ id }, i) => {
-        const tree = trees[i];
-        const clock = tree?.type === 'tree' ? entryClock(parseTree(tree.content, tree.hash.length / 2), kind) : null;
-        return clock === null ? [] : [{ id, tip: tips.get(id) ?? '', clock }];
-      })
-      .sort((a, b) => b.clock - a.clock);
-    for (let at = 0, size = 1; at < claims.length; at += size, size *= 2) {
-      const part = claims.slice(at, at + size);
+    const claims = holders.flatMap(({ id }, i) => {
+      const tree = trees[i];
+      const clock = tree?.type === 'tree' ? entryClock(parseTree(tree.content, tree.hash.length / 2), kind) : null;
+      return clock === null ? [] : [{ id, tip: tips.get(id) ?? '', clock }];
+    });
+    return highestClock(claims, async (part) => {
       const objects = await load(part.filter((c) => !state.bugs.has(c.id)).map((c) => c.tip));
-      for (const { id, tip, clock } of part) {
-        try {
-          if (!state.bugs.has(id)) checkBug(id, rawOf(objects, tip), state.identities);
-          return Math.min(clock, maxFollowed);
-        } catch (error) {
-          if (!(error instanceof FormatError)) throw error;
-        }
-      }
-    }
-    return 0;
+      return ({ id, tip }) => state.bugs.get(id) ?? checkBug(id, rawOf(objects, tip), state.identities);
+    });
   }
 
   const notFound = (key: string) => new StoreError('missing', `no local issue matches ${key}`);

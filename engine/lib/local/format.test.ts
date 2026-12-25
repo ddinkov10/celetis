@@ -6,6 +6,7 @@ import {
   encodePack,
   entryClock,
   FormatError,
+  highestClock,
   type Identity,
   type IdentityCommit,
   type RawCommit,
@@ -290,4 +291,89 @@ test('an entry clock is the one safe number of its kind', () => {
   expect(clock('edit-clock-7', 'edit-clock-8')).toBeNull();
   expect(clock('edit-clock-x')).toBeNull();
   expect(clock('edit-clock-99999999999999999999')).toBeNull();
+});
+
+test('the first valid claim is the highest clock of all valid issues', async () => {
+  let seed = 7;
+  const below = (n: number) => {
+    seed = (seed * 48_271) % 2_147_483_647;
+    return seed % n;
+  };
+  const limit = 2 ** 52;
+  const seen = { valid: 0, invalid: 0, merges: 0, followed: 0, capped: 0, skipped: 0 };
+  let time = 100;
+
+  const issue = (n: number) => {
+    const first = op(1, time++, { title: 'T', message: 'B', files: null });
+    const start = below(12) === 0 ? limit + below(9) : 1 + below(500);
+    const createClock = below(12) === 0 ? limit + below(9) : below(500);
+    const name = (i: number) => `${n}-${i}`;
+    const clocks = [start];
+    const commits = [
+      commit({
+        name: name(0),
+        clock: start,
+        ops: [first],
+        entries: ['version-4', `edit-clock-${start}`, `create-clock-${createClock}`],
+      }),
+    ];
+    const add = (parents: number[], ops: string[]) => {
+      const step = [-3, 0, 1_000_001, 1_000_000][below(40)] ?? 1 + below(30);
+      const clock = Math.max(...parents.map((p) => clocks[p] ?? 0)) + step;
+      clocks.push(clock);
+      const over = below(40) === 0 ? { entries: ['version-3', `edit-clock-${clock}`] } : {};
+      return commits.push(commit({ name: name(commits.length), clock, parents: parents.map(name), ops, ...over })) - 1;
+    };
+    let tip = 0;
+    for (let i = below(5); i > 0; i--) {
+      if (below(3) > 0) tip = add([tip], [op(7, time++)]);
+      else tip = add([add([tip], [op(7, time++)]), add([tip], [op(7, time++)])], []);
+    }
+    const id = below(8) === 0 ? 'b'.repeat(64) : sha(first);
+    return { id, commits, tip };
+  };
+
+  for (let round = 0; round < 400; round++) {
+    const issues = Array.from({ length: below(9) }, (_, i) => issue(i));
+    const bugs = issues.map(({ id, commits }) => {
+      try {
+        return checkBug(id, commits, known);
+      } catch (error) {
+        if (!(error instanceof FormatError)) throw error;
+        return null;
+      }
+    });
+    for (const [i, bug] of bugs.entries()) {
+      if (bug === null) seen.invalid++;
+      else seen.valid++;
+      if (bug && issues[i]?.commits.some((c) => c.parents.length > 1)) seen.merges++;
+    }
+    for (const kind of ['edit', 'create'] as const) {
+      const claims = issues.flatMap(({ id, commits, tip }) => {
+        const clock = entryClock(commits[kind === 'edit' ? tip : 0]?.entries ?? [], kind);
+        return clock === null ? [] : [{ id, commits, clock }];
+      });
+      const actual = await highestClock(
+        claims,
+        async () =>
+          ({ id, commits }) =>
+            checkBug(id, commits, known),
+      );
+      const all = bugs.flatMap((b) => (b === null ? [] : [kind === 'edit' ? b.editClock : b.createClock]));
+      expect(actual).toBe(all.reduce((most, clock) => Math.max(most, Math.min(clock, limit)), 0));
+      if (actual > 0) seen.followed++;
+      if (all.some((clock) => clock > limit)) seen.capped++;
+      if (claims.some((c) => Math.min(c.clock, limit) > actual)) seen.skipped++;
+    }
+  }
+  for (const count of Object.values(seen)) expect(count).toBeGreaterThan(50);
+});
+
+test('highestClock stops at an error that is no refusal', async () => {
+  const failed = new Error('git failed');
+  await expect(
+    highestClock([{ clock: 1 }], async () => () => {
+      throw failed;
+    }),
+  ).rejects.toBe(failed);
 });

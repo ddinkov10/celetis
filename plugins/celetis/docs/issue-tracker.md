@@ -177,6 +177,8 @@ and operations in pack order.
   label change of `needs-triage`, and moves the new ref once, so a failed create writes no ref.
   A new clock follows the highest clock of the local issues up to 2^52; a higher clock, which only
   a forged entity can hold, is not followed, so it cannot stop the writes of the other issues.
+  A write checks the other issues from the highest clock down, and it stops at the first valid one.
+  When Git cannot read a history that the write needs for a clock, the write fails and moves no ref.
   A label that is already on or already off, an equal body, a close of a closed issue, and a link
   that exists write nothing. The format has no label registry: the labels of the tracker are the
   labels of the contract, and a label create writes nothing. Each `--attach <file>#<alt>` file is a
