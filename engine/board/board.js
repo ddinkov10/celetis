@@ -59960,7 +59960,7 @@ function Home() {
   const focusOut = (event) => {
     const node = rowOf(event);
     queueMicrotask(() => {
-      if (spot.current?.node === node && node?.isConnected && !node.contains(document.activeElement))
+      if (spot.current?.node === node && node?.isConnected)
         spot.current = null;
     });
   };

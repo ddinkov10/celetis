@@ -56,9 +56,7 @@ export function Home() {
   const focusOut = (event: FocusEvent<HTMLElement>) => {
     const node = rowOf(event);
     queueMicrotask(() => {
-      // A scripted focus move inside one row runs this after the new focusin.
-      if (spot.current?.node === node && node?.isConnected && !node.contains(document.activeElement))
-        spot.current = null;
+      if (spot.current?.node === node && node?.isConnected) spot.current = null;
     });
   };
   useLayoutEffect(() => {
