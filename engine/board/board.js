@@ -59752,7 +59752,7 @@ function AgentsPanel({ board, now }) {
             max,
             " slots in use",
             /* @__PURE__ */ jsx_runtime48.jsx("span", {
-              className: "grid rotate-90 transition-transform duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:-rotate-90 motion-reduce:transition-none",
+              className: "grid rotate-90 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:-rotate-90",
               children: /* @__PURE__ */ jsx_runtime48.jsx(Icon, {
                 name: "chevron"
               })
@@ -59760,7 +59760,7 @@ function AgentsPanel({ board, now }) {
           ]
         }),
         /* @__PURE__ */ jsx_runtime48.jsx(CollapsibleContent, {
-          className: "basis-full h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:h-0 data-ending-style:h-0 data-ending-style:duration-150 motion-reduce:transition-none",
+          className: "basis-full h-(--collapsible-panel-height) overflow-hidden motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:h-0 data-ending-style:h-0 motion-safe:data-ending-style:duration-150",
           children: /* @__PURE__ */ jsx_runtime48.jsxs("p", {
             className: "m-0 pt-2 text-xs text-pretty text-muted-foreground",
             children: [

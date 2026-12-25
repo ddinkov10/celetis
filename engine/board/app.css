@@ -2604,13 +2604,34 @@
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   @media (prefers-reduced-motion: no-preference) {
+    .motion-safe\:transition-\[height\] {
+      transition-property: height;
+      transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+      transition-duration: var(--tw-duration, var(--default-transition-duration));
+    }
+    .motion-safe\:transition-transform {
+      transition-property: transform, translate, scale, rotate;
+      transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+      transition-duration: var(--tw-duration, var(--default-transition-duration));
+    }
+    .motion-safe\:duration-150 {
+      --tw-duration: 150ms;
+      transition-duration: 150ms;
+    }
+    .motion-safe\:duration-200 {
+      --tw-duration: 200ms;
+      transition-duration: 200ms;
+    }
+    .motion-safe\:ease-\[cubic-bezier\(0\.2\,0\.8\,0\.2\,1\)\] {
+      --tw-ease: cubic-bezier(0.2,0.8,0.2,1);
+      transition-timing-function: cubic-bezier(0.2,0.8,0.2,1);
+    }
+    .motion-safe\:data-ending-style\:duration-150[data-ending-style] {
+      --tw-duration: 150ms;
+      transition-duration: 150ms;
+    }
     .motion-safe\:data-new\:animate-rise-in-fast[data-new] {
       animation: var(--animate-rise-in-fast);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .motion-reduce\:transition-none {
-      transition-property: none;
     }
   }
   @media (width >= 720px) {
