@@ -10,6 +10,7 @@ import {
   encodeIdentity,
   encodeOp,
   encodePack,
+  entryClock,
   FormatError,
   type Identity,
   type IdentityCommit,
@@ -71,8 +72,6 @@ type State = {
   readonly identities: Map<string, Identity>;
   readonly identityRefusals: Map<string, string>;
   readonly objects: Objects;
-  createClock: number;
-  editClock: number;
 };
 
 function parseTree(content: Buffer, hashBytes: number): Entry[] {
@@ -138,24 +137,10 @@ export function openStore(main: string, signal?: AbortSignal): Store {
     return { bugs, identities };
   }
 
-  async function load(tips: readonly string[]): Promise<Objects> {
-    const parents = new Map<string, readonly string[]>();
-    const entries = new Map<string, readonly Entry[]>();
-    const ops = new Map<string, Uint8Array>();
-    const versions = new Map<string, Uint8Array>();
-    if (tips.length === 0) return { parents, entries, ops, versions };
-    const list = await must(['rev-list', '--parents', '--topo-order', '--stdin'], `${[...new Set(tips)].join('\n')}\n`);
-    for (const line of list.split('\n')) {
-      const [commit, ...rest] = line.split(' ');
-      if (commit) parents.set(commit, rest);
-    }
-    const commits = [...parents.keys()];
-    const batch = Buffer.from(
-      await must(['cat-file', '--batch'], commits.map((c) => `${c}^{tree}\n${c}:ops\n${c}:version\n`).join(''), true),
-      'latin1',
-    );
+  async function objectsOf(names: readonly string[]) {
+    const batch = Buffer.from(await must(['cat-file', '--batch'], names.map((n) => `${n}\n`).join(''), true), 'latin1');
     let at = 0;
-    const next = (): Readonly<{ type: string; content: Buffer; hash: string }> | null => {
+    return names.map((): Readonly<{ type: string; content: Buffer; hash: string }> | null => {
       const end = batch.indexOf(0x0a, at);
       const [hash = '', type = '', size = ''] = batch.toString('latin1', at, end).split(' ');
       at = end + 1;
@@ -163,11 +148,29 @@ export function openStore(main: string, signal?: AbortSignal): Store {
       const content = batch.subarray(at, at + Number(size));
       at += Number(size) + 1;
       return { type, content, hash };
-    };
-    for (const c of commits) {
-      const tree = next();
-      const op = next();
-      const version = next();
+    });
+  }
+
+  async function parentsOf(tips: readonly string[]): Promise<Map<string, readonly string[]>> {
+    const parents = new Map<string, readonly string[]>();
+    const list = await must(['rev-list', '--parents', '--topo-order', '--stdin'], `${[...new Set(tips)].join('\n')}\n`);
+    for (const line of list.split('\n')) {
+      const [commit, ...rest] = line.split(' ');
+      if (commit) parents.set(commit, rest);
+    }
+    return parents;
+  }
+
+  async function load(tips: readonly string[]): Promise<Objects> {
+    const entries = new Map<string, readonly Entry[]>();
+    const ops = new Map<string, Uint8Array>();
+    const versions = new Map<string, Uint8Array>();
+    if (tips.length === 0) return { parents: new Map(), entries, ops, versions };
+    const parents = await parentsOf(tips);
+    const commits = [...parents.keys()];
+    const found = await objectsOf(commits.flatMap((c) => [`${c}^{tree}`, `${c}:ops`, `${c}:version`]));
+    for (const [i, c] of commits.entries()) {
+      const [tree, op, version] = found.slice(i * 3, i * 3 + 3);
       if (tree?.type === 'tree') entries.set(c, parseTree(tree.content, tree.hash.length / 2));
       if (op?.type === 'blob') ops.set(c, new Uint8Array(op.content));
       if (version?.type === 'blob') versions.set(c, new Uint8Array(version.content));
@@ -230,24 +233,56 @@ export function openStore(main: string, signal?: AbortSignal): Store {
       identities,
       identityRefusals,
       objects,
-      createClock: 0,
-      editClock: 0,
     };
     for (const ref of chosen) {
       try {
         if (!ref.commit) throw new FormatError('the ref does not name a commit', ref.id);
         const raw = rawOf(objects, ref.tip);
         state.raw.set(ref.id, raw);
-        const bug = checkBug(ref.id, raw, identities);
-        state.bugs.set(ref.id, bug);
-        state.createClock = Math.max(state.createClock, Math.min(bug.createClock, maxFollowed));
-        state.editClock = Math.max(state.editClock, Math.min(bug.editClock, maxFollowed));
+        state.bugs.set(ref.id, checkBug(ref.id, raw, identities));
       } catch (error) {
         if (!(error instanceof FormatError)) throw error;
         state.refused.set(ref.id, error);
       }
     }
     return state;
+  }
+
+  async function rootsOf(refs: readonly Ref[]): Promise<Ref[]> {
+    if (refs.length === 0) return [];
+    const parents = await parentsOf(refs.map((r) => r.tip));
+    return refs.flatMap((r) => {
+      const roots = reachable(r.tip, parents).filter((c) => parents.get(c)?.length === 0);
+      return roots.length === 1 ? roots.map((tip) => ({ ...r, tip })) : [];
+    });
+  }
+
+  // The order of the edit clocks puts the highest one of a valid issue in its tip, so only the top claims need a check.
+  async function highest(state: State, kind: 'edit' | 'create'): Promise<number> {
+    const refs = state.bugRefs.filter((r) => r.commit);
+    const holders = kind === 'edit' ? refs : await rootsOf(refs);
+    const trees = await objectsOf(holders.map((r) => `${r.tip}^{tree}`));
+    const tips = new Map(refs.map((r) => [r.id, r.tip]));
+    const claims = holders
+      .flatMap(({ id }, i) => {
+        const tree = trees[i];
+        const clock = tree?.type === 'tree' ? entryClock(parseTree(tree.content, tree.hash.length / 2), kind) : null;
+        return clock === null ? [] : [{ id, tip: tips.get(id) ?? '', clock }];
+      })
+      .sort((a, b) => b.clock - a.clock);
+    for (let at = 0, size = 1; at < claims.length; at += size, size *= 2) {
+      const part = claims.slice(at, at + size);
+      const objects = await load(part.filter((c) => !state.bugs.has(c.id)).map((c) => c.tip));
+      for (const { id, tip, clock } of part) {
+        try {
+          if (!state.bugs.has(id)) checkBug(id, rawOf(objects, tip), state.identities);
+          return Math.min(clock, maxFollowed);
+        } catch (error) {
+          if (!(error instanceof FormatError)) throw error;
+        }
+      }
+    }
+    return 0;
   }
 
   const notFound = (key: string) => new StoreError('missing', `no local issue matches ${key}`);
@@ -335,7 +370,7 @@ export function openStore(main: string, signal?: AbortSignal): Store {
     const version = encodeIdentity(
       name,
       email,
-      { create: state.createClock, edit: state.editClock },
+      { create: await highest(state, 'create'), edit: await highest(state, 'edit') },
       Math.floor(Date.now() / 1000),
     );
     const id = sha256(version);
@@ -407,12 +442,12 @@ export function openStore(main: string, signal?: AbortSignal): Store {
 
     async author() {
       await prerequisite();
-      return identify(await read('all'));
+      return identify(await read('none'));
     },
 
     async create(first, next) {
       await prerequisite();
-      const state = await read('all');
+      const state = await read('none');
       const author = await identify(state);
       const at = now();
       const prefixes = new Set(state.bugRefs.map((r) => r.id.slice(0, 7)));
@@ -421,8 +456,8 @@ export function openStore(main: string, signal?: AbortSignal): Store {
       const id = sha256(firstOp);
       const nextOps = next.map((op) => encode(op, at));
       const empty = await blob('');
-      const createClock = state.createClock + 1;
-      const rootClock = state.editClock + 1;
+      const createClock = (await highest(state, 'create')) + 1;
+      const rootClock = (await highest(state, 'edit')) + 1;
       const firstPack = encodePack(author, [firstOp]);
       const root = await writePack(await blob(firstPack), empty, { edit: rootClock, create: createClock }, []);
       const commits: RawCommit[] = [{ ...root, ops: new TextEncoder().encode(firstPack) }];
@@ -441,7 +476,7 @@ export function openStore(main: string, signal?: AbortSignal): Store {
 
     async append(id, ops, files = []) {
       await prerequisite();
-      let state = await read('all');
+      let state = await read(id);
       valid(state, id);
       const author = await identify(state);
       const at = now();
@@ -457,12 +492,12 @@ export function openStore(main: string, signal?: AbortSignal): Store {
           ? null
           : await tree(hashes.map((hash, i) => ({ name: `file${i}`, type: 'blob' as const, hash })));
       for (let attempt = 1; attempt <= attempts; attempt++) {
-        if (attempt > 1) state = await read('all');
+        if (attempt > 1) state = await read(id);
         const bug = valid(state, id);
         const written = await writePack(
           packBlob,
           empty,
-          { edit: editClock(state.editClock, bug.editClock), create: null },
+          { edit: editClock(await highest(state, 'edit'), bug.editClock), create: null },
           [bug.tip],
           extra,
         );
@@ -475,7 +510,7 @@ export function openStore(main: string, signal?: AbortSignal): Store {
     async merge(id, remote) {
       await prerequisite();
       for (let attempt = 1; attempt <= attempts; attempt++) {
-        const state = await read('all', [remote]);
+        const state = await read(id, [remote]);
         const remoteRaw = rawOf(state.objects, remote);
         const theirs = checkBug(id, remoteRaw, state.identities);
         const ref = `${bugRefs}${id}`;
@@ -495,8 +530,8 @@ export function openStore(main: string, signal?: AbortSignal): Store {
         }
         const author = await identify(state);
         const pack = encodePack(author, []);
-        const highest = Math.max(state.editClock, ours.editClock, theirs.editClock);
-        const written = await writePack(await blob(pack), await blob(''), { edit: highest + 1, create: null }, [
+        const clock = Math.max(await highest(state, 'edit'), ours.editClock, theirs.editClock);
+        const written = await writePack(await blob(pack), await blob(''), { edit: clock + 1, create: null }, [
           ours.tip,
           theirs.tip,
         ]);

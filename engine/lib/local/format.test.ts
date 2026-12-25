@@ -4,6 +4,7 @@ import {
   checkBug,
   checkIdentity,
   encodePack,
+  entryClock,
   FormatError,
   type Identity,
   type IdentityCommit,
@@ -276,4 +277,17 @@ const identityFaults: [string, IdentityCommit[], string, string?][] = [
 
 test.each(identityFaults)('checkIdentity refuses %s', (_name, chain, part, ref = idOf(one)) => {
   refusal(() => checkIdentity(ref, chain), part);
+});
+
+test('an entry clock is the one safe number of its kind', () => {
+  const clock = (...names: string[]) =>
+    entryClock(
+      names.map((name) => ({ name, type: 'blob', hash: '' })),
+      'edit',
+    );
+  expect(clock('version-4', 'edit-clock-7', 'create-clock-9')).toBe(7);
+  expect(clock('create-clock-9')).toBeNull();
+  expect(clock('edit-clock-7', 'edit-clock-8')).toBeNull();
+  expect(clock('edit-clock-x')).toBeNull();
+  expect(clock('edit-clock-99999999999999999999')).toBeNull();
 });

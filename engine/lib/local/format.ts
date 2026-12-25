@@ -287,6 +287,10 @@ function only(numbers: readonly number[]): number | null {
   return numbers.length === 1 && n !== undefined && Number.isSafeInteger(n) ? n : null;
 }
 
+export function entryClock(entries: readonly Entry[], kind: 'edit' | 'create'): number | null {
+  return only(entryNumbers(entries, `${kind}-clock`));
+}
+
 function decodeOp(value: unknown, id: string, at: string): Op {
   const head = opJson.safeParse(value);
   if (!head.success) throw new FormatError(rules.field, at);
@@ -329,7 +333,7 @@ export function checkBug(ref: string, commits: readonly RawCommit[], identities:
     if (versions.length !== 1) throw new FormatError(rules.versionEntry, c.commit);
     if (versions[0] !== bugVersion) throw new FormatError(rules.version, c.commit);
     if (c.ops === null) throw new FormatError(rules.opsEntry, c.commit);
-    const edit = only(entryNumbers(c.entries, 'edit-clock'));
+    const edit = entryClock(c.entries, 'edit');
     if (edit === null) throw new FormatError(rules.editClock, c.commit);
     clocks.set(c.commit, { edit, create: entryNumbers(c.entries, 'create-clock') });
   }
