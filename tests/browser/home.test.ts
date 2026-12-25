@@ -213,6 +213,7 @@ test('the slots explain themselves in the panel', async ({ page, board }) => {
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   const note = home(page).getByText(/agents at the same time/);
   await expect(note).toContainText('maxAgents');
+  await note.evaluate((el) => Promise.all((el.parentElement?.getAnimations() ?? []).map((a) => a.finished)));
   const noteBox = await boxOf(note);
   const entries = home(page).locator('[data-list="agents"] li');
   await expect(entries).toHaveCount(2);
