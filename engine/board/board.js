@@ -58156,11 +58156,12 @@ var sendOnEnter = (event) => {
   event.preventDefault();
   event.currentTarget.form?.requestSubmit();
 };
+var isSeen = (node) => node.checkVisibility({ visibilityProperty: true });
 var focusEntry = () => {
   const target = [
     document.querySelector('#coordinator-log [role="group"] [data-key]'),
     ...["coordinator-field", "coordinator-start", "coordinator-log", "coordinator-empty"].map((id) => document.getElementById(id))
-  ].find((node) => node?.checkVisibility());
+  ].find((node) => node && isSeen(node));
   target?.focus({ preventScroll: true });
 };
 var submit = (event) => {
@@ -58197,7 +58198,7 @@ function CoordinatorPanel() {
     if (!isOpen || !hadFocus)
       return;
     const active = document.activeElement;
-    if (active instanceof HTMLElement && root.current?.contains(active) && active.checkVisibility())
+    if (active instanceof HTMLElement && root.current?.contains(active) && isSeen(active))
       return;
     focusEntry();
   });
@@ -58324,26 +58325,30 @@ function CoordinatorPanel() {
         hidden: banner === null,
         children: banner
       }),
-      empty && /* @__PURE__ */ jsx_runtime42.jsx(Empty, {
-        id: "coordinator-empty",
-        icon: "message",
-        ...empty,
-        action: startButton && /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
-          children: [
-            startButton,
-            startLine && /* @__PURE__ */ jsx_runtime42.jsx("p", {
-              className: "m-0 text-sm text-destructive [overflow-wrap:anywhere] whitespace-pre-line",
-              id: "coordinator-start-text",
-              role: "alert",
-              children: startLine
-            })
-          ]
-        })
-      }),
-      /* @__PURE__ */ jsx_runtime42.jsx("div", {
+      /* @__PURE__ */ jsx_runtime42.jsxs("div", {
         className: "relative flex min-h-0 flex-1",
-        hidden: empty !== null,
-        children: /* @__PURE__ */ jsx_runtime42.jsx(CoordinatorLog, {})
+        children: [
+          empty && /* @__PURE__ */ jsx_runtime42.jsx(Empty, {
+            id: "coordinator-empty",
+            icon: "message",
+            ...empty,
+            action: startButton && /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
+              children: [
+                startButton,
+                startLine && /* @__PURE__ */ jsx_runtime42.jsx("p", {
+                  className: "m-0 text-sm text-destructive [overflow-wrap:anywhere] whitespace-pre-line",
+                  id: "coordinator-start-text",
+                  role: "alert",
+                  children: startLine
+                })
+              ]
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime42.jsx("div", {
+            className: empty ? "invisible absolute inset-0 flex" : "contents",
+            children: /* @__PURE__ */ jsx_runtime42.jsx(CoordinatorLog, {})
+          })
+        ]
       }),
       /* @__PURE__ */ jsx_runtime42.jsxs("div", {
         className: "flex flex-none flex-col gap-2 px-[max(14px,calc((100%-104ch)/2-14px))] pb-3.5 font-mono text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5",
@@ -58393,20 +58398,22 @@ function CoordinatorPanel() {
               })
             ]
           }),
-          /* @__PURE__ */ jsx_runtime42.jsxs("div", {
+          /* @__PURE__ */ jsx_runtime42.jsx("div", {
             className: "flex flex-wrap items-center gap-x-3 gap-y-2 font-sans text-[0.78125rem] leading-[1.5]",
             id: "coordinator-start-block",
             hidden: empty !== null || !startButton,
-            children: [
-              /* @__PURE__ */ jsx_runtime42.jsx("p", {
-                className: "m-0 flex-[1_1_100%] text-destructive [overflow-wrap:anywhere] whitespace-pre-line",
-                id: "coordinator-start-text",
-                role: startLine ? "alert" : undefined,
-                hidden: startLine === null,
-                children: startLine
-              }),
-              empty === null && startButton
-            ]
+            children: empty === null && /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
+              children: [
+                /* @__PURE__ */ jsx_runtime42.jsx("p", {
+                  className: "m-0 flex-[1_1_100%] text-destructive [overflow-wrap:anywhere] whitespace-pre-line",
+                  id: "coordinator-start-text",
+                  role: startLine ? "alert" : undefined,
+                  hidden: startLine === null,
+                  children: startLine
+                }),
+                startButton
+              ]
+            })
           })
         ]
       })

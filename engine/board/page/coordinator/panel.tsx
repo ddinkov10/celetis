@@ -23,13 +23,15 @@ const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
   event.currentTarget.form?.requestSubmit();
 };
 
+const isSeen = (node: Element) => node.checkVisibility({ visibilityProperty: true });
+
 const focusEntry = () => {
   const target = [
     document.querySelector<HTMLElement>('#coordinator-log [role="group"] [data-key]'),
     ...['coordinator-field', 'coordinator-start', 'coordinator-log', 'coordinator-empty'].map((id) =>
       document.getElementById(id),
     ),
-  ].find((node) => node?.checkVisibility());
+  ].find((node) => node && isSeen(node));
   target?.focus({ preventScroll: true });
 };
 
@@ -66,7 +68,7 @@ export function CoordinatorPanel() {
   useLayoutEffect(() => {
     if (!isOpen || !hadFocus) return;
     const active = document.activeElement;
-    if (active instanceof HTMLElement && root.current?.contains(active) && active.checkVisibility()) return;
+    if (active instanceof HTMLElement && root.current?.contains(active) && isSeen(active)) return;
     focusEntry();
   });
 
@@ -188,31 +190,34 @@ export function CoordinatorPanel() {
       >
         {banner}
       </p>
-      {empty && (
-        <Empty
-          id="coordinator-empty"
-          icon="message"
-          {...empty}
-          action={
-            startButton && (
-              <>
-                {startButton}
-                {startLine && (
-                  <p
-                    className="m-0 text-sm text-destructive [overflow-wrap:anywhere] whitespace-pre-line"
-                    id="coordinator-start-text"
-                    role="alert"
-                  >
-                    {startLine}
-                  </p>
-                )}
-              </>
-            )
-          }
-        />
-      )}
-      <div className="relative flex min-h-0 flex-1" hidden={empty !== null}>
-        <CoordinatorLog />
+      <div className="relative flex min-h-0 flex-1">
+        {empty && (
+          <Empty
+            id="coordinator-empty"
+            icon="message"
+            {...empty}
+            action={
+              startButton && (
+                <>
+                  {startButton}
+                  {startLine && (
+                    <p
+                      className="m-0 text-sm text-destructive [overflow-wrap:anywhere] whitespace-pre-line"
+                      id="coordinator-start-text"
+                      role="alert"
+                    >
+                      {startLine}
+                    </p>
+                  )}
+                </>
+              )
+            }
+          />
+        )}
+        {/* The log keeps its layout under the block: its follow hook needs the scroll event of an emptied list. */}
+        <div className={empty ? 'invisible absolute inset-0 flex' : 'contents'}>
+          <CoordinatorLog />
+        </div>
       </div>
       <div className="flex flex-none flex-col gap-2 px-[max(14px,calc((100%-104ch)/2-14px))] pb-3.5 font-mono text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5">
         <form
@@ -260,15 +265,19 @@ export function CoordinatorPanel() {
           id="coordinator-start-block"
           hidden={empty !== null || !startButton}
         >
-          <p
-            className="m-0 flex-[1_1_100%] text-destructive [overflow-wrap:anywhere] whitespace-pre-line"
-            id="coordinator-start-text"
-            role={startLine ? 'alert' : undefined}
-            hidden={startLine === null}
-          >
-            {startLine}
-          </p>
-          {empty === null && startButton}
+          {empty === null && (
+            <>
+              <p
+                className="m-0 flex-[1_1_100%] text-destructive [overflow-wrap:anywhere] whitespace-pre-line"
+                id="coordinator-start-text"
+                role={startLine ? 'alert' : undefined}
+                hidden={startLine === null}
+              >
+                {startLine}
+              </p>
+              {startButton}
+            </>
+          )}
         </div>
       </div>
     </section>

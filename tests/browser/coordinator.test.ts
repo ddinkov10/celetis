@@ -115,6 +115,7 @@ test('a failed start says why', async ({ page, board }) => {
   await page.keyboard.press('Enter');
   const alert = block(page).getByRole('alert');
   await expect(alert).toHaveText('the start failed');
+  await expect(page.locator('#coordinator-start-text')).toHaveCount(1);
   await expect(startButton(page)).toBeFocused();
   const button = await boxOf(startButton(page));
   const gap = (await boxOf(alert)).y - button.y - button.height;
@@ -164,5 +165,52 @@ test('the first message shows', async ({ page, board }) => {
   scene = { ...scene, state: 'works', entries };
   await expect(page.getByText('message 59', { exact: true })).toBeInViewport();
   await expect(block(page)).toHaveCount(0);
+  await clean();
+});
+
+for (const goesUp of [true, false]) {
+  test(`a new session follows after the reader ${goesUp ? 'went up' : 'stayed at the end'}`, async ({
+    page,
+    board,
+  }) => {
+    const many = (name: string) =>
+      Array.from({ length: 60 }, (_, at) => reply(`${name}-${at}`, `${name} message ${at}`));
+    let scene: Scene = {
+      ...NONE,
+      state: 'turn-ended',
+      sessionId: 's-1',
+      actions: ['open', 'say'],
+      entries: many('old'),
+    };
+    const { clean } = await open(page, board, () => scene);
+    await expect(page.getByText('old message 59', { exact: true })).toBeInViewport();
+    if (goesUp) {
+      await page.locator('#coordinator-log').hover();
+      await page.mouse.wheel(0, -600);
+      await expect(page.getByText('old message 59', { exact: true })).not.toBeInViewport();
+    }
+    scene = { ...NONE, state: 'starting', sessionId: 's-2' };
+    await expect(block(page)).toContainText('The session starts');
+    scene = { ...NONE, state: 'works', sessionId: 's-2', entries: many('new') };
+    await expect(page.getByText('new message 59', { exact: true })).toBeInViewport();
+    scene = { ...scene, entries: [...many('new'), reply('new-60', 'one more message')] };
+    await expect(page.getByText('one more message', { exact: true })).toBeInViewport();
+    await clean();
+  });
+}
+
+test('the focus leaves a log that empties', async ({ page, board }) => {
+  let scene: Scene = {
+    ...NONE,
+    state: 'turn-ended',
+    sessionId: 's-1',
+    actions: ['say'],
+    entries: [reply('1', 'Done.')],
+  };
+  const { clean } = await open(page, board, () => scene);
+  await expect(page.locator('#coordinator-log')).toContainText('Done.');
+  await tabTo(page, page.locator('#coordinator-log'));
+  scene = { ...NONE, state: 'starting', sessionId: 's-2', actions: ['say'] };
+  await expect(field(page)).toBeFocused();
   await clean();
 });
