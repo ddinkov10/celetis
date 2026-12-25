@@ -31,6 +31,7 @@ import { createLockOwner, type Identity, isRecorded, issueLock, type LockOwner, 
 import type { RepositoryLayout } from '../state/state.ts';
 import { closeTerminal, requireTerminals, TerminalError } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import type { KeptTimelines } from '../tracker/tracker.ts';
 import type { Level, Model } from '../workflow/effort.ts';
 import {
   acceptanceLine,
@@ -406,6 +407,7 @@ export function autoLoop(
       const fresh = () => createOperation(checkout, input.selection, 'main');
       let initial: Operation | undefined = await fresh();
       let pulled: number | undefined;
+      const kept: KeptTimelines = new Map();
       await hooks.ready?.();
       const holder = await locks.take('auto');
       if (holder !== null) die(`auto mode of another daemon or its session has PID ${holder}`, exits.prerequisite);
@@ -451,7 +453,7 @@ export function autoLoop(
             await tracker.pull('daemon');
             process.stderr.write(tracker.stderr());
           }
-          const { rows, stderr } = await nextOpen(current, 'batch', signal);
+          const { rows, stderr } = await nextOpen(current, 'batch', signal, kept);
           process.stderr.write(stderr);
           if (signal.aborted) break;
           let started = false;
