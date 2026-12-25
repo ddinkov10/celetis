@@ -367,16 +367,15 @@ export const filterItems = <T extends SearchItem>(items: T[], query: string): T[
     ];
   }
   const words = text.split(/\s+/);
-  const mainLabel = (item: T) =>
-    items
-      .find((other) => other.number === item.number && other.group === item.group && isMain(other))
-      ?.label.toLowerCase() ?? '';
+  const rowOf = (item: T) => `${item.group}\0${item.number}`;
+  const mains = new Map<string, T>();
+  for (const item of items) if (isMain(item) && !mains.has(rowOf(item))) mains.set(rowOf(item), item);
   return items.filter((item) => {
     if (item.isGoTo || !words.every((word) => `${item.label} ${item.context ?? ''}`.toLowerCase().includes(word)))
       return false;
     if (!item.isAlternate) return true;
     const label = item.label.toLowerCase();
-    const main = mainLabel(item);
+    const main = mains.get(rowOf(item))?.label.toLowerCase() ?? '';
     return words.some((word) => label.includes(word) && !main.includes(word));
   });
 };
