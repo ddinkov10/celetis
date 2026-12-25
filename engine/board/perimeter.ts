@@ -174,8 +174,10 @@ export const createBoard = ({
     }
     if (request.method === 'GET' && path === '/api/queue') return sendJson(response, 200, await queueReadView(main));
     if (request.method === 'GET' && path === '/api/coordinator') {
-      const since = new URLSearchParams(url.split('?')[1] ?? '').get('since');
-      return sendJson(response, 200, await coordinator.chat(since !== null && SINCE.test(since) ? since : null));
+      const query = new URLSearchParams(url.split('?')[1] ?? '');
+      const since = query.get('since');
+      const known = since !== null && SINCE.test(since) ? since : null;
+      return sendJson(response, 200, await coordinator.chat(known, query.get('tail') === '1'));
     }
     if (request.method === 'GET' && path === '/api/issue') {
       const site = request.headers['sec-fetch-site'];

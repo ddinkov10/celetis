@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import type { CoordinatorKey } from '../../../lib/coordinator/types.ts';
+import { mergeTail } from '../../chat/tail.ts';
 import type { ChatEntry, CoordinatorChat, CoordinatorView } from '../../types.ts';
 import { clock } from '../../view.ts';
 import { isChatShown } from '../shell.ts';
@@ -177,7 +178,8 @@ async function readChat(): Promise<void> {
   reading = true;
   const from = Date.now();
   try {
-    const since = revision === null ? '' : `?since=${encodeURIComponent(revision)}`;
+    const asked = revision;
+    const since = asked === null ? '' : `?since=${encodeURIComponent(asked)}&tail=1`;
     const response = await fetch(`/api/coordinator${since}`, { cache: 'no-store' });
     const body = (await response.json()) as CoordinatorChat;
     if (!response.ok || !body?.view) throw new Error(SERVER_DOWN);
@@ -186,10 +188,7 @@ async function readChat(): Promise<void> {
       chatError = body.error;
       const exiting = body.view.state === 'starting' && body.view.sessionId === liveId;
       if (!exiting) {
-        if (body.chat?.entries) {
-          entries = body.chat.entries;
-          revision = body.chat.revision;
-        }
+        ({ entries, revision } = mergeTail({ entries, revision }, asked, body.chat));
         if (body.error === null || body.readAt !== null) chatAt = body.readAt;
         lines = body.dialog?.lines ?? [];
         linesAt = body.dialog?.readAt ?? null;
