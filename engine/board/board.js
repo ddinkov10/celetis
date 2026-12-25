@@ -55723,7 +55723,7 @@ function UnreadDot({ className }) {
   });
 }
 var SEG_NOW = {
-  works: "animate-flow [background:linear-gradient(90deg,var(--working)_30%,color-mix(in_srgb,var(--working)_75%,var(--card))_50%,var(--working)_70%)_0_0/300%_100%] [box-shadow:none]",
+  works: 'relative overflow-hidden [box-shadow:none] before:absolute before:inset-y-0 before:left-0 before:w-[600%] before:animate-slide before:content-[""] before:[background:linear-gradient(90deg,var(--working)_30%,color-mix(in_srgb,var(--working)_75%,var(--card))_50%,var(--working)_70%)_0_0/50%_100%]',
   waits: "bg-needs [box-shadow:none]",
   blocked: "bg-needs [box-shadow:none]",
   "no-progress": "bg-destructive [box-shadow:none]",

@@ -169,7 +169,7 @@
   --text-2xl--line-height: 2rem;
   --animate-turn: turn 0.9s linear infinite;
   --animate-turn-slow: turn 1.2s linear infinite;
-  --animate-flow: flow 1.6s linear infinite;
+  --animate-slide: slide 1.6s linear infinite;
   --animate-flow-fast: flow 1.4s linear infinite;
   --animate-breathe: breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-panel-in: panel-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -212,6 +212,14 @@
     }
     to {
       background-position: -50% 0;
+    }
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(calc(-500% / 6));
+    }
+    to {
+      transform: translateX(calc(-200% / 6));
     }
   }
   @keyframes rise {
