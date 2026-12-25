@@ -58421,29 +58421,9 @@ function CoordinatorPanel() {
   });
 }
 
-// engine/board/page/throughput/tiles.ts
+// engine/board/tiles.ts
 var NONE3 = "–";
 var BEFORE = "the 7 days before";
-var sparkPath = (points) => {
-  const known = points.filter((point) => point !== null);
-  if (known.length < 2)
-    return null;
-  const min = Math.min(...known);
-  const max = Math.max(...known);
-  const round = (n) => Math.round(n * 100) / 100;
-  let d = "";
-  let dot = { x: 0, y: 0 };
-  points.forEach((point, i) => {
-    if (point === null)
-      return;
-    const x = round(3 + i * 90 / (points.length - 1));
-    const y = round(max === min ? 16 : 3 + (max - point) / (max - min) * 26);
-    const alone = points[i - 1] == null && points[i + 1] == null;
-    d += `${points[i - 1] == null ? `${d ? " " : ""}M` : " L"}${x} ${y}${alone ? " h0" : ""}`;
-    dot = { x, y };
-  });
-  return { d, dot, last: known[known.length - 1] };
-};
 var tileOf = (kind, board) => {
   const read = board.trends.delivery;
   const windows = read.windows;
@@ -58451,124 +58431,154 @@ var tileOf = (kind, board) => {
   const span = "last 8 weeks";
   const source = kind === "landed" ? "the trunk history" : "the issues and the trunk history";
   const stale = series && read.error && read.readAt ? clock(read.readAt) : null;
-  const state = !series ? read.error ? { kind: "failed", text: "The history read failed" } : { kind: "reading", text: "Reading the history" } : series.filter((point) => point !== null).length < 2 ? {
-    kind: "few",
-    text: grammar().kind === "local" ? "No landings listed" : "Too few landings yet"
-  } : { kind: "line", points: series };
+  const few = series && series.filter((point) => point !== null).length < 2 ? grammar().kind === "local" ? "No landings listed" : "Too few landings yet" : null;
+  const unread = series ? null : read.error ? "The history read failed" : "Reading the history";
   const now = windows?.[7];
   const before = windows?.[6];
   const label = kind === "landed" ? "Landed per week" : "Intent to landing";
-  let value = NONE3;
-  let unit = "";
-  let phrase = "";
+  const sample = now ? `median of ${now.landed} landings` : "median of landings";
+  let said = kind === "landed" ? `${now ? now.landed : NONE3} issues in 7 days` : sample;
+  let dir = null;
+  let lead = NONE3;
+  let under = unread ? [unread] : [];
   let change = null;
-  if (kind === "landed") {
-    unit = "issues in 7 days";
-    if (now && before) {
-      value = String(now.landed);
-      const gap = now.landed - before.landed;
-      change = gap ? { dir: gap > 0 ? "up" : "down", text: `${Math.abs(gap)} ${gap > 0 ? "more" : "fewer"} than ${BEFORE}` } : { dir: null, text: `same as ${BEFORE}` };
+  const compare = (gap, amount, more, less) => {
+    if (!gap) {
+      lead = "Same";
+      under = [`as ${BEFORE}`];
+      change = `same as ${BEFORE}`;
+      return;
     }
-  } else {
-    unit = now ? `median of ${now.landed} landings` : "median of landings";
-    phrase = unit;
-    if (now && before) {
-      if (now.medianDays === null)
-        change = { dir: null, text: "no landing in the last 7 days" };
-      else {
-        value = `${now.medianDays.toFixed(1)} d`;
-        phrase = `median ${now.medianDays.toFixed(1)} days of ${now.landed} landings in the last 7 days`;
-        const gap = Math.round((now.medianDays - (before.medianDays ?? now.medianDays)) * 10) / 10;
-        change = before.medianDays === null ? { dir: null, text: "no landing in the 7 days before" } : gap ? {
-          dir: gap < 0 ? "down" : "up",
-          text: `${Math.abs(gap).toFixed(1)} d ${gap < 0 ? "faster" : "slower"} than ${BEFORE}`
-        } : { dir: null, text: `same as ${BEFORE}` };
+    dir = gap > 0 ? "up" : "down";
+    lead = `${amount} ${gap > 0 ? more : less}`;
+    under = [`than ${BEFORE}`];
+    change = `${lead} than ${BEFORE}`;
+  };
+  if (now && before) {
+    if (kind === "landed") {
+      const gap = now.landed - before.landed;
+      compare(gap, String(Math.abs(gap)), "more", "fewer");
+    } else if (now.medianDays === null) {
+      change = "no landing in the last 7 days";
+      under = [change];
+    } else {
+      said = `median ${now.medianDays.toFixed(1)} days of ${now.landed} landings in the last 7 days`;
+      if (before.medianDays === null) {
+        lead = `${now.medianDays.toFixed(1)} d`;
+        change = `no landing in ${BEFORE}`;
+        under = [change];
+      } else {
+        const gap = Math.round((now.medianDays - before.medianDays) * 10) / 10;
+        compare(gap, `${Math.abs(gap).toFixed(1)} d`, "slower", "faster");
       }
     }
   }
-  const lead = phrase || `${value} ${unit}`;
-  const changeText = change ? `, ${change.text.replace(/^(\S+) d /, "$1 days ")}` : "";
-  const trend = state.kind === "line" ? `Trend over the ${span}, from ${source}.` : `${state.text}.`;
+  if (few)
+    under.push(few);
+  const weekOf = (value) => value == null ? NONE3 : kind === "landed" ? String(value) : `${value.toFixed(1)} d`;
+  const changeText = change ? `, ${change.replace(/^(\S+) d /, "$1 days ")}` : "";
+  const trend = unread || few ? `${unread ?? few}.` : `Trend over the ${span}, from ${source}.`;
   return {
     label,
-    value,
-    unit,
-    change,
-    window: stale ? `last read ${stale}` : span,
-    source,
-    state,
-    name: `${label}: ${lead}${changeText}. ${kind === "median" ? "Down is good. " : ""}${trend}${stale ? ` Last read ${stale}.` : ""}`
+    dir,
+    lead,
+    under,
+    weeks: [weekOf(series?.[7]), weekOf(series?.[6])],
+    bars: series?.map((value) => ({
+      value,
+      text: value === null ? "no landing" : kind === "landed" ? `${value} landed` : `${value.toFixed(1)} days`
+    })) ?? null,
+    foot: `${kind === "median" ? `${sample} · ` : ""}${stale ? `last read ${stale}` : span} · from ${source}`,
+    name: `${label}: ${said}${changeText}. ${kind === "median" ? "Down is good. " : ""}${trend}${stale ? ` Last read ${stale}.` : ""}`
   };
 };
 
 // engine/board/page/throughput/throughput.tsx
 var jsx_runtime43 = __toESM(require_jsx_runtime());
-var SMALL = "m-0 text-[0.75rem] leading-normal";
+function Bars({ bars }) {
+  const max = Math.max(...bars.map((bar) => bar.value ?? 0), 0.1);
+  return /* @__PURE__ */ jsx_runtime43.jsxs(jsx_runtime43.Fragment, {
+    children: [
+      /* @__PURE__ */ jsx_runtime43.jsx("div", {
+        className: "grid h-16 grid-cols-8 items-end gap-1.5",
+        "aria-hidden": "true",
+        children: bars.map((bar, at) => /* @__PURE__ */ jsx_runtime43.jsx("i", {
+          className: cn("block min-h-0.5 rounded-xs", bar.value === null ? "bg-border" : at === 7 ? "bg-foreground" : at === 6 ? "bg-muted-foreground" : "bg-border-strong"),
+          style: { height: `${(bar.value ?? 0) / max * 100}%` }
+        }, at))
+      }),
+      /* @__PURE__ */ jsx_runtime43.jsx("ol", {
+        className: "sr-only",
+        children: bars.map((bar, at) => /* @__PURE__ */ jsx_runtime43.jsx("li", {
+          children: bar.text
+        }, at))
+      })
+    ]
+  });
+}
 function TileCard({ tile }) {
-  const spark = tile.state.kind === "line" ? sparkPath(tile.state.points) : null;
-  return /* @__PURE__ */ jsx_runtime43.jsxs(Card, {
+  return /* @__PURE__ */ jsx_runtime43.jsxs("div", {
     role: "group",
     "aria-label": tile.name,
+    className: cn(FRAME2, "grid content-start"),
     children: [
-      /* @__PURE__ */ jsx_runtime43.jsx(CardTitle, {
-        children: tile.label
-      }),
       /* @__PURE__ */ jsx_runtime43.jsxs("div", {
-        className: "mt-2 flex flex-wrap items-center gap-x-3 gap-y-1",
+        className: "grid gap-4 px-5 py-5 phone:px-4",
         children: [
-          /* @__PURE__ */ jsx_runtime43.jsx("p", {
-            className: "my-0 mr-auto ml-0 font-mono text-[1.5rem] leading-8 font-semibold text-foreground",
-            children: tile.value
+          /* @__PURE__ */ jsx_runtime43.jsx("h3", {
+            className: "m-0 text-sm font-semibold text-card-foreground",
+            children: tile.label
           }),
-          tile.state.kind !== "line" && /* @__PURE__ */ jsx_runtime43.jsx("p", {
-            className: "m-0 text-[0.8125rem] leading-[1.4] text-muted-foreground",
-            children: tile.state.text
-          }),
-          spark && /* @__PURE__ */ jsx_runtime43.jsxs(jsx_runtime43.Fragment, {
+          /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+            className: "grid gap-1.5",
             children: [
-              /* @__PURE__ */ jsx_runtime43.jsxs("svg", {
-                className: "h-8 w-24 flex-none fill-none stroke-card-foreground stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round]",
-                viewBox: "0 0 96 32",
-                "aria-hidden": "true",
+              /* @__PURE__ */ jsx_runtime43.jsxs("p", {
+                className: "m-0 flex items-center gap-2 text-[1.75rem] leading-9 font-semibold tracking-[-0.02em] text-foreground",
                 children: [
-                  /* @__PURE__ */ jsx_runtime43.jsx("path", {
-                    d: spark.d
+                  tile.dir && /* @__PURE__ */ jsx_runtime43.jsx("span", {
+                    className: "grid flex-none text-card-foreground [&_.icon]:size-6",
+                    children: /* @__PURE__ */ jsx_runtime43.jsx(Icon, {
+                      name: tile.dir === "up" ? "trend-up" : "trend-down"
+                    })
                   }),
-                  /* @__PURE__ */ jsx_runtime43.jsx("circle", {
-                    className: "fill-foreground stroke-none",
-                    cx: String(spark.dot.x),
-                    cy: String(spark.dot.y),
-                    r: "2.5"
-                  })
+                  tile.lead
                 ]
               }),
-              /* @__PURE__ */ jsx_runtime43.jsx("span", {
-                className: "font-mono text-[0.6875rem] leading-none font-normal text-card-foreground",
-                "aria-hidden": "true",
-                children: spark.last % 1 ? spark.last.toFixed(1) : String(spark.last)
-              })
+              tile.under.map((line) => /* @__PURE__ */ jsx_runtime43.jsx("p", {
+                className: "m-0 text-sm text-muted-foreground",
+                children: line
+              }, line))
             ]
           })
         ]
       }),
-      /* @__PURE__ */ jsx_runtime43.jsx("p", {
-        className: "mt-1 mb-0 text-[0.75rem] leading-normal text-card-foreground",
-        children: tile.unit
+      /* @__PURE__ */ jsx_runtime43.jsx("dl", {
+        className: "m-0 grid grid-cols-2 border-y border-border bg-panel text-sm",
+        children: ["Last 7 days", "7 days before"].map((name, at) => /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+          className: "flex items-baseline justify-between gap-2 border-l border-border px-5 py-2.5 first:border-l-0 rail:flex-col rail:gap-0.5 phone:px-4",
+          children: [
+            /* @__PURE__ */ jsx_runtime43.jsx("dt", {
+              className: "text-muted-foreground",
+              children: name
+            }),
+            /* @__PURE__ */ jsx_runtime43.jsx("dd", {
+              className: "m-0 font-mono font-medium text-foreground",
+              children: tile.weeks[at]
+            })
+          ]
+        }, name))
       }),
-      tile.change && /* @__PURE__ */ jsx_runtime43.jsxs("p", {
-        className: `${SMALL} flex items-center gap-1 text-card-foreground`,
+      /* @__PURE__ */ jsx_runtime43.jsxs("div", {
+        className: "grid gap-3 px-5 py-4 phone:px-4",
         children: [
-          tile.change.dir && /* @__PURE__ */ jsx_runtime43.jsx(Icon, {
-            name: tile.change.dir === "up" ? "trend-up" : "trend-down"
+          tile.bars && /* @__PURE__ */ jsx_runtime43.jsx(Bars, {
+            bars: tile.bars
           }),
-          /* @__PURE__ */ jsx_runtime43.jsx("span", {
-            children: tile.change.text
+          /* @__PURE__ */ jsx_runtime43.jsx("p", {
+            className: "m-0 text-xs text-muted-foreground",
+            children: tile.foot
           })
         ]
-      }),
-      /* @__PURE__ */ jsx_runtime43.jsx("p", {
-        className: `${SMALL} text-muted-foreground`,
-        children: tile.window
       })
     ]
   });
@@ -58586,7 +58596,7 @@ function Throughput() {
       }),
       /* @__PURE__ */ jsx_runtime43.jsx(ScreenBody, {
         children: /* @__PURE__ */ jsx_runtime43.jsx("div", {
-          className: "grid grid-cols-[minmax(0,1fr)] gap-3 min-[720px]:grid-cols-2",
+          className: "grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2",
           children: board && ["landed", "median"].map((kind) => /* @__PURE__ */ jsx_runtime43.jsx(TileCard, {
             tile: tileOf(kind, board)
           }, kind))
@@ -59686,7 +59696,7 @@ var curveOf = (series, now, looked) => {
 
 // engine/board/page/inbox/side.tsx
 var jsx_runtime48 = __toESM(require_jsx_runtime());
-var SMALL2 = "text-xs text-muted-foreground";
+var SMALL = "text-xs text-muted-foreground";
 var NAME = "m-0 mr-auto text-sm font-semibold text-foreground";
 var TITLE = "line-clamp-2 text-sm leading-[1.35] wrap-anywhere";
 var iso2 = (at) => new Date(at).toISOString();
@@ -59723,7 +59733,7 @@ function AgentsPanel({ board, now }) {
     title: "Agents",
     isFocusTarget: true,
     aside: max === null ? /* @__PURE__ */ jsx_runtime48.jsxs("span", {
-      className: SMALL2,
+      className: SMALL,
       children: [
         working,
         " work"
@@ -59810,7 +59820,7 @@ function AgentsPanel({ board, now }) {
                       children: withoutIntent(card.title)
                     }),
                     /* @__PURE__ */ jsx_runtime48.jsxs("span", {
-                      className: SMALL2,
+                      className: SMALL,
                       children: [
                         /* @__PURE__ */ jsx_runtime48.jsxs("span", {
                           className: "font-mono",
@@ -59851,7 +59861,7 @@ function AgentsPanel({ board, now }) {
                     children: withoutIntent(cardOf(board, waiter.issue)?.title ?? `#${waiter.issue}`)
                   }),
                   /* @__PURE__ */ jsx_runtime48.jsxs("span", {
-                    className: SMALL2,
+                    className: SMALL,
                     children: [
                       /* @__PURE__ */ jsx_runtime48.jsxs("span", {
                         className: "font-mono",
@@ -59915,7 +59925,7 @@ function CurvePanel({ board, now, looked }) {
               ]
             }),
             /* @__PURE__ */ jsx_runtime48.jsxs("figcaption", {
-              className: cn(SMALL2, "mt-1.5 flex justify-between tabular-nums"),
+              className: cn(SMALL, "mt-1.5 flex justify-between tabular-nums"),
               children: [
                 /* @__PURE__ */ jsx_runtime48.jsx("span", {
                   children: clock(iso2(curve.start), true)
@@ -59941,7 +59951,7 @@ function CurvePanel({ board, now, looked }) {
         })
       ]
     }) : /* @__PURE__ */ jsx_runtime48.jsx("p", {
-      className: cn("m-0", SMALL2),
+      className: cn("m-0", SMALL),
       children: "Too few samples yet for the last 24 hours."
     })
   });
