@@ -8,6 +8,17 @@ export type ProcessState = 'runs' | 'gone' | 'unknown';
 
 export const daemonScript = 'daemon.ts';
 
+const ownFacts = new Set<string>();
+
+// Only a proven fact is kept: on Linux a clock step moves `lstart`, so processStart always reads again.
+export async function ownFact(pid: number, fact: string, read: () => Promise<ProcessState>): Promise<ProcessState> {
+  if (pid !== process.pid) return read();
+  if (ownFacts.has(fact)) return 'runs';
+  const state = await read();
+  if (state === 'runs') ownFacts.add(fact);
+  return state;
+}
+
 async function field(pid: number, name: string): Promise<string | null> {
   const result = await run('ps', ['-p', String(pid), '-o', name], { env: { ...process.env, LC_ALL: 'C' } });
   return result.code === 0 ? result.stdout.trimEnd() : null;
@@ -37,7 +48,11 @@ export async function processStart(pid: number): Promise<string> {
   return (await field(pid, 'lstart=')) ?? '';
 }
 
-export async function processState(pid: number, start: string): Promise<ProcessState> {
+export function processState(pid: number, start: string): Promise<ProcessState> {
+  return ownFact(pid, `start ${start}`, () => readState(pid, start));
+}
+
+async function readState(pid: number, start: string): Promise<ProcessState> {
   if (process.platform === 'win32') {
     const read = windowsProcess(pid);
     return read.state === 'runs' ? (read.start === start ? 'runs' : 'gone') : read.state;
@@ -162,7 +177,12 @@ export async function processAlive(pid: number): Promise<ProcessState> {
   return pidState(pid);
 }
 
-export async function processScript(pid: number, script: string): Promise<ProcessState> {
+export function processScript(pid: number, script: string): Promise<ProcessState> {
+  return ownFact(pid, `script ${script}`, () => readScript(pid, script));
+}
+
+async function readScript(pid: number, script: string): Promise<ProcessState> {
+  // kernel32 cannot read another process's command line.
   if (process.platform === 'win32') return windowsProcess(pid).state;
   if (!signalable(pid)) return 'gone';
   const command = await field(pid, 'command=');
@@ -171,7 +191,5 @@ export async function processScript(pid: number, script: string): Promise<Proces
 }
 
 export async function processRunsScript(pid: number, script: string): Promise<boolean> {
-  // kernel32 cannot read another process's command line.
-  if (process.platform === 'win32') return windowsProcess(pid).state === 'runs';
-  return ((await field(pid, 'command=')) ?? '').includes(script);
+  return (await processScript(pid, script)) === 'runs';
 }
