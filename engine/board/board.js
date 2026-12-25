@@ -34023,17 +34023,16 @@ var logItems = ({
   }
   if (state === "works")
     items.push({ kind: "works", key: "works" });
-  if (entries.length === 0 && state !== "works" && state !== "dialog") {
-    const absent = state === "none" || state === "ended";
-    const title = absent ? "No coordinator session" : "The session starts";
-    items.push({
-      kind: "empty",
-      key: "empty",
-      title,
-      text: absent ? "Start a session to steer the runs from here." : "The conversation shows here when the session writes its first message."
-    });
-  }
   return items;
+};
+var emptyOf = ({
+  entries,
+  answers,
+  state
+}) => {
+  if (entries.length > 0 || answers.length > 0 || state === "works" || state === "dialog")
+    return null;
+  return state === "none" || state === "ended" ? { title: "No coordinator session", text: "Start a session to steer the runs from here." } : { title: "The session starts", text: "The conversation shows here when the session writes its first message." };
 };
 
 // engine/board/page/coordinator/coordinator.ts
@@ -49290,7 +49289,43 @@ function SectionLabel({
     children
   });
 }
-function Empty({ title, text, isClear = false }) {
+function Empty({
+  title,
+  text,
+  isClear = false,
+  icon,
+  action,
+  id
+}) {
+  if (icon)
+    return /* @__PURE__ */ jsx_runtime15.jsx("div", {
+      id,
+      className: "flex flex-1 flex-col overflow-auto px-4 py-10 phone:px-3 phone:py-6",
+      tabIndex: -1,
+      children: /* @__PURE__ */ jsx_runtime15.jsxs("div", {
+        className: "mx-auto mt-[max(0px,calc(18vh-64px))] grid w-full max-w-[420px] justify-items-center gap-1.5 text-center",
+        children: [
+          /* @__PURE__ */ jsx_runtime15.jsx("span", {
+            className: "mb-2 grid size-10 place-items-center rounded-xl border border-border bg-card text-card-foreground shadow-raise",
+            children: /* @__PURE__ */ jsx_runtime15.jsx(Icon, {
+              name: icon
+            })
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("h3", {
+            className: "m-0 text-base font-semibold text-foreground",
+            children: title
+          }),
+          /* @__PURE__ */ jsx_runtime15.jsx("p", {
+            className: "m-0 text-sm text-pretty text-muted-foreground",
+            children: text
+          }),
+          action && /* @__PURE__ */ jsx_runtime15.jsx("div", {
+            className: "mt-3 grid justify-items-center gap-2",
+            children: action
+          })
+        ]
+      })
+    });
   return /* @__PURE__ */ jsx_runtime15.jsxs("p", {
     className: "empty m-0 px-1 py-2 text-sm text-muted-foreground",
     tabIndex: -1,
@@ -57905,20 +57940,6 @@ function Item2({ item, onToggle }) {
           })
         ]
       });
-    case "empty":
-      return /* @__PURE__ */ jsx_runtime40.jsxs("li", {
-        className: "my-auto py-12 text-center",
-        children: [
-          /* @__PURE__ */ jsx_runtime40.jsx("p", {
-            className: "m-0 font-semibold",
-            children: item.title
-          }),
-          /* @__PURE__ */ jsx_runtime40.jsx("p", {
-            className: "m-0 mt-1 text-[0.78125rem] text-muted-foreground",
-            children: item.text
-          })
-        ]
-      });
   }
 }
 function Entries2({ items, onToggle }) {
@@ -58138,9 +58159,9 @@ var sendOnEnter = (event) => {
 var focusEntry = () => {
   const target = [
     document.querySelector('#coordinator-log [role="group"] [data-key]'),
-    ...["coordinator-field", "coordinator-start"].map((id) => document.getElementById(id))
+    ...["coordinator-field", "coordinator-start", "coordinator-log", "coordinator-empty"].map((id) => document.getElementById(id))
   ].find((node) => node?.checkVisibility());
-  (target ?? document.getElementById("coordinator-log")).focus({ preventScroll: true });
+  target?.focus({ preventScroll: true });
 };
 var submit = (event) => {
   event.preventDefault();
@@ -58162,7 +58183,9 @@ function CoordinatorPanel() {
     linesAt,
     linesError,
     text,
-    focusAsks
+    focusAsks,
+    entries,
+    answers
   } = state;
   const root = import_react38.useRef(null);
   const hadFocus = root.current?.contains(document.activeElement) === true;
@@ -58190,6 +58213,20 @@ function CoordinatorPanel() {
   const block = sendBlock({ busy, state: shown, canSay: can("say"), text });
   const [hint, tone] = hintOf({ text, busy, line, state: shown });
   const startLine = line?.act === "open" ? line.text : null;
+  const empty = emptyOf({ entries, answers, state: shown });
+  const startButton = absent && view.actions.includes("open") && /* @__PURE__ */ jsx_runtime42.jsx(Button2, {
+    type: "button",
+    variant: "primary",
+    size: "action",
+    className: "phone:min-h-11",
+    id: "coordinator-start",
+    ...gate(wait, "Start a coordinator session in a quiet tab of the Herdr app"),
+    onClick: () => coordinator.start(),
+    children: /* @__PURE__ */ jsx_runtime42.jsx("span", {
+      className: "label",
+      children: ended ? "Start a new session" : "Start a session"
+    })
+  });
   return /* @__PURE__ */ jsx_runtime42.jsxs("section", {
     ref: root,
     className: "coordinator group/co flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
@@ -58287,8 +58324,25 @@ function CoordinatorPanel() {
         hidden: banner === null,
         children: banner
       }),
+      empty && /* @__PURE__ */ jsx_runtime42.jsx(Empty, {
+        id: "coordinator-empty",
+        icon: "message",
+        ...empty,
+        action: startButton && /* @__PURE__ */ jsx_runtime42.jsxs(jsx_runtime42.Fragment, {
+          children: [
+            startButton,
+            startLine && /* @__PURE__ */ jsx_runtime42.jsx("p", {
+              className: "m-0 text-sm text-destructive [overflow-wrap:anywhere] whitespace-pre-line",
+              id: "coordinator-start-text",
+              role: "alert",
+              children: startLine
+            })
+          ]
+        })
+      }),
       /* @__PURE__ */ jsx_runtime42.jsx("div", {
         className: "relative flex min-h-0 flex-1",
+        hidden: empty !== null,
         children: /* @__PURE__ */ jsx_runtime42.jsx(CoordinatorLog, {})
       }),
       /* @__PURE__ */ jsx_runtime42.jsxs("div", {
@@ -58342,7 +58396,7 @@ function CoordinatorPanel() {
           /* @__PURE__ */ jsx_runtime42.jsxs("div", {
             className: "flex flex-wrap items-center gap-x-3 gap-y-2 font-sans text-[0.78125rem] leading-[1.5]",
             id: "coordinator-start-block",
-            hidden: !(absent && view.actions.includes("open")),
+            hidden: empty !== null || !startButton,
             children: [
               /* @__PURE__ */ jsx_runtime42.jsx("p", {
                 className: "m-0 flex-[1_1_100%] text-destructive [overflow-wrap:anywhere] whitespace-pre-line",
@@ -58351,19 +58405,7 @@ function CoordinatorPanel() {
                 hidden: startLine === null,
                 children: startLine
               }),
-              /* @__PURE__ */ jsx_runtime42.jsx(Button2, {
-                type: "button",
-                variant: "primary",
-                size: "action",
-                className: "phone:min-h-11",
-                id: "coordinator-start",
-                ...gate(wait, "Start a coordinator session in a quiet tab of the Herdr app"),
-                onClick: () => coordinator.start(),
-                children: /* @__PURE__ */ jsx_runtime42.jsx("span", {
-                  className: "label",
-                  children: ended ? "Start a new session" : "Start a session"
-                })
-              })
+              empty === null && startButton
             ]
           })
         ]

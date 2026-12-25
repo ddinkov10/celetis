@@ -2,7 +2,7 @@ import type { Board, Card } from '../../engine/board/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import { expect, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
 import { test } from './fixture.ts';
-import { arrange } from './scene.ts';
+import { arrange, tabTo } from './scene.ts';
 
 type Scene = {
   needs?: boolean;
@@ -262,15 +262,6 @@ const doneOf = (page: Page, list: string, at: number) => row(page, list, at).get
 const heading = (page: Page, name: string) => home(page).getByRole('heading', { name, exact: true });
 const gotItOf = (page: Page) => home(page).getByRole('button', { name: 'Got it' });
 const stored = (page: Page) => page.evaluate<string>('JSON.stringify(Object.entries(localStorage))');
-
-async function tabTo(page: Page, control: Locator) {
-  await expect(control).toBeVisible();
-  for (let at = 0; at < 60; at++) {
-    if (await control.evaluate((element) => element === element.ownerDocument.activeElement)) return;
-    await page.keyboard.press('Tab');
-  }
-  throw new Error(`Tab does not reach ${control}`);
-}
 
 test('Tab follows the screen', async ({ page, board }) => {
   const clean = await open(page, board, () => ({}));

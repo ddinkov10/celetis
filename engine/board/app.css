@@ -197,9 +197,6 @@
   .my-\[18px\] {
     margin-block: 18px;
   }
-  .my-auto {
-    margin-block: auto;
-  }
   .ms-4 {
     margin-inline-start: calc(var(--spacing) * 4);
   }
@@ -235,6 +232,9 @@
   }
   .mt-\[7px\] {
     margin-top: 7px;
+  }
+  .mt-\[max\(0px\,calc\(18vh-64px\)\)\] {
+    margin-top: max(0px, calc(18vh - 64px));
   }
   .mt-auto {
     margin-top: auto;
@@ -339,6 +339,10 @@
   .size-6 {
     width: calc(var(--spacing) * 6);
     height: calc(var(--spacing) * 6);
+  }
+  .size-10 {
+    width: calc(var(--spacing) * 10);
+    height: calc(var(--spacing) * 10);
   }
   .size-\[7px\] {
     width: 7px;
@@ -575,6 +579,9 @@
   .max-w-\[100px\] {
     max-width: 100px;
   }
+  .max-w-\[420px\] {
+    max-width: 420px;
+  }
   .max-w-\[440px\] {
     max-width: 440px;
   }
@@ -807,6 +814,9 @@
   }
   .justify-start {
     justify-content: flex-start;
+  }
+  .justify-items-center {
+    justify-items: center;
   }
   .justify-items-start {
     justify-items: start;
@@ -1409,8 +1419,8 @@
   .py-5 {
     padding-block: calc(var(--spacing) * 5);
   }
-  .py-12 {
-    padding-block: calc(var(--spacing) * 12);
+  .py-10 {
+    padding-block: calc(var(--spacing) * 10);
   }
   .py-\[3px\] {
     padding-block: 3px;
@@ -3027,6 +3037,9 @@
     }
     .phone\:py-3 {
       padding-block: calc(var(--spacing) * 3);
+    }
+    .phone\:py-6 {
+      padding-block: calc(var(--spacing) * 6);
     }
     .phone\:pt-3 {
       padding-top: calc(var(--spacing) * 3);

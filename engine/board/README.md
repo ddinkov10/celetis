@@ -1100,8 +1100,10 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
 - The Coordinator area holds the chat of the coordinator session: a log of the entries of `chat`, a
   message field, and the acts that `actions` of the view allows. The page reads
   `GET /api/coordinator?since=<revision>` each 2 seconds, only while the chat shows and the page is in
-  view. Only a press of the start button, or the search command `Start the coordinator session`
-  while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
+  view. With no conversation, one centered block holds the start button and the
+  error of a failed start. When `actions` allows no start, the block has no button. With a
+  conversation, the button stands under the log. Only a press of the start button, or the search command
+  `Start the coordinator session` while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
   open. Go stays enabled while an act is in flight, because the maintainer needs the tab while a
   message waits for a draft there (a decision of the maintainer of 2026-11-13, #288). After the
   page has seen `works`, `dialog`, or `turn-ended` for a session, a later `starting` read of the

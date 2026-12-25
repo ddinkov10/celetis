@@ -2,13 +2,13 @@ import { cn } from 'cn';
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 import { Icon } from '../app/icon.tsx';
 import { ScreenHeader } from '../app/screen.tsx';
-import { Timed } from '../board/parts.tsx';
+import { Empty, Timed } from '../board/parts.tsx';
 import { Button } from '../ui/button.tsx';
 import { Textarea } from '../ui/textarea.tsx';
 import { SERVER_DOWN } from '../ui.ts';
 import { coordinator, timeOf, useCoordinator } from './coordinator.ts';
 import { CoordinatorLog } from './log.tsx';
-import { bannerOf, hintOf, IN_FLIGHT, LIMIT, sendBlock, WORDS } from './rules.ts';
+import { bannerOf, emptyOf, hintOf, IN_FLIGHT, LIMIT, sendBlock, WORDS } from './rules.ts';
 
 const LIVE =
   'bg-[color-mix(in_srgb,var(--working)_12%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] [&_.time]:text-inherit';
@@ -26,9 +26,11 @@ const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 const focusEntry = () => {
   const target = [
     document.querySelector<HTMLElement>('#coordinator-log [role="group"] [data-key]'),
-    ...['coordinator-field', 'coordinator-start'].map((id) => document.getElementById(id)),
+    ...['coordinator-field', 'coordinator-start', 'coordinator-log', 'coordinator-empty'].map((id) =>
+      document.getElementById(id),
+    ),
   ].find((node) => node?.checkVisibility());
-  (target ?? (document.getElementById('coordinator-log') as HTMLElement)).focus({ preventScroll: true });
+  target?.focus({ preventScroll: true });
 };
 
 const submit = (event: FormEvent) => {
@@ -53,6 +55,8 @@ export function CoordinatorPanel() {
     linesError,
     text,
     focusAsks,
+    entries,
+    answers,
   } = state;
   const root = useRef<HTMLElement>(null);
   const hadFocus = root.current?.contains(document.activeElement) === true;
@@ -78,6 +82,20 @@ export function CoordinatorPanel() {
   const block = sendBlock({ busy, state: shown, canSay: can('say'), text });
   const [hint, tone] = hintOf({ text, busy, line, state: shown });
   const startLine = line?.act === 'open' ? line.text : null;
+  const empty = emptyOf({ entries, answers, state: shown });
+  const startButton = absent && view.actions.includes('open') && (
+    <Button
+      type="button"
+      variant="primary"
+      size="action"
+      className="phone:min-h-11"
+      id="coordinator-start"
+      {...gate(wait, 'Start a coordinator session in a quiet tab of the Herdr app')}
+      onClick={() => coordinator.start()}
+    >
+      <span className="label">{ended ? 'Start a new session' : 'Start a session'}</span>
+    </Button>
+  );
 
   return (
     <section
@@ -170,7 +188,30 @@ export function CoordinatorPanel() {
       >
         {banner}
       </p>
-      <div className="relative flex min-h-0 flex-1">
+      {empty && (
+        <Empty
+          id="coordinator-empty"
+          icon="message"
+          {...empty}
+          action={
+            startButton && (
+              <>
+                {startButton}
+                {startLine && (
+                  <p
+                    className="m-0 text-sm text-destructive [overflow-wrap:anywhere] whitespace-pre-line"
+                    id="coordinator-start-text"
+                    role="alert"
+                  >
+                    {startLine}
+                  </p>
+                )}
+              </>
+            )
+          }
+        />
+      )}
+      <div className="relative flex min-h-0 flex-1" hidden={empty !== null}>
         <CoordinatorLog />
       </div>
       <div className="flex flex-none flex-col gap-2 px-[max(14px,calc((100%-104ch)/2-14px))] pb-3.5 font-mono text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5">
@@ -217,7 +258,7 @@ export function CoordinatorPanel() {
         <div
           className="flex flex-wrap items-center gap-x-3 gap-y-2 font-sans text-[0.78125rem] leading-[1.5]"
           id="coordinator-start-block"
-          hidden={!(absent && view.actions.includes('open'))}
+          hidden={empty !== null || !startButton}
         >
           <p
             className="m-0 flex-[1_1_100%] text-destructive [overflow-wrap:anywhere] whitespace-pre-line"
@@ -227,17 +268,7 @@ export function CoordinatorPanel() {
           >
             {startLine}
           </p>
-          <Button
-            type="button"
-            variant="primary"
-            size="action"
-            className="phone:min-h-11"
-            id="coordinator-start"
-            {...gate(wait, 'Start a coordinator session in a quiet tab of the Herdr app')}
-            onClick={() => coordinator.start()}
-          >
-            <span className="label">{ended ? 'Start a new session' : 'Start a session'}</span>
-          </Button>
+          {empty === null && startButton}
         </div>
       </div>
     </section>

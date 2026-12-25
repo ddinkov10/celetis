@@ -1,5 +1,5 @@
 import type { Board } from '../../engine/board/types.ts';
-import type { Page } from '../../engine/node_modules/@playwright/test/index.js';
+import { expect, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
 
 export async function arrange(page: Page, shape: (board: Board) => Board): Promise<{ errors: string[] }> {
   await page.route('**/api/board', async (route) => {
@@ -12,4 +12,13 @@ export async function arrange(page: Page, shape: (board: Board) => Board): Promi
     if (message.type() === 'error') errors.push(message.text());
   });
   return { errors };
+}
+
+export async function tabTo(page: Page, control: Locator) {
+  await expect(control).toBeVisible();
+  for (let at = 0; at < 60; at++) {
+    if (await control.evaluate((element) => element === element.ownerDocument.activeElement)) return;
+    await page.keyboard.press('Tab');
+  }
+  throw new Error(`Tab does not reach ${control}`);
 }
