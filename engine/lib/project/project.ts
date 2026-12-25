@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
-import { mainCheckout, runGit } from '../process/git.ts';
+import { findCheckout, mainCheckout, runGit } from '../process/git.ts';
 
 const configName = '.celetis.yaml';
 const hasConfig = (folder: string) => lstatSync(join(folder, configName), { throwIfNoEntry: false }) !== undefined;
@@ -48,13 +48,10 @@ export async function findProject(
 export async function projectFolders(
   cwd: string,
 ): Promise<Readonly<{ root: string; top: string; main: string; mainTop: string }> | null> {
-  const found = await runGit(['rev-parse', '--show-toplevel'], { cwd });
-  if (found.code !== 0) {
-    if (found.code === 128 && found.stderr.startsWith('fatal: not a git repository')) return null;
-    throw new HostError(found.stderr.trimEnd(), exits.blocked);
-  }
-  const top = await realpath(found.stdout.replace(/\n$/, ''));
-  const mainTop = await mainCheckout(cwd);
+  const found = await findCheckout(cwd);
+  if (found === null) return null;
+  const { top } = found;
+  const mainTop = await mainCheckout(cwd, found);
   const root = nearestRoot(await realpath(cwd), top, hasConfig) ?? top;
   return { root, top, main: join(mainTop, relative(top, root)), mainTop };
 }
