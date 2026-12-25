@@ -1297,4 +1297,3 @@ Of the cards and the page:
 - The lane icons are the one place where the page knows four names of a flow. They change no rule.
 - With a gate that is `auto` in the main YAML, the run of a Run press goes on with that step in a new
   tab. Between two sessions the card is in Running with `Starting`.
-
