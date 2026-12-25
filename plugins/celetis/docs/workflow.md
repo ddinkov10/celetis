@@ -233,7 +233,9 @@ session. `<terminal>` below is the hc terminal of the tab:
    Claude Code can answer `/exit` with a dialog and keep running (below). A failed request leaves
    the session open and prints a recovery action.
 4. Otherwise it pauses five seconds and checks again. `hc wait` returns at once while the host
-   does not work, so this pause permits a new resolver check while the session remains idle. An error
+   does not work, so this pause permits a new resolver check while the session remains idle. After a
+   `waiting` verdict, the job reads the resolver for the same turn at most once each 60 seconds. It still
+   reads the turn each five seconds, and a new turn gets its resolver check at once. An error
    that stops the job prints one line at once, and the session stays open.
 
 Two decisions have the same result when both are a Run of the same step, or both are a stop with

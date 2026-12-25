@@ -145,6 +145,7 @@ import {
 export const removed = 'the engine version of this daemon was removed after an update; start the daemon again';
 
 const attentive: ReadonlySet<RunState> = new Set(['running', 'checking', 'waiting', 'exiting', 'stopping']);
+const waitingReadMs = 60_000;
 const idle: Record<TerminalStatus, boolean> = { idle: true, done: true, error: true, working: false, blocked: false };
 export const die = (message: string, code: ExitCode): never => {
   throw new HostError(`daemon: ${message}`, code);
@@ -730,6 +731,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   ) => {
     const adapter = hostAdapter(host);
     let retained: TurnKey | null = null;
+    let decidedMs = 0;
     let reported: string | null = null;
     let waitFailed = false;
     while (!abort.aborted) {
@@ -749,6 +751,8 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
       if (observed && !observed.idle) {
         retained = null;
         if (!(await publish(host, 'checking', observed.turn))) return false;
+      } else if (turn && sameTurn(turn, retained) && performance.now() - decidedMs < waitingReadMs) {
+        // The verdict of this turn holds: only a change from outside the session can move it.
       } else if (turn) {
         if (!sameTurn(turn, retained) && !(await publish(host, 'checking', turn))) return false;
         const { next: first, line: firstLine } = await nextOf(n, await fresh(), abort);
@@ -853,6 +857,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
           }
           if (verdict !== 'exiting' && !(await publish(host, verdict, turn))) return false;
           retained = verdict === 'waiting' ? turn : null;
+          decidedMs = performance.now();
         }
       } else {
         retained = null;
