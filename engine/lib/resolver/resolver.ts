@@ -87,8 +87,9 @@ function reader(operation: Operation, signal?: AbortSignal) {
 
   const listedIssues = async () => (await tracker.issues('open')).filter((issue) => !issue.pull);
 
-  async function openIssues(): Promise<Fetched[]> {
+  async function openIssues(listed?: () => void): Promise<Fetched[]> {
     const issues = await listedIssues();
+    listed?.();
     const histories = await tracker.timelines(issues);
     return issues.map((issue) => ({ issue, data: issueData(issue, histories.get(issue.key) ?? []) }));
   }
@@ -431,6 +432,7 @@ export async function nextBoard(
   operation: Operation,
   signal: AbortSignal,
   targets?: readonly IssueKey[],
+  listed?: () => void,
 ): Promise<{
   data: { rows: readonly IssueRow[]; closed: boolean; replaced: readonly IssueKey[] } | null;
   stderr: string;
@@ -444,7 +446,7 @@ export async function nextBoard(
       const replaced = new Set<IssueKey>(selected ?? []);
       const { open, closed } =
         selected === null
-          ? { open: await read.openIssues(), closed: false }
+          ? { open: await read.openIssues(listed), closed: false }
           : await selectedIssues(read.tracker, selected, replaced, failed, signal);
       const pulls = (await read.codeHost.pulls({ state: 'open' })).filter((pr) =>
         selected === null ? holdsAnyKey(pr.head.ref) : [...selected].some((key) => holdsKey(pr.head.ref, key)),

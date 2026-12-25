@@ -104,16 +104,20 @@ export function mergeRows(
   return [...rows, ...previous.filter((issue) => !gone.has(issue.number))].sort(compareIssues);
 }
 
-export async function together<A, B>(
-  first: () => Promise<A>,
+export async function overlapped<A, B>(
+  first: (begin: () => void) => Promise<A>,
   second: (signal: AbortSignal) => Promise<B>,
   signal: AbortSignal,
 ): Promise<[A, B]> {
   const stop = new AbortController();
-  const other = second(AbortSignal.any([signal, stop.signal]));
-  other.catch(() => {});
+  let started: Promise<B> | undefined;
+  const begin = () => {
+    started ??= second(AbortSignal.any([signal, stop.signal]));
+    started.catch(() => {});
+    return started;
+  };
   try {
-    return [await first(), await other];
+    return [await first(begin), await begin()];
   } finally {
     stop.abort();
   }
@@ -131,8 +135,8 @@ async function readDocument(
   const { tracker } = services(config, main, signal);
   const common = operation.checkout.common as string;
   const domains = domainNames(config);
-  const readIssueRows = async () => {
-    const { data, stderr } = await nextBoard(operation, signal, target?.numbers);
+  const readIssueRows = async (listed?: () => void) => {
+    const { data, stderr } = await nextBoard(operation, signal, target?.numbers, listed);
     if (data) return data;
     signal.throwIfAborted();
     throw new Error(stderr.trim() || `cannot read the issues from ${tracker.name}`);
@@ -142,7 +146,7 @@ async function readDocument(
       ? localHistory(main, config.tracker, tracker, stop, config.trunk ?? null, domains)
       : readHistory(client(main, stop), common, config.trunk ?? null, domains);
   const overlaps = !target && config.tracker === 'github';
-  const [data, early] = overlaps ? await together(readIssueRows, landed, signal) : [await readIssueRows(), null];
+  const [data, early] = overlaps ? await overlapped(readIssueRows, landed, signal) : [await readIssueRows(), null];
   const history = early ?? (target && !data.closed ? target.previous.history : await landed(signal));
   const mode = asUnattended(config, unattended());
   const flow: Flow = {
