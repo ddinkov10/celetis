@@ -13,7 +13,7 @@ async function field(pid: number, name: string): Promise<string | null> {
   return result.code === 0 ? result.stdout.trimEnd() : null;
 }
 
-function signalable(pid: number): boolean {
+export function signalable(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
@@ -42,11 +42,10 @@ export async function processState(pid: number, start: string): Promise<ProcessS
     const read = windowsProcess(pid);
     return read.state === 'runs' ? (read.start === start ? 'runs' : 'gone') : read.state;
   }
-  const state = await pidState(pid);
-  if (state !== 'runs') return state;
-  const begun = await field(pid, 'lstart=');
-  if (!begun) return 'unknown';
-  return begun === start ? 'runs' : 'gone';
+  if (!signalable(pid)) return 'gone';
+  const row = /^\s*(\S+)\s+(\S.*)$/.exec((await field(pid, 'stat=,lstart=')) ?? '');
+  if (!row) return 'unknown';
+  return /[ZX]/.test(row[1] as string) || row[2] !== start ? 'gone' : 'runs';
 }
 
 export type ProcessRow = Readonly<{ pid: number; ppid: number; tty: string; start: string }>;
