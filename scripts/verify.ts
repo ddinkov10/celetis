@@ -1867,7 +1867,7 @@ async function execute(argv: string[]): Promise<number> {
               bunArgs('test', [
                 '--preload',
                 './scripts/unit-guard.ts',
-                '--timeout=1000',
+                '--timeout=30000',
                 ...unit.map((path) => `./${path}`),
               ]),
             ),

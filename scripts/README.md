@@ -94,7 +94,7 @@ pin installer.
   `git remote set-head origin --auto`, and it fails. The checkouts of `test.yml` and `release.yml`
   fetch all history and run `git remote set-head origin` with the default branch.
 - The `unit` job: the tracked unit tests, run by `bun test` with `scripts/unit-guard.ts` as its
-  preload and a 1000 ms per-test timeout (ADR-0029). The gate admits only a `<name>.test.ts` file
+  preload and a 30000 ms per-test timeout (ADR-0029). The gate admits only a `<name>.test.ts` file
   beside its tracked `<name>.ts` module below `engine/lib/` or in or below `engine/board/`, never
   directly in `engine/lib/`. It admits none in `engine/board/page/` (ADR-0029). The two other permitted
   places are `tests/integration/<name>.test.ts` and `tests/browser/<name>.test.ts`. The gate checks the

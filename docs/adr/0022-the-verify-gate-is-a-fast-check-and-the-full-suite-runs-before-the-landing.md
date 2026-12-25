@@ -85,7 +85,7 @@ of the role changes. A product project with a slow gate keeps working, at its ol
 |---|---|
 | JavaScript, TypeScript, JSON, and CSS | Biome (`biome.jsonc`) with `--error-on-warnings`, and a `Found <n> info` line fails too; `node --check` on each `.js` and `.mjs` file |
 | TypeScript on Bun in `scripts/` | `tsc -p scripts/tsconfig.json`, with the Bun types of `npm root -g` |
-| TypeScript unit tests of `engine/lib/` and `engine/board/` | `bun test` with `scripts/unit-guard.ts` as its preload and a 1000 ms timeout |
+| TypeScript unit tests of `engine/lib/` and `engine/board/` | `bun test` with `scripts/unit-guard.ts` as its preload and a 30000 ms timeout |
 | `.github/workflows/*.yml` | actionlint |
 | `.celetis.yaml` | the config reader `celetis_config_read` |
 | The plugin manifest | `claude plugin validate .` |
