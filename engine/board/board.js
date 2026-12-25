@@ -59752,7 +59752,7 @@ function AgentsPanel({ board, now }) {
             max,
             " slots in use",
             /* @__PURE__ */ jsx_runtime48.jsx("span", {
-              className: "grid rotate-90 transition-transform duration-150 group-data-[panel-open]/button:-rotate-90 motion-reduce:transition-none",
+              className: "grid rotate-90 transition-transform duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:-rotate-90 motion-reduce:transition-none",
               children: /* @__PURE__ */ jsx_runtime48.jsx(Icon, {
                 name: "chevron"
               })

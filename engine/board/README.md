@@ -1009,9 +1009,10 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   and the Engine facts show only on All.
 - The header of Agents has the button `<working> of <max> slots in use`. A press opens, under the
   header, a text that names `maxAgents` of `.celetis.yaml`. The text covers nothing and has no number
-  control. The button turns to the Needs-you color when `working` is more than `max`. With no `max`,
-  the header shows `<working> work`, with no button. Under it there is one segment for each slot, up
-  to 12 slots.
+  control. The text opens in 0.2 s and closes in 0.15 s, and the chevron turns in 0.15 s. With reduced
+  motion, the change shows at once. The button turns to the Needs-you color when `working` is more
+  than `max`. With no `max`, the header shows `<working> work`, with no button. Under it there is one
+  segment for each slot, up to 12 slots.
 - Agents lists each step session that holds a slot, and each working Assist or Intake session with
   `holds no slot`. A step session that waits for you shows in Needs you. It leaves the list 15 seconds
   after its status turns to idle, done, or error. An issue card of a run in `slot-wait` is no session,
@@ -1296,3 +1297,4 @@ Of the cards and the page:
 - The lane icons are the one place where the page knows four names of a flow. They change no rule.
 - With a gate that is `auto` in the main YAML, the run of a Run press goes on with that step in a new
   tab. Between two sessions the card is in Running with `Starting`.
+
