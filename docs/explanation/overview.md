@@ -150,7 +150,7 @@ The folder `website/` holds a Docusaurus site that publishes the documents of th
 place, so a document needs no header and no change, and a new document in a published home shows
 with no edit of the site. A link from a document to a file outside the published homes, for example
 an ADR or `AGENTS.md`, opens that file on GitHub. The workflow `.github/workflows/docs.yml` builds
-the site and deploys it to GitHub Pages on each push to `main`; it needs a public repository or a
+the site and deploys it to GitHub Pages on each push to `main` that changes an input of the site. It needs a public repository or a
 plan with Pages, GitHub Actions turned on, and **Pages → Source** set to **GitHub Actions**. The skill
 `docs-site` writes the same files into a product project. The verify gate installs no package of
 the site and builds nothing of it, so a document with a broken link lands, and its deploy fails

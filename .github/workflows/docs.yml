@@ -2,6 +2,13 @@ name: docs
 on:
   push:
     branches: [main]
+    paths:
+      - website/**
+      - docs/explanation/**
+      - docs/tutorials/**
+      - docs/how-to/**
+      - docs/reference/**
+      - .github/workflows/docs.yml
   workflow_dispatch:
 concurrency:
   group: pages

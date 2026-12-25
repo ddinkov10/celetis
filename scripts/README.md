@@ -433,8 +433,10 @@ engine, the gate tools and the packages of the board page too, with `scripts/wor
 then `actionlint` and Claude Code with `scripts/install-tools.ts`, then runs the verify gate.
 The workflow is disabled in this repository (ADR-0135), so it does not run.
 
-The workflow `docs.yml` builds the site of `website/` and deploys it to GitHub Pages on each push
-to `main`. It is no check of a change.
+The workflow `docs.yml` builds the site of `website/` and deploys it to GitHub Pages. It runs on
+each push to `main` that changes an input of the site. Its `paths` list names these inputs: `website/`, the homes of
+`website/homes.ts`, and the workflow itself. A new home needs a new line there. Start it by hand with
+`gh workflow run docs.yml --ref main`. It is no check of a change.
 
 The workflow `release.yml` runs on a pushed release tag `v<X.Y.Z>` and stages that version on npm
 for the approval of the maintainer (ADR-0138, ADR-0169; "The release"). It is no check of a change
