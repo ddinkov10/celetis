@@ -1023,9 +1023,9 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
 - A change of the count, of `max`, of the line, or of `slots.error` announces through the polite
   status line, on each tab. The read joins this text with the other notices of that read.
 - Throughput holds the two delivery tiles, Landed per week and Intent to landing. A tile has three
-  parts. The large text is the change against the 7 days before. Below it are the values of the two
-  weeks. Below them are bars for the last eight weeks. One line names the sample, the span, and the
-  source.
+  parts. The large text is the change against the 7 days before. When a week has no value, it is the
+  value of the last 7 days, or `–`. Below it are the values of the two weeks. Below them are bars for
+  the last eight weeks. One line names the sample, the span, and the source.
 - Board has four tabs. Agents holds Needs you, Running, and Idle, with the strip Human sessions
   above. Pipeline holds one column for each item of `flow.stages`, and the fold Not in a step for an
   issue whose step is in no stage. The other tabs are Queue and History. The details of a card open as

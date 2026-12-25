@@ -75,7 +75,7 @@ export const tileOf = (kind: Kind, board: Pick<Board, 'trends'>): Tile => {
   if (few) under.push(few);
   const weekOf = (value: number | null | undefined) =>
     value == null ? NONE : kind === 'landed' ? String(value) : `${value.toFixed(1)} d`;
-  const changeText = change ? `, ${(change as string).replace(/^(\S+) d /, '$1 days ')}` : '';
+  const changeText = change ? `, ${change.replace(/^(\S+) d /, '$1 days ')}` : '';
   const trend = unread || few ? `${unread ?? few}.` : `Trend over the ${span}, from ${source}.`;
   return {
     label,
