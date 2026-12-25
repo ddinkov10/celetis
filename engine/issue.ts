@@ -23,9 +23,16 @@ import type { EpicSubmission } from './lib/epic/schemas.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
 import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
-import { clashRefusal, ensureLabels, ghSteps, ignoresLabelCase, sameLabel } from './lib/setup/labels.ts';
+import {
+  clashRefusal,
+  ensureLabels,
+  ghSteps,
+  ignoresLabelCase,
+  sameLabel,
+  withEarlyLabels,
+} from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
-import { plane } from './lib/tracker/grammar.ts';
+import { github, plane } from './lib/tracker/grammar.ts';
 import { parseHandle } from './lib/tracker/key.ts';
 import { priorityOf } from './lib/tracker/priority.ts';
 import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
@@ -82,10 +89,11 @@ type EngineAct = Exclude<
   | 'priority'
   | 'sync'
 >;
-type Act = Readonly<{
-  ready(context: Context): boolean;
-  writes(context: Context): Writes;
-}>;
+type Act = Readonly<{ ready(context: Context): boolean }> &
+  (
+    | Readonly<{ addsLabel: true; writes(context: Context): Writes }>
+    | Readonly<{ addsLabel?: never; writes(context: Context): Omit<Writes, 'add'> & Readonly<{ add?: never }> }>
+  );
 
 const open = ({ data }: Context) => data.state === 'open';
 const inLane = (context: Context, ...names: Lane[]) =>
@@ -99,6 +107,7 @@ const leavesHold = ({ data, found, argument }: Context, setting: boolean) =>
 
 const acts: Readonly<Record<EngineAct, Act>> = {
   route: {
+    addsLabel: true,
     ready: (context) => open(context) && context.found.kind !== 'epic',
     writes: ({ argument }) => {
       const label = lanes[argument as Lane].label;
@@ -107,6 +116,7 @@ const acts: Readonly<Record<EngineAct, Act>> = {
     },
   },
   base: {
+    addsLabel: true,
     ready: open,
     writes: ({ gh, data, argument }) => {
       const label = baseLabel(argument);
@@ -117,18 +127,25 @@ const acts: Readonly<Record<EngineAct, Act>> = {
     },
   },
   also: {
+    addsLabel: true,
     ready: (context) => open(context) && context.found.kind !== 'epic',
     writes: ({ data, argument }) => ({
       add: markedBranches(data.labels).includes(argument) ? [] : [alsoLabel(argument)],
     }),
   },
   domain: {
+    addsLabel: true,
     ready: open,
     writes: ({ gh, data, domains }) => domainChange(data.labels, domains, ignoresLabelCase(gh)),
   },
   effort: { ready: open, writes: ({ effort, text }) => ({ comment: headed(effort, text.trim()) }) },
-  'needs-info': { ready: open, writes: ({ text }) => ({ comment: text, add: ['needs-info'] }) },
+  'needs-info': {
+    addsLabel: true,
+    ready: open,
+    writes: ({ text }) => ({ comment: text, add: ['needs-info'] }),
+  },
   wontfix: {
+    addsLabel: true,
     ready: open,
     writes: ({ text }) => ({ comment: text, add: ['wontfix'], state: 'closed', state_reason: 'not_planned' }),
   },
@@ -141,6 +158,7 @@ const acts: Readonly<Record<EngineAct, Act>> = {
     writes: ({ text }) => ({ comment: headed(headings.rootCause, text) }),
   },
   plan: {
+    addsLabel: true,
     ready: (context) =>
       (inLane(context, 'feature') && specified(context.data)) || (inLane(context, 'bug') && diagnosed(context.data)),
     writes: ({ data, text }) => ({
@@ -153,6 +171,7 @@ const acts: Readonly<Record<EngineAct, Act>> = {
     writes: () => ({ comment: headings.built, remove: ['ready-for-agent'] }),
   },
   'before-landing': {
+    addsLabel: true,
     ready: landing,
     writes: ({ text, during }) => ({
       comment: `${headings.beforeLanding}\n${marker(during ? 'during-the-build' : 'general')}\n\n${text}`,
@@ -165,6 +184,7 @@ const acts: Readonly<Record<EngineAct, Act>> = {
     writes: ({ text }) => ({ comment: headed(headings.landingRefused, text) }),
   },
   stopped: {
+    addsLabel: true,
     ready: open,
     writes: ({ text }) => ({
       comment: headed(headings.stopped, text),
@@ -173,10 +193,12 @@ const acts: Readonly<Record<EngineAct, Act>> = {
     }),
   },
   'ready-for-human': {
+    addsLabel: true,
     ready: open,
     writes: () => ({ add: ['ready-for-human'], remove: ['ready-for-agent'] }),
   },
   defer: {
+    addsLabel: true,
     ready: (context) => open(context) && context.found.kind !== 'epic',
     writes: ({ data, text }) =>
       data.labels.includes('deferred')
@@ -195,7 +217,11 @@ const acts: Readonly<Record<EngineAct, Act>> = {
       remove: ['needs-info', 'ready-for-human'],
     }),
   },
-  hold: { ready: (context) => inLane(context, 'feature', 'bug'), writes: () => ({ add: ['hold-landing'] }) },
+  hold: {
+    addsLabel: true,
+    ready: (context) => inLane(context, 'feature', 'bug'),
+    writes: () => ({ add: ['hold-landing'] }),
+  },
   state: { ready: () => true, writes: () => ({}) },
 };
 
@@ -637,7 +663,12 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       );
     domains = chosen.names;
   }
-  const gh = services(config, main).tracker;
+  const { tracker } = services(config, main);
+  const stop = new AbortController();
+  const gh =
+    act.addsLabel && tracker.name === github.tracker
+      ? withEarlyLabels(tracker, services(config, main, stop.signal).tracker)
+      : tracker;
   const work = async (): Promise<ExitCode> => {
     const read = await gh.read(n).catch(() => null);
     if (!read) die('blocked', `cannot read #${n} from ${gh.name}`, gh.stderr());
@@ -747,7 +778,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     process.stderr.write(gh.stderr());
     return exits.done;
   };
-  return name === 'state' ? work() : synced(gh, work);
+  return name === 'state' ? work() : synced(gh, work).finally(() => stop.abort());
 }
 
 export async function main(argv: string[]): Promise<ExitCode> {
