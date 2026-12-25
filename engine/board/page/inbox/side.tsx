@@ -72,7 +72,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                 <Icon name="chevron" />
               </span>
             </CollapsibleTrigger>
-            <CollapsibleContent className="basis-full">
+            <CollapsibleContent className="basis-full h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:h-0 data-ending-style:h-0 data-ending-style:duration-150 motion-reduce:transition-none">
               <p className="m-0 pt-2 text-xs text-pretty text-muted-foreground">
                 {max} agents at the same time for this repository. Set by <code className="font-mono">maxAgents</code>{' '}
                 in <code className="font-mono">.celetis.yaml</code>. A session that waits for you holds no slot.
