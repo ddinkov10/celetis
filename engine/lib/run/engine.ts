@@ -345,6 +345,7 @@ export function autoLoop(
   let failure: ExitCode | null = null;
   let crash: { error: unknown } | null = null;
   let quiet = noQuiet;
+  const kept: KeptTimelines = new Map();
   const picking = () => running() && failure === null && crash === null;
   const drain = async () => {
     while (live.size) await Promise.allSettled([...live]);
@@ -388,7 +389,10 @@ export function autoLoop(
         if (end.code !== exits.done && work.kind === 'auto') {
           if (failure === null) options.ending('run');
           failure ??= end.code;
-        } else if (!refused && !started) quiet = quietAfter(quiet, work, performance.now());
+        } else if (!refused && !started) {
+          quiet = quietAfter(quiet, work, performance.now());
+          kept.clear();
+        }
         answer(false);
       },
       (error: unknown) => {
@@ -407,7 +411,6 @@ export function autoLoop(
       const fresh = () => createOperation(checkout, input.selection, 'main');
       let initial: Operation | undefined = await fresh();
       let pulled: number | undefined;
-      const kept: KeptTimelines = new Map();
       await hooks.ready?.();
       const holder = await locks.take('auto');
       if (holder !== null) die(`auto mode of another daemon or its session has PID ${holder}`, exits.prerequisite);
