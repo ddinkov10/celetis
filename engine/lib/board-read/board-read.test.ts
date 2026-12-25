@@ -1,7 +1,7 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import type { IssueRow } from '../resolver/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { association, mergeRows, readIssues, readTrunk } from './board-read.ts';
+import { association, mergeRows, readIssues, readTrunk, together } from './board-read.ts';
 
 const key = (value: string) => value as IssueKey;
 const sha = 'a'.repeat(40);
@@ -128,4 +128,60 @@ test('the domains cost no extra call and enter no cache line', async () => {
   expect(sent).toHaveLength(1);
   expect(JSON.stringify(fresh)).not.toContain('profile');
   expect(JSON.stringify(fresh)).not.toContain('domain');
+});
+
+describe('two reads at the same time', () => {
+  const quiet = new AbortController().signal;
+
+  test('the second read starts before the first one ends', async () => {
+    let start = () => {};
+    const started = new Promise<void>((resolve) => {
+      start = resolve;
+    });
+    const read = together(
+      async () => {
+        await started;
+        return 'rows';
+      },
+      async () => {
+        start();
+        return 'history';
+      },
+      quiet,
+    );
+    expect(await read).toEqual(['rows', 'history']);
+  });
+
+  test('a failure of the first read is the error and stops the second one', async () => {
+    let stopped = false;
+    const read = together(
+      async () => {
+        throw new Error('no rows');
+      },
+      (signal) =>
+        new Promise((_, reject) => {
+          signal.addEventListener('abort', () => {
+            stopped = true;
+            reject(new Error('aborted'));
+          });
+        }),
+      quiet,
+    );
+    await expect(read).rejects.toThrow('no rows');
+    expect(stopped).toBe(true);
+  });
+
+  test('an early failure of the second read waits for the first one', async () => {
+    let ended = false;
+    const read = together(
+      async () => {
+        await Bun.sleep(1);
+        ended = true;
+      },
+      () => Promise.reject(new Error('no history')),
+      quiet,
+    );
+    await expect(read).rejects.toThrow('no history');
+    expect(ended).toBe(true);
+  });
 });

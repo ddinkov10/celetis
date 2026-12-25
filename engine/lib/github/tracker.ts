@@ -298,10 +298,12 @@ export function githubTracker(client: Client): Tracker {
       issues.filter((issue) => issue.comments !== 0),
       50,
     )) {
-      const self = await login();
-      const data = await graphql(
-        graphqlQuery(chunk.map(({ key }) => `i${key}: issue(number: ${key}) { ${timelineItems('')} }`).join(' ')),
-      );
+      const [self, data] = await Promise.all([
+        login(),
+        graphql(
+          graphqlQuery(chunk.map(({ key }) => `i${key}: issue(number: ${key}) { ${timelineItems('')} }`).join(' ')),
+        ),
+      ]);
       for (const { key } of chunk) {
         const nodes = await drain(connectionAt(data, 'repository', `i${key}`, 'timelineItems'), async (cursor) =>
           connectionAt(

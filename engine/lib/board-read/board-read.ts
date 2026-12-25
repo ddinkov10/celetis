@@ -104,6 +104,21 @@ export function mergeRows(
   return [...rows, ...previous.filter((issue) => !gone.has(issue.number))].sort(compareIssues);
 }
 
+export async function together<A, B>(
+  first: () => Promise<A>,
+  second: (signal: AbortSignal) => Promise<B>,
+  signal: AbortSignal,
+): Promise<[A, B]> {
+  const stop = new AbortController();
+  const other = second(AbortSignal.any([signal, stop.signal]));
+  other.catch(() => {});
+  try {
+    return [await first(), await other];
+  } finally {
+    stop.abort();
+  }
+}
+
 async function readDocument(
   main: string,
   reconcile: Reconcile,
@@ -112,21 +127,23 @@ async function readDocument(
   target?: { numbers: readonly IssueKey[]; previous: Document },
 ): Promise<Document> {
   const operation = await createOperation(await locateCheckouts(main), {}, 'main');
-  const { data, stderr } = await nextBoard(operation, signal, target?.numbers);
   const config = operation.mainConfig as Config;
   const { tracker } = services(config, main, signal);
-  if (!data) {
-    signal.throwIfAborted();
-    throw new Error(stderr.trim() || `cannot read the issues from ${tracker.name}`);
-  }
   const common = operation.checkout.common as string;
   const domains = domainNames(config);
-  const history =
-    target && !data.closed
-      ? target.previous.history
-      : config.tracker !== 'github'
-        ? await localHistory(main, config.tracker, tracker, signal, config.trunk ?? null, domains)
-        : await readHistory(client(main, signal), common, config.trunk ?? null, domains);
+  const readIssueRows = async () => {
+    const { data, stderr } = await nextBoard(operation, signal, target?.numbers);
+    if (data) return data;
+    signal.throwIfAborted();
+    throw new Error(stderr.trim() || `cannot read the issues from ${tracker.name}`);
+  };
+  const landed = (stop: AbortSignal) =>
+    config.tracker !== 'github'
+      ? localHistory(main, config.tracker, tracker, stop, config.trunk ?? null, domains)
+      : readHistory(client(main, stop), common, config.trunk ?? null, domains);
+  const overlaps = !target && config.tracker === 'github';
+  const [data, early] = overlaps ? await together(readIssueRows, landed, signal) : [await readIssueRows(), null];
+  const history = early ?? (target && !data.closed ? target.previous.history : await landed(signal));
   const mode = asUnattended(config, unattended());
   const flow: Flow = {
     lanes: Object.fromEntries(Object.entries(lanes).map(([lane, definition]) => [lane, [...definition.steps]])),
