@@ -155,9 +155,9 @@ A refused acceptance of an epic gives no such wait: auto mode goes on with the o
 With the GitHub tracker, auto mode lists the open issues at each pick. It reads the comments and label
 events of an issue again only when its update time, its comment count, or the login changed. It keeps
 them for at most 10 minutes, and not for an issue that changed in the last minute. So a comment edit,
-or a changed association of an author, can reach a pick 10 minutes late. The picked run reads the
-issue again before it starts a step. A run that starts no session makes the next pick read each issue
-again. The board keeps no timeline.
+or a changed association of an author, can delay a pick by 10 minutes. Before auto mode picks an issue,
+it reads that issue again and does each test on the new decision. When a test fails, it goes on with
+the other issues. The board keeps no timeline.
 The command `celetis --agent <host> next-step --open` shows the decision of each open issue. It does
 not show the order of auto mode or the blocker test. [The master daemon](#the-master-daemon), "The
 requests", gives auto off.

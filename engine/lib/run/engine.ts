@@ -345,7 +345,6 @@ export function autoLoop(
   let failure: ExitCode | null = null;
   let crash: { error: unknown } | null = null;
   let quiet = noQuiet;
-  const kept: KeptTimelines = new Map();
   const picking = () => running() && failure === null && crash === null;
   const drain = async () => {
     while (live.size) await Promise.allSettled([...live]);
@@ -389,10 +388,7 @@ export function autoLoop(
         if (end.code !== exits.done && work.kind === 'auto') {
           if (failure === null) options.ending('run');
           failure ??= end.code;
-        } else if (!refused && !started) {
-          quiet = quietAfter(quiet, work, performance.now());
-          kept.clear();
-        }
+        } else if (!refused && !started) quiet = quietAfter(quiet, work, performance.now());
         answer(false);
       },
       (error: unknown) => {
@@ -411,6 +407,7 @@ export function autoLoop(
       const fresh = () => createOperation(checkout, input.selection, 'main');
       let initial: Operation | undefined = await fresh();
       let pulled: number | undefined;
+      const kept: KeptTimelines = new Map();
       await hooks.ready?.();
       const holder = await locks.take('auto');
       if (holder !== null) die(`auto mode of another daemon or its session has PID ${holder}`, exits.prerequisite);
@@ -448,7 +445,7 @@ export function autoLoop(
           if (options.unattended() && config.holdLanding === true) die(holdLine, exits.prerequisite);
           if (current.choice.kind === 'explicit' && (await sourcePlugin(current.host, main, root)) === null)
             await (await import('../plugin/policy.ts')).requireUpdatePolicy(current.host, main);
-          const { nextOpen } = await import('../resolver/resolver.ts');
+          const { nextIssue, nextOpen } = await import('../resolver/resolver.ts');
           const { lineOf } = await import('../resolver/lines.ts');
           const { tracker } = services(config, main, signal);
           if (pulled === undefined || performance.now() - pulled >= 60_000) {
@@ -469,6 +466,7 @@ export function autoLoop(
             const cause = aside.cause instanceof Error ? aside.cause.message : aside.message;
             say(`stop cannot read the set-aside record: ${cause}; auto mode asks again each 60 seconds`);
           } else if (rows && aside) {
+            let latest: Next | undefined;
             const { pick, skipped } = await pickIssue(pickOrder(rows), {
               async passes({ number: key, next }) {
                 const mode = asUnattended(config, hooks.unattended());
@@ -479,6 +477,12 @@ export function autoLoop(
                 return !((await lockHolder(main, issueLock(key))) || (await isRecorded(common, key, line)));
               },
               blockers: (n) => tracker.blockers(n),
+              async fresh(n) {
+                const read = await nextIssue(n, current, signal);
+                process.stderr.write(read.stderr);
+                latest = read.next;
+                return read.next;
+              },
               running,
             });
             // No await may come between this check and `launch`, or a signal can miss the run.
@@ -486,7 +490,7 @@ export function autoLoop(
             if (pick !== null) {
               if (isQuiet(quiet, pick, performance.now())) continue;
               if (skipped.length) say(skipText(skipped));
-              const wait = epicWaitOf(rows.find(({ number }) => number === pick)?.next);
+              const wait = epicWaitOf(latest);
               const picked = { number: pick, selection: input.selection };
               started = await pickRun(
                 wait ? { kind: 'accept', ...picked, wait } : { kind: 'auto', ...picked },
