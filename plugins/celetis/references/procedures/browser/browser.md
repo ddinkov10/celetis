@@ -43,7 +43,7 @@ the browser pane of the host. A server with `--extension`, `--cdp-endpoint`, or
 
 ## The role of a server
 
-Before an agent's first call to a Playwright MCP server, read the configuration of each configured server that runs `@playwright/mcp`. The server name does not matter. The agent reads the configuration as `<plugin>/references/procedures/browser/<host>.md` says.
+Before an agent's first call to a Playwright MCP server, read the configuration of each configured server that runs `@playwright/mcp` or its program `playwright-mcp`. The server name does not matter. The agent reads the configuration as `<plugin>/references/procedures/browser/<host>.md` says.
 The read starts no browser. The role of each server comes from its arguments:
 
 - A server whose mode the arguments do not show has no role, and the agent does not use it: for
