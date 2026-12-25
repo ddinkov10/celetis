@@ -11,6 +11,10 @@ type Scene = {
   done?: boolean;
   slots?: Partial<Board['slots']>;
   title?: string;
+  failedTitle?: string;
+  extraNeeds?: string[];
+  agents?: string[];
+  labLanded?: boolean;
   samples?: (number | null)[];
 };
 
@@ -26,6 +30,10 @@ const shape =
       done = true,
       slots = {},
       title = 'Intent: answer the question',
+      failedTitle = 'Intent: repair the run',
+      extraNeeds = [],
+      agents = [],
+      labLanded = false,
       samples = [0, 1, 2, 1, 3, 2],
     } = scene();
     const lab = Object.values(board.columns).flat()[0] as Card;
@@ -40,8 +48,9 @@ const shape =
       diff: null,
       ...patch,
     });
-    const working = Array.from({ length: running }, (_, at) =>
-      card(`${911 + at}`, {
+    const ids = [...Array.from({ length: running }, (_, at) => `${911 + at}`), ...agents];
+    const working = ids.map((number, at) =>
+      card(number, {
         title: `Intent: build part ${at + 1}`,
         sessionId: `s-run-${at}`,
         step: 'implement',
@@ -50,16 +59,16 @@ const shape =
         since: new Date(Date.now() - 60_000).toISOString(),
       }),
     );
+    const asking = (number: string, name: string) =>
+      card(number, { title: name, sessionId: `s-needs-${number}`, step: 'plan', state: 'waits', waitFor: 'dialog' });
     return {
       ...board,
       noRun: null,
       columns: {
-        needs: needs
-          ? [card('901', { title, sessionId: 's-needs', step: 'plan', state: 'waits', waitFor: 'dialog' })]
-          : [],
+        needs: [...(needs ? [asking('901', title)] : []), ...extraNeeds.map((n) => asking(n, `Intent: ask ${n}`))],
         waiting: [],
         running: working,
-        idle: failed ? [card('902', { title: 'Intent: repair the run', state: 'failed' })] : [],
+        idle: failed ? [card('902', { title: failedTitle, state: 'failed' })] : [],
         human: [],
       },
       history: {
@@ -69,7 +78,7 @@ const shape =
         entries: done
           ? [
               {
-                number: '903' as IssueKey,
+                number: labLanded ? (lab.number as IssueKey) : ('903' as IssueKey),
                 title: 'Intent: land the change',
                 url: null,
                 domains: [],
@@ -99,6 +108,7 @@ async function open(page: Page, board: string, scene: () => Scene) {
     const width = page.viewportSize()?.width ?? 0;
     expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(width);
     expect(errors).toEqual([]);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   };
 }
 
@@ -238,5 +248,136 @@ test('the curve says its content', async ({ page, board }) => {
   const panel = frame(page, 'Waited for you, last 24 hours');
   await expect(panel.locator('figcaption span')).toHaveText([/^[A-Z][a-z]{2} \d{1,2} \d\d:\d\d$/, 'Now']);
   await expect(panel).toContainText('Now 0 issues wait for you. The highest count of the last 24 hours is 0.');
+  await clean();
+});
+
+const focused = (page: Page) =>
+  page.evaluate<string>(
+    "document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? ''",
+  );
+
+const row = (page: Page, list: string, at: number) => home(page).locator(`[data-list="${list}"] > li`).nth(at);
+const titleOf = (page: Page, list: string, at: number) => row(page, list, at).getByRole('button').first();
+const doneOf = (page: Page, list: string, at: number) => row(page, list, at).getByRole('button', { name: /^Done:/ });
+const heading = (page: Page, name: string) => home(page).getByRole('heading', { name, exact: true });
+const gotItOf = (page: Page) => home(page).getByRole('button', { name: 'Got it' });
+const stored = (page: Page) => page.evaluate<string>('JSON.stringify(Object.entries(localStorage))');
+
+test('Tab follows the screen', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({}));
+  await tab(page, 'All').focus();
+  const seen: string[] = [];
+  for (let at = 0; at < 12; at++) {
+    await page.keyboard.press('Tab');
+    seen.push(await focused(page));
+  }
+  const agent = (part: number) => expect.stringContaining(`build part ${part}`);
+  expect(seen).toEqual([
+    'Got it',
+    'answer the question',
+    'Open: answer the question',
+    'Done: answer the question',
+    'repair the run',
+    'Open: repair the run',
+    'Done: repair the run',
+    '2 of 3 slots in use',
+    agent(1),
+    agent(2),
+    'land the change',
+    'Done: land the change',
+  ]);
+  await clean();
+});
+
+test('Done moves to the next row', async ({ page, board }) => {
+  let scene: Scene = { done: false };
+  const clean = await open(page, board, () => scene);
+  const rows = home(page).locator('[data-list="inbox"] > li');
+  await doneOf(page, 'inbox', 0).focus();
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveCount(1);
+  await expect(titleOf(page, 'inbox', 0)).toBeFocused();
+  await doneOf(page, 'inbox', 0).focus();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Needs you')).toBeFocused();
+
+  scene = { done: false, extraNeeds: ['904'] };
+  await page.evaluate('localStorage.clear()');
+  await page.reload();
+  await expect(rows).toHaveCount(3);
+  const before = await titleOf(page, 'inbox', 1).textContent();
+  await doneOf(page, 'inbox', 2).focus();
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveCount(2);
+  await expect(titleOf(page, 'inbox', 1)).toBeFocused();
+  await expect(titleOf(page, 'inbox', 1)).toHaveText(before ?? '');
+  await clean();
+});
+
+test('Done in the Done list', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({ needs: false, failed: false }));
+  await doneOf(page, 'done', 0).focus();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Needs you')).toBeFocused();
+  await page.evaluate('localStorage.clear()');
+  await page.reload();
+  await tab(page, 'Done').click();
+  await doneOf(page, 'done', 0).focus();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Done since you looked')).toBeFocused();
+  await clean();
+});
+
+test('Got it moves to the heading', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({}));
+  await gotItOf(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'Needs you')).toBeFocused();
+  await expect(gotItOf(page)).toHaveAttribute('aria-disabled', 'true');
+  const undo = page.getByRole('button', { name: 'Undo' });
+  await expect(undo).toHaveCount(0);
+  const before = await stored(page);
+  await gotItOf(page).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  await expect(gotItOf(page)).toBeFocused();
+  await expect(undo).toHaveCount(0);
+  expect(await stored(page)).toBe(before);
+  await clean();
+});
+
+test('a polled read keeps the focus', async ({ page, board }) => {
+  let scene: Scene = {};
+  const clean = await open(page, board, () => scene);
+  const failed = home(page).locator('[data-list="inbox"] > li[data-key="k-902"]');
+  await failed.getByRole('button', { name: /^Open:/ }).focus();
+  scene = { failedTitle: 'Intent: repair it again', extraNeeds: ['904'] };
+  await expect(home(page).locator('[data-list="inbox"] > li')).toHaveCount(3);
+  await expect(failed.getByRole('button', { name: 'Open: repair it again' })).toBeFocused();
+  await clean();
+});
+
+const openAndClose = async (page: Page, control: Locator) => {
+  await control.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#panel-title')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(control).toBeFocused();
+};
+
+test('the details close to their row', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({ agents: ['903'] }));
+  await openAndClose(page, titleOf(page, 'inbox', 0));
+  await openAndClose(page, titleOf(page, 'done', 0));
+  await openAndClose(page, home(page).locator('[data-list="agents"] > li[data-key="k-903"] button'));
+  await clean();
+});
+
+test('History keeps its return', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({ labLanded: true }));
+  await expect(titleOf(page, 'done', 0)).toBeVisible();
+  await page.getByRole('button', { name: /^Board/ }).click();
+  await page.getByRole('tab', { name: 'History', exact: true }).click();
+  await openAndClose(page, page.locator('#history-pane [data-history-key]'));
   await clean();
 });

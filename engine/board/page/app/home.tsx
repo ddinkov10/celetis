@@ -56,7 +56,9 @@ export function Home() {
   const focusOut = (event: FocusEvent<HTMLElement>) => {
     const node = rowOf(event);
     queueMicrotask(() => {
-      if (spot.current?.node === node && node?.isConnected) spot.current = null;
+      // A scripted focus move inside one row runs this after the new focusin.
+      if (spot.current?.node === node && node?.isConnected && !node.contains(document.activeElement))
+        spot.current = null;
     });
   };
   useLayoutEffect(() => {
@@ -69,7 +71,9 @@ export function Home() {
     }
     spot.current = null;
     if (document.activeElement !== document.body || !home.checkVisibility()) return;
-    const mine = [...home.querySelectorAll<HTMLElement>(`[data-list="${was.list}"] > li`)];
+    const mine = [...home.querySelectorAll<HTMLElement>(`[data-list="${was.list}"] > li`)].filter((each) =>
+      each.querySelector('button'),
+    );
     const row = mine.find((each) => each.dataset.key === was.key) ?? mine[Math.min(was.index, mine.length - 1)];
     (
       row?.querySelector('button') ??

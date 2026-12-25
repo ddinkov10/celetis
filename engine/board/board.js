@@ -29166,11 +29166,17 @@ var setShell = (next, active = document.activeElement) => {
 var focusPanel = () => document.getElementById("panel").querySelector(PANEL_FOCUS)?.focus({ preventScroll: true });
 var setArea = (area) => setShell({ ...shell(), area, back: null });
 var setTab = (tab) => setShell({ ...shell(), area: "board", tab, back: null });
+var homeList;
+var keepHomeList = () => {
+  if (shell().details === null)
+    homeList = document.activeElement?.closest("#area-home [data-list]")?.dataset.list;
+};
 var backOf = () => shell().details === null ? shell().area === "home" ? "home" : null : shell().back;
 var showCoordinator = () => setArea("coordinator");
 var openDetails = (key, tab = "status") => {
   if (!screen.index().byKey.has(key))
     return;
+  keepHomeList();
   revealCard(key);
   const opened = screen.index().byKey.get(key)?.card.number;
   if (opened !== null && opened !== undefined)
@@ -29216,6 +29222,7 @@ var revealCard = (key) => {
   screen.setEpicOpen(entry.card.epic.number, true);
 };
 var openIssue = (number, tab, opener) => {
+  keepHomeList();
   inboxStore.opened(number);
   setShell({
     ...shell(),
@@ -29243,7 +29250,8 @@ function closeDetails(refocus) {
     return;
   if (isCard && back === null)
     revealCard(key);
-  const target = back !== null ? document.querySelector(`#area-${back} [data-key="${CSS.escape(key)}"] button`) : isCard ? document.querySelector(`#tp-board [data-key="${CSS.escape(key)}"]`) : opener === "history" && number !== null ? document.querySelector(`[data-history-key="${CSS.escape(number)}"]`) : null;
+  const inBack = (list) => document.querySelector(`#area-${back} ${list} [data-key="${CSS.escape(key)}"] button`);
+  const target = back !== null ? (homeList ? inBack(`[data-list="${homeList}"]`) : null) ?? inBack("") : isCard ? document.querySelector(`#tp-board [data-key="${CSS.escape(key)}"]`) : opener === "history" && number !== null ? document.querySelector(`[data-history-key="${CSS.escape(number)}"]`) : null;
   ((target?.checkVisibility()) ? target : (isCard && back === null ? stageStop() : null) ?? areaStop()).focus({
     preventScroll: true
   });
@@ -59952,7 +59960,7 @@ function Home() {
   const focusOut = (event) => {
     const node = rowOf(event);
     queueMicrotask(() => {
-      if (spot.current?.node === node && node?.isConnected)
+      if (spot.current?.node === node && node?.isConnected && !node.contains(document.activeElement))
         spot.current = null;
     });
   };
@@ -59968,7 +59976,7 @@ function Home() {
     spot.current = null;
     if (document.activeElement !== document.body || !home.checkVisibility())
       return;
-    const mine = [...home.querySelectorAll(`[data-list="${was.list}"] > li`)];
+    const mine = [...home.querySelectorAll(`[data-list="${was.list}"] > li`)].filter((each) => each.querySelector("button"));
     const row = mine.find((each) => each.dataset.key === was.key) ?? mine[Math.min(was.index, mine.length - 1)];
     (row?.querySelector("button") ?? home.querySelector("[data-heading]") ?? document.getElementById("work"))?.focus();
   });
