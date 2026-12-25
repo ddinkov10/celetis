@@ -124,9 +124,12 @@ export async function mainCheckout(cwd: string): Promise<string> {
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
     return realpath(result.stdout.replace(/\n$/, ''));
   };
-  const active = await gitPath(['--show-toplevel']);
-  const common = await realpath(await commonDir(cwd));
-  if ((await gitPath(['--absolute-git-dir'])) === common) return active;
+  const [active, common, own] = await Promise.all([
+    gitPath(['--show-toplevel']),
+    commonDir(cwd).then((path) => realpath(path)),
+    gitPath(['--absolute-git-dir']),
+  ]);
+  if (own === common) return active;
   const listed = await runGit(['worktree', 'list', '--porcelain', '-z'], { cwd });
   if (listed.code !== 0) throw new HostError(listed.stderr.trimEnd(), exits.blocked);
   const first = listed.stdout.split('\0\0')[0]?.split('\0') ?? [];

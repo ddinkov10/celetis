@@ -83,9 +83,11 @@ export async function locateCheckouts(
       });
     throw new HostError(found.stderr.trimEnd(), exits.blocked);
   }
-  const common = await realpath(await commonDir(cwd));
-  const activeTop = await realpath(found.stdout.replace(/\n$/, ''));
-  const mainTop = await mainCheckout(cwd);
+  const [common, activeTop, mainTop] = await Promise.all([
+    commonDir(cwd).then((path) => realpath(path)),
+    realpath(found.stdout.replace(/\n$/, '')),
+    mainCheckout(cwd),
+  ]);
   const { root: active, others } = await findProject(cwd, activeTop, unwired);
   const folder = relative(activeTop, active).split(sep).join('/');
   return Object.freeze({
