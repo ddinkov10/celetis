@@ -139,7 +139,9 @@ test('a row shows its reason, its facts, and two acts', async ({ page, board }) 
 
 test('a long last word makes no horizontal scroll', async ({ page, board }) => {
   const clean = await open(page, board, () => ({ title: `Intent: see ${'x'.repeat(80)}` }));
-  await expect(frame(page, 'Needs you').getByRole('img', { name: 'Unread' }).first()).toBeVisible();
+  const needs = frame(page, 'Needs you');
+  await expect(needs.getByRole('img', { name: 'Unread' }).first()).toBeVisible();
+  expect(await needs.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
   await clean();
 });
 

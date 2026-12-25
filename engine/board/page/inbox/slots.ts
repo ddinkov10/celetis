@@ -5,7 +5,7 @@ export const plural = (n: number, one: string, many: string) => (n === 1 ? one :
 export const agentSessions = (board: Board): Card[] =>
   board.columns.running.filter((card) => card.sessionId !== null && card.number !== null);
 
-export const waitingSteps = (board: Board): number =>
+const waitingSteps = (board: Board): number =>
   board.columns.needs.filter((card) => card.number !== null && card.step !== null && card.state === 'waits').length;
 
 const countText = ({ working, max }: Board['slots']) =>

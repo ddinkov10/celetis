@@ -19,11 +19,24 @@ const TITLE = 'line-clamp-2 text-sm leading-[1.35] wrap-anywhere';
 
 const iso = (at: number) => new Date(at).toISOString();
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Panel({
+  title,
+  aside,
+  isFocusTarget = false,
+  children,
+}: {
+  title: string;
+  aside?: ReactNode;
+  isFocusTarget?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section className="grid gap-3 border-t border-border px-4 py-4 first:border-t-0 phone:px-3" aria-label={title}>
-      <div className="flex min-h-7 items-center">
-        <h3 className={NAME}>{title}</h3>
+      <div className="flex min-h-7 flex-wrap items-center gap-x-2">
+        <h3 className={NAME} {...(isFocusTarget && { tabIndex: -1, 'data-heading': '' })}>
+          {title}
+        </h3>
+        {aside}
       </div>
       {children}
     </section>
@@ -35,12 +48,11 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
   const listed = agentSessions(board);
   const over = max !== null && working > max;
   return (
-    <section className="grid gap-3 border-t border-border px-4 py-4 first:border-t-0 phone:px-3" aria-label="Agents">
-      <div className="flex min-h-7 flex-wrap items-center gap-x-2">
-        <h3 className={NAME} tabIndex={-1} data-heading="">
-          Agents
-        </h3>
-        {max === null ? (
+    <Panel
+      title="Agents"
+      isFocusTarget
+      aside={
+        max === null ? (
           <span className={SMALL}>{working} work</span>
         ) : (
           <Collapsible className="contents">
@@ -67,8 +79,9 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
               </p>
             </CollapsibleContent>
           </Collapsible>
-        )}
-      </div>
+        )
+      }
+    >
       {error !== null && <p className="m-0 text-sm wrap-anywhere text-destructive">{error}</p>}
       {max !== null && max <= 12 && (
         <div className="flex gap-1" aria-hidden="true">
@@ -126,7 +139,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
           ))}
         </ol>
       )}
-    </section>
+    </Panel>
   );
 }
 

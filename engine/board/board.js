@@ -59633,17 +59633,26 @@ var SMALL2 = "text-xs text-muted-foreground";
 var NAME = "m-0 mr-auto text-sm font-semibold text-foreground";
 var TITLE = "line-clamp-2 text-sm leading-[1.35] wrap-anywhere";
 var iso2 = (at) => new Date(at).toISOString();
-function Panel2({ title, children }) {
+function Panel2({
+  title,
+  aside,
+  isFocusTarget = false,
+  children
+}) {
   return /* @__PURE__ */ jsx_runtime48.jsxs("section", {
     className: "grid gap-3 border-t border-border px-4 py-4 first:border-t-0 phone:px-3",
     "aria-label": title,
     children: [
-      /* @__PURE__ */ jsx_runtime48.jsx("div", {
-        className: "flex min-h-7 items-center",
-        children: /* @__PURE__ */ jsx_runtime48.jsx("h3", {
-          className: NAME,
-          children: title
-        })
+      /* @__PURE__ */ jsx_runtime48.jsxs("div", {
+        className: "flex min-h-7 flex-wrap items-center gap-x-2",
+        children: [
+          /* @__PURE__ */ jsx_runtime48.jsx("h3", {
+            className: NAME,
+            ...isFocusTarget && { tabIndex: -1, "data-heading": "" },
+            children: title
+          }),
+          aside
+        ]
       }),
       children
     ]
@@ -59653,71 +59662,60 @@ function AgentsPanel({ board, now }) {
   const { working, max, error, line } = board.slots;
   const listed = agentSessions(board);
   const over = max !== null && working > max;
-  return /* @__PURE__ */ jsx_runtime48.jsxs("section", {
-    className: "grid gap-3 border-t border-border px-4 py-4 first:border-t-0 phone:px-3",
-    "aria-label": "Agents",
-    children: [
-      /* @__PURE__ */ jsx_runtime48.jsxs("div", {
-        className: "flex min-h-7 flex-wrap items-center gap-x-2",
-        children: [
-          /* @__PURE__ */ jsx_runtime48.jsx("h3", {
-            className: NAME,
-            tabIndex: -1,
-            "data-heading": "",
-            children: "Agents"
+  return /* @__PURE__ */ jsx_runtime48.jsxs(Panel2, {
+    title: "Agents",
+    isFocusTarget: true,
+    aside: max === null ? /* @__PURE__ */ jsx_runtime48.jsxs("span", {
+      className: SMALL2,
+      children: [
+        working,
+        " work"
+      ]
+    }) : /* @__PURE__ */ jsx_runtime48.jsxs(Collapsible, {
+      className: "contents",
+      children: [
+        /* @__PURE__ */ jsx_runtime48.jsxs(CollapsibleTrigger2, {
+          render: /* @__PURE__ */ jsx_runtime48.jsx(Button2, {
+            variant: "quiet",
+            className: cn("-mr-2 h-7 gap-1 px-2 font-normal phone:h-11 phone:min-w-11", over && "text-needs hover:text-needs")
           }),
-          max === null ? /* @__PURE__ */ jsx_runtime48.jsxs("span", {
-            className: SMALL2,
-            children: [
-              working,
-              " work"
-            ]
-          }) : /* @__PURE__ */ jsx_runtime48.jsxs(Collapsible, {
-            className: "contents",
-            children: [
-              /* @__PURE__ */ jsx_runtime48.jsxs(CollapsibleTrigger2, {
-                render: /* @__PURE__ */ jsx_runtime48.jsx(Button2, {
-                  variant: "quiet",
-                  className: cn("-mr-2 h-7 gap-1 px-2 font-normal phone:h-11 phone:min-w-11", over && "text-needs hover:text-needs")
-                }),
-                children: [
-                  working,
-                  " of ",
-                  max,
-                  " slots in use",
-                  /* @__PURE__ */ jsx_runtime48.jsx("span", {
-                    className: "grid rotate-90 transition-transform duration-150 group-data-[panel-open]/button:-rotate-90 motion-reduce:transition-none",
-                    children: /* @__PURE__ */ jsx_runtime48.jsx(Icon, {
-                      name: "chevron"
-                    })
-                  })
-                ]
-              }),
-              /* @__PURE__ */ jsx_runtime48.jsx(CollapsibleContent, {
-                className: "basis-full",
-                children: /* @__PURE__ */ jsx_runtime48.jsxs("p", {
-                  className: "m-0 pt-2 text-xs text-pretty text-muted-foreground",
-                  children: [
-                    max,
-                    " agents at the same time for this repository. Set by ",
-                    /* @__PURE__ */ jsx_runtime48.jsx("code", {
-                      className: "font-mono",
-                      children: "maxAgents"
-                    }),
-                    " ",
-                    "in ",
-                    /* @__PURE__ */ jsx_runtime48.jsx("code", {
-                      className: "font-mono",
-                      children: ".celetis.yaml"
-                    }),
-                    ". A session that waits for you holds no slot."
-                  ]
-                })
+          children: [
+            working,
+            " of ",
+            max,
+            " slots in use",
+            /* @__PURE__ */ jsx_runtime48.jsx("span", {
+              className: "grid rotate-90 transition-transform duration-150 group-data-[panel-open]/button:-rotate-90 motion-reduce:transition-none",
+              children: /* @__PURE__ */ jsx_runtime48.jsx(Icon, {
+                name: "chevron"
               })
+            })
+          ]
+        }),
+        /* @__PURE__ */ jsx_runtime48.jsx(CollapsibleContent, {
+          className: "basis-full",
+          children: /* @__PURE__ */ jsx_runtime48.jsxs("p", {
+            className: "m-0 pt-2 text-xs text-pretty text-muted-foreground",
+            children: [
+              max,
+              " agents at the same time for this repository. Set by ",
+              /* @__PURE__ */ jsx_runtime48.jsx("code", {
+                className: "font-mono",
+                children: "maxAgents"
+              }),
+              " ",
+              "in ",
+              /* @__PURE__ */ jsx_runtime48.jsx("code", {
+                className: "font-mono",
+                children: ".celetis.yaml"
+              }),
+              ". A session that waits for you holds no slot."
             ]
           })
-        ]
-      }),
+        })
+      ]
+    }),
+    children: [
       error !== null && /* @__PURE__ */ jsx_runtime48.jsx("p", {
         className: "m-0 text-sm wrap-anywhere text-destructive",
         children: error
