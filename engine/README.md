@@ -237,11 +237,13 @@ issue with no hold. The session saves no session record, so the record of a stop
 
 Issue locks and the lock `auto` of auto mode are Git refs under `refs/celetis/locks/`. The owner
 record `{ daemon, session }` holds the PIDs and process start times of the daemon and the foreground
-session. Either live process keeps the lock, also after a killed daemon, and a process that the
-engine cannot read keeps it too. Only a definite read frees it: the process does not exist, has
-another start, or (the daemon PID) does not run `daemon.ts`. So a session that outlives its daemon
-holds the lock until it exits. All hosts and a manual resume share the issue lock. A landing holds
-the lock ref `land-<n>`, with the daemon as owner, or with no daemon the `land` process ([A
+session. On macOS and Linux, a start time is the UTC text of `ps` with the mark `UTC` at its end. A
+text of an earlier v4 release has no mark, and it matches the same start in each time zone. Either
+live process keeps the lock, also after a killed daemon, and a process that the engine cannot read
+keeps it too. Only a definite read frees it: the process does not exist, has another start, or (the
+daemon PID) does not run `daemon.ts`. So a session that outlives its daemon holds the lock until it
+exits. All hosts and a manual resume share the issue lock. A landing holds the lock ref `land-<n>`,
+with the daemon as owner, or with no daemon the `land` process ([A
 landing](../plugins/celetis/docs/workflow.md#a-landing)).
 
 The `no-progress` file in `<git common dir>/celetis/` has one row for each step that ended with no

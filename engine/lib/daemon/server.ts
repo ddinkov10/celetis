@@ -20,6 +20,7 @@ import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand 
 import { shownTarget, targetOf, targetTag } from '../landing/target.ts';
 import { type ProcessState, processStart, processState } from '../process/identity.ts';
 import { childEnv } from '../process/process.ts';
+import { sameStart } from '../process/start.ts';
 import { holdFolder, makePrivateFolder, privateFolderProblem } from '../process/windows.ts';
 import { admitQueue, failQueueLaunch, reconcileQueue, startQueue } from '../queue/actions.ts';
 import { explicitHost, queueSelection, readQueue } from '../queue/queue.ts';
@@ -1126,7 +1127,7 @@ async function serve(
       case 'retry': {
         const { number, waitId } = parsed;
         const waiting = async (record: QuotaRecovery) =>
-          record.daemon.pid === identity.pid && record.daemon.start === identity.start
+          record.daemon.pid === identity.pid && sameStart(record.daemon.start, identity.start)
             ? [...entries.values()].some(({ handle }) => {
                 const view = handle.view();
                 return view.issue === number && view.state !== 'ending' && view.state !== 'finished';

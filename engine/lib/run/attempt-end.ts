@@ -4,6 +4,7 @@ import { stat } from 'node:fs/promises';
 import { hostAdapter } from '../host/hosts.ts';
 import type { UsageAttempt } from '../host/usage.ts';
 import {
+  barrierRow,
   commandNames,
   controllingTerminal,
   descendantsOf,
@@ -14,6 +15,7 @@ import {
   terminateChild,
 } from '../process/identity.ts';
 import { bunArgs, childEnv } from '../process/process.ts';
+import { sameStart } from '../process/start.ts';
 import { type Job, openJob, sessionJobName } from '../process/windows.ts';
 import { startFiles } from '../state/state.ts';
 import { exitGraceMs, requestExit } from '../terminal/terminal.ts';
@@ -70,8 +72,8 @@ async function readAttempt(attemptId: string): Promise<Read | null> {
 }
 
 async function addMembers(members: Map<string, Member>, { rows, marked }: Read, scope: Scope): Promise<void> {
-  const barrier = rows.some((row) => row.pid === scope.barrier.pid && row.start === scope.barrier.start);
-  const below = new Set(barrier ? descendantsOf(rows, scope.barrier.pid).map((row) => row.pid) : []);
+  const isBarrier = (row: ProcessRow) => row.pid === scope.barrier.pid && sameStart(row.start, scope.barrier.start);
+  const below = new Set(rows.some(isBarrier) ? descendantsOf(rows, scope.barrier.pid).map((row) => row.pid) : []);
   const shell = new Set([scope.shell, ...descendantsOf(rows, scope.shell).map((row) => row.pid)]);
   const found: Omit<Member, 'name'>[] = [];
   for (const row of rows) {
@@ -79,7 +81,7 @@ async function addMembers(members: Map<string, Member>, { rows, marked }: Read, 
       row.pid === 1 ||
       row.pid === process.pid ||
       row.pid === scope.control ||
-      (row.pid === scope.barrier.pid && row.start === scope.barrier.start) ||
+      isBarrier(row) ||
       (shell.has(row.pid) && !below.has(row.pid))
     )
       continue;
@@ -107,7 +109,7 @@ async function addMembers(members: Map<string, Member>, { rows, marked }: Read, 
 export async function recordMembers(attemptId: string, owned: OwnedSession): Promise<Members | null> {
   if (owned.shell === null || owned.tty === null) return null;
   const read = await readAttempt(attemptId);
-  if (!read?.rows.some((row) => row.pid === owned.pid && row.start === owned.start)) return null;
+  if (!read || typeof (await barrierRow(read.rows, owned)) === 'string') return null;
   const members = new Map<string, Member>();
   const scope: Scope = {
     barrier: owned,
@@ -299,10 +301,10 @@ export async function endOwnedAttempt(
     rows = await processTable();
   }
   if (!rows && recorded) return unverified('the process table could not be read');
-  const first = rows?.find((row) => row.pid === owned.pid && row.start === owned.start);
-  if (rows && (!first || stop !== null) && owned.shell !== null && owned.tty !== null)
+  const first = rows ? await barrierRow(rows, owned) : 'unknown';
+  if ((first === 'gone' || stop !== null) && owned.shell !== null && owned.tty !== null)
     return endedAttempt(attempt, owned, owned.shell, owned.tty, begun, stop);
-  if (!first) return unverified('the session process could not be read');
+  if (typeof first === 'string') return unverified('the session process could not be read');
   if (!controllingTerminal(first.tty)) return unverified('the session has no controlling terminal');
   const members = new Map<string, Member>();
   const scope: Scope = {

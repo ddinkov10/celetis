@@ -4,6 +4,7 @@ import { HostError } from '../command/errors.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
 import { daemonScript, type ProcessState, processScript, processStart, processState } from '../process/identity.ts';
+import { sameStart } from '../process/start.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { type OwnerRecord, ownerRecordOf, parsed } from './owner.ts';
 import type { identity } from './schemas.ts';
@@ -50,7 +51,7 @@ async function daemonState(daemon: Identity): Promise<ProcessState> {
   return script === 'runs' ? state : script;
 }
 
-const same = (a: Identity | null, b: Identity | null) => !!a && !!b && a.pid === b.pid && a.start === b.start;
+const same = (a: Identity | null, b: Identity | null) => !!a && !!b && a.pid === b.pid && sameStart(a.start, b.start);
 
 async function holderFrom(main: string, owner: string): Promise<string> {
   const record = await ownerRecord(main, owner);

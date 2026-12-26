@@ -2,7 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { type BigIntStats, constants } from 'node:fs';
 import { type FileHandle, link, lstat, open, readdir, rename, unlink } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { processStart, processState } from '../process/identity.ts';
+import { processAlive, processStart, processState } from '../process/identity.ts';
+import { localStarts } from '../process/start.ts';
 import { privateMode, sharedMode } from './state.ts';
 
 export interface LocalRecord {
@@ -160,7 +161,8 @@ async function recoverTemporaries(source: LocalRecord, prefix: string, archive: 
     if (!fields) throw fail(path, 'uncertain migration fragment; preserved');
     const pid = Number.parseInt(fields[1] as string, 36);
     const start = await processStart(pid);
-    const state = start && startToken(start) !== fields[2] ? 'gone' : await processState(pid, start);
+    const known = [start, ...localStarts(start)].some((text) => startToken(text) === fields[2]);
+    const state = !start ? await processAlive(pid) : known ? await processState(pid, start) : 'gone';
     if (!Number.isSafeInteger(pid) || pid < 1 || state !== 'gone')
       throw fail(path, 'cannot establish an interrupted migration owner; preserved');
     const stat = await statAt(path);

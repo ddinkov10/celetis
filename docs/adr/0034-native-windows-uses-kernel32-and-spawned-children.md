@@ -2,12 +2,14 @@
 
 ## Date
 
-2026-12-02
+2026-12-26
 
 ## Related
 
 - [Issue #125](https://github.com/ddinkov10/celetis/issues/125): the `## Root cause` spec, its
   decisions, and the plan.
+- [Issue #609](https://github.com/ddinkov10/celetis/issues/609): the `## Root cause` report gives the evidence for the
+  start text of macOS and Linux in "Process identity".
 - [ADR-0028](0028-terminal-confirmed-native-plugin-updates.md),
   [ADR-0030](0030-the-installed-plugin-owns-the-entrypoint.md), and
   [ADR-0032](0032-shared-configuration-operation-snapshots.md).
@@ -93,6 +95,14 @@ failed call or by the presence of `process.execve`. Bind no native library when 
   at or before the mtime of the lock file: a reused PID belongs to a process created later.
   A `GetProcessTimes` failure after an open
   stops. macOS and Linux keep `ps -p <pid> -o lstart=|stat=|command=` and the basename tests.
+  The text of `lstart` is in the time zone of the caller. So the engine runs `ps` with `TZ=UTC0`
+  and adds the mark `UTC` at the end of the text. Two marked texts match only when they are equal.
+  A text of an earlier v4 release has no mark, and its zone is unknown. It matches a start that
+  differs by a whole multiple of 15 minutes, from 12 hours behind to 14 hours ahead of UTC. The
+  limit of this rule: after a reuse of the PID, a start at such a distance keeps a v4 lock until
+  that process ends.
+  Before a signal to the child of a barrier with a v4 text, the engine also checks that the barrier
+  runs `daemon.ts`.
 - **Child Bun and `PATH`.** Each child Bun gets `--config=` with `os.devNull`. On Windows only,
   `childEnv` folds each other case of `PATH` into `PATH`, and an existing `PATH` value wins.
 - **The verify gate.** On Windows, `scripts/install-tools.ts` extracts the actionlint `.zip`
@@ -101,8 +111,19 @@ failed call or by the presence of `process.execve`. Bind no native library when 
   `engine/lib/parallel.ts` spawns attached, hidden workers on Windows and stops them with
   `child.kill`.
 
+## Constitution
+
+Read: `CONSTITUTION.md`, amended 2026-12-02.
+
+- Serves: 2 Autonomous steps. A daemon keeps its sessions and its locks when the time zone changes.
+- Hard limits and non-goals: none touched.
+
 ## Alternatives considered
 
+- **The start text in the time zone of the caller:** earlier versions of this decision used it. A
+  live process then read as gone for a caller in another zone, and a second owner took its lock.
+- **A v4 text matches only in the present zone of the reader:** this fails when the zone changed
+  before the update.
 - **WSL for the runtime or the gate:** herdr, its panes, and Claude run natively. The WSL Ubuntu
   24.04 of the check machine had no `gh` and no checkout. A gate or a landing there needs a new
   signed-in `gh`, which breaks the host-check rule of `AGENTS.md`. A private Linux Bun was added

@@ -2,11 +2,14 @@ import { constants } from 'node:os';
 import { basename } from 'node:path';
 import { signalExit } from '../contract/contract.ts';
 import { run } from './process.ts';
+import { sameStart, startText } from './start.ts';
 import { terminateWindowsProcess, windowsChildren, windowsProcess } from './windows.ts';
 
 export type ProcessState = 'runs' | 'gone' | 'unknown';
 
 export const daemonScript = 'daemon.ts';
+
+const psEnv = () => ({ ...process.env, LC_ALL: 'C', TZ: 'UTC0' });
 
 const ownFacts = new Set<string>();
 
@@ -20,7 +23,7 @@ export async function ownFact(pid: number, fact: string, read: () => Promise<Pro
 }
 
 async function field(pid: number, name: string): Promise<string | null> {
-  const result = await run('ps', ['-p', String(pid), '-o', name], { env: { ...process.env, LC_ALL: 'C' } });
+  const result = await run('ps', ['-p', String(pid), '-o', name], { env: psEnv() });
   return result.code === 0 ? result.stdout.trimEnd() : null;
 }
 
@@ -45,7 +48,7 @@ export async function processStart(pid: number): Promise<string> {
     const read = windowsProcess(pid);
     return read.state === 'runs' ? read.start : '';
   }
-  return (await field(pid, 'lstart=')) ?? '';
+  return startText((await field(pid, 'lstart=')) ?? '');
 }
 
 export function processState(pid: number, start: string): Promise<ProcessState> {
@@ -60,19 +63,32 @@ async function readState(pid: number, start: string): Promise<ProcessState> {
   if (!signalable(pid)) return 'gone';
   const row = /^\s*(\S+)\s+(\S.*)$/.exec((await field(pid, 'stat=,lstart=')) ?? '');
   if (!row) return 'unknown';
-  return /[ZX]/.test(row[1] as string) || row[2] !== start ? 'gone' : 'runs';
+  return /[ZX]/.test(row[1] as string) || !sameStart(startText(row[2] as string), start) ? 'gone' : 'runs';
 }
 
 export type ProcessRow = Readonly<{ pid: number; ppid: number; tty: string; start: string }>;
 
 export async function processTable(): Promise<ProcessRow[] | null> {
   if (process.platform === 'win32') return null;
-  const result = await run('ps', ['-A', '-o', 'pid=,ppid=,tty=,lstart='], { env: { ...process.env, LC_ALL: 'C' } });
+  const result = await run('ps', ['-A', '-o', 'pid=,ppid=,tty=,lstart='], { env: psEnv() });
   if (result.code !== 0) return null;
   return result.stdout.split('\n').flatMap((line) => {
     const row = /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(\S.*\S)\s*$/.exec(line);
-    return row ? [{ pid: Number(row[1]), ppid: Number(row[2]), tty: row[3] as string, start: row[4] as string }] : [];
+    return row
+      ? [{ pid: Number(row[1]), ppid: Number(row[2]), tty: row[3] as string, start: startText(row[4] as string) }]
+      : [];
   });
+}
+
+export async function barrierRow(
+  rows: readonly ProcessRow[],
+  barrier: Readonly<{ pid: number; start: string }>,
+): Promise<ProcessRow | 'gone' | 'unknown'> {
+  const row = rows.find((each) => each.pid === barrier.pid && sameStart(each.start, barrier.start));
+  if (!row) return 'gone';
+  if (row.start === barrier.start) return row;
+  const script = await processScript(row.pid, daemonScript);
+  return script === 'runs' ? row : script;
 }
 
 export async function terminateChild(
@@ -81,7 +97,7 @@ export async function terminateChild(
 ): Promise<number | null> {
   if (process.platform === 'win32') return terminateWindowsChild(parent, signal);
   const rows = await processTable();
-  if (!rows?.some((row) => row.pid === parent.pid && row.start === parent.start)) return null;
+  if (!rows || typeof (await barrierRow(rows, parent)) === 'string') return null;
   const [child, ...others] = rows.filter((row) => row.ppid === parent.pid);
   if (!child || others.length || (await processState(child.pid, child.start)) !== 'runs' || signal?.aborted)
     return null;

@@ -45,6 +45,7 @@ import {
   terminateChild,
 } from '../process/identity.ts';
 import { engineTabEnv } from '../process/process.ts';
+import { sameStart } from '../process/start.ts';
 import { openJob, sessionJobName } from '../process/windows.ts';
 import { explicitHost, queueSchema, readQueue, requireQueueChoice, updateQueue } from '../queue/queue.ts';
 import { clearAside, readSetAside, setAside } from '../queue/set-aside.ts';
@@ -466,7 +467,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   };
   const ownedOf = (barrier: Identity): OwnedSession => {
     const recorded = fact?.session?.barrier;
-    const same = recorded?.pid === barrier.pid && recorded.start === barrier.start;
+    const same = recorded?.pid === barrier.pid && sameStart(recorded.start, barrier.start);
     return {
       ...barrier,
       terminal,
