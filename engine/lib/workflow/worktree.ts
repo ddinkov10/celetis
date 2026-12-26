@@ -11,6 +11,8 @@ import type { IssueKey } from '../tracker/key.ts';
 import { moving, readBase, unfinishedLine, writeBase } from './base.ts';
 import { keyedSubject, prototypeGlob } from './workflow.ts';
 
+export const printableLines = (text: string): string => text.split('\n').map(printable).join('\n');
+
 export async function markerOf(checkout: string): Promise<string> {
   const result = await runGit(['rev-parse', '--path-format=absolute', '--git-dir'], { cwd: checkout });
   if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
@@ -112,7 +114,7 @@ async function refuseDirty(checkout: string, branch: string): Promise<void> {
   if (!status.stdout) return;
   const unfinished = (await readBase(branch, checkout)) === moving;
   throw new HostError(
-    unfinished ? unfinishedLine(branch, checkout) : `the lane worktree is dirty: ${checkout}; commit first`,
+    unfinished ? unfinishedLine(branch, checkout) : printable(`the lane worktree is dirty: ${checkout}; commit first`),
     exits.prerequisite,
   );
 }
@@ -223,7 +225,7 @@ export async function removeLane(
     const result = await runGit(args, { cwd, signal });
     signal?.throwIfAborted();
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
-    if (output) process.stderr.write(result.stdout + result.stderr);
+    if (output) process.stderr.write(printableLines(result.stdout + result.stderr));
     return result.stdout.trimEnd();
   };
   const prototypes = await git(['branch', '--list', '--format=%(refname:lstrip=2)', prototypeGlob(n)]);

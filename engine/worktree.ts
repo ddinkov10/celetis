@@ -35,6 +35,7 @@ import {
   forwardLane,
   markerOf,
   moveLane,
+  printableLines,
   prototypeInMain,
   removeCheckout,
   removeLane,
@@ -318,7 +319,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     await git([...mapped, 'worktree', 'add', '--track', '-b', branch, path, `origin/${branch}`], true);
   } else if (adopted) {
     await writeBase(branch, base, cwd);
-    await git(['worktree', 'add', '--no-track', '-b', branch, path, adopted.tip], true);
+    await git(['worktree', 'add', '-q', '--no-track', '-b', branch, path, adopted.tip], true);
     console.error(printable(`worktree: #${n}: ${branch} continues from origin at ${adopted.tip}`));
   } else {
     const field = operation.mainConfig?.trunk ?? null;
@@ -341,7 +342,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     await removeCheckout(path, main, true).catch((failure: Error) => console.error(failure.message));
     if (!hasBranch) {
       const result = await runGit(['branch', '-D', branch], { cwd: main });
-      process.stderr.write(result.stdout + result.stderr);
+      process.stderr.write(printableLines(result.stdout + result.stderr));
     }
   };
   try {

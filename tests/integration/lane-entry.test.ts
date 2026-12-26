@@ -146,6 +146,7 @@ test('two branches with own work', async () => {
 
 const hidden = '\u009b2K\u202e';
 const escaped = '\\u009b2K\\u202e';
+const raw = /[\u009b\u202e]/;
 
 test('several branch names of origin are printed with escaped control characters', async () => {
   const { clone, git, project, key, inCloud } = await openPushedLane();
@@ -155,7 +156,7 @@ test('several branch names of origin are printed with escaped control characters
   const refused = await inCloud(await clone('second'));
   expect(refused.code, refused.stderr).toBe(3);
   expect(refused.stderr).toContain(`feat/${key}-own${escaped}`);
-  expect(refused.stderr).not.toMatch(/[\u009b\u202e]/);
+  expect(refused.stderr).not.toMatch(raw);
 });
 
 test('a failed list of PRs prints the branch name with escaped control characters', async () => {
@@ -188,7 +189,10 @@ test('an adopted branch name is printed with escaped control characters', async 
   await change(project, 'own.txt');
   await git(project, 'push', 'origin', branch);
   const second = await clone('second');
-  const lane = done(await inCloud(second));
+  const adoption = await inCloud(second);
+  const lane = done(adoption);
+  expect(adoption.stderr).toContain(`${shown} continues from origin`);
+  expect(adoption.stderr).not.toMatch(raw);
   await change(lane, 'lane.txt');
   await push(second);
   await celetis(second, 'issue', key, 'assisted', note);
@@ -204,9 +208,18 @@ test('an adopted branch name is printed with escaped control characters', async 
       const refused = await cloud(second, ...args);
       expect(refused.code, refused.stderr).toBe(6);
       expect(refused.stderr).toContain(text);
+      expect(refused.stderr).not.toMatch(raw);
     }
   };
   await refuses(`${shown} on origin has the commit ${newer}`);
+
+  writeFileSync(join(lane, 'lane.txt'), 'mine\n');
+  const dirty = await inCloud(second);
+  expect(dirty.code, dirty.stderr).toBe(3);
+  expect(dirty.stderr).toContain('the lane worktree is dirty');
+  expect(dirty.stderr).toContain(escaped);
+  expect(dirty.stderr).not.toMatch(raw);
+  await git(lane, 'checkout', 'lane.txt');
 
   await git(lane, 'pull', '--ff-only', 'origin', branch);
   await change(lane, 'last.txt');
@@ -218,6 +231,25 @@ test('an adopted branch name is printed with escaped control characters', async 
   const landed = await cloud(second, 'land', key, 'test: add the change');
   expect(landed.code, landed.stderr).toBe(0);
   expect(landed.stdout).toContain(`land: ${shown} and its worktree are gone`);
+  expect(landed.stderr).not.toMatch(raw);
+});
+
+test('a failed setup of an adopted lane prints the branch name with escaped control characters', async () => {
+  const { clone, git, project, key, change, branches, inCloud } = await openIssue();
+  const branch = `chore/${key}-own${hidden}`;
+  await git(project, 'checkout', '-b', branch);
+  await change(project, 'setup.ts', 'process.exit(1);\n');
+  const config = join(project, '.celetis.yaml');
+  await change(project, '.celetis.yaml', `${readFileSync(config, 'utf8')}worktreeSetup: setup.ts\n`);
+  await git(project, 'push', 'origin', branch);
+
+  const second = await clone('second');
+  const refused = await inCloud(second);
+  expect(refused.code, refused.stderr).toBe(6);
+  expect(refused.stderr).toContain('worktree setup failed');
+  expect(refused.stderr).toContain(`Deleted branch chore/${key}-own${escaped}`);
+  expect(refused.stderr).not.toMatch(raw);
+  expect(await branches(second)).toBe('');
 });
 
 test('origin does not answer', async () => {

@@ -5,7 +5,7 @@ import { runGit } from '../process/git.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { baseRefspec } from './base.ts';
 import { branchGlobs, branchPattern } from './workflow.ts';
-import { deleteBranchAt } from './worktree.ts';
+import { deleteBranchAt, printableLines } from './worktree.ts';
 
 export type Push = Readonly<{ kind: 'safe' } | { kind: 'behind'; tip: string } | { kind: 'failed'; text: string }>;
 
@@ -26,7 +26,10 @@ export async function read(
   const result = await runGit(args, { cwd, signal, input });
   signal?.throwIfAborted();
   if (result.code !== 0)
-    throw new HostError(result.stderr.trimEnd() || `git ${args[0]} failed (exit ${result.code})`, exits.blocked);
+    throw new HostError(
+      printableLines(result.stderr.trimEnd()) || `git ${args[0]} failed (exit ${result.code})`,
+      exits.blocked,
+    );
   return result.stdout.trimEnd();
 }
 
@@ -129,7 +132,7 @@ export async function pushLane(
     const result = await runGit(args, { cwd, signal });
     signal?.throwIfAborted();
     if (result.code === 0) return { kind: 'safe' };
-    return { kind: 'failed', text: result.stderr.trimEnd() || `git push failed (exit ${result.code})` };
+    return { kind: 'failed', text: printableLines(result.stderr.trimEnd()) || `git push failed (exit ${result.code})` };
   };
   const first = await push();
   if (first.kind === 'safe') return first;
