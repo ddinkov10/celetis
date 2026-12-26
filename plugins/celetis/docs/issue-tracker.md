@@ -21,7 +21,9 @@ The skills use these forms:
 - **List issues**: `celetis --agent <host> issue list` prints the open issues with no pull request as a JSON array of `{ key, title, url, labels }`. `--state closed` lists the closed issues in place of the open issues, and `--label <label>` lists only the issues with that one label. With the GitHub tracker, the list holds no issue of an untrusted author ("Trusted authors").
 - **Link a sub-issue**: `celetis --agent <host> issue <epic> link <child>` makes the child a sub-issue of the epic; it writes nothing when the link exists.
 - **Comment**: `celetis --agent <host> issue <n> comment <file>`, with one
-  `--attach '<file>#<alt text>'` for each image or video.
+  `--attach '<file>#<alt text>'` for each image or video. In a cloud session with the GitHub
+  tracker, the act stores each file on the branch `celetis/captures`. Then it posts a comment that
+  links each file (ADR-0139 of the plugin `celetis`).
 
 Each issue write in the repository of the checkout goes through an act
 ([the entry](../references/procedures/entry.md#the-contract), **Tracker.**), so each write leaves

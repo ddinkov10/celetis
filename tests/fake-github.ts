@@ -13,10 +13,12 @@ const storePath = path.join(dir, 'store.json');
 const store = JSON.parse(fs.readFileSync(storePath, 'utf8'));
 const mode = fs.readFileSync(path.join(dir, 'mode'), 'utf8').trim();
 const args = process.argv.slice(2);
+fs.appendFileSync(path.join(dir, 'calls.log'), JSON.stringify(args) + '\n');
 const issuePath = 'repos/{owner}/{repo}/issues/1';
 const reply = (value) => { process.stdout.write(JSON.stringify(value)); process.exit(0); };
 const fail = (text) => { process.stderr.write(text + '\n'); process.exit(1); };
 if (args[0] === 'auth') process.exit(0);
+if (args[0] === 'issue' && args[1] === 'comment') { process.stdout.write('https://github.com/example/project/issues/1#issuecomment-1\n'); process.exit(0); }
 let method = 'GET';
 let input = {};
 let target = '';
@@ -47,7 +49,7 @@ else if (method === 'POST' && target === 'repos/{owner}/{repo}/labels') {}
 else fail('gh: the fake has no ' + method + ' ' + target);
 fs.writeFileSync(storePath, JSON.stringify(store, null, 2) + '\n');
 if (mode === 'store502' && target.startsWith(issuePath)) fail('gh: HTTP 502');
-reply({});
+reply(target === issuePath + '/comments' ? { html_url: 'https://github.com/example/project/issues/1#issuecomment-' + store.comments.length } : {});
 `;
 const fixtures: string[] = [];
 

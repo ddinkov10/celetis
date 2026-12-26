@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 import { type CodeHost, CodeHostError } from './lib/code-host/code-host.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
@@ -21,7 +23,9 @@ import {
 import { parseEpicAcceptance, parseEpicSubmission } from './lib/epic/acceptance.ts';
 import { completeEpic, readEpic, withEpicLock, writeEpicDefinition } from './lib/epic/epic.ts';
 import type { EpicSubmission } from './lib/epic/schemas.ts';
+import { type Capture, captureLine, capturePath, isImage, storeCaptures } from './lib/github/captures.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
+import { attachment } from './lib/local/local.ts';
 import { runGit } from './lib/process/git.ts';
 import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
@@ -244,6 +248,7 @@ const recorded: readonly (readonly [string, IssueAct])[] = [
   ['Effort:', 'effort'],
 ];
 const maxAttachments = 50;
+const maxImageBytes = 10 * 1024 * 1024;
 
 function die(outcome: ExitClass, message: string, ...details: string[]): never {
   throw new HostError(
@@ -370,6 +375,43 @@ async function createIssue(argv: string[], explicit: string | undefined): Promis
   });
 }
 
+async function readCapture(n: IssueKey, value: string, main: string): Promise<Capture> {
+  const { file, alt } = attachment(value);
+  const bytes = await readFile(resolve(file)).catch((error: Error) =>
+    die('usage', `cannot read ${file}: ${error.message}`),
+  );
+  const name = basename(file);
+  if (isImage(name) && bytes.length > maxImageBytes) die('usage', `${file} is an image of more than 10 MB`);
+  return { alt, name, path: await capturePath(n, name, bytes, main), bytes };
+}
+
+async function postCaptures(
+  gh: Tracker,
+  n: IssueKey,
+  text: string,
+  captures: readonly Capture[],
+  main: string,
+): Promise<string> {
+  const repository = await gh
+    .project()
+    .catch((error: unknown) =>
+      die('blocked', `#${n}: cannot read the repository; nothing was written`, ...reasons(gh, error)),
+    );
+  const commit = await storeCaptures(captures, main).catch((error: unknown) => {
+    if (!(error instanceof HostError)) throw error;
+    return die('blocked', `#${n}: cannot store the captures; nothing was written on the issue`, error.message);
+  });
+  const folder = await mkdtemp(join(tmpdir(), 'celetis-comment-'));
+  try {
+    const body = join(folder, 'body.md');
+    const lines = captures.map((capture) => captureLine(repository, commit, capture));
+    await writeFile(body, `${text.trimEnd()}\n\n${lines.join('\n')}\n`);
+    return await gh.commentIssue(n, body, []);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
 async function commentIssue(argv: string[], explicit: string | undefined): Promise<ExitCode> {
   const [number = '', , file = '', ...pairs] = argv;
   const n = parseHandle(number);
@@ -392,23 +434,27 @@ async function commentIssue(argv: string[], explicit: string | undefined): Promi
       'usage',
       `${file} starts with ${owner[0]}; write that record with celetis --agent <host> issue <n> ${owner[1]}`,
     );
-  const { main, config } = await enter(explicit);
+  const { operation, main, config } = await enter(explicit);
   const gh = services(config, main).tracker;
+  const stored =
+    attachments.length > 0 && gh.name === github.tracker && hostAdapter(operation.host).cloudSession(process.env);
+  const captures: Capture[] = [];
+  if (stored) for (const value of attachments) captures.push(await readCapture(n, value, main));
   return synced(gh, async () => {
     const issue = await gh.issue(n).catch(() => null);
     if (!issue) die('blocked', `cannot read #${n} from ${gh.name}`, gh.stderr());
     if (issue.pull) die('prerequisite', `#${n} is a pull request; comment takes an issue`);
-    const url = await gh
-      .commentIssue(n, file, attachments)
-      .catch((error: unknown) =>
-        die(
-          'blocked',
-          error instanceof TrackerError && error.uncertain
-            ? unclearComment(n, 'comment')
-            : `#${n}: the comment write failed`,
-          ...reasons(gh, error),
-        ),
+    const post = stored ? postCaptures(gh, n, text, captures, main) : gh.commentIssue(n, file, attachments);
+    const url = await post.catch((error: unknown) => {
+      if (stored && !(error instanceof TrackerError)) throw error;
+      return die(
+        'blocked',
+        error instanceof TrackerError && error.uncertain
+          ? unclearComment(n, 'comment')
+          : `#${n}: the comment write failed`,
+        ...reasons(gh, error),
       );
+    });
     process.stdout.write(url);
     process.stderr.write(gh.stderr());
     return exits.done;

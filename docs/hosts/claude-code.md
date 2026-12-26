@@ -157,6 +157,8 @@ agent. A native `Agent` result of 2.1.330 names its model in `resolvedModel` and
   detached clone with a clone at the branch head, and keeps a local change when the clone is already
   at that head. A reload loads a local change of the clone.
 - 2.1.331 in a cloud session on 2026-11-24 (#386): the GitHub proxy refuses GraphQL requests and branch deletions, as #386 reports.
+- A cloud session on 2026-12-26 (#630): the GitHub proxy refuses GraphQL, so the act `issue <n>
+  comment` stores captures on the branch `celetis/captures` there (ADR-0139).
 - `plugins/celetis/docs/workflow.md`, "Acceptance status", separates observed versions from open checks.
 
 ## The module index
@@ -168,3 +170,4 @@ agent. A native `Agent` result of 2.1.330 names its model in `resolvedModel` and
 | Lane worktree entry and return: `EnterWorktree`, `ExitWorktree` with keep | [worktree/claude.md](../../plugins/celetis/references/procedures/worktree/claude.md) |
 | The return before `land`, and the call of the tool of `land` | [landing/claude.md](../../plugins/celetis/references/procedures/landing/claude.md) |
 | Child spawn and resume (`Agent`, `SendMessage`), and the report shapes | [dispatch/claude.md](../../plugins/celetis/references/procedures/dispatch/claude.md) |
+| Captures in a cloud session | [ui/claude.md](../../plugins/celetis/references/procedures/ui/claude.md) |
