@@ -433,8 +433,8 @@ you keeps a line for the cards below the fold.
   you` is on the tabs All, Needs you, and Failed. It comes first at every width, with the heading
   `Needs you` (`Failed` on that tab). Its header holds `You looked at <time>` when a last look
   exists, and the button `Got it`. If no row waits for you, the frame shows `Nothing waits for you`,
-  with the line `No agent works now.` when no agent works. Otherwise the line gives the count of the
-  agents that work. A session shows here when it needs you. On the tab Failed, the frame shows `No
+  with the line `No agent works now.` when no agent works. Otherwise the line is `<n> agents work. A
+  session shows here when it needs you.`. On the tab Failed, the frame shows `No
   run failed.` when other rows wait for you. On the tab Needs you, it shows `No issue needs you.` in
   the same case. The rows of Needs you and of Done are the shared `IssueRow` of Board, in the shared
   `FRAME` (see "Issue row"). An unread row has a 6px Current Blue dot. A Needs you row uses the
@@ -612,7 +612,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 - **Issue row notes:** each note is a 13px line of text in Ink Muted, below the line of facts. A long note wraps. A started row shows its item error and its act text, when each exists.
 - **Issue row title:** in History and on Home, the title is a button that opens the details of the
   issue. In Queue, the title is plain text. An unread title is 500 in Ink, and a read title is 400
-  in Ink Faint. On a phone the History title button has a 44px tap area (`TAP`). Only the hit area
+  in Ink Faint. On a phone each title button has a 44px tap area (`TAP`). Only the hit area
   grows; the layout stays the same.
 - **Issue row mark:** on Home, an unread row shows a 6px Current Blue dot with the label `Unread`. A
   read row shows no dot.
@@ -673,8 +673,8 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
 - **Shape:** a card with a 1px hairline, a 12px radius, and Raise. Its top block has 20px of
   padding, and 16px at the sides on a phone. The block of the bars and the foot line has 16px above
   and below, and the band has 10px above and below. The tile has the role `group`. Its name gives
-  the label, the count or median, and the change. With a value, it also gives the source. Two tiles
-  sit in one row from 720px; they take one column below 720px.
+  the label, the count or median, and the change. It also gives the source, except in a read state
+  or with too few landings. Two tiles sit in one row from 720px; they take one column below 720px.
 - **Parts, top to bottom:** the label (600, 13px, Ink Muted). Then the value, with its direction
   icon before it. Then one line of 13px Ink Faint, which states the change. Then a band of two
   cells, `Last 7 days` and `7 days before`, at 13px: the labels in Ink Faint and the values in Geist

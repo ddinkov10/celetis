@@ -385,6 +385,7 @@ test('Undo brings a row back', async ({ page, board }) => {
   const before = await stored(page);
   await doneOf(page, 'inbox', 0).click();
   await expect(rows).toHaveCount(1);
+  expect(await stored(page)).not.toBe(before);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(rows).toHaveCount(2);
   await expect(titleOf(page, 'inbox', 0)).toContainText('answer the question');

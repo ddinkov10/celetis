@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T13:13:35.947Z",
+  "generatedAt": "2026-12-24T16:30:13Z",
   "title": "Design System: Celetis Agent Board",
   "extensions": {
     "colorMeta": {
@@ -154,11 +154,6 @@
         "name": "rise-in-fast",
         "value": "rise-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1)",
         "purpose": "A new row of a Queue or History list rises in, and each row rises in the first time that its list shows rows."
-      },
-      {
-        "name": "slot-explanation",
-        "value": "0.2s open, 0.15s close",
-        "purpose": "The slot explanation of the Agents panel."
       }
     ],
     "breakpoints": [
@@ -277,7 +272,7 @@
   ],
   "narrative": {
     "northStar": "The Control Tower",
-    "overview": "The board is a watch post over many agents at once. From one seat, the maintainer sees every session and every issue of one repository, and the one thing that needs them stands out from the rest. The tower is quiet at rest: the surface is near-neutral grey and the furniture recedes. Color appears as a state signal or in the selected agent icons. Each state signal has one meaning.\n\nThe mood is calm, precise, and utilitarian. The density is high but ordered: small type (13px body), tight controls (28px), and a strict three-column field. The page must read at a glance after hours of use, so it uses no decorative graphics. It is never a marketing dashboard: no decorative gradients, no charts, no hero graphics. The exceptions are the bars of the trend tile of Throughput and the curve of `Waited for you, last 24 hours`. The bars of the trend tile have no axes and no gradient. The curve has a dashed line at the last look and a 5% Ink area fill, with no gridlines and no dots. The board shows nothing of one product. Only the folder name of the checkout appears in the sidebar (and the phone top bar), so the same look fits any repository.\n\nThe board follows the light or dark theme of the OS until the maintainer picks Light or Dark with the theme control; the choice stays in the browser. Dark is the base definition, and light redefines every color token. It loads nothing from the network and carries its own two fonts.",
+    "overview": "The board is a watch post over many agents at once. From one seat, the maintainer sees every session and every issue of one repository, and the one thing that needs them stands out from the rest. The tower is quiet at rest: the surface is near-neutral grey and the furniture recedes. Color appears as a state signal or in the selected agent icons. Each state signal has one meaning.\n\nThe mood is calm, precise, and utilitarian. The density is high but ordered: small type (13px body), tight controls (28px), and a strict three-column field. The page must read at a glance after hours of use, so it uses no decorative graphics. It is never a marketing dashboard: no decorative gradients, no charts, no hero graphics. The exceptions are the trend tile of Throughput and the curve of `Since you looked`. The line of the trend tile has no axes, no fill, and no gradient. The curve has three gridlines and a 5% Ink area fill. The board shows nothing of one product. Only the folder name of the checkout appears in the sidebar (and the phone top bar), so the same look fits any repository.\n\nThe board follows the light or dark theme of the OS until the maintainer picks Light or Dark with the theme control; the choice stays in the browser. Dark is the base definition, and light redefines every color token. It loads nothing from the network and carries its own two fonts.",
     "keyCharacteristics": [
       "Neutral grey surfaces in three tonal layers: page, column, card.",
       "Five state colors, each with one meaning, used only for state.",
@@ -285,7 +280,7 @@
       "Hairline borders and translucent fills instead of heavy shadows.",
       "Geist for words and Geist Mono for numbers, paths, and identifiers.",
       "Small, dense, keyboard-first controls with a visible focus ring.",
-      "Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer, and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion. The slot explanation of the Agents panel opens in 0.2s and closes in 0.15s. A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98. A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s. The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion."
+      "Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer, and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion. A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98. A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s. The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion."
     ],
     "rules": [
       {
@@ -344,7 +339,7 @@
       "**Do** check every change at desktop width and at 375×812 in Chromium."
     ],
     "donts": [
-      "**Don't** add decorative gradients, charts, illustrations, or hero graphics. The board is not a marketing dashboard. The exceptions are the bars of the trend tile of Throughput and the curve of `Waited for you, last 24 hours`. The bars of the trend tile have no axes and no gradient. The curve has a dashed line at the last look and a 5% Ink area fill, with no gridlines and no dots.",
+      "**Don't** add decorative gradients, charts, illustrations, or hero graphics. The board is not a marketing dashboard. The exceptions are the trend tile of Throughput and the curve of `Since you looked`. The line of the trend tile has no axes, no fill, and no gradient. The curve has three gridlines and a 5% Ink area fill.",
       "**Don't** fill a button or a card with a solid signal color.",
       "**Don't** add a shadow other than Raise and Float.",
       "**Don't** load a font, an icon, or a script from the network.",
