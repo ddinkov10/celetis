@@ -667,7 +667,8 @@ front.
 
 **The reads.** While the page is in view, it asks the server each 5 seconds. While its tab is
 hidden, it asks each 15 seconds with `?local=1`, so the tab title, the tab icon, and the
-notifications stay true. Each second, also with no page open, the server checks the local refresh
+notifications stay true. Hidden tabs share one answer: the server uses the answer to `?local=1` again
+for 10 seconds. Each second, also with no page open, the server checks the local refresh
 hints, and for a local project it polls the issue refs ("The data"). A new valid hint selects its
 issue for the next batch. A hint holds no issue data and authorizes no action.
 
