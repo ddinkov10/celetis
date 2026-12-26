@@ -378,6 +378,20 @@ test('Got it moves to the heading', async ({ page, board }) => {
   await clean();
 });
 
+test('Undo brings a row back', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({}));
+  const rows = home(page).locator('[data-list="inbox"] > li');
+  await expect(rows).toHaveCount(2);
+  const before = await stored(page);
+  await doneOf(page, 'inbox', 0).click();
+  await expect(rows).toHaveCount(1);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(titleOf(page, 'inbox', 0)).toContainText('answer the question');
+  expect(await stored(page)).toBe(before);
+  await clean();
+});
+
 test('a polled read keeps the focus', async ({ page, board }) => {
   let scene: Scene = {};
   const clean = await open(page, board, () => scene);
