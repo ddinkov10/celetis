@@ -4,6 +4,10 @@ import { Icon } from '../app/icon.tsx';
 import { SCREEN, ScreenBody, ScreenHeader } from '../app/screen.tsx';
 import { FRAME } from '../board/row.tsx';
 import { useShellStore } from '../store.ts';
+import { IssueClock, OverviewClock, PackedClock, TableClock } from '../timeline/clock.tsx';
+import { PlainIssues } from '../timeline/issues.tsx';
+
+const LOOK = [PlainIssues, IssueClock, TableClock, PackedClock, OverviewClock][Number(new URLSearchParams(location.search).get('v') ?? 1)] ?? IssueClock;
 
 function Bars({ bars }: { bars: NonNullable<Tile['bars']> }) {
   const max = Math.max(...bars.map((bar) => bar.value ?? 0), 0.1);
@@ -90,6 +94,7 @@ export function Throughput() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2 min-[720px]:gap-y-0">
           {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
         </div>
+        <LOOK />
       </ScreenBody>
     </section>
   );

@@ -83,6 +83,10 @@ const server = Bun.serve({
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return new Response('the dev server sends only GET and HEAD', { status: 405, headers: { Allow: 'GET, HEAD' } });
     const url = new URL(request.url);
+    if (url.pathname === '/api/timelines') {
+      const real = Bun.file(join(root, '.celetis/scratch/timelines.json'));
+      return new Response((await real.exists()) ? real : Bun.file(join(import.meta.dir, 'page/timeline/example.json')));
+    }
     if (!url.pathname.startsWith('/api/')) return new Response('no such path', { status: 404 });
     const headers = new Headers(request.headers);
     headers.set('host', boardHost);

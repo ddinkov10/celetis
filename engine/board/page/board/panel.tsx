@@ -26,7 +26,11 @@ import { Icon } from '../app/icon.tsx';
 import { InboxBar } from '../inbox/bar.tsx';
 import { issueKey, readIssue } from '../query.ts';
 import type { Opener } from '../shell.ts';
+import type { DetailsTab } from '../shell.ts';
 import { useShellStore } from '../store.ts';
+import { FocusSteps, PlainSteps, ShareSteps, TraceSteps } from '../timeline/steps.tsx';
+
+const STEPS = [PlainSteps, TraceSteps, FocusSteps, ShareSteps][Number(new URLSearchParams(location.search).get('s') ?? 0)] ?? PlainSteps;
 import { Badge } from '../ui/badge.tsx';
 import { buttonVariants } from '../ui/button.tsx';
 import { Separator } from '../ui/separator.tsx';
@@ -562,17 +566,21 @@ function Details({ source }: { source: Source }) {
         ) : (
           <Tabs
             value={tab}
-            onValueChange={(value) => setDetailsTab(value === 'conversation' ? 'conversation' : 'status')}
+            onValueChange={(value) => setDetailsTab(value as DetailsTab)}
             className="flex-col gap-5"
           >
             <TabsList loopFocus aria-label="Card details" className="self-start phone:self-stretch">
               <TabsTrigger value="status">Status</TabsTrigger>
+              <TabsTrigger value="timeline">Timeline</TabsTrigger>
               <TabsTrigger value="conversation">
                 Conversation {comments !== null && <Badge variant="number">{comments}</Badge>}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="status" className="flex flex-col gap-5">
               {status}
+            </TabsContent>
+            <TabsContent value="timeline">
+              <STEPS number={number} />
             </TabsContent>
             <TabsContent value="conversation" className="flex flex-col gap-4">
               <Conversation number={number} revision={revision} onCount={onCount} />
