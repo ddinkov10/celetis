@@ -11,6 +11,8 @@ import { openLockFile } from '../process/windows.ts';
 import { type IssueKey, parseKey } from '../tracker/key.ts';
 import { tryFlock } from '../update/lock.ts';
 
+export const recordReadTries = 20;
+
 export type FolderRule = 'shared' | 'private';
 export type Folder = Readonly<{ path: string; rule: FolderRule }>;
 export type LockName =

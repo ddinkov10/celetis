@@ -3,7 +3,7 @@ import { AgentOrderConflict, readAgentOrder, replaceAgentOrder } from './lib/age
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
-import { installRecorder } from './lib/state/events.ts';
+import { installRecorder, markDefect } from './lib/state/events.ts';
 
 const replacementShape = z.strictObject({ order: z.unknown(), expectedVersion: z.string() });
 
@@ -41,6 +41,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
       console.log(JSON.stringify({ kind: 'conflict', latest: error.latest }));
       return exits.prerequisite;
     }
+    markDefect(error);
     console.error(error instanceof Error ? error.message : String(error));
     return error instanceof HostError ? error.code : exits.internal;
   }

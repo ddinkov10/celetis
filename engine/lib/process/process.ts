@@ -106,6 +106,8 @@ export function run(
       const child = spawn(file, args, {
         cwd: options.cwd,
         env,
+        signal: options.signal,
+        timeout: options.timeout,
         stdio: [options.input === undefined ? 'ignore' : 'pipe', 'pipe', options.stderr ?? 'pipe', options.inheritedFd],
       });
       const output = { stdout: [] as Buffer[], stderr: [] as Buffer[] };
@@ -140,7 +142,9 @@ export function run(
         resolve({
           code: failure ? 1 : (code ?? (signal ? 128 + constants.signals[signal] : 1)),
           stdout: decode(Buffer.concat(output.stdout), maxBuffer, latin1),
-          stderr: decode(Buffer.concat(output.stderr), maxBuffer, false) || failure?.message || '',
+          stderr:
+            decode(Buffer.concat(output.stderr), maxBuffer, false) ||
+            (failure && (failure as NodeJS.ErrnoException).code !== 'ABORT_ERR' ? failure.message : ''),
         }),
       );
       child.once('exit', (code, signal) => {

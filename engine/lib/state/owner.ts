@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { identityFields } from './schemas.ts';
 
 export type OwnerRecord = Readonly<z.output<typeof ownerBlob>>;
-export function parsed(source: string): unknown {
+function parsed(source: string): unknown {
   try {
     return JSON.parse(source);
   } catch {

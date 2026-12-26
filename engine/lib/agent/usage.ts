@@ -13,6 +13,7 @@ import {
   lockReason,
   privateMode,
   type RepositoryLayout,
+  recordReadTries,
   repositoryLayout,
   unsafe,
   withLock,
@@ -62,19 +63,24 @@ function regular(
   if (!stat.isFile() || stat.nlink !== 1n || !privateStat(stat) || stat.size > 16384n) throw unsafe(path, reason);
 }
 
-function readHost(layout: RepositoryLayout, host: Host): UsageRecord | null {
+function readHost(layout: RepositoryLayout, host: Host, tries = recordReadTries): UsageRecord | null {
   if (!checkFolder(layout.root)) return null;
   const directory = checkFolder(layout.limits);
   if (!directory) return null;
   const path = layout.limit(host);
+  const again = () => {
+    if (tries > 1) return readHost(layout, host, tries - 1);
+    throw invalid(path, 'record changed during read', exits.prerequisite);
+  };
   const before = statAt(path);
   if (!before) return null;
+  if (before.nlink === 0n) return again();
   regular(path, before);
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const opened = fstatSync(fd, { bigint: true });
+    if (opened.nlink === 0n || !sameFile(before, opened)) return again();
     regular(path, opened);
-    if (!sameFile(before, opened)) throw invalid(path, 'record changed during read', exits.prerequisite);
     const source = readFileSync(fd);
     let value: unknown;
     try {
@@ -86,8 +92,8 @@ function readHost(layout: RepositoryLayout, host: Host): UsageRecord | null {
     if (!record.success) throw invalid(path, 'invalid record', exits.usage);
     const current = statAt(path);
     const after = checkFolder(layout.limits);
-    if (!current || !after || !sameFile(opened, current) || !sameFile(directory, after))
-      throw invalid(path, 'record changed during read', exits.prerequisite);
+    if (!after || !sameFile(directory, after)) throw invalid(path, 'record changed during read', exits.prerequisite);
+    if (!current || current.nlink === 0n || !sameFile(opened, current)) return again();
     return { ...record.data, block: (value as { block: UsageRecord['block'] }).block };
   } finally {
     closeSync(fd);

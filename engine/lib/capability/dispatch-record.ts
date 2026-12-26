@@ -620,6 +620,17 @@ function validateHistory(record: DispatchRecord, task: Task, historical: boolean
     prefix.entries.push(entry);
   }
 }
+function forcedAction(record: DispatchRecord, task: Task): Action | undefined {
+  const at = task.entries.findLastIndex((entry) => entry.kind === 'review');
+  const review = task.entries[at];
+  if (review?.kind !== 'review' || (review.result !== 'blocked' && task.round < 4)) return undefined;
+  const after = new Set(task.entries.slice(at + 1).map((entry) => (entry.kind === 'dispatch' ? entry.id : null)));
+  const sent = dispatchesOf(record, task, 'implementer').some(
+    (dispatch) => after.has(dispatch.id) && !issued(dispatch),
+  );
+  if (sent) return undefined;
+  return childOf(record, task, 'implementer') ? 'replace' : 'spawn';
+}
 function issueDispatch(
   record: DispatchRecord,
   task: Task,
@@ -734,7 +745,8 @@ export function requestNext(
       record,
       result: refused(record, task, 'a reviewer needs a gate pass after the latest started implementer dispatch'),
     };
-  return { record, result: issueDispatch(record, task, input.role, context, 'the next dispatch', undefined, true) };
+  const forced = input.role === 'implementer' ? forcedAction(record, task) : undefined;
+  return { record, result: issueDispatch(record, task, input.role, context, 'the next dispatch', forced, true) };
 }
 export function reportGate(
   record: DispatchRecord,
@@ -811,13 +823,8 @@ export function reportReview(
     };
   task.round++;
   if (task.round >= 4 || input.result === 'blocked') task.escalated = true;
-  const action =
-    task.round >= 4 || input.result === 'blocked'
-      ? childOf(record, task, 'implementer')
-        ? 'replace'
-        : 'spawn'
-      : undefined;
-  return { record, result: issueDispatch(record, task, 'implementer', context, `fix round ${task.round}`, action) };
+  const forced = forcedAction(record, task);
+  return { record, result: issueDispatch(record, task, 'implementer', context, `fix round ${task.round}`, forced) };
 }
 export function closeTask(
   record: DispatchRecord,

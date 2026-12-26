@@ -286,7 +286,6 @@ export type Effect =
   | Readonly<{ kind: 'remove-start' }>
   | Readonly<{ kind: 'close-tab'; terminal: string }>
   | Readonly<{ kind: 'error-line'; line: string }>
-  | Readonly<{ kind: 'defect'; error: unknown }>
   | Readonly<{ kind: 'daemon' }>
   | Readonly<{ kind: 'enter-line'; issue: IssueKey; line: Line }>;
 
@@ -345,6 +344,9 @@ const say = (line: string, record: Readonly<{ name: string; issue: IssueKey }> |
   record,
 });
 const errorLine = (line: string): Effect => ({ kind: 'error-line', line });
+class SaidError extends HostError {}
+const errorLines = (error: unknown, line: string): Effect[] =>
+  line && !(error instanceof SaidError) ? [errorLine(line)] : [];
 const logged = (name: string, message: string, issue: IssueKey | null, error: unknown = undefined): Effect => ({
   kind: 'event',
   name,
@@ -459,7 +461,7 @@ const detachedFailure = (failed: Failure): boolean => failed.detached && failed.
 export const detaches = (event: Event): boolean =>
   (event.kind === 'failed' && detachedFailure(event.failure)) || (event.kind === 'usage-blocked' && event.detached);
 
-function failure(failed: Failure, run: RunFacts): Step<'reporting' | 'ending'> {
+function failure(failed: Failure, run: RunFacts, number: IssueKey | null = null): Step<'reporting' | 'ending'> {
   const { error } = failed;
   if (detachedFailure(failed))
     return ending({ ok: true, end: { kind: 'detached', code: exits.done, reason: '' }, started: false });
@@ -467,14 +469,20 @@ function failure(failed: Failure, run: RunFacts): Step<'reporting' | 'ending'> {
     if (failed.queueWritable && !failed.storageFailed) return { state: { kind: 'reporting', error }, effects: [] };
     const reason = messageOf(error);
     const code = error instanceof HostError ? error.code : exits.internal;
-    return stopped(code, reason, [...(reason ? [errorLine(reason)] : []), { kind: 'defect', error }]);
+    return stopped(code, reason, [
+      ...errorLines(error, reason),
+      ...(error instanceof HostError ? [] : [logged('run-defect', reason, number, error)]),
+    ]);
   }
-  if (error instanceof HostError)
-    return stopped(error.code, error.message, error.message ? [errorLine(error.message)] : []);
+  if (error instanceof HostError) return stopped(error.code, error.message, errorLines(error, error.message));
   return ending({ ok: false, error });
 }
 
-const outside = (_state: unknown, event: EventOf<'failed'>, run: RunFacts) => failure(event.failure, run);
+const outside = (
+  state: Readonly<{ kind: string; number?: IssueKey | null }>,
+  event: EventOf<'failed'>,
+  run: RunFacts,
+) => failure(event.failure, run, state.number ?? null);
 const inside = (state: Readonly<{ issue: IssueFacts }>, event: EventOf<'failed'>) =>
   fail(state.issue.number, event.failure.error, pendingEnd(state.issue));
 const scoped = (
@@ -663,9 +671,10 @@ function sessionDone(
   const { session, facts } = end;
   const issue = played(state.issue, fresh, session, code);
   const { number } = issue;
-  if (!end.saved)
-    return fail(number, new HostError('', exits.blocked), [
-      ...failedEnd(number, session.owned.id, code, endCause({ ...facts, saved: false }), lineOf(number, session.next)),
+  if (!end.saved) {
+    const failed = endCause({ ...facts, saved: false });
+    return fail(number, new SaidError(failedLine(number, failed), exits.blocked), [
+      ...failedEnd(number, session.owned.id, code, failed, lineOf(number, session.next)),
       ...(end.reported
         ? []
         : [
@@ -678,6 +687,7 @@ function sessionDone(
             } as const,
           ]),
     ]);
+  }
   const loop = cleared(issue.loop);
   const line: Line = { at: end.at, next: true };
   return proceed({ ...issue, loop, pending: { attempt: session.owned.id, facts }, line }, state.wait, [
@@ -1220,7 +1230,7 @@ export const on: Table = {
   closing: {
     closed: (state, event, run) => {
       const { cause } = state;
-      if (cause.kind === 'failure') return failure({ ...event.flags, error: cause.error }, run);
+      if (cause.kind === 'failure') return failure({ ...event.flags, error: cause.error }, run, state.number);
       const { outcome } = cause;
       if (run.input.kind === 'queue' && outcome.kind === 'closed')
         return { state: { kind: 'advancing', number: state.number }, effects: [] };
@@ -1236,7 +1246,7 @@ export const on: Table = {
     reported: (state, event) => {
       const reason = messageOf(state.error);
       return stopped(exits.done, reason, [
-        ...(reason ? [errorLine(reason)] : []),
+        ...errorLines(state.error, reason),
         logged('queue-error', reason, event.issue, state.error instanceof HostError ? undefined : state.error),
       ]);
     },

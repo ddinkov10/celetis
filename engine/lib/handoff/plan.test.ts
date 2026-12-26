@@ -26,6 +26,13 @@ describe('parseBrief', () => {
     expect(parseBrief(brief(task([line, ...body.slice(1)])), '2').bias).toBe(1);
   });
 
+  test('a negative bias is refused', () => {
+    const line = 'CAP: J1 V0 B2 N1 S1 X0 = 5 +b-1 → a/b';
+    expect(() => parseBrief(brief(task([line, ...body.slice(1)])), '2')).toThrow(
+      'Task 2: the CAP line has the bias -1, below 0',
+    );
+  });
+
   test('takes the values from the task, not from a quote in the header or in a fence', () => {
     const quoted = [
       header,

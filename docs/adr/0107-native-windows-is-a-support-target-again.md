@@ -150,8 +150,6 @@ its behavior. This record adds no command, option, or configuration. The contrac
 - The tab wrapper puts the variables of a tab in a readable argv. The coordinator token is readable by a process of the same
   user while the tab is open. The daemon has no other token, so this equals the rule of macOS: any process of the same user
   can send a request.
-- One code string keeps macOS words and is outside this record: the retry line of `engine/lib/coordinator.ts` that names
-  the login files of `$SHELL`.
 
 ## Reconsider when
 

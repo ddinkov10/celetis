@@ -12,7 +12,7 @@ import { HostError } from '../command/errors.ts';
 import { type CheckoutIdentity, createOperation, type HostSelection, type Operation } from '../command/operation.ts';
 import type { AgentChoice, Config, Host } from '../config/core.ts';
 import { requireContract, sessionPlugin, sourcePlugin } from '../contract/check.ts';
-import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
+import { type ExitCode, exits, passThrough, signalExit } from '../contract/contract.ts';
 import type { Lifecycle } from '../daemon/lifecycle.ts';
 import type { Slots } from '../daemon/slots.ts';
 import { daemonArgv } from '../daemon/start.ts';
@@ -53,7 +53,7 @@ import type { QueueEntry, QueueRecord } from '../queue/types.ts';
 import { engineRevision } from '../release/release.ts';
 import { requireWired } from '../setup/status.ts';
 import type { Waiter, Why } from '../slot/slot.ts';
-import { markDefect, passOn, recordEvent } from '../state/events.ts';
+import { recordEvent } from '../state/events.ts';
 import { addRecord, type Identity, issueLock, type LockClaim, type LockOwner, lockHolder } from '../state/locks.ts';
 import { identityFields } from '../state/schemas.ts';
 import { startFiles } from '../state/state.ts';
@@ -120,6 +120,7 @@ import {
   snapshotLane,
   updateRecovery,
   validateRecovery,
+  withPrior,
 } from './quota-recovery.ts';
 import type { RunRecord } from './record.ts';
 import {
@@ -886,13 +887,13 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     while (!abort.aborted) {
       const claim = await adapter.claim(main, adapter.stepPrompt(record.step, n), announced, startedAt);
       const result = await observeSession(record, claim, startedAt, locks);
-      if (result === 0) {
+      if (result.kind === 'saved') {
         saved = true;
         break;
       }
-      if (result === 2) {
+      if (result.kind === 'refused') {
         await writeFile(startFiles(watchDir).error, '');
-        await startupError(n, record.host, 'no single session identity can be saved', terminal, tab);
+        await startupError(n, record.host, result, terminal, tab);
         return;
       }
       if (!warned && performance.now() >= deadline) {
@@ -1435,7 +1436,7 @@ const unwatchedEnded = (
 ): EventOf<'session-ended'> => ({
   kind: 'session-ended',
   code,
-  end: { scope: 'unwatched', passed: code === null ? exits.blocked : passOn(code), attempt, failed, unmoved },
+  end: { scope: 'unwatched', passed: code === null ? exits.blocked : passThrough(code), attempt, failed, unmoved },
 });
 const usageOf = (session: Facts): SessionUsage | null =>
   session.ticket === null || session.capture === null ? null : { ticket: session.ticket, capture: session.capture };
@@ -2200,8 +2201,8 @@ async function unwatchedEnd(
 ): Promise<EventOf<Own['live']>> {
   const watch = new AbortController();
   const signal = AbortSignal.any([watch.signal, io.detach.signal]);
-  const failing = usage && io.watchFailure(n, usage.ticket, usage.capture, terminal, signal);
   const endWatch = await watchAcceptance(io, n, ended, barrier);
+  const failing = usage && io.watchFailure(n, usage.ticket, usage.capture, terminal, signal);
   io.openStop();
   try {
     const code = await io.sessionEnd(ended);
@@ -2281,7 +2282,6 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
     });
   const usageWatch = new AbortController();
   const watched = AbortSignal.any([usageWatch.signal, detach.signal]);
-  const refusal = watchUsage(n, s.ticket, s.capture, watched);
   if (at.fresh) {
     await hooks?.beforeStart?.(s.next, s.host);
   }
@@ -2303,6 +2303,7 @@ async function live(at: StateOf<'live'>, io: Io): Promise<EventOf<Own['live']>> 
       );
   }
   io.openStop();
+  const refusal = watchUsage(n, s.ticket, s.capture, watched);
   const failing = watchFailure(n, s.ticket, s.capture, at.terminal, watched);
   try {
     const ending = sessionEnd(s.ended);
@@ -2377,9 +2378,10 @@ async function ended(at: StateOf<'ended'>, io: Io): Promise<EventOf<Own['ended']
   if ((await readSession(main, issue, common, locks)).session_id === null) {
     const adapter = hostAdapter(s.host);
     const claim = await adapter.claim(main, adapter.stepPrompt(s.record.step, issue), s.announced, startedAt);
-    if ((await observeSession(s.record, claim, startedAt, locks)) === 2) {
+    const result = await observeSession(s.record, claim, startedAt, locks);
+    if (result.kind === 'refused') {
       await writeFile(startFiles(watchDir).error, '');
-      shown = await startupError(issue, s.host, 'no single session identity can be saved', terminal, tab);
+      shown = await startupError(issue, s.host, result, terminal, tab);
     }
   }
   if (stop) return halting(io, s, s.barrier, tab, stop);
@@ -2623,7 +2625,7 @@ async function archive(io: Io, effect: Extract<Effect, { kind: 'archive' }>): Pr
   await saveRecovery(authority, choice, (record) => ({
     ...record,
     lane,
-    prior: [...record.prior, archived],
+    prior: withPrior(record.prior, archived),
     attempted: [...attempted],
   }));
 }
@@ -2635,7 +2637,12 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
         recordEvent({ name: effect.record.name, message: `daemon: ${effect.line}`, issue: effect.record.issue });
       return;
     case 'event':
-      recordEvent({ name: effect.name, message: effect.message, issue: effect.issue, error: effect.error });
+      recordEvent({
+        name: effect.name,
+        message: effect.message,
+        issue: effect.issue ?? io.queueIssue,
+        error: effect.error,
+      });
       return;
     case 'admit':
       io.admit(effect.admission);
@@ -2685,7 +2692,7 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
       await startupError(
         effect.issue,
         effect.host,
-        'the session ended before a saved turn had a verified identity',
+        { detail: 'the session ended before a saved turn had a verified identity', act: 'prompts' },
         effect.terminal,
         effect.tab,
       );
@@ -2703,9 +2710,6 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
     case 'error-line':
       io.told = effect.line;
       console.error(effect.line);
-      return;
-    case 'defect':
-      markDefect(effect.error);
       return;
     case 'daemon':
       io.daemon = await daemonOf();

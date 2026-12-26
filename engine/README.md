@@ -240,11 +240,13 @@ record `{ daemon, session }` holds the PIDs and process start times of the daemo
 session. On macOS and Linux, a start time is the UTC text of `ps` with the mark `UTC` at its end. A
 text of an earlier v4 release has no mark, and it matches the same start in each time zone. Either
 live process keeps the lock, also after a killed daemon, and a process that the engine cannot read
-keeps it too. Only a definite read frees it: the process does not exist, has another start, or (the
-daemon PID) does not run `daemon.ts`. So a session that outlives its daemon holds the lock until it
-exits. All hosts and a manual resume share the issue lock. A landing holds the lock ref `land-<n>`,
-with the daemon as owner, or with no daemon the `land` process ([A
-landing](../plugins/celetis/docs/workflow.md#a-landing)).
+keeps it too. A failed read of a lock ref or of its owner record also keeps the lock. A take or a
+look for the holder then stops with an error. A run that adopts the lock gets `unknown` and reads
+again. Only a definite read frees it: the process does not exist, has another start, or (the daemon
+PID) does not run `daemon.ts`. So a session that outlives its daemon holds the lock until it exits.
+All hosts and a manual resume share the issue lock. A landing holds the lock ref `land-<n>`, with
+the daemon as owner, or with no daemon the `land` process
+([A landing](../plugins/celetis/docs/workflow.md#a-landing)).
 
 The `no-progress` file in `<git common dir>/celetis/` has one row for each step that ended with no
 progress or that the script refused as a skip. Auto mode and the board read it; an explicit issue
@@ -1142,6 +1144,7 @@ refusal of the default host, the daemon:
    no process other than the barrier, the attempt is quiescent. Else the daemon ends the members, or
    the whole job when the barrier has ended; a Stop sends no exit request. When the barrier does not
    run at the start of a recovery check, the daemon ends no member and waits for the members to end.
+   A barrier that has ended gets no exit request.
    A job that cannot be opened, a failed read, and a member that still runs give `unverified`. The
    check cannot see a process that a broker starts outside the job, for example a scheduled task or
    a WMI process.
@@ -1314,7 +1317,8 @@ under the issue lock and keeps the original bytes in an immutable sibling backup
 gets the `effort` `high`, which does not describe the effort of the original session). An
 unsupported schema, an invalid issue number, and invalid data stop without replacement. Before a
 usage-limit recovery replaces this record, the daemon copies it unchanged to `<git common
-dir>/celetis/sessions/<n>/<attempt id>.json`. Resume reads only the current record.
+dir>/celetis/sessions/<n>/<attempt id>.json`. An interrupted archive is completed: a copy that holds
+only the start of the record is written again. Resume reads only the current record.
 
 The daemon supplies the identity, not the terminal; a label or a tab name is never an identity
 ([ADR-0058](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0058-herdr-core-hosts-the-agent-terminals.md)).
@@ -1332,7 +1336,8 @@ warning, on each host, that tells the person to check setup prompts in the tab o
 Verification continues while the foreground runs, until a saved turn verifies, an invalid identity
 ends the watcher, or cancellation stops it. A late verified turn enters the normal completion checks
 without a restart. An invalid identity ends the watcher with the startup error and the last 40 lines
-of the terminal. A foreground exit without a verified saved turn also reports the startup error,
+of the terminal. A failed write of the record ends the watcher too, and the startup error names the
+cause and the repair. A foreground exit without a verified saved turn also reports the startup error,
 unless an earlier terminal failure already reported it. The exit ends the attempt as `failed`, with
 the cause Setup fault (no start) for Claude and Unknown for another host, and writes the no-progress
 row of its step ([A failed run](#a-failed-run)). A record with a null ID cannot be used for exact
@@ -1375,8 +1380,9 @@ the fingerprint, and the cut of a long line). The `host` comes from `--agent`, t
 
 The three kinds:
 
-- **defect:** an error that is not a `HostError` ends a process, or a board request ends with status
-  500. An error that a top-level `catch` prints before exit 1 is also a defect with its stack.
+- **defect:** an error that is not a `HostError` ends a process or a run of the daemon, or a board
+  request ends with status 500. An error that a top-level `catch` prints before exit 1 is also a
+  defect with its stack.
 - **refusal:** a process ends with a nonzero code and no defect. Usage errors, config errors, and
   results such as the exit 4 of `worktree` are refusals.
 - **workflow:** the daemon or the board reports a failure and continues. Each such entry has a

@@ -190,6 +190,57 @@ test('a blocked implementer is replaced at level 3', () => {
   expect(act(ready(s.review('blocked')))).toEqual(['replace', 1, 1, 3]);
 });
 
+const biased: Score = { digits: score.digits, bias: 1 };
+
+test.each<[string, (s: ReturnType<typeof session>) => Dispatch]>([
+  [
+    'two blocked reviews',
+    (s) => {
+      s.send(ready(s.review('blocked')));
+      return ready(s.review('blocked'));
+    },
+  ],
+  [
+    'five rounds of findings',
+    (s) => {
+      for (let round = 1; round < 5; round++) {
+        s.send(ready(s.gate('pass')));
+        s.send(ready(s.review()));
+      }
+      s.send(ready(s.gate('pass')));
+      return ready(s.review());
+    },
+  ],
+])('a changed score keeps a forced replacement after %s', (_name, force) => {
+  const s = session();
+  s.send(ready(s.next()));
+  const forced = force(s);
+  expect([forced.action, forced.child]).toEqual(['replace', null]);
+  for (const given of [biased, score]) {
+    const again = ready(s.next('implementer', task, given));
+    expect([again.action, again.child]).toEqual(['replace', null]);
+  }
+  expect(validateRecord(s.record, 'claude', 's1')).toEqual(s.record);
+});
+
+test('a sent replacement ends the forced state', () => {
+  const s = session();
+  s.send(ready(s.next()));
+  s.send(ready(s.review('blocked')), 'w9');
+  const fix = ready(s.gate('fail'));
+  expect([fix.action, fix.child]).toEqual(['resume', 'w9']);
+  const changed = ready(s.next('implementer', task, biased));
+  expect([changed.action, changed.child]).toEqual(['resume', 'w9']);
+});
+
+test('rounds 1 to 3 resume after a changed score', () => {
+  const s = session();
+  s.send(ready(s.next()));
+  s.send(ready(s.gate('pass')));
+  ready(s.review());
+  expect(ready(s.next('implementer', task, biased)).action).toBe('resume');
+});
+
 test('a reviewer waits for a gate pass, except the first reviewer of final', () => {
   const s = session();
   s.send(ready(s.next()));

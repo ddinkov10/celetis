@@ -95,7 +95,10 @@ export type Coordinator = Readonly<{
 }>;
 
 const tab = 'Coordinator';
-const retry = 'check the login files of $SHELL, then run the command again';
+const retry =
+  process.platform === 'win32'
+    ? 'run the command again'
+    : 'check the login files of $SHELL, then run the command again';
 const silent = `coordinator: the start barrier of the tab ${tab} did not report; ${retry}`;
 const ended = 'daemon: coordinator: the coordinator session ended';
 const unreadable = 'coordinator: cannot read the process of the coordinator session; run the command again';
@@ -762,9 +765,10 @@ export function createCoordinator(
             `coordinator: the session of #${number} has no live host in ${whereOf(view, number)}; no text is sent`,
             exits.prerequisite,
           );
-        const sent = await sendText(terminal, `${header(authority, new Date())}\n${text}`, { exec }).catch(
-          () => 'unknown' as const,
-        );
+        const sent = await sendText(terminal, `${header(authority, new Date())}\n${text}`, {
+          exec,
+          timeout: draftBound,
+        }).catch(() => 'unknown' as const);
         const what = `#${number}${view.step === null ? '' : ` ${view.step}`} as ${authority}, ${text.length} characters`;
         if (sent === 'sent') {
           console.log(`daemon: coordinator: sent to ${what}`);

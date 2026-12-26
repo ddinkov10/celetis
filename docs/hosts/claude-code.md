@@ -128,12 +128,16 @@ Code ([Limits](../../engine/README.md#limits)). The plugin root of the header is
 
 ## Dispatch
 
-The engine does not intercept a native child call. A task-loop report is agent-reported evidence:
-`engine/lib/capability/dispatch-record.ts` validates it against the issued action and cannot prove a
-consistent report true (ADR-0041; independent native enforcement is #151). The observed follow-up
-tool has no model or effort control, so the engine stops a changed pair before a resume. In the
-checks of #104, native results exposed no applied effort to the calling agent. A native `Agent` result of 2.1.330
-names its model in `resolvedModel` and has no `effort` field (#367).
+The plugin hooks run `dispatch hook before` and `dispatch hook after` for each `Agent` and
+`SendMessage` call (ADR-0185). The engine refuses a wrong call that names a dispatch before the call
+runs. After the call, the engine writes the execution from the native result, with the provenance
+`host-observed`. When the hook before the call fails, the call runs unchecked and unrecorded. The gate
+then finds no started worker.
+
+The observed follow-up tool has no model or effort control, so the engine stops a changed pair
+before a resume. In the checks of #104, native results exposed no applied effort to the calling
+agent. A native `Agent` result of 2.1.330 names its model in `resolvedModel` and has no `effort` field
+(#367).
 
 ## Versions
 

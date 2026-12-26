@@ -237,22 +237,27 @@ export async function writeSession(main: string, record: SessionRecord, owner?: 
   await writeAtomic(file, `${serializeSession(record)}\n`);
 }
 
+type StartupProblem = Readonly<{ detail: string; act: 'prompts' | 'storage' }>;
+export type Observed = Readonly<{ kind: 'saved' | 'waits' }> | (Readonly<{ kind: 'refused' }> & StartupProblem);
+
 export async function observeSession(
   record: SessionRecord,
   claim: Claim,
   startedAt: number,
   owner?: LockOwner,
-): Promise<0 | 1 | 2> {
-  if (claim.kind === 'none') return 1;
-  if (claim.kind === 'many') return 2;
+): Promise<Observed> {
+  if (claim.kind === 'none') return { kind: 'waits' };
+  if (claim.kind === 'many')
+    return { kind: 'refused', detail: 'no single session identity can be saved', act: 'prompts' };
   const next = { ...record, session_id: claim.id };
-  if (!(await hostAdapter(record.host).verifySession(record.checkout, claim.id, startedAt))) return 1;
+  if (!(await hostAdapter(record.host).verifySession(record.checkout, claim.id, startedAt))) return { kind: 'waits' };
   try {
     await writeSession(record.checkout, next, owner);
-  } catch {
-    return 2;
+  } catch (error) {
+    const detail = `the session identity cannot be saved: ${(error as Error).message}`;
+    return { kind: 'refused', detail, act: 'storage' };
   }
-  return 0;
+  return { kind: 'saved' };
 }
 
 export async function stepText(facts: StepFacts): Promise<string> {
@@ -326,11 +331,15 @@ export async function lastLine(terminal: string): Promise<string | null> {
 export async function startupError(
   issue: IssueKey,
   host: Host,
-  detail: string,
+  problem: StartupProblem,
   terminal: string,
   tab: string,
 ): Promise<string | null> {
-  const line = `daemon: #${issue} ${host} startup: ${detail}. Check the version, trust, and sign-in prompts in the tab ${tab}. Complete the required action, then start the step again. Manual recovery: ${hostAdapter(host).recovery} from the main checkout.`;
+  const act =
+    problem.act === 'storage'
+      ? 'Repair access to the session record, then start the step again.'
+      : `Check the version, trust, and sign-in prompts in the tab ${tab}. Complete the required action, then start the step again.`;
+  const line = `daemon: #${issue} ${host} startup: ${problem.detail}. ${act} Manual recovery: ${hostAdapter(host).recovery} from the main checkout.`;
   console.error(line);
   recordEvent({ name: 'startup-error', message: line, issue });
   const screen = await readScreen(terminal, 40);

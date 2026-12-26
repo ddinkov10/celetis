@@ -4,6 +4,7 @@ import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { requireBun } from './lib/host/host.ts';
+import { installRecorder } from './lib/state/events.ts';
 import { repositoryLayout } from './lib/state/state.ts';
 import { parseHandle } from './lib/tracker/key.ts';
 
@@ -60,4 +61,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
   }
 }
 
-if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
+if (import.meta.main) {
+  installRecorder('attempts');
+  process.exitCode = await main(process.argv.slice(2));
+}

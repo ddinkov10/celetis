@@ -192,7 +192,7 @@ export async function failQueueLaunch(
     async (current) => {
       if (!current) refuse('queue: the pending record disappeared');
       const entry = entryOf(current, number);
-      if (current.id !== id || entry?.launch?.token !== token || (await queueOwner(main, number))) return current;
+      if (current.id !== id || entry?.launch?.token !== token) return current;
       return withEntry(current, number, {
         state: 'error',
         activeHost: null,

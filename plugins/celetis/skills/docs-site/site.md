@@ -116,7 +116,7 @@ function githubUrl(source: string, url: string): string {
     throw new Error(`${source}: the link ${url} leaves the repository`);
   if (!existsSync(target)) throw new Error(`${source}: the link ${url} names no file`);
   const kind = statSync(target).isDirectory() ? 'tree' : 'blob';
-  return `${repository}/${kind}/${branch}/${encodeURI(inside.split(sep).join('/'))}${fragment}`;
+  return `${repository}/${kind}/${branch}/${inside.split(sep).map(encodeURIComponent).join('/')}${fragment}`;
 }
 
 type Node = { type: string; url?: string; children?: Node[] };

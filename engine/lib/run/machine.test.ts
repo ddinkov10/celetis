@@ -244,4 +244,66 @@ describe('run machine', () => {
       '#490: the daemon signalled 2 processes of the attempt (SIGTERM: 7, 8 node; SIGKILL: none)',
     );
   });
+
+  test('a session with no saved turn gives its cause to the queue entry', () => {
+    const { issue: facts } = on.starting.started({ kind: 'starting' }, started, queueFacts).state as IssueAdmission;
+    const next = { kind: 'run', step: 'plan', lane: 'bug', state: 'x' };
+    const session = { host: 'claude', next, owned: { id: 'a' } };
+    const ended = { host: 'claude', saved: false, code: 1, open: null, lastLine: 'Please sign in' };
+    const live = {
+      kind: 'live',
+      scope: 'issue',
+      fresh: true,
+      issue: facts,
+      session,
+      terminal: 't',
+      tab: 'T',
+      wait: null,
+    };
+    const event = {
+      kind: 'session-ended',
+      code: 1,
+      end: { scope: 'issue', saved: false, reported: false, session, facts: ended, at: 0 },
+    };
+    const closing = on.live['session-ended'](
+      live as unknown as StateOf<'live'>,
+      event as unknown as Extract<Event, { kind: 'session-ended' }>,
+      queueFacts,
+    );
+    const reporting = on.closing.closed(
+      closing.state as StateOf<'closing'>,
+      { kind: 'closed', flags: { detached: false, queueWritable: true, storageFailed: false } },
+      queueFacts,
+    );
+    const state = reporting.state as StateOf<'reporting'>;
+    const reported = on.reporting.reported(state, { kind: 'reported', issue }, queueFacts);
+    const line = '#490: the session failed: Setup fault (no start): Please sign in';
+    const effects = [...closing.effects, ...reporting.effects, ...reported.effects];
+    expect((state.error as Error).message).toBe(line);
+    expect(effects.filter((effect) => effect.kind === 'say' && effect.line === line)).toHaveLength(1);
+    expect(effects.filter((effect) => effect.kind === 'error-line')).toEqual([]);
+    expect(effects).toContainEqual(expect.objectContaining({ kind: 'event', name: 'queue-error', message: line }));
+  });
+
+  test('a queue run that cannot save records a run defect at once', () => {
+    const step = (error: Error) =>
+      on.advancing.failed(
+        { kind: 'advancing', number: issue },
+        {
+          kind: 'failed',
+          failure: { detached: false, queueWritable: true, storageFailed: true, error },
+          dropped: null,
+        },
+        queueFacts,
+      );
+    const error = new Error('old queue error');
+    expect(step(error).effects).toContainEqual({
+      kind: 'event',
+      name: 'run-defect',
+      message: 'old queue error',
+      issue,
+      error,
+    });
+    expect(step(new HostError('x', exits.blocked)).effects.map((effect) => effect.kind)).toEqual(['error-line']);
+  });
 });

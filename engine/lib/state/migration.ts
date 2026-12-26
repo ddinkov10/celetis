@@ -4,7 +4,7 @@ import { type FileHandle, link, lstat, open, readdir, rename, unlink } from 'nod
 import { basename, dirname, join } from 'node:path';
 import { processAlive, processStart, processState } from '../process/identity.ts';
 import { localStarts } from '../process/start.ts';
-import { privateMode, sharedMode } from './state.ts';
+import { privateMode, recordReadTries, sharedMode } from './state.ts';
 
 export interface LocalRecord {
   readonly path: string;
@@ -23,6 +23,8 @@ const safeMode = (stat: BigIntStats, privacy: 'shared' | 'private') =>
   (privacy === 'shared' ? sharedMode : privateMode)({ uid: Number(stat.uid), mode: Number(stat.mode) });
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const fail = (path: string, cause: string) => new Error(`state migration: ${path}: ${cause}`);
+class ReplacedRecord extends Error {}
+const replaced = (path: string, cause: string) => new ReplacedRecord(fail(path, cause).message);
 
 async function statAt(path: string): Promise<BigIntStats | null> {
   try {
@@ -76,17 +78,20 @@ async function checkDirectories(source: LocalRecord): Promise<void> {
 async function openRecord(path: string, links = 1n) {
   const before = await statAt(path);
   if (!before) throw fail(path, 'the record is missing');
+  if (before.nlink === 0n) throw replaced(path, 'the record changed during open');
   regular(path, before, links);
   const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = await handle.stat({ bigint: true });
+    if (stat.nlink === 0n || !identity(before, stat)) throw replaced(path, 'the record changed during open');
     regular(path, stat, links);
     if (!properties(before, stat)) throw fail(path, 'the record changed during open');
     const bytes = await handle.readFile();
     const after = await handle.stat({ bigint: true });
     const current = await statAt(path);
+    if (!current || current.nlink === 0n || !identity(stat, current))
+      throw replaced(path, 'the record changed during the read');
     if (
-      !current ||
       !properties(stat, current) ||
       !properties(stat, after) ||
       stat.size !== after.size ||
@@ -105,6 +110,7 @@ export async function readLocalRecord(
   file: string,
   directories: readonly string[],
   privacy: 'shared' | 'private',
+  tries = recordReadTries,
 ): Promise<LocalRecord | null> {
   try {
     const checked = await directoriesAt(directories, privacy);
@@ -120,6 +126,7 @@ export async function readLocalRecord(
       await opened.handle.close();
     }
   } catch (error) {
+    if (error instanceof ReplacedRecord && tries > 1) return readLocalRecord(file, directories, privacy, tries - 1);
     throw fail(file, reason(error));
   }
 }

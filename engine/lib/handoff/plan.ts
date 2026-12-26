@@ -59,6 +59,9 @@ export function parseBrief(brief: string, task: string): PlanTask {
   if (high >= 0)
     throw new PlanError(`Task ${task}: the CAP line has the digit ${'JVBNSX'[high]}${digits[high]}, above 2`);
 
+  const bias = Number(cap[7] ?? 0);
+  if (bias < 0) throw new PlanError(`Task ${task}: the CAP line has the bias ${bias}, below 0`);
+
   const reason = own.map((line) => reasonLine.exec(line)).find((match) => match !== null)?.[1];
   if (!reason) throw new PlanError(`Task ${task} has no line "CAP reason: <words>"`);
 
@@ -73,5 +76,5 @@ export function parseBrief(brief: string, task: string): PlanTask {
   if (/^-|\s/.test(found)) throw new PlanError(`the line "Lessons read at:" has no revision: ${found}`);
 
   const lessons = [...new Set(own.map((line) => lessonLine.exec(line)?.[1]).filter((name) => name !== undefined))];
-  return { title, digits, bias: Number(cap[7] ?? 0), reason, lessons, readAt: found };
+  return { title, digits, bias, reason, lessons, readAt: found };
 }

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, open, readdir, readFile, readlink, realpath, rm, writeFile } from 'node:fs/promises';
+import { lstat, open, readdir, readFile, readlink, realpath, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { HostError } from '../command/errors.ts';
@@ -98,6 +98,8 @@ export type RecoveryPermit = Readonly<{ issue: IssueKey; step: Step; lane: strin
 
 export class RecoveryError extends HostError {}
 class ChangedRecord extends RecoveryError {}
+const changed = (path: string) =>
+  new ChangedRecord(`recovery: ${path}: the record changed during the read`, exits.prerequisite);
 
 const issued = new WeakSet<object>();
 const refused = (path: string) =>
@@ -132,13 +134,13 @@ async function readPrivate(path: string): Promise<string | null> {
     throw error;
   });
   if (!before) return null;
+  if (before.nlink === 0) throw changed(path);
   if (!before.isFile() || before.nlink !== 1 || !privateMode(before) || before.size > 65536)
     throw unsafe(path, 'need a private regular file owned by the current user (mode 0600)');
   const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const opened = await handle.stat();
-    if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino)
-      throw new ChangedRecord(`recovery: ${path}: the record changed during the read`, exits.prerequisite);
+    if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino) throw changed(path);
     return new TextDecoder('utf-8', { fatal: true }).decode(await handle.readFile());
   } finally {
     await handle.close();
@@ -377,6 +379,9 @@ export async function permitHolds(main: string, permit: RecoveryPermit): Promise
   }
 }
 
+export const withPrior = (prior: QuotaRecovery['prior'], archived: NativeIdentity): QuotaRecovery['prior'] =>
+  [...prior, archived].slice(-64);
+
 export async function archiveSession(
   main: string,
   issue: IssueKey,
@@ -393,9 +398,9 @@ export async function archiveSession(
     const path = layout.archivedSession(issue, attemptId);
     const text = `${serializeSession(record)}\n`;
     const previous = await readPrivate(path);
-    if (previous === null) await writeFile(path, text, { mode: 0o600, flag: 'wx' });
-    else if (previous !== text)
+    if (previous !== null && !text.startsWith(previous))
       throw new RecoveryError(`recovery: ${path}: an archived session differs`, exits.prerequisite);
+    if (previous !== text) await writeAtomic(path, text);
     return { attemptId, host: record.host, sessionId: record.session_id };
   });
 }

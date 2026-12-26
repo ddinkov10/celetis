@@ -604,7 +604,7 @@ export async function installedRoot(host: Host, cwd: string, execute: typeof run
     const missing =
       'celetis: no enabled Celetis installation; run: claude plugin marketplace add ddinkov10/celetis && claude plugin install celetis@celetis';
     if (!Bun.which('claude', { PATH: childEnv().PATH })) throw new HostError(missing, exits.prerequisite);
-    const result = await execute('claude', ['plugin', 'list', '--json'], { cwd });
+    const result = await execute('claude', ['plugin', 'list', '--json'], { cwd, timeout: 10_000 });
     if (result.code !== 0) {
       throw new HostError(
         [

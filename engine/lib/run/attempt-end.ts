@@ -236,7 +236,8 @@ async function endedJob(
   const signalled: Signalled[] = [];
   const unread = () => unverified('the job of the attempt could not be read', [], signalled);
   try {
-    const live = stop !== null || (await processState(owned.pid, owned.start)) === 'runs';
+    const state = stop === null ? await processState(owned.pid, owned.start) : null;
+    const live = stop !== null || state === 'runs';
     const others = async (): Promise<number[] | null> => {
       const members = job.members();
       if (!members) return null;
@@ -248,7 +249,7 @@ async function endedJob(
     if (!first) return unread();
     if (first.length === 0) return quiescent();
     const requested = performance.now();
-    if (stop === null && !(await requestExit(owned.terminal, attempt.host)))
+    if (stop === null && state !== 'gone' && !(await requestExit(owned.terminal, attempt.host)))
       return unverified('the exit request failed');
     const deadline = performance.now() + readLimitMs;
     let politeAt = stop?.closedAt ?? requested + exitGraceMs;
