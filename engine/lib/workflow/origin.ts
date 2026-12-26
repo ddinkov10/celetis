@@ -2,9 +2,15 @@ import type { CodeHost } from '../code-host/code-host.ts';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
+import type { IssueKey } from '../tracker/key.ts';
 import { baseRefspec } from './base.ts';
+import { branchGlobs, branchPattern } from './workflow.ts';
 
 export type Push = Readonly<{ kind: 'safe' } | { kind: 'behind'; tip: string } | { kind: 'failed'; text: string }>;
+
+export type LaneTip = Readonly<{ branch: string; tip: string }>;
+
+export type Comparison = Readonly<{ kind: 'current' } | { kind: 'ahead' | 'diverged'; tip: string }>;
 
 async function read(args: readonly string[], cwd: string, signal?: AbortSignal): Promise<string> {
   const result = await runGit(args, { cwd, signal });
@@ -35,14 +41,24 @@ export async function mergedTree(
   throw new HostError(merge.stderr.trimEnd() || `git merge-tree failed (exit ${merge.code})`, exits.blocked);
 }
 
-export async function originTip(branch: string, cwd: string, signal?: AbortSignal): Promise<string | null> {
-  const ref = `refs/heads/${branch}`;
-  const listed = await read(['ls-remote', '--heads', 'origin', ref], cwd, signal);
-  const found = listed
+async function heads(patterns: readonly string[], cwd: string, signal?: AbortSignal): Promise<LaneTip[]> {
+  const refs = patterns.map((pattern) => `refs/heads/${pattern}`);
+  const listed = await read(['ls-remote', '--heads', 'origin', ...refs], cwd, signal);
+  return listed
     .split('\n')
-    .map((line) => line.split('\t'))
-    .find(([, name]) => name === ref);
-  return found?.[0] ?? null;
+    .filter(Boolean)
+    .map((line) => {
+      const [tip, ref] = line.split('\t') as [string, string];
+      return { branch: ref.slice('refs/heads/'.length), tip };
+    });
+}
+
+export async function originTip(branch: string, cwd: string, signal?: AbortSignal): Promise<string | null> {
+  return (await heads([branch], cwd, signal)).find((head) => head.branch === branch)?.tip ?? null;
+}
+
+export async function laneTips(n: IssueKey, cwd: string): Promise<readonly LaneTip[]> {
+  return (await heads(branchGlobs(n), cwd)).filter((head) => branchPattern(n).test(head.branch));
 }
 
 export async function fetchBranches(branches: readonly string[], cwd: string, signal?: AbortSignal): Promise<void> {
@@ -69,6 +85,22 @@ export async function ownWork(
   if (merged === (await read(['rev-parse', `${base}^{tree}`], cwd, signal))) return false;
   const pulls = await codeHost.pulls({ head: lane.branch, state: 'closed' });
   return !pulls.some((pull) => pull.mergedAt !== null && pull.head.sha === lane.tip);
+}
+
+export async function compareLane(
+  lane: Readonly<{ branch: string; base: string }>,
+  codeHost: CodeHost,
+  cwd: string,
+): Promise<Comparison> {
+  const { branch, base } = lane;
+  const ref = `refs/heads/${branch}`;
+  const tip = await originTip(branch, cwd);
+  if (tip === null || (await contains(ref, tip, cwd))) return { kind: 'current' };
+  await fetchBranches([branch, base], cwd);
+  // A shallow history can hide that the lane contains the tip.
+  if ((await contains(ref, tip, cwd)) || !(await ownWork({ branch, tip, base }, codeHost, cwd)))
+    return { kind: 'current' };
+  return { kind: (await contains(tip, ref, cwd)) ? 'ahead' : 'diverged', tip };
 }
 
 export async function pushLane(

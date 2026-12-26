@@ -2,18 +2,21 @@
 
 Each step that works on the branch of an issue runs the entry first (`bug`, `chore`, `feature`,
 `hotfix`, `specify`, `plan`, `implement`, `verify`). This module gives the entry, the lane base, and
-a conflict with it. It also gives the return to the main checkout, and the removal after no landing
-by the script.
+a conflict with it. It also gives a lane that diverged from `origin`. The last sections give the return to
+the main checkout, and the removal after no landing by the script.
 
 ## The entry
 
 Run `celetis --agent <host> worktree <n>`, and wait for it to exit: a new worktree runs the
 worktree setup of the project. The script re-enters the lane branch of the issue and
-brings it up to the lane base. When the issue has no branch, the script creates one from the lane and
-the title. The entry can print `the change is on <trunk> in <commit>; only the back-merge of the marked branches is left`. That line is no stop. Run no task, no Verify scenario, no gate, and no plan read. Go directly to step 3 of `<plugin>/references/procedures/landing/landing.md`. Exit 4 is a conflict
-with the lane base: follow "A conflict with the lane base" below. When it refuses with another status, show
-the user its message and stop (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge", gives
-each refusal).
+brings it up to the lane base. With no local branch and no open PR, the script looks on `origin` for a lane
+branch that another session pushed. It continues that branch, and prints
+`worktree: #<n>: <branch> continues from origin at <commit>` on stderr. When `origin` has no such work, the
+script creates a branch from the lane and the title. A local branch that is behind its branch on `origin`
+moves forward first, and a line on stderr names the commit. The entry can print `the change is on <trunk> in <commit>; only the back-merge of the marked branches is left`. That line is no stop. Run no task, no Verify scenario, no gate, and no plan read. Go directly to step 3 of `<plugin>/references/procedures/landing/landing.md`. Exit 4 is a conflict
+with the lane base: follow "A conflict with the lane base" below. When its last line ends with a `git merge` command, follow
+"A lane that diverged from origin" below. When it refuses in another way, show the user its message and stop
+(`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge", gives each refusal).
 
 In a recovery session (the step header has `- recovery: yes`), the script can keep the dirty lane
 that the daemon bound for the recovery. It then prints `worktree: #<n>: the quota recovery keeps
@@ -45,7 +48,7 @@ new name. `worktree <n>` exits 3 in these cases:
 - The named branch is not on `origin`.
 - The labels give no clear name.
 
-Merge, move, or delete nothing to get past that exit.
+Merge, move, or delete nothing to get past that exit. "A lane that diverged from origin" gives the one exception.
 
 ## A conflict with the lane base
 
@@ -70,6 +73,18 @@ conflict after its final review. In order:
    (`<plugin>/references/procedures/runtime-verification.md`, "Evidence lifetime").
 
 When the two sides change one behavior in mutually exclusive ways, check the spec, the plan, and the other issue. If none of them settles the choice, apply `<plugin>/references/procedures/stop/decide.md`, "The rule", in `implement` or `verify`. In each other step, ask a live question with the two behaviors (`<plugin>/references/procedures/stop/check.md`, class 2). With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces this question.
+
+## A lane that diverged from origin
+
+In a cloud session, `worktree <n>` also exits 3 when the lane and its branch on `origin` each have commits that the
+other lacks. Its last line names both commits and ends with a `git merge` command. The script changed nothing.
+On a computer, the entry prints a warning with both commits and goes on. After the exit 3, in order:
+
+1. Run the printed command in the lane worktree that the line names. When the lane has no worktree, first make one with `git worktree add <path> <branch>`.
+2. On a conflict, follow steps 2 to 4 of "A conflict with the lane base". The other side is the printed commit, not `origin/<lane base>`.
+3. Run `celetis --agent <host> worktree <n>` again.
+
+Delete no branch, and force no push: each side can hold the only copy of its work.
 
 ## Before a landing or a removal
 

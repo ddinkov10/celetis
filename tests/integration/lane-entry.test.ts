@@ -1,0 +1,247 @@
+import { afterEach, expect, test } from 'bun:test';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { bunArgs } from '../../engine/lib/process/process.ts';
+import { removeFixtures, setup } from '../fake-github.ts';
+import { openLab } from '../lab.ts';
+
+const celetisEntry = resolve(import.meta.dir, '../../engine/celetis');
+let lab: ReturnType<typeof openLab> | undefined;
+
+afterEach(async () => {
+  removeFixtures();
+  await lab?.close();
+  lab = undefined;
+}, 120_000);
+
+type Done = { code: number; stdout: string; stderr: string };
+
+const done = (result: Done) => {
+  expect(result.code, result.stderr).toBe(0);
+  return result.stdout.trim();
+};
+
+const openIssue = async () => {
+  lab = openLab();
+  const opened = lab;
+  const { fixture, origin, project, git, cloud, exec } = opened;
+  await opened.createProject('');
+  const key = await opened.createIssue('continue the lane');
+  await opened.celetis(project, 'issue', key, 'route', 'chore');
+  const note = join(fixture, 'note.md');
+  writeFileSync(note, 'The step stopped.\n');
+  const args = bunArgs(celetisEntry, ['--agent', 'claude', 'worktree', key]);
+  const tip = (cwd: string, ref = 'HEAD') => git(cwd, 'rev-parse', ref);
+  return {
+    ...opened,
+    key,
+    branch: `chore/${key}-intent-continue-the-lane`,
+    tip,
+    remote: (branch: string) => tip(origin, `refs/heads/${branch}`),
+    branches: (cwd: string) => git(cwd, 'branch', '--list', '--format=%(refname:lstrip=2)', `*/${key}-*`),
+    inCloud: (cwd: string) => cloud(cwd, 'worktree', key),
+    onComputer: (cwd: string) => exec(cwd, process.execPath, ...args),
+    push: async (cwd: string) => done(await cloud(cwd, 'issue', key, 'stopped', note)),
+    change: async (cwd: string, file: string, text = 'change\n') => {
+      writeFileSync(join(cwd, file), text);
+      await git(cwd, 'add', file);
+      await git(cwd, 'commit', '-m', `test: change ${file}`);
+      return tip(cwd);
+    },
+  };
+};
+
+const openPushedLane = async () => {
+  const opened = await openIssue();
+  const { project, change, push, inCloud } = opened;
+  const lane = done(await inCloud(project));
+  const pushed = await change(lane, 'change.txt');
+  await push(project);
+  return { ...opened, lane, pushed };
+};
+
+const openOldCopy = async () => {
+  const opened = await openPushedLane();
+  const second = await opened.clone('second');
+  const continued = done(await opened.inCloud(second));
+  const newer = await opened.change(continued, 'newer.txt');
+  await opened.push(second);
+  expect(await opened.remote(opened.branch)).toBe(newer);
+  return { ...opened, newer };
+};
+
+test('a fresh shallow clone continues the lane', async () => {
+  const { clone, git, change, push, project, lane, branch, tip, remote, inCloud } = await openPushedLane();
+  const pushed = await change(lane, 'more.txt');
+  await push(project);
+  expect(await remote(branch)).toBe(pushed);
+  const second = await clone('second', '--depth', '1');
+
+  const entry = await inCloud(second);
+  const continued = done(entry);
+  expect(await tip(continued)).toBe(pushed);
+  expect(await git(continued, 'branch', '--show-current')).toBe(branch);
+  expect(entry.stderr).toContain(`${branch} continues from origin at ${pushed}`);
+  expect(await tip(second, `refs/remotes/origin/${branch}`)).toBe(pushed);
+  const own = (cwd: string) => git(cwd, 'rev-list', '--count', 'origin/main..HEAD');
+  expect(await own(continued)).toBe(await own(lane));
+  expect(await git(second, 'config', `branch.${branch}.celetis-base`)).toBe('main');
+});
+
+test('the same entry on a computer', async () => {
+  const { clone, pushed, tip, onComputer } = await openPushedLane();
+  expect(await tip(done(await onComputer(await clone('second'))))).toBe(pushed);
+});
+
+test('a base that moved is merged after the adoption', async () => {
+  const { clone, git, project, change, pushed, tip, inCloud } = await openPushedLane();
+  const base = await change(project, 'base.txt');
+  await git(project, 'push', 'origin', 'main');
+
+  const lane = done(await inCloud(await clone('second')));
+  expect(await git(lane, 'log', '-1', '--format=%P')).toBe(`${pushed} ${base}`);
+
+  await change(project, 'change.txt', 'other\n');
+  await git(project, 'push', 'origin', 'main');
+  const conflict = await inCloud(await clone('third'));
+  expect(conflict.code, conflict.stderr).toBe(4);
+  expect(await tip(conflict.stdout.trim())).toBe(pushed);
+});
+
+test('a parked and a landed branch are no lane', async () => {
+  const { clone, git, project, key, branch, branches, change, tip, inCloud } = await openPushedLane();
+  await git(project, 'merge', '--squash', branch);
+  await git(project, 'commit', '-m', `test: land the lane (#${key})`);
+  const base = await change(project, 'later.txt');
+  await git(project, 'push', 'origin', 'main', `main:refs/heads/chore/${key}-parked`);
+
+  const second = await clone('second');
+  const created = await inCloud(second);
+  expect(await tip(done(created))).toBe(base);
+  expect(created.stderr).not.toContain('continues from origin');
+
+  await git(project, 'checkout', '-b', `feat/${key}-own`);
+  const own = await change(project, 'own.txt');
+  await git(project, 'push', 'origin', `feat/${key}-own`);
+  const third = await clone('third');
+  expect(await tip(done(await inCloud(third)))).toBe(own);
+  expect(await branches(third)).toBe(`feat/${key}-own`);
+});
+
+test('two branches with own work', async () => {
+  const { clone, git, project, key, branch, branches, change, inCloud } = await openPushedLane();
+  await git(project, 'checkout', '-b', `feat/${key}-own`);
+  await change(project, 'own.txt');
+  await git(project, 'push', 'origin', `feat/${key}-own`);
+
+  const second = await clone('second');
+  const refused = await inCloud(second);
+  expect(refused.code, refused.stderr).toBe(3);
+  expect(refused.stderr).toContain(`several branches of origin match #${key}: `);
+  expect(refused.stderr).toContain(branch);
+  expect(refused.stderr).toContain(`feat/${key}-own`);
+  expect(await branches(second)).toBe('');
+  expect(existsSync(join(second, '.claude/worktrees'))).toBe(false);
+});
+
+test('origin does not answer', async () => {
+  const { project, git, celetis } = await setup('ok', ['chore']);
+  const origin = join(project, '../origin.git');
+  renameSync(origin, `${origin}.away`);
+  await expect(celetis('worktree', '1')).rejects.toThrow('exit 6');
+  expect(await git('branch', '--list', '*/1-*')).toBe('');
+
+  renameSync(`${origin}.away`, origin);
+  expect(existsSync(await celetis('worktree', '1'))).toBe(true);
+});
+
+test('an old copy moves forward in a cloud session', async () => {
+  const { project, lane, branch, newer, tip, inCloud } = await openOldCopy();
+  const entry = await inCloud(project);
+  expect(done(entry)).toBe(lane);
+  expect(await tip(lane)).toBe(newer);
+  expect(existsSync(join(lane, 'newer.txt'))).toBe(true);
+  expect(entry.stderr).toContain(`${branch} moves forward to ${newer} of origin`);
+});
+
+test('an old copy with no worktree moves forward on a computer', async () => {
+  const { project, git, lane, newer, tip, onComputer } = await openOldCopy();
+  await git(project, 'worktree', 'remove', lane);
+  expect(done(await onComputer(project))).toBe(lane);
+  expect(await tip(lane)).toBe(newer);
+  expect(await git(lane, 'status', '--porcelain')).toBe('');
+});
+
+test('an old copy with a changed file stays', async () => {
+  const { project, lane, pushed, tip, inCloud } = await openOldCopy();
+  const file = join(lane, 'change.txt');
+  writeFileSync(file, 'mine\n');
+
+  const refused = await inCloud(project);
+  expect(refused.code, refused.stderr).toBe(3);
+  expect(refused.stderr).toContain('the lane worktree is dirty');
+  expect(await tip(lane)).toBe(pushed);
+  expect(readFileSync(file, 'utf8')).toBe('mine\n');
+});
+
+test('a diverged lane', async () => {
+  const { project, git, lane, branch, key, newer, change, tip, remote, inCloud, onComputer } = await openOldCopy();
+  const mine = await change(lane, 'mine.txt');
+
+  const refused = await inCloud(project);
+  expect(refused.code, refused.stderr).toBe(3);
+  expect(refused.stderr).toContain(mine);
+  expect(refused.stderr.trimEnd()).toEndWith(`git merge -m 'Merge the lane of origin (#${key})' ${newer}`);
+  expect(await tip(lane)).toBe(mine);
+  expect(await remote(branch)).toBe(newer);
+
+  const warned = await onComputer(project);
+  expect(done(warned)).toBe(lane);
+  expect(warned.stderr).toContain(mine);
+  expect(warned.stderr).toContain(newer);
+  expect(await tip(lane)).toBe(mine);
+  expect(await remote(branch)).toBe(newer);
+
+  await git(lane, 'merge', '-m', `Merge the lane of origin (#${key})`, newer);
+  const joined = await tip(lane);
+  expect(done(await inCloud(project))).toBe(lane);
+  expect(await tip(lane)).toBe(joined);
+});
+
+test('a lane on one machine', async () => {
+  const { project, change, push, tip, inCloud, onComputer } = await openIssue();
+  const lane = done(await onComputer(project));
+  const own = await change(lane, 'change.txt');
+  const again = async () => {
+    const entry = await onComputer(project);
+    expect(done(entry)).toBe(lane);
+    expect(entry.stderr).not.toContain('origin');
+    expect(await tip(lane)).toBe(own);
+  };
+
+  await again();
+  await push(project);
+  await again();
+  expect(done(await inCloud(project))).toBe(lane);
+});
+
+test('a merged pull request is no lane', async () => {
+  const { project, git, celetis, mergedPull } = await setup('ok', ['chore'], 'A change.', { landing: 'pr' });
+  const commit = async (text: string) => {
+    writeFileSync(join(project, 'suite.ts'), text);
+    await git('commit', '-am', 'test: change the suite');
+    return git('rev-parse', 'HEAD');
+  };
+  await git('checkout', '-q', '-b', 'chore/1-old');
+  const tip = await commit('lane\n');
+  await git('push', 'origin', 'chore/1-old');
+  await git('checkout', '-q', 'main');
+  await git('branch', '-D', 'chore/1-old');
+  const base = await commit('main\n');
+  await git('push', 'origin', 'main');
+  mergedPull('chore/1-old', tip);
+
+  const lane = await celetis('worktree', '1');
+  expect(await git('-C', lane, 'rev-parse', 'HEAD')).toBe(base);
+  expect(await git('-C', lane, 'branch', '--show-current')).toBe('chore/1-change');
+});

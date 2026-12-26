@@ -28,9 +28,14 @@ for (let i = 1; i < args.length; i++) {
 }
 if (method === 'GET') {
   if (target === 'user') reply({ login: 'owner' });
-  if (target === 'repos/{owner}/{repo}') reply({ id: 1, full_name: 'example/project', html_url: 'https://github.com/example/project' });
+  if (target === 'repos/{owner}/{repo}') reply({ id: 1, full_name: 'example/project', html_url: 'https://github.com/example/project', default_branch: 'main' });
   if (target === issuePath) reply({ number: 1, title: store.title, html_url: 'https://github.com/example/project/issues/1', url: 'https://api.github.com/repos/example/project/issues/1', state: store.state, labels: store.labels.map((name) => ({ name })), body: store.body, comments: store.comments.length, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', closed_at: null, author_association: 'OWNER', user: { login: 'owner' } });
   if (target.startsWith(issuePath + '/timeline') || target.startsWith('repos/{owner}/{repo}/labels')) reply([[]]);
+  if (target.startsWith('repos/{owner}/{repo}/pulls?')) {
+    const query = new URLSearchParams(target.slice(target.indexOf('?') + 1));
+    const head = query.get('head');
+    reply([(store.pulls || []).filter((pull) => pull.state === query.get('state') && (!head || head === '{owner}:' + pull.head.ref))]);
+  }
   fail('gh: the fake has no GET ' + target);
 }
 if (mode === 'refuse422' && target.startsWith(issuePath)) fail('gh: Validation Failed (HTTP 422)');
@@ -54,7 +59,7 @@ export async function setup(
   mode: 'ok' | 'store502' | 'refuse422',
   labels: string[],
   body = 'A change.',
-  { cloud = false } = {},
+  { cloud = false, landing = 'merge' }: { cloud?: boolean; landing?: 'merge' | 'pr' } = {},
 ) {
   const fixture = realpathSync(mkdtempSync(join(tmpdir(), 'celetis-issue-write-')));
   fixtures.push(fixture);
@@ -83,8 +88,8 @@ export async function setup(
       'agents: {order: [claude]}',
       `schema: ${configSchema}`,
       'tracker: github',
-      'landing: merge',
-      'suite: suite.ts',
+      `landing: ${landing}`,
+      ...(landing === 'merge' ? ['suite: suite.ts'] : []),
       '',
     ].join('\n'),
   );
@@ -119,7 +124,21 @@ export async function setup(
     });
   const note = join(fixture, 'note.md');
   const store = () => readFileSync(join(dir, 'store.json'), 'utf8');
-  const reopen = () =>
-    writeFileSync(join(dir, 'store.json'), JSON.stringify({ ...JSON.parse(store()), state: 'open' }));
-  return { project, act, celetis, git, note, reopen, store };
+  const update = (fields: object) =>
+    writeFileSync(join(dir, 'store.json'), JSON.stringify({ ...JSON.parse(store()), ...fields }));
+  const reopen = () => update({ state: 'open' });
+  const mergedPull = (branch: string, sha: string) =>
+    update({
+      pulls: [
+        {
+          number: 2,
+          html_url: 'https://github.com/example/project/pull/2',
+          head: { ref: branch, sha },
+          base: { ref: 'main', sha },
+          state: 'closed',
+          merged_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+    });
+  return { project, act, celetis, git, note, reopen, mergedPull, store };
 }

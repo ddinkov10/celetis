@@ -28,9 +28,11 @@ import {
   writeBase,
 } from './lib/workflow/base.ts';
 import { landedCommit, readMarks } from './lib/workflow/landed.ts';
+import { compareLane, fetchBranches, type LaneTip, laneTips, ownWork } from './lib/workflow/origin.ts';
 import { branchGlobs, branchPattern, laneBranch, laneOf, prototypeGlob } from './lib/workflow/workflow.ts';
 import {
   checkoutOf,
+  forwardLane,
   markerOf,
   moveLane,
   prototypeInMain,
@@ -75,6 +77,39 @@ async function recovered(main: string, n: IssueKey, path: string): Promise<boole
   return permit?.lane === path;
 }
 
+async function joinOrigin(
+  lane: Readonly<{ n: IssueKey; branch: string; base: string; checkout: string }>,
+  codeHost: CodeHost,
+  cloud: boolean,
+  cwd: string,
+): Promise<void> {
+  const { n, branch, checkout } = lane;
+  const local = await runGit(['rev-parse', `refs/heads/${branch}`], { cwd });
+  if (local.code !== 0) throw new HostError(local.stderr.trimEnd(), exits.blocked);
+  const from = local.stdout.trimEnd();
+  const found = await fromGitHub(
+    compareLane(lane, codeHost, cwd),
+    `cannot list the PRs of ${branch} on ${codeHost.name}`,
+  );
+  if (found.kind === 'current') return;
+  if (found.kind === 'ahead') {
+    await forwardLane({ branch, checkout, from, to: found.tip }, cwd);
+    console.error(printable(`worktree: #${n}: ${branch} moves forward to ${found.tip} of origin`));
+    return;
+  }
+  const line = `${branch} is at ${from}, and origin has it at ${found.tip} with work that the lane lacks`;
+  if (!cloud) {
+    console.error(printable(`worktree: #${n}: warning: ${line}`));
+    return;
+  }
+  throw new HostError(
+    printable(
+      `${line}; in ${checkout || `a worktree of ${branch}`}, run git merge -m 'Merge the lane of origin (#${n})' ${found.tip}`,
+    ),
+    exits.prerequisite,
+  );
+}
+
 async function execute(argv: string[], explicit: string | undefined): Promise<ExitCode> {
   const remove = argv[0] === '--remove';
   const args = remove ? argv.slice(1) : argv;
@@ -88,7 +123,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   );
   const main = operation.checkout.main as string;
   const top = operation.checkout.mainTop as string;
-  await hostAdapter(operation.host).checkHome();
+  const adapter = hostAdapter(operation.host);
+  await adapter.checkHome();
   const git = async (args: string[], output = false) => {
     const result = await runGit(args, { cwd });
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
@@ -104,6 +140,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     throw new HostError(`several branches match #${n}: ${branch.replaceAll('\n', ' ')}; keep one`, exits.prerequisite);
   let fromPr: Pull | null = null;
   let issue: Issue | null = null;
+  let tips: readonly LaneTip[] = [];
   const readIssue = () => fromGitHub(tracker.issue(n), `cannot read #${n} on ${tracker.name}`);
   if (!branch) {
     if (remove) return exits.done;
@@ -134,11 +171,12 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         slug = slug.includes('-') ? slug.slice(0, slug.lastIndexOf('-')) : slug.slice(0, 30);
       }
       branch = laneBranch(found.lane, n, slug || 'issue');
+      tips = await laneTips(n, cwd);
     }
   }
   const current = await checkoutOf(branch, cwd);
-  const path = current || join(laneFolder(top), branch.slice(branch.indexOf('/') + 1));
-  const root = join(path, operation.checkout.folder as string);
+  const pathOf = (lane: string) => join(laneFolder(top), lane.slice(lane.indexOf('/') + 1));
+  let path = current || pathOf(branch);
   const hasBranch = (await runGit(['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], { cwd })).code === 0;
   if (current === top) throw new HostError(`switch the main checkout off ${branch} first`, exits.prerequisite);
   if (remove) {
@@ -210,6 +248,35 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const trunk = trunkOf(operation.mainConfig, defaultBranch);
   const named = await fromGitHub(namedBase(tracker, issue, trunk), `cannot read #${issue.parent} on ${tracker.name}`);
   if (named.kind === 'refused') throw new HostError(named.reason, exits.prerequisite);
+  const recovery = await recovered(main, n, path);
+  const available = recovery || named.branch === defaultBranch || (await onOrigin(named.branch, cwd));
+  let adopted: LaneTip | null = null;
+  if (tips.length > 0 && available) {
+    await fetchBranches([...tips.map((lane) => lane.branch), named.branch], cwd);
+    const lanes: LaneTip[] = [];
+    for (const lane of tips) {
+      const own = ownWork({ ...lane, base: named.branch }, codeHost, cwd);
+      if (await fromGitHub(own, `cannot list the PRs of ${lane.branch} on ${codeHost.name}`)) lanes.push(lane);
+    }
+    if (lanes.length > 1)
+      throw new HostError(
+        `several branches of origin match #${n}: ${lanes.map((lane) => lane.branch).join(' ')}; keep one`,
+        exits.prerequisite,
+      );
+    adopted = lanes[0] ?? null;
+    if (adopted) {
+      branch = adopted.branch;
+      path = pathOf(branch);
+    }
+  }
+  const root = join(path, operation.checkout.folder as string);
+  if (hasBranch && available && !recovery)
+    await joinOrigin(
+      { n, branch, base: named.branch, checkout: current },
+      codeHost,
+      adapter.cloudSession(process.env),
+      cwd,
+    );
   if (fromPr) await git(['fetch', '-q', 'origin', baseRefspec(branch)], true);
   const lane = fromPr ? fromPr.base.ref : hasBranch ? ((await readBase(branch, cwd)) ?? defaultBranch) : null;
   const ownCommits = async () => {
@@ -221,13 +288,12 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     const without = lane === moving ? [`--exclude=origin/${branch}`, '--remotes=origin'] : [upstream];
     return (await git(['rev-list', '-n', '1', tip, '--not', ...without])) !== '';
   };
-  const recovery = await recovered(main, n, path);
   const verdict = recovery
     ? 'same'
     : verdictOf({
         named: named.branch,
         lane,
-        onOrigin: named.branch === defaultBranch || (await onOrigin(named.branch, cwd)),
+        onOrigin: available,
         ownCommits: await ownCommits(),
       });
   if (verdict === 'missing') throw new HostError(missingLine(n, named.branch), exits.prerequisite);
@@ -239,7 +305,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const landedAt = hasBranch
     ? await landedOnTrunk(operation.mainConfig as Config, codeHost, issue, branch, trunk, main)
     : null;
-  let start: 'move' | 'skip' | string = 'skip';
+  let start = false;
   if (hasBranch) {
     if (!current) await git(['worktree', 'add', path, branch], true);
   } else if (fromPr) {
@@ -247,6 +313,10 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     // A single-branch clone maps no ref of the lane branch, and `--track` needs the mapping.
     const mapped = ['-c', `remote.origin.fetch=${baseRefspec(branch)}`];
     await git([...mapped, 'worktree', 'add', '--track', '-b', branch, path, `origin/${branch}`], true);
+  } else if (adopted) {
+    await writeBase(branch, base, cwd);
+    await git(['worktree', 'add', '--no-track', '-b', branch, path, adopted.tip], true);
+    console.error(printable(`worktree: #${n}: ${branch} continues from origin at ${adopted.tip}`));
   } else {
     const field = operation.mainConfig?.trunk ?? null;
     if (base !== trunk) {
@@ -259,11 +329,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     const checkout = (await runGit(['branch', '--show-current'], { cwd: main })).stdout.trim();
     const started = laneStart({ field, trunk, checkout, wired });
     if (started.kind === 'refused') throw new HostError(printable(started.line), exits.prerequisite);
-    if (tracker.name === plane.tracker) {
-      const remote = await runGit(['ls-remote', '--heads', 'origin', ...branchGlobs(n)], { cwd });
-      if (remote.code !== 0) start = `cannot read origin: ${remote.stderr.trim()}`;
-      else if (remote.stdout.trim() === '') start = 'move';
-    }
+    start = tracker.name === plane.tracker && tips.length === 0;
     await writeBase(branch, base, cwd);
     await git(['worktree', 'add', '--no-track', '-b', branch, path, `origin/${base}`], true);
   }
@@ -311,14 +377,11 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     await discard();
     throw new HostError(`worktree setup failed: ${detail}`, error instanceof HostError ? error.code : exits.internal);
   }
-  if (start !== 'skip') {
-    const cause =
-      start === 'move'
-        ? await tracker.start(n).then(
-            () => null,
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-          )
-        : start;
+  if (start) {
+    const cause = await tracker.start(n).then(
+      () => null,
+      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
     if (cause !== null)
       console.error(
         `worktree: #${n}: cannot move the item to a started state in Plane: ${cause.trim()}; move it there by hand`,

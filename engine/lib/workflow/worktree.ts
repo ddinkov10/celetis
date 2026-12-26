@@ -106,18 +106,31 @@ export async function removeCheckout(
   process.stderr.write(result.stdout + result.stderr);
 }
 
-async function refuseDirty(
-  checkout: string,
-  line = `the lane worktree is dirty: ${checkout}; commit first`,
-): Promise<void> {
+async function refuseDirty(checkout: string, branch: string): Promise<void> {
   const status = await runGit(['status', '--porcelain'], { cwd: checkout });
   if (status.code !== 0) throw new HostError(status.stderr.trimEnd(), exits.blocked);
-  if (status.stdout) throw new HostError(line, exits.prerequisite);
+  if (!status.stdout) return;
+  const unfinished = (await readBase(branch, checkout)) === moving;
+  throw new HostError(
+    unfinished ? unfinishedLine(branch, checkout) : `the lane worktree is dirty: ${checkout}; commit first`,
+    exits.prerequisite,
+  );
+}
+
+export async function forwardLane(
+  lane: Readonly<{ branch: string; checkout: string; from: string; to: string }>,
+  cwd: string,
+): Promise<void> {
+  const { branch, checkout, from, to } = lane;
+  if (checkout) await refuseDirty(checkout, branch);
+  const result = checkout
+    ? await runGit(['merge', '-q', '--ff-only', to], { cwd: checkout })
+    : await runGit(['update-ref', `refs/heads/${branch}`, to, from], { cwd });
+  if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
 }
 
 export async function moveLane(checkout: string, branch: string, base: string, n: IssueKey): Promise<void> {
-  const unfinished = (await readBase(branch, checkout)) === moving;
-  await refuseDirty(checkout, unfinished ? unfinishedLine(branch, checkout) : undefined);
+  await refuseDirty(checkout, branch);
   await writeBase(branch, moving, checkout);
   await rm(await markerOf(checkout), { force: true });
   const result = await runGit(['checkout', '-q', '--no-track', '-B', branch, `origin/${base}`], { cwd: checkout });
@@ -138,7 +151,7 @@ export async function updateLane(checkout: string, branch: string, base: string,
     return result.code === 0;
   };
   if (await contains(upstream, 'HEAD')) return;
-  await refuseDirty(checkout);
+  await refuseDirty(checkout, branch);
   const merge = (await contains('HEAD', upstream))
     ? await git(['merge', '-q', '--ff-only', upstream])
     : await git(['merge', '--no-ff', '--no-edit', '-m', keyedSubject(`Merge ${upstream} into ${branch}`, n), upstream]);
