@@ -310,11 +310,11 @@ async function pushOwnLane(n: IssueKey, main: string, codeHost: CodeHost): Promi
   };
   const branch = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
   if (!branch) return;
-  if (branch.includes('\n'))
-    die('prerequisite', `several branches match #${n}: ${branch.replaceAll('\n', ' ')}; keep one`);
+  const shown = printable(branch.replaceAll('\n', ' '));
+  if (branch.includes('\n')) die('prerequisite', `several branches match #${n}: ${shown}; keep one`);
   const recorded = await readBase(branch, main);
   if (recorded === moving)
-    die('prerequisite', `the move of ${branch} to its base stopped; run celetis --agent <host> worktree ${n}`);
+    die('prerequisite', `the move of ${shown} to its base stopped; run celetis --agent <host> worktree ${n}`);
   const checkout = await checkoutOf(branch, main);
   if (checkout && (await git(['status', '--porcelain'], checkout)))
     console.error(`issue: warning: ${printable(checkout)} has uncommitted changes; they stay in this container`);
@@ -328,9 +328,9 @@ async function pushOwnLane(n: IssueKey, main: string, codeHost: CodeHost): Promi
   if (push.kind === 'behind')
     die(
       'blocked',
-      `${branch} on origin has the commit ${push.tip}, which this lane lacks; nothing was written; run celetis --agent <host> worktree ${n}, then run the act again`,
+      `${shown} on origin has the commit ${push.tip}, which this lane lacks; nothing was written; run celetis --agent <host> worktree ${n}, then run the act again`,
     );
-  if (push.kind === 'failed') die('blocked', `cannot push ${branch} to origin; nothing was written`, push.text);
+  if (push.kind === 'failed') die('blocked', `cannot push ${shown} to origin; nothing was written`, push.text);
 }
 
 async function createIssue(argv: string[], explicit: string | undefined): Promise<ExitCode> {

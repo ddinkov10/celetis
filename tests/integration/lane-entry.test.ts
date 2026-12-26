@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { bunArgs } from '../../engine/lib/process/process.ts';
 import { removeFixtures, setup } from '../fake-github.ts';
@@ -142,6 +142,82 @@ test('two branches with own work', async () => {
   expect(refused.stderr).toContain(`feat/${key}-own`);
   expect(await branches(second)).toBe('');
   expect(existsSync(join(second, '.claude/worktrees'))).toBe(false);
+});
+
+const hidden = '\u009b2K\u202e';
+const escaped = '\\u009b2K\\u202e';
+
+test('several branch names of origin are printed with escaped control characters', async () => {
+  const { clone, git, project, key, inCloud } = await openPushedLane();
+  await git(project, 'checkout', '-b', `feat/${key}-own${hidden}`, `chore/${key}-intent-continue-the-lane`);
+  await git(project, 'push', 'origin', `feat/${key}-own${hidden}`);
+
+  const refused = await inCloud(await clone('second'));
+  expect(refused.code, refused.stderr).toBe(3);
+  expect(refused.stderr).toContain(`feat/${key}-own${escaped}`);
+  expect(refused.stderr).not.toMatch(/[\u009b\u202e]/);
+});
+
+test('a failed list of PRs prints the branch name with escaped control characters', async () => {
+  const { project, git, celetis, store } = await setup('ok', ['chore'], 'A change.', { landing: 'pr' });
+  const branch = `chore/1-own${hidden}`;
+  await git('checkout', '-b', branch);
+  writeFileSync(join(project, 'suite.ts'), 'lane\n');
+  await git('commit', '-am', 'test: change the suite');
+  await git('push', 'origin', branch);
+  await git('checkout', 'main');
+  await git('branch', '-D', branch);
+  writeFileSync(
+    join(project, '../gh/store.json'),
+    JSON.stringify({ ...JSON.parse(store()), pulls: [{ state: 'closed' }] }),
+  );
+
+  const refused = await celetis('worktree', '1').then(
+    () => '',
+    (error: Error) => error.message,
+  );
+  expect(refused).toContain(`cannot list the PRs of chore/1-own${escaped} on `);
+});
+
+test('an adopted branch name is printed with escaped control characters', async () => {
+  const { clone, git, project, key, cloud, celetis, change, inCloud, push, fixture, origin } = await openIssue();
+  const branch = `chore/${key}-own${hidden}`;
+  const shown = `chore/${key}-own${escaped}`;
+  const note = join(fixture, 'note.md');
+  await git(project, 'checkout', '-b', branch);
+  await change(project, 'own.txt');
+  await git(project, 'push', 'origin', branch);
+  const second = await clone('second');
+  const lane = done(await inCloud(second));
+  await change(lane, 'lane.txt');
+  await push(second);
+  await celetis(second, 'issue', key, 'assisted', note);
+  await git(project, 'pull', '--ff-only', 'origin', branch);
+  const newer = await change(project, 'newer.txt');
+  await git(project, 'push', 'origin', branch);
+
+  const refuses = async (text: string) => {
+    for (const args of [
+      ['issue', key, 'stopped', note],
+      ['land', key, 'test: add the change'],
+    ]) {
+      const refused = await cloud(second, ...args);
+      expect(refused.code, refused.stderr).toBe(6);
+      expect(refused.stderr).toContain(text);
+    }
+  };
+  await refuses(`${shown} on origin has the commit ${newer}`);
+
+  await git(lane, 'pull', '--ff-only', 'origin', branch);
+  await change(lane, 'last.txt');
+  const hook = join(origin, 'hooks/pre-receive');
+  writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  await refuses(`cannot push ${shown} to origin`);
+
+  rmSync(hook);
+  const landed = await cloud(second, 'land', key, 'test: add the change');
+  expect(landed.code, landed.stderr).toBe(0);
+  expect(landed.stdout).toContain(`land: ${shown} and its worktree are gone`);
 });
 
 test('origin does not answer', async () => {

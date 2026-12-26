@@ -297,7 +297,7 @@ export async function runLanding(
           interrupted();
           await removeLane(n, branch, checkout, main, signal);
           interrupted();
-          console.log(`land: ${endLine(branch, end)}`);
+          console.log(`land: ${endLine(printable(branch), end)}`);
           await writeRefreshHint(main, n);
           return { status: exits.done, defect: null, landed };
         };
@@ -363,11 +363,11 @@ export async function runLanding(
           if (push.kind === 'behind')
             die(
               'blocked',
-              `${branch} on origin has the commit ${push.tip}, which this lane lacks; run celetis --agent <host> worktree ${n}, then land again`,
+              `${printable(branch)} on origin has the commit ${push.tip}, which this lane lacks; run celetis --agent <host> worktree ${n}, then land again`,
             );
           if (push.kind === 'failed') {
             emitError(push.text);
-            die('blocked', `cannot push ${branch} to origin`);
+            die('blocked', `cannot push ${printable(branch)} to origin`);
           }
         }
         const checkName = async (read?: Issue) => {

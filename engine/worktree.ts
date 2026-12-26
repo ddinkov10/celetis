@@ -48,7 +48,10 @@ const recoveryLine =
 async function fromGitHub<T>(call: Promise<T>, message: string): Promise<T> {
   return call.catch((error: unknown) => {
     if (!(error instanceof TrackerError || error instanceof CodeHostError)) throw error;
-    throw new HostError([(error.stderr ?? error.text).trimEnd(), message].filter(Boolean).join('\n'), exits.blocked);
+    throw new HostError(
+      [(error.stderr ?? error.text).trimEnd(), printable(message)].filter(Boolean).join('\n'),
+      exits.blocked,
+    );
   });
 }
 
@@ -260,7 +263,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     }
     if (lanes.length > 1)
       throw new HostError(
-        `several branches of origin match #${n}: ${lanes.map((lane) => lane.branch).join(' ')}; keep one`,
+        printable(`several branches of origin match #${n}: ${lanes.map((lane) => lane.branch).join(' ')}; keep one`),
         exits.prerequisite,
       );
     adopted = lanes[0] ?? null;
