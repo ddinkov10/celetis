@@ -205,6 +205,20 @@ test('each tab shows its frames', async ({ page, board }) => {
   await clean();
 });
 
+test('the head of the Done tab keeps its words and Got it inside the frame', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({}));
+  await tab(page, 'Done').click();
+  const done = frame(page, 'Done');
+  await expect(done).toContainText('You looked at');
+  const outer = await boxOf(done);
+  const heading = await boxOf(done.getByRole('heading'));
+  const gotIt = await boxOf(done.getByRole('button', { name: 'Got it' }));
+  expect(heading.y - outer.y).toBeGreaterThanOrEqual(8);
+  expect(gotIt.y - outer.y).toBeGreaterThanOrEqual(8);
+  expect(outer.x + outer.width - (gotIt.x + gotIt.width)).toBeLessThanOrEqual(17);
+  await clean();
+});
+
 test('the slots explain themselves in the panel', async ({ page, board }) => {
   const clean = await open(page, board, () => ({}));
   const button = home(page).getByRole('button', { name: '2 of 3 slots in use' });

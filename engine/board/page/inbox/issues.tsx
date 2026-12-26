@@ -158,16 +158,14 @@ export function DoneFrame({ board, rows, looked, now, isAlone }: FrameProps & { 
   const done = rows.filter((row) => row.kind === 'done');
   return (
     <section aria-label="Done" className={cn(FRAME, 'self-start')}>
-      <header className="flex min-h-[44px] flex-wrap items-center gap-x-3 px-4 phone:px-3">
-        <h3 className="m-0 mr-auto text-sm font-semibold text-foreground" tabIndex={-1} data-heading="">
-          Done since you looked
-        </h3>
-        {isAlone && (
-          <>
-            <Looked looked={looked} now={now} />
-            <GotIt rows={rows} />
-          </>
-        )}
+      <header className="flex min-h-[44px] items-center gap-x-3 px-4 py-2 phone:px-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+          <h3 className="m-0 text-sm font-semibold text-foreground" tabIndex={-1} data-heading="">
+            Done since you looked
+          </h3>
+          {isAlone && <Looked looked={looked} now={now} />}
+        </div>
+        {isAlone && <GotIt rows={rows} />}
       </header>
       {done.length > 0 ? (
         <ol className={cn(LIST, 'border-t border-border')} data-list="done">

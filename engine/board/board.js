@@ -59589,24 +59589,25 @@ function DoneFrame({ board, rows, looked, now, isAlone }) {
     className: cn(FRAME2, "self-start"),
     children: [
       /* @__PURE__ */ jsx_runtime47.jsxs("header", {
-        className: "flex min-h-[44px] flex-wrap items-center gap-x-3 px-4 phone:px-3",
+        className: "flex min-h-[44px] items-center gap-x-3 px-4 py-2 phone:px-3",
         children: [
-          /* @__PURE__ */ jsx_runtime47.jsx("h3", {
-            className: "m-0 mr-auto text-sm font-semibold text-foreground",
-            tabIndex: -1,
-            "data-heading": "",
-            children: "Done since you looked"
-          }),
-          isAlone && /* @__PURE__ */ jsx_runtime47.jsxs(jsx_runtime47.Fragment, {
+          /* @__PURE__ */ jsx_runtime47.jsxs("div", {
+            className: "flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3",
             children: [
-              /* @__PURE__ */ jsx_runtime47.jsx(Looked, {
+              /* @__PURE__ */ jsx_runtime47.jsx("h3", {
+                className: "m-0 text-sm font-semibold text-foreground",
+                tabIndex: -1,
+                "data-heading": "",
+                children: "Done since you looked"
+              }),
+              isAlone && /* @__PURE__ */ jsx_runtime47.jsx(Looked, {
                 looked,
                 now
-              }),
-              /* @__PURE__ */ jsx_runtime47.jsx(GotIt, {
-                rows
               })
             ]
+          }),
+          isAlone && /* @__PURE__ */ jsx_runtime47.jsx(GotIt, {
+            rows
           })
         ]
       }),
