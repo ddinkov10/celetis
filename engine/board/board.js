@@ -15126,7 +15126,7 @@ function useQuery(options, queryClient) {
   return useBaseQuery(options, QueryObserver, queryClient);
 }
 // engine/board/page/app/app.tsx
-var import_react44 = __toESM(require_react());
+var import_react45 = __toESM(require_react());
 
 // engine/board/page/board/stop.tsx
 var import_react8 = __toESM(require_react());
@@ -33370,6 +33370,17 @@ var useAgents = (select) => import_react10.useSyncExternalStore(agentStore.subsc
 var import_react11 = __toESM(require_react());
 var import_react_dom5 = __toESM(require_react_dom());
 
+// engine/board/chat/tail.ts
+function mergeTail(held, asked, chat) {
+  if (!chat?.entries)
+    return held;
+  if (chat.from === undefined)
+    return { entries: chat.entries, revision: chat.revision };
+  if (held.revision !== asked)
+    return held;
+  return { entries: [...held.entries.slice(0, chat.from), ...chat.entries], revision: chat.revision };
+}
+
 // engine/board/page/update/state.ts
 var session = {
   get(key) {
@@ -34169,7 +34180,8 @@ async function readChat() {
   reading = true;
   const from = Date.now();
   try {
-    const since = revision === null ? "" : `?since=${encodeURIComponent(revision)}`;
+    const asked = revision;
+    const since = asked === null ? "" : `?since=${encodeURIComponent(asked)}&tail=1`;
     const response = await fetch(`/api/coordinator${since}`, { cache: "no-store" });
     const body = await response.json();
     if (!response.ok || !body?.view)
@@ -34179,10 +34191,7 @@ async function readChat() {
       chatError = body.error;
       const exiting = body.view.state === "starting" && body.view.sessionId === liveId;
       if (!exiting) {
-        if (body.chat?.entries) {
-          entries2 = body.chat.entries;
-          revision = body.chat.revision;
-        }
+        ({ entries: entries2, revision } = mergeTail({ entries: entries2, revision }, asked, body.chat));
         if (body.error === null || body.readAt !== null)
           chatAt = body.readAt;
         lines = body.dialog?.lines ?? [];
@@ -57193,7 +57202,7 @@ function ChatMark({ state, stale, className }) {
 }
 
 // engine/board/page/coordinator/panel.tsx
-var import_react38 = __toESM(require_react());
+var import_react39 = __toESM(require_react());
 
 // engine/board/page/ui/textarea.tsx
 var jsx_runtime39 = __toESM(require_jsx_runtime());
@@ -57206,7 +57215,7 @@ function Textarea({ className, ...props }) {
 }
 
 // engine/board/page/coordinator/log.tsx
-var import_react37 = __toESM(require_react());
+var import_react38 = __toESM(require_react());
 
 // engine/node_modules/use-stick-to-bottom/dist/useStickToBottom.js
 var import_react36 = __toESM(require_react(), 1);
@@ -57547,6 +57556,7 @@ function mergeAnimations(...animations) {
 }
 
 // engine/board/page/coordinator/entries.tsx
+var import_react37 = __toESM(require_react());
 var jsx_runtime40 = __toESM(require_jsx_runtime());
 var VERBS = { runs: "Running", done: "Used", failed: "Failed", waits: "Waiting" };
 var MARKS2 = { runs: "works", done: "check", failed: "xcircle", waits: "target" };
@@ -57755,7 +57765,7 @@ function Run({ entry, onToggle }) {
     ]
   });
 }
-function Entry({ entry, onToggle }) {
+var Entry = import_react37.memo(function Entry({ entry, onToggle }) {
   switch (entry.kind) {
     case "you":
       return /* @__PURE__ */ jsx_runtime40.jsx("li", {
@@ -57784,7 +57794,7 @@ function Entry({ entry, onToggle }) {
         onToggle
       });
   }
-}
+});
 function KeyButton({ name }) {
   const busy = useCoordinator((state) => state.busy);
   const { cap, name: words } = KEYS[name];
@@ -57909,7 +57919,7 @@ function Entries2({ items, onToggle }) {
 
 // engine/board/page/coordinator/log.tsx
 var jsx_runtime41 = __toESM(require_jsx_runtime());
-var CoordinatorLog = import_react37.memo(function CoordinatorLog() {
+var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
   const entries = useCoordinator((state) => state.entries);
   const answers = useCoordinator((state) => state.answers);
   const lines = useCoordinator((state) => state.lines);
@@ -57921,10 +57931,10 @@ var CoordinatorLog = import_react37.memo(function CoordinatorLog() {
     initial: "instant",
     resize: "instant"
   });
-  const heldAtEnd = import_react37.useRef(null);
-  const openedHeight = import_react37.useRef(null);
-  const toEnd = import_react37.useRef(null);
-  const reachEnd = import_react37.useCallback(() => {
+  const heldAtEnd = import_react38.useRef(null);
+  const openedHeight = import_react38.useRef(null);
+  const toEnd = import_react38.useRef(null);
+  const reachEnd = import_react38.useCallback(() => {
     openedHeight.current = null;
     const log = scrollRef.current;
     if (heldAtEnd.current === null || !log) {
@@ -57934,15 +57944,15 @@ var CoordinatorLog = import_react37.memo(function CoordinatorLog() {
     log.scrollTop = log.scrollHeight;
     heldAtEnd.current = true;
   }, [scrollRef, scrollToBottom]);
-  import_react37.useLayoutEffect(() => {
+  import_react38.useLayoutEffect(() => {
     if (scrollAsks > 0)
       reachEnd();
   }, [scrollAsks, reachEnd]);
-  const lastSession = import_react37.useRef(sessionId);
-  const sessionAtEnd = import_react37.useRef(false);
-  const readerAbove = import_react37.useRef(false);
-  const sessionTop = import_react37.useRef(false);
-  import_react37.useLayoutEffect(() => {
+  const lastSession = import_react38.useRef(sessionId);
+  const sessionAtEnd = import_react38.useRef(false);
+  const readerAbove = import_react38.useRef(false);
+  const sessionTop = import_react38.useRef(false);
+  import_react38.useLayoutEffect(() => {
     if (lastSession.current === sessionId)
       return;
     lastSession.current = sessionId;
@@ -57961,13 +57971,13 @@ var CoordinatorLog = import_react37.memo(function CoordinatorLog() {
     if (selection === null || selection.isCollapsed || !scrollRef.current?.contains(selection.anchorNode))
       heldAtEnd.current = null;
   }, [sessionId, scrollRef, state]);
-  import_react37.useLayoutEffect(() => {
+  import_react38.useLayoutEffect(() => {
     if (!sessionAtEnd.current || entries.length === 0)
       return;
     sessionAtEnd.current = false;
     reachEnd();
   }, [entries, reachEnd]);
-  import_react37.useEffect(() => {
+  import_react38.useEffect(() => {
     const log = scrollRef.current;
     const content = contentRef.current;
     if (!log || !content)
@@ -57995,7 +58005,7 @@ var CoordinatorLog = import_react37.memo(function CoordinatorLog() {
     observer.observe(content);
     return () => observer.disconnect();
   }, [scrollRef, contentRef, scrollToBottom, state, stopScroll]);
-  import_react37.useEffect(() => {
+  import_react38.useEffect(() => {
     const log = scrollRef.current;
     if (!log)
       return;
@@ -58042,11 +58052,11 @@ var CoordinatorLog = import_react37.memo(function CoordinatorLog() {
     };
   }, [scrollRef, scrollToBottom, state, stopScroll]);
   const toEndHadFocus = toEnd.current !== null && document.activeElement === toEnd.current;
-  import_react37.useLayoutEffect(() => {
+  import_react38.useLayoutEffect(() => {
     if (isAtBottom && toEndHadFocus)
       scrollRef.current?.focus({ preventScroll: true });
   }, [isAtBottom, toEndHadFocus, scrollRef]);
-  const onToggle = (row, isOpen) => {
+  const onToggle = import_react38.useCallback((row, isOpen) => {
     const wasFollowing = state.isAtBottom || openedHeight.current !== null;
     coordinator.setRowOpen(row, isOpen);
     openedHeight.current = null;
@@ -58055,7 +58065,7 @@ var CoordinatorLog = import_react37.memo(function CoordinatorLog() {
     stopScroll();
     if (heldAtEnd.current === null && state.isNearBottom)
       openedHeight.current = contentRef.current?.offsetHeight ?? null;
-  };
+  }, [state, stopScroll, contentRef]);
   const goToEnd = () => {
     scrollRef.current?.focus({ preventScroll: true });
     reachEnd();
@@ -58143,13 +58153,13 @@ function CoordinatorPanel() {
     text,
     focusAsks
   } = state;
-  const root = import_react38.useRef(null);
+  const root = import_react39.useRef(null);
   const hadFocus = root.current?.contains(document.activeElement) === true;
-  import_react38.useLayoutEffect(() => {
+  import_react39.useLayoutEffect(() => {
     if (focusAsks > 0)
       focusEntry();
   }, [focusAsks]);
-  import_react38.useLayoutEffect(() => {
+  import_react39.useLayoutEffect(() => {
     if (!isOpen || !hadFocus)
       return;
     const active = document.activeElement;
@@ -58575,25 +58585,25 @@ function SidebarMenuButton({ className, render, ...props }) {
 }
 
 // engine/board/page/app/control.tsx
-var import_react41 = __toESM(require_react());
+var import_react42 = __toESM(require_react());
 
 // engine/board/page/agents/agents.tsx
-var import_react40 = __toESM(require_react());
+var import_react41 = __toESM(require_react());
 var import_react_dom7 = __toESM(require_react_dom());
 
 // engine/board/page/agents/drag.ts
-var import_react39 = __toESM(require_react());
+var import_react40 = __toESM(require_react());
 var THRESHOLD = 4;
 function useHandleDrag({
   list,
   marker,
   preview
 }) {
-  const [dragging, setDragging] = import_react39.useState(null);
-  const press = import_react39.useRef(null);
-  const top = import_react39.useRef(0);
-  const suppressClick = import_react39.useRef(false);
-  const clear = import_react39.useCallback(() => {
+  const [dragging, setDragging] = import_react40.useState(null);
+  const press = import_react40.useRef(null);
+  const top = import_react40.useRef(0);
+  const suppressClick = import_react40.useRef(false);
+  const clear = import_react40.useCallback(() => {
     const current = press.current;
     if (!current)
       return;
@@ -58604,11 +58614,11 @@ function useHandleDrag({
       current.handle.releasePointerCapture(current.pointer);
     setDragging(null);
   }, [marker]);
-  import_react39.useEffect(() => () => {
+  import_react40.useEffect(() => () => {
     agentStore.setDrag(null);
     clear();
   }, [clear]);
-  import_react39.useEffect(() => {
+  import_react40.useEffect(() => {
     const onPress = ({ target }) => {
       if (target instanceof Node && list.current?.contains(target))
         suppressClick.current = false;
@@ -58616,7 +58626,7 @@ function useHandleDrag({
     addEventListener("pointerdown", onPress, true);
     return () => removeEventListener("pointerdown", onPress, true);
   }, [list]);
-  import_react39.useLayoutEffect(() => {
+  import_react40.useLayoutEffect(() => {
     const current = press.current;
     const node = preview.current;
     if (dragging === null || !current || !node)
@@ -58803,24 +58813,24 @@ function WaitLine({ wait, isBusy }) {
   });
 }
 function AgentOrderBody() {
-  const root = import_react40.useRef(null);
-  const list = import_react40.useRef(null);
-  const marker = import_react40.useRef(null);
-  const preview = import_react40.useRef(null);
+  const root = import_react41.useRef(null);
+  const list = import_react41.useRef(null);
+  const marker = import_react41.useRef(null);
+  const preview = import_react41.useRef(null);
   const drag = useHandleDrag({ list, marker, preview });
   const focused = useFocusedKey(root, keyOf3);
-  const pressedWith = import_react40.useRef(null);
-  const lastHost = import_react40.useRef(null);
-  const wasOutsidePress = import_react40.useRef(false);
-  const knownNames = import_react40.useRef(new Map);
-  const drawnToggle = import_react40.useRef({ host: null, isIncluded: false });
+  const pressedWith = import_react41.useRef(null);
+  const lastHost = import_react41.useRef(null);
+  const wasOutsidePress = import_react41.useRef(false);
+  const knownNames = import_react41.useRef(new Map);
+  const drawnToggle = import_react41.useRef({ host: null, isIncluded: false });
   const shown = useAgents((state) => state.shown);
   const live = useAgents((state) => state.live);
   const menuFor = useAgents((state) => state.menuFor);
   if (menuFor)
     lastHost.current = menuFor;
   const anchorHost = menuFor ?? lastHost.current;
-  const rows = import_react40.useMemo(() => shown ? [
+  const rows = import_react41.useMemo(() => shown ? [
     ...shown.order.map((host, at) => ({ host, rank: at + 1 })),
     ...shown.excluded.map((host) => ({ host, rank: null }))
   ].map((row) => {
@@ -58828,7 +58838,7 @@ function AgentOrderBody() {
     knownNames.current.set(row.host, name);
     return { ...row, name, detail: agentStore.detail(row.host) };
   }) : [], [shown]);
-  import_react40.useEffect(() => {
+  import_react41.useEffect(() => {
     const onPress = ({ target }) => {
       const handle = target instanceof Element ? target.closest("[data-handle]") : null;
       pressedWith.current = handle && root.current?.contains(handle) ? agentStore.get().menuFor : null;
@@ -58836,7 +58846,7 @@ function AgentOrderBody() {
     addEventListener("pointerdown", onPress, true);
     return () => removeEventListener("pointerdown", onPress, true);
   }, []);
-  import_react40.useLayoutEffect(() => {
+  import_react41.useLayoutEffect(() => {
     const section = root.current;
     const key = focused.current;
     if (!section || key === null)
@@ -58850,7 +58860,7 @@ function AgentOrderBody() {
     (control ?? section.querySelector("[data-handle]"))?.focus({ preventScroll: true });
   });
   const isIncluded = Boolean(menuFor && shown?.order.includes(menuFor));
-  import_react40.useEffect(() => {
+  import_react41.useEffect(() => {
     const was = drawnToggle.current;
     drawnToggle.current = { host: menuFor, isIncluded };
     if (!menuFor || was.host !== menuFor || was.isIncluded === isIncluded)
@@ -58861,7 +58871,7 @@ function AgentOrderBody() {
       items[0]?.focus({ preventScroll: true });
   }, [menuFor, isIncluded]);
   const ghost = drag.dragging ? rows.find((row) => row.host === drag.dragging) : undefined;
-  const anchor = import_react40.useCallback(() => handleOf(root.current, anchorHost), [anchorHost]);
+  const anchor = import_react41.useCallback(() => handleOf(root.current, anchorHost), [anchorHost]);
   const finalFocus = () => {
     const wasOutside = wasOutsidePress.current;
     wasOutsidePress.current = false;
@@ -59133,8 +59143,8 @@ function StatusRow({
   });
 }
 var useNow = () => {
-  const [now, setNow] = import_react41.useState(Date.now);
-  import_react41.useEffect(() => {
+  const [now, setNow] = import_react42.useState(Date.now);
+  import_react42.useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -59330,11 +59340,11 @@ function Control() {
 }
 
 // engine/board/page/app/home.tsx
-var import_react43 = __toESM(require_react());
+var import_react44 = __toESM(require_react());
 var import_react_dom9 = __toESM(require_react_dom());
 
 // engine/board/page/inbox/home.tsx
-var import_react42 = __toESM(require_react());
+var import_react43 = __toESM(require_react());
 var import_react_dom8 = __toESM(require_react_dom());
 
 // engine/board/page/home.ts
@@ -59770,10 +59780,10 @@ function AgentsPanel({ board, now, onSeeNeeds }) {
   const listed = agentSessions(board);
   const waiting = waitingSteps(board);
   const over = max !== null && working > max;
-  const lineRef = import_react42.useRef(null);
-  const hadFocus = import_react42.useRef(false);
+  const lineRef = import_react43.useRef(null);
+  const hadFocus = import_react43.useRef(false);
   hadFocus.current = document.activeElement === lineRef.current && lineRef.current !== null;
-  import_react42.useLayoutEffect(() => {
+  import_react43.useLayoutEffect(() => {
     if (waiting === 0 && hadFocus.current)
       document.getElementById("inbox-agents-title")?.focus();
   }, [waiting]);
@@ -59976,9 +59986,9 @@ function InboxPanel({
   kind,
   now
 }) {
-  const [isDoneOpen, setDoneOpen] = import_react42.useState(false);
+  const [isDoneOpen, setDoneOpen] = import_react43.useState(false);
   const done = kind === "all" ? rows.filter((row) => row.kind === "done") : [];
-  const doneList = import_react42.useRef(null);
+  const doneList = import_react43.useRef(null);
   const toggle = () => {
     import_react_dom8.flushSync(() => setDoneOpen(!isDoneOpen));
     if (!isDoneOpen)
@@ -60062,8 +60072,8 @@ var rowOf = (event) => {
   return node?.parentElement?.dataset.list ? node : null;
 };
 function useNow2() {
-  const [now, setNow] = import_react43.useState(Date.now);
-  import_react43.useEffect(() => {
+  const [now, setNow] = import_react44.useState(Date.now);
+  import_react44.useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
@@ -60074,9 +60084,9 @@ function Home() {
   const looked = useInbox((state) => state?.looked ?? null);
   const rows = useRows();
   const now = useNow2();
-  const [tab, setTab] = import_react43.useState("all");
-  const root = import_react43.useRef(null);
-  const spot = import_react43.useRef(null);
+  const [tab, setTab] = import_react44.useState("all");
+  const root = import_react44.useRef(null);
+  const spot = import_react44.useRef(null);
   const count = (kind) => rows.filter((row) => row.kind === kind).length;
   const running = board ? agentSessions(board).length : 0;
   const isAgents = tab === "all" || tab === "running";
@@ -60107,7 +60117,7 @@ function Home() {
         spot.current = null;
     });
   };
-  import_react43.useLayoutEffect(() => {
+  import_react44.useLayoutEffect(() => {
     const was = spot.current;
     const home = root.current;
     if (!was || !home)
@@ -60641,8 +60651,8 @@ function Shell() {
 
 // engine/board/page/app/app.tsx
 var jsx_runtime51 = __toESM(require_jsx_runtime());
-var Announcer = import_react44.memo(() => {
-  const text = import_react44.useSyncExternalStore(announcement.subscribe, announcement.get);
+var Announcer = import_react45.memo(() => {
+  const text = import_react45.useSyncExternalStore(announcement.subscribe, announcement.get);
   return /* @__PURE__ */ jsx_runtime51.jsx("p", {
     className: "sr-only",
     id: "announce",
@@ -60650,7 +60660,7 @@ var Announcer = import_react44.memo(() => {
     children: text
   });
 });
-var CountAnnouncer = import_react44.memo(() => {
+var CountAnnouncer = import_react45.memo(() => {
   const count = useShellStore((state) => state.inputs.badges.home);
   return /* @__PURE__ */ jsx_runtime51.jsxs("p", {
     className: "sr-only",
@@ -60664,7 +60674,7 @@ var CountAnnouncer = import_react44.memo(() => {
 });
 function App() {
   useGlobalKeys();
-  import_react44.useEffect(() => queueMicrotask(startRead), []);
+  import_react45.useEffect(() => queueMicrotask(startRead), []);
   return /* @__PURE__ */ jsx_runtime51.jsx(CSPProvider, {
     disableStyleElements: true,
     children: /* @__PURE__ */ jsx_runtime51.jsxs(QueryClientProvider, {

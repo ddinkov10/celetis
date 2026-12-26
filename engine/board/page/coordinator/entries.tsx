@@ -1,4 +1,5 @@
 import { cn } from 'cn';
+import { memo } from 'react';
 import type { CoordinatorKey } from '../../../lib/coordinator/types.ts';
 import type { ChatBlock, ChatCall, ChatEntry, ChatInline, ChatText } from '../../types.ts';
 import { clock } from '../../view.ts';
@@ -188,7 +189,7 @@ function Run({ entry, onToggle }: { entry: Extract<ChatEntry, { kind: 'steps' }>
   );
 }
 
-function Entry({ entry, onToggle }: { entry: ChatEntry; onToggle: OnToggle }) {
+const Entry = memo(function Entry({ entry, onToggle }: { entry: ChatEntry; onToggle: OnToggle }) {
   switch (entry.kind) {
     case 'you':
       return (
@@ -214,7 +215,7 @@ function Entry({ entry, onToggle }: { entry: ChatEntry; onToggle: OnToggle }) {
     case 'steps':
       return <Run entry={entry} onToggle={onToggle} />;
   }
-}
+});
 
 function KeyButton({ name }: { name: CoordinatorKey }) {
   const busy = useCoordinator((state) => state.busy);

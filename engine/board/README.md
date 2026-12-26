@@ -718,6 +718,9 @@ terminal of the coordinator record, as in "The cards".
   and a request whose `since` is the current revision gets `entries: null`. In `dialog`, the last call
   with no result has the state `waits`, from hc, never from the record. A new session ID starts a
   new conversation.
+- With `tail=1`, a request whose `since` is one of the last 32 revisions gets `from` and the entries
+  from that index. Each other request gets the full list and no `from`. The page adds a tail only to
+  the revision that it asked with, and it reads the full list after a loss of that revision.
 - A failed read of the record keeps the last entries and `readAt`, and `error` gives the cause; it is
   no end of the session. A failed screen read keeps the last dialog lines with their `dialog.error`.
   A failed `hc get` keeps the last view with its `error`.
@@ -1098,7 +1101,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   title and the dot, not in the badge of Board.
 - The Coordinator area holds the chat of the coordinator session: a log of the entries of `chat`, a
   message field, and the acts that `actions` of the view allows. The page reads
-  `GET /api/coordinator?since=<revision>` each 2 seconds, only while the chat shows and the page is in
+  `GET /api/coordinator?since=<revision>&tail=1` each 2 seconds, only while the chat shows and the page is in
   view. Only a press of the start button, or the search command `Start the coordinator session`
   while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
   open. Go stays enabled while an act is in flight, because the maintainer needs the tab while a
