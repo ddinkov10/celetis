@@ -478,7 +478,9 @@ or select that skill in the skill selector of the host. The desktop selector is 
   `celetis --agent <host> land <n> '<subject>'` waits for the checks, squash-merges the PR, and
   removes the worktree and the branch. With `merge`, it runs the `suite` file in the lane, and puts
   the tip on the lane base as one squash commit, with no PR. When GitHub refuses the deletion of the
-  remote branch with HTTP 403, `land` prints a warning that names the branch, and finishes. When a
+  remote branch with HTTP 403, `land` moves that branch to the lane base and finishes. The branch then
+  has no own work, and a person can delete it. A remote branch with commits that the landing did
+  not see stays, and a warning names it. When a
   daemon runs, it runs one landing at a time, and a second `land` waits for its turn; with no
   daemon, `land` runs the landing itself. `docs/issue-tracker.md`, "Branches, PRs, merge", and
   `references/procedures/landing/landing.md` give the steps. `land --branch <branch>` lands a long-lived branch. The maintainer names the branch, and no step runs it (`docs/workflow.md`, "A landing of a long-lived branch"). A marked issue (`issue <n> also <branch>`) also reaches its marked branches. `land --update <branch>` merges the trunk into one branch with no issue (`docs/workflow.md`, "A marked issue").

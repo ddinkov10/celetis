@@ -1,8 +1,8 @@
-# GitHub Actions runs the documentation deploy and the daily tests of this repository
+# GitHub Actions runs the documentation deploy, the daily tests, and the branch cleanup of this repository
 
 ## Date
 
-2026-12-24
+2026-12-26
 
 ## Related
 
@@ -17,6 +17,9 @@
   [Decisions of specify](https://github.com/ddinkov10/celetis/issues/549#issuecomment-8004053647).
 - [Issue #550](https://github.com/ddinkov10/celetis/issues/550): the spec of the browser tests, with its comment
   "Decisions of specify of #550". [ADR-0029](0029-the-repository-keeps-no-tests.md) defines each kind of test.
+- [Issue #630](https://github.com/ddinkov10/celetis/issues/630): the spec of the workflow `parked-lanes` (the body of the
+  issue, `Spec: 2026-12-26`). [ADR-0218](0218-the-lane-branch-moves-between-machines-through-origin.md) gives the reason
+  for a parked branch.
 - [ADR-0144](0144-the-github-tracker-reads-only-the-text-of-trusted-authors.md): Celetis reads no issue of an author
   that it does not trust.
 - [ADR-0037](0037-one-bun-version.md): its role "CI" names `test.yml`. The file keeps its Bun pin, so that role stays
@@ -62,8 +65,8 @@ The facts of this list are from 2026-12-23, and the spec of #549 holds them.
 
 ## Decision
 
-The maintainer chose the items 1 to 4 on 2026-11-23 (option 1, "Docs only", in the bug session of #385). Item 5 names
-the source of each of its choices.
+The maintainer chose the items 1 to 4 on 2026-11-23 (option 1, "Docs only", in the bug session of #385). Items 5 and 6
+name the source of their choices.
 
 1. **GitHub Actions is on, with an allowlist.** `allowed_actions` is `selected`, `github_owned_allowed` is `true`,
    `verified_allowed` is `false`, and `patterns_allowed` is `["oven-sh/setup-bun@*"]`.
@@ -90,6 +93,14 @@ the source of each of its choices.
    - **The source.** The maintainer decided the daily run, the issue, and the comment (#547). The agent made the other
      choices, and the maintainer did not approve them (`Decisions of specify of #549` and `Decisions of
      specify of #550`, "Related").
+6. **`parked-lanes.yml` deletes a lane branch with no commit of its own.** It starts on a push to `feat/**`, `bugfix/**`,
+   `hotfix/**`, or `chore/**`. It is no check of a landing.
+   - **The condition.** The job deletes the pushed branch only when `main` contains the pushed commit. The deletion has a
+     lease on that commit, so a newer push keeps the branch.
+   - **The permissions.** The workflow has `contents: read`. Only its one job has `contents: write`. The job runs no
+     action and no code of the repository. The script reads the pushed ref only as a quoted variable.
+   - **The source.** On 2026-12-26 the maintainer agreed to a workflow that can write contents and deletes a finished
+     lane branch (the plan of #630, "Your steps"). The agent made the other choices.
 
 ## Constitution
 
@@ -125,6 +136,10 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   activity. No check reports a run that did not start.
 - A failed download of the browser makes the run fail and starts a report, although the board is good.
 - The board and auto mode do not show the issue of a failed daily run.
+- Each push to a lane branch starts one short run of `parked-lanes`, also when the branch has commits of its own.
+- A push during a run of `parked-lanes` makes that run fail with `(stale info)`. The branch stays, and nothing is lost.
+- A person with write access can push a changed workflow file to a lane branch. Its run can then get `contents: write`. That
+  person can already push to the repository.
 - No check before the landing covers the first real report with the token of the workflow. When GitHub refuses a report,
   the run stays red, and the next failed run tries again.
 

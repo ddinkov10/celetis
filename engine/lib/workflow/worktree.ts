@@ -181,27 +181,6 @@ const refusedWith403 = (stderr: string) =>
 export const refusedDeletion = (branch: string) =>
   `GitHub refused the deletion of origin/${branch} with HTTP 403; the local lane is gone; delete the remote branch from a session with write access`;
 
-export async function deleteRemoteBranches(
-  branches: readonly string[],
-  cwd: string,
-  signal?: AbortSignal,
-): Promise<readonly string[]> {
-  const refs = branches.map((branch) => `refs/heads/${branch}`);
-  signal?.throwIfAborted();
-  const deletion = await runGit(['push', '-q', 'origin', '--delete', ...refs], { cwd, signal });
-  signal?.throwIfAborted();
-  if (deletion.code === 0) return [];
-  const left = await runGit(['ls-remote', '--heads', 'origin', ...refs], { cwd, signal });
-  signal?.throwIfAborted();
-  process.stderr.write(left.stderr);
-  const failed = new HostError(`${deletion.stdout}${deletion.stderr}`.trimEnd(), exits.blocked);
-  if (left.code !== 0) throw failed;
-  const listed = new Set(left.stdout.split('\n').map((line) => line.slice(line.indexOf('\t') + 1)));
-  const staying = branches.filter((branch) => listed.has(`refs/heads/${branch}`));
-  if (staying.length > 0 && !refusedWith403(deletion.stderr)) throw failed;
-  return staying;
-}
-
 export type Deletion = 'gone' | 'moved' | 'refused';
 
 export async function deleteBranchAt(

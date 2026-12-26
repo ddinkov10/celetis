@@ -49,9 +49,11 @@ async function laneBranches(n: IssueKey, main: string): Promise<string[]> {
   return listed.split('\n').filter(Boolean);
 }
 
+const entryLine = (n: IssueKey) => `run celetis --agent <host> worktree ${n} to take the lane from origin`;
+
 function oneBranch(n: IssueKey, found: readonly string[]): string | Refusal {
   const [branch, ...others] = found;
-  if (branch === undefined) return refuse(`press: no lane branch matches #${n}`);
+  if (branch === undefined) return refuse(`press: no lane branch matches #${n}; ${entryLine(n)}`);
   return others.length ? refuse(`press: several branches match #${n}: ${found.join(' ')}; keep one`) : branch;
 }
 
@@ -118,7 +120,8 @@ async function release({ number: n, head, patch }: HeldPress, io: PressIo): Prom
   const differs = `press: the change of #${n} differs from the card; read the board, then press again`;
   if (head !== latest.head || patch !== latest.patch) return refuse(differs);
   if (latest.kind === 'held') {
-    if (tip !== head || current !== patch) return refuse(differs);
+    if (tip !== head) return refuse(`${differs}, or ${entryLine(n)}`);
+    if (current !== patch) return refuse(differs);
   } else if (current !== patch || (await carriesRelease(head, base, tip, main)) === 'other')
     return refuse(
       `press: the content of ${branch} changed after the release of #${n}; run celetis --agent <host> land ${n} '<subject>' to hold the current content, then press Land again`,

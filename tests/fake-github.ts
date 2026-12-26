@@ -140,5 +140,5 @@ export async function setup(
         },
       ],
     });
-  return { project, act, celetis, git, note, reopen, mergedPull, store };
+  return { project, act, celetis, git, run: inProject, note, reopen, mergedPull, store };
 }

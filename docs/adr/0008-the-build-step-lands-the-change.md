@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
 
 ## Date
 
-2026-12-16
+2026-12-26
 
 ## Related
 
@@ -17,6 +17,8 @@ Source: ddinkov10/fwrh_calculator ADR-0014. Each issue number of this record is 
   (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the script, the gate rule,
   and the step-end rule
 - [ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md): a marked issue lands on the default branch, then merges it into each marked branch, and closes after the last one. The landing and close clauses below hold for an issue with no mark.
+- [ADR-0218](0218-the-lane-branch-moves-between-machines-through-origin.md): a lane can continue on another machine, so the
+  landing reads the tip of the lane branch on `origin` before the delete.
 - [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): a lane with no label has the trunk of `.celetis.yaml` as its base, else the default branch. A landing on a trunk that is not the default branch closes the issue by Celetis.
 - [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): the lane base replaces the trunk in the decision below. The lane base is
   the branch that the issue or its epic names, else the default branch
@@ -141,11 +143,11 @@ The tests of this change:
     lane worktree, and the lane branch, and it deletes the lane branch on `origin`. A marked issue does these acts after its last back-merge. The local lane branch goes last: a
     second run finds the issue by that branch, so it completes a landing that stopped part of the
     way.
-  - No read comes before the delete of the lane branch on `origin`. GitHub deletes the branch of
+  - The script reads the tip of the lane branch on `origin` before the delete, and binds the delete to that tip.
+    ADR-0137 gives the results. A branch with commits that the landing did not see stays. GitHub deletes the branch of
     a merged PR at a moment of its own, so a delete that fails for a branch that is gone is the
-    result that the script wants. A delete that fails for another cause stops the script: `origin`
-    does not answer the read after the delete, or the branch is still on `origin` and GitHub did
-    not refuse the delete with HTTP 403.
+    result that the script wants. The script stops when `origin` does not answer a read. It also
+    stops when the branch has the same tip and GitHub did not refuse the delete with HTTP 403.
   - Each exit with a failure after the line `land: #<n> is on <lane base>` has the status 1 and
     prints one more `land:` line. That line says that the change is on the lane base. It says that the removal of
     the lane branch stopped. It says that the reader must run the landing script again.

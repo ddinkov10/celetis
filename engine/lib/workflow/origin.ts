@@ -5,10 +5,15 @@ import { runGit } from '../process/git.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { baseRefspec } from './base.ts';
 import { branchGlobs, branchPattern } from './workflow.ts';
+import { deleteBranchAt } from './worktree.ts';
 
 export type Push = Readonly<{ kind: 'safe' } | { kind: 'behind'; tip: string } | { kind: 'failed'; text: string }>;
 
 export type LaneTip = Readonly<{ branch: string; tip: string }>;
+
+export type RemoteEnd = Readonly<
+  { kind: 'gone' } | { kind: 'parked'; commit: string } | { kind: 'kept'; tip: string } | { kind: 'refused' }
+>;
 
 export type Comparison = Readonly<{ kind: 'current' } | { kind: 'ahead' | 'diverged'; tip: string }>;
 
@@ -131,4 +136,43 @@ export async function pushLane(
   await fetchBranches([branch, base], cwd, signal);
   if (await ownWork({ branch, tip, base }, codeHost, cwd, signal)) return { kind: 'behind', tip };
   return push(`--force-with-lease=${ref}:${tip}`);
+}
+
+async function parkBranch(
+  { branch, base, tip }: Readonly<{ branch: string; base: string; tip: string }>,
+  cwd: string,
+  signal?: AbortSignal,
+): Promise<RemoteEnd> {
+  const ref = `refs/heads/${branch}`;
+  try {
+    await fetchBranches([base], cwd, signal);
+    const commit = await read(['rev-parse', `refs/remotes/origin/${base}`], cwd, signal);
+    await read(['push', '-q', `--force-with-lease=${ref}:${tip}`, 'origin', `${commit}:${ref}`], cwd, signal);
+    return { kind: 'parked', commit };
+  } catch (error) {
+    if (error instanceof HostError) return { kind: 'refused' };
+    throw error;
+  }
+}
+
+export async function endRemoteLane(
+  lane: Readonly<{ branch: string; base: string }>,
+  cwd: string,
+  signal?: AbortSignal,
+): Promise<RemoteEnd> {
+  const { branch, base } = lane;
+  const tip = await originTip(branch, cwd, signal);
+  if (tip === null) return { kind: 'gone' };
+  const isHeld = async () =>
+    (await contains(`refs/heads/${branch}`, tip, cwd, signal)) ||
+    (await contains(`refs/remotes/origin/${base}`, tip, cwd, signal));
+  if (!(await isHeld())) {
+    await fetchBranches([branch, base], cwd, signal);
+    if (!(await isHeld())) return { kind: 'kept', tip };
+  }
+  const deletion = await deleteBranchAt(branch, tip, cwd, signal);
+  if (deletion === 'gone') return { kind: 'gone' };
+  if (deletion === 'refused') return parkBranch({ branch, base, tip }, cwd, signal);
+  const moved = await originTip(branch, cwd, signal);
+  return moved === null ? { kind: 'gone' } : { kind: 'kept', tip: moved };
 }

@@ -16,16 +16,9 @@ import { markedBranches } from '../workflow/also.ts';
 import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin } from '../workflow/base.ts';
 import { holdApplies, holdOf } from '../workflow/hold.ts';
 import { landedCommit, readMarks } from '../workflow/landed.ts';
-import { pushLane } from '../workflow/origin.ts';
+import { endRemoteLane, pushLane, type RemoteEnd } from '../workflow/origin.ts';
 import { branchGlobs, decide, type IssueData, landable, laneOf } from '../workflow/workflow.ts';
-import {
-  checkoutOf,
-  deleteRemoteBranches,
-  prototypeInMain,
-  pullLine,
-  refusedDeletion,
-  removeLane,
-} from '../workflow/worktree.ts';
+import { checkoutOf, prototypeInMain, pullLine, refusedDeletion, removeLane } from '../workflow/worktree.ts';
 import { backMerge, runUpdateLanding } from './backmerge/backmerge.ts';
 import { finalStop, type Left, leftOf, type Outcome } from './backmerge/left.ts';
 import { onOrigin as remoteRef, runBranchLanding } from './branch/branch.ts';
@@ -42,6 +35,20 @@ export type Mechanism = Readonly<{
   lateMarks(): readonly string[];
   after(): Promise<void>;
 }>;
+
+function endLine(branch: string, end: RemoteEnd): string {
+  switch (end.kind) {
+    case 'gone':
+      return `${branch} and its worktree are gone`;
+    case 'parked':
+      return `the worktree of ${branch} is gone; origin/${branch} has no own work at ${end.commit} and can be deleted at any time`;
+    case 'kept':
+      return `warning: origin/${branch} has commits at ${end.tip} that the landing did not see; the branch stays`;
+    case 'refused':
+      return `warning: ${refusedDeletion(branch)}`;
+  }
+}
+
 export type LandingContext = LandingTools &
   Readonly<{
     n: IssueKey;
@@ -286,12 +293,11 @@ export async function runLanding(
         };
         const removeAll = async (): Promise<LandingEnd> => {
           interrupted();
-          const refused = await deleteRemoteBranches([branch], main, signal);
+          const end = await endRemoteLane({ branch, base: laneBase }, main, signal);
           interrupted();
           await removeLane(n, branch, checkout, main, signal);
           interrupted();
-          for (const name of refused) console.log(`land: warning: ${refusedDeletion(name)}`);
-          if (refused.length === 0) console.log(`land: ${branch} and its worktree are gone`);
+          console.log(`land: ${endLine(branch, end)}`);
           await writeRefreshHint(main, n);
           return { status: exits.done, defect: null, landed };
         };

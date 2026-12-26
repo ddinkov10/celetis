@@ -1,0 +1,29 @@
+name: parked-lanes
+on:
+  push:
+    branches:
+      - "feat/**"
+      - "bugfix/**"
+      - "hotfix/**"
+      - "chore/**"
+permissions:
+  contents: read
+jobs:
+  delete:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Delete a lane branch that main contains
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ahead="$(gh api "repos/{owner}/{repo}/compare/main...$GITHUB_SHA" --jq .ahead_by)"
+          if [ "$ahead" != 0 ]; then exit 0; fi
+          gh auth setup-git
+          git init -q .
+          git push "--force-with-lease=$GITHUB_REF:$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --delete "$GITHUB_REF"

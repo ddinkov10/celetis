@@ -120,9 +120,13 @@ argument.
 The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workflow.md`, "A landing", gives each class). A stop line that starts with `land: the change of #<n> is on` goes to `<plugin>/references/procedures/landing/back-merge.md`. The exits below hold for the landing on the trunk.
 
 - **Exit 0** ends the step: the change is on the lane base, and the local worktree and branch are gone.
-  The remote branch is gone unless a `land: warning:` line names it.
-  **An act of the maintainer** is each `land:` line other than `land: #<n> is on <lane base>` and
-  `land: <branch> and its worktree are gone`. An example is
+  The remote branch is gone unless a line names it.
+  **An act of the maintainer** is each `land:` line except these:
+  - `land: #<n> is on <lane base>`
+  - `land: <branch> and its worktree are gone`
+  - `land: the worktree of <branch> is gone; origin/<branch> has no own work at <commit> and can be deleted at any time`
+
+  An example is
   `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there`. It is no
   stop. Quote each such line verbatim in the last message of the step. Run no command for it, post no
   comment, and add no label for it. **A check by hand** (an item of "After the landing" in
