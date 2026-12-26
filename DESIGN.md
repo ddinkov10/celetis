@@ -244,7 +244,7 @@ redefines every color token. It loads nothing from the network and carries its o
 - Geist for words and Geist Mono for numbers, paths, and identifiers.
 - Small, dense, keyboard-first controls with a visible focus ring.
 - Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer,
-  and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion. The slot explanation of the Agents panel opens in its panel and covers no control.
+  and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion. The slot explanation of the Agents panel opens in its panel in 0.2s and closes in 0.15s, and it covers no control. It states the maximum of agents at the same time. `maxAgents` in `.celetis.yaml` sets that maximum. A session that waits for you holds no slot.
   A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98.
   A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s.
   The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion.
@@ -420,8 +420,8 @@ you keeps a line for the cards below the fold.
   The rows of Needs you and of Done are the shared `IssueRow` of Board in the shared `FRAME`. A Needs you row uses the large size and has the buttons `Open` and `Done`. A Done row uses the compact size and has the button `Done`. An unread title is 500 in Ink, and a read title is 400 in Ink Muted.
   On All, from 1100px, a side column of 336px holds the panels `Agents`, `Waited for you, last 24 hours`, and `Engine`. On Running, the column holds `Agents` only. Below 1100px, the column follows the frames.
   The curve of `Waited for you, last 24 hours` has its start time at the left end and `Now` at the right end. It has a dashed line at the last look, and no gridlines and no dots. It is `aria-hidden`, and the count is in a text for a screen reader.
-  The frame `Done since you looked` lists the done rows, and no row folds. On the tab Done, its header holds `You looked at <time>` and the button `Got it`. On All, it shows below the frames when a row is done, with no button. With no done row, it says `Nothing finished since you looked.`
-  `Done` handles one row and gives the toast `Handled #n` with `Undo`. `Got it` handles all rows and gives `Handled N items` with one `Undo`. The focus goes to the next row after `Done`. When `Got it` had the focus, the focus goes to the heading of its frame. The focus stays on its row across a redraw. In the details sheet, `Done` on the last row moves the focus to the close control. The details of a row of Home open over Board; Escape and the close control return to Home with the focus on the row.
+  The frame `Done since you looked` lists the done rows, and no row folds. On the tab Done, its header holds `You looked at <time>` and the button `Got it`. On All, it shows below the frames when a row is done, with no button. With no done row, the frame shows the text `Nothing finished since you looked`.
+  The `Done` button handles one row and gives the toast `Handled #n` with `Undo`. The `Got it` button handles all rows and gives `Handled N items` with one `Undo`. The focus goes to the next row after `Done`. When `Got it` had the focus, the focus goes to the heading of its frame. The focus stays on its row across a redraw. In the details sheet, `Done` on the last row moves the focus to the close control. The details of a row of Home open over Board; Escape and the close control return to Home with the focus on the row.
   A hidden polite status line announces each change of the count of Home.
   Details that open from a link or from any other area close to Board.
 - **Placeholder screens:** none. Throughput shows the header `Throughput` and the two delivery tiles of "Trend tile", in one column, or in two from 720px, with a 16px gap.
@@ -617,7 +617,7 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
 The tile of Throughput. It is a card with no action: no hover change, no tooltip, no focus stop.
 
 - **Shape:** a card with a 1px hairline, a 12px radius, and Raise. The tile has 20px of padding (16px on a phone). Two tiles sit in one row from 720px; they take one column below 720px.
-- **Parts, top to bottom:** the label (600, 14px, Ink); the value with its direction icon before it; two lines of text under the value (14px, Ink Muted), one of them the change; a band of two cells, `Last 7 days` and `7 days before`, with their values in Geist Mono; the bars; the foot line (12px, Ink Muted).
+- **Parts, top to bottom:** the label (600, 14px, Ink). Then the value, with its direction icon before it. Then two lines of text under the value (14px, Ink Muted). One of them is the change. Then a band of two cells, `Last 7 days` and `7 days before`, with their values in Geist Mono. Then the bars. Then the foot line (12px, Ink Muted).
 - **Value:** 28px, 600, on a 36px line, Ink. A median shows its unit as `d` after the number.
 - **Bars:** eight bars, 64px high, `aria-hidden`. The last bar is Ink, the one before it Ink Muted, and the others Border Strong. A bar with no value is a Border line. The screen reader hears each value in a list, for example `3 landed` or `no landing`.
 - **Change:** an arrow icon (24px) for a larger or smaller value, and no arrow for no change. No signal color marks a good or a bad change; the words say `more`, `fewer`, `faster`, or `slower`. A median tile says `Down is good.` in its name.
@@ -809,7 +809,7 @@ action holds only the visible text of the toast and ends with `Actions available
 ### Shared parts
 
 - **Section label:** a heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name.
-- **Empty:** one 13px Ink Faint line with no box. With an `icon`, Empty shows a 40px tile with the icon, a 16px title at 600 in Ink, a 14px text in Ink Muted, and an optional action 12px below. Its title is Ink Muted at 500, and an optional second line stays Ink Faint. A `clear` icon in Go Green stands before the title when Needs you is clear.
+- **Empty:** one 13px Ink Faint line with no box. With an `icon`, Empty shows a 40px tile with the icon. The title is 16px at 600 in Ink, and the text is 14px in Ink Muted. An optional action sits 12px below. Its title is Ink Muted at 500, and an optional second line stays Ink Faint. A `clear` icon in Go Green stands before the title when Needs you is clear.
 - **State label and count:** see Chips.
 
 ## Do's and Don'ts
