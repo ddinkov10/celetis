@@ -413,7 +413,9 @@ async function viewIssue(argv: string[], explicit: string | undefined): Promise<
   const gh = services(config, main).tracker;
   const issue = await gh.issue(n).catch(unreadable(gh, `#${n}`));
   if (issue.pull) die('prerequisite', `#${n} is a pull request; view takes an issue`);
-  const history = await gh.history(n).catch(unreadable(gh, `#${n}`));
+  const [history, children] = await Promise.all([gh.history(n), latest ? [] : gh.children(n)]).catch(
+    unreadable(gh, `#${n}`),
+  );
   if (latest) {
     const body = history
       .flatMap((entry) =>
@@ -426,7 +428,6 @@ async function viewIssue(argv: string[], explicit: string | undefined): Promise<
     }
     process.stdout.write(body);
   } else {
-    const children = await gh.children(n).catch(unreadable(gh, `#${n}`));
     const { key, title, url, state, labels, body, parent, priority } = issue;
     console.log(JSON.stringify({ key, title, url, state, labels, body, parent, priority, children, history }, null, 2));
   }

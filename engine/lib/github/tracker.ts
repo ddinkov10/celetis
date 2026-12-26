@@ -424,8 +424,8 @@ export function githubTracker(client: Client): Tracker {
     timelines,
     async read(n: IssueKey) {
       const issue = await get(`issues/${n}`, (raw) => readable(n, raw));
-      const self = await login();
-      return { issue, data: issueData(issue, await timeline(n, (entries) => owned(parseHistory(entries), self))) };
+      const [self, history] = await Promise.all([login(), timeline(n, parseHistory)]);
+      return { issue, data: issueData(issue, owned(history, self)) };
     },
     async epic(n: IssueKey, known?: readonly EpicChild[]) {
       const target = `issues/${n}`;
