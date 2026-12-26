@@ -72,12 +72,12 @@ const viewsOf = (board: Board): ReadonlyMap<IssueKey, View> => {
   return views;
 };
 
-const advance = (prev: Entry | undefined, view: View, now: number, isFirst: boolean) => {
+const advance = (prev: Entry | undefined, view: View, now: number, isFirstUse: boolean) => {
   const was = prev?.seen ?? UNSEEN;
   const isFresh = view.landedAt !== null && now - view.landedAt < DAY;
   const isStepless = view.column === null || (view.isHeld && view.step === null);
-  const hasEnded = !isFirst && !isStepless && was.step !== null && view.step !== was.step;
-  const hasLanded = view.sha !== null && view.sha !== was.sha && (prev !== undefined || isFresh);
+  const hasEnded = !isStepless && was.step !== null && view.step !== was.step;
+  const hasLanded = view.sha !== null && view.sha !== was.sha && (isFresh || (!isFirstUse && prev !== undefined));
   const change: Change | null =
     view.failed && !was.failed
       ? 'RUN_FAILED'
@@ -113,10 +113,14 @@ export function observe(
   const views = viewsOf(board);
   const entries: Record<IssueKey, Entry> = { ...state?.entries };
   const raised = new Map<IssueKey, Change>();
-  let changed = state === null;
+  const isFirstUse = state === null || state.looked === null;
+  const looked = state?.looked ?? (board.history === null ? null : now);
+  let changed = state === null || looked !== state.looked;
   for (const [number, view] of views) {
-    const { entry, change } = advance(entries[number], view, now, state === null);
-    if (change !== null && state !== null) raised.set(number, change);
+    const prev = entries[number];
+    const { entry, change } = advance(prev, view, now, isFirstUse);
+    if (change !== null && (!isFirstUse || (prev !== undefined && change !== 'ISSUE_LANDED')))
+      raised.set(number, change);
     if (JSON.stringify(entry) !== JSON.stringify(entries[number])) {
       entries[number] = entry;
       changed = true;
@@ -136,7 +140,7 @@ export function observe(
     : [];
   for (const [number] of oldest) delete entries[number];
   changed ||= oldest.length > 0;
-  return { state: changed ? { looked: state === null ? now : state.looked, entries } : (state as InboxState), raised };
+  return { state: changed ? { looked, entries } : (state as InboxState), raised };
 }
 
 const look = (state: InboxState, board: Board, number: IssueKey) => {
@@ -190,7 +194,7 @@ export function rowHandled(
     before[number] = found.entry;
     entries[number] = { ...found.entry, base: found.entry.e, done: false };
   }
-  const looked = isAll ? now : state.looked;
+  const looked = isAll && state.looked !== null ? now : state.looked;
   if (Object.keys(before).length === 0 && looked === state.looked) return { state, undo: null };
   return { state: { looked, entries }, undo: { entries: before, looked: state.looked } };
 }
@@ -201,7 +205,7 @@ export function handleUndone(state: InboxState, undo: Undo): InboxState {
     const current = entries[number];
     if (current !== undefined && current.e === was.e) entries[number] = { ...current, base: was.base, done: was.done };
   }
-  return { looked: undo.looked, entries };
+  return { looked: undo.looked ?? state.looked, entries };
 }
 
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;

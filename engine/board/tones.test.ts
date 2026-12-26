@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { QueueEntry } from '../lib/queue/types.ts';
-import { entrySign, queueSign, type Sign, type Tone, toneOf } from './tones.ts';
+import { entrySign, homeSign, queueSign, type Sign, type Tone, toneOf } from './tones.ts';
+import type { Card } from './types.ts';
 
 const rows: [string | null, Tone, string][] = [
   ['waits', 'needs', 'target'],
@@ -49,3 +50,33 @@ const queues: [Parameters<typeof queueSign>[0], boolean, Sign][] = [
   ['error', true, { tone: 'neutral', icon: 'pending', word: 'Saving the queue' }],
 ];
 test.each(queues)('queueSign %s, busy %p', (state, isBusy, sign) => expect(queueSign(state, isBusy)).toEqual(sign));
+
+const needs = { kind: 'needs', ended: null } as const;
+const failed = { kind: 'failed', ended: null } as const;
+const home: [string, Parameters<typeof homeSign>[0], object | undefined, Sign][] = [
+  [
+    'a dialog',
+    needs,
+    { state: 'waits', waitFor: 'dialog' },
+    { tone: 'needs', icon: 'target', word: 'Waits for your answer' },
+  ],
+  [
+    'a block',
+    needs,
+    { state: 'blocked', reason: 'needs a decision' },
+    { tone: 'needs', icon: 'target', word: 'Needs a decision' },
+  ],
+  ['no state', needs, { state: null, reason: null }, { tone: 'needs', icon: 'target', word: 'Waits for your step' }],
+  ['a failure', failed, { failure: { label: 'usage limit' } }, { tone: 'danger', icon: 'alert', word: 'Usage limit' }],
+  ['a failure with no card', failed, undefined, { tone: 'danger', icon: 'alert', word: 'The run failed' }],
+  [
+    'an ended step',
+    { kind: 'done', ended: { step: 'specify' } },
+    undefined,
+    { tone: 'neutral', icon: 'check', word: 'Specify ended' },
+  ],
+  ['a landing', { kind: 'done', ended: null }, undefined, { tone: 'neutral', icon: 'check', word: 'Landed' }],
+];
+test.each(home)('homeSign of %s', (_name, row, card, sign) =>
+  expect(homeSign(row, card as Card | undefined)).toEqual(sign),
+);

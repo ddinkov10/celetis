@@ -29,6 +29,7 @@ export const project = (board: Board, launches: ReadonlyMap<IssueKey, Launch>): 
           ...card,
           state: 'starts',
           act: null,
+          failure: undefined,
           assist: false,
           run: false,
           resume: false,
@@ -37,7 +38,15 @@ export const project = (board: Board, launches: ReadonlyMap<IssueKey, Launch>): 
           warning: null,
           effort: null,
         });
-      else columns[key].push({ ...card, assist: false, run: false, resume: false, aside: false });
+      else
+        columns[key].push({
+          ...card,
+          failure: card.failure && { ...card.failure, actions: [] },
+          assist: false,
+          run: false,
+          resume: false,
+          aside: false,
+        });
     }
   return { ...board, columns };
 };

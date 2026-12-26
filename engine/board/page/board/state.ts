@@ -3,7 +3,16 @@ import { flushSync } from 'react-dom';
 import { grammar, useGrammar } from '../../../lib/tracker/grammar.ts';
 import { compareKeys, type IssueKey, parseKey } from '../../../lib/tracker/key.ts';
 import type { Action, Board, Card, CoordinatorView } from '../../types.ts';
-import { isCard, isYourTurn, keyOf, needsYou, parseOpenEpics, parseSeenTurn, pipeline } from '../../view.ts';
+import {
+  groupNeeds,
+  isCard,
+  isYourTurn,
+  keyOf,
+  needsYou,
+  parseOpenEpics,
+  parseSeenTurn,
+  pipeline,
+} from '../../view.ts';
 import { inboxStore } from '../inbox/store.ts';
 import { type Area, type DetailsTab, fragmentOf, readFragment, type Shell, type Tab } from '../shell.ts';
 import { phone, shellStore } from '../store.ts';
@@ -152,7 +161,6 @@ const accept = (next: Board) => {
     const running = new Set(next.columns.human.map((card) => card.sessionId));
     for (const name of store.keys(SEEN_TURN)) if (!running.has(name.slice(SEEN_TURN.length))) store.remove(name);
   }
-  const isFirst = state.read === null;
   const projected = project(next, launches);
   emitFor('read', {
     ...state,
@@ -166,7 +174,6 @@ const accept = (next: Board) => {
     waitingOpen: state.waitingOpen && projected.columns.waiting.length > 0,
     holdOpen: state.holdOpen && holdOf(projected).length > 0,
   });
-  if (isFirst) openFragment();
   const menuCard = state.menu && index().byKey.get(state.menu.key);
   if (
     state.menu !== null &&
@@ -270,12 +277,20 @@ export const focusPanel = () =>
 export const setArea = (area: Area) => setShell({ ...shell(), area, back: null });
 export const setTab = (tab: Tab) => setShell({ ...shell(), area: 'board', tab, back: null });
 
+let homeList: string | undefined;
+// Read before the shell hides Home: one issue can have a row in two of its lists.
+const keepHomeList = () => {
+  if (shell().details === null)
+    homeList = document.activeElement?.closest<HTMLElement>('#area-home [data-list]')?.dataset.list;
+};
+
 const backOf = (): 'home' | null =>
   shell().details === null ? (shell().area === 'home' ? 'home' : null) : shell().back;
 export const showCoordinator = () => setArea('coordinator');
 
 export const openDetails = (key: string, tab: DetailsTab = 'status') => {
   if (!screen.index().byKey.has(key)) return;
+  keepHomeList();
   revealCard(key);
   const opened = screen.index().byKey.get(key)?.card.number;
   if (opened !== null && opened !== undefined) inboxStore.opened(opened);
@@ -316,6 +331,7 @@ export const revealCard = (key: string) => {
 };
 
 export const openIssue = (number: IssueKey, tab: DetailsTab, opener: 'history' | 'link') => {
+  keepHomeList();
   inboxStore.opened(number);
   setShell({
     ...shell(),
@@ -349,9 +365,11 @@ export function closeDetails(refocus: boolean) {
   );
   if (!isBack) return;
   if (isCard && back === null) revealCard(key);
+  const inBack = (list: string) =>
+    document.querySelector<HTMLElement>(`#area-${back} ${list} [data-key="${CSS.escape(key)}"] button`);
   const target =
     back !== null
-      ? document.querySelector<HTMLElement>(`#area-${back} [data-key="${CSS.escape(key)}"] button`)
+      ? ((homeList ? inBack(`[data-list="${homeList}"]`) : null) ?? inBack(''))
       : isCard
         ? document.querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(key)}"]`)
         : opener === 'history' && number !== null
@@ -362,7 +380,7 @@ export function closeDetails(refocus: boolean) {
   });
 }
 
-const openFragment = () => {
+export const openFragment = () => {
   const asked = readFragment(location.hash);
   if (asked === null) return;
   const number = parseKey(asked.number);
@@ -395,9 +413,14 @@ export const focusNeed = (): void => {
   setTab('agents');
   const { human } = shown.columns;
   const session = human.find((card) => card.waitFor === 'dialog') ?? human.find((card) => isYourTurn(card, seenTurn));
+  const shownNeed = groupNeeds(shown.columns.needs)
+    .flatMap((group) => group.cards)
+    .filter((card) => card.number === null || inboxStore.isCounted(card.number))
+    .map((card) => document.querySelector<HTMLElement>(`#col-needs [data-key="${CSS.escape(keyOf(card))}"]`))
+    .find((node) => node !== null);
   const target = session
     ? document.querySelector<HTMLElement>(`#human [data-key="${CSS.escape(keyOf(session))}"]`)
-    : document.querySelector<HTMLElement>('#col-needs .card');
+    : shownNeed;
   (target ?? areaStop()).focus();
 };
 

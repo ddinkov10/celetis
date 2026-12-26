@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { bodyWithoutTitle } from './heading.ts';
+import { bodyWithoutTitle, withoutIntent } from './heading.ts';
 
 test.each([
   ['# Fix the menu\n\nText.', 'Fix the menu', 'Text.'],
@@ -18,3 +18,8 @@ test.each([
   ['   # Fix the menu #', 'Fix the menu', ''],
   ['# About C#\n\nText.', 'About C#', 'Text.'],
 ])('bodyWithoutTitle %j %j', (body, title, expected) => expect(bodyWithoutTitle(body, title)).toBe(expected));
+
+test.each([
+  ['Intent: Fix the menu', 'Fix the menu'],
+  ['Fix the Intent: menu', 'Fix the Intent: menu'],
+])('withoutIntent %j', (title, expected) => expect(withoutIntent(title)).toBe(expected));

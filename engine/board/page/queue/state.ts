@@ -54,7 +54,7 @@ const closed = (items: readonly QueueItem[]) =>
   items.map((item) => ({ ...item, actions: { continue: false, retry: false } }));
 const isActive = (view: QueueView) =>
   view.actions.add || view.actions.edit || view.items.some((item) => item.actions.continue || item.actions.retry);
-const authoritative = () => Boolean(submitted && !uncertain && !board?.source.error);
+const authoritative = () => Boolean(submitted && board?.queue && !uncertain && !board?.source.error);
 
 function accept(view: QueueView): void {
   const old = submitted?.record;
@@ -87,8 +87,10 @@ const request = async (action: QueueAction) => {
       }),
       signal: AbortSignal.timeout(150_000),
     });
-    if (!response.ok) throw new Error(((await response.json()) as { error: string }).error);
-    accept((await response.json()) as QueueView);
+    const body = (await response.json().catch(() => null)) as QueueView | { error?: unknown } | null;
+    if (!response.ok || body === null)
+      throw new Error(typeof body?.error === 'string' ? body.error : `the server answered ${response.status}`);
+    accept(body as QueueView);
     announce(action.kind === 'add' ? `#${action.number} is saved in the queue` : 'The queue is saved');
   } catch (error) {
     uncertain = true;
@@ -153,8 +155,9 @@ function update(next: Board): void {
     if (!board.source.error && isActive(board.queue)) uncertain = false;
   }
   emit();
-  if (before !== undefined && submitted?.record && before > submitted.record.numbers.length)
-    announce(`${submitted.record.numbers.length} issues remain in the queue`);
+  const left = submitted?.record?.numbers.length ?? 0;
+  if (before !== undefined && submitted?.record && before > left)
+    announce(`${left} ${left === 1 ? 'issue remains' : 'issues remain'} in the queue`);
 }
 
 export const queueStore = {

@@ -3,7 +3,7 @@ import type { Action, Board, Card, Column, MenuEntry, PaletteItem } from '../../
 import { keyOf, runTitle } from '../../view.ts';
 import { agentStore } from '../agents/state.ts';
 import { actionsOf, agentDisplay, launch, onTracker } from '../board/actions.ts';
-import { toggleHistory, toggleView } from '../board/keys.ts';
+import { isOpen, toggleHistory, toggleView } from '../board/keys.ts';
 import { openDetails, revealCard, screen, setArea, setTab } from '../board/state.ts';
 import { coordinator } from '../coordinator/coordinator.ts';
 import { AREA_ICONS, AREA_NAMES, AREAS, type Area, type Shell } from '../shell.ts';
@@ -52,7 +52,7 @@ const readEntry = (): MenuEntry => ({
 });
 
 const historyEntry = (): MenuEntry => ({
-  label: shell().tab === 'history' ? 'Hide history' : 'Show history',
+  label: isOpen('history') ? 'Hide history' : 'Show history',
   icon: 'clock',
   key: 'd',
   run: toggleHistory,
@@ -195,13 +195,7 @@ export const paletteItems = (): PaletteItem[] => {
     }
   }
   const epics = new Map<IssueKey, string>();
-  for (const card of [
-    ...shown.columns.needs,
-    ...shown.columns.waiting,
-    ...shown.columns.running,
-    ...shown.columns.idle,
-  ])
-    if (card.epic) epics.set(card.epic.number, card.epic.title);
+  for (const card of shown.columns.idle) if (card.epic) epics.set(card.epic.number, card.epic.title);
   for (const [number, title] of epics)
     goTo.push({
       group: 'Go to',
@@ -236,9 +230,9 @@ export const paletteItems = (): PaletteItem[] => {
     {
       group: 'Board',
       number: null,
-      label: shell().tab === 'pipeline' ? 'Show the agents' : 'Show the pipeline',
+      label: isOpen('pipeline') ? 'Show the agents' : 'Show the pipeline',
       context: '',
-      icon: shell().tab === 'pipeline' ? 'board' : 'stages',
+      icon: isOpen('pipeline') ? 'board' : 'stages',
       key: 'v',
       run: toggleView,
     },

@@ -704,8 +704,8 @@ existing queue reconciliation, including its queued-issue reads and live-owner c
 
 The board's History panel reads remote trunk commits during a full read, or once when a
 selected batch finds a closed issue. Other selected reads retain History. It
-captures the trunk head and walks history pinned to it, until 20 distinct issue identities
-or exhaustion. A direct Celetis squash resolves its issue suffix to an actual issue; an associated
+captures the trunk head and walks history pinned to it, until 20 distinct issue identities,
+500 commits, or exhaustion. A direct Celetis squash resolves its issue suffix to an actual issue; an associated
 merged lane PR must match the trunk, repository identities, commit merge SHA, and lane/body issue
 number. A PR number is never substituted for its issue. A nonempty but unsupported PR association
 has no suffix fallback. Ambiguous associations are omitted. Malformed data or a request failure

@@ -63,8 +63,9 @@ const showTab = (tab: Tab) => {
   if (shell().details !== null) closeDetails(false);
   setTab(tab);
 };
-export const toggleHistory = () => showTab(shell().tab === 'history' ? 'agents' : 'history');
-export const toggleView = () => showTab(shell().tab === 'pipeline' ? 'agents' : 'pipeline');
+export const isOpen = (tab: Tab) => shell().area === 'board' && shell().tab === tab;
+export const toggleHistory = () => showTab(isOpen('history') ? 'agents' : 'history');
+export const toggleView = () => showTab(isOpen('pipeline') ? 'agents' : 'pipeline');
 
 const SHORT: Record<string, () => void> = {
   j: () => move(0, 1),

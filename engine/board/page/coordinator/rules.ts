@@ -23,8 +23,7 @@ export type LogItem =
       lines: readonly string[];
       keys: readonly CoordinatorKey[];
     }>
-  | Readonly<{ kind: 'works'; key: 'works' }>
-  | Readonly<{ kind: 'empty'; key: 'empty'; title: string; text: string }>;
+  | Readonly<{ kind: 'works'; key: 'works' }>;
 type TimeOf = (iso: string | null) => string;
 type Fold = Readonly<{ liveId: string | null; foldAt: number | null; ended: boolean; opening: number }>;
 type Settled = Readonly<{ asking: Answer | null; answers: readonly Answer[] }>;
@@ -260,17 +259,19 @@ export const logItems = ({
     items.push({ kind: 'ask', key: 'ask', call, lines: dialog.lines, keys: dialog.keys });
   }
   if (state === 'works') items.push({ kind: 'works', key: 'works' });
-  if (entries.length === 0 && state !== 'works' && state !== 'dialog') {
-    const absent = state === 'none' || state === 'ended';
-    const title = absent ? 'No coordinator session' : 'The session starts';
-    items.push({
-      kind: 'empty',
-      key: 'empty',
-      title,
-      text: absent
-        ? 'Start a session to steer the runs from here.'
-        : 'The conversation shows here when the session writes its first message.',
-    });
-  }
   return items;
+};
+
+export const emptyOf = ({
+  entries,
+  answers,
+  state,
+}: Readonly<{ entries: readonly ChatEntry[]; answers: readonly Answer[]; state: Shown }>): Readonly<{
+  title: string;
+  text: string;
+}> | null => {
+  if (entries.length > 0 || answers.length > 0 || state === 'works' || state === 'dialog') return null;
+  return state === 'none' || state === 'ended'
+    ? { title: 'No coordinator session', text: 'Start a session to steer the runs from here.' }
+    : { title: 'The session starts', text: 'The conversation shows here when the session writes its first message.' };
 };

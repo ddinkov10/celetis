@@ -1,7 +1,8 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { useGrammar } from '../lib/tracker/grammar.ts';
 import type { IssueKey } from '../lib/tracker/key.ts';
-import { exactNumber, filterItems, type SearchItem } from './view.ts';
+import type { Card } from './types.ts';
+import { exactNumber, filterItems, notice, type SearchItem } from './view.ts';
 
 beforeAll(() => useGrammar('github'));
 
@@ -114,4 +115,46 @@ test('the local tracker: an upper-case key is the same number', () => {
   } finally {
     useGrammar('github');
   }
+});
+
+const labels = (rows: SearchItem[]) => rows.map((item) => item.label);
+
+test('a notice names the held and the paused card', () => {
+  const card = (state: string) => ({ number: '5' as IssueKey, title: 'title', state }) as Card;
+  expect(notice(card('held')).title).toBe('#5 is held for landing');
+  expect(notice(card('quota-wait')).title).toBe('#5 waits for a usage limit');
+});
+
+test('a word that looks like a key: the key rows first, then the word rows', () => {
+  useGrammar('local');
+  try {
+    const add = 'add' as IssueKey;
+    const rows = [
+      { group: 'Run the next step', number: add, label: 'Run', context: 'title add' },
+      { group: 'Board', number: null, label: 'Add an issue', context: '' },
+    ];
+    expect(labels(filterItems(rows, 'add'))).toEqual(['Run', 'Add an issue']);
+    expect(labels(filterItems(rows, '#add'))).toEqual(['Run']);
+  } finally {
+    useGrammar('github');
+  }
+});
+
+test('a word that is also a key: the row occurs once, at its key position', () => {
+  useGrammar('local');
+  try {
+    const add = 'add' as IssueKey;
+    const rows = [
+      { group: 'Board', number: null, label: 'Add an issue', context: '' },
+      { group: 'Run the next step', number: add, label: 'Add run', context: '' },
+    ];
+    expect(labels(filterItems(rows, 'add'))).toEqual(['Add run', 'Add an issue']);
+  } finally {
+    useGrammar('github');
+  }
+});
+
+test('digits only: the key rows, also when a label holds the number', () => {
+  const rows = [row('Run the next step', 12, 'Run'), row('Board', null, 'Run 12 times')];
+  expect(labels(filterItems(rows, '12'))).toEqual(['Run']);
 });

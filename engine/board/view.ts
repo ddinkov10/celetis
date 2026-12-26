@@ -282,6 +282,8 @@ const NOTICES: Record<string, (card: Card) => string | null> = {
   failed: failureText,
   'dirty-tree': () => 'has a dirty worktree',
   blocked: (card) => card.reason,
+  held: () => 'is held for landing',
+  'quota-wait': () => 'waits for a usage limit',
 };
 
 export const notice = (card: Card) => ({
@@ -348,24 +350,8 @@ export type SearchItem = {
 export const exactNumber = (query: string) =>
   new RegExp(`^#?(${grammar().query})$`).exec(query.trim().toLowerCase())?.[1] as IssueKey | undefined;
 
-export const filterItems = <T extends SearchItem>(items: T[], query: string): T[] => {
-  const text = query.trim().toLowerCase();
+const wordRows = <T extends SearchItem>(items: T[], text: string): T[] => {
   const isMain = (item: T) => !item.isGoTo && !item.isAlternate;
-  if (text === '') return items.filter(isMain);
-  const number = exactNumber(text);
-  if (number) {
-    const exact = items.filter((item) => item.number === number);
-    const others = items.filter((item) => item.number?.startsWith(number) && item.number !== number);
-    const onlyRow = ({ number: key }: T) =>
-      others.find((item) => item.number === key && item.isGoTo) ??
-      others.find((item) => item.number === key && isMain(item));
-    return [
-      ...exact.filter((item) => item.isGoTo),
-      ...exact.filter((item) => !item.isGoTo),
-      ...items.filter((item) => item.number === null && item.context === text),
-      ...others.filter((item) => item === onlyRow(item)),
-    ];
-  }
   const words = text.split(/\s+/);
   const rowOf = (item: T) => `${item.group}\0${item.number}`;
   const mains = new Map<string, T>();
@@ -378,4 +364,28 @@ export const filterItems = <T extends SearchItem>(items: T[], query: string): T[
     const main = mains.get(rowOf(item))?.label.toLowerCase() ?? '';
     return words.some((word) => label.includes(word) && !main.includes(word));
   });
+};
+
+export const filterItems = <T extends SearchItem>(items: T[], query: string): T[] => {
+  const text = query.trim().toLowerCase();
+  const isMain = (item: T) => !item.isGoTo && !item.isAlternate;
+  if (text === '') return items.filter(isMain);
+  const number = exactNumber(text);
+  if (number) {
+    const exact = items.filter((item) => item.number === number);
+    const others = items.filter((item) => item.number?.startsWith(number) && item.number !== number);
+    const onlyRow = ({ number: key }: T) =>
+      others.find((item) => item.number === key && item.isGoTo) ??
+      others.find((item) => item.number === key && isMain(item));
+    const keyRows = [
+      ...exact.filter((item) => item.isGoTo),
+      ...exact.filter((item) => !item.isGoTo),
+      ...items.filter((item) => item.number === null && item.context === text),
+      ...others.filter((item) => item === onlyRow(item)),
+    ];
+    if (text.includes('#') || !/[a-z]/.test(text)) return keyRows;
+    const shown = new Set(keyRows);
+    return [...keyRows, ...wordRows(items, text).filter((item) => !shown.has(item))];
+  }
+  return wordRows(items, text);
 };

@@ -1,4 +1,4 @@
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, relative, resolve } from 'node:path';
 import {
   type AgentState,
   hasVisualPage,
@@ -28,7 +28,7 @@ import { daemonScript } from '../lib/process/identity.ts';
 import { bunArgs } from '../lib/process/process.ts';
 import { queueView as queueOf } from '../lib/queue/queue.ts';
 import type { QueueView } from '../lib/queue/types.ts';
-import { classify, reasonOf } from '../lib/slot/slot.ts';
+import { classify, HOLD_MS, reasonOf } from '../lib/slot/slot.ts';
 import { stateOutcome } from '../lib/state/state.ts';
 import { type Exec, LINK, listTerminals, readScreen, terminalState } from '../lib/terminal/terminal.ts';
 import type { Terminal, TerminalStatus } from '../lib/terminal/types.ts';
@@ -59,13 +59,21 @@ import type {
 import { gateOf } from './view.ts';
 
 const INDEPENDENT_COMMANDS = ['intake', 'assist', 'accept-epic', 'visual'];
-const INDEPENDENT = INDEPENDENT_COMMANDS.map((name) => bunArgs(join(import.meta.dir, '..', `${name}.ts`), []));
 const FLAGS = bunArgs('', []).slice(0, -1);
+const hasFlags = (words: string[]) => FLAGS.every((arg, index) => words[index + 1] === arg);
 
 // The tabs of an older engine version stay open across an update, so an entry matches by its shape, not by its path.
 const isEntry = (word = '') => basename(word) === 'celetis' && basename(dirname(word)) === 'engine';
+const isIndependentEntry = (words: string[]) => {
+  const [entry = ''] = words.slice(FLAGS.length + 1);
+  return (
+    hasFlags(words) &&
+    basename(dirname(entry)) === 'engine' &&
+    INDEPENDENT_COMMANDS.some((name) => basename(entry) === `${name}.ts`)
+  );
+};
 const isLaunched = (words: string[]) => {
-  if (!FLAGS.every((arg, index) => words[index + 1] === arg) || !isEntry(words[FLAGS.length + 1])) return false;
+  if (!hasFlags(words) || !isEntry(words[FLAGS.length + 1])) return false;
   const [first, second, third] = words.slice(FLAGS.length + 2);
   return INDEPENDENT_COMMANDS.includes((first === '--agent' && isHost(second) ? third : first) ?? '');
 };
@@ -87,14 +95,12 @@ const QUOTA_ORPHAN = 'The run of this step stopped during a usage-limit recovery
 export const stepsOf = (flow: Flow | null | undefined): Set<string> => new Set(Object.keys(flow?.steps ?? {}));
 
 export const sessionsOf = (terminals: Terminal[], isHere: (path: string) => boolean, steps: Set<string>): Session[] =>
-  terminals.flatMap(({ id, host, status, statusMs, turn, labels, cwd, foreground, tab }) => {
+  terminals.flatMap(({ id, host, status, kind, statusMs, turn, labels, cwd, foreground, tab }) => {
     const link = labels[LINK] ?? '';
     const words = foreground ?? [];
     const executable = basename(words[0] ?? '').replace(/\.exe$/, '');
     const isHost = executable === host;
-    const isIndependent =
-      executable === 'bun' &&
-      (INDEPENDENT.some((args) => args.every((arg, index) => words[index + 1] === arg)) || isLaunched(words));
+    const isIndependent = executable === 'bun' && (isIndependentEntry(words) || isLaunched(words));
     const isSession =
       words.some((word, at) => basename(word) === daemonScript || (isEntry(word) && words[at + 1] === 'daemon')) &&
       link !== '';
@@ -106,6 +112,7 @@ export const sessionsOf = (terminals: Terminal[], isHere: (path: string) => bool
         sessionId: id,
         agent: host,
         status,
+        kind,
         statusMs,
         turn,
         stepEnd: null,
@@ -245,6 +252,21 @@ const STATUSES: Record<TerminalStatus, [Column, string, string | null]> = {
   error: ['needs', 'waits', 'turn'],
 };
 
+// A dialog proves that a turn runs, and an ended turn can be a success that the daemon has not read yet.
+const stopsSession = ({ status, kind, statusMs }: Session, now: number): boolean => {
+  switch (status) {
+    case 'working':
+      return false;
+    case 'blocked':
+      return kind !== 'permission' && kind !== 'question';
+    case 'error':
+      return true;
+    case 'idle':
+    case 'done':
+      return statusMs === null || now - statusMs >= HOLD_MS;
+  }
+};
+
 const placeSession = (
   session: Session,
   issue: IssueRow | undefined,
@@ -257,7 +279,7 @@ const placeSession = (
   const stoppable = row && STOPPABLE.has(row.state) && !(session.issue !== null && landingOf(landings, session.issue));
   const keptLine = session.issue === null ? null : stopKeptLine(session.issue);
   const kept = keptLine !== null && row?.line?.endsWith(keptLine) ? keptLine : null;
-  const failure = row?.failure && row.state !== 'stopping' ? row.failure : null;
+  const failure = row?.failure && row.state !== 'stopping' && stopsSession(session, now) ? row.failure : null;
   const [column, state, waitFor] =
     row?.state === 'stopping'
       ? (['running', 'stopping', null] as const)
@@ -401,6 +423,7 @@ export const place = ({
             go: false,
             aside: false,
             effort: null,
+            failure: undefined,
           },
         ];
       }),

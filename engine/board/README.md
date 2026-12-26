@@ -158,8 +158,9 @@ the labels, and the dialog are in `engine/board/page/update/state.ts` and `engin
   a checkout does not restart.
 - **Recovery.** The page allows 60 seconds to reconnect. A timeout keeps the old page with the
   recovery line of the server: run `celetis daemon status` from the main checkout, and
-  `celetis daemon start` when no daemon runs. A stop of the daemon during the restart cancels the
-  successor, and a failed start of the successor writes its line to the daemon log. **Check again**
+  `celetis daemon start` when no daemon runs. A page that loads after those 60 seconds drops the
+  pending update, reads the board, and shows the server state in the update control. A stop of the
+  daemon during the restart cancels the successor, and a failed start of the successor writes its line to the daemon log. **Check again**
   clears the pending start and requests a fresh check and decision. The update may have completed;
   the page makes no installation retry.
 - Follow [Updates](../../plugins/celetis/README.md#updates) for an update from the terminal. An
@@ -362,8 +363,8 @@ read. History is null until the first good document, and it follows the refresh,
 behavior of the active work, with no poller of its own.
 
 - Each History entry has `domains`, with the same rule as a row. A GitHub project reads `labels(first: 100)` in the query that already reads the title. The count of requests does not change. The cache lines hold no label. A local or Plane project takes the labels from the issue that it already reads. A selected read that keeps History keeps the domains of its entries.
-- The read walks back from the head of the remote trunk until it finds 20 distinct issues
-  or reaches the end. It keeps the traversal order and the newest occurrence of each issue, with no
+- The read walks back from the head of the remote trunk until it finds 20 distinct issues,
+  reads 500 commits, or reaches the end. It keeps the traversal order and the newest occurrence of each issue, with no
   closure-time cutoff. History and the delivery read share a commit-to-issue cache,
   `<git common dir>/celetis/trend-cache.jsonl`, and ask GitHub only for the commits that it does not
   hold. A cache line that does not parse counts as absent.
@@ -374,8 +375,8 @@ behavior of the active work, with no poller of its own.
   malformed-data failures fail the entire read.
 - The delivery read walks the commits of the remote trunk of the last 56 days and maps them to
   issues as History does. It counts each issue once, at its newest commit. A number that does not
-  exist fails the delivery read, which keeps the last good trends and does not fail the board
-  document. The result is 8 windows of 7 days that end now, each with the count of its landings and
+  exist gives no History entry and no delivery count. Each other failure still fails the read, and
+  a failed delivery read keeps the last good trends and does not fail the board document. The result is 8 windows of 7 days that end now, each with the count of its landings and
   the median days from issue creation to the landing commit.
 - A project with the local tracker or the Plane tracker reads History and delivery from git and from its tracker, with no GitHub request. Its
   trunk is the field `trunk`, else it comes from `refs/remotes/origin/HEAD` of the main checkout, else from the branch of the
@@ -444,6 +445,20 @@ shows it. The first row that matches gives the column of a session of an issue:
 | `idle`, `done`, or `error`: a live daemon checks or closes this turn | Running | `checks step` |
 | `idle`, `done`, or `error`: the agent is ready for the next prompt | Needs you | `turn ended` |
 
+A run row can have a `failure`, in a state other than `stopping`. Its session then makes a `failed`
+card in Needs you only while the failure stops the session. Else the failure does not count: the card is the
+one of the same session with no `failure` in its row. As each session with a
+run row, it shows `works` in the first 15 seconds of an ended turn or a dialog. A `checks step` card
+stays. The first row that matches decides:
+
+| Status | The failure |
+|---|---|
+| `working` | Does not count |
+| `blocked` for an approval (`permission`) or an answer (`question`) | Does not count |
+| `error`, or `blocked` for a sign-in (`auth`) or for an unknown dialog | Stops the session |
+| `idle` or `done` for less than 15 seconds | Does not count |
+| `idle` or `done` for 15 seconds or more, or with no known time | Stops the session |
+
 Each board request, also a local one, reads the private step-end record of the daemon from the
 common Git directory, with no GitHub request. The record counts only for a live daemon, and only for
 the recorded terminal and its hc `turn`; a later turn starts with no verdict, even when the board
@@ -499,8 +514,8 @@ sees a live session with no record during the takeover
 - The card menu has Hold landing when the row is `holdable`, also on a session card and with a dirty
   main checkout.
 - A `failed` card offers Resume or Start fresh by `failure.actions`; a `codex` attempt has no Start
-  fresh. A session card whose run row has `failure` is `failed` too, also while its session works,
-  and has no actions while a retry waits. An issue card has no actions while a press of its issue is
+  fresh. A session card is `failed` too while the `failure` of its run row stops its session. It then has
+  no actions while a retry waits. An issue card has no actions while a press of its issue is
   open or `noRun` is set.
 - Set aside shows on a `no progress`, `failed`, or `dirty tree` card while its issue press is open.
   Stop shows on a session card only while the run row of its issue has its terminal, the row state
@@ -1007,31 +1022,39 @@ A person acts on the keys and the errors below.
 **The layout.** The page is one shell with five areas, Home, Board, Coordinator, Control, and
 Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name, New intake, and Search. The reason that New intake is unavailable shows as a small label. The label sits in the flow of the work area, right aligned, above its banners. From 720 px the label stays in the sidebar. A bottom bar holds the five areas in the order of the sidebar.
 
-- Home is the Inbox. The panel Agents shows the sessions that hold a slot, the starts that wait, and
-  the facts of the system. It sits beside the panel of the Inbox rows (Needs you, Failed, Done). Done on a row, and Got it on
-  all rows, hand the rows over and give an Undo toast of 10 seconds. The tabs filter the panels. The
-  details of an issue open with the bar `Inbox · i of n`, with Next and Done, next. The sheet opens over
-  Board. When a Home row opens it, its close returns to Home; a link or any other area closes to Board. The announcement of the
+- Home has three frames, in this order: Needs you, a side column, and Done since you looked. From
+  1100 px the side column is at the right. It holds Agents, the curve of the last 24 hours (how many
+  issues waited for you), and the Engine facts. Needs you holds the rows that need you and the failed
+  runs. Its header shows `You looked at <time>` and `Got it`. Done on a row, and Got it on all
+  rows, hand the rows over and give an Undo toast of 10 seconds. The details of an issue open with the
+  bar `Inbox · i of n`, with Next and Done, next. The sheet opens over Board. When a Home row opens
+  it, its close returns to Home; a link or any other area closes to Board. The announcement of the
   Undo toast holds only its visible text and ends with `Actions available.`, and a separate polite
   status line announces each change of the count of Home.
-- The header of the panel Agents shows the meter and the text `<working> of <max> work`. The text
-  turns to the Needs-you color when `working` is more than `max`. With no `max`, it shows
-  `<working> work` and no meter. The button `Max <max>` opens a popover that names `maxAgents` of
-  `.celetis.yaml` and has no number control.
-- The list of the panel holds each step session that holds a slot, and each working Assist or Intake
-  session with the status `Holds no slot`. A step session that waits for you shows in Needs you. It
-  leaves the list 15 seconds after its status turns to idle, done, or error. An issue card of a run in
-  `slot-wait` is no session, so it is not in the list and not in the Running count.
-- The line `<n> session waits for you and holds no slot · See Needs you` shows only while a step
-  session waits. The button sets the Inbox filter to All, and moves the focus to the title of the
-  Inbox. When the line goes, the focus moves to the title of the panel.
-- The list `Waits for a free slot · <n>` shows the starts of the daemon in line order, with the
-  step, the reason, and the age. The first row has the badge `Starts next`; each other row has `Waits`.
-  The title is the title of the issue, from any column.
-- The panel shows `slots.error` under its header, in the destructive color.
+- The tab All shows the three frames, and hides Done when it is empty. Running shows only Agents.
+  Needs you and Failed show only the first frame, with the rows of that kind; on Failed its heading is
+  `Failed`. Done shows only the Done frame, with the time of the last look and `Got it`. The curve
+  and the Engine facts show only on All.
+- The header of Agents has the button `<working> of <max> slots in use`. A press opens, under the
+  header, a text that names `maxAgents` of `.celetis.yaml`. The text covers nothing and has no number
+  control. The text opens in 0.2 s and closes in 0.15 s, and the chevron turns in 0.15 s. With reduced
+  motion, the change shows at once. The button turns to the Needs-you color when `working` is more
+  than `max`. With no `max`, the header shows `<working> work`, with no button. Under it there is one
+  segment for each slot, up to 12 slots.
+- Agents lists each step session that holds a slot, and each working Assist or Intake session with
+  `holds no slot`. A step session that waits for you shows in Needs you. It leaves the list 15 seconds
+  after its status turns to idle, done, or error. An issue card of a run in `slot-wait` is no session,
+  so it is not in the list and not in the Running count.
+- The starts of the daemon that wait follow the sessions, in line order, with the step, the reason,
+  and the age. The first has `Starts next`; each other has `Waits for a slot`. The title is the title
+  of the issue, from any column.
+- Agents shows `slots.error` under its header, in the destructive color.
 - A change of the count, of `max`, of the line, or of `slots.error` announces through the polite
   status line, on each tab. The read joins this text with the other notices of that read.
-- Throughput holds the two delivery tiles, Landed per week and Intent to landing.
+- Throughput holds the two delivery tiles, Landed per week and Intent to landing. A tile has three
+  parts. The large text is the change against the 7 days before. When a week has no value, it is the
+  value of the last 7 days, or `–`. Below it are the values of the two weeks. Below them are bars for
+  the last eight weeks. One line names the sample, the span, and the source.
 - Board has four tabs. Agents holds Needs you, Running, and Idle, with the strip Human sessions
   above. Pipeline holds one column for each item of `flow.stages`, and the fold Not in a step for an
   issue whose step is in no stage. The other tabs are Queue and History. The details of a card open as
@@ -1109,8 +1132,10 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
 - The Coordinator area holds the chat of the coordinator session: a log of the entries of `chat`, a
   message field, and the acts that `actions` of the view allows. The page reads
   `GET /api/coordinator?since=<revision>&tail=1` each 2 seconds, only while the chat shows and the page is in
-  view. Only a press of the start button, or the search command `Start the coordinator session`
-  while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
+  view. With no conversation, one centered block holds the start button and the
+  error of a failed start. When `actions` allows no start, the block has no button. With a
+  conversation, the button stands under the log. Only a press of the start button, or the search command
+  `Start the coordinator session` while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
   open. Go stays enabled while an act is in flight, because the maintainer needs the tab while a
   message waits for a draft there (a decision of the maintainer of 2026-11-13, #288). After the
   page has seen `works`, `dialog`, or `turn-ended` for a session, a later `starting` read of the
@@ -1129,6 +1154,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   issue. The Inbox keeps each issue on the board, and at most the 500 newest of the issues that left
   it. A landing while no tab was open shows at the next open; at the first open with no stored Inbox,
   only a landing of the last 24 hours shows.
+  That first open ends at the first read with a history. Until then, a new issue gives no notification.
 
 **The URL.** While details of an issue show, the fragment of the page URL is
 `#issue=<key>&tab=<status|conversation>`, with no new history entry. The page reads it once at the
@@ -1141,7 +1167,7 @@ no issue give no fragment.
 
 | Key | Act |
 |---|---|
-| `⌘K` (`Ctrl K` off macOS), `/` | Opens the search: issue work that needs you, running cards, the steps that can start, human sessions, landed issues, and the commands of the board. A word query shows one row for each issue, with its main action at the right. Another action shows only for a word that the main action lacks. `#<n>` lists a group `#<n> <title>`. It holds `Go to #<n>` first and highlighted, then the other actions of the card. Each issue whose number only starts with `<n>` follows with one row, its `Go to`. A landed issue has no `Go to`, so its row opens the issue. `Enter` on a full or a partial number starts no act. Type the full number to get the actions of a card. With no hover, the foot of key hints is gone. |
+| `⌘K` (`Ctrl K` off macOS), `/` | Opens the search: issue work that needs you, running cards, the steps that can start, human sessions, landed issues, and the commands of the board. A word query shows one row for each issue, with its main action at the right. Another action shows only for a word that the main action lacks. A query with a letter and no `#` can also be a key of the local tracker, such as `add`. Its key rows come first, then the word rows. `#<n>` lists a group `#<n> <title>`. It holds `Go to #<n>` first and highlighted, then the other actions of the card. Each issue whose number only starts with `<n>` follows with one row, its `Go to`. A landed issue has no `Go to`, so its row opens the issue. `Enter` on a full or a partial number starts no act. Type the full number to get the actions of a card. With no hover, the foot of key hints is gone. |
 | `j`, `k`, `↓`, `↑` | The next or the previous card. |
 | `h`, `l`, `←`, `→` | The column on the left or on the right. |
 | `Enter` | The main button of the card (Go, Run, Resume, Open agent, Open shell, or Open issue). |

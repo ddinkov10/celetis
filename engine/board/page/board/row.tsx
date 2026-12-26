@@ -120,6 +120,9 @@ export function IssueRow({
   steps,
   acts,
   onOpen,
+  mark,
+  itemKey,
+  isRead = false,
 }: {
   size: keyof typeof SIZE;
   lead: ReactNode;
@@ -132,8 +135,18 @@ export function IssueRow({
   steps?: ReactNode;
   acts?: ReactNode;
   onOpen?: () => void;
+  mark?: ReactNode;
+  itemKey?: string;
+  isRead?: boolean;
 }) {
-  const name = cn('min-w-0 font-medium text-foreground [overflow-wrap:anywhere]', SIZE[size].title);
+  const name = cn(
+    'min-w-0 [overflow-wrap:anywhere]',
+    isRead ? 'font-normal text-muted-foreground' : 'font-medium text-foreground',
+    SIZE[size].title,
+  );
+  const cut = title.lastIndexOf(' ') + 1;
+  // A longer last word must wrap, or it scrolls the phone page.
+  const isTailKept = title.length - cut <= 24;
   const line = [
     ...(sign ? [{ key: 'sign', content: <span className={cn('font-medium', INK[sign.tone])}>{sign.word}</span> }] : []),
     { key: 'number', content: <span className="font-mono">{`#${number}`}</span> },
@@ -146,6 +159,7 @@ export function IssueRow({
         SIZE[size].row,
       )}
       data-number={number}
+      data-key={itemKey}
       data-state={state}
     >
       <span className="grid size-5 flex-none place-items-center">{lead}</span>
@@ -157,13 +171,27 @@ export function IssueRow({
               className={cn(
                 name,
                 TAP,
+                'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]',
                 'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none',
               )}
-              data-history-key={number}
+              data-history-key={itemKey === undefined ? number : undefined}
               onClick={onOpen}
             >
               <span className="block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid">
-                {title}
+                {mark && isTailKept ? (
+                  <>
+                    {title.slice(0, cut)}
+                    <span className="whitespace-nowrap">
+                      {title.slice(cut)}
+                      {mark}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {title}
+                    {mark}
+                  </>
+                )}
               </span>
             </button>
           ) : (

@@ -363,6 +363,7 @@ function CoordinatorDockItem() {
   return (
     <DockDestination area="coordinator" mark={mirror.mark}>
       <ChatMark state={mirror.state} stale={mirror.stale} className="absolute top-1.5 left-[calc(50%+9px)]" />
+      {mirror.unseen && <i className={cn(NEW_TEXT, 'absolute top-1.5 left-[calc(50%+20px)]')} aria-hidden="true" />}
     </DockDestination>
   );
 }

@@ -124,8 +124,13 @@ const write = (patch: Partial<UpdateShown>) => {
 let response: UpdateResponse | null = null;
 let offered: BoardOffer | null = null;
 let pending = readPending();
+if (pending?.deadline && pending.deadline < Date.now()) {
+  pending = null;
+  session.set('pending', null);
+}
 let refusal: { kind: Kind; line: string } | null = null;
 let checkFailure: string | null = null;
+let statusReadFailed = false;
 let checking = false;
 let submitting: Kind | null = null;
 let timedOut = false;
@@ -374,6 +379,10 @@ const poll = async (forCheck = false) => {
     if (!next.runtime || !next.update) throw new Error('The update status could not be read.');
     if (request === epoch) {
       if (forCheck) checking = false;
+      if (statusReadFailed) {
+        checkFailure = null;
+        statusReadFailed = false;
+      }
       accept(next);
       draw();
     }
@@ -381,7 +390,10 @@ const poll = async (forCheck = false) => {
     if (request !== epoch) return;
     if (forCheck || (!pending && response?.update.phase === 'checking')) {
       checking = false;
-      checkFailure ??= 'The update status could not be read. Check again.';
+      if (checkFailure === null) {
+        checkFailure = 'The update status could not be read. Check again.';
+        statusReadFailed = true;
+      }
     }
     if (pending) {
       beginReconnect();
@@ -467,6 +479,7 @@ const requestCheck = async (): Promise<void> => {
   checking = true;
   refusal = null;
   checkFailure = null;
+  statusReadFailed = false;
   stopPoll();
   draw();
   const result = await post('/api/update/check', {}, 'Update check failed');

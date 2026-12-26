@@ -48,6 +48,11 @@ let registry: Registry | null = null;
 let confirmed: AgentOrder | null = null;
 let saving: readonly Host[] | null = null;
 let notice = '';
+let noticeWait: string | null = null;
+const say = (text: string, waitId: string | null = null) => {
+  notice = text;
+  noticeWait = waitId;
+};
 let drag: DragSession | null = null;
 let drawn = '';
 let polled = '';
@@ -148,17 +153,17 @@ const commit = async (next: readonly Host[], success: string) => {
   if (!confirmed || saving || same(next, confirmed.order) || !next.length) return;
   const version = confirmed.version;
   saving = next;
-  notice = '';
+  say('');
   redraw();
   try {
     confirmed = await replaceOrder(next, version);
-    notice = '';
+    say('');
     announce(success);
   } catch (cause) {
     if (cause instanceof OrderConflict) {
       confirmed = cause.latest;
-      notice = 'Another tab or command saved a new order first. The current order shows now. Change it again.';
-    } else notice = `The order was not saved: ${cause instanceof Error ? cause.message : String(cause)}`;
+      say('Another tab or command saved a new order first. The current order shows now. Change it again.');
+    } else say(`The order was not saved: ${cause instanceof Error ? cause.message : String(cause)}`);
     announce(notice);
   } finally {
     saving = null;
@@ -194,10 +199,10 @@ const retry = async (wait: QuotaWait) => {
   redraw();
   try {
     await retryWait(wait.number, wait.waitId);
-    notice = '';
+    say('');
     announce(`Retry requested for #${wait.number}. Its run starts one attempt with the current order.`);
   } catch (cause) {
-    notice = `Retry of #${wait.number} failed: ${cause instanceof Error ? cause.message : String(cause)}`;
+    say(`Retry of #${wait.number} failed: ${cause instanceof Error ? cause.message : String(cause)}`, wait.waitId);
     announce(notice);
   } finally {
     retrying.delete(wait.waitId);
@@ -258,16 +263,17 @@ export const agentStore = {
     if (snapshot.menuFor && !(snapshot.menuFor in served)) publish({ menuFor: null });
     const changed = Boolean(confirmed && next.order.version !== confirmed.version);
     view = next;
+    if (noticeWait && !next.waits.some((wait) => wait.waitId === noticeWait)) say('');
     if (saving) return;
     if (changed && drag) {
       const started = drag.isStarted();
       drag.cancel();
       drag = null;
       if (started) {
-        notice = 'The order changed in another tab or command. The drag stopped. The current order shows now.';
+        say('The order changed in another tab or command. The drag stopped. The current order shows now.');
         announce(notice);
       }
-    } else if (changed && notice.startsWith('Another tab')) notice = '';
+    } else if (changed && noticeWait === null) say('');
     confirmed = next.order;
     redraw();
   },

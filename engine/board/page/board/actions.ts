@@ -96,6 +96,11 @@ export const runAction = (card: Card, agent: string | null = null): Action => {
   };
 };
 
+const againTitle = (card: Card): string =>
+  card.state === 'no-progress'
+    ? `Start the ${card.step} step again. It made no progress last time.`
+    : `Start the ${card.step} step again`;
+
 export const overrideActionsOf = (card: Card, isAgain: boolean): Action[] => {
   const agents = screen.read()?.agents;
   if (!card.run || !agents || screen.read()?.noRun) return [];
@@ -108,7 +113,7 @@ export const overrideActionsOf = (card: Card, isAgain: boolean): Action[] => {
           label: `Run again with ${display}`,
           name: `Run again with ${display}, ${card.step} of #${card.number}`,
           isGhost: true,
-          title: base.isDisabled ? base.title : `Start the ${card.step} step again. It made no progress last time.`,
+          title: base.isDisabled ? base.title : againTitle(card),
         }
       : base;
   });
@@ -317,11 +322,7 @@ export const actionsOf = (card: Card): Action[] => {
         label: 'Run again',
         name: `Run again, #${card.number}`,
         isGhost: true,
-        title: base.isDisabled
-          ? base.title
-          : card.state === 'no-progress'
-            ? `Start the ${card.step} step again. It made no progress last time.`
-            : `Start the ${card.step} step again`,
+        title: base.isDisabled ? base.title : againTitle(card),
       });
       list.push(...overrideActionsOf(card, true));
     }
