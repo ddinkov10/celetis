@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { parseKey } from '../tracker/key.ts';
+import type { KeptTimelines } from '../tracker/tracker.ts';
 import { type Client, GitHubError } from './github.ts';
 import { githubTracker, parseIssue } from './tracker.ts';
 
@@ -249,5 +250,94 @@ describe('the write of the priority of a GitHub issue', () => {
     await expect(fake([all], 'gh: Bad Gateway (HTTP 502)').tracker.setPriority(key, null)).rejects.toMatchObject({
       refused: false,
     });
+  });
+});
+
+describe('the kept timelines of GitHub issues', () => {
+  const start = Date.parse('2026-12-02T00:00:00Z');
+  afterEach(() => {
+    setSystemTime();
+  });
+
+  function fake() {
+    const seen = { login: 'o', body: 'first', failure: false, queries: 0 };
+    const client = {
+      parsed: (_endpoint: string, parse: () => unknown) => parse(),
+      login: async () => seen.login,
+      graphql: async () => {
+        seen.queries += 1;
+        if (seen.failure) throw new GitHubError('graphql', '', '', 'GitHub read failed');
+        return {};
+      },
+      connectionAt: () => ({
+        nodes: [
+          {
+            __typename: 'IssueComment',
+            databaseId: 1,
+            createdAt: '2026-12-01T00:00:00Z',
+            author: { login: 'o' },
+            body: seen.body,
+            authorAssociation: 'OWNER',
+          },
+        ],
+        next: null,
+      }),
+      stderr: () => '',
+    } as unknown as Client;
+    const kept: KeptTimelines = new Map();
+    const read = async (at: number, fields: Record<string, unknown> = {}) => {
+      setSystemTime(start + at);
+      const issue = parseIssue(raw({ comments: 1, ...fields }));
+      return (await githubTracker(client).timelines([issue], kept)).get(issue.key);
+    };
+    return { seen, kept, read };
+  }
+
+  test('an unchanged issue is read again only after 10 minutes', async () => {
+    const { seen, read } = fake();
+    const first = await read(0);
+    seen.body = 'second';
+    expect(await read(599_999)).toEqual(first);
+    expect(seen.queries).toBe(1);
+    expect(await read(600_000)).toMatchObject([{ body: 'second' }]);
+  });
+
+  test.each([
+    ['update time', { updated_at: '2026-12-01T00:00:01Z' }],
+    ['comment count', { comments: 2 }],
+    ['repository', { html_url: 'https://github.com/o/other/issues/7' }],
+  ])('a changed %s causes a read', async (_, fields) => {
+    const { seen, read } = fake();
+    await read(0);
+    await read(1, fields);
+    expect(seen.queries).toBe(2);
+  });
+
+  test('a changed login causes a read', async () => {
+    const { seen, read } = fake();
+    expect(await read(0)).toMatchObject([{ own: true }]);
+    seen.login = 'p';
+    expect(await read(1)).toMatchObject([{ own: false }]);
+  });
+
+  test('an issue that changed in the last minute is not kept', async () => {
+    const { seen, kept, read } = fake();
+    const recent = { updated_at: '2026-12-02T00:00:00Z' };
+    await read(59_999, recent);
+    expect(kept.size).toBe(0);
+    await read(60_000, recent);
+    await read(60_001, recent);
+    expect(seen.queries).toBe(2);
+  });
+
+  test('a failed read keeps nothing, and an issue that leaves the list is dropped', async () => {
+    const { seen, kept, read } = fake();
+    seen.failure = true;
+    await expect(read(0)).rejects.toThrow('GitHub read failed');
+    expect(kept.size).toBe(0);
+    seen.failure = false;
+    expect(await read(1)).toMatchObject([{ body: 'first' }]);
+    await read(2, { comments: 0 });
+    expect(kept.size).toBe(0);
   });
 });

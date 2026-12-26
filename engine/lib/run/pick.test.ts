@@ -108,6 +108,7 @@ function walk(
       if (answer instanceof Error) throw answer;
       return answer.map((state) => ({ state }));
     },
+    fresh: async (n) => (rows.find(({ number }) => number === n) as Candidate).next,
     running: options.running ?? (() => true),
   });
   return { result, reads };
@@ -151,6 +152,22 @@ describe('pickIssue', () => {
     expect(reads).toEqual(['2', '3']);
   });
 
+  test('an issue whose fresh decision fails a test does not stop the next issue', async () => {
+    const recorded = row('1', { lane: null }).next;
+    const reads: string[] = [];
+    const result = await pickIssue([row('1'), row('2'), row('3')], {
+      passes: async ({ next }) => next !== recorded,
+      blockers: async () => [],
+      async fresh(n) {
+        reads.push(n);
+        return n === '1' ? recorded : row(n).next;
+      },
+      running: () => true,
+    });
+    expect(result).toEqual({ pick: key('2'), skipped: [] });
+    expect(reads).toEqual(['1', '2']);
+  });
+
   test('two issues that block each other give no pick', async () => {
     const { result } = walk([row('1'), row('2')], { 1: ['open'], 2: ['open'] });
     expect(await result).toEqual({
@@ -172,6 +189,7 @@ describe('pickIssue', () => {
         running = false;
         return [];
       },
+      fresh: async () => row('1').next,
       running: () => running,
     });
     expect(result.pick).toBeNull();
@@ -188,6 +206,7 @@ describe('a refused start', () => {
     const { pick } = await pickIssue(pickOrder([epic, row('2')]), {
       passes: async ({ number }) => !isQuiet(quiet, number, now),
       blockers: async () => [],
+      fresh: async (n) => (n === epic.number ? epic : row('2')).next,
       running: () => true,
     });
     return pick;

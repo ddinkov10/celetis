@@ -13,7 +13,7 @@ import { ignoresLabelCase } from '../setup/labels.ts';
 import { isRecorded, issueLock, landLock, lockHolder } from '../state/locks.ts';
 import { laneFolder } from '../state/state.ts';
 import { compareIssues, compareKeys, type IssueKey } from '../tracker/key.ts';
-import { type Issue, issueData, type Tracker, TrackerError } from '../tracker/tracker.ts';
+import { type Issue, issueData, type KeptTimelines, type Tracker, TrackerError } from '../tracker/tracker.ts';
 import { domainNames, domainsOf } from '../workflow/domain.ts';
 import { decisionOf, type EffortDecision, startPair } from '../workflow/effort.ts';
 import { holdOf } from '../workflow/hold.ts';
@@ -91,10 +91,10 @@ function reader(operation: Operation, signal?: AbortSignal) {
 
   const listedIssues = async () => (await tracker.issues('open')).filter((issue) => !issue.pull);
 
-  async function openIssues(listed?: () => void): Promise<Fetched[]> {
+  async function openIssues(options: { listed?: () => void; kept?: KeptTimelines } = {}): Promise<Fetched[]> {
     const issues = await listedIssues();
-    listed?.();
-    const histories = await tracker.timelines(issues);
+    options.listed?.();
+    const histories = await tracker.timelines(issues, options.kept);
     return issues.map((issue) => ({ issue, data: issueData(issue, histories.get(issue.key) ?? []) }));
   }
 
@@ -253,13 +253,14 @@ export async function nextOpen(
   operation: Operation,
   source: OpenRead,
   signal?: AbortSignal,
+  kept?: KeptTimelines,
 ): Promise<{ rows: readonly OpenRow[] | null; stderr: string }> {
   const read = reader(operation, signal);
   const failed: string[] = [];
   const { value, stderr } = await read.settle<OpenRow[] | null>(null, async () => {
     let issues: Fetched[];
     try {
-      issues = await (source === 'batch' ? read.openIssues() : read.eachOpenIssue());
+      issues = await (source === 'batch' ? read.openIssues({ kept }) : read.eachOpenIssue());
     } catch {
       return null;
     }
@@ -462,7 +463,7 @@ export async function nextBoard(
       const replaced = new Set<IssueKey>(selected ?? []);
       const { open, closed } =
         selected === null
-          ? { open: await read.openIssues(listed), closed: false }
+          ? { open: await read.openIssues({ listed }), closed: false }
           : await selectedIssues(read.tracker, selected, replaced, failed, signal);
       const pulls = (await read.codeHost.pulls({ state: 'open' })).filter((pr) =>
         selected === null ? holdsAnyKey(pr.head.ref) : [...selected].some((key) => holdsKey(pr.head.ref, key)),

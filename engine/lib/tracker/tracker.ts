@@ -45,6 +45,8 @@ export type IssueFile = Readonly<{ hash: string; bytes: Uint8Array | null }>;
 
 export type LeftSteps = Readonly<{ add: readonly string[]; remove: readonly string[]; close: boolean }>;
 
+export type KeptTimelines = Map<string, Readonly<{ version: string; readAt: number; entries: readonly Entry[] }>>;
+
 export type Tracker = Readonly<{
   name: string;
   forms: EpicForms;
@@ -62,7 +64,7 @@ export type Tracker = Readonly<{
   setPriority(n: IssueKey, level: Priority | null): Promise<'field' | 'option' | null>;
   priorityOptions?(): Promise<readonly string[] | null>;
   createPriorityField?(): Promise<void>;
-  timelines(issues: readonly Issue[]): Promise<ReadonlyMap<IssueKey, readonly Entry[]>>;
+  timelines(issues: readonly Issue[], kept?: KeptTimelines): Promise<ReadonlyMap<IssueKey, readonly Entry[]>>;
   epicChildren(n: IssueKey): Promise<readonly EpicChild[]>;
   epic(n: IssueKey, children?: readonly EpicChild[]): Promise<EpicSnapshot>;
   parent(n: IssueKey): Promise<Parent>;

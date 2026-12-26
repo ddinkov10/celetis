@@ -15,6 +15,7 @@ import {
   type Edit,
   type Issue,
   issueData,
+  type KeptTimelines,
   type NewIssue,
   type NewLabel,
   owned,
@@ -288,21 +289,39 @@ function trackerError(error: GitHubError): TrackerError {
   });
 }
 
+const KEPT_MS = 600_000;
+// `updated_at` counts whole seconds, so a change can follow a read and keep the same value.
+const SETTLED_MS = 60_000;
+
 export function githubTracker(client: Client): Tracker {
   const { cwd, signal, env, parsed, get, pages, getAll, send, json, graphql, connectionAt, appendStderr, login } =
     client;
 
-  async function timelines(issues: readonly Issue[]): Promise<ReadonlyMap<IssueKey, readonly Entry[]>> {
+  async function timelines(
+    issues: readonly Issue[],
+    kept: KeptTimelines = new Map(),
+  ): Promise<ReadonlyMap<IssueKey, readonly Entry[]>> {
     const result = new Map<IssueKey, readonly Entry[]>(issues.map((issue) => [issue.key, []]));
-    for (const chunk of chunks(
-      issues.filter((issue) => issue.comments !== 0),
-      50,
-    )) {
-      const self = await login();
+    const commented = issues.filter((issue) => issue.comments !== 0);
+    const urls = new Set(commented.map(({ url }) => url));
+    for (const url of kept.keys()) if (!urls.has(url)) kept.delete(url);
+    if (commented.length === 0) return result;
+    const self = await login();
+    const version = (issue: Issue) => JSON.stringify([self, issue.updatedAt, issue.comments]);
+    const readAt = Date.now();
+    const changed = commented.filter((issue) => {
+      const found = kept.get(issue.url);
+      const age = readAt - (found?.readAt ?? 0);
+      if (found?.version !== version(issue) || age < 0 || age >= KEPT_MS) return true;
+      result.set(issue.key, found.entries);
+      return false;
+    });
+    for (const chunk of chunks(changed, 50)) {
       const data = await graphql(
         graphqlQuery(chunk.map(({ key }) => `i${key}: issue(number: ${key}) { ${timelineItems('')} }`).join(' ')),
       );
-      for (const { key } of chunk) {
+      for (const issue of chunk) {
+        const { key } = issue;
         const nodes = await drain(connectionAt(data, 'repository', `i${key}`, 'timelineItems'), async (cursor) =>
           connectionAt(
             await graphql(
@@ -316,15 +335,16 @@ export function githubTracker(client: Client): Tracker {
             'timelineItems',
           ),
         );
-        result.set(
-          key,
-          parsed('graphql', () =>
-            owned(
-              nodes.flatMap((node) => parse(graphqlEntry, node)),
-              self,
-            ),
+        const entries = parsed('graphql', () =>
+          owned(
+            nodes.flatMap((node) => parse(graphqlEntry, node)),
+            self,
           ),
         );
+        result.set(key, entries);
+        if (readAt - Date.parse(issue.updatedAt) >= SETTLED_MS)
+          kept.set(issue.url, { version: version(issue), readAt, entries });
+        else kept.delete(issue.url);
       }
     }
     return result;
