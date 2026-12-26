@@ -45,7 +45,7 @@ components. Two places set the style of one node, and a reader had to know that 
 3. **The element rules go into `@layer base`**: the reset, `body`, the scrollbars, the view-transition rules, the
    reduced-motion rule, and the media rules of `--side` and `--dock`.
 4. **The animations are theme variables.** Each of the seven keyframes is in `@theme`, and the ten
-   `--animate-*` variables (`animate-turn`, `animate-flow`, and the others) give the utilities. A component names
+   `--animate-*` variables (`animate-turn`, `animate-breathe`, and the others) give the utilities. A component names
    the utility, not a timing.
 5. **Each class rule becomes the utilities of its owner component.** A marker class that a selector or a query
    reads stays with no rule of its own (`icon`, `i-*`, `card`, `col`, and the others). A class with no owner goes.

@@ -2,7 +2,7 @@
 
 - **The read.** `opencode debug config --standalone` in the checkout prints each configuration
   source with its `mcp` servers, their `command` arrays, and their `environment`. Read it for each
-  server whose `command` runs `@playwright/mcp`.
+  server whose `command` runs `@playwright/mcp` or its program `playwright-mcp`.
 - **The tools.** The tools of a server follow the tool list of the session. When the list holds
   `execute`, the MCP tools are reached through it: its code calls `tools.<server>.<tool>(<input>)`,
   or `tools["<server>"].<tool>(<input>)` for a server name that is not a JavaScript identifier,

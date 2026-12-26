@@ -23,7 +23,6 @@ import {
   lessonFile,
   lessonsPath,
   missingKey,
-  parseLesson,
   pendingPath,
   type ReviewRequest,
   type ReviewSnapshot,
@@ -336,16 +335,16 @@ export async function withLessonStore<T>(
     operation,
   );
 }
-function snapshot(root: string, files: Map<string, string>): LessonSnapshot {
+function snapshot(root: string, files: Map<string, string>, pending: boolean): LessonSnapshot {
+  const lessons = validateStore(files, pending);
   const result: LessonSnapshot = { schema: 1, root, active: [], history: [], pending: [], files: {} };
   for (const [path, content] of files) {
     const digest = hash(content);
     result.files[path] = { content, digest };
-    const kind = lessonFile(path);
-    if (!kind) continue;
-    const lesson = parseLesson(content, path);
+    const lesson = lessons.get(path);
+    if (!lesson) continue;
     const entry = { ...lesson, path, digest };
-    if (kind === 'pending') result.pending.push(entry);
+    if (lessonFile(path) === 'pending') result.pending.push(entry);
     else if (lesson.status === 'active') result.active.push(entry);
     else result.history.push(entry);
   }
@@ -356,8 +355,7 @@ export async function readLessons(cwd: string, scope: 'main' | 'active'): Promis
   return withLock(common, async () => {
     await requireComplete(main);
     const files = scope === 'main' ? await scanStore({ main, active }) : await scanLive(active);
-    validateStore(files, scope === 'main');
-    return snapshot(scope === 'main' ? main : active, files);
+    return snapshot(scope === 'main' ? main : active, files, scope === 'main');
   });
 }
 export async function readLessonIndex(
@@ -368,8 +366,7 @@ export async function readLessonIndex(
   return withLock(common, async () => {
     await requireComplete(main);
     const files = await scanLive(active);
-    validateStore(files, false);
-    const result = snapshot(active, files);
+    const result = snapshot(active, files, false);
     return {
       snapshot: result,
       revision: await storeRevision(active, [...files.keys()]),

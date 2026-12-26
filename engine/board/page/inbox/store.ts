@@ -41,8 +41,8 @@ const commit = (next: InboxState | null) => {
   if (next === state) return;
   state = next;
   if (next !== null) {
-    text = JSON.stringify(next);
-    store.set(name(), text);
+    store.set(name(), JSON.stringify(next));
+    text = store.get(name());
   }
   publish();
 };

@@ -5,7 +5,7 @@ import type { AgentChoice, Config } from '../config/core.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import type { Next } from '../resolver/lines.ts';
 import { lineOf } from '../resolver/lines.ts';
-import { nextIssue } from '../resolver/resolver.ts';
+import { nextIssue, nextIssues } from '../resolver/resolver.ts';
 import { services } from '../services/services.ts';
 import { issueLock, lockHolder } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -58,8 +58,13 @@ const starting = () =>
     launch: { token: randomUUID() },
   }) satisfies Partial<QueueEntry>;
 
-async function receipt(operation: Operation, record: QueueRecord, wake: boolean): Promise<QueueReceipt> {
-  const read = await readQueueView(operation);
+async function receipt(
+  operation: Operation,
+  record: QueueRecord,
+  wake: boolean,
+  known?: ReadonlyMap<IssueKey, Next>,
+): Promise<QueueReceipt> {
+  const read = await readQueueView(operation, undefined, known);
   const view = read.record?.id === record.id ? read : queueView(record, [], read.error);
   return { view, wake: wake && view.record ? wakeOf(view.record) : null };
 }
@@ -142,11 +147,7 @@ export async function reconcileQueue(operation: Operation, signal?: AbortSignal)
     return { view: await readQueueView(operation, signal), wake: null };
   }
   if (!snapshot?.numbers.length) return { view: await readQueueView(operation, signal), wake: null };
-  const observations = new Map<IssueKey, Next>();
-  for (const number of snapshot.numbers) {
-    signal?.throwIfAborted();
-    observations.set(number, (await nextIssue(number, operation, signal)).next);
-  }
+  const observations = await nextIssues(snapshot.numbers, operation, signal);
   let changed = false;
   const record = await updateQueue(
     main,
@@ -170,7 +171,7 @@ export async function reconcileQueue(operation: Operation, signal?: AbortSignal)
     const next = observations.get(number);
     return next?.kind === 'observed' && next.reason === 'unreadable';
   });
-  const { view, wake } = await receipt(operation, record, changed && record.numbers.length > 0);
+  const { view, wake } = await receipt(operation, record, changed && record.numbers.length > 0, observations);
   if (unreadable) {
     view.error = `queue: cannot read #${unreadable} from ${services(operation.mainConfig as Config, main).tracker.name}; the issue remains queued`;
     view.actions = { add: false, edit: false };

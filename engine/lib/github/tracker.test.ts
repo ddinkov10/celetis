@@ -59,6 +59,61 @@ describe('the priority of a GitHub issue', () => {
   });
 });
 
+describe('the read of a GitHub issue', () => {
+  const key = parseKey('7') ?? (undefined as never);
+
+  function fake(association: string) {
+    const started: string[] = [];
+    let release = () => {};
+    const both = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const start = async (name: string) => {
+      started.push(name);
+      if (started.length === 2) release();
+      await both;
+    };
+    const client = {
+      parsed: (_endpoint: string, parse: () => unknown) => parse(),
+      get: async (_endpoint: string, parse: (value: unknown) => unknown) =>
+        parse(raw({ author_association: association, user: { login: 'someone' } })),
+      login: async () => {
+        await start('login');
+        return 'me';
+      },
+      pages: async () => {
+        await start('timeline');
+        return [
+          {
+            event: 'commented',
+            id: 1,
+            created_at: '2026-12-01T00:00:00Z',
+            user: { login: 'me' },
+            body: 'B',
+            author_association: 'OWNER',
+          },
+        ];
+      },
+      appendStderr: () => {},
+      stderr: () => '',
+    } as unknown as Client;
+    return { tracker: githubTracker(client), started };
+  }
+
+  test('the login and the timeline run at the same time', async () => {
+    const { tracker } = fake('OWNER');
+    expect((await tracker.read(key)).data.history).toEqual([
+      { kind: 'comment', id: '1', at: '2026-12-01T00:00:00Z', body: 'B', own: true },
+    ]);
+  });
+
+  test('an issue of an untrusted author starts neither read', async () => {
+    const { tracker, started } = fake('NONE');
+    await expect(tracker.read(key)).rejects.toMatchObject({ untrusted: true });
+    expect(started).toEqual([]);
+  });
+});
+
 describe('the blocker counts of a GitHub issue', () => {
   const counts = (summary: unknown) => {
     const { openBlockerCount, blockerCount } = parseIssue(raw({ issue_dependencies_summary: summary }));

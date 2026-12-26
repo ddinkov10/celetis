@@ -14,7 +14,7 @@ import {
 import { exits } from '../contract/contract.ts';
 import { selectHost } from '../host/host.ts';
 import { hostChoices } from '../host/names.ts';
-import { commonDir, mainCheckout, runGit } from '../process/git.ts';
+import { findCheckout, mainCheckout } from '../process/git.ts';
 import { findProject } from '../project/project.ts';
 import { useGrammar } from '../tracker/grammar.ts';
 import { HostError } from './errors.ts';
@@ -68,24 +68,20 @@ export async function locateCheckouts(
   unwired: 'stop' | 'start' = 'stop',
 ): Promise<CheckoutIdentity & Readonly<{ others?: readonly string[] }>> {
   cwd = await realpath(cwd);
-  const found = await runGit(['rev-parse', '--show-toplevel'], { cwd });
-  if (found.code !== 0) {
-    if (found.code === 128 && found.stderr.startsWith('fatal: not a git repository'))
-      return Object.freeze({
-        cwd,
-        main: null,
-        active: null,
-        mainTop: null,
-        activeTop: null,
-        folder: null,
-        common: null,
-        ...(unwired === 'start' && { others: [] }),
-      });
-    throw new HostError(found.stderr.trimEnd(), exits.blocked);
-  }
-  const common = await realpath(await commonDir(cwd));
-  const activeTop = await realpath(found.stdout.replace(/\n$/, ''));
-  const mainTop = await mainCheckout(cwd);
+  const found = await findCheckout(cwd);
+  if (found === null)
+    return Object.freeze({
+      cwd,
+      main: null,
+      active: null,
+      mainTop: null,
+      activeTop: null,
+      folder: null,
+      common: null,
+      ...(unwired === 'start' && { others: [] }),
+    });
+  const { top: activeTop, common } = found;
+  const mainTop = await mainCheckout(cwd, found);
   const { root: active, others } = await findProject(cwd, activeTop, unwired);
   const folder = relative(activeTop, active).split(sep).join('/');
   return Object.freeze({

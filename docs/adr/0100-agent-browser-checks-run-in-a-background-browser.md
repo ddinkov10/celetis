@@ -126,8 +126,9 @@ The maintainer chose approach A on 2026-11-11, and then "no window before the pi
 - A host can accept the call on the background browser and refuse it on the window browser, for
   example through a permission rule that names the server. Then the look decision stops at the
   pick, after the prototype checkout exists. The maintainer accepted this cost.
-- Both servers run `@playwright/mcp@latest` through npx, and each npx cache can resolve another
-  version. The call of "The check" on the background browser does not prove the version of the
+- On Claude Code, both servers run the program `playwright-mcp` of one global install, which a person updates.
+  With `npx`, one npm process of about 100 MB stayed for each server. On Codex, both servers run
+  `@playwright/mcp@latest` through npx, and each npx cache can resolve another version. The call of "The check" on the background browser does not prove the version of the
   window browser. A failed call at the pick is the stop of `generate`, except the maximize call of ADR-0080.
 - The background browser closes after one hour with no completed call and loses its tabs. An act
   that waits longer opens its page again, as "The session's own browser" of `browser.md` says. A

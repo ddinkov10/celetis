@@ -78,9 +78,10 @@ tracked `<name>.ts` module. That folder is `engine/board/` itself, or one level 
 none. It imports its module, other engine modules, the packages of the engine, and `bun:test`. It
 holds its data in the file and reads no fixture file. It starts no process, uses no network, and
 performs no file act. A unit test reads no clock, no random source, and no ambient environment. The
-gate runs each such file in the `unit` job with `scripts/unit-guard.ts` as its preload and a 1000 ms
+gate runs each such file in the `unit` job with `scripts/unit-guard.ts` as its preload and a 30000 ms
 per-test timeout. The timeout stops a waiting test, and a synchronous loop blocks the job until it
-returns. The guard denies each act of `scripts/unit-guard.ts` at the `import`, the `require`, and
+returns. The limit was 1000 ms. On 2026-12-20, at a machine load of about 1000, that limit failed good
+tests in three gate runs, and one of them took 22367 ms. The guard denies each act of `scripts/unit-guard.ts` at the `import`, the `require`, and
 the `process.getBuiltinModule` entry in Bun 1.4.4 on macOS. The probe of each act observed the
 denial.
 

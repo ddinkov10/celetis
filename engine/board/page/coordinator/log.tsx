@@ -132,16 +132,19 @@ export const CoordinatorLog = memo(function CoordinatorLog() {
     if (isAtBottom && toEndHadFocus) scrollRef.current?.focus({ preventScroll: true });
   }, [isAtBottom, toEndHadFocus, scrollRef]);
 
-  const onToggle = (row: string, isOpen: boolean) => {
-    const wasFollowing = state.isAtBottom || openedHeight.current !== null;
-    coordinator.setRowOpen(row, isOpen);
-    openedHeight.current = null;
-    if (!isOpen || !wasFollowing) return;
-    // The hook scrolls on each growth while it follows, so the follow resumes only at a growth after this one.
-    stopScroll();
-    if (heldAtEnd.current === null && state.isNearBottom)
-      openedHeight.current = contentRef.current?.offsetHeight ?? null;
-  };
+  const onToggle = useCallback(
+    (row: string, isOpen: boolean) => {
+      const wasFollowing = state.isAtBottom || openedHeight.current !== null;
+      coordinator.setRowOpen(row, isOpen);
+      openedHeight.current = null;
+      if (!isOpen || !wasFollowing) return;
+      // The hook scrolls on each growth while it follows, so the follow resumes only at a growth after this one.
+      stopScroll();
+      if (heldAtEnd.current === null && state.isNearBottom)
+        openedHeight.current = contentRef.current?.offsetHeight ?? null;
+    },
+    [state, stopScroll, contentRef],
+  );
   const goToEnd = () => {
     scrollRef.current?.focus({ preventScroll: true });
     reachEnd();

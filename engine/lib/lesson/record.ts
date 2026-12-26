@@ -285,10 +285,21 @@ function inspectYaml(node: unknown, path: string): void {
     if (isSeq(node)) for (const item of node.items) inspectYaml(item, path);
   }
 }
+function canonicalJson(text: string): unknown {
+  if (text.includes('"<<":')) return undefined;
+  try {
+    const value: unknown = JSON.parse(text);
+    return JSON.stringify(value, null, 2) === text ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export function parseLesson(text: string, path: string): Lesson {
   check(prose(1_048_576, true), text, path);
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(text);
   if (!match) fail(path, 'need schema 1 frontmatter; review old-format records explicitly');
+  const canonical = canonicalJson(match[1] as string);
+  if (canonical !== undefined) return validateLesson(canonical, match[2] as string, path);
   const docs = parseAllDocuments(match[1] as string, { schema: 'core', merge: false, uniqueKeys: true });
   const doc = docs[0];
   if (docs.length !== 1 || !doc || doc.errors.length)
@@ -725,7 +736,8 @@ export function validateIgnore(text: string): void {
       'ignore conflict: need a rule that ignores all pending data without later exceptions; preserve this file and review it explicitly',
     );
 }
-export function validateStore(files: ReadonlyMap<string, string>, pending = true): void {
+export function validateStore(files: ReadonlyMap<string, string>, pending = true): Map<string, Lesson> {
+  const lessons = new Map<string, Lesson>();
   const ignore = files.get(ignorePath);
   if (pending && ignore !== undefined) validateIgnore(ignore);
   if (pending) validateQueue(files);
@@ -736,6 +748,7 @@ export function validateStore(files: ReadonlyMap<string, string>, pending = true
     const kind = lessonFile(path);
     if (!kind) continue;
     const lesson = parseLesson(text, path);
+    lessons.set(path, lesson);
     if (kind === 'live' && (lesson.status === 'pending-review' || path !== `${lessonsPath}/${lesson.name}.md`))
       fail(path, 'live filename and status must match the lesson');
     if (lesson.candidate) {
@@ -763,6 +776,7 @@ export function validateStore(files: ReadonlyMap<string, string>, pending = true
     if (lesson.status === 'superseded' && lesson.replacement && !files.has(`${lessonsPath}/${lesson.replacement}.md`))
       fail(path, 'replacement lesson is missing');
   }
+  return lessons;
 }
 
 export function captureChanges(files: ReadonlyMap<string, string>, input: CaptureRequest): Map<string, string> | null {

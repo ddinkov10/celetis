@@ -9,6 +9,7 @@ import type { Adapter } from './adapter.ts';
 import { type ChatEvent, foldChat, type RecordRead } from './chat/chat.ts';
 import { createClaudeRecord } from './chat/claude.ts';
 import { createCodexRecord } from './chat/codex.ts';
+import { nextStarts, type Starts } from './chat/tail.ts';
 import { cleanScreen } from './place.ts';
 import { firstLine } from './requests.ts';
 import type { ChatEntry, CoordinatorChat, CoordinatorView } from './types.ts';
@@ -20,7 +21,7 @@ const noRecord = 'coordinator: OpenCode gives no chat record; read the tab Coord
 
 export type CoordinatorReads = Readonly<{
   view(terminals: Terminal[] | null): CoordinatorView;
-  chat(since: string | null): Promise<CoordinatorChat>;
+  chat(since: string | null, tail: boolean): Promise<CoordinatorChat>;
   close(): Promise<void>;
 }>;
 type Conversation = {
@@ -31,6 +32,7 @@ type Conversation = {
   waiting: boolean;
   entries: ChatEntry[];
   revision: string;
+  starts: Starts;
   unknown: number;
   readAt: string | null;
   error: string | null;
@@ -134,6 +136,7 @@ export const createCoordinatorReads = ({
         waiting: false,
         entries: [],
         revision: revision(),
+        starts: new Map(),
         unknown: 0,
         readAt: null,
         error: null,
@@ -159,7 +162,10 @@ export const createCoordinatorReads = ({
     }
     if (changed || waiting !== kept.waiting) {
       kept.waiting = waiting;
-      kept.entries = foldChat([...kept.events.values()], waiting);
+      const entries = foldChat([...kept.events.values()], waiting);
+      const differs = entries.findIndex((entry, index) => !Bun.deepEquals(entry, kept.entries[index], true));
+      kept.starts = nextStarts(kept.starts, kept.revision, differs < 0 ? entries.length : differs);
+      kept.entries = entries;
       kept.revision = revision();
     }
     return {
@@ -186,12 +192,16 @@ export const createCoordinatorReads = ({
 
   return {
     view,
-    chat: async (since) => {
+    chat: async (since, tail) => {
       reading ??= read().finally(() => {
         reading = null;
       });
       const answer = await reading;
-      return answer.chat?.revision === since ? { ...answer, chat: { ...answer.chat, entries: null } } : answer;
+      const { chat } = answer;
+      if (!chat?.entries || since === null) return answer;
+      if (chat.revision === since) return { ...answer, chat: { ...chat, entries: null } };
+      const from = tail ? conversation?.starts.get(since) : undefined;
+      return from === undefined ? answer : { ...answer, chat: { ...chat, from, entries: chat.entries.slice(from) } };
     },
     close: async () => {
       await reading?.catch(() => {});

@@ -34,6 +34,7 @@ import {
 } from '../workflow/workflow.ts';
 import { type BlockerRead, readsBlockers, rowHoldOf } from './hold.ts';
 import { describe, type Next, type Observed } from './lines.ts';
+import { inPool } from './pool.ts';
 import type { HeldView, IssueRow, ParentEpic, Pull } from './types.ts';
 
 type Fetched = Readonly<{ issue: Issue; data: IssueData }>;
@@ -81,22 +82,24 @@ export async function mainNoRun(checkout: string, signal?: AbortSignal): Promise
     : null;
 }
 
+// GitHub permits 900 read points each minute: 8 calls of 0.5 s at the same time pass that limit.
+const readWidth = 4;
+
 function reader(operation: Operation, signal?: AbortSignal) {
   const checkout = operation.checkout.main as string;
   const { tracker, codeHost } = services(operation.mainConfig as Config, checkout, signal);
 
   const listedIssues = async () => (await tracker.issues('open')).filter((issue) => !issue.pull);
 
-  async function openIssues(): Promise<Fetched[]> {
+  async function openIssues(listed?: () => void): Promise<Fetched[]> {
     const issues = await listedIssues();
+    listed?.();
     const histories = await tracker.timelines(issues);
     return issues.map((issue) => ({ issue, data: issueData(issue, histories.get(issue.key) ?? []) }));
   }
 
   async function eachOpenIssue(): Promise<Fetched[]> {
-    const fetched: Fetched[] = [];
-    for (const { key } of await listedIssues()) fetched.push(await tracker.read(key));
-    return fetched;
+    return inPool(await listedIssues(), readWidth, ({ key }) => tracker.read(key));
   }
 
   const dirty = (path: string) => isDirty(path, checkout, signal);
@@ -197,8 +200,8 @@ export async function nextIssue(
   operation: Operation,
   signal?: AbortSignal,
   keeps?: Keeps,
+  read = reader(operation, signal),
 ): Promise<Resolved & { stderr: string }> {
-  const read = reader(operation, signal);
   const missing: Resolved = { next: unreadable, decided: null, authority: null };
   const { value, stderr } = await read.settle<Resolved>(missing, async () => {
     const observed = await read.observe(n, await read.dirty(read.checkout), keeps);
@@ -212,6 +215,20 @@ export async function nextIssue(
     }
   });
   return { ...value, stderr };
+}
+
+export async function nextIssues(
+  numbers: readonly IssueKey[],
+  operation: Operation,
+  signal?: AbortSignal,
+): Promise<Map<IssueKey, Next>> {
+  if (!numbers.length) return new Map();
+  const read = reader(operation, signal);
+  const found = await inPool(numbers, readWidth, async (number): Promise<[IssueKey, Next]> => {
+    signal?.throwIfAborted();
+    return [number, (await nextIssue(number, operation, signal, undefined, read)).next];
+  });
+  return new Map(found);
 }
 
 export async function readDecision(
@@ -431,6 +448,7 @@ export async function nextBoard(
   operation: Operation,
   signal: AbortSignal,
   targets?: readonly IssueKey[],
+  listed?: () => void,
 ): Promise<{
   data: { rows: readonly IssueRow[]; closed: boolean; replaced: readonly IssueKey[] } | null;
   stderr: string;
@@ -444,7 +462,7 @@ export async function nextBoard(
       const replaced = new Set<IssueKey>(selected ?? []);
       const { open, closed } =
         selected === null
-          ? { open: await read.openIssues(), closed: false }
+          ? { open: await read.openIssues(listed), closed: false }
           : await selectedIssues(read.tracker, selected, replaced, failed, signal);
       const pulls = (await read.codeHost.pulls({ state: 'open' })).filter((pr) =>
         selected === null ? holdsAnyKey(pr.head.ref) : [...selected].some((key) => holdsKey(pr.head.ref, key)),

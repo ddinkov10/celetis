@@ -103,7 +103,7 @@ export type CoordinatorView = {
 };
 export type CoordinatorChat = {
   view: CoordinatorView;
-  chat: { session: string; revision: string; entries: ChatEntry[] | null } | null;
+  chat: { session: string; revision: string; from?: number; entries: ChatEntry[] | null } | null;
   dialog: { lines: string[]; readAt: string | null; error: string | null } | null;
   readAt: string | null;
   error: string | null;

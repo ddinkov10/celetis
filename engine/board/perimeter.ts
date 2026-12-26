@@ -42,6 +42,7 @@ const VISUAL_CSP = 'sandbox allow-scripts allow-popups allow-popups-to-escape-sa
 // A text of 4096 UTF-16 units, each written as a \u escape of 6 bytes, fits with its field name.
 const SAY_BYTES = 32_768;
 const SINCE = /^[A-Za-z0-9._:-]{1,80}$/;
+const HIDDEN_MS = 10_000;
 
 export const run: Execute = (file, args, options = {}) =>
   new Promise<Result>((done) => {
@@ -125,6 +126,17 @@ export const createBoard = ({
   });
   const presses = createPresses({ main, top, reads, book, placer, adapter, exec, now });
 
+  let hidden: { at: number; board: ReturnType<typeof placer.placement> } | null = null;
+  const hiddenPlacement = () => {
+    if (hidden && now() - hidden.at < HIDDEN_MS) return hidden.board;
+    const entry = { at: now(), board: placer.placement({ isLocal: true }) };
+    hidden = entry;
+    entry.board.catch(() => {
+      if (hidden === entry) hidden = null;
+    });
+    return entry.board;
+  };
+
   const readBody = async (request: IncomingMessage, limit: number): Promise<unknown> => {
     let text = '';
     for await (const chunk of request) {
@@ -174,8 +186,10 @@ export const createBoard = ({
     }
     if (request.method === 'GET' && path === '/api/queue') return sendJson(response, 200, await queueReadView(main));
     if (request.method === 'GET' && path === '/api/coordinator') {
-      const since = new URLSearchParams(url.split('?')[1] ?? '').get('since');
-      return sendJson(response, 200, await coordinator.chat(since !== null && SINCE.test(since) ? since : null));
+      const query = new URLSearchParams(url.split('?')[1] ?? '');
+      const since = query.get('since');
+      const known = since !== null && SINCE.test(since) ? since : null;
+      return sendJson(response, 200, await coordinator.chat(known, query.get('tail') === '1'));
     }
     if (request.method === 'GET' && path === '/api/issue') {
       const site = request.headers['sec-fetch-site'];
@@ -199,7 +213,7 @@ export const createBoard = ({
     if (request.method === 'GET' && path === '/api/board') {
       const isLocal = new URLSearchParams(url.split('?')[1] ?? '').get('local') === '1';
       await reads.beforeBoard(isLocal, book.hasDuePress);
-      return sendJson(response, 200, await placer.placement({ isLocal }));
+      return sendJson(response, 200, await (isLocal ? hiddenPlacement() : placer.placement()));
     }
     if (request.method === 'GET' && path.startsWith('/visual/')) {
       const page = await readVisualPage(main, path.slice('/visual/'.length));

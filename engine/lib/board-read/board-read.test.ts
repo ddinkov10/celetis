@@ -1,7 +1,7 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import type { IssueRow } from '../resolver/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { association, mergeRows, readIssues, readTrunk } from './board-read.ts';
+import { association, mergeRows, overlapped, readIssues, readTrunk } from './board-read.ts';
 
 const key = (value: string) => value as IssueKey;
 const sha = 'a'.repeat(40);
@@ -128,4 +128,82 @@ test('the domains cost no extra call and enter no cache line', async () => {
   expect(sent).toHaveLength(1);
   expect(JSON.stringify(fresh)).not.toContain('profile');
   expect(JSON.stringify(fresh)).not.toContain('domain');
+});
+
+describe('two overlapped reads', () => {
+  const quiet = new AbortController().signal;
+
+  test('the second read starts at the mark of the first one, and before its end', async () => {
+    const order: string[] = [];
+    let start = () => {};
+    const started = new Promise<void>((resolve) => {
+      start = resolve;
+    });
+    const read = overlapped(
+      async (begin) => {
+        await Promise.resolve();
+        order.push('list');
+        begin();
+        await started;
+        order.push('timelines');
+        return 'rows';
+      },
+      async () => {
+        order.push('history');
+        start();
+        return 'history';
+      },
+      quiet,
+    );
+    expect(await read).toEqual(['rows', 'history']);
+    expect(order).toEqual(['list', 'history', 'timelines']);
+  });
+
+  test('a failure before the mark starts no second read', async () => {
+    let calls = 0;
+    const read = overlapped(
+      () => Promise.reject(new Error('no list')),
+      async () => {
+        calls += 1;
+      },
+      quiet,
+    );
+    await expect(read).rejects.toThrow('no list');
+    expect(calls).toBe(0);
+  });
+
+  test('a failure of the first read is the error and stops the second one', async () => {
+    let stopped = false;
+    const read = overlapped(
+      async (begin) => {
+        begin();
+        throw new Error('no rows');
+      },
+      (signal) =>
+        new Promise((_, reject) => {
+          signal.addEventListener('abort', () => {
+            stopped = true;
+            reject(new Error('aborted'));
+          });
+        }),
+      quiet,
+    );
+    await expect(read).rejects.toThrow('no rows');
+    expect(stopped).toBe(true);
+  });
+
+  test('an early failure of the second read waits for the first one', async () => {
+    let ended = false;
+    const read = overlapped(
+      async (begin) => {
+        begin();
+        await Bun.sleep(1);
+        ended = true;
+      },
+      () => Promise.reject(new Error('no history')),
+      quiet,
+    );
+    await expect(read).rejects.toThrow('no history');
+    expect(ended).toBe(true);
+  });
 });

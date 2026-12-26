@@ -45,7 +45,7 @@ These rules hold for the task and for each repair of it. The sheet gives `<plugi
 
 1. **Project instructions.** Before the build, read the `AGENTS.md` file at the project root of the checkout. Read also each `AGENTS.md` file in a folder that holds a path of the task. Apply each rule that holds for the work of the task. When the task names a skill, use that skill.
 2. **Read first.** Before the build, read each file of the list "Read first" of the task. With no list, read none. Apply a principle when its `Applies when` holds, with its `Check`. When the list names `<plugin>/references/procedures/ui/quality-bar.md`, read it only by item 5 of `<plugin>/references/procedures/design/build.md`, "The build tasks".
-3. **Lesson rules.** Apply the lesson rules of the sheet. When a rule contradicts the task or needs work outside it, keep the scope of the task. Then report `NEEDS_CONTEXT` with the lesson path and the conflict.
+3. **Lesson rules.** Apply the lesson rules of the sheet. When a rule contradicts the task or needs work outside it, keep the scope of the task. Then report `NEEDS_CONTEXT` with the lesson path and the conflict. When a rule cites a file of `<impeccable>`, bind `<impeccable>` by the item "The check" of `<plugin>/references/procedures/design/<host>.md`. Never search the disk for that file.
 4. **Method.** Build the task by TDD.
 5. **Documentation.** Read `<plugin>/references/procedures/behavior-documentation.md`. Apply "Assessment" and "Change work", and put the assessment in the report. For a repair, apply "Repairs and re-entry" too.
 6. **Recipes.** Before the build, read `<plugin>/references/procedures/verification-recipes.md`, and apply "Execution and retention".

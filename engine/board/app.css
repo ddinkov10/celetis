@@ -21,7 +21,7 @@
     --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     --animate-turn: turn 0.9s linear infinite;
     --animate-turn-slow: turn 1.2s linear infinite;
-    --animate-flow: flow 1.6s linear infinite;
+    --animate-slide: slide 1.6s linear infinite;
     --animate-flow-fast: flow 1.4s linear infinite;
     --animate-breathe: breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
     --animate-panel-in: panel-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -698,9 +698,6 @@
         animation-range: 0 28px, calc(100% - 28px) 100%;
       }
     }
-  }
-  .animate-flow {
-    animation: var(--animate-flow);
   }
   .animate-flow-fast {
     animation: var(--animate-flow-fast);
@@ -2106,12 +2103,6 @@
     -webkit-user-select: none;
     user-select: none;
   }
-  .\[background\:linear-gradient\(90deg\,var\(--working\)_30\%\,color-mix\(in_srgb\,var\(--working\)_75\%\,var\(--card\)\)_50\%\,var\(--working\)_70\%\)_0_0\/300\%_100\%\] {
-    background: linear-gradient(90deg,var(--working) 30%,var(--working) 50%,var(--working) 70%) 0 0/300% 100%;
-    @supports (color: color-mix(in lab, red, red)) {
-      background: linear-gradient(90deg,var(--working) 30%,color-mix(in srgb,var(--working) 75%,var(--card)) 50%,var(--working) 70%) 0 0/300% 100%;
-    }
-  }
   .\[background\:linear-gradient\(100deg\,var\(--card\)_40\%\,var\(--card-hover\)_50\%\,var\(--card\)_60\%\)_0_0\/300\%_100\%\] {
     background: linear-gradient(100deg,var(--card) 40%,var(--card-hover) 50%,var(--card) 60%) 0 0/300% 100%;
   }
@@ -2222,6 +2213,10 @@
     content: var(--tw-content);
     position: absolute;
   }
+  .before\:inset-y-0::before {
+    content: var(--tw-content);
+    inset-block: 0px;
+  }
   .before\:-top-\[3px\]::before {
     content: var(--tw-content);
     top: calc(3px * -1);
@@ -2233,6 +2228,10 @@
   .before\:-left-2::before {
     content: var(--tw-content);
     left: calc(var(--spacing) * -2);
+  }
+  .before\:left-0::before {
+    content: var(--tw-content);
+    left: 0px;
   }
   .before\:left-1\/2::before {
     content: var(--tw-content);
@@ -2260,6 +2259,10 @@
     content: var(--tw-content);
     width: calc(var(--spacing) * 2);
   }
+  .before\:w-\[600\%\]::before {
+    content: var(--tw-content);
+    width: 600%;
+  }
   .before\:flex-none::before {
     content: var(--tw-content);
     flex: none;
@@ -2273,6 +2276,10 @@
     content: var(--tw-content);
     --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .before\:animate-slide::before {
+    content: var(--tw-content);
+    animation: var(--animate-slide);
   }
   .before\:rounded-\[50\%\]::before {
     content: var(--tw-content);
@@ -2308,9 +2315,20 @@
     content: var(--tw-content);
     background-color: var(--fg3);
   }
+  .before\:content-\[\"\"\]::before {
+    --tw-content: "";
+    content: var(--tw-content);
+  }
   .before\:content-\[\'\'\]::before {
     --tw-content: '';
     content: var(--tw-content);
+  }
+  .before\:\[background\:linear-gradient\(90deg\,var\(--working\)_30\%\,color-mix\(in_srgb\,var\(--working\)_75\%\,var\(--card\)\)_50\%\,var\(--working\)_70\%\)_0_0\/50\%_100\%\]::before {
+    content: var(--tw-content);
+    background: linear-gradient(90deg,var(--working) 30%,var(--working) 50%,var(--working) 70%) 0 0/50% 100%;
+    @supports (color: color-mix(in lab, red, red)) {
+      background: linear-gradient(90deg,var(--working) 30%,color-mix(in srgb,var(--working) 75%,var(--card)) 50%,var(--working) 70%) 0 0/50% 100%;
+    }
   }
   .not-last\:after\:absolute:not(:last-child)::after {
     content: var(--tw-content);
@@ -4331,6 +4349,14 @@
   }
   to {
     background-position: -50% 0;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(calc(-500% / 6));
+  }
+  to {
+    transform: translateX(calc(-200% / 6));
   }
 }
 @keyframes rise {

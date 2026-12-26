@@ -348,9 +348,11 @@ Accept, and the details sheet shows the why and the act.
 ## Landed history
 
 The tab History of the work views in Board shows the landed issues of the trunk. A full read, or a
-selected read that finds a closed issue, reads History once; other selected reads keep it. History
-is null until the first good document, and it follows the refresh, timeout, and failure behavior of
-the active work, with no poller of its own.
+selected read that finds a closed issue, reads History once; other selected reads keep it. With
+GitHub, a full read starts History after the answer of the issue list, beside the timelines. So an
+issue that lands during the read is in at least one of the two. A failed issue read stops the History
+read. History is null until the first good document, and it follows the refresh, timeout, and failure
+behavior of the active work, with no poller of its own.
 
 - Each History entry has `domains`, with the same rule as a row. A GitHub project reads `labels(first: 100)` in the query that already reads the title. The count of requests does not change. The cache lines hold no label. A local or Plane project takes the labels from the issue that it already reads. A selected read that keeps History keeps the domains of its entries.
 - The read walks back from the head of the remote trunk until it finds 20 distinct issues
@@ -667,7 +669,8 @@ front.
 
 **The reads.** While the page is in view, it asks the server each 5 seconds. While its tab is
 hidden, it asks each 15 seconds with `?local=1`, so the tab title, the tab icon, and the
-notifications stay true. Each second, also with no page open, the server checks the local refresh
+notifications stay true. Hidden tabs share one answer: the server uses the answer to `?local=1` again
+for 10 seconds. Each second, also with no page open, the server checks the local refresh
 hints, and for a local project it polls the issue refs ("The data"). A new valid hint selects its
 issue for the next batch. A hint holds no issue data and authorizes no action.
 
@@ -715,6 +718,9 @@ terminal of the coordinator record, as in "The cards".
   and a request whose `since` is the current revision gets `entries: null`. In `dialog`, the last call
   with no result has the state `waits`, from hc, never from the record. A new session ID starts a
   new conversation.
+- With `tail=1`, a request whose `since` is one of the last 32 revisions gets `from` and the entries
+  from that index. Each other request gets the full list and no `from`. The page adds a tail only to
+  the revision that it asked with, and it reads the full list after a loss of that revision.
 - A failed read of the record keeps the last entries and `readAt`, and `error` gives the cause; it is
   no end of the session. A failed screen read keeps the last dialog lines with their `dialog.error`.
   A failed `hc get` keeps the last view with its `error`.
@@ -1095,7 +1101,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   title and the dot, not in the badge of Board.
 - The Coordinator area holds the chat of the coordinator session: a log of the entries of `chat`, a
   message field, and the acts that `actions` of the view allows. The page reads
-  `GET /api/coordinator?since=<revision>` each 2 seconds, only while the chat shows and the page is in
+  `GET /api/coordinator?since=<revision>&tail=1` each 2 seconds, only while the chat shows and the page is in
   view. Only a press of the start button, or the search command `Start the coordinator session`
   while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
   open. Go stays enabled while an act is in flight, because the maintainer needs the tab while a
@@ -1113,8 +1119,9 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   of the Inbox: it stays through hover, focus, a blur of the window, a hidden page, and a reload,
   and it goes when you open the details of the card. A change of the stored Inbox in another tab
   shows at once in the rows and the counts. A read that fails or has no history keeps each stored
-  issue. A landing while no tab was open shows at the next open; at the first open with no stored
-  Inbox, only a landing of the last 24 hours shows.
+  issue. The Inbox keeps each issue on the board, and at most the 500 newest of the issues that left
+  it. A landing while no tab was open shows at the next open; at the first open with no stored Inbox,
+  only a landing of the last 24 hours shows.
 
 **The URL.** While details of an issue show, the fragment of the page URL is
 `#issue=<key>&tab=<status|conversation>`, with no new history entry. The page reads it once at the
