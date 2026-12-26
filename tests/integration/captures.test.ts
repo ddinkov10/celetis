@@ -60,7 +60,7 @@ test('the first capture ever', async () => {
   expect(await files()).toEqual([`1/${hash}/a.png`]);
   expect(await git('rev-parse', `${commit}:1/${hash}/a.png`)).toBe(hash);
   expect(comments()).toEqual([
-    `After-fix capture: board, 1440x900\n\n![board](${url}/blob/${commit}/1/${hash}/a.png?raw=true)\n`,
+    `After-fix capture: board, 1440x900\n\n[board](${url}/blob/${commit}/1/${hash}/a.png?raw=true)\n`,
   ]);
 });
 
@@ -97,6 +97,18 @@ test('a branch that never accepts', async () => {
   expect(comments()).toEqual([]);
 });
 
+test('a refused push with a tip that does not move', async () => {
+  const { comment, comments, project } = await open();
+  const marker = join(dirname(project), 'pushes');
+  writeFileSync(join(project, '.git', 'hooks', 'pre-push'), `#!/bin/sh\necho push >> '${marker}'\nexit 1\n`, {
+    mode: 0o755,
+  });
+  const done = await comment();
+  expect(done.code, done.stdout + done.stderr).toBe(6);
+  expect(readFileSync(marker, 'utf8')).toBe('push\n');
+  expect(comments()).toEqual([]);
+});
+
 test.each([['none.png'], ['big.png']])('%s exits 2 before any write', async (file) => {
   const { comment, branch, comments, project } = await open();
   writeFileSync(join(project, 'big.png'), Buffer.alloc(10 * 1024 * 1024 + 1));
@@ -111,6 +123,7 @@ test('a refused post', async () => {
   const { comment, branch, comments, setMode } = await open({ cloud: true }, 'refuse422');
   const refused = await comment();
   expect(refused.code, refused.stderr).toBe(6);
+  expect(refused.stderr).toContain('#1: the comment write failed');
   const commit = await branch();
   expect(commit).not.toBe('');
   expect(comments()).toEqual([]);

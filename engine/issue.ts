@@ -391,6 +391,7 @@ async function postCaptures(
   text: string,
   captures: readonly Capture[],
   main: string,
+  post: (body: string) => Promise<string>,
 ): Promise<string> {
   const repository = await gh
     .project()
@@ -406,7 +407,7 @@ async function postCaptures(
     const body = join(folder, 'body.md');
     const lines = captures.map((capture) => captureLine(repository, commit, capture));
     await writeFile(body, `${text.trimEnd()}\n\n${lines.join('\n')}\n`);
-    return await gh.commentIssue(n, body, []);
+    return await post(body);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
@@ -444,17 +445,21 @@ async function commentIssue(argv: string[], explicit: string | undefined): Promi
     const issue = await gh.issue(n).catch(() => null);
     if (!issue) die('blocked', `cannot read #${n} from ${gh.name}`, gh.stderr());
     if (issue.pull) die('prerequisite', `#${n} is a pull request; comment takes an issue`);
-    const post = stored ? postCaptures(gh, n, text, captures, main) : gh.commentIssue(n, file, attachments);
-    const url = await post.catch((error: unknown) => {
-      if (stored && !(error instanceof TrackerError)) throw error;
-      return die(
-        'blocked',
-        error instanceof TrackerError && error.uncertain
-          ? unclearComment(n, 'comment')
-          : `#${n}: the comment write failed`,
-        ...reasons(gh, error),
-      );
-    });
+    const post = (body: string, uploads: readonly string[]) =>
+      gh
+        .commentIssue(n, body, uploads)
+        .catch((error: unknown) =>
+          die(
+            'blocked',
+            error instanceof TrackerError && error.uncertain
+              ? unclearComment(n, 'comment')
+              : `#${n}: the comment write failed`,
+            ...reasons(gh, error),
+          ),
+        );
+    const url = await (stored
+      ? postCaptures(gh, n, text, captures, main, (body) => post(body, []))
+      : post(file, attachments));
     process.stdout.write(url);
     process.stderr.write(gh.stderr());
     return exits.done;

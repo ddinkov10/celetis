@@ -55,7 +55,8 @@ details: the requirements, what the engine install makes, and the rules of `cele
   child changes ([Dispatch records](capability.md#dispatch-records)). CLI and desktop
   capabilities can differ.
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
-  the platform row (`references/procedures/ui/captures.md`). The `impeccable` path takes a new
+  the platform row (`references/procedures/ui/captures.md`). A Claude Code cloud session needs no
+  `gh` 2.99.0 for the captures (ADR-0139 of the plugin `celetis`). The `impeccable` path takes a new
   visual world of web or mobile, the whole web app, a whole web screen, and a smaller web change.
   A look decision on that path also needs the `impeccable` skill. With no `impeccable`, the look
   decision takes the hand-built path with the quality bar of the plugin

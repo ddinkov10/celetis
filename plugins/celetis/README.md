@@ -97,7 +97,8 @@ requirement in full.
 - For Codex children with model tiers, the profile and the runtime allowlist of
   `docs/capability.md`.
 - For a look decision and a visual bug: `gh` 2.99.0 or later on github.com, and the capture tool of
-  the platform row (`references/procedures/ui/captures.md`). The `impeccable` path also needs
+  the platform row (`references/procedures/ui/captures.md`). A Claude Code cloud session needs no
+  `gh` 2.99.0 for the captures (ADR-0139 of the plugin `celetis`). The `impeccable` path also needs
   the `impeccable` skill. When the product has no `PRODUCT.md` or no `DESIGN.md`, the look decision runs
   `init` or `document` with the maintainer (`references/procedures/design/product-files.md`). With no
   `impeccable`, a look decision takes the hand-built path with the quality bar of the plugin

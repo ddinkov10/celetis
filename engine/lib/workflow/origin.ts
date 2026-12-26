@@ -17,8 +17,13 @@ export type RemoteEnd = Readonly<
 
 export type Comparison = Readonly<{ kind: 'current' } | { kind: 'ahead' | 'diverged'; tip: string }>;
 
-async function read(args: readonly string[], cwd: string, signal?: AbortSignal): Promise<string> {
-  const result = await runGit(args, { cwd, signal });
+export async function read(
+  args: readonly string[],
+  cwd: string,
+  signal?: AbortSignal,
+  input?: string | Uint8Array,
+): Promise<string> {
+  const result = await runGit(args, { cwd, signal, input });
   signal?.throwIfAborted();
   if (result.code !== 0)
     throw new HostError(result.stderr.trimEnd() || `git ${args[0]} failed (exit ${result.code})`, exits.blocked);

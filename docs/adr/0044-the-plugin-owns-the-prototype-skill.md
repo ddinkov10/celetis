@@ -74,7 +74,7 @@ no capture.
 - No merge from upstream comes. A later sync from `mattpocock/skills` must not overwrite `UI.md`.
 - With the tracker `github`, each capture needs `gh` 2.99.0 or later on github.com, and the capture
   tool of the platform row. With `local`, it needs the capture tool only (ADR-0126). A project on
-  GitHub Enterprise Server stops at the first capture.
+  GitHub Enterprise Server stops at the first capture. A Claude Code cloud session needs no such `gh` (ADR-0139).
 - A product `AGENTS.md` that describes a look decision with the old, narrow meaning updates its text.
   The maintainer of each product owns that adoption (ADR-0031).
 - The desktop row has no checked source. The first product of that kind checks it.
