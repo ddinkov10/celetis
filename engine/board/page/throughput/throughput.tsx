@@ -4,10 +4,8 @@ import { Icon } from '../app/icon.tsx';
 import { SCREEN, ScreenBody, ScreenHeader } from '../app/screen.tsx';
 import { FRAME } from '../board/row.tsx';
 import { useShellStore } from '../store.ts';
-import { IssueClock, OverviewClock, PackedClock, TableClock } from '../timeline/clock.tsx';
-import { PlainIssues } from '../timeline/issues.tsx';
-
-const LOOK = [PlainIssues, IssueClock, TableClock, PackedClock, OverviewClock][Number(new URLSearchParams(location.search).get('v') ?? 1)] ?? IssueClock;
+import { IssueClock } from '../timeline/clock.tsx';
+import { useVariant } from '../timeline/picker.tsx';
 
 function Bars({ bars }: { bars: NonNullable<Tile['bars']> }) {
   const max = Math.max(...bars.map((bar) => bar.value ?? 0), 0.1);
@@ -86,6 +84,7 @@ function TileCard({ tile }: { tile: Tile }) {
 }
 
 export function Throughput() {
+  const variant = useVariant();
   const board = useShellStore((state) => state.inputs.board);
   return (
     <section className={SCREEN} id="area-throughput" aria-labelledby="area-throughput-title">
@@ -94,7 +93,7 @@ export function Throughput() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2 min-[720px]:gap-y-0">
           {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
         </div>
-        <LOOK />
+        {variant === 1 && <IssueClock />}
       </ScreenBody>
     </section>
   );

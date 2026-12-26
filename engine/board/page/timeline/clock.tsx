@@ -4,7 +4,7 @@ import { Icon } from '../app/icon.tsx';
 import { openIssue } from '../board/state.ts';
 import { Segments } from '../ui/segments.tsx';
 import {
-  type Attempt, between, costOf, endOf, factLine, HOUR, type IssueRuns, money, type Phase, PHASE_FILL, phaseOf, piecesOf, plain, type Runs, span,
+  type Attempt, between, costOf, factLine, HOUR, type IssueRuns, money, type Phase, PHASE_FILL, phaseOf, piecesOf, plain, type Runs, span,
   tickText, ticksOf, useRuns, waitOf, when, workOf,
 } from './data.ts';
 
@@ -230,13 +230,6 @@ function Open({ issue, now, className, children }: { issue: IssueRuns; now: numb
   );
 }
 
-const costText = (issue: IssueRuns, view: View) => {
-  const attempts = between(issue, view.from, view.to, view.now);
-  const cost = costOf(attempts);
-  const isRunning = attempts.some((each) => each.to === null);
-  return cost === null ? (isRunning ? 'runs now' : '–') : `${money(cost)}${isRunning ? ' so far' : ''}`;
-};
-
 const Cost = ({ issue, view }: { issue: IssueRuns; view: View }) => {
   const attempts = between(issue, view.from, view.to, view.now);
   const isRunning = attempts.some((each) => each.to === null);
@@ -249,46 +242,6 @@ const Cost = ({ issue, view }: { issue: IssueRuns; view: View }) => {
   );
 };
 const Empty = () => <p className="m-0 border-t border-border px-5 py-10 text-center text-sm text-muted-foreground">No agent ran in these hours.</p>;
-
-export function TableClock() {
-  const view = useClock();
-  const [ref, width] = useWidth();
-  const cols = 'grid grid-cols-[minmax(190px,24%)_minmax(0,1fr)_76px] gap-x-4 px-5 phone:grid-cols-[minmax(0,1fr)_auto] phone:gap-x-3 phone:px-4';
-  const issues = view ? shownIssues(view) : [];
-  return (
-    <section className={CARD} aria-label="What ran when">
-      {view && <Head view={view} />}
-      <div className={cn(cols, 'sticky top-0 z-20 border-t border-border bg-panel py-1.5 phone:block')}>
-        <span className="self-center text-xs text-muted-foreground phone:hidden">Issue</span>
-        <div ref={ref}>{view && <Axis view={view} />}</div>
-        <span className="self-center text-right text-xs text-muted-foreground phone:hidden">Cost</span>
-      </div>
-      {view && (
-        <ol className="m-0 list-none p-0">
-          {issues.map((issue, index) => (
-            <li key={issue.number} className={cn(cols, 'relative items-center border-t border-border hover:bg-secondary phone:gap-y-2 phone:py-2.5')}>
-              <Open issue={issue} now={view.now} className="min-w-0 py-2 text-sm leading-snug text-foreground phone:py-0">
-                <span className="line-clamp-2 phone:line-clamp-1">
-                  <span className="mr-1.5 font-mono text-muted-foreground">{`#${issue.number}`}</span>
-                  {plain(issue.title)}
-                </span>
-              </Open>
-              <div className="relative h-full min-h-[calc(52px*var(--p-density,1))] phone:order-last phone:col-span-full phone:min-h-8">
-                <Lines view={view} />
-                <div className="absolute inset-x-0 top-1/2 h-[calc(26px*var(--p-bar,1))] -translate-y-1/2">
-                  <Steps issue={issue} view={view} width={width} isLow={index > 2 && index > issues.length - 3} />
-                </div>
-              </div>
-              <Cost issue={issue} view={view} />
-            </li>
-          ))}
-        </ol>
-      )}
-      {view && issues.length === 0 && <Empty />}
-      <Key className="border-t border-border px-5 py-3 phone:px-4" />
-    </section>
-  );
-}
 
 export function IssueClock() {
   const view = useClock();
@@ -314,9 +267,9 @@ export function IssueClock() {
                   {plain(issue.title)}
                 </span>
               </Open>
-              <div className="relative h-full min-h-[calc(52px*var(--p-density,1))] phone:order-last phone:col-span-full phone:min-h-8">
+              <div className="relative h-full min-h-13 phone:order-last phone:col-span-full phone:min-h-8">
                 <Lines view={view} />
-                <div className="absolute inset-x-0 top-1/2 h-[calc(26px*var(--p-bar,1))] -translate-y-1/2">
+                <div className="absolute inset-x-0 top-1/2 h-6.5 -translate-y-1/2">
                   <Steps issue={issue} view={view} width={width} isLow={index > 2 && index > issues.length - 3} />
                 </div>
               </div>
@@ -326,69 +279,6 @@ export function IssueClock() {
         </ol>
       )}
       {view && issues.length === 0 && <Empty />}
-      <Key className="border-t border-border px-5 py-3 phone:px-4" />
-    </section>
-  );
-}
-
-export function PackedClock() {
-  const view = useClock();
-  const [ref, width] = useWidth();
-  const lanes: { end: number; blocks: { issue: IssueRuns; left: number; room: number }[] }[] = [];
-  if (view && width > 0) {
-    for (const issue of shownIssues(view)) {
-      const attempts = between(issue, view.from, view.to, view.now);
-      const start = (Math.min(...attempts.map((each) => view.x(each.from))) / 100) * width;
-      const end = (Math.max(...attempts.map((each) => view.x(endOf(each, view.now)))) / 100) * width;
-      const needs = Math.min(width, Math.max(end - start, Math.min(300, width * 0.6)));
-      const left = Math.min(start, width - needs);
-      const lane = lanes.find((each) => each.end + 16 <= left);
-      const block = { issue, left, room: needs };
-      if (lane) {
-        lane.blocks.push(block);
-        lane.end = left + needs;
-      } else lanes.push({ end: left + needs, blocks: [block] });
-    }
-  }
-  return (
-    <section className={CARD} aria-label="What ran when">
-      {view && <Head view={view} />}
-      <div className="border-t border-border bg-panel px-5 py-1.5 phone:px-4">
-        <div ref={ref}>{view && <Axis view={view} />}</div>
-      </div>
-      {view && (
-        <div className="border-t border-border px-5 phone:px-4">
-          <div className="relative py-3">
-            <Lines view={view} />
-            <ol className="relative m-0 grid list-none gap-[calc(14px*var(--p-density,1))] p-0">
-              {lanes.flatMap((lane, row) =>
-                lane.blocks.map(({ issue, left, room }) => (
-                  <li key={issue.number} className="group/row relative" style={{ gridRow: row + 1, gridColumn: 1 }}>
-                    <div className="relative z-11 mb-1 flex w-fit items-baseline gap-2 text-sm" style={{ marginLeft: left, maxWidth: room }}>
-                      <button
-                        type="button"
-                        className="min-w-0 flex-initial cursor-pointer truncate border-0 bg-card p-0 text-left font-medium text-foreground hover:underline hover:underline-offset-[3px]"
-                        onClick={() => openIssue(issue.number as never, 'timeline', 'link')}
-                      >
-                        <span className="mr-1.5 font-mono font-normal text-muted-foreground">{`#${issue.number}`}</span>
-                        {plain(issue.title)}
-                        <span className="sr-only">{`. ${issue.attempts.map((each) => factLine(each, view.now)).join('. ')}. Open the timeline.`}</span>
-                      </button>
-                      <span className="flex-none bg-card font-mono font-semibold text-foreground">
-                        {costText(issue, view)}
-                      </span>
-                    </div>
-                    <div className="relative h-[calc(28px*var(--p-bar,1))]">
-                      <Steps issue={issue} view={view} width={width} isLow={row > 1 && row > lanes.length - 3} />
-                    </div>
-                  </li>
-                )),
-              )}
-            </ol>
-          </div>
-        </div>
-      )}
-      {view && lanes.length === 0 && width > 0 && <Empty />}
       <Key className="border-t border-border px-5 py-3 phone:px-4" />
     </section>
   );
@@ -452,43 +342,5 @@ function Overview({ view }: { view: View }) {
         )}
       </div>
     </div>
-  );
-}
-
-export function OverviewClock() {
-  const view = useClock();
-  const [ref, width] = useWidth();
-  const issues = view ? shownIssues(view) : [];
-  return (
-    <section className={CARD} aria-label="What ran when">
-      {view && <Head view={view} />}
-      {view && <Overview view={view} />}
-      <div className="border-t border-border px-5 py-1.5 phone:px-4">
-        <div ref={ref}>{view && <Axis view={view} />}</div>
-      </div>
-      {view && (
-        <ol className="m-0 list-none p-0">
-          {issues.map((issue, index) => (
-            <li key={issue.number} className="group/row relative border-t border-border px-5 hover:bg-secondary phone:px-4">
-              <div className="relative grid grid-cols-[minmax(0,1fr)] gap-1 py-[calc(8px*var(--p-density,1))]">
-                <Lines view={view} />
-                <div className="relative z-11 flex items-baseline gap-2.5 text-sm">
-                  <Open issue={issue} now={view.now} className="min-w-0 truncate bg-card font-medium text-foreground group-hover/row:bg-transparent before:-inset-x-5 before:-top-2 before:-bottom-10">
-                    <span className="mr-1.5 font-mono font-normal text-muted-foreground">{`#${issue.number}`}</span>
-                    {plain(issue.title)}
-                  </Open>
-                  <span className="flex-none bg-card font-mono font-semibold text-foreground group-hover/row:bg-transparent">{costText(issue, view)}</span>
-                </div>
-                <div className="relative h-[calc(26px*var(--p-bar,1))]">
-                  <Steps issue={issue} view={view} width={width} isLow={index > 2 && index > issues.length - 3} />
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-      {view && issues.length === 0 && <Empty />}
-      <Key className="border-t border-border px-5 py-3 phone:px-4" />
-    </section>
   );
 }

@@ -22,12 +22,6 @@ export type IssueRuns = { number: string; title: string; closed: boolean; attemp
 export type Runs = { now: number; issues: IssueRuns[] };
 
 export const HOUR = 3600e3;
-export const RANGES = [
-  { value: '24', text: '24 hours' },
-  { value: '72', text: '3 days' },
-  { value: '168', text: '7 days' },
-] as const;
-export type Range = (typeof RANGES)[number]['value'];
 
 export const useRuns = () =>
   useQuery({
@@ -66,12 +60,6 @@ export const piecesOf = (attempt: Attempt, now: number): Piece[] => {
   if (endOf(attempt, now) > at) pieces.push({ from: at, to: endOf(attempt, now), kind, attempt });
   return pieces;
 };
-export const FILL: Record<Kind, string> = {
-  work: 'bg-muted-foreground',
-  now: 'bg-working',
-  failed: 'bg-destructive',
-  wait: 'border border-border-strong bg-transparent',
-};
 
 const NICE = [5, 10, 15, 30, 60, 120, 180, 240, 360, 720, 1440].map((minutes) => minutes * 60e3);
 export const ticksOf = (from: number, to: number, count: number) => {
@@ -83,14 +71,6 @@ export const ticksOf = (from: number, to: number, count: number) => {
 };
 export const tickText = (at: number) => (when(at) === '00:00' ? when(at, true).slice(0, -6) : when(at));
 
-export const inRange = (runs: Runs, hours: number) => {
-  const from = runs.now - hours * HOUR;
-  return runs.issues
-    .filter((issue) => issue.attempts.some((each) => endOf(each, runs.now) > from))
-    .sort((a, b) => (b.attempts[0]?.from ?? 0) - (a.attempts[0]?.from ?? 0));
-};
-export const attemptsSince = (issue: IssueRuns, from: number, now: number) =>
-  issue.attempts.filter((each) => endOf(each, now) > from);
 export const plain = (title: string) => title.replace(/^Intent: /, '');
 export const factLine = (attempt: Attempt, now: number) =>
   [

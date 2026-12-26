@@ -25,12 +25,10 @@ import {
 import { Icon } from '../app/icon.tsx';
 import { InboxBar } from '../inbox/bar.tsx';
 import { issueKey, readIssue } from '../query.ts';
-import type { Opener } from '../shell.ts';
-import type { DetailsTab } from '../shell.ts';
+import type { DetailsTab, Opener } from '../shell.ts';
 import { useShellStore } from '../store.ts';
-import { FocusSteps, PlainSteps, ShareSteps, TraceSteps } from '../timeline/steps.tsx';
-
-const STEPS = [PlainSteps, TraceSteps, FocusSteps, ShareSteps][Number(new URLSearchParams(location.search).get('s') ?? 0)] ?? PlainSteps;
+import { useVariant } from '../timeline/picker.tsx';
+import { TraceSteps } from '../timeline/steps.tsx';
 import { Badge } from '../ui/badge.tsx';
 import { buttonVariants } from '../ui/button.tsx';
 import { Separator } from '../ui/separator.tsx';
@@ -536,7 +534,9 @@ const closedParts = (source: Exclude<Source, { kind: 'card' }>): Parts =>
 function Details({ source }: { source: Source }) {
   const { number, head, open, title, status } =
     source.kind === 'card' ? cardParts(source.card, source.isWaiting) : closedParts(source);
-  const tab = useShellStore((shell) => shell.shell.detailsTab);
+  const variant = useVariant();
+  const asked = useShellStore((shell) => shell.shell.detailsTab);
+  const tab = variant === 0 && asked === 'timeline' ? 'status' : asked;
   const revision = number === null ? null : (screen.read()?.revisions[number] ?? null);
   const [counted, setCounted] = useState<Readonly<{ revision: string | null; comments: number }> | null>(null);
   const onCount = useCallback((comments: number) => setCounted({ revision, comments }), [revision]);
@@ -571,7 +571,7 @@ function Details({ source }: { source: Source }) {
           >
             <TabsList loopFocus aria-label="Card details" className="self-start phone:self-stretch">
               <TabsTrigger value="status">Status</TabsTrigger>
-              <TabsTrigger value="timeline">Timeline</TabsTrigger>
+              {variant === 1 && <TabsTrigger value="timeline">Timeline</TabsTrigger>}
               <TabsTrigger value="conversation">
                 Conversation {comments !== null && <Badge variant="number">{comments}</Badge>}
               </TabsTrigger>
@@ -579,9 +579,11 @@ function Details({ source }: { source: Source }) {
             <TabsContent value="status" className="flex flex-col gap-5">
               {status}
             </TabsContent>
-            <TabsContent value="timeline">
-              <STEPS number={number} />
-            </TabsContent>
+            {variant === 1 && (
+              <TabsContent value="timeline">
+                <TraceSteps number={number} />
+              </TabsContent>
+            )}
             <TabsContent value="conversation" className="flex flex-col gap-4">
               <Conversation number={number} revision={revision} onCount={onCount} />
             </TabsContent>

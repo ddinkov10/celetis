@@ -10,8 +10,11 @@ import { useShellStore } from '../store.ts';
 import { Toaster } from '../toast/toaster.tsx';
 import { announcement } from '../ui.ts';
 import { UpdateDialog } from '../update/update.tsx';
+import { Picker } from '../timeline/picker.tsx';
 import { useGlobalKeys } from './keys.ts';
 import { Shell } from './shell.tsx';
+
+declare const process: { env: { NODE_ENV?: string } };
 
 const Announcer = memo(() => {
   const text = useSyncExternalStore(announcement.subscribe, announcement.get);
@@ -46,6 +49,7 @@ export function App() {
         <Palette />
         <Shortcuts />
         <Toaster />
+        {process.env.NODE_ENV !== 'production' && <Picker />}
       </QueryClientProvider>
     </CSPProvider>
   );
