@@ -498,7 +498,7 @@ export const createPlacement = ({
   let shown = new Map<string, IssueKey | null>();
   let firstSeen = new Map<string, number>();
   let screens = new Map<string, string[]>();
-  const diffs = new Map<string, { at: number; value: Diff | null }>();
+  const diffs = new Map<string, { at: number; value: Promise<Diff | null> }>();
   let agentState: AgentState | null = null;
   let agentError: string | null = null;
   const { readError, refresh, target } = reads;
@@ -589,11 +589,18 @@ export const createPlacement = ({
     }
   };
 
-  const diffOf = async (cwd: string) => {
+  const diffOf = (cwd: string) => {
     const known = diffs.get(cwd);
     if (known && now() - known.at < DIFF_MS) return known.value;
-    const value = await readDiff(main, top, cwd, exec, trunkField());
-    diffs.set(cwd, { at: now(), value });
+    const value = readDiff(main, top, cwd, exec, trunkField());
+    const entry = { at: Number.POSITIVE_INFINITY, value };
+    diffs.set(cwd, entry);
+    value.then(
+      () => {
+        entry.at = now();
+      },
+      () => diffs.delete(cwd),
+    );
     return value;
   };
 

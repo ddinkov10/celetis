@@ -769,8 +769,7 @@ export async function readQueueState(
   main: string,
   projected: QueueView | null | undefined,
 ): Promise<{ record: QueueRecord | null; matches: boolean; moved: boolean; items: QueueItem[] }> {
-  const { common } = await locateCheckouts(main);
-  if (common === null) throw new Error('queue: need a Git checkout');
+  const common = await realpath(await commonDir(main));
   const record = await readQueue(main, common);
   const matches = record?.id === projected?.record?.id && record?.revision === projected?.record?.revision;
   let moved = false;
