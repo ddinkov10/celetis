@@ -45,6 +45,16 @@ test('run: the main action holds the word, so no alternate shows', () => {
   expect(shown('run')).toEqual(['Run|12']);
 });
 
+test('an issue in two groups: the main action of its own group decides', () => {
+  const rows = [
+    row('Waiting', 12, 'Show the details'),
+    row('Run the next step', 12, 'Run'),
+    row('Run the next step', 12, 'Run with Codex', { isAlternate: true }),
+    row('Waiting', 12, 'Run in the terminal', { isAlternate: true }),
+  ];
+  expect(filterItems(rows, 'run').map((item) => item.label)).toEqual(['Run', 'Run in the terminal']);
+});
+
 test('codex: only the alternate that the word names', () => {
   expect(shown('codex')).toEqual(['Run with Codex|12']);
 });

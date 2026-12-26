@@ -25696,14 +25696,18 @@ var filterItems = (items, query) => {
     ];
   }
   const words = text.split(/\s+/);
-  const mainLabel = (item) => items.find((other) => other.number === item.number && other.group === item.group && isMain(other))?.label.toLowerCase() ?? "";
+  const rowOf = (item) => `${item.group}\x00${item.number}`;
+  const mains = new Map;
+  for (const item of items)
+    if (isMain(item) && !mains.has(rowOf(item)))
+      mains.set(rowOf(item), item);
   return items.filter((item) => {
     if (item.isGoTo || !words.every((word) => `${item.label} ${item.context ?? ""}`.toLowerCase().includes(word)))
       return false;
     if (!item.isAlternate)
       return true;
     const label = item.label.toLowerCase();
-    const main = mainLabel(item);
+    const main = mains.get(rowOf(item))?.label.toLowerCase() ?? "";
     return words.some((word) => label.includes(word) && !main.includes(word));
   });
 };
@@ -28591,7 +28595,7 @@ var LIMIT = 500;
 var COLUMNS2 = ["needs", "waiting", "running", "idle", "human"];
 var KINDS = ["needs", "failed", "done"];
 var UNSEEN = { column: null, failed: false, step: null, sha: null };
-var viewsOf = (board) => {
+var readViews = (board) => {
   const views = new Map;
   for (const column of COLUMNS2)
     for (const card of board.columns[column]) {
@@ -28621,6 +28625,15 @@ var viewsOf = (board) => {
       continue;
     views.set(landed.number, { ...view, sha: landed.sha, landedAt: at });
   }
+  return views;
+};
+var viewsByBoard = new WeakMap;
+var viewsOf = (board) => {
+  const kept = viewsByBoard.get(board);
+  if (kept !== undefined)
+    return kept;
+  const views = readViews(board);
+  viewsByBoard.set(board, views);
   return views;
 };
 var advance = (prev, view, now, isFirst) => {
@@ -28666,10 +28679,10 @@ function observe(state, board, now) {
       delete entries[number];
       changed = true;
     }
-  const newest = Object.entries(entries).sort(([, a], [, b]) => b.at - a.at).slice(LIMIT);
-  for (const [number] of newest)
+  const oldest = isWhole ? Object.entries(entries).filter(([number]) => !views.has(number)).sort(([, a], [, b]) => b.at - a.at).slice(LIMIT) : [];
+  for (const [number] of oldest)
     delete entries[number];
-  changed ||= newest.length > 0;
+  changed ||= oldest.length > 0;
   return { state: changed ? { looked: state === null ? now : state.looked, entries } : state, raised };
 }
 var look = (state, board, number) => {
@@ -28810,8 +28823,8 @@ var commit = (next) => {
     return;
   state2 = next;
   if (next !== null) {
-    text = JSON.stringify(next);
-    store.set(name(), text);
+    store.set(name(), JSON.stringify(next));
+    text = store.get(name());
   }
   publish();
 };

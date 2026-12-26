@@ -31,7 +31,7 @@ type View = Readonly<{
   landedAt: number | null;
 }>;
 
-const viewsOf = (board: Board): Map<IssueKey, View> => {
+const readViews = (board: Board): ReadonlyMap<IssueKey, View> => {
   const views = new Map<IssueKey, View>();
   for (const column of COLUMNS)
     for (const card of board.columns[column]) {
@@ -59,6 +59,16 @@ const viewsOf = (board: Board): Map<IssueKey, View> => {
     if (view.landedAt !== null && at <= view.landedAt) continue;
     views.set(landed.number, { ...view, sha: landed.sha, landedAt: at });
   }
+  return views;
+};
+
+const viewsByBoard = new WeakMap<Board, ReadonlyMap<IssueKey, View>>();
+
+const viewsOf = (board: Board): ReadonlyMap<IssueKey, View> => {
+  const kept = viewsByBoard.get(board);
+  if (kept !== undefined) return kept;
+  const views = readViews(board);
+  viewsByBoard.set(board, views);
   return views;
 };
 
@@ -118,9 +128,14 @@ export function observe(
       delete entries[number];
       changed = true;
     }
-  const newest = (Object.entries(entries) as [IssueKey, Entry][]).sort(([, a], [, b]) => b.at - a.at).slice(LIMIT);
-  for (const [number] of newest) delete entries[number];
-  changed ||= newest.length > 0;
+  const oldest = isWhole
+    ? (Object.entries(entries) as [IssueKey, Entry][])
+        .filter(([number]) => !views.has(number))
+        .sort(([, a], [, b]) => b.at - a.at)
+        .slice(LIMIT)
+    : [];
+  for (const [number] of oldest) delete entries[number];
+  changed ||= oldest.length > 0;
   return { state: changed ? { looked: state === null ? now : state.looked, entries } : (state as InboxState), raised };
 }
 

@@ -1114,8 +1114,9 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   of the Inbox: it stays through hover, focus, a blur of the window, a hidden page, and a reload,
   and it goes when you open the details of the card. A change of the stored Inbox in another tab
   shows at once in the rows and the counts. A read that fails or has no history keeps each stored
-  issue. A landing while no tab was open shows at the next open; at the first open with no stored
-  Inbox, only a landing of the last 24 hours shows.
+  issue. The Inbox keeps each issue on the board, and at most the 500 newest of the issues that left
+  it. A landing while no tab was open shows at the next open; at the first open with no stored Inbox,
+  only a landing of the last 24 hours shows.
 
 **The URL.** While details of an issue show, the fragment of the page URL is
 `#issue=<key>&tab=<status|conversation>`, with no new history entry. The page reads it once at the
