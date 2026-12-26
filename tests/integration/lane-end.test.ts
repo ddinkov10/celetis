@@ -109,6 +109,28 @@ test('a refused deletion parks the branch', async () => {
   expect(existsSync(lane)).toBe(false);
 });
 
+test('a landing after a parking whose cleanup stopped ends the lane', async () => {
+  const { fixture, project, git, key, lane, branch, refused, onComputer, remote, gone } = await openLane();
+  const prototype = join(fixture, 'prototype');
+  await git(project, 'worktree', 'add', '-b', `prototype/${key}-look`, prototype);
+  writeFileSync(join(prototype, 'note.txt'), 'open\n');
+
+  const stopped = await refused();
+  expect(stopped.code, stopped.stderr).toBe(7);
+  expect(stopped.stderr).toContain(`'${prototype}' contains modified or untracked files`);
+  const main = await remote('main');
+  expect(await remote()).toBe(main);
+  expect(await git(project, 'rev-list', '--count', `${branch}..${main}`)).toBe('1');
+  expect(existsSync(lane)).toBe(true);
+
+  rmSync(join(prototype, 'note.txt'));
+  const landed = await onComputer();
+  expect(landed.code, landed.stderr).toBe(0);
+  expect(await remote()).toBe('');
+  expect(landed.stdout.split('\n')).toContain(gone);
+  expect(existsSync(lane)).toBe(false);
+});
+
 test('a parked lane starts again', async () => {
   const { project, act, celetis, git, note, reopen, run } = await setup('ok', ['chore'], 'A change.', { cloud: true });
   writeFileSync(note, 'The step stopped.\n');
@@ -173,12 +195,32 @@ test('a push during the parking survives', async () => {
 });
 
 test('a push after the refused deletion survives', async () => {
-  const { second, refused, remote, branch } = await openLane();
+  const { second, refused, remote, branch, kept } = await openLane();
   const { second: clone, newer } = await second();
   const landed = await refused({ parking: `git -C ${clone} push -q origin ${branch}` });
   expect(landed.code, landed.stderr).toBe(0);
   expect(await remote()).toBe(newer);
+  expect(landed.stdout.split('\n')).toContain(kept(newer));
+  expect(landed.stdout).not.toContain('HTTP 403');
+});
+
+test('a branch that is gone at the parking needs no act', async () => {
+  const { origin, refused, remote, branch, gone } = await openLane();
+  const landed = await refused({ parking: `git -C ${origin} update-ref -d refs/heads/${branch}` });
+  expect(landed.code, landed.stderr).toBe(0);
+  expect(await remote()).toBe('');
+  expect(landed.stdout.split('\n')).toContain(gone);
+});
+
+test.each([
+  ['a refused parking', () => 'exit 1'],
+  ['a parking with no answer from origin', (origin: string) => `mv ${origin} ${origin}.away`],
+])('%s names the branch to delete', async (_, parking) => {
+  const { origin, refused, branch, lane } = await openLane();
+  const landed = await refused({ parking: parking(origin) });
+  expect(landed.code, landed.stderr).toBe(0);
   expect(landed.stdout).toContain(`land: warning: GitHub refused the deletion of origin/${branch} with HTTP 403`);
+  expect(existsSync(lane)).toBe(false);
 });
 
 test('a landing on a computer', async () => {

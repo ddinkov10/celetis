@@ -55,8 +55,13 @@ The deletion of a safe tip has a lease on that tip:
 | Failed | The branch has the same tip | No match | Stop |
 
 To park the branch, `land` moves it to the head of the lane base, with a lease on the judged tip. The branch then has no
-own work, and one line says that it can be deleted. When the move fails, `land` prints the warning that names the branch.
-Both results are finished.
+own work, and one line says that it can be deleted. When the move fails, `land` reads the tip on `origin` again:
+
+- Another tip: the branch stays, and the warning names the new tip.
+- No branch: the end is finished.
+- The same tip, or a failed read: the warning says to delete the branch.
+
+Each of these results is finished.
 
 A stop after the change is on the lane base keeps exit 7 in `land`. On each finished result, the command removes the
 local lane. The removal of a long-lived branch by `land --branch --remove` treats HTTP 403 the same way ([ADR-0207](0207-one-command-lands-a-long-lived-branch.md)).

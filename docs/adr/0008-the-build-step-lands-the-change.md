@@ -146,7 +146,7 @@ The tests of this change:
   - The script reads the tip of the lane branch on `origin` before the delete, and binds the delete to that tip.
     ADR-0137 gives the results. A branch with commits that the landing did not see stays. GitHub deletes the branch of
     a merged PR at a moment of its own, so a delete that fails for a branch that is gone is the
-    result that the script wants. The script stops when `origin` does not answer a read. It also
+    result that the script wants. The script stops when `origin` does not answer a read before the delete. It also
     stops when the branch has the same tip and GitHub did not refuse the delete with HTTP 403.
   - Each exit with a failure after the line `land: #<n> is on <lane base>` has the status 1 and
     prints one more `land:` line. That line says that the change is on the lane base. It says that the removal of

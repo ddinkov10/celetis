@@ -138,21 +138,31 @@ export async function pushLane(
   return push(`--force-with-lease=${ref}:${tip}`);
 }
 
+async function endAsRead(branch: string, cwd: string, signal?: AbortSignal): Promise<RemoteEnd> {
+  const tip = await originTip(branch, cwd, signal);
+  return tip === null ? { kind: 'gone' } : { kind: 'kept', tip };
+}
+
 async function parkBranch(
   { branch, base, tip }: Readonly<{ branch: string; base: string; tip: string }>,
   cwd: string,
   signal?: AbortSignal,
 ): Promise<RemoteEnd> {
   const ref = `refs/heads/${branch}`;
-  try {
+  const refused = (error: unknown): RemoteEnd => {
+    if (error instanceof HostError) return { kind: 'refused' };
+    throw error;
+  };
+  const park = async (): Promise<RemoteEnd> => {
     await fetchBranches([base], cwd, signal);
     const commit = await read(['rev-parse', `refs/remotes/origin/${base}`], cwd, signal);
     await read(['push', '-q', `--force-with-lease=${ref}:${tip}`, 'origin', `${commit}:${ref}`], cwd, signal);
     return { kind: 'parked', commit };
-  } catch (error) {
-    if (error instanceof HostError) return { kind: 'refused' };
-    throw error;
-  }
+  };
+  const end = await park().catch(refused);
+  if (end.kind !== 'refused') return end;
+  const left = await endAsRead(branch, cwd, signal).catch(refused);
+  return left.kind === 'kept' && left.tip === tip ? end : left;
 }
 
 export async function endRemoteLane(
@@ -173,6 +183,5 @@ export async function endRemoteLane(
   const deletion = await deleteBranchAt(branch, tip, cwd, signal);
   if (deletion === 'gone') return { kind: 'gone' };
   if (deletion === 'refused') return parkBranch({ branch, base, tip }, cwd, signal);
-  const moved = await originTip(branch, cwd, signal);
-  return moved === null ? { kind: 'gone' } : { kind: 'kept', tip: moved };
+  return endAsRead(branch, cwd, signal);
 }
