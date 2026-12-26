@@ -22,7 +22,7 @@ export async function mergedPull({
 }
 
 export function prMechanism(context: LandingContext): Mechanism {
-  const { n, subject, main, laneBase, trunk, defaultBranch, branch, tip, base, stale } = context;
+  const { n, subject, main, laneBase, trunk, defaultBranch, branch, tip, base, stale, marked } = context;
   const { git, gitRaw, tracked, checked, die, interrupted, emitError, preflight, closeIssue, setCleanup } = context;
   const shown = printable(laneBase);
   const matches = (pull: Pull | null) =>
@@ -35,7 +35,7 @@ export function prMechanism(context: LandingContext): Mechanism {
   let read: Pull | undefined;
   let late: readonly string[] = [];
   const closeOnBase = async (url: string) => {
-    if (laneBase === defaultBranch) return;
+    if (laneBase === defaultBranch || marked || (laneBase === trunk && late.length > 0)) return;
     setCleanup(`the change is on ${shown}, but #${n} is open; run celetis --agent <host> land again`);
     await closeIssue(`Landed on ${shown} by ${url}.`);
   };

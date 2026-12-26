@@ -136,7 +136,7 @@ export async function runLanding(
           (await mergedPull({ checked, branch, laneBase, tip: await git(['rev-parse', `refs/heads/${branch}`]) }));
         if (!merged && !(await git(['rev-list', '-n', '1', `origin/${laneBase}..${branch}`])))
           die('usage', `${branch} has no commit that ${shown} lacks; nothing to land`);
-        const read = merged ? null : await tracked(({ tracker }) => tracker.read(n));
+        const read = merged && laneBase !== trunk ? null : await tracked(({ tracker }) => tracker.read(n));
         const marks = read === null ? [] : markedBranches(read.data.labels);
         const landedAt =
           read !== null && (config.landing === 'merge' || marks.length > 0)
@@ -354,7 +354,7 @@ export async function runLanding(
             die('prerequisite', missingLine(n, laneBase));
         };
         const gate =
-          read === null
+          read === null || merged
             ? ({ kind: 'free' } as const)
             : await holdGate({
                 data: read.data,

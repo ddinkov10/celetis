@@ -4,7 +4,7 @@ import type { LandingContext } from './landing.ts';
 import { prMechanism } from './pr.ts';
 
 const tip = 'f00d';
-const landing = (laneBase: string, defaultBranch: string) => {
+const landing = (laneBase: string, defaultBranch: string, marked = false) => {
   const closed: string[] = [];
   const pull = {
     number: 9,
@@ -20,6 +20,7 @@ const landing = (laneBase: string, defaultBranch: string) => {
     laneBase,
     trunk: laneBase,
     defaultBranch,
+    marked,
     tip,
     checked: async (call: (services: unknown) => Promise<unknown>) => call({ codeHost: { pulls: async () => [pull] } }),
     setCleanup: () => undefined,
@@ -34,6 +35,12 @@ test('a PR merged into a trunk that is not the default branch closes the issue f
   const { mechanism, closed } = landing('celetis-trial', 'main');
   expect(await mechanism.land()).toBe('c0ffee');
   expect(closed).toEqual(['Landed on celetis-trial by https://example.test/pull/9.']);
+});
+
+test('a PR of a marked issue merged into a trunk that is not the default branch leaves the issue open', async () => {
+  const { mechanism, closed } = landing('celetis-trial', 'main', true);
+  expect(await mechanism.land()).toBe('c0ffee');
+  expect(closed).toEqual([]);
 });
 
 test('a PR merged into the default branch leaves the close to the closing keyword', async () => {
