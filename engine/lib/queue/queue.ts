@@ -8,7 +8,6 @@ import { hostAvailability, selectHost, unwiredCause } from '../host/host.ts';
 import { isHost } from '../host/names.ts';
 import { lineOf, type Next } from '../resolver/lines.ts';
 import { nextIssues } from '../resolver/resolver.ts';
-import { readRecovery, recoveryOwner } from '../run/quota-recovery.ts';
 import { issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
 import { commitMigration, type LocalRecord, readLocalRecord } from '../state/migration.ts';
 import { requestStatePreparation } from '../state/preparation.ts';
@@ -442,7 +441,8 @@ export function queueItem(
   error: string | null = null,
 ): QueueItem {
   const terminal = next?.kind === 'stop' && (next.reason === 'finished' || next.reason === 'wontfix');
-  if (!error && next && next.kind !== 'run' && !terminal) error = lineOf(number, next);
+  const isOwnWork = owner !== null && next?.kind === 'observed' && ['dirty', 'landing'].includes(next.reason);
+  if (!error && next && next.kind !== 'run' && !terminal && !isOwnWork) error = lineOf(number, next);
   if (!error && entry.state === 'error') error = entry.reason;
   if (!error && (entry.state === 'running' || entry.state === 'quota-wait') && !owner)
     error = 'queue: the run was interrupted. Use Try again to continue.';
@@ -501,15 +501,7 @@ export async function readQueueView(
       if (!entry) continue;
       const next = known.get(number) ?? read.get(number) ?? null;
       const owner = await queueOwner(main, number);
-      const recovery = entry.state === 'quota-wait' && owner ? await readRecovery(main, number) : null;
-      const kept =
-        recovery?.state === 'waiting' &&
-        recovery.waitId === entry.waitId &&
-        next?.kind === 'observed' &&
-        next.reason === 'dirty' &&
-        recovery.lane?.path === next.path &&
-        (await recoveryOwner(recovery));
-      const item = queueItem(entry, number, owner, next, kept ? entry.reason : null);
+      const item = queueItem(entry, number, owner, next);
       if (refusal) {
         item.actions.continue = false;
         if (next?.kind === 'run') item.actions.retry = false;
