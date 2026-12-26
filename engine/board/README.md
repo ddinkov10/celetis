@@ -348,9 +348,11 @@ Accept, and the details sheet shows the why and the act.
 ## Landed history
 
 The tab History of the work views in Board shows the landed issues of the trunk. A full read, or a
-selected read that finds a closed issue, reads History once; other selected reads keep it. History
-is null until the first good document, and it follows the refresh, timeout, and failure behavior of
-the active work, with no poller of its own.
+selected read that finds a closed issue, reads History once; other selected reads keep it. With
+GitHub, a full read starts History after the answer of the issue list, beside the timelines. So an
+issue that lands during the read is in at least one of the two. A failed issue read stops the History
+read. History is null until the first good document, and it follows the refresh, timeout, and failure
+behavior of the active work, with no poller of its own.
 
 - Each History entry has `domains`, with the same rule as a row. A GitHub project reads `labels(first: 100)` in the query that already reads the title. The count of requests does not change. The cache lines hold no label. A local or Plane project takes the labels from the issue that it already reads. A selected read that keeps History keeps the domains of its entries.
 - The read walks back from the head of the remote trunk until it finds 20 distinct issues
