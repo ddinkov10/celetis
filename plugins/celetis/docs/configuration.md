@@ -530,8 +530,9 @@ on this machine. A host of the local order that the team order does not list is 
 session starts on it. To use the team order again, delete `.celetis.local.yaml`.
 
 `.celetis.local.yaml` is a regular file with no symlink. The engine parses it with the YAML rules
-of `.celetis.yaml`. It accepts only `schema`, equal to the current schema number, and `agents.order`.
-The engine refuses another `schema` with `schema: need <N>`, where `<N>` is the current number. It
+of `.celetis.yaml`. It accepts only `schema` and `agents.order`. The `schema` is an integer from 1 to the current schema
+number, so the file of an older engine stays valid after an update. The engine refuses another `schema`
+with `schema: need an integer from 1 to <N>`, where `<N>` is the current number. It
 refuses each other key with its field, for example `maxAgents: unknown field`. A file with only `schema`
 gives no local order. An invalid local file stops each read of the order, and the engine changes
 no file. For the record that setup writes, see `docs/setup.md`, "`setup write`".

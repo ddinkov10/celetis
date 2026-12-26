@@ -30,15 +30,15 @@ export const localOrderFile = '.celetis.local.yaml';
 
 type Checkout = Readonly<{ main: string; common: string }>;
 
-const localShape = z.strictObject({
-  schema: z.literal(configSchema),
+export const localOrder = z.strictObject({
+  schema: z.int().min(1).max(configSchema),
   agents: z.strictObject({ order: agentOrderList }).optional(),
 });
 
 function localError(issue: z.core.$ZodIssue): ConfigError {
   const path = issue.path.map(String);
   if (issue.code === 'unrecognized_keys') return new ConfigError([...path, issue.keys[0] ?? ''], 'unknown field');
-  if (path[0] === 'schema') return new ConfigError(['schema'], `need ${configSchema}`);
+  if (path[0] === 'schema') return new ConfigError(['schema'], `need an integer from 1 to ${configSchema}`);
   if (path[0] === 'agents' && path[1] === 'order') return new ConfigError(['agents', 'order'], agentOrderLine);
   return new ConfigError(path, 'need an object');
 }
@@ -53,7 +53,7 @@ export function readLocalOrder(main: string): readonly Host[] | null {
       if (error instanceof ConfigError && error.ioCode === 'ENOENT') return null;
       throw error;
     }
-    const found = localShape.safeParse(sourceValue(parseConfigText(decode(bytes))));
+    const found = localOrder.safeParse(sourceValue(parseConfigText(decode(bytes))));
     if (!found.success) {
       const { issues } = found.error;
       throw localError(issues.find((issue) => issue.code === 'unrecognized_keys') ?? (issues[0] as z.core.$ZodIssue));

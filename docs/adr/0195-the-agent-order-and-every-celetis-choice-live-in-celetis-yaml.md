@@ -2,12 +2,14 @@
 
 ## Date
 
-2026-12-16
+2026-12-26
 
 ## Related
 
 - [Issue #482](https://github.com/ddinkov10/celetis/issues/482): the spec (the body of the issue, `Spec: 2026-12-10`) and
   the plan comment. In this record, "approach A" to "approach C" name approaches of that spec.
+- [Issue #610](https://github.com/ddinkov10/celetis/issues/610): a raise of the schema that keeps the team order keeps
+  the local order.
 - [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): the files of this record sit at the project root of the checkout.
 - [ADR-0067](0067-local-agent-priority-and-usage-recovery.md): this record replaces the store of the order, the file
   `celetis/agents.json` of the Git common directory. It also replaces the initial order `claude`, `codex`, the
@@ -121,12 +123,13 @@ The maintainer picked approach B on 2026-12-10 ("B", above). Each choice of Cele
    The start check of ADR-0175 stays.
 4. **The writers.** `setup write --hosts` writes `agents.order` of `.celetis.yaml` on each run, also over an existing
    value. Setup owns that nested key, and it never writes `agents.steps`, except the move of the conversion.
-   - When `setup write` changes the team order, the first write of the conversion included, it removes `agents.order` of
+   - When `setup write` changes the team order, the first write of the conversion of decision 5 included, it removes `agents.order` of
      the local file. It deletes the file when no other key is left, and it prints one line. A run that leaves the team
      order unchanged leaves the local file unchanged. An invalid local file stops `setup write` with its path and field,
      and setup deletes nothing. Setup holds the write lock from the reset through the write of the tracked files. A
      replace in that time gets a conflict or the new order, or it stops when the lock stays busy for 10 seconds. The
-     reset answers "Reset it (b)".
+     reset answers "Reset it (b)". A later raise of the schema that keeps the team order leaves the local file
+     unchanged.
    - The command `celetis agents read` prints the effective order with its version. The command
      `celetis agents replace` writes only `agents.order` of the local file. It keeps the stale-edit check, the lock, and
      the atomic write of ADR-0067. The JSON contract `{schema: 1, order, version}` stays, so the board and the update
@@ -186,6 +189,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   board must commit on a click, or the landing refuses. A personal reorder also becomes a change for everyone.
 - **C. The daemon memory only.** Not picked: each restart of the daemon loses the reorder, and a command with no daemon
   cannot see it.
+- **Every conversion counts as a change of the team order.** Not kept (#610): a conversion from schema 5 or later
+  writes no new team order, and the reset deleted an order that the maintainer saved.
 - **The earlier homes.** ADR-0067 kept the order in the Git common directory, and `answers.hosts` kept the hosts. Not
   kept: they diverged, and the maintainer wants no local Git place for the order (the quote of the Context).
 

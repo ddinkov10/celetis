@@ -260,10 +260,11 @@ not own the field: the maintainer edits it by hand. `setup try` takes the option
   value. It never writes `agents.steps`, except the move of `agents.<step>` of a schema-4 file. The command `setup try` writes it to the test lane only.
 - The local order of a machine is `agents.order` of `.celetis.local.yaml`. When `setup write`
   changes the team order, it removes that key and prints `setup: removed the local agent order of
-  .celetis.local.yaml; agents.order of .celetis.yaml applies on this machine`. The first write of
-  the conversion counts as a change. The file holds no other key, so the write deletes the file.
-  A run that leaves the team order unchanged leaves the local file unchanged. An invalid local
-  file stops `setup write` with its path and field. Setup then changes and deletes no file. Setup
+  .celetis.local.yaml; agents.order of .celetis.yaml applies on this machine`. The conversion of a file
+  with no `schema`, or with a schema below 5, counts as a change, because it writes the first team
+  order. The conversion of a later schema does not. The file holds no other key, so the write deletes
+  the file. A run that leaves the team order unchanged leaves the local file unchanged. An invalid
+  local file stops `setup write` with its path and field. Setup then changes and deletes no file. Setup
   holds the write lock of the order from the reset to the end of the write. A board change in that
   time waits, and a change that is based on the old order then gets a conflict. When the lock stays
   busy for ten seconds, `setup write` stops before it changes a file. After the reset, a local

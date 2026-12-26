@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { localOrder } from '../agent/order.ts';
 import { usageRecord } from '../agent/usage.ts';
 import { attemptEntry } from '../attempt/attempt.ts';
 import { commitLine, issueLine, sample } from '../board-read/trend-lines.ts';
@@ -57,4 +58,5 @@ export const records: Readonly<Record<string, z.ZodType>> = {
   'trend-issue': issueLine,
   'start-barrier': barrierFile,
   'installed-package': recordShape,
+  'local-order': localOrder,
 };

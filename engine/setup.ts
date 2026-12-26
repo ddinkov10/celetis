@@ -1346,7 +1346,7 @@ class Setup {
     this.diagnostic = command === 'try';
     const { config, conversion } = await this.configOf(main, true, opts.hosts);
     this.config = config;
-    this.teamOrder = config && !conversion ? config.agents.order : null;
+    this.teamOrder = config && !(conversion && conversion.from < 5) ? config.agents.order : null;
     const common = this.operation.checkout.common as string;
     if (command === 'write') readLocalOrder(main);
     await this.check(opts.setup);
