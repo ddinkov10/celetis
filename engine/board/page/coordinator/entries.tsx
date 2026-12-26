@@ -301,13 +301,6 @@ function Item({ item, onToggle }: { item: LogItem; onToggle: OnToggle }) {
           <span>The coordinator works</span>
         </li>
       );
-    case 'empty':
-      return (
-        <li className="my-auto py-12 text-center">
-          <p className="m-0 font-semibold">{item.title}</p>
-          <p className="m-0 mt-1 text-[0.78125rem] text-muted-foreground">{item.text}</p>
-        </li>
-      );
   }
 }
 

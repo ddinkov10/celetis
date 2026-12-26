@@ -3,8 +3,10 @@ const SPEC = /^Spec: \d{4}-\d{2}-\d{2}[ \t\r]*$/;
 
 const isBlank = (line: string) => line.trim() === '';
 
+export const withoutIntent = (title: string): string => title.replace(/^Intent: /, '');
+
 export function bodyWithoutTitle(body: string, title: string): string {
-  const names = [title, title.replace(/^Intent: /, '')];
+  const names = [title, withoutIntent(title)];
   const lines = body.split('\n');
   let at = lines.findIndex((line) => !isBlank(line));
   if (at >= 0 && SPEC.test(lines[at] ?? '')) {

@@ -270,12 +270,20 @@ export const focusPanel = () =>
 export const setArea = (area: Area) => setShell({ ...shell(), area, back: null });
 export const setTab = (tab: Tab) => setShell({ ...shell(), area: 'board', tab, back: null });
 
+let homeList: string | undefined;
+// Read before the shell hides Home: one issue can have a row in two of its lists.
+const keepHomeList = () => {
+  if (shell().details === null)
+    homeList = document.activeElement?.closest<HTMLElement>('#area-home [data-list]')?.dataset.list;
+};
+
 const backOf = (): 'home' | null =>
   shell().details === null ? (shell().area === 'home' ? 'home' : null) : shell().back;
 export const showCoordinator = () => setArea('coordinator');
 
 export const openDetails = (key: string, tab: DetailsTab = 'status') => {
   if (!screen.index().byKey.has(key)) return;
+  keepHomeList();
   revealCard(key);
   const opened = screen.index().byKey.get(key)?.card.number;
   if (opened !== null && opened !== undefined) inboxStore.opened(opened);
@@ -316,6 +324,7 @@ export const revealCard = (key: string) => {
 };
 
 export const openIssue = (number: IssueKey, tab: DetailsTab, opener: 'history' | 'link') => {
+  keepHomeList();
   inboxStore.opened(number);
   setShell({
     ...shell(),
@@ -349,9 +358,11 @@ export function closeDetails(refocus: boolean) {
   );
   if (!isBack) return;
   if (isCard && back === null) revealCard(key);
+  const inBack = (list: string) =>
+    document.querySelector<HTMLElement>(`#area-${back} ${list} [data-key="${CSS.escape(key)}"] button`);
   const target =
     back !== null
-      ? document.querySelector<HTMLElement>(`#area-${back} [data-key="${CSS.escape(key)}"] button`)
+      ? ((homeList ? inBack(`[data-list="${homeList}"]`) : null) ?? inBack(''))
       : isCard
         ? document.querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(key)}"]`)
         : opener === 'history' && number !== null

@@ -252,8 +252,8 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
   `Card.domains` copies it. It is null for a session with no issue, or with an issue that the board could not read.
   No domain field of a row, a card, or a History entry holds a name outside the list.
   The history items of an issue panel send each label name. The page gets no description text of the list.
-- **Read at each response, not in the refresh:** `noRun` and `daemon`.
-- **`noRun`:** a text while the main checkout is dirty or Git cannot read it, else `null`.
+- **Read at each response, not in the refresh:** `noRun` (a text while the main checkout is dirty,
+  else `null`) and `daemon`.
 - **The trend files.** While the board runs, also with no page open, it writes one line every 5
   minutes to `<git common dir>/celetis/trend-samples.jsonl` and removes samples older than 7 days.
   The delivery read has a limit of 60 seconds, runs one at a time, and does not block a request. A
@@ -326,23 +326,17 @@ saved record that each queue access reads.
 | # | The issue | `state` |
 |---|---|---|
 | 1 | has a lock that a live script holds | `starting` |
-| 2 | has the stop `held` or `released` of the resolver, and no lane worktree that is dirty or that Git cannot read | `held` |
+| 2 | has the stop `held` or `released` of the resolver, and no dirty lane worktree | `held` |
 | 3 | is in the set-aside record | `aside` |
-| 4 | has a lane worktree that Git cannot read | `blocked` |
-| 5 | has a dirty lane worktree | `dirty` |
-| 6 | has a newest attempt that failed in the step of its `run` line, or a row in the record for its `run` line (no progress, or a refused skip) | `stuck` |
-| 7 | has `deferred`, `needs-info`, or `ready-for-human`, several lane labels, an open human step, a hotfix to land by hand, or the stop `epic-waits` | `blocked` |
-| 8 | has a `run` line | `ready` |
+| 4 | has a dirty lane worktree | `dirty` |
+| 5 | has a newest attempt that failed in the step of its `run` line, or a row in the record for its `run` line (no progress, or a refused skip) | `stuck` |
+| 6 | has `deferred`, `needs-info`, or `ready-for-human`, several lane labels, an open human step, a hotfix to land by hand, or the stop `epic-waits` | `blocked` |
+| 7 | has a `run` line | `ready` |
 
 `held` keeps the latest records of the engine login, and its `tip` is the commit of the one lane
-branch, else `null`. The read computes no patch ID.
-
-`blocked` takes its `reason` from the first match.
-The order is that of the resolver. `type` is `null` with no lane label, with
-two or more, or with `epic`. A row of rule 4 has the `reason` `cannot read the working tree`. Its act is
-`Repair or remove the worktree <path>: <cause>`. It has no `path`, `step`, or effort.
-
-`holdable` is true for a `feature` or `bug` row with the landing `merge`
+branch, else `null`. The read computes no patch ID. `blocked` takes its
+`reason` from the first match in the order of the resolver. `type` is `null` with no lane label, with
+two or more, or with `epic`. `holdable` is true for a `feature` or `bug` row with the landing `merge`
 and no active hold. The CI result and the review state of `pr` derive from the checks of the pull
 request and the last review of each reviewer (`bucket` of `engine/lib/code-host/code-host.ts`,
 `branchPull` of `engine/lib/resolver/resolver.ts`). A row of the stop `epic-waits` has `epicWait`: the
@@ -354,11 +348,9 @@ Accept, and the details sheet shows the why and the act.
 ## Landed history
 
 The tab History of the work views in Board shows the landed issues of the trunk. A full read, or a
-selected read that finds a closed issue, reads History once; other selected reads keep it. With
-GitHub, a full read starts History after the answer of the issue list, beside the timelines. So an
-issue that lands during the read is in at least one of the two. A failed issue read stops the History
-read. History is null until the first good document, and it follows the refresh, timeout, and failure
-behavior of the active work, with no poller of its own.
+selected read that finds a closed issue, reads History once; other selected reads keep it. History
+is null until the first good document, and it follows the refresh, timeout, and failure behavior of
+the active work, with no poller of its own.
 
 - Each History entry has `domains`, with the same rule as a row. A GitHub project reads `labels(first: 100)` in the query that already reads the title. The count of requests does not change. The cache lines hold no label. A local or Plane project takes the labels from the issue that it already reads. A selected read that keeps History keeps the domains of its entries.
 - The read walks back from the head of the remote trunk until it finds 20 distinct issues
@@ -675,8 +667,7 @@ front.
 
 **The reads.** While the page is in view, it asks the server each 5 seconds. While its tab is
 hidden, it asks each 15 seconds with `?local=1`, so the tab title, the tab icon, and the
-notifications stay true. Hidden tabs share one answer: the server uses the answer to `?local=1` again
-for 10 seconds. Each second, also with no page open, the server checks the local refresh
+notifications stay true. Each second, also with no page open, the server checks the local refresh
 hints, and for a local project it polls the issue refs ("The data"). A new valid hint selects its
 issue for the next batch. A hint holds no issue data and authorizes no action.
 
@@ -724,9 +715,6 @@ terminal of the coordinator record, as in "The cards".
   and a request whose `since` is the current revision gets `entries: null`. In `dialog`, the last call
   with no result has the state `waits`, from hc, never from the record. A new session ID starts a
   new conversation.
-- With `tail=1`, a request whose `since` is one of the last 32 revisions gets `from` and the entries
-  from that index. Each other request gets the full list and no `from`. The page adds a tail only to
-  the revision that it asked with, and it reads the full list after a loss of that revision.
 - A failed read of the record keeps the last entries and `readAt`, and `error` gives the cause; it is
   no end of the session. A failed screen read keeps the last dialog lines with their `dialog.error`.
   A failed `hc get` keeps the last view with its `error`.
@@ -1006,31 +994,39 @@ A person acts on the keys and the errors below.
 **The layout.** The page is one shell with five areas, Home, Board, Coordinator, Control, and
 Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name, New intake, and Search. The reason that New intake is unavailable shows as a small label. The label sits in the flow of the work area, right aligned, above its banners. From 720 px the label stays in the sidebar. A bottom bar holds the five areas in the order of the sidebar.
 
-- Home is the Inbox. The panel Agents shows the sessions that hold a slot, the starts that wait, and
-  the facts of the system. It sits beside the panel of the Inbox rows (Needs you, Failed, Done). Done on a row, and Got it on
-  all rows, hand the rows over and give an Undo toast of 10 seconds. The tabs filter the panels. The
-  details of an issue open with the bar `Inbox · i of n`, with Next and Done, next. The sheet opens over
-  Board. When a Home row opens it, its close returns to Home; a link or any other area closes to Board. The announcement of the
+- Home has three frames, in this order: Needs you, a side column, and Done since you looked. From
+  1100 px the side column is at the right. It holds Agents, the curve of the last 24 hours (how many
+  issues waited for you), and the Engine facts. Needs you holds the rows that need you and the failed
+  runs. Its header shows `You looked at <time>` and `Got it`. Done on a row, and Got it on all
+  rows, hand the rows over and give an Undo toast of 10 seconds. The details of an issue open with the
+  bar `Inbox · i of n`, with Next and Done, next. The sheet opens over Board. When a Home row opens
+  it, its close returns to Home; a link or any other area closes to Board. The announcement of the
   Undo toast holds only its visible text and ends with `Actions available.`, and a separate polite
   status line announces each change of the count of Home.
-- The header of the panel Agents shows the meter and the text `<working> of <max> work`. The text
-  turns to the Needs-you color when `working` is more than `max`. With no `max`, it shows
-  `<working> work` and no meter. The button `Max <max>` opens a popover that names `maxAgents` of
-  `.celetis.yaml` and has no number control.
-- The list of the panel holds each step session that holds a slot, and each working Assist or Intake
-  session with the status `Holds no slot`. A step session that waits for you shows in Needs you. It
-  leaves the list 15 seconds after its status turns to idle, done, or error. An issue card of a run in
-  `slot-wait` is no session, so it is not in the list and not in the Running count.
-- The line `<n> session waits for you and holds no slot · See Needs you` shows only while a step
-  session waits. The button sets the Inbox filter to All, and moves the focus to the title of the
-  Inbox. When the line goes, the focus moves to the title of the panel.
-- The list `Waits for a free slot · <n>` shows the starts of the daemon in line order, with the
-  step, the reason, and the age. The first row has the badge `Starts next`; each other row has `Waits`.
-  The title is the title of the issue, from any column.
-- The panel shows `slots.error` under its header, in the destructive color.
+- The tab All shows the three frames, and hides Done when it is empty. Running shows only Agents.
+  Needs you and Failed show only the first frame, with the rows of that kind; on Failed its heading is
+  `Failed`. Done shows only the Done frame, with the time of the last look and `Got it`. The curve
+  and the Engine facts show only on All.
+- The header of Agents has the button `<working> of <max> slots in use`. A press opens, under the
+  header, a text that names `maxAgents` of `.celetis.yaml`. The text covers nothing and has no number
+  control. The text opens in 0.2 s and closes in 0.15 s, and the chevron turns in 0.15 s. With reduced
+  motion, the change shows at once. The button turns to the Needs-you color when `working` is more
+  than `max`. With no `max`, the header shows `<working> work`, with no button. Under it there is one
+  segment for each slot, up to 12 slots.
+- Agents lists each step session that holds a slot, and each working Assist or Intake session with
+  `holds no slot`. A step session that waits for you shows in Needs you. It leaves the list 15 seconds
+  after its status turns to idle, done, or error. An issue card of a run in `slot-wait` is no session,
+  so it is not in the list and not in the Running count.
+- The starts of the daemon that wait follow the sessions, in line order, with the step, the reason,
+  and the age. The first has `Starts next`; each other has `Waits for a slot`. The title is the title
+  of the issue, from any column.
+- Agents shows `slots.error` under its header, in the destructive color.
 - A change of the count, of `max`, of the line, or of `slots.error` announces through the polite
   status line, on each tab. The read joins this text with the other notices of that read.
-- Throughput holds the two delivery tiles, Landed per week and Intent to landing.
+- Throughput holds the two delivery tiles, Landed per week and Intent to landing. A tile has three
+  parts. The large text is the change against the 7 days before. When a week has no value, it is the
+  value of the last 7 days, or `–`. Below it are the values of the two weeks. Below them are bars for
+  the last eight weeks. One line names the sample, the span, and the source.
 - Board has four tabs. Agents holds Needs you, Running, and Idle, with the strip Human sessions
   above. Pipeline holds one column for each item of `flow.stages`, and the fold Not in a step for an
   issue whose step is in no stage. The other tabs are Queue and History. The details of a card open as
@@ -1107,9 +1103,11 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   title and the dot, not in the badge of Board.
 - The Coordinator area holds the chat of the coordinator session: a log of the entries of `chat`, a
   message field, and the acts that `actions` of the view allows. The page reads
-  `GET /api/coordinator?since=<revision>&tail=1` each 2 seconds, only while the chat shows and the page is in
-  view. Only a press of the start button, or the search command `Start the coordinator session`
-  while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
+  `GET /api/coordinator?since=<revision>` each 2 seconds, only while the chat shows and the page is in
+  view. With no conversation, one centered block holds the start button and the
+  error of a failed start. When `actions` allows no start, the block has no button. With a
+  conversation, the button stands under the log. Only a press of the start button, or the search command
+  `Start the coordinator session` while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
   open. Go stays enabled while an act is in flight, because the maintainer needs the tab while a
   message waits for a draft there (a decision of the maintainer of 2026-11-13, #288). After the
   page has seen `works`, `dialog`, or `turn-ended` for a session, a later `starting` read of the
@@ -1125,9 +1123,8 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   of the Inbox: it stays through hover, focus, a blur of the window, a hidden page, and a reload,
   and it goes when you open the details of the card. A change of the stored Inbox in another tab
   shows at once in the rows and the counts. A read that fails or has no history keeps each stored
-  issue. The Inbox keeps each issue on the board, and at most the 500 newest of the issues that left
-  it. A landing while no tab was open shows at the next open; at the first open with no stored Inbox,
-  only a landing of the last 24 hours shows.
+  issue. A landing while no tab was open shows at the next open; at the first open with no stored
+  Inbox, only a landing of the last 24 hours shows.
 
 **The URL.** While details of an issue show, the fragment of the page URL is
 `#issue=<key>&tab=<status|conversation>`, with no new history entry. The page reads it once at the
