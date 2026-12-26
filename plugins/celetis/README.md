@@ -226,15 +226,18 @@ or the update control of the board ("Updates").
    claude plugin marketplace add obra/superpowers-marketplace
    claude plugin install superpowers@superpowers-marketplace
    ```
-3. Add the two browsers. The two `remove` commands delete an entry that the machine already has,
+3. Add the two browsers. The first command installs the program `playwright-mcp`. Run it again to
+   update that program. With `npx` in its place, one npm process of about 100 MB stays for each server
+   of each session. The two `remove` commands delete an entry that the machine already has,
    also the old `playwright` entry with no `--headless`. A `remove` command exits 1 with
    `No MCP server named` when its entry is absent, and the next command still runs.
 
    ```bash
+   npm install -g @playwright/mcp@latest
    claude mcp remove -s user playwright
    claude mcp remove -s user playwright-window
-   claude mcp add -s user playwright -- npx @playwright/mcp@latest --isolated --headless
-   claude mcp add -s user playwright-window -- npx @playwright/mcp@latest --isolated
+   claude mcp add -s user playwright -- playwright-mcp --isolated --headless
+   claude mcp add -s user playwright-window -- playwright-mcp --isolated
    ```
 
    A run on a machine with both entries leaves the same two entries. The commands change only the
