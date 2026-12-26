@@ -225,11 +225,11 @@ appears as a state signal or in the selected agent icons. Each state signal has 
 The mood is calm, precise, and utilitarian. The density is high but ordered: small type (13px
 body), tight controls (28px), and a strict three-column field. The page must read at a glance after
 hours of use, so it uses no decorative graphics. It is never a marketing dashboard: no decorative
-gradients, no charts, no hero graphics. The exceptions are the bars of the trend tile of Throughput and the curve
-of `Waited for you, last 24 hours`. The bars of the trend tile have no axes and no gradient. The curve
-has a dashed line at the last look and a 5% Ink area fill, with no gridlines and no dots. The board shows nothing of one product. Only the folder
-name of the checkout appears in the sidebar (and the phone top bar), so the same look fits any
-repository.
+gradients, no charts, no hero graphics. The exceptions are the bars of the trend tile of Throughput
+and the curve of `Waited for you, last 24 hours`. The bars of the trend tile have no axes and no
+gradient. The curve has a dashed line at the last look and a 5% Ink area fill, with no gridlines and
+no dots. The board shows nothing of one product. Only the folder name of the checkout appears in the
+sidebar (and the phone top bar), so the same look fits any repository.
 
 The board follows the light or dark theme of the OS until the maintainer picks Light or Dark with
 the theme control; the choice stays in the browser. Dark is the base definition, and light
@@ -244,7 +244,8 @@ redefines every color token. It loads nothing from the network and carries its o
 - Geist for words and Geist Mono for numbers, paths, and identifiers.
 - Small, dense, keyboard-first controls with a visible focus ring.
 - Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer,
-  and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion. The slot explanation of the Agents panel opens in its panel in 0.2s and closes in 0.15s, and it covers no control. It states the maximum of agents at the same time. `maxAgents` in `.celetis.yaml` sets that maximum. A session that waits for you holds no slot.
+  and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion.
+  The slot explanation of the Agents panel opens in 0.2s and closes in 0.15s.
   A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98.
   A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s.
   The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion.
@@ -402,7 +403,10 @@ you keeps a line for the cards below the fold.
   A dim layer of black at 35% covers the pane, and the pane is `inert`.
   The sidebar, the bottom bar, and Search stay usable.
   Below 720px the sheet covers the whole Board area.
-- **Coordinator:** the Coordinator panel fills the work area of the Coordinator. With no conversation, it shows the shared Empty with an icon, a title, a text, and the start action; the chat keeps only the conversation.
+- **Coordinator:** the Coordinator panel fills the work area of the Coordinator. With no
+  conversation, it shows the shared Empty with an icon. Its title and text follow the state of the
+  session. The start action shows when no session runs or the last one ended, and the view allows
+  `open`. The chat keeps only the conversation.
 - **Control screen:** the header holds the title `Control`. The body scrolls, with 20px of inset above and below (16px at the sides, 12px on a phone).
   It holds one centred column, at most 720px wide. Its parts are 16px apart, the gap of `ScreenBody`: five sections in this order: `Agents`,
   `Automation`, `Updates`, `Notifications, keys, and theme`, and `Board status`. A section is a
@@ -414,13 +418,21 @@ you keeps a line for the cards below the fold.
   With no hover, `Single-key shortcuts` and `All shortcuts` do not show. The status rows of `Board status` are the tracker read, `herdr`, and the daemon.
   Each status row is full width, at least 48px high, with a dot and words and no ellipsis. Refresh is in the tracker row.
   The section `Agents` shows the agent order as an inline list (see "Agent order").
-- **Home:** a screen with a header and a scrolling body. The body has 20px of inset above and below, 16px at the sides (12px on a phone), and a 16px gap.
+- **Home:** a screen with a header and a scrolling body. The body has 20px of inset above and below,
+  16px at the sides (12px on a phone). The frames are 24px apart.
   The header holds the title `Home` and the tabs All, Running, Needs you, Failed, and Done (each with its count).
-  The frame `Needs you` comes first at every width, with the heading `Needs you` (`Failed` on that tab). Its header holds `You looked at <time>` when a last look exists, and the button `Got it`. With no row, it shows `Nothing waits for you` and the count of the agents that work.
-  The rows of Needs you and of Done are the shared `IssueRow` of Board in the shared `FRAME`. A Needs you row uses the large size and has the buttons `Open` and `Done`. A Done row uses the compact size and has the button `Done`. An unread title is 500 in Ink, and a read title is 400 in Ink Muted.
-  On All, from 1100px, a side column of 336px holds the panels `Agents`, `Waited for you, last 24 hours`, and `Engine`. On Running, the column holds `Agents` only. Below 1100px, the column follows the frames.
-  The curve of `Waited for you, last 24 hours` has its start time at the left end and `Now` at the right end. It has a dashed line at the last look, and no gridlines and no dots. It is `aria-hidden`, and the count is in a text for a screen reader.
-  The frame `Done since you looked` lists the done rows, and no row folds. On the tab Done, its header holds `You looked at <time>` and the button `Got it`. On All, it shows below the frames when a row is done, with no button. With no done row, the frame shows the text `Nothing finished since you looked`.
+  The frame `Needs you` is on the tabs All, Needs you, and Failed. It comes first at every width,
+  with the heading `Needs you` (`Failed` on that tab). Its header holds `You looked at <time>` when
+  a last look exists, and the button `Got it`. With no row, it shows `Nothing waits for you`, with
+  the line `No agent works now.` when no agent works. Otherwise the line gives the count of the
+  agents that work. On a filtered tab with no row of its kind, the frame shows `No run failed.` (Failed) or `No issue needs you.` (Needs you).
+  The rows of Needs you and of Done are the shared `IssueRow` of Board, in the shared `FRAME` (see
+  "Issue row"). An unread row has a 6px Current Blue dot. A Needs you row uses the large size and
+  has the buttons `Open` and `Done`. A Done row uses the compact size and has the button `Done`. An unread title is 500 in Ink, and a read title is 400 in Ink Faint. No row is dimmed, and no text of a row is below 12px.
+  On All, from 1100px, a side column of 336px beside Needs you holds the panels `Agents`, `Waited
+  for you, last 24 hours`, and `Engine`. On Running, `Agents` takes the full width. Below 1100px, the frames stack in this order: Needs you, the side column, then Done. The side column is one frame. Its panels are divided by a hairline, and each heading is 13px at 600 in Ink.
+  The curve of `Waited for you, last 24 hours` has its start time at the left end and `Now` at the right end. It has a dashed line at the last look when a look exists, and no gridlines and no dots. It is `aria-hidden`, and the count is in a text for a screen reader.
+  The frame `Done since you looked` lists the done rows, and no row folds. On the tab Done, its header holds `You looked at <time>` and the button `Got it`. On All, it shows below the frames when a row is done, with no button. With no done row on the tab Done, the frame shows the text `Nothing finished since you looked`.
   The `Done` button handles one row and gives the toast `Handled #n` with `Undo`. The `Got it` button handles all rows and gives `Handled N items` with one `Undo`. The focus goes to the next row after `Done`. When `Got it` had the focus, the focus goes to the heading of its frame. The focus stays on its row across a redraw. In the details sheet, `Done` on the last row moves the focus to the close control. The details of a row of Home open over Board; Escape and the close control return to Home with the focus on the row.
   A hidden polite status line announces each change of the count of Home.
   Details that open from a link or from any other area close to Board.
@@ -519,7 +531,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 - **Background:** Card Slate; Card Slate Hover on hover.
 - **Shadow Strategy:** Raise (see Elevation & Depth).
 - **Border:** a 1px hairline; the strong hairline on hover.
-- **Internal Padding:** 12px 14px on an issue card, with an 8px gap between rows. A trend tile has 14px 16px.
+- **Internal Padding:** 12px 14px on an issue card, with an 8px gap between rows. A trend tile has 20px of padding, 16px on a phone (see "Trend tile").
 - **Anatomy:** one card form in each column. The state row holds the state label, then the step in
   Geist Mono or the gate, and the Lane Track at the right. The title row holds the unread dot and the
   title in Title type, at most two lines. The foot row starts with the agent icon, the number, the model,
@@ -532,7 +544,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   down chevron. Hover moves to Ink text and a 60% Ink Faint border. A press goes to the first card
   below and focuses it.
 - **Unread dot:** a 7px Ink dot with a 3px ring of 14% Ink, in the title row before the title. It
-  shows while the Inbox holds a change of the issue that you did not open. Hover, focus, and a blur
+  shows while Home holds a change of the issue that you did not open. Hover, focus, and a blur
   of the window do not remove it. A human session keeps its own turn mark.
 - **Card that waits for your answer:** the state `waits`. It has the same surface as each other card.
   It has no Beacon Orange surface, no orange border, and no pulse. The orange state label, the primary
@@ -558,17 +570,22 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   holds a chevron (right closed, down open), the title with an ellipsis, the number in Geist Mono, and
   the count. The number hides in a row narrower than 260px. A closed row with unread children shows
   the unread dot. Open children are indented 16px, with no left line. It uses no signal color.
-- **Issue row:** the row of Queue and of History (`engine/board/page/board/row.tsx`). It has a lead place at the left, the title, a line of facts, and the acts at the right. On a phone, the acts go below the text.
-  Its sizes are `large` (title 14px, 18px above and below) and `compact` (title 13px, 9px above and below, 12px on a phone). Started rows are `large`, and the other rows are `compact`.
+- **Issue row:** the row of Queue and of History (`engine/board/page/board/row.tsx`), and of Home (`engine/board/page/inbox/issues.tsx`). It has a lead place at the left, the title, a line of facts, and the acts at the right. On a phone, the acts go below the text.
+  Its sizes are `large` (title 14px, 18px above and below) and `compact` (title 13px, 9px above and below, 12px on a phone). Started rows are `large`, and the other rows are `compact`. On Home, the Needs you rows are `large`, and the Done rows are `compact`.
   The line of facts is 12px in Ink Faint, and its state word takes the tone color at 500. It holds the state word of a started row, the issue number in Geist Mono, and the facts of the row. Such facts include the agent of a started row, the next step of a waiting row, and the commit and time of a History row.
   Each row after the first has a 1px hairline above it. The hover fill is Veil. A row that its list did not hold rises in (see Key Characteristics).
 - **Issue row frame:** the rows of a Queue or History list stand in one frame: Card Slate, a 1px hairline, a 12px radius, and Raise. The frame clips its rows to the radius. The Started and Up next headings stand 8px above their frame. The Add from the board heading is inside its frame.
 - **Issue row notes:** each note is a 13px line of text in Ink Muted, below the line of facts. A long note wraps. A started row shows its item error and its act text, when each exists.
 - **Issue row title:** in History, the title is a button that opens the details of the issue. In Queue, the title is plain text. On a phone the History title button has a 44px tap area (`TAP`). Only the hit area grows; the layout stays the same.
+- **Issue row mark:** on Home, an unread row shows a 6px Current Blue dot with the label `Unread`. A
+  read row shows no dot.
 - **Issue row state:** the state word and the sign of a started row take their tone from `engine/board/tones.ts`. A quota wait is neutral. A landed History row has a neutral sign.
 - **Issue row step bar:** one segment for each step, with the step name in 12px under it. The bar is at most 440px wide. A started row without lane steps shows its step as a fact of the line instead. The current step segment has the tone of the state, and its name is Ink.
 - **Issue row acts:** the order tools of Queue (move up, move down, remove) show on hover and when focus is in the row. On a device with no hover, they always show.
   The visual act of History has three forms. When the visual is ready, it is the link `Open visual`. When there is no visual, it is the button `Make visual`, which reads `Starting visual` after a press or while the server reports `starting`. While the visual is made, it is the status line `Making visual`. Each names itself by `aria-label`. Each visual act is 28px high (44px on a phone).
+- **Home acts:** a Needs you row has the buttons `Open` and `Done`, and a Done row has `Done`. Each
+  button has the name `Open: <title>` or `Done: <title>`. The Done button is 28px high, and 44px on
+  a phone.
 - **Agent choice:** the agent choice of Add from the board wraps when it is wider than its frame. On a phone the label and the choice stack.
 - **Column:** Console Grey, a hairline border, a 16px radius, and a head with a state glyph and a
   count. The head is 44px high at least in Agents and 46px in Pipeline. Below a pane width of 780px,
@@ -616,12 +633,22 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
 
 The tile of Throughput. It is a card with no action: no hover change, no tooltip, no focus stop.
 
-- **Shape:** a card with a 1px hairline, a 12px radius, and Raise. The tile has 20px of padding (16px on a phone). Two tiles sit in one row from 720px; they take one column below 720px.
-- **Parts, top to bottom:** the label (600, 14px, Ink). Then the value, with its direction icon before it. Then two lines of text under the value (14px, Ink Muted). One of them is the change. Then a band of two cells, `Last 7 days` and `7 days before`, with their values in Geist Mono. Then the bars. Then the foot line (12px, Ink Muted).
-- **Value:** 28px, 600, on a 36px line, Ink. A median shows its unit as `d` after the number.
-- **Bars:** eight bars, 64px high, `aria-hidden`. The last bar is Ink, the one before it Ink Muted, and the others Border Strong. A bar with no value is a Border line. The screen reader hears each value in a list, for example `3 landed` or `no landing`.
-- **Change:** an arrow icon (24px) for a larger or smaller value, and no arrow for no change. No signal color marks a good or a bad change; the words say `more`, `fewer`, `faster`, or `slower`. A median tile says `Down is good.` in its name.
-- **States:** a state text in Ink Muted replaces the second line: `Reading the history`, `The history read failed`, `Too few landings yet`, or `No landings listed` on a local project. After a line of change, the same state starts in lower case, for example `too few landings yet`. After a failed read with a good value, the foot line says `last read <time>`.
+- **Shape:** a card with a 1px hairline, a 12px radius, and Raise. The tile has 20px of padding, and 16px at the sides on a phone. The tile has the role `group`. Its name gives the label, the count or median, the change, and the source. Two tiles sit in one row from 720px; they take one column below 720px.
+- **Parts, top to bottom:** the label (600, 13px, Ink Muted). Then the value, with its direction
+  icon before it. Then one line of 13px Ink Faint, which states the change. Then a band of two
+  cells, `Last 7 days` and `7 days before`, at 13px: the labels in Ink Faint and the values in Geist
+  Mono in Ink. Then the bars. Then the foot line (12px, Ink Faint): the sample of a median, the window, and the source.
+- **Value:** 28px, 600, on a 36px line, Ink. It is the change itself: `3 more`, `0.5 d faster`, or `Same`. With no earlier median, it is the current median, such as `2.0 d`. When a value is missing, it shows `–`. A median shows its unit as `d` after the number.
+- **Bars:** eight bars, 64px high, `aria-hidden`. The last bar is Ink, the one before it Ink Faint,
+  and the others Border Strong. A bar with no value is a Border line. The screen reader hears each
+  value in a list, for example `3 landed` or `no landing`.
+- **Change:** an arrow icon (24px) for a larger or smaller value, and no arrow for no change. No
+  signal color marks a good or a bad change; the words say `more`, `fewer`, `faster`, or `slower`. A
+  median tile says `Down is good.` in its name.
+- **States:** a read state (`Reading the history` or `The history read failed`) is the only line
+  under the value, and its value is `–`. The line under the value is `Too few landings yet`, or `No
+  landings listed` on a local project, when no change exists. After a line of change, it is a second line in lower case, for example `too few landings yet`. After a failed read with a good value, the foot
+  line says `last read <time>`.
 
 ### Inputs / Fields
 
@@ -652,8 +679,8 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   Control carries the mark of the controls (an 8px dot at the top right of its icon).
   The bar sits below the panels and above the page, and a toast sits above it.
 - **Badge:** a Beacon Orange pill with Ink On text, 18px high, 18px wide at least. It has 5px of
-  side padding and a 600 12px tabular count. The badge of Home, also on the bottom bar, counts the issues that the Inbox counts. It counts an issue in Needs you or Failed with a change that you did not handle. The badge of Board, also on
-  the tab Agents and on the bottom bar, counts the issues of Needs you that the Inbox counts and the human sessions, and it leaves out an issue that you handled; the coordinator dialog
+  side padding and a 600 12px tabular count. The badge of Home, also on the bottom bar, counts the issues that Home counts. It counts an issue in Needs you or Failed with a change that you did not handle. The badge of Board counts the issues of Needs you that Home counts, and the human sessions.
+  It also shows on the tab Agents and on the bottom bar. It leaves out an issue that you handled. The coordinator dialog
   counts only in the title of the browser tab and its icon. A badge hides at 0 and has a box in
   each area and width.
 - **Pane tabs:** a Veil track with a 1px hairline, a 9px radius, and 2px padding. A tab is 26px high
@@ -728,7 +755,6 @@ A conversation column that fills the area Coordinator, with no frame and no radi
   the strong hairline with a 2px bottom edge, an 8px radius, and 12px Geist Mono. After the dialog
   the group becomes a quiet line with a check or the target mark. `The coordinator works` with a
   spinning mark ends the chat while the session works.
-- **Empty:** a centred 600 title and a 12.5px Ink Faint line.
 - **Shell:** one raised shell at the foot, centred, at most 104ch of 12.5px Geist Mono wide: Card Slate, the strong
   hairline, a 12px radius, and Raise. It holds the field (44px to 168px, no border, growing with
   its text), the hint (12px Ink Faint, Fault Red for an error), and Send (primary). The focus ring
@@ -809,7 +835,12 @@ action holds only the visible text of the toast and ends with `Actions available
 ### Shared parts
 
 - **Section label:** a heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name.
-- **Empty:** one 13px Ink Faint line with no box. With an `icon`, Empty shows a 40px tile with the icon. The title is 16px at 600 in Ink, and the text is 14px in Ink Muted. An optional action sits 12px below. Its title is Ink Muted at 500, and an optional second line stays Ink Faint. A `clear` icon in Go Green stands before the title when Needs you is clear.
+- **Empty:** one 13px Ink Faint line with no box. Its title is Ink Muted at 500, and an optional
+  second line stays Ink Faint. A `clear` icon in Go Green stands before the title when Needs you is
+  clear.
+- **Empty with an icon:** a centred block with a 40px tile that holds the icon. The tile stands 8px
+  above the title. The title is 14px at 600 in Ink, and the text is 13px in Ink Faint. An optional
+  action sits 12px below the text.
 - **State label and count:** see Chips.
 
 ## Do's and Don'ts
@@ -829,8 +860,9 @@ action holds only the visible text of the toast and ends with `Actions available
 ### Don't:
 
 - **Don't** add decorative gradients, charts, illustrations, or hero graphics. The board is not a
-  marketing dashboard. The exceptions are the bars of the trend tile of Throughput and the curve of `Waited for you, last 24 hours`.
-  The bars of the trend tile have no axes and no gradient. The curve has a dashed line at the last look and a 5% Ink area fill, with no gridlines and no dots.
+  marketing dashboard. The exceptions are the bars of the trend tile of Throughput and the curve of
+  `Waited for you, last 24 hours`. The bars of the trend tile have no axes and no gradient. The
+  curve has a dashed line at the last look and a 5% Ink area fill, with no gridlines and no dots.
 - **Don't** fill a button or a card with a solid signal color.
 - **Don't** add a shadow other than Raise and Float.
 - **Don't** load a font, an icon, or a script from the network.
