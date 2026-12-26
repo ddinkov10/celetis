@@ -37,12 +37,13 @@ Fidelity rules:
 
 ## A step with a record
 
-Read the issue body with `celetis --agent <host> issue <n> view`, and the record with
-`celetis --agent <host> issue <n> view --latest '## Captured'`: the record is the last comment
-whose first line is exactly `## Captured`. Exit 3 of the second read means no earlier record.
-Exit 6 of either read: report the `issue: blocked:` line and stop. Only
-that newest record counts, because a later capture carries forward each line that it did not
-change. Only the lines inside its three parts are answers.
+Read the issue with `celetis --agent <host> issue <n> view`. Its `history` holds each comment in
+full, the oldest first. The record is the last comment whose first line is exactly `## Captured`.
+Take it from that result, and run no second read for it. Only when the host cuts that output, read
+the record with `celetis --agent <host> issue <n> view --latest '## Captured'`. Exit 3 of that
+read means that the issue has no record. In an uncut `history`, no such comment means the same.
+Exit 6 of either read: report the `issue: blocked:` line and stop. Only that newest record counts,
+because a later capture carries forward each line that it did not change. Only the lines inside its three parts are answers.
 
 - Each `### Decided` line is an answer of the person. The step does not ask it again.
 - Each `### Open` line is a gap. The normal questions of the step start there.

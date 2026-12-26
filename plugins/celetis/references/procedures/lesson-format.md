@@ -66,7 +66,9 @@ A lane still at the recorded HEAD has no lesson commit: recovery restores and un
 path that holds its before or after bytes, keeps the queue, and prints `rolled-back`. A lane HEAD
 that moved without the lesson commit, or a lane that is not a checkout of the repository, blocks
 recovery. For a moved HEAD, the line names the repair:
-`git -C <lane> reset --soft <recorded HEAD>`, then `recover` again. The reset moves only the
+`git -C <lane> reset --soft <recorded HEAD>`, then `recover` again. From another worktree, when
+`<plugin>/references/procedures/worktree/<host>.md` has a rule for a second checkout, follow it for
+`<lane>`. The reset moves only the
 branch: the changes of the later commits stay staged, to commit again after the rollback. When the
 recorded lane checkout is gone, add its branch again at the recorded path
 (`git worktree add <root> <branch>`) and run `recover`. When the branch is gone too, restore each

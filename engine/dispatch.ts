@@ -386,6 +386,8 @@ async function gate(
   });
   if (admitted.status !== 'ready') return { result: admitted };
 
+  if (handoff && state && (await resolveCommit(checkout, 'HEAD')) === state.start)
+    throw new HandoffError(`empty commit range: no commit after ${state.start}`, exits.prerequisite);
   const { end, log } = await runGate({ checkout, folder, task, command });
   if (end.kind === 'unstarted') throw new HandoffError(`the gate command cannot start: ${end.reason}`, exits.usage);
   if (end.kind === 'signal')

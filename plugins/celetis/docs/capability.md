@@ -180,7 +180,8 @@ names the cure. For the state file it names `--base <commit>`, the commit before
 whose last review had findings, the `prompt` says that their file is lost. These acts exit 6 with no change when
 a script, a template, a placeholder, `build-briefs.md`, or `bash` is missing.
 
-The act `gate` first checks that the record admits a gate; a refusal runs nothing. Then it runs the words after `--`
+The act `gate` first checks that the record admits a gate. For a plan task, it then checks that `HEAD` has a commit after the
+start of the review. A refusal runs nothing. Then it runs the words after `--`
 in the checkout with no shell and with no input. It holds no record lock during the run. The file
 `.celetis/scratch/build/<n>/gate-<task>-<k>.log` gets the command, its stdout and stderr, and its exit status. Each run
 takes the next free `<k>`. Each result of a run gives this file as `log`, also a stop. Exit 0 of the command is a
@@ -190,7 +191,8 @@ review to `HEAD`, and saves `HEAD` as the reviewed commit.
 In these cases `gate` records nothing, and the same act can run again:
 
 - The command cannot start: exit 2.
-- The review package fails, for example on an empty range: exit 3 with the line of the script.
+- The commit range of a plan task is empty: exit 3 before the command runs.
+- The review package fails: exit 3 with the line of the script.
 - A signal ends the command on macOS or Linux: exit 6 with the signal and the log.
 
 On Windows, the engine starts a native program directly. It starts each other program through the `bash` of Git for

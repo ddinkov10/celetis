@@ -15,6 +15,15 @@ compares its bytes. The hook runtime has no Node and no DOM: a module that the h
 `node:` import and no `Bun` global, and `engine/hooks/tsconfig.json` types it against
 `engine/hooks/native-host.d.ts`.
 
+The same file has a command hook for `SessionStart`. It adds a line to the file of
+`CLAUDE_ENV_FILE`, which Claude Code runs before each Bash command
+(https://code.claude.com/docs/en/hooks, "Persist environment variables"). The line sets
+`no_nomatch` in zsh, so that a glob with no match does not stop the whole command. Other shells
+skip it. The hook writes no line when `CLAUDE_CODE_SHELL`, else `SHELL`, names bash. Bash needs
+no line. On Windows with no Git Bash, the hook runs in PowerShell and adds no line. Also,
+PowerShell commands receive no variable of the file when one line is no plain assignment (the same
+page, "Persisted variables in PowerShell commands").
+
 - **`skill.prompt`.** For a skill `celetis:<name>` of this plugin (`source`, `pluginName`, and
   `path` of the event), the hook marks the expansion with a ticket. Other skills pass through.
 - **`session.append`.** When the marked skill text reaches the context of a bound agent loop, the

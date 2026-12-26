@@ -69,7 +69,7 @@ a hidden one.
 
 From the lane worktree, `git worktree add -b prototype/<n>-<slug>
 <main>/.claude/worktrees/prototype-<n>-<slug>` checks out the prototype (`<main>` is the main
-checkout). Install there what the UI command of the product needs ("The UI command"). A capture script is committed
+checkout). When `<plugin>/references/procedures/worktree/<host>.md` has a rule for a second checkout, follow it there. Install there what the UI command of the product needs ("The UI command"). A capture script is committed
 with the variants; install a tool that such a script needs with no change to a tracked file.
 
 - **Sub-shape A: an existing screen hosts the variants (preferred).** The variants render on the

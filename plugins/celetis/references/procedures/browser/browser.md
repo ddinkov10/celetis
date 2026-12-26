@@ -143,8 +143,8 @@ In a session that a person started directly with the host, the server writes the
 - Give each `filename` an absolute path in `.celetis/scratch/captures/` of the checkout that does the work. That checkout is the lane worktree, or the prototype checkout of `<plugin>/references/procedures/ui/platform-rows.md`, "Where the variants live". Never give a bare relative
   name.
 - Remove each untracked file that a call wrote to `.playwright-mcp/` of the workspace root before
-  the step ends. Leave each file in the output folder of the session. Then
-  `git status --porcelain` of the main checkout and of the checkout that does the work shows none
-  of the files of the calls.
+  the step ends. Leave each file in the output folder of the session. Then `ls` of that
+  `.playwright-mcp/` and `git status --porcelain` of the checkout that does the work show none of
+  the files of the calls. A host can refuse a Git command of the lane session in the main checkout.
 
 The rules of this file hold for each server: the background browser and the window browser. The rules also hold for each actor that makes browser calls. A child applies them too. Its brief cites this file whole, with its host file ("The role of a server").

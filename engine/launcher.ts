@@ -4,7 +4,15 @@ import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { readConfig } from './lib/config/config.ts';
 import { ConfigError } from './lib/config/core.ts';
-import { commands, type ExitCode, exits, helpText, launcherForms, updateHint } from './lib/contract/contract.ts';
+import {
+  commands,
+  type ExitCode,
+  exits,
+  helpText,
+  launcherForms,
+  updateHint,
+  usageLine,
+} from './lib/contract/contract.ts';
 import { noticesOf } from './lib/contract/deprecated.ts';
 import { requireBun } from './lib/host/host.ts';
 import { bunArgs, childEnv } from './lib/process/process.ts';
@@ -75,7 +83,12 @@ export async function main(argv: string[]): Promise<ExitCode> {
       `celetis: the engine has no command ${name}\nceletis: celetis help lists the commands\n${updateHint}`,
       exits.usage,
     );
-    if (!commands.some(({ command }) => command === name)) throw missing;
+    const known = commands.find(({ command }) => command === name)?.command;
+    if (!known) throw missing;
+    if (known !== 'capscore' && args.at(-1) === '--help' && !args.includes('--')) {
+      console.log(usageLine(known).replaceAll(' | ', '\n'));
+      return exits.done;
+    }
     const entry = join(import.meta.dir, `${name}.ts`);
     const forwarded = explicit === undefined ? args : ['--agent', explicit, ...args];
     const env = { ...childEnv(), CELETIS_TRACKER: await projectTracker() };

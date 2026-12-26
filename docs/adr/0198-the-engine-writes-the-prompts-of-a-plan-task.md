@@ -32,7 +32,7 @@ The session that controls a subagent build did fixed work by hand for each task.
 The engine writes the prompt of a plan task, and the controller sends it as the engine returns it.
 
 - `dispatch next <n> <N> implementer|reviewer` takes the digits and the written bias from the CAP line of the local plan. It writes the sheet of the role and returns the key `prompt`.
-- `dispatch gate <n> <N> -- <gate command>` runs the gate, saves its output, and records pass or fail. After a pass it makes the review package and returns the prompt of the reviewer. After a fail it returns the prompt of the repair.
+- `dispatch gate <n> <N> -- <gate command>` runs the gate, saves its output, and records pass or fail. After a pass it makes the review package and returns the prompt of the reviewer. After a fail it returns the prompt of the repair. With no new commit since the start of the review, it refuses before the gate command. It then exits 3 and records nothing.
 - `dispatch review <n> <N> findings <file>|blocked` returns the prompt of the fix or of the fresh implementer.
 - The forms for `final`, `verify-<k>`, and `land-<k>` keep the digits, and the session writes their prompts as before.
 - The prompt has the issued line, the `CAP reason:` line of the task, and one instruction: read the sheet whole. The sheet points to the upstream template and to the build rules of the role.

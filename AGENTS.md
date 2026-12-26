@@ -18,6 +18,7 @@ Maintainer documents, one line each:
 - `engine/README.md`: The daemon and the runs.
 - `engine/board/README.md`: The board.
 - `scripts/README.md`: The checks.
+- `evals/README.md`: The evals of agent behavior.
 - `docs/explanation/`: The explanation documents. `docs/adr/` and `.celetis/lessons/` hold the
   records.
 

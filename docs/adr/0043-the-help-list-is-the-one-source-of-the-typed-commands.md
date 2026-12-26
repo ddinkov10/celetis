@@ -8,6 +8,7 @@
 
 - [Issue #158](https://github.com/ddinkov10/celetis/issues/158): the spec (approaches A to C), the
   calls of the session, the plan, and its Verify phase.
+- [Issue #622](https://github.com/ddinkov10/celetis/issues/622): the help of one command.
 - [ADR-0042](0042-one-celetis-program-for-both-hosts.md): one `celetis` program for both hosts.
 - `engine/lib/help.ts`, `engine/launcher.ts`, and `scripts/build.ts`.
 - `README.md`, "The commands".
@@ -44,6 +45,11 @@ nonzero, so a script still sees an error. The help text lists `celetis update`, 
 document gives a bare `celetis`, so it has no update hint. An unknown command adds
 `celetis: celetis help lists the commands` before the update hint.
 
+**The launcher answers the help of one command.** The launcher answers when the last word
+is `--help`. It prints the forms of that command on stdout, one on each line, and exits 0. The
+forms come from the same contract module. A command with a word `--` runs as typed. The words after
+`--` belong to another program. `capscore` is the exception: it answers `--help` itself.
+
 **The build writes the help block and checks each name.** `scripts/build.ts` replaces the lines
 between two fixed marker lines of `plugins/celetis/docs/commands.md` (ADR-0168) with a fenced
 `text` block of `helpText`. With `--check`, a difference fails as for each other output. A missing
@@ -77,5 +83,4 @@ word after `celetis`, is not a launcher word (`help`, `--version`) and has no fi
 
 ## Reconsider when
 
-- The program gets help for one command (`celetis help <command>` or `<command> --help`).
 - The commands table of `README.md` is no longer written by hand.

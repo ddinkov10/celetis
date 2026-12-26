@@ -77,6 +77,10 @@ Before accepting PASS, make one evidence record per distinct target, with a loca
    that the tested instance actually uses that artifact or those files.
 5. Associate the scenario result and its separate behavioral oracle with this record. Accept
    PASS only when both links are confirmed and that oracle succeeds.
+6. Compare the whole output with each constraint of the plan, and with each document that a
+   constraint names. An output that breaks one is a FAIL of its scenario, also when each expected
+   line of the scenario is correct. Never report such a break as an observation, a note, or a risk
+   beside a PASS.
 
 Use an existing immutable artifact identity with source/build provenance and a matching runtime
 identity; an exact direct-source entry path and invocation; or an already authorized controlled

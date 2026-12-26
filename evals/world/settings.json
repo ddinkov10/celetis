@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [{ "hooks": [{ "type": "command", "command": "cat > \"$CLAUDE_PROJECT_DIR/../stop\"" }] }],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PermissionRequest\",\"decision\":{\"behavior\":\"deny\",\"message\":\"No person is present to approve this.\"}}}'"
+          }
+        ]
+      }
+    ]
+  }
+}

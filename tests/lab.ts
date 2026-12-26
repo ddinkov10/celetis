@@ -25,9 +25,12 @@ export function openLab() {
   writeFileSync(join(fixture, 'bin/gh'), '#!/bin/sh\necho "gh: the lab has no GitHub" >&2\nexit 1\n', { mode: 0o755 });
   const started = herdrLab(['up', '--fixture', fixture], 60_000);
 
-  const inLab = async (cwd: string, command: string, ...args: string[]) => {
+  const exec = async (cwd: string, command: string, ...args: string[]) => {
     const id = labId((await started).stdout);
-    const done = await herdrLab(['run', id, '--cwd', cwd, command, ...args], 60_000);
+    return herdrLab(['run', id, '--cwd', cwd, command, ...args], 60_000);
+  };
+  const inLab = async (cwd: string, command: string, ...args: string[]) => {
+    const done = await exec(cwd, command, ...args);
     if (done.code !== 0)
       throw new Error(`${[command, ...args].join(' ')}: exit ${done.code}\n${done.stdout}\n${done.stderr}`);
     return done.stdout.trim();
@@ -86,5 +89,5 @@ export function openLab() {
     rmSync(fixture, { recursive: true, force: true });
   };
 
-  return { fixture, origin, project, git, celetis, createProject, createIssue, down, close };
+  return { fixture, origin, project, exec, inLab, git, celetis, createProject, createIssue, down, close };
 }

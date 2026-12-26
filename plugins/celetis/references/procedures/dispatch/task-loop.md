@@ -15,7 +15,7 @@ fix after the final review. The acts and their arguments are:
 | --- | --- |
 | `next <n> <N> implementer\|reviewer --sdd <sdd> --plugin <plugin>` | For a plan task, in each case of the next row. Add `--base <commit>` only in the three cases of "A plan task", item 6. |
 | `next <n> final\|verify-<k>\|land-<k> implementer\|reviewer J V B N S X --bias N` | For the first dispatch of a role, an answer to a child's question, or a retry after a failed call that started no worker. Also for recovery after a saved gate issued no repair, and for the repair of a mismatched dispatch. |
-| `gate <n> <N> --sdd <sdd> --plugin <plugin> -- <gate command>` | After each implementer `DONE` of a plan task. The engine runs the command and records its result. |
+| `gate <n> <N> --sdd <sdd> --plugin <plugin> -- <gate command>` | After each implementer `DONE` of a plan task. The one exception is in "Gate each task before its review". The engine runs the command and records its result. |
 | `gate <n> final\|verify-<k>\|land-<k> -- <gate command>` | After each implementer `DONE` of each other task. |
 | `review <n> <N> findings <findings-file> --sdd <sdd> --plugin <plugin>` | After the review of a plan task reports spec ❌, a Critical finding, or an Important finding. |
 | `review <n> <N> blocked --sdd <sdd> --plugin <plugin>` | After an implementer of a plan task reports `BLOCKED`. |
@@ -101,13 +101,12 @@ writes each prompt:
 
 ### Gate each task before its review
 
-The base loop is implementer → task review; insert a deterministic gate between them:
+The base loop is implementer → task review; insert a deterministic gate between them. Run no `gate` and no `close` for a plan task only when two facts hold. The plan gives the task no commit, and the task made none. `gate` refuses an empty commit range. After the `DONE` of that task, write `Task <N>: complete (no commit by the plan, no review)` in the ledger. Then go on with the next task. In each other case:
 1. Implementer returns `DONE` → run `celetis --agent <host> dispatch gate <n> <N> --sdd <sdd> --plugin <plugin> -- <gate command>`. For each other task, run `celetis --agent <host> dispatch gate <n> final|verify-<k>|land-<k> -- <gate command>`. Use the verify gate of the project as `<gate command>`. The engine runs it in the checkout with no shell, and records pass or fail. A gate that starts with variable assignments starts with `/usr/bin/env`. A gate with a shell operator (`&&`, `;`, a pipe, a redirection) runs as `/bin/sh -c '<gate command>'`. Both rules apply to each task ID.
 2. Send the returned `ready` dispatch once. A pass returns the task reviewer; a fail returns the implementer for repair. For a plan task, send `prompt`. For each other task, include `GATE FAIL: <gate command>` and the path `log` in the repair prompt. The engine owns escalation and stops. After review findings or `BLOCKED`, use the corresponding `review` act; after a clean review, use `close`.
 3. For these exits of `dispatch gate <n> <task> -- <gate command>`, the engine records nothing:
    - Exit 2, the command cannot start: correct the command, and run `gate` again.
-   - Exit 3, the review package failed: correct the cause in the reason, and run `gate` again. For an empty range, read the plan and the report of the implementer. The first case that applies decides:
+   - Exit 3, the commit range is empty or the review package failed. Correct the cause in the reason, and run `gate` again. For an empty range, read the plan and the report of the implementer. The first case that applies decides:
      - The last `review` of the task had `findings`, and the report shows that their fix needs no commit. Take the third case of "A plan task", item 6.
-     - The plan gives the task no commit: write `Task <N>: complete (no commit by the plan, no review)` in the ledger, and go on with the next task. Run no `close`.
      - The work of the task or of the fix needs a commit, and no commit exists: write the ledger line `For Task <N>: commit the work of the task`. Then run `next` for the implementer, and send the returned `prompt`.
    - Exit 6, a signal ended the command: read the log that the reason names. Run `gate` again when the cause is gone; else stop.

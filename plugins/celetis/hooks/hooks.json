@@ -1,6 +1,16 @@
 {
   "modules": ["./entry.js"],
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$CLAUDE_ENV_FILE\" ] || case \"${CLAUDE_CODE_SHELL:-$SHELL}\" in *bash|*bash.exe) ;; *) echo '[ -z \"$ZSH_VERSION\" ] || setopt no_nomatch' >> \"$CLAUDE_ENV_FILE\" ;; esac"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Agent|SendMessage",
