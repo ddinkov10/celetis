@@ -302,14 +302,13 @@ export function githubTracker(client: Client): Tracker {
     kept: KeptTimelines = new Map(),
   ): Promise<ReadonlyMap<IssueKey, readonly Entry[]>> {
     const result = new Map<IssueKey, readonly Entry[]>(issues.map((issue) => [issue.key, []]));
-    const commented = issues.filter((issue) => issue.comments !== 0);
-    const urls = new Set(commented.map(({ url }) => url));
+    const urls = new Set(issues.map(({ url }) => url));
     for (const url of kept.keys()) if (!urls.has(url)) kept.delete(url);
-    if (commented.length === 0) return result;
+    if (issues.length === 0) return result;
     const self = await login();
     const version = (issue: Issue) => JSON.stringify([self, issue.updatedAt, issue.comments]);
     const readAt = Date.now();
-    const changed = commented.filter((issue) => {
+    const changed = issues.filter((issue) => {
       const found = kept.get(issue.url);
       const age = readAt - (found?.readAt ?? 0);
       if (found?.version !== version(issue) || age < 0 || age >= KEPT_MS) return true;

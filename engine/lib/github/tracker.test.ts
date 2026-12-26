@@ -285,12 +285,13 @@ describe('the kept timelines of GitHub issues', () => {
       stderr: () => '',
     } as unknown as Client;
     const kept: KeptTimelines = new Map();
+    const tracker = githubTracker(client);
     const read = async (at: number, fields: Record<string, unknown> = {}) => {
       setSystemTime(start + at);
       const issue = parseIssue(raw({ comments: 1, ...fields }));
-      return (await githubTracker(client).timelines([issue], kept)).get(issue.key);
+      return (await tracker.timelines([issue], kept)).get(issue.key);
     };
-    return { seen, kept, read };
+    return { seen, kept, read, tracker };
   }
 
   test('an unchanged issue is read again only after 10 minutes', async () => {
@@ -330,14 +331,37 @@ describe('the kept timelines of GitHub issues', () => {
     expect(seen.queries).toBe(2);
   });
 
+  test('the history of an issue with no comment is read and kept', async () => {
+    const { seen, read } = fake();
+    expect(await read(0, { comments: 0 })).toMatchObject([{ body: 'first' }]);
+    expect(await read(1, { comments: 0 })).toMatchObject([{ body: 'first' }]);
+    expect(seen.queries).toBe(1);
+  });
+
+  test('issues with no comment share a query', async () => {
+    const { seen, tracker } = fake();
+    const issues = Array.from({ length: 51 }, (_, i) =>
+      parseIssue(
+        raw({
+          number: i + 1,
+          comments: 0,
+          html_url: `https://github.com/o/r/issues/${i + 1}`,
+          url: `https://api.github.com/repos/o/r/issues/${i + 1}`,
+        }),
+      ),
+    );
+    await tracker.timelines(issues, new Map());
+    expect(seen.queries).toBe(2);
+  });
+
   test('a failed read keeps nothing, and an issue that leaves the list is dropped', async () => {
-    const { seen, kept, read } = fake();
+    const { seen, kept, read, tracker } = fake();
     seen.failure = true;
     await expect(read(0)).rejects.toThrow('GitHub read failed');
     expect(kept.size).toBe(0);
     seen.failure = false;
     expect(await read(1)).toMatchObject([{ body: 'first' }]);
-    await read(2, { comments: 0 });
+    await tracker.timelines([], kept);
     expect(kept.size).toBe(0);
   });
 });

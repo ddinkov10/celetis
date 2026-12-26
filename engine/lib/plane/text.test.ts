@@ -35,10 +35,29 @@ test('a code block with an image is not exact', () => {
   expect(result).toContain('![i](https://h/i.png)');
 });
 
+test.each(['image-component', 'img'])('a code block beside a bare %s is not exact', (name) => {
+  const result = fromHtml(`${toHtml('Spec text')}<${name} src="https://h/c.png"></${name}>`);
+  expect(result).toContain('Spec text');
+  expect(result).toContain('](https://h/c.png)');
+});
+
 test('an image component keeps its address', () =>
   expect(fromHtml('<image-component src="https://h/c.png"></image-component>').trim()).toBe(
     '![image](https://h/c.png)',
   ));
+
+const IMG = '<image-component src="https://h/c.png"></image-component>';
+test.each([
+  [`<blockquote>${IMG}</blockquote>`, /^> !\[image\]\(https:\/\/h\/c\.png\)$/],
+  [`<p>${IMG}</p>`, /^!\[image\]\(https:\/\/h\/c\.png\)$/],
+  [`<ul><li>${IMG}</li></ul>`, /^- +!\[image\]\(https:\/\/h\/c\.png\)$/],
+  [`<ul><li><p></p>${IMG}</li></ul>`, /^- +!\[image\]\(https:\/\/h\/c\.png\)$/],
+])('an image alone in a container keeps its address: %s', (html, markdown) =>
+  expect(fromHtml(html).trim()).toMatch(markdown),
+);
+
+test('an image between two paragraphs keeps its place', () =>
+  expect(fromHtml(`<p>a</p>${IMG}<p>b</p>`).trim()).toBe('a\n\n![image](https://h/c.png)\n\nb'));
 
 test.each([
   ['<h2>Title</h2><p>one<br>two</p>', /^## Title\n\none *\ntwo$/],

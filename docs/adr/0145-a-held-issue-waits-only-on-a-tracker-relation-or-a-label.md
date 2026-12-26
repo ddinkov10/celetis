@@ -44,9 +44,9 @@ assumptions of the session, which the approval of the spec covers.
 
 1. **A blocker is the native "blocked by" relation of the tracker.** The maintainer answered "369 1" through the
    coordinator session (authority: maintainer), 2026-11-23T20:32:14Z. A step runs
-   `celetis --agent <host> issue <n> blocked-by <m>` before `issue <n> stopped <file>`, and the tracker port reads and
-   writes the relation. `github` uses the REST endpoints above, and `local` stores a metadata key. A blocker
-   changes the card only of a held issue. It stops no run in progress and no start by hand. Only the pick of auto mode
+   `celetis --agent <host> issue <n> blocked-by <m>` before `issue <n> stopped <file>`. The tracker port reads and
+   writes the relation. `github` uses the REST endpoints above, and `local` stores each change and the
+   full list as metadata. A blocker changes the card only of a held issue. It stops no run in progress and no start by hand. Only the pick of auto mode
    tests it (ADR-0211). The engine does not clear a hold when the last blocker closes.
 2. **A deferral is a `deferred` label on the issue.** The maintainer answered in the `specify` session of #369 on
    2026-11-23. `issue <n> defer <file>` posts the `## Stopped` comment with the marker and adds the label, and

@@ -73,9 +73,10 @@ The newest decision for a step replaces each earlier one.
   arguments or the file, and run the command again.
 - **Exit 3** (`prerequisite`): the issue is not open, so no next step starts. Decide nothing, and go on
   with the skill.
-- **Exit 6** (`blocked`): a tracker read or write failed, and nothing changed. Report the
-  `issue: blocked:` line to the user, and go on with the skill: the act that moves the line still
-  follows, and the next step starts with no new decision.
+- **Exit 6** (`blocked`): a tracker read or write failed. A refused write changed nothing; another
+  failed write can leave the decision on the issue. Report the `issue: blocked:` line to the user. Go on
+  with the skill: the act that moves the line still follows. The next step starts with the newest decision
+  that the issue holds.
 
 ## The order
 

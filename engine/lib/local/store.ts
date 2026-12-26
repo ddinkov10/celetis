@@ -53,7 +53,7 @@ export type Store = Readonly<{
 
 const bugRefs = 'refs/bugs/';
 const identityRefs = 'refs/identities/';
-const zero = '0000000000000000000000000000000000000000';
+const zero = '';
 const maxJump = 1_000_000;
 const attempts = 5;
 

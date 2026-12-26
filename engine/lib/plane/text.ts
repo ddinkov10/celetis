@@ -38,7 +38,9 @@ const isBlank = (node: DominoElement): boolean =>
   node.nodeType === text
     ? (node.textContent ?? '').trim() === ''
     : node.nodeType !== element ||
-      ((node.textContent ?? '').trim() === '' && node.querySelector(mediaSelector) === null);
+      ((node.textContent ?? '').trim() === '' &&
+        !node.matches(mediaSelector) &&
+        node.querySelector(mediaSelector) === null);
 
 const imageOf = (node: DominoElement): string => `![image](${node.getAttribute('src') ?? ''})`;
 
@@ -46,18 +48,9 @@ const converter = new TurndownService({
   headingStyle: 'atx',
   codeBlockStyle: 'fenced',
   bulletListMarker: '-',
-  blankReplacement: (_content, node) => {
-    const blank = node as unknown as DominoElement;
-    if (blank.nodeName === 'IMAGE-COMPONENT') return imageOf(blank);
-    return (node as unknown as { isBlock: boolean }).isBlock ? '\n\n' : '';
-  },
 });
 converter.escape = (value) => value;
 converter.remove(['script', 'style']);
-converter.addRule('imageComponent', {
-  filter: (node) => node.nodeName === 'IMAGE-COMPONENT',
-  replacement: (_content, node) => imageOf(node as unknown as DominoElement),
-});
 converter.addRule('listItem', {
   filter: 'li',
   replacement: (content, node) => {
@@ -113,5 +106,6 @@ export function fromHtml(html: string): string {
   if (block !== undefined && exact.length === 1 && children.every((child) => child === block || isBlank(child))) {
     return block.textContent ?? '';
   }
+  for (const image of Array.from(body.querySelectorAll('image-component'))) image.textContent = imageOf(image);
   return converter.turndown(body as never);
 }

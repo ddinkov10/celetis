@@ -45,6 +45,7 @@ const bugRefs = 'refs/bugs/';
 const parentKey = 'celetis-parent';
 const reasonKey = 'celetis-state-reason';
 const blockersKey = 'celetis-blocked-by';
+const blockerChangeKey = 'celetis-blocked-by-change';
 const priorityKey = 'celetis-priority';
 
 // A local ID is 64 hexadecimal characters (checkBug), so its first 7 are a key of the local grammar.
@@ -136,12 +137,24 @@ function lastMetadata(bug: Bug, name: string): string | undefined {
 }
 
 function blockerIds(bug: Bug): string[] {
-  const value = lastMetadata(bug, blockersKey);
-  if (value === undefined || value === '') return [];
-  const ids = value.split(' ');
-  if (!ids.every((id) => /^[0-9a-f]{64}$/.test(id)))
-    throw new FormatError(`the ${blockersKey} metadata is not a list of local issue IDs`, bug.id);
-  return ids;
+  const ids = new Set<string>();
+  for (const { metadata } of bug.packs.flatMap((pack) => pack.ops)) {
+    const change = metadata[blockerChangeKey];
+    const list = metadata[blockersKey];
+    if (change !== undefined) {
+      if (!/^[+-][0-9a-f]{64}$/.test(change))
+        throw new FormatError(`the ${blockerChangeKey} metadata is not a change of a local issue ID`, bug.id);
+      if (change.startsWith('+')) ids.add(change.slice(1));
+      else ids.delete(change.slice(1));
+    } else if (list !== undefined) {
+      const full = list === '' ? [] : list.split(' ');
+      if (!full.every((id) => /^[0-9a-f]{64}$/.test(id)))
+        throw new FormatError(`the ${blockersKey} metadata is not a list of local issue IDs`, bug.id);
+      ids.clear();
+      for (const id of full) ids.add(id);
+    }
+  }
+  return [...ids];
 }
 
 function authored(shot: Snapshot, author: (identity: string) => string | null): Authored[] {
@@ -220,8 +233,10 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
     }
   }
 
-  async function writeBlockers(n: IssueKey, id: string, ids: readonly string[]) {
-    await write(n, id, [{ type: noOp, fields: {}, metadata: { [blockersKey]: ids.join(' ') } }]);
+  // The full list stays beside the change because a v4 engine reads only that key.
+  async function writeBlockers(n: IssueKey, id: string, ids: readonly string[], change: string) {
+    const metadata = { [blockersKey]: ids.join(' '), [blockerChangeKey]: change };
+    await write(n, id, [{ type: noOp, fields: {}, metadata }]);
     await writeRefreshHint(main, n);
   }
 
@@ -397,13 +412,16 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
       const added = (await load(blocker)).bug.id;
       const ids = blockerIds(bug);
       if (ids.includes(added)) return;
-      await writeBlockers(n, bug.id, [...ids, added]);
+      await writeBlockers(n, bug.id, [...ids, added], `+${added}`);
     }),
     removeBlocker: guard(async (n: IssueKey, blocker: IssueKey) => {
       const { bug } = await load(n);
       const ids = blockerIds(bug);
-      const kept = ids.filter((id) => keyOf(id) !== blocker);
-      if (kept.length < ids.length) await writeBlockers(n, bug.id, kept);
+      let kept = ids;
+      for (const gone of ids.filter((id) => keyOf(id) === blocker)) {
+        kept = kept.filter((id) => id !== gone);
+        await writeBlockers(n, bug.id, kept, `-${gone}`);
+      }
     }),
     setPriority: guard(async (n: IssueKey, level: Priority | null) => {
       const { bug } = await load(n);

@@ -2,16 +2,38 @@
 {
   "schema": 1,
   "name": "audit-each-written-document-with-a-fresh-reader",
-  "description": "Document changes passed writer-side checks and reviews, and a later fresh reader or review found faults: about 40 unsourced statements in six written documents (#354), lost facts in four cut documents (#415), and no audit in eleven tasks whose prompt forbade subagents, two with no reader form in the rule (#472) and nine with no decision line that names a reader (#486, #12, #533, #534, #537, #548, #549, #544, #543)",
+  "description": "Document changes passed writer-side checks and reviews, and a later fresh reader or review found faults: about 40 unsourced statements in six written documents (#354), lost facts in four cut documents (#415), and no audit in twelve tasks whose prompt forbade subagents, two with no reader form in the rule (#472) and ten with no decision line that names a reader (#486, #12, #533, #534, #537, #548, #549, #544, #543, #546)",
   "tags": [
     "process",
     "false-negative",
     "recurring"
   ],
-  "date": "2026-12-23",
+  "date": "2026-12-26",
   "status": "active",
-  "source": "The implement session of #544 on Claude Code, Task 7, 2026-12-23\n\nThe implement session of #549 on Claude Code, Task 1 and its review, 2026-12-23\n\nThe implement session of #548 on Claude Code, Task 3, 2026-12-23\n\nThe implement session of #537 on Claude Code, Task 7 and its review, 2026-12-20\n\nThe implement session of #533 on Claude Code, Task 1 and its review, 2026-12-16\n\nThe implement session of #12 on Claude Code, Task 10 and its review, 2026-12-14\n\nThe implement session of #486 on Claude Code, Task 5 and its review, 2026-12-13\n\nThe implement session of #472 on Claude Code, Tasks 1 and 2 and the review of Task 2, 2026-12-09\n\nThe implement session of #415 on Claude Code, Verify phase V6, 2026-11-30\n\nimplement #354, Verify V7 (claim audit) of the documents of Task 3",
+  "source": "The build of #546, task 10: the report of the implementer and its review.\n\nThe implement session of #544 on Claude Code, Task 7, 2026-12-23\n\nThe implement session of #549 on Claude Code, Task 1 and its review, 2026-12-23\n\nThe implement session of #548 on Claude Code, Task 3, 2026-12-23\n\nThe implement session of #537 on Claude Code, Task 7 and its review, 2026-12-20\n\nThe implement session of #533 on Claude Code, Task 1 and its review, 2026-12-16\n\nThe implement session of #12 on Claude Code, Task 10 and its review, 2026-12-14\n\nThe implement session of #486 on Claude Code, Task 5 and its review, 2026-12-13\n\nThe implement session of #472 on Claude Code, Tasks 1 and 2 and the review of Task 2, 2026-12-09\n\nThe implement session of #415 on Claude Code, Verify phase V6, 2026-11-30\n\nimplement #354, Verify V7 (claim audit) of the documents of Task 3",
   "incidents": [
+    {
+      "id": "7892b9c9-d59f-4db6-b039-51ec2fb11cf5",
+      "date": "2026-12-26",
+      "action": "The coordinator sent the first dispatch of the document task with no line that names the reader of the audit.",
+      "expected": "A line For Task 10 in progress.md names the reader and its form before the first dispatch.",
+      "observed": "The implementer reported that no reader was named and that the audit did not run. The review then found wrong colors, sizes, and a wrong tile structure in DESIGN.md.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "The dispatch names none, so the reader audit was not run. This is a missing audit.",
+        "reference": "issue #546, task 10, report of the implementer"
+      },
+      "inference": "Inferred: the coordinator did not read the lesson lines of the task in the local plan before the dispatch.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "5c71b287",
+      "lesson": {
+        "name": "audit-each-written-document-with-a-fresh-reader",
+        "revision": "d96ed6f6a42a50a530224543904e75ff0479aea8",
+        "digest": "6d303492f35b98ac3ef0c90b301e2a048a154bb12394076230089d386d6da094"
+      }
+    },
     {
       "id": "473fe86e-9f5e-4334-a04b-2acced759224",
       "date": "2026-12-23",
@@ -283,7 +305,7 @@
       "revision": "dc9d2c7"
     }
   ],
-  "recurrences": 11,
+  "recurrences": 12,
   "reviews": [
     {
       "id": "3300c70b-3e1e-4082-8761-befb381bc4a1",
@@ -436,6 +458,22 @@
         "detail": "dispatch next refuses the first implementer dispatch of a plan task whose lesson lines hold audit-each-written-document-with-a-fresh-reader while no line For Task <N>: of progress.md names a reader; or the skill plan writes the reader and its form into the audit step of each document task. These are the eighth and the ninth build with this cause (#486, #12, #533, #534, #537, #548, #549, #544, #543). The structural work needs separate authorization; this review changes lesson data only.",
         "owner": "the maintainer of the plugin celetis"
       }
+    },
+    {
+      "id": "bfb7b16c-5b85-4d7c-8dc4-fc73ff621815",
+      "requestDigest": "74ab08c48d1c1ff21ea058a32c8278da8e8c3e5cb0bb946234116206e009f310",
+      "date": "2026-12-26",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #615; claude child opus/high\n\nMerge (reviewer rule: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposed rule, a line For Task <N>: in progress.md that names the reader before the first dispatch next, is already in the rule of the active lesson. The incident names that lesson with the diagnosis not-followed. This review read progress.md and task-10-findings-1.md in the build folder of #546. They record the missing reader and the audit that did not run, and progress.md itself calls the omission a recurrence of this lesson. The survivor keeps its name and rule unchanged, takes the incident, keeps every prior incident and review, and adds the case to What happened, Root cause, and Fix. The cause stays an inference. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "name-the-reader-of-a-document-task-before-its-first-dispatch",
+        "audit-each-written-document-with-a-fresh-reader"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "dispatch next refuses the first implementer dispatch of a plan task whose lesson lines hold audit-each-written-document-with-a-fresh-reader while no line For Task <N>: of progress.md names a reader; or the skill plan writes the reader and its form into the audit step of each document task. This is the tenth build with this cause (#486, #12, #533, #534, #537, #548, #549, #544, #543, #546). The structural work needs separate authorization; this review changes lesson data only.",
+        "owner": "the maintainer of the plugin celetis"
+      }
     }
   ]
 }
@@ -469,6 +507,8 @@ In the build of #544, Task 7 wrote ADR-0216 and changed ADR-0136 and ADR-0004. T
 
 In the build of #543, Task 12 edited `DESIGN.md`. The plan listed this lesson for the task, and no line `For Task 12:` in `progress.md` named a reader. The child committed at a7cf4d96 with no audit and reported the gap. The task review then found that the document gave the waiting card an orange border and tint that the spec and the component do not have, and that it kept old text on the columns, Pipeline, the epic row, and the card rows. 8a3f198d corrected the document.
 
+In the build of #546, Task 10 changed `DESIGN.md`. The plan listed this lesson for the task. The coordinator sent the first dispatch with no line `For Task 10:` in `progress.md` that names a reader. The child ran no audit and reported the gap. The task review then found wrong colors, wrong sizes, and a wrong tile structure in the document. The coordinator named the reader in a later line.
+
 ## Root cause
 
 Inference, not proven: the writer and each check that reads with the writer's context (the parent source check of #354, the task reviews with the writer's ledger in #415) share one view of the sources, so a synthesis past a source looks sourced, and a dropped fact with a plausible owner looks owned. An independent reader that must find a file for each statement, or an owner for each deleted statement, finds the gap. Alternatives: in #354 the writers did not follow the rule "Write each claim only from a source"; in #415 the reviews had the means and missed the facts anyway. The evidence does not separate these causes.
@@ -491,6 +531,8 @@ For #549, inferred: the coordinator wrote decision lines only for the conflicts 
 
 For #544 and #543, inferred, not proven: the coordinator wrote the decision lines from the results of the task before, and did not read the lesson lines of the document task as rules for itself, as in #12 and #537. Alternative for #544: the step text of the plan, "the task reviewer does this audit", hid the need. Alternative for the faults of #543: the first child did not compare its sentences with the components. The evidence does not separate these causes.
 
+For #546, inferred: the coordinator did not read the lesson lines of the task in the local plan before the dispatch, as in #12 and #537. The evidence does not prove this cause.
+
 ## Fix
 
 Proposed, not enforced: step 5 of the skill `document` runs one fresh audit child for each written document and sends each listed statement back to the writer once; and the plan carries this rule in each task that writes, rewrites, or cuts a document, so the audit runs inside that task and not only in a later Verify phase. Both need a separately authorized change of a skill. The rule stays text: whether a statement is a synthesis of its sources, and whether a deleted fact has another owner, need judgment, and which tasks change a document is a judgment of the plan.
@@ -510,6 +552,8 @@ After #548, not enforced: the same refusal of `dispatch next`. This is the sixth
 After #549, not enforced: the same refusal of `dispatch next`. This is the seventh build with this omission (#486, #12, #533, #534, #537, #548, #549). The check rejects this case too, because the task had no decision line. The authorization and the owner stay as above.
 
 After #544 and #543, not enforced: the same refusal of `dispatch next`. These are the eighth and the ninth build with this omission (#486, #12, #533, #534, #537, #548, #549, #544, #543). The check rejects both cases too, because no line named a reader. The authorization and the owner stay as above.
+
+After #546, not enforced: the same refusal of `dispatch next`. This is the tenth build with this omission (#486, #12, #533, #534, #537, #548, #549, #544, #543, #546). The check rejects this case too, because no line named a reader at the first dispatch. The authorization and the owner stay as above.
 
 ## Rule
 

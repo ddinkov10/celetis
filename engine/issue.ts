@@ -610,7 +610,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     if (!epic && first.startsWith('## ')) die('usage', `${file} starts with a ## line; give the text with no heading`);
     if (name === 'spec' && first.startsWith('Spec:'))
       die('usage', `${file} starts with Spec:; give the spec with no Spec: line`);
-    if (name === 'effort' && !text.trim()) die('usage', `${file} is empty; give the reason of the model and the level`);
+    if (!epic && !text.trim()) die('usage', `${file} is empty; give the text of ${name}`);
   }
   const { operation, main, config } = await enter(explicit);
   if (epic) {
@@ -753,16 +753,15 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
       }
     } catch (error) {
       const details = reasons(gh, error);
-      const uncertain = error instanceof TrackerError && error.uncertain;
-      if (done === 0 && (uncertain || (name === 'defer' && !(error instanceof TrackerError && error.refused))))
-        die('blocked', unclearComment(n, name), ...details);
-      if (done === 0 && onPlane(gh) && error instanceof TrackerError && !error.refused)
+      if (done === 0 && error instanceof TrackerError && error.refused)
+        die('blocked', `#${n}: the write failed; nothing changed`, ...details);
+      if (done === 0 && comment !== undefined) die('blocked', unclearComment(n, name), ...details);
+      if (done === 0)
         die(
           'blocked',
           `#${n}: the write has no readable answer; the change can be on the issue, so read the issue before you run ${name} again`,
           ...details,
         );
-      if (done === 0) die('blocked', `#${n}: the write failed; nothing changed`, ...details);
       const rest = writes.slice(done);
       const left: LeftSteps = {
         add: rest.flatMap((write) => write.add ?? []),

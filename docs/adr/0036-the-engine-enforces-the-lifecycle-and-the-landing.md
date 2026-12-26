@@ -72,8 +72,8 @@ write command in this issue; `land` refuses while `ready-for-human` is on, also 
 in a shell; the work comes in layers; and a cleared hotfix stop shows "land it by hand".
 
 **One set of rules over the ordered timeline.** The `Tracker` of `engine/lib/tracker/tracker.ts`
-reads one issue. Its GitHub adapter reads, when the issue has a comment, its whole timeline with
-one paginated call. It keeps the comments and the label
+reads one issue. Its GitHub adapter reads its whole timeline with one
+paginated call. It keeps the comments and the label
 changes in timeline order. `factsOf` in `engine/lib/workflow.ts` computes the facts from that
 history:
 

@@ -54,9 +54,9 @@ landing, and for another repository (ADR-0126).
   which the adapter computes with the prefix rule of the old `parentKey`: a parent URL in another repository gives
   `null`. The resolver keys its epic map by the key and checks `parent.key === n` where it compared the API URL of
   the parent.
-- **D3. `view` reads the whole timeline.** The port method `history(n)` reads the timeline also for an issue with no
-  comment, so `view` shows each label change. `read(n)` keeps its rule (no timeline read with no comment), so the
-  resolver keeps its call sequence.
+- **D3. `view` and `read(n)` read the whole timeline.** The port method `history(n)` reads the timeline also for an issue with no
+  comment, so `view` shows each label change. The `read(n)` method reads it too, so both give the same history for such an issue.
+  Each issue with no comment adds one timeline call to a `read(n)`.
 - **D4. The project URL of the epic snapshot** is the method `project()` of the `Tracker` port, and the forms of the
   repository and of a child URL are the `forms` of the port (ADR-0126).
 - **D5. The setup status** imports `loggedIn` of the GitHub client only for the GitHub tracker (ADR-0126).

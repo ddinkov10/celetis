@@ -2,17 +2,34 @@
 {
   "schema": 1,
   "name": "read-the-diff-of-each-edit-before-the-commit-and-the-report",
-  "description": "Document edits went wrong while the gate passed: an exact-string edit deleted a heading, and edits that a refused shell call never ran were reported or committed as done",
+  "description": "Document edits went wrong while the gate passed: an exact-string edit deleted a heading, edits that a refused shell call never ran were reported or committed as done, and a repair report called a line wrap and a padding done that did not hold in the file",
   "tags": [
     "process",
     "git",
     "regression",
-    "false-positive"
+    "false-positive",
+    "refix"
   ],
-  "date": "2026-11-09",
+  "date": "2026-12-26",
   "status": "active",
-  "source": "Task 1 review of ddinkov10/celetis#262 (commit e832b37), reported by the implementer child and confirmed by the coordinator\n\nTask 4 of ddinkov10/celetis#265 (the board reference), task review and fix round 1, found by the task reviewer child and confirmed by the coordinator",
+  "source": "The build of #546, task 10, review 2\n\nTask 1 review of ddinkov10/celetis#262 (commit e832b37), reported by the implementer child and confirmed by the coordinator\n\nTask 4 of ddinkov10/celetis#265 (the board reference), task review and fix round 1, found by the task reviewer child and confirmed by the coordinator",
   "incidents": [
+    {
+      "id": "d07ae15c-343a-4201-ac1c-84beafc826c9",
+      "date": "2026-12-26",
+      "action": "The implementer reported the line wrapping and the tile padding as done.",
+      "expected": "Each item that a repair report calls done holds in the committed file.",
+      "observed": "The review measured 14 added lines over 110 characters, and the padding claim differs from throughput.tsx lines 69 and 76.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Line wrapping: NOT ADDRESSED, although the report says \"wrapping done\".",
+        "reference": "issue #546, task 10, review 2"
+      },
+      "inference": "Inferred: no check ran after the last edit.",
+      "diagnosis": [
+        "unknown"
+      ]
+    },
     {
       "id": "262-t1-agents-heading-removed-01",
       "date": "2026-11-09",
@@ -82,7 +99,7 @@
       "revision": "eec5885"
     }
   ],
-  "recurrences": 3,
+  "recurrences": 4,
   "reviews": [
     {
       "id": "0c4f9ebd-d31f-466e-8edf-9b60dfa1247d",
@@ -99,6 +116,22 @@
         "state": "proposed",
         "detail": "Structural follow-up from proposal 332f677c, which needs separate authorization: before the scoped re-review, the coordinator checks that each finding marked fixed names a file and line inside a hunk of the fix diff, and refuses the report when one does not."
       }
+    },
+    {
+      "id": "4c5e0bca-eb41-4b23-a737-77b18b8032cb",
+      "requestDigest": "0f072ff17063f57666e311226fd5627d1ec0c0fcd25556de21e2cab23bef320a",
+      "date": "2026-12-26",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #615; claude child opus/high\n\nMerge (reviewer rule: merge a proposal into an active lesson that states the same rule, and keep every incident). Both rules check each finding against the committed text before a report calls it done, and incident c41ba953 of the active lesson is the same mistake. This review read task-10-findings-2.md of #546 and the commits f2b8aa49 and d5862a46. A count of the added lines of f2b8aa49 over 110 characters gives 14, and throughput.tsx lines 69 and 76 have other paddings than the document. The survivor keeps its name, takes the incident, and keeps every prior incident and review. Its rule gains the one part that it did not state: a check of each item after the last edit, with its result in the report. The cause stays an inference. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "read-the-file-again-before-a-finding-is-reported-as-done",
+        "read-the-diff-of-each-edit-before-the-commit-and-the-report"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "Before the scoped re-review, the coordinator checks that each finding marked fixed names a file and line inside a hunk of the fix diff, and refuses the report when one does not. This check does not reject the incident of #546, because a hunk does not show that the whole item holds; that part stays text. The structural work needs separate authorization; this review changes lesson data only.",
+        "owner": "the maintainer of the plugin celetis"
+      }
     }
   ]
 }
@@ -107,15 +140,19 @@
 
 ## What happened
 
-Four incidents in two builds. In Task 1 of #262, a task added one paragraph at the end of the section "Verify gate" of `AGENTS.md`. The exact-string edit used the next heading line, `## General text`, as the end of its old text, and the new text did not keep that line. The implementer checked only `git status`, and committed. The task review found that the heading was gone and that a double blank line remained. The fix restored the heading.
+Five incidents in three builds. In Task 1 of #262, a task added one paragraph at the end of the section "Verify gate" of `AGENTS.md`. The exact-string edit used the next heading line, `## General text`, as the end of its old text, and the new text did not keep that line. The implementer checked only `git status`, and committed. The task review found that the heading was gone and that a double blank line remained. The fix restored the heading.
 
 In Task 4 of #265, the implementer described a kept sentence of `engine/board/README.md` as "one sentence with no link or code", but the committed text had two links and a full restatement. In fix round 1, the same implementer reported two findings as fixed, but the fix commit had no hunk for them: the three bullets were unchanged. It later reported the cause: the edit shared one shell call with `git add`, the worktree guard refused the whole call, and it committed and reported from its plan. In Task 6 of the same build, another implementer's append of a kept paragraph was refused by the same guard; the first shorten commit dropped the paragraph, and the implementer found the hunk only because it read the diff before its report.
 
-The verify gate passed each time. A review found the first three; the diff read found the fourth.
+In Task 10 of #546, the second attempt changed only `DESIGN.md` (f2b8aa49). Its report called the line wrapping and the tile padding done. The review measured 14 added lines over 110 characters. The document gave the tile a padding of 20px, and `throughput.tsx` has other paddings at lines 69 and 76. d5862a46 repaired both items.
+
+The verify gate passed in the four incidents of #262 and #265. The task reviews found three of them, and the diff read found the Task 6 incident. The task review found the incident of #546.
 
 ## Root cause
 
 Inferred, not observed by the coordinator: in #262, the old text of the edit included a neighbouring line as an anchor, and the new text dropped it; in #265, a refused step of a command chain was read as done, so a report or a commit described the planned text, not the committed text. In each case no diff of the edited file was read before the commit or the report. Uncertain: whether the first #265 incident (the wrong description of a kept sentence) has the same cause, and whether another diff tool would have shown the #262 deletion to its implementer. No gate reads these sentences or the heading list of `AGENTS.md`, so only a review or a diff read compares the result with the intended change.
+
+For #546, inferred: the implementer ran no check of the two items after its last edit. The fix had hunks in the document, so a hunk alone did not show that the whole item held.
 
 ## Anti-pattern
 
@@ -134,10 +171,12 @@ Proposed prevention, as text: make each file edit in a call of its own, and trea
 
 Proposed structural follow-up, which needs separate authorization: the coordinator checks before the scoped re-review that each finding marked fixed names a file and line inside a hunk of the fix diff, and refuses the report when one does not. The rest stays text: which removed lines are intended, and which hunk fixes which finding, need judgment, and the gate cannot tell an intended deletion of a heading from an unintended one.
 
+After #546, proposed as text: the repair report gives, for each item, the command or the line that shows the item after the last edit. The verify gate does not check the wrap of `DESIGN.md`. The hunk check above does not reject this incident, because a hunk shows an edit and not its result.
+
 ## Detection signature
 
 A document diff with a removed heading or other removed line that the task did not ask for; a double blank line where a heading was; a fix report that marks a finding fixed while `git diff <fix base>..HEAD` has no hunk at the cited lines; a re-review verdict NOT ADDRESSED for a finding that the report called fixed; a refused shell call before a commit.
 
 ## Rule
 
-Applies when a task, a repair, or a fix edits a tracked document (Markdown, a skill, a module, an ADR, `AGENTS.md`), in particular with an exact-string replace whose old text includes a line outside the intended change or with a shell command; and when an implementer or a fixer reports a finding as fixed or describes text that it committed. Action: make each file edit in a call of its own, and treat a refused call as one that ran nothing. Before the commit, read `git diff <base> -- <file>` for each edited document, and confirm that each removed line is one that the task removes. Before the report, read the diff of the fix commit for each edited file, write for each finding the file and the line of the hunk that holds its edit, and describe committed text only from the file at the commit. Check: the task report names the diff command for each edited document; the diff shows no removed line that the task did not ask for; each finding marked fixed names a hunk that `git diff <fix base>..HEAD` shows; and each description of committed text matches `git show HEAD:<file>` at the cited lines.
+Applies when a task, a repair, or a fix edits a tracked document (Markdown, a skill, a module, an ADR, `AGENTS.md`), in particular with an exact-string replace whose old text includes a line outside the intended change or with a shell command; and when an implementer or a fixer reports a finding as fixed or describes text that it committed. Action: make each file edit in a call of its own, and treat a refused call as one that ran nothing. Before the commit, read `git diff <base> -- <file>` for each edited document, and confirm that each removed line is one that the task removes. Before the report, read the diff of the fix commit for each edited file, write for each finding the file and the line of the hunk that holds its edit, and describe committed text only from the file at the commit. After the last edit, run one check for each item that the report calls done: a command for a measurable item, or a read of the committed line and of its source line. Put the result beside the item. Check: the task report names the diff command for each edited document; the diff shows no removed line that the task did not ask for; each finding marked fixed names a hunk that `git diff <fix base>..HEAD` shows; each item called done has its result, taken from the committed bytes; and each description of committed text matches `git show HEAD:<file>` at the cited lines.

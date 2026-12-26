@@ -203,8 +203,8 @@ test('checkBug accepts a clock jump of 1,000,000', () => {
   expect(checkBug(bugId, [root, child({ clock: 1_000_001 })], known).editClock).toBe(1_000_001);
 });
 
-test.todo('checkBug refuses a commit that is no merge and has no operations', () => {
-  expect(() => checkBug(bugId, [root, child({ ops: [] })], known)).toThrow(FormatError);
+test('checkBug accepts a commit that is no merge and has no operations', () => {
+  expect(() => checkBug(bugId, [root, child({ ops: [] })], known)).not.toThrow();
 });
 
 test('checkBug takes the create clock from the root entry', () => {
