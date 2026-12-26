@@ -56,9 +56,9 @@ The maintainer agreed on 2026-12-26 to the push of the lane, the captures branch
 3. **The end.** On each machine, `land` deletes the remote lane branch only at a tip that the local lane or the lane base contains. Each other branch stays, with a warning. After HTTP 403, `land` parks the branch: it moves the branch to the head of the lane base, with a lease on the same tip.
 4. **The workflow.** `parked-lanes.yml` of this repository deletes a lane branch when `main` contains its pushed commit. A product project gets no workflow from Celetis.
 5. **The captures.** In a cloud session with the tracker `github`, a comment with an attachment stores its files on the branch `celetis/captures`.
-   - The branch has no common history with the trunk. Each file has the path `<n>/<hash>/<file name>`. The comment links to the commit, not to the branch.
+   - The branch has no common history with the trunk. Each file has the path `<n>/<hash>/<file name>`. The address in the comment names the commit, not the branch.
    - The push has no force. After a faster writer, the act makes the commit again on the new tip. After 5 pushes it exits 6, with nothing on the issue.
-   - Nothing deletes or rewrites this branch, because the links of the issues need it.
+   - Nothing deletes or rewrites this branch, because the addresses in the issues need it.
 
 A person releases a held lane from a computer, because the board does not run in a cloud session. A press that finds no lane, or an old one, names `worktree <n>`.
 
@@ -78,7 +78,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - **Custom refs such as `refs/celetis/`.** The proxy refuses each push that is not to a branch.
 - **Only the warning after a refused deletion.** The maintainer then deletes a branch by hand for each lane. A reopened issue would take the old commits.
 - **A workflow on the event "issue closed".** It races with the landing, and it needs its own test for lost commits.
-- **A captures branch for each issue.** It needs a cleanup, and a deletion breaks the links of the issue.
+- **A captures branch for each issue.** It needs a cleanup, and a deletion breaks the addresses in the issue.
 - **A public image host.** It gives the captures to a third party.
 - **The captures on the lane branch.** The landing removes that branch.
 

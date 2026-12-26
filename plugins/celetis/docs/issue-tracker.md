@@ -23,7 +23,8 @@ The skills use these forms:
 - **Comment**: `celetis --agent <host> issue <n> comment <file>`, with one
   `--attach '<file>#<alt text>'` for each image or video. In a cloud session with the GitHub
   tracker, the act stores each file on the branch `celetis/captures`. Then it posts a comment that
-  links each file (ADR-0139 of the plugin `celetis`).
+  names each file with its address. The platform puts that address in code marks, so a reader copies
+  it into a browser (ADR-0139 of the plugin `celetis`).
 
 Each issue write in the repository of the checkout goes through an act
 ([the entry](../references/procedures/entry.md#the-contract), **Tracker.**), so each write leaves

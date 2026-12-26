@@ -160,8 +160,9 @@ agent. A native `Agent` result of 2.1.330 names its model in `resolvedModel` and
 - A cloud session on 2026-12-26 (#630): the GitHub proxy refuses GraphQL, so the act `issue <n>
   comment` stores captures on the branch `celetis/captures` there (ADR-0139).
 - 2.1.358 in a cloud session on 2026-12-26 (#630): the platform changes a Markdown image before the
-  text reaches GitHub. It removes the `!` and puts the address in code marks. So the act links each capture
-  and shows no image (ADR-0139).
+  text reaches GitHub. It removes the `!` and puts the address in code marks. It does the same with the
+  address of a plain link. So the comment shows no image, and a reader copies each address into a
+  browser (ADR-0139).
 - `plugins/celetis/docs/workflow.md`, "Acceptance status", separates observed versions from open checks.
 
 ## The module index
