@@ -7,7 +7,7 @@ import { exits } from '../contract/contract.ts';
 import { hostAvailability, selectHost, unwiredCause } from '../host/host.ts';
 import { isHost } from '../host/names.ts';
 import { lineOf, type Next } from '../resolver/lines.ts';
-import { nextIssue } from '../resolver/resolver.ts';
+import { nextIssues } from '../resolver/resolver.ts';
 import { readRecovery, recoveryOwner } from '../run/quota-recovery.ts';
 import { issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
 import { commitMigration, type LocalRecord, readLocalRecord } from '../state/migration.ts';
@@ -480,7 +480,11 @@ export async function pinnedRefusal(main: string, pinned: Host): Promise<string 
   return (await readWiredHosts(main)).includes(pinned) ? null : `queue: ${unwiredCause(pinned)}`;
 }
 
-export async function readQueueView(operation: Operation, signal?: AbortSignal): Promise<QueueView> {
+export async function readQueueView(
+  operation: Operation,
+  signal?: AbortSignal,
+  known: ReadonlyMap<IssueKey, Next> = new Map(),
+): Promise<QueueView> {
   let record: QueueRecord | null = null;
   try {
     signal?.throwIfAborted();
@@ -489,11 +493,13 @@ export async function readQueueView(operation: Operation, signal?: AbortSignal):
     record = await readQueue(main, common);
     const pinned = explicitHost(record?.choice);
     const refusal = pinned ? await pinnedRefusal(main, pinned) : null;
+    const unread = (record?.entries ?? []).map((entry) => entry.number).filter((number) => !known.has(number));
+    const read = await nextIssues(unread, operation, signal);
     const items: QueueItem[] = [];
     for (const number of record?.numbers ?? []) {
       const entry = entryOf(record, number);
       if (!entry) continue;
-      const next = (await nextIssue(number, operation, signal)).next;
+      const next = known.get(number) ?? read.get(number) ?? null;
       const owner = await queueOwner(main, number);
       const recovery = entry.state === 'quota-wait' && owner ? await readRecovery(main, number) : null;
       const kept =
