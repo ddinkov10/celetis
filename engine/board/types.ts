@@ -139,6 +139,7 @@ export type Session = {
   sessionId: string;
   agent: Host;
   status: TerminalStatus;
+  kind: DialogKind | null;
   statusMs: number | null;
   turn: number;
   stepEnd: 'checking' | 'waiting' | 'exiting' | null;

@@ -1,7 +1,10 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
+import type { RunRow } from '../lib/daemon/types.ts';
 import { bunArgs } from '../lib/process/process.ts';
 import type { Terminal } from '../lib/terminal/types.ts';
-import { sessionsOf } from './place.ts';
+import type { IssueKey } from '../lib/tracker/key.ts';
+import { place, sessionsOf } from './place.ts';
+import type { Session } from './types.ts';
 
 const sessionsOfForeground = (foreground: string[]) =>
   sessionsOf(
@@ -38,4 +41,62 @@ test('a tab outside an engine folder or of another command is not a session', ()
   expect(sessionsOfForeground(['bun', ...bunArgs('/old/tools/intake.ts', [])])).toHaveLength(0);
   expect(sessionsOfForeground(['bun', ...bunArgs('/old/engine/daemon.ts', [])])).toHaveLength(0);
   expect(sessionsOfForeground(['bun', ...bunArgs('/old/tools/celetis', ['intake'])])).toHaveLength(0);
+});
+const NOW = 1_000_000;
+const failure = { cause: 'provider-fault', detail: 'd', error: null, retry: null, attempt: 'a' } as const;
+
+const cardOf = (live: Partial<Session>, row: Partial<RunRow> = {}) => {
+  const session: Session = {
+    sessionId: 't',
+    agent: 'claude',
+    status: 'idle',
+    kind: null,
+    statusMs: 0,
+    turn: 1,
+    stepEnd: null,
+    issue: '7' as IssueKey,
+    step: 'implement',
+    label: '#7 implement',
+    cwd: '/',
+    since: new Date(0).toISOString(),
+    ...live,
+  };
+  const run = { issue: '7', terminal: 't', state: 'running', host: 'claude', failure, ...row } as RunRow;
+  const { columns } = place({ sessions: [session], board: null, noRun: null, launches: {}, runs: [run], now: NOW });
+  const [column, cards] = Object.entries(columns).find(([, list]) => list.length > 0) ?? ['none', []];
+  return { column, state: cards[0]?.state, waitFor: cards[0]?.waitFor, failure: cards[0]?.failure };
+};
+
+describe('a card of a session whose run row has a failure', () => {
+  test.each<[string, Partial<Session>, string, string]>([
+    ['working', { status: 'working' }, 'running', 'works'],
+    ['permission dialog', { status: 'blocked', kind: 'permission' }, 'needs', 'waits'],
+    ['question dialog', { status: 'blocked', kind: 'question' }, 'needs', 'waits'],
+    ['turn ended 14999 ms ago', { statusMs: NOW - 14_999 }, 'running', 'works'],
+    ['done 14999 ms ago', { status: 'done', statusMs: NOW - 14_999 }, 'running', 'works'],
+    ['step check within the quiet time', { statusMs: NOW - 1, stepEnd: 'checking' }, 'running', 'checks-step'],
+  ])('ignores the failure: %s', (_, live, column, state) => {
+    expect(cardOf(live)).toMatchObject({ column, state, failure: undefined });
+  });
+
+  test.each<[string, Partial<Session>]>([
+    ['error', { status: 'error', statusMs: NOW }],
+    ['refused sign-in', { status: 'blocked', kind: 'auth', statusMs: NOW }],
+    ['unknown dialog', { status: 'blocked', kind: null, statusMs: NOW }],
+    ['idle for 15000 ms', { statusMs: NOW - 15_000 }],
+    ['done for 15000 ms', { status: 'done', statusMs: NOW - 15_000 }],
+    ['idle with no known time', { statusMs: null }],
+  ])('shows Failed: %s', (_, live) => {
+    expect(cardOf(live)).toMatchObject({ column: 'needs', state: 'failed', failure: { cause: 'provider-fault' } });
+  });
+
+  test('a waiting retry shows its time on a stopped card only', () => {
+    const row = { failure: { ...failure, retry: { index: 1, at: NOW + 60_000 } } } as Partial<RunRow>;
+    expect(cardOf({ status: 'error' }, row).failure).toMatchObject({ retry: { index: 1 }, actions: [] });
+    expect(cardOf({ status: 'working' }, row).failure).toBeUndefined();
+  });
+
+  test('a stopping row stays stopping', () => {
+    expect(cardOf({ status: 'error' }, { state: 'stopping' })).toMatchObject({ state: 'stopping', failure: undefined });
+  });
 });

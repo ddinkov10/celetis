@@ -445,6 +445,20 @@ shows it. The first row that matches gives the column of a session of an issue:
 | `idle`, `done`, or `error`: a live daemon checks or closes this turn | Running | `checks step` |
 | `idle`, `done`, or `error`: the agent is ready for the next prompt | Needs you | `turn ended` |
 
+A run row can have a `failure`, in a state other than `stopping`. Its session then makes a `failed`
+card in Needs you only while the failure stops the session. Else the failure does not count: the card is the
+one of the same session with no `failure` in its row. As each session with a
+run row, it shows `works` in the first 15 seconds of an ended turn or a dialog. A `checks step` card
+stays. The first row that matches decides:
+
+| Status | The failure |
+|---|---|
+| `working` | Does not count |
+| `blocked` for an approval (`permission`) or an answer (`question`) | Does not count |
+| `error`, or `blocked` for a sign-in (`auth`) or for an unknown dialog | Stops the session |
+| `idle` or `done` for less than 15 seconds | Does not count |
+| `idle` or `done` for 15 seconds or more, or with no known time | Stops the session |
+
 Each board request, also a local one, reads the private step-end record of the daemon from the
 common Git directory, with no GitHub request. The record counts only for a live daemon, and only for
 the recorded terminal and its hc `turn`; a later turn starts with no verdict, even when the board
@@ -500,8 +514,8 @@ sees a live session with no record during the takeover
 - The card menu has Hold landing when the row is `holdable`, also on a session card and with a dirty
   main checkout.
 - A `failed` card offers Resume or Start fresh by `failure.actions`; a `codex` attempt has no Start
-  fresh. A session card whose run row has `failure` is `failed` too, also while its session works,
-  and has no actions while a retry waits. An issue card has no actions while a press of its issue is
+  fresh. A session card is `failed` too while the `failure` of its run row stops its session. It then has
+  no actions while a retry waits. An issue card has no actions while a press of its issue is
   open or `noRun` is set.
 - Set aside shows on a `no progress`, `failed`, or `dirty tree` card while its issue press is open.
   Stop shows on a session card only while the run row of its issue has its terminal, the row state
