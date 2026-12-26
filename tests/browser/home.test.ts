@@ -219,6 +219,21 @@ test('the head of the Done tab keeps its words and Got it inside the frame', asy
   await clean();
 });
 
+test('the Done act of a finished row starts under its title', async ({ page, board, viewport }) => {
+  test.skip((viewport?.width ?? 0) >= 720, 'the act stands under the title only below 720px');
+  const clean = await open(page, board, () => ({}));
+  const act = doneOf(page, 'done', 0);
+  const label = await act.evaluate((element) => {
+    const range = element.ownerDocument.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().x;
+  });
+  expect(Math.abs(label - (await boxOf(titleOf(page, 'done', 0))).x)).toBeLessThanOrEqual(1);
+  const target = await boxOf(act);
+  expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+  await clean();
+});
+
 test('the slots explain themselves in the panel', async ({ page, board }) => {
   const clean = await open(page, board, () => ({}));
   const button = home(page).getByRole('button', { name: '2 of 3 slots in use' });

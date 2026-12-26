@@ -2635,8 +2635,17 @@
     }
   }
   @media (width >= 720px) {
+    .min-\[720px\]\:row-span-3 {
+      grid-row: span 3 / span 3;
+    }
     .min-\[720px\]\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .min-\[720px\]\:grid-rows-subgrid {
+      grid-template-rows: subgrid;
+    }
+    .min-\[720px\]\:gap-y-0 {
+      row-gap: 0px;
     }
   }
   @container (width < 780px) {
@@ -2845,6 +2854,9 @@
     }
     .phone\:mr-0 {
       margin-right: 0px;
+    }
+    .phone\:-ml-2 {
+      margin-left: calc(var(--spacing) * -2);
     }
     .phone\:-ml-\[11px\] {
       margin-left: calc(11px * -1);

@@ -71,7 +71,7 @@ function RowItem({ row, board, now }: { row: Row; board: Board; now: number }) {
           )}
           <Button
             variant="quiet"
-            className="h-7 px-2 phone:h-11 phone:min-w-11"
+            className={cn('h-7 px-2 phone:h-11 phone:min-w-11', isDone && 'phone:-ml-2')}
             aria-label={`Done: ${title}`}
             onClick={() => handleRow(row)}
           >

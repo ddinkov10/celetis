@@ -55,6 +55,15 @@ test('a tile shows the change, the two weeks, and the history', async ({ page, b
   expect(errors).toEqual([]);
 });
 
+test('the parts of the two tiles share their rows', async ({ page, board }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the tiles stand side by side only from 720px');
+  const quiet = [...Array.from({ length: 6 }, () => week(20, null)), week(0, null), week(0, null)];
+  const errors = await open(page, board, { windows: quiet, error: null, readAt: null });
+  const top = async (at: number, part: string) => (await tiles(page).nth(at).locator(part).boundingBox())?.y;
+  for (const part of ['dl', 'dl + div']) expect(await top(1, part)).toBe(await top(0, part));
+  expect(errors).toEqual([]);
+});
+
 test('a tile with no data has no bars', async ({ page, board }) => {
   await open(page, board, { windows: null, error: 'boom', readAt: null });
   const landed = tiles(page).first();

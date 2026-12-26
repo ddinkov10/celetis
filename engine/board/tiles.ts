@@ -72,7 +72,7 @@ export const tileOf = (kind: Kind, board: Pick<Board, 'trends'>): Tile => {
       }
     }
   }
-  if (few) under.push(few);
+  if (few) under.push(under.length ? few.toLowerCase() : few);
   const weekOf = (value: number | null | undefined) =>
     value == null ? NONE : kind === 'landed' ? String(value) : `${value.toFixed(1)} d`;
   const changeText = change ? `, ${change.replace(/^(\S+) d /, '$1 days ')}` : '';

@@ -39,8 +39,12 @@ function Bars({ bars }: { bars: NonNullable<Tile['bars']> }) {
 function TileCard({ tile }: { tile: Tile }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a tile holds no form control, so it is no fieldset
-    <div role="group" aria-label={tile.name} className={cn(FRAME, 'grid content-start')}>
-      <div className="grid gap-4 px-5 py-5 phone:px-4">
+    <div
+      role="group"
+      aria-label={tile.name}
+      className={cn(FRAME, 'grid content-start min-[720px]:row-span-3 min-[720px]:grid-rows-subgrid')}
+    >
+      <div className="grid content-start gap-4 px-5 py-5 phone:px-4">
         <h3 className="m-0 text-sm font-semibold text-card-foreground">{tile.label}</h3>
         <div className="grid gap-1.5">
           <p className="m-0 flex items-center gap-2 text-[1.75rem] leading-9 font-semibold tracking-[-0.02em] text-foreground">
@@ -69,7 +73,7 @@ function TileCard({ tile }: { tile: Tile }) {
           </div>
         ))}
       </dl>
-      <div className="grid gap-3 px-5 py-4 phone:px-4">
+      <div className="grid content-start gap-3 px-5 py-4 phone:px-4">
         {tile.bars && <Bars bars={tile.bars} />}
         <p className="m-0 text-xs text-muted-foreground">{tile.foot}</p>
       </div>
@@ -83,7 +87,7 @@ export function Throughput() {
     <section className={SCREEN} id="area-throughput" aria-labelledby="area-throughput-title">
       <ScreenHeader id="area-throughput-title" title="Throughput" />
       <ScreenBody>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2 min-[720px]:gap-y-0">
           {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
         </div>
       </ScreenBody>

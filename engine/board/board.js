@@ -58474,7 +58474,7 @@ var tileOf = (kind, board) => {
     }
   }
   if (few)
-    under.push(few);
+    under.push(under.length ? few.toLowerCase() : few);
   const weekOf = (value) => value == null ? NONE3 : kind === "landed" ? String(value) : `${value.toFixed(1)} d`;
   const changeText = change ? `, ${change.replace(/^(\S+) d /, "$1 days ")}` : "";
   const trend = unread || few ? `${unread ?? few}.` : `Trend over the ${span}, from ${source}.`;
@@ -58520,10 +58520,10 @@ function TileCard({ tile }) {
   return /* @__PURE__ */ jsx_runtime43.jsxs("div", {
     role: "group",
     "aria-label": tile.name,
-    className: cn(FRAME2, "grid content-start"),
+    className: cn(FRAME2, "grid content-start min-[720px]:row-span-3 min-[720px]:grid-rows-subgrid"),
     children: [
       /* @__PURE__ */ jsx_runtime43.jsxs("div", {
-        className: "grid gap-4 px-5 py-5 phone:px-4",
+        className: "grid content-start gap-4 px-5 py-5 phone:px-4",
         children: [
           /* @__PURE__ */ jsx_runtime43.jsx("h3", {
             className: "m-0 text-sm font-semibold text-card-foreground",
@@ -58569,7 +58569,7 @@ function TileCard({ tile }) {
         }, name))
       }),
       /* @__PURE__ */ jsx_runtime43.jsxs("div", {
-        className: "grid gap-3 px-5 py-4 phone:px-4",
+        className: "grid content-start gap-3 px-5 py-4 phone:px-4",
         children: [
           tile.bars && /* @__PURE__ */ jsx_runtime43.jsx(Bars, {
             bars: tile.bars
@@ -58596,7 +58596,7 @@ function Throughput() {
       }),
       /* @__PURE__ */ jsx_runtime43.jsx(ScreenBody, {
         children: /* @__PURE__ */ jsx_runtime43.jsx("div", {
-          className: "grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2",
+          className: "grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2 min-[720px]:gap-y-0",
           children: board && ["landed", "median"].map((kind) => /* @__PURE__ */ jsx_runtime43.jsx(TileCard, {
             tile: tileOf(kind, board)
           }, kind))
@@ -59476,7 +59476,7 @@ function RowItem({ row, board, now }) {
         }),
         /* @__PURE__ */ jsx_runtime47.jsx(Button2, {
           variant: "quiet",
-          className: "h-7 px-2 phone:h-11 phone:min-w-11",
+          className: cn("h-7 px-2 phone:h-11 phone:min-w-11", isDone && "phone:-ml-2"),
           "aria-label": `Done: ${title}`,
           onClick: () => handleRow(row),
           children: "Done"

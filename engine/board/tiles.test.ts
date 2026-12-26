@@ -84,7 +84,7 @@ test.each([
     null,
     null,
     '2.1 d',
-    ['no landing in the 7 days before', 'Too few landings yet'],
+    ['no landing in the 7 days before', 'too few landings yet'],
     ['2.1 d', '–'],
     `${HEAD} 2.1 days of 31 landings in the last 7 days, no landing in the 7 days before. Down is good. Too few landings yet.`,
   ],
@@ -144,7 +144,7 @@ test('the local tracker lists no landings', () => {
   useGrammar('local');
   try {
     const tile = read('median', median(null, 2.1, null));
-    expect(tile.under).toEqual(['no landing in the 7 days before', 'No landings listed']);
+    expect(tile.under).toEqual(['no landing in the 7 days before', 'no landings listed']);
     expect(tile.name.endsWith('Down is good. No landings listed.')).toBe(true);
   } finally {
     useGrammar('github');
