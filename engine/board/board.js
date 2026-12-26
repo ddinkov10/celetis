@@ -51474,7 +51474,7 @@ function IssueRow({
             children: [
               onOpen ? /* @__PURE__ */ jsx_runtime22.jsx("button", {
                 type: "button",
-                className: cn(name, TAP, 'relative before:absolute before:inset-x-0 before:top-1/2 before:h-[max(100%,24px)] before:content-[""] before:[transform:translateY(-50%)]', "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none"),
+                className: cn(name, TAP, 'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]', "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none"),
                 "data-history-key": itemKey === undefined ? number : undefined,
                 onClick: onOpen,
                 children: /* @__PURE__ */ jsx_runtime22.jsx("span", {

@@ -147,19 +147,20 @@ test('a row shows its reason, its facts, and two acts', async ({ page, board }) 
   await clean();
 });
 
-test('a title takes a press 24px high', async ({ page, board }) => {
-  const clean = await open(page, board, () => ({}));
+test('a title takes a press 24px high and wide', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({ title: 'Intent: x' }));
+  await expect(titleOf(page, 'inbox', 0)).toHaveText('x');
   for (const list of ['inbox', 'done']) {
     const title = titleOf(page, list, 0);
     await title.scrollIntoViewIfNeeded();
     expect(
       await title.evaluate((button) => {
         const box = button.getBoundingClientRect();
-        const at = (y: number) =>
-          button.contains(button.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2 + y));
-        return [at(-11.5), at(11.5)];
+        const at = (x: number, y: number) =>
+          button.contains(button.ownerDocument.elementFromPoint(box.x + box.width / 2 + x, box.y + box.height / 2 + y));
+        return [at(0, -11.5), at(0, 11.5), at(-11.5, 0), at(11.5, 0)];
       }),
-    ).toEqual([true, true]);
+    ).toEqual([true, true, true, true]);
   }
   await clean();
 });

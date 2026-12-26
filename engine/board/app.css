@@ -2171,10 +2171,6 @@
     content: var(--tw-content);
     position: absolute;
   }
-  .before\:inset-x-0::before {
-    content: var(--tw-content);
-    inset-inline: 0px;
-  }
   .before\:-top-\[3px\]::before {
     content: var(--tw-content);
     top: calc(3px * -1);
@@ -2217,6 +2213,10 @@
     content: var(--tw-content);
     width: calc(var(--spacing) * 2);
   }
+  .before\:w-\[max\(100\%\,24px\)\]::before {
+    content: var(--tw-content);
+    width: max(100%, 24px);
+  }
   .before\:flex-none::before {
     content: var(--tw-content);
     flex: none;
@@ -2231,9 +2231,9 @@
     --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
   }
-  .before\:\[transform\:translateY\(-50\%\)\]::before {
+  .before\:\[transform\:translate\(-50\%\,-50\%\)\]::before {
     content: var(--tw-content);
-    transform: translateY(-50%);
+    transform: translate(-50%,-50%);
   }
   .before\:rounded-\[50\%\]::before {
     content: var(--tw-content);
