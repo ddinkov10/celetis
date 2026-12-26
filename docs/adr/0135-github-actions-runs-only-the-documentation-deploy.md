@@ -71,7 +71,7 @@ the source of each of its choices.
    unchanged. A push or a pull request starts no run of it.
 3. **`docs.yml` deploys the site.** The workflow `release.yml` of a release tag also runs (ADR-0138). Each push to `main` that changes an input of the site publishes `https://ddinkov10.github.io/celetis/`.
    The `paths` list of the workflow names the inputs. From 2026-11-25 to 2026-12-24, 136 of 169 runs rebuilt an
-   unchanged site. The agent added this list later. It is no part of the choice of 2026-11-23.
+   unchanged site. The agent added this list later. It is no part of the choice of 2026-11-23. The maintainer accepted it on 2026-12-26.
 4. **The `merge` landing stays the check of a change.** `land` runs `scripts/verify.ts` as its suite on the commit that
    it lands. A run of `test` after that push could not stop the landing.
 5. **`daily.yml` runs the integration tests and the browser tests.** The workflow `daily` starts once a day on `main`,
