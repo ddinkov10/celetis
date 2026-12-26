@@ -120,6 +120,14 @@ test.each([
   expect(tile.bars?.length ?? null).toBe(windows ? 8 : null);
 });
 
+test.each([
+  [2.16, 2.34, '0.1 d slower', ['2.3 d', '2.2 d']],
+  [1.06, 1.04, '0.1 d faster', ['1.0 d', '1.1 d']],
+] as const)('the change agrees with the two weeks of %f and %f', (before, now, lead, weeks) => {
+  const tile = read('median', median(before, now));
+  expect({ lead: tile.lead, weeks: tile.weeks }).toEqual({ lead, weeks });
+});
+
 test('each bar has its value and text', () => {
   expect(read('landed', landed(55, 31)).bars?.[7]).toEqual({ value: 31, text: '31 landed' });
   expect(read('median', median(3.4, null)).bars?.slice(6)).toEqual([

@@ -51474,7 +51474,7 @@ function IssueRow({
             children: [
               onOpen ? /* @__PURE__ */ jsx_runtime22.jsx("button", {
                 type: "button",
-                className: cn(name, TAP, "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none"),
+                className: cn(name, TAP, 'relative before:absolute before:inset-x-0 before:top-1/2 before:h-[max(100%,24px)] before:content-[""] before:[transform:translateY(-50%)]', "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none"),
                 "data-history-key": itemKey === undefined ? number : undefined,
                 onClick: onOpen,
                 children: /* @__PURE__ */ jsx_runtime22.jsx("span", {
@@ -58468,7 +58468,7 @@ var tileOf = (kind, board) => {
         change = `no landing in ${BEFORE}`;
         under = [change];
       } else {
-        const gap = Math.round((now.medianDays - before.medianDays) * 10) / 10;
+        const gap = Math.round((Number(now.medianDays.toFixed(1)) - Number(before.medianDays.toFixed(1))) * 10) / 10;
         compare(gap, `${Math.abs(gap).toFixed(1)} d`, "slower", "faster");
       }
     }
@@ -59700,7 +59700,6 @@ var jsx_runtime48 = __toESM(require_jsx_runtime());
 var SMALL = "text-xs text-muted-foreground";
 var NAME = "m-0 mr-auto text-sm font-semibold text-foreground";
 var TITLE = "line-clamp-2 text-sm leading-[1.35] wrap-anywhere";
-var iso2 = (at) => new Date(at).toISOString();
 function Panel2({
   title,
   aside,
@@ -59877,7 +59876,7 @@ function AgentsPanel({ board, now }) {
                         at === 0 ? "Starts next" : "Waits for a slot",
                         waiter.step,
                         waiter.reason,
-                        age(iso2(waiter.at), now)
+                        age(iso(waiter.at), now)
                       ].join(" · ")
                     ]
                   })
@@ -59929,7 +59928,7 @@ function CurvePanel({ board, now, looked }) {
               className: cn(SMALL, "mt-1.5 flex justify-between tabular-nums"),
               children: [
                 /* @__PURE__ */ jsx_runtime48.jsx("span", {
-                  children: clock(iso2(curve.start), true)
+                  children: clock(iso(curve.start), true)
                 }),
                 /* @__PURE__ */ jsx_runtime48.jsx("span", {
                   children: "Now"

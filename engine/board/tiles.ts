@@ -67,7 +67,7 @@ export const tileOf = (kind: Kind, board: Pick<Board, 'trends'>): Tile => {
         change = `no landing in ${BEFORE}`;
         under = [change];
       } else {
-        const gap = Math.round((now.medianDays - before.medianDays) * 10) / 10;
+        const gap = Math.round((Number(now.medianDays.toFixed(1)) - Number(before.medianDays.toFixed(1))) * 10) / 10;
         compare(gap, `${Math.abs(gap).toFixed(1)} d`, 'slower', 'faster');
       }
     }

@@ -2171,6 +2171,10 @@
     content: var(--tw-content);
     position: absolute;
   }
+  .before\:inset-x-0::before {
+    content: var(--tw-content);
+    inset-inline: 0px;
+  }
   .before\:-top-\[3px\]::before {
     content: var(--tw-content);
     top: calc(3px * -1);
@@ -2205,6 +2209,10 @@
     content: var(--tw-content);
     height: calc(var(--spacing) * 2);
   }
+  .before\:h-\[max\(100\%\,24px\)\]::before {
+    content: var(--tw-content);
+    height: max(100%, 24px);
+  }
   .before\:w-2::before {
     content: var(--tw-content);
     width: calc(var(--spacing) * 2);
@@ -2222,6 +2230,10 @@
     content: var(--tw-content);
     --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .before\:\[transform\:translateY\(-50\%\)\]::before {
+    content: var(--tw-content);
+    transform: translateY(-50%);
   }
   .before\:rounded-\[50\%\]::before {
     content: var(--tw-content);
@@ -2256,6 +2268,10 @@
   .before\:bg-muted-foreground::before {
     content: var(--tw-content);
     background-color: var(--fg3);
+  }
+  .before\:content-\[\"\"\]::before {
+    --tw-content: "";
+    content: var(--tw-content);
   }
   .before\:content-\[\'\'\]::before {
     --tw-content: '';

@@ -10,14 +10,12 @@ import { facts } from '../home.ts';
 import { Button } from '../ui/button.tsx';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx';
 import { curveOf, H, W } from './curve.ts';
-import { cardOf } from './issues.tsx';
+import { cardOf, iso } from './issues.tsx';
 import { agentSessions } from './slots.ts';
 
 const SMALL = 'text-xs text-muted-foreground';
 const NAME = 'm-0 mr-auto text-sm font-semibold text-foreground';
 const TITLE = 'line-clamp-2 text-sm leading-[1.35] wrap-anywhere';
-
-const iso = (at: number) => new Date(at).toISOString();
 
 function Panel({
   title,

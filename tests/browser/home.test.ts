@@ -147,6 +147,23 @@ test('a row shows its reason, its facts, and two acts', async ({ page, board }) 
   await clean();
 });
 
+test('a title takes a press 24px high', async ({ page, board }) => {
+  const clean = await open(page, board, () => ({}));
+  for (const list of ['inbox', 'done']) {
+    const title = titleOf(page, list, 0);
+    await title.scrollIntoViewIfNeeded();
+    expect(
+      await title.evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        const at = (y: number) =>
+          button.contains(button.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2 + y));
+        return [at(-11.5), at(11.5)];
+      }),
+    ).toEqual([true, true]);
+  }
+  await clean();
+});
+
 test('a long last word makes no horizontal scroll', async ({ page, board }) => {
   const clean = await open(page, board, () => ({ title: `Intent: see ${'x'.repeat(80)}` }));
   const needs = frame(page, 'Needs you');
@@ -371,7 +388,7 @@ test('Got it moves to the heading', async ({ page, board }) => {
   const before = await stored(page);
   await tabTo(page, gotItOf(page));
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(500);
+  await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
   await expect(gotItOf(page)).toBeFocused();
   expect(await undo.count()).toBe(0);
   expect(await stored(page)).toBe(before);
@@ -401,6 +418,35 @@ test('a polled read keeps the focus', async ({ page, board }) => {
   scene = { failedTitle: 'Intent: repair it again', extraNeeds: ['904'] };
   await expect(home(page).locator('[data-list="inbox"] > li')).toHaveCount(3);
   await expect(failed.getByRole('button', { name: 'Open: repair it again' })).toBeFocused();
+  await clean();
+});
+
+test('a polled read that removes the focused row moves the focus', async ({ page, board }) => {
+  let scene: Scene = { done: false, extraNeeds: ['904'] };
+  const clean = await open(page, board, () => scene);
+  const rows = home(page).locator('[data-list="inbox"] > li');
+  await expect(rows).toHaveCount(3);
+  const next = await titleOf(page, 'inbox', 2).textContent();
+  await tabTo(page, row(page, 'inbox', 1).getByRole('button', { name: /^Open:/ }));
+  scene = { done: false };
+  await expect(rows).toHaveCount(2);
+  await expect(titleOf(page, 'inbox', 1)).toBeFocused();
+  await expect(titleOf(page, 'inbox', 1)).toHaveText(next ?? '');
+  scene = { done: false, needs: false, failed: false };
+  await expect(rows).toHaveCount(0);
+  await expect(heading(page, 'Needs you')).toBeFocused();
+  await clean();
+});
+
+test('the tab Running gives the focus to its heading', async ({ page, board }) => {
+  let scene: Scene = {};
+  const clean = await open(page, board, () => scene);
+  await tab(page, 'Running').click();
+  const agents = home(page).locator('[data-list="agents"] button');
+  await tabTo(page, agents.first());
+  scene = { running: 0 };
+  await expect(agents).toHaveCount(0);
+  await expect(heading(page, 'Agents')).toBeFocused();
   await clean();
 });
 

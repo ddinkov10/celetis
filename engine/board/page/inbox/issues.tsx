@@ -17,7 +17,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const EMPTY = 'm-0 px-4 py-4 text-sm text-muted-foreground phone:px-3';
 const LIST = 'm-0 list-none p-0';
 
-const iso = (at: number) => new Date(at).toISOString();
+export const iso = (at: number) => new Date(at).toISOString();
 
 export const cardOf = (board: Board, number: IssueKey): Card | undefined =>
   Object.values(board.columns)
