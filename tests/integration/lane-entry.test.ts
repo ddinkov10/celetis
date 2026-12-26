@@ -316,6 +316,28 @@ test('a diverged lane', async () => {
   expect(await tip(lane)).toBe(joined);
 });
 
+test('a shallow lane that contains its branch of origin stays', async () => {
+  const { clone, git, origin, lane, branch, pushed, change, push, project, tip, inCloud } = await openPushedLane();
+  const newer = await change(lane, 'more.txt');
+  await push(project);
+  const second = await clone('second', '--depth', '1', '--no-single-branch');
+  await git(second, 'branch', branch, `origin/${branch}`);
+  await git(origin, 'update-ref', `refs/heads/${branch}`, pushed);
+
+  const entry = await inCloud(second);
+  expect(await tip(done(entry))).toBe(newer);
+  expect(entry.stderr).not.toContain(pushed);
+});
+
+test('a lane whose branch on origin has no own work stays', async () => {
+  const { git, project, branch, pushed, change, inCloud } = await openPushedLane();
+  const base = await change(project, 'base.txt');
+  await git(project, 'push', '--force', 'origin', 'main', `main:refs/heads/${branch}`);
+
+  const lane = done(await inCloud(project));
+  expect(await git(lane, 'log', '-1', '--format=%P')).toBe(`${pushed} ${base}`);
+});
+
 test('a lane on one machine', async () => {
   const { project, change, push, tip, inCloud, onComputer } = await openIssue();
   const lane = done(await onComputer(project));

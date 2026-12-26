@@ -204,6 +204,17 @@ test('a push after the refused deletion survives', async () => {
   expect(landed.stdout).not.toContain('HTTP 403');
 });
 
+test('a parking whose answer is lost is a parking', async () => {
+  const { refused, remote, branch } = await openLane();
+  const landed = await refused({ parking: 'git "$@"\n    exit 1' });
+  expect(landed.code, landed.stderr).toBe(0);
+  const main = await remote('main');
+  expect(await remote()).toBe(main);
+  expect(landed.stdout.split('\n')).toContain(
+    `land: the worktree of ${branch} is gone; origin/${branch} has no own work at ${main} and can be deleted at any time`,
+  );
+});
+
 test('a branch that is gone at the parking needs no act', async () => {
   const { origin, refused, remote, branch, gone } = await openLane();
   const landed = await refused({ parking: `git -C ${origin} update-ref -d refs/heads/${branch}` });

@@ -14,7 +14,7 @@ branch that another session pushed. It continues that branch, and prints
 `worktree: #<n>: <branch> continues from origin at <commit>` on stderr. When `origin` has no such work, the
 script creates a branch from the lane and the title. A local branch that is behind its branch on `origin`
 moves forward first, and a line on stderr names the commit. The entry can print `the change is on <trunk> in <commit>; only the back-merge of the marked branches is left`. That line is no stop. Run no task, no Verify scenario, no gate, and no plan read. Go directly to step 3 of `<plugin>/references/procedures/landing/landing.md`. Exit 4 is a conflict
-with the lane base: follow "A conflict with the lane base" below. When its last line ends with a `git merge` command, follow
+with the lane base: follow "A conflict with the lane base" below. On exit 3 with a last line that ends with a `git merge` command, follow
 "A lane that diverged from origin" below. When it refuses in another way, show the user its message and stop
 (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge", gives each refusal).
 
@@ -80,7 +80,7 @@ In a cloud session, `worktree <n>` also exits 3 when the lane and its branch on 
 other lacks. Its last line names both commits and ends with a `git merge` command. The script changed nothing.
 On a computer, the entry prints a warning with both commits and goes on. After the exit 3, in order:
 
-1. Run the printed command in the lane worktree that the line names. When the lane has no worktree, first make one with `git worktree add <path> <branch>`.
+1. When the lane has no worktree, make one with `git worktree add <path> <branch>`. Then run the printed command in the lane worktree that the line names.
 2. On a conflict, follow steps 2 to 4 of "A conflict with the lane base". The other side is the printed commit, not `origin/<lane base>`.
 3. Run `celetis --agent <host> worktree <n>` again.
 

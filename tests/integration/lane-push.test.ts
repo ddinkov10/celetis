@@ -1,12 +1,14 @@
 import { afterEach, expect, test } from 'bun:test';
-import { rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import type { Pull } from '../../engine/lib/code-host/code-host.ts';
 import { gitCodeHost } from '../../engine/lib/git-host/git-host.ts';
+import { bunArgs } from '../../engine/lib/process/process.ts';
 import { ownWork } from '../../engine/lib/workflow/origin.ts';
 import { removeFixtures, setup } from '../fake-github.ts';
 import { openLab } from '../lab.ts';
 
+const celetisEntry = resolve(import.meta.dir, '../../engine/celetis');
 let lab: ReturnType<typeof openLab> | undefined;
 
 afterEach(async () => {
@@ -24,7 +26,7 @@ const change = async (git: (...args: string[]) => Promise<string>, lane: string,
 const openChore = async () => {
   lab = openLab();
   const opened = lab;
-  const { fixture, origin, project, celetis, cloud } = opened;
+  const { fixture, origin, project, celetis, cloud, exec } = opened;
   await opened.createProject('');
   const key = await opened.createIssue('push the lane');
   await celetis(project, 'issue', key, 'route', 'chore');
@@ -38,6 +40,18 @@ const openChore = async () => {
     note,
     branch: `chore/${key}-intent-push-the-lane`,
     stop: (cwd = project) => cloud(cwd, 'issue', key, 'stopped', note),
+    stopWithGit: (cases: string) => {
+      const bin = join(fixture, 'wrapper');
+      mkdirSync(bin);
+      writeFileSync(
+        join(bin, 'git'),
+        `#!/bin/sh\nPATH="\${PATH#*:}"\nexport PATH\ncase " $* " in\n${cases}\nesac\nexec git "$@"\n`,
+        { mode: 0o755 },
+      );
+      const act = bunArgs(celetisEntry, ['--agent', 'claude', 'issue', key, 'stopped', note]);
+      const cloudEnv = ['env', 'CLAUDE_CODE_REMOTE=true', process.execPath];
+      return exec(project, 'sh', '-c', 'PATH="$0:$PATH" exec "$@"', bin, ...cloudEnv, ...act);
+    },
     view: () => celetis(project, 'issue', key, 'view'),
     remote: (branch: string) => opened.git(origin, 'for-each-ref', '--format=%(objectname)', `refs/heads/${branch}`),
   };
@@ -76,7 +90,7 @@ test('an act on a computer pushes nothing', async () => {
   expect(await remote(branch)).toBe('');
 });
 
-test('a lane with no commit reads no network for the push', async () => {
+test('a lane with no commit is not pushed', async () => {
   const { celetis, cloud, project, key, stop, remote, branch } = await openChore();
   await celetis(project, 'worktree', key);
 
@@ -159,6 +173,59 @@ test('a failed push writes nothing', async () => {
   const done = await stop();
   expect(done.code, done.stderr).toBe(0);
   expect(await remote(branch)).toBe(await tip());
+});
+
+test('a push of another session before the second push survives', async () => {
+  const { clone, git, project, branch, stopWithGit, view, remote } = await openLane();
+  await change(git, project, 'base.txt');
+  await git('push', 'origin', 'main', `main:refs/heads/${branch}`);
+  const second = await clone('second');
+  await git('-C', second, 'checkout', branch);
+  await change(git, second, 'second.txt');
+  const newer = await git('-C', second, 'rev-parse', 'HEAD');
+  const before = await view();
+
+  const refused = await stopWithGit(
+    `*' push --force-with-lease='*:refs/heads/chore/*) git -C ${second} push -q origin ${branch} ;;`,
+  );
+  expect(refused.code, refused.stderr).toBe(6);
+  expect(refused.stderr).toContain(`cannot push ${branch} to origin; nothing was written`);
+  expect(await remote(branch)).toBe(newer);
+  expect(await view()).toBe(before);
+});
+
+test('two lane branches stop the act', async () => {
+  const { git, key, branch, stop, view, remote } = await openLane();
+  await git('branch', `feat/${key}-other`);
+  const before = await view();
+
+  const refused = await stop();
+  expect(refused.code, refused.stderr).toBe(3);
+  expect(refused.stderr).toContain(`several branches match #${key}: ${branch} feat/${key}-other; keep one`);
+  expect(await remote(branch)).toBe('');
+  expect(await view()).toBe(before);
+});
+
+test('a failed push with no answer from origin names the failure of the push', async () => {
+  const { branch, stopWithGit, view } = await openLane();
+  const before = await view();
+
+  const refused = await stopWithGit(
+    `*':refs/heads/chore/'*) echo no-push >&2; exit 1 ;;\n*' ls-remote '*) echo no-answer >&2; exit 1 ;;`,
+  );
+  expect(refused.code, refused.stderr).toBe(6);
+  expect(refused.stderr).toContain(`cannot push ${branch} to origin; nothing was written\nno-push`);
+  expect(await view()).toBe(before);
+});
+
+test('a lane whose worktree folder is gone is pushed', async () => {
+  const { lane, stop, remote, branch, tip } = await openLane();
+  const pushed = await tip();
+  rmSync(lane, { recursive: true });
+
+  const done = await stop();
+  expect(done.code, done.stderr).toBe(0);
+  expect(await remote(branch)).toBe(pushed);
 });
 
 test('a dirty lane warns and goes on', async () => {

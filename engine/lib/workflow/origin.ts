@@ -161,15 +161,17 @@ async function parkBranch(
     if (error instanceof HostError) return { kind: 'refused' };
     throw error;
   };
+  let commit = '';
   const park = async (): Promise<RemoteEnd> => {
     await fetchBranches([base], cwd, signal);
-    const commit = await read(['rev-parse', `refs/remotes/origin/${base}`], cwd, signal);
+    commit = await read(['rev-parse', `refs/remotes/origin/${base}`], cwd, signal);
     await read(['push', '-q', `--force-with-lease=${ref}:${tip}`, 'origin', `${commit}:${ref}`], cwd, signal);
     return { kind: 'parked', commit };
   };
   const end = await park().catch(refused);
   if (end.kind !== 'refused') return end;
   const left = await endAsRead(branch, cwd, signal).catch(refused);
+  if (left.kind === 'kept' && left.tip === commit) return { kind: 'parked', commit };
   return left.kind === 'kept' && left.tip === tip ? end : left;
 }
 

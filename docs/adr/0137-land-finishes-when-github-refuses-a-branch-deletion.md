@@ -57,6 +57,7 @@ The deletion of a safe tip has a lease on that tip:
 To park the branch, `land` moves it to the head of the lane base, with a lease on the judged tip. The branch then has no
 own work, and one line says that it can be deleted. When the move fails, `land` reads the tip on `origin` again:
 
+- The head of the lane base: the move arrived, and `land` prints the same line as after a move.
 - Another tip: the branch stays, and the warning names the new tip.
 - No branch: the end is finished.
 - The same tip, or a failed read: the warning says to delete the branch.

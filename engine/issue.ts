@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -316,7 +317,7 @@ async function pushOwnLane(n: IssueKey, main: string, codeHost: CodeHost): Promi
   if (recorded === moving)
     die('prerequisite', `the move of ${shown} to its base stopped; run celetis --agent <host> worktree ${n}`);
   const checkout = await checkoutOf(branch, main);
-  if (checkout && (await git(['status', '--porcelain'], checkout)))
+  if (checkout && existsSync(checkout) && (await git(['status', '--porcelain'], checkout)))
     console.error(`issue: warning: ${printable(checkout)} has uncommitted changes; they stay in this container`);
   const pushed = async () =>
     pushLane({ branch, base: recorded ?? (await codeHost.repository()).defaultBranch }, codeHost, main);
