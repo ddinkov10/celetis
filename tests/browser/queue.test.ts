@@ -150,6 +150,7 @@ async function numbersOf(request: APIRequestContext, board: string): Promise<[Is
 }
 
 async function arrange(page: Page, board: string) {
+  await page.clock.install();
   const n = await numbersOf(page.request, board);
   const scene = new Scene(n);
   await page.route('**/api/board', async (route) => {
@@ -177,6 +178,8 @@ async function arrange(page: Page, board: string) {
   };
   return { n, scene, expectClean };
 }
+
+const nextPoll = (page: Page) => page.clock.fastForward(5_000);
 
 async function openQueue(page: Page, board: string) {
   await page.goto(board);
@@ -227,6 +230,7 @@ test('Move, Remove, Continue, and Try again send their actions', async ({ page, 
   await expect(page.locator(`li[data-number="${n[2]}"]`)).toHaveCount(0);
   await expect.poll(() => scene.posts.at(-1)).toEqual({ kind: 'remove', number: n[2], expected: { id: scene.id } });
   scene.set([n[1], n[0]], [entry(n[1], 'me-gate', 'plan'), entry(n[0], 'error', 'verify')]);
+  await nextPoll(page);
   const cont = page.locator(`[data-control="continue-${n[1]}"]`);
   await expect(cont).toHaveText('Continue');
   await cont.click();
@@ -299,12 +303,14 @@ test('The keyboard opens the list, and a read keeps the focus', async ({ page, b
     "window.redraws = 0; new MutationObserver(() => { window.redraws++; }).observe(document.querySelector('#queue'), { subtree: true, childList: true, characterData: true, attributes: true })",
   );
   scene.renames.set(n[1], 'Renamed second issue');
+  await nextPoll(page);
   await expect(
     page.locator(`li[data-number="${n[1]}"]`).getByText('Renamed second issue', { exact: true }),
   ).toBeVisible();
   await expect.poll(() => page.evaluate('window.redraws')).toBeGreaterThan(0);
   expect(await focused()).toBe(`remove-${n[0]}`);
   scene.set([n[1]], []);
+  await nextPoll(page);
   await expect(page.locator(`li[data-number="${n[0]}"]`)).toHaveCount(0);
   expect(await page.evaluate("document.querySelector('#queue')?.contains(document.activeElement) ?? false")).toBe(true);
   await expectClean();
