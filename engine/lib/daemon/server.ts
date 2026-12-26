@@ -60,6 +60,7 @@ import { nextStage } from '../source/stage.ts';
 import { installTrunkCopy, moveTrunkCopy } from '../source/trunk.ts';
 import { installRecorder, recordEvent } from '../state/events.ts';
 import { createLockOwner, type Identity, issueLock, type LockOwner } from '../state/locks.ts';
+import { forbidden } from '../state/schemas.ts';
 import { daemonSockets, ensureFolder, privateState, type RepositoryLayout, writeAtomic } from '../state/state.ts';
 import { readTerminal } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -159,10 +160,7 @@ export function landingStopRefusal(
 const root = resolve(import.meta.dir, '../../..');
 
 const clip = (line: string) => line.slice(0, textLimit);
-const printable = (text: string) =>
-  [...text]
-    .map((character) => (character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127 ? ' ' : character))
-    .join('');
+const printable = (text: string) => text.replace(forbidden, ' ');
 function refusalLine(
   read: Extract<ReadRecord, { kind: 'refused' }>,
   session: ProcessState | null,

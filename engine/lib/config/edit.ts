@@ -1,4 +1,4 @@
-import { CST, Parser } from 'yaml';
+import { CST, Lexer, Parser } from 'yaml';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { configFile } from '../setup/wiring.ts';
@@ -89,8 +89,26 @@ function editMapping(
       if (!item.value) fail(`${configFile}: ${key} has no editable value`);
       if (typeof value === 'object') {
         const replacement = parsedItem(key, value, flow ? null : map.indent + 2);
+        const next = replacement.value;
+        if (item.value.type === 'flow-collection' && next?.type === 'flow-collection') {
+          const after = item.value.end.splice(1);
+          if (after.length) next.end.splice(1, next.end.length, ...after);
+        }
+        const old = CST.stringify({ start: [], sep: item.sep ?? [], value: item.value });
+        for (const source of new Lexer().lex(old))
+          if (source.startsWith('#')) {
+            // A flow entry can start at `{` or `,`, and YAML needs white space before a comment.
+            const last = item.start.at(-1)?.type;
+            if (flow && last !== 'space' && last !== 'newline')
+              item.start.push({ type: 'space', source: ' ', offset: 0, indent: 0 });
+            item.start.push(
+              { type: 'comment', source, offset: 0, indent: 0 },
+              { type: 'newline', source: '\n', offset: 0, indent: 0 },
+              { type: 'space', source: ' '.repeat(flow ? map.indent + 2 : map.indent), offset: 0, indent: 0 },
+            );
+          }
         item.sep = replacement.sep;
-        item.value = replacement.value;
+        item.value = next;
       } else
         CST.setScalarValue(item.value, String(value), { type: typeof value === 'number' ? 'PLAIN' : 'QUOTE_DOUBLE' });
     } else {

@@ -924,7 +924,8 @@ class Setup {
       if (!isDeepStrictEqual(actual, desired))
         fail(`cannot preserve unrelated values of ${configFile}; repair its fields by hand first`);
       this.put(configFile, proposed);
-    }
+      this.answers = actual;
+    } else this.answers = found;
   }
   async retireLines(agentsPath: string, hosts: readonly Host[]): Promise<void> {
     for (const [recordedPath, entries] of Object.entries(this.previous.entries)) {

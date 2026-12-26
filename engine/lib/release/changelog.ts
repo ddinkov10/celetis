@@ -1,3 +1,4 @@
+import { forbidden } from '../state/schemas.ts';
 import { releaseParts } from './release.ts';
 
 export const changelogFile = 'plugins/celetis/CHANGELOG.md';
@@ -8,7 +9,7 @@ const conventional = /^(\w+)(?:\(([^)]*)\))?!?: (.*)$/;
 export type ReleaseNotes = { tag: string; entries: string[] };
 
 export function printable(text: string): string {
-  return text.replace(/\p{Cc}/gu, '');
+  return text.replace(forbidden, '');
 }
 
 export function plainTitle(subject: string): string {

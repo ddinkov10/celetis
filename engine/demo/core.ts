@@ -258,13 +258,21 @@ function load(flows: readonly Flow[], demo: Demo): Loaded | { notices: string[] 
   if (notices.length) return { notices };
   const loaded = modules.map(([flow, module]) => loadFlow(flow, module));
   for (const flow of loaded) {
-    try {
-      const spawned = (s: AnyMachineSnapshot) => Object.keys(s.children).length > 0;
-      if (spawned(flow.initial()) || walk(flow).edges.some((e) => spawned(e.state) || spawned(e.nextState)))
+    const attempt = (part: string, act: () => void) => {
+      try {
+        act();
+      } catch (error) {
+        notices.push(`${flow.name}: ${part} failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    };
+    const reached: AnyMachineSnapshot[] = [];
+    attempt('the machine', () => {
+      reached.push(flow.initial(), ...walk(flow).edges.flatMap((e) => [e.state, e.nextState]));
+      if (reached.some((s) => Object.keys(s.children).length > 0))
         notices.push(`${flow.name}: the machine uses a spawned actor, which the shell does not support.`);
-    } catch (error) {
-      notices.push(`${flow.name}: the machine failed: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    });
+    for (const r of flow.module.rules) attempt(`the rule "${r.id}"`, () => reached.forEach((s) => void r.check(s)));
+    for (const f of flow.module.fields) attempt(`the field "${f.id}"`, () => reached.forEach((s) => void f.value(s)));
   }
   return notices.length ? { notices } : { flows: loaded, demo };
 }

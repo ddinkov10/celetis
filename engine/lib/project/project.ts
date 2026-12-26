@@ -39,7 +39,8 @@ export async function findProject(
     { cwd: top },
   );
   if (listed.code !== 0) throw new HostError(listed.stderr.trimEnd(), exits.blocked);
-  const others = otherRoots(listed.stdout);
+  // The index still lists a deleted file until the deletion is staged.
+  const others = otherRoots(listed.stdout).filter((folder) => hasConfig(join(top, folder)));
   if (unwired === 'start') return { root: start, others };
   if (others.length > 0) throw new HostError(elsewhereLine(top, others), exits.prerequisite);
   return { root: top, others: [] };

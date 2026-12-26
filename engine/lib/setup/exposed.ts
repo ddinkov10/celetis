@@ -3,7 +3,9 @@ import type { SetupRecord } from './record.ts';
 import { hasLine } from './wiring.ts';
 
 export const folderExclude = (folder: string, line: string): string =>
-  folder && line.replace(/\/$/, '').includes('/') ? `${folder}/${line.replace(/^\//, '')}` : line;
+  folder && line.replace(/\/$/, '').includes('/')
+    ? `${folder.replace(/[\\*?[]/g, '\\$&')}/${line.replace(/^\//, '')}`
+    : line;
 
 export const retiredIgnores = (record: SetupRecord, gitignore: string, kept: readonly string[]): string[] =>
   (record.entries['.gitignore'] ?? []).filter(

@@ -31,7 +31,7 @@ test('makes only the missing labels, with their style', async () => {
 
 test.each([
   [github.tracker, []],
-  [local.tracker, []],
+  [local.tracker, ['bug']],
   [plane.tracker, ['bug']],
 ])('a case variant on %s: makes %j', async (name, made) => {
   const tracker = trackerOf(['Bug'], undefined, name);
@@ -105,6 +105,7 @@ test('on GitHub, another letter case of the branch clashes', () => {
   expect(clashingLabel(tracker, ['base:Develop'], 'base:develop')).toBe('base:Develop');
   expect(clashingLabel(tracker, ['Base:develop', 'base:main'], 'base:develop')).toBeNull();
   expect(clashingLabel({ name: plane.tracker }, ['base:Develop'], 'base:develop')).toBeNull();
+  expect(clashingLabel({ name: local.tracker }, ['base:Develop'], 'base:develop')).toBeNull();
 });
 
 test('the refusal of a clash prints each label with no control character', () => {

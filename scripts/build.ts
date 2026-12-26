@@ -287,6 +287,7 @@ export async function pageArtifacts(root: string): Promise<{ js: Buffer; css: Bu
     minify: false,
     sourcemap: 'none',
     metafile: true,
+    throw: false,
     banner: `// Third-party notices: ${boardNotices}`,
     jsx: { development: false },
     conditions: ['production'],
@@ -294,7 +295,7 @@ export async function pageArtifacts(root: string): Promise<{ js: Buffer; css: Bu
   }).finally(() => process.chdir(caller));
   const artifact = result.outputs[0];
   if (!result.success || result.outputs.length !== 1 || !artifact)
-    throw new HostError(result.logs.map(String).join('\n'), exits.internal);
+    throw new HostError(result.logs.map((log) => Bun.inspect(log)).join('\n'), exits.internal);
   const outside = bundleRefusals(root, 'engine/board/board.js', Object.keys(result.metafile?.inputs ?? {}), locked);
   if (outside.length > 0) throw new HostError(outside.join('\n'), exits.internal);
   // With no source(), the CLI scans each file under --cwd, so the scan stays in engine/board/.
@@ -348,10 +349,11 @@ async function demoBundle(root: string, entry: string): Promise<string> {
     minify: false,
     sourcemap: 'none',
     metafile: true,
+    throw: false,
   });
   const artifact = result.outputs[0];
   if (!result.success || result.outputs.length !== 1 || !artifact)
-    throw new HostError(result.logs.map(String).join('\n'), exits.internal);
+    throw new HostError(result.logs.map((log) => Bun.inspect(log)).join('\n'), exits.internal);
   const refusals = demoRefusals(root, Object.keys(result.metafile?.inputs ?? {}));
   if (refusals.length > 0) throw new HostError(refusals.join('\n'), exits.internal);
   return artifact.text();
@@ -500,11 +502,12 @@ async function execute(args: string[], explicit: string | undefined): Promise<nu
       minify: false,
       sourcemap: 'none',
       metafile: true,
+      throw: false,
       banner: 'notices' in target ? `// Third-party notices: ${target.notices}` : undefined,
     });
     const artifact = result.outputs[0];
     if (!result.success || result.outputs.length !== 1 || !artifact) {
-      for (const log of result.logs) console.error(String(log));
+      for (const log of result.logs) console.error(Bun.inspect(log));
       return 1;
     }
     if (browser) {

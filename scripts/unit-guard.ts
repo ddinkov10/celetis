@@ -1,3 +1,4 @@
+import * as sqlite from 'bun:sqlite';
 import { mock } from 'bun:test';
 import * as childProcess from 'node:child_process';
 import * as dgram from 'node:dgram';
@@ -8,7 +9,9 @@ import * as http2 from 'node:http2';
 import * as https from 'node:https';
 import { createRequire } from 'node:module';
 import * as net from 'node:net';
+import * as nodeSqlite from 'node:sqlite';
 import * as tls from 'node:tls';
+import * as workerThreads from 'node:worker_threads';
 
 const require = createRequire(import.meta.url);
 
@@ -21,6 +24,9 @@ const realHttp2 = { ...http2 };
 const realHttps = { ...https };
 const realNet = { ...net };
 const realTls = { ...tls };
+const realNodeSqlite = { ...nodeSqlite };
+const realSqlite = { ...sqlite };
+const realWorkerThreads = { ...workerThreads };
 
 const acts: string[] = [];
 const gaps: string[] = [];
@@ -44,16 +50,17 @@ const replace = (target: string, apply: () => void): void => {
 
 const mount = (name: string, entries: Record<string, unknown>): void => {
   const mocked = { ...entries };
-  mocked.default = mocked;
+  if (typeof mocked.default !== 'function') mocked.default = mocked;
   mock.module(name, () => mocked);
 };
 
 const patchReal = (name: string, entries: Record<string, unknown>): void => {
   replace(`${name} by require`, () => {
-    const real = require(name) as Record<string, unknown>;
-    for (const [key, value] of Object.entries(entries)) {
-      if (typeof value === 'function') real[key] = value;
-    }
+    const built = process.getBuiltinModule(name) as unknown as Record<string, unknown>;
+    for (const real of new Set([require(name) as Record<string, unknown>, built]))
+      for (const [key, value] of Object.entries(entries)) {
+        if (typeof value === 'function') real[key] = value;
+      }
   });
 };
 
@@ -132,10 +139,17 @@ const bunDenies: Record<string, () => never> = {
   listen: deny('Bun.listen'),
   serve: deny('Bun.serve'),
   udpSocket: deny('Bun.udpSocket'),
+  mmap: deny('Bun.mmap'),
 };
+
+const databaseDeny = deny('bun:sqlite.Database');
+const sqliteDenies = { Database: databaseDeny, default: databaseDeny };
+const nodeSqliteDenies = { DatabaseSync: deny('node:sqlite.DatabaseSync'), backup: deny('node:sqlite.backup') };
+const workerThreadsDenies = { Worker: deny('worker_threads.Worker') };
 
 const fetchDeny = deny('fetch');
 const webSocketDeny = deny('WebSocket');
+const workerDeny = deny('Worker');
 
 for (const [member, denyAct] of Object.entries(bunDenies)) {
   replace(`Bun.${member}`, () => {
@@ -150,6 +164,10 @@ replace('WebSocket', () => {
   globalThis.WebSocket = webSocketDeny as unknown as typeof WebSocket;
 });
 
+replace('Worker', () => {
+  globalThis.Worker = workerDeny as unknown as typeof Worker;
+});
+
 const moduleMocks: Array<[string, Record<string, unknown>]> = [
   ['node:child_process', { ...realChildProcess, ...childProcessDenies }],
   ['node:net', { ...realNet, ...netDenies }],
@@ -158,6 +176,9 @@ const moduleMocks: Array<[string, Record<string, unknown>]> = [
   ['node:http2', { ...realHttp2, ...http2Denies }],
   ['node:tls', { ...realTls, ...tlsDenies }],
   ['node:dgram', { ...realDgram, ...dgramDenies }],
+  ['node:worker_threads', { ...realWorkerThreads, ...workerThreadsDenies }],
+  ['node:sqlite', { ...realNodeSqlite, ...nodeSqliteDenies }],
+  ['bun:sqlite', { ...realSqlite, ...sqliteDenies }],
   ['node:fs', fsMock],
   ['node:fs/promises', fsPromisesMock],
 ];
@@ -167,6 +188,8 @@ for (const [name, entries] of moduleMocks) {
   patchReal(name, entries);
 }
 
+denyMethod('Bun.Glob.scan', Bun.Glob.prototype, 'scan');
+denyMethod('Bun.Glob.scanSync', Bun.Glob.prototype, 'scanSync');
 denyMethod('net.Socket.connect', realNet.Socket?.prototype, 'connect');
 denyMethod('net.Server.listen', realNet.Server?.prototype, 'listen');
 denyMethod('dgram.Socket.bind', realDgram.Socket?.prototype, 'bind');

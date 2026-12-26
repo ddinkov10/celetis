@@ -20,6 +20,7 @@ import { privateMode } from '../engine/lib/state/state.ts';
 import { closeTerminal, type Exec, listTerminals } from '../engine/lib/terminal/terminal.ts';
 import { type ControlAnswer, controlNames, judgeControl } from './lab/control.ts';
 import {
+  addSeed,
   checkFixture,
   freePort,
   type LabOptions,
@@ -31,6 +32,7 @@ import {
   pathRefusal,
   quoted,
   readLab,
+  readSeeds,
   realPrograms,
   rootOf,
   writeLab,
@@ -327,7 +329,6 @@ async function plan(options: LabOptions, id: LabId): Promise<Plan | number> {
     home: join(options.fixture, 'home'),
     port: await freePort(),
     programs: realPrograms(process.env, options),
-    seeds: [],
     state,
   };
   const conflict = pathRefusal(process.env, record);
@@ -340,7 +341,7 @@ async function plan(options: LabOptions, id: LabId): Promise<Plan | number> {
 
 async function furnish(record: LabRecord, folders: string[]): Promise<void> {
   await writeLab(record);
-  for (const name of [...folders, 'tmp', 'cache', join('cache', 'bun'), join('cache', 'npm')])
+  for (const name of [...folders, 'seeds', 'tmp', 'cache', join('cache', 'bun'), join('cache', 'npm')])
     await mkdir(join(record.root, name), { mode: 0o700 });
   await makeFixtureHome(record);
 }
@@ -361,8 +362,7 @@ async function prove(record: LabRecord, env: Record<string, string>): Promise<Co
       { env, timeout },
     );
     if (tab.code !== 0) throw new Error(`tab.ts: exit ${tab.code}: ${firstLine(tab.stderr)}`);
-    record.seeds = [tab.stdout.trim()];
-    await writeLab(record);
+    await addSeed(record.root, tab.stdout.trim());
   }
   const deadline = Date.now() + timeout;
   while (!existsSync(file)) {
@@ -865,7 +865,7 @@ async function seedIn(id: LabId, given: string): Promise<number> {
     return 1;
   }
   const terminal = tab.stdout.trim();
-  await writeLab({ ...record, seeds: [...record.seeds, terminal] });
+  await addSeed(record.root, terminal);
   console.log(terminal);
   return 0;
 }
@@ -878,8 +878,10 @@ async function cleanIn(id: LabId): Promise<number> {
   const exec: Exec = (file, args, options) =>
     run(file === 'hc' ? (Bun.which('hc', { PATH: env.PATH }) ?? file) : file, args, { ...options, env });
   try {
-    for (const { id: terminal } of await listTerminals(exec)) {
-      if (record.seeds.includes(terminal)) continue;
+    const terminals = await listTerminals(exec);
+    const seeds = await readSeeds(record.root);
+    for (const { id: terminal } of terminals) {
+      if (seeds.includes(terminal)) continue;
       await closeTerminal(terminal, exec);
       console.log(terminal);
     }

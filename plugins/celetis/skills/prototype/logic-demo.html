@@ -36,6 +36,10 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: an element with the hidden attribute stays hidden over each display rule. */
+  display: none !important;
+}
 html {
   background: var(--page);
 }
@@ -402,7 +406,7 @@ h1 {
   background: currentColor;
 }
 .exit.run {
-  color: var(--blue);
+  color: color-mix(in srgb, var(--blue) 88%, var(--ink));
   background: color-mix(in srgb, var(--blue) 8%, transparent);
 }
 .exit.wait {
@@ -745,6 +749,7 @@ td.mono {
   background: color-mix(in srgb, var(--red) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .toast {
   position: fixed;
@@ -1079,7 +1084,8 @@ td.mono {
 .rows .on {
   background: var(--veil-strong);
 }
-.rows thead th.on {
+.rows thead th.on,
+.rows thead th.on .step-no {
   color: var(--muted);
 }
 .rows .diff {
@@ -1373,7 +1379,9 @@ const DEMO = {
   var LIMIT = 500;
   var childrenOf = (node) => Object.values(node.states);
   var leavesOf = (node) => node.type === "atomic" || node.type === "final" ? [node] : childrenOf(node).flatMap(leavesOf);
-  var pascal = (s) => s.toLowerCase().split("_").map((w) => (w[0] ?? "").toUpperCase() + w.slice(1)).join("");
+  var named = (s) => /^\p{Nd}/u.test(s) ? `_${s}` : s;
+  var title = (words) => words.map((w) => (w[0] ?? "").toUpperCase() + w.slice(1)).join("");
+  var pascal = (s) => title(s.toLowerCase().split(/[^\p{L}\p{Nd}]+/u));
   var camel = (s) => (s[0] ?? "").toLowerCase() + s.slice(1);
   function mermaid(flow) {
     const root = flow.module.machine.root;
@@ -1432,10 +1440,10 @@ const DEMO = {
     const root = flow.module.machine.root;
     const leaves = leavesOf(root);
     const types = flow.module.events.map(([type]) => type);
-    const name = pascal(root.id);
+    const name = named(pascal(root.id));
     const path = (n) => n.path.join(".");
-    const constant = (n) => n.path.map((p) => p.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase()).join("_");
-    const member = (n) => camel(n.path.map((p) => (p[0] ?? "").toUpperCase() + p.slice(1)).join(""));
+    const constant = (n) => named(n.path.map((p) => p.replace(/([a-z])([A-Z])/g, "$1_$2").replace(/[^\p{L}\p{Nd}_]+/gu, "_").toUpperCase()).join("_"));
+    const member = (n) => named(camel(title(n.path.flatMap((p) => p.split(/[^\p{L}\p{Nd}_]+/u)))));
     const out = {};
     if (demo.names?.includes("kotlin"))
       out.kotlin = [
@@ -1444,7 +1452,7 @@ const DEMO = {
         "}",
         "",
         `enum class ${name}Event {`,
-        ...types.map((t, i) => `    ${t}${i === types.length - 1 ? ";" : ","}`),
+        ...types.map((t, i) => `    ${named(t)}${i === types.length - 1 ? ";" : ","}`),
         "}"
       ].join(`
 `);
@@ -1455,7 +1463,7 @@ const DEMO = {
         "}",
         "",
         `enum ${name}Event: String {`,
-        ...types.map((t) => `    case ${camel(pascal(t))} = "${t}"`),
+        ...types.map((t) => `    case ${named(camel(pascal(t)))} = "${t}"`),
         "}"
       ].join(`
 `);
@@ -1817,13 +1825,23 @@ const DEMO = {
       return { notices };
     const loaded = modules.map(([flow, module]) => loadFlow(flow, module));
     for (const flow of loaded) {
-      try {
-        const spawned = (s) => Object.keys(s.children).length > 0;
-        if (spawned(flow.initial()) || walk(flow).edges.some((e) => spawned(e.state) || spawned(e.nextState)))
+      const attempt = (part, act) => {
+        try {
+          act();
+        } catch (error) {
+          notices.push(`${flow.name}: ${part} failed: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      };
+      const reached = [];
+      attempt("the machine", () => {
+        reached.push(flow.initial(), ...walk(flow).edges.flatMap((e) => [e.state, e.nextState]));
+        if (reached.some((s) => Object.keys(s.children).length > 0))
           notices.push(`${flow.name}: the machine uses a spawned actor, which the shell does not support.`);
-      } catch (error) {
-        notices.push(`${flow.name}: the machine failed: ${error instanceof Error ? error.message : String(error)}`);
-      }
+      });
+      for (const r of flow.module.rules)
+        attempt(`the rule "${r.id}"`, () => reached.forEach((s) => void r.check(s)));
+      for (const f of flow.module.fields)
+        attempt(`the field "${f.id}"`, () => reached.forEach((s) => void f.value(s)));
     }
     return notices.length ? { notices } : { flows: loaded, demo };
   }
@@ -2146,10 +2164,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     guardRow: 12 * P.F,
     tag: 10.5 * P.F
   });
+  var WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Bopomofo}]/u;
+  var isWide = (c) => {
+    const cp = c.codePointAt(0) ?? 0;
+    return cp >= 12288 && cp <= 12351 || cp >= 65280 && cp <= 65519 || WIDE.test(c);
+  };
+  var VS16 = "️";
+  var emWidth = (c) => {
+    if (/[MW@%]/.test(c))
+      return 0.92;
+    if (/[A-Z]/.test(c))
+      return 0.7;
+    if (/[mw]/.test(c))
+      return 0.82;
+    if (/[ijlft.,:;'!| ()[\]-]/.test(c))
+      return 0.34;
+    if (/[0-9]/.test(c))
+      return 0.6;
+    if (/(?=\p{Emoji_Presentation})\p{Extended_Pictographic}/u.test(c))
+      return 1.3;
+    if (/\p{Extended_Pictographic}/u.test(c))
+      return 1;
+    if (c === VS16)
+      return 0;
+    if (isWide(c))
+      return 1;
+    if (/\p{Ll}/u.test(c) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(c))
+      return /[жшщюфыωψφ]/.test(c) ? 0.95 : 0.65;
+    if (/\p{L}/u.test(c) && !/\p{Script=Latin}/u.test(c))
+      return /\p{Lu}/u.test(c) ? 0.92 : 0.82;
+    return 0.56;
+  };
   function textWidth(s, fs) {
+    const cps = [...s];
     let w = 0;
-    for (const c of s)
-      w += /[MW@%]/.test(c) ? 0.92 : /[A-Z]/.test(c) ? 0.7 : /[mw]/.test(c) ? 0.82 : /[ijlft.,:;'!| ()[\]-]/.test(c) ? 0.34 : /[0-9]/.test(c) ? 0.6 : 0.56;
+    for (const [i, c] of cps.entries())
+      w += cps[i + 1] === VS16 ? 1.3 : emWidth(c);
     return w * fs;
   }
   function wrap(s, max, fs) {
@@ -2162,6 +2212,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         rows.push(word);
     }
     return rows;
+  }
+  var graphemes = new Intl.Segmenter;
+  var RTL_END = /[\p{Script=Arabic}\p{Script=Hebrew}]\P{L}*$/u;
+  function fit(s, max, fs) {
+    if (textWidth(s, fs) <= max)
+      return s;
+    const parts = Array.from(graphemes.segment(s), (g) => g.segment);
+    let n = parts.length;
+    while (n && textWidth(`${parts.slice(0, n).join("")}…`, fs) > max)
+      n--;
+    const cut = parts.slice(0, n).join("");
+    return `${cut}…${RTL_END.test(cut) ? "‏" : ""}`;
   }
   var toggleRect = (width, P) => {
     const w = 128 * P.F;
@@ -2902,6 +2964,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     fail: { color: "var(--red)", pill: "Failed" }
   };
   var ANY_STAGE = "Any stage";
+  var HERE = "You are here";
   var activate = (act) => (ev) => {
     if (ev instanceof KeyboardEvent && (ev.key === "Enter" || ev.key === " ")) {
       ev.preventDefault();
@@ -2966,8 +3029,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const node = byId.get(b.id);
       if (!node || !shown(node.flows))
         continue;
+      const on = b.id === d.here;
       const only = onlyOf(node.flows);
-      const g = h("svg:g", { "data-group": b.id, "data-only": only });
+      const g = h("svg:g", { "data-group": b.id, "data-only": only, class: on && d.refusedNow ? "shake" : null });
       g.append(h("svg:rect", {
         x: b.x,
         y: b.y,
@@ -2975,15 +3039,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         height: b.h,
         rx: 12,
         fill: node === graph.root ? "none" : "var(--veil)",
-        stroke: only ? "var(--hair-strong)" : "var(--hair)",
+        stroke: on ? "var(--ink)" : only ? "var(--hair-strong)" : "var(--hair)",
+        "stroke-width": on ? 2 : 1,
         "stroke-dasharray": only === "today" ? DASH : null
       }));
       const key = node.key.charAt(0).toUpperCase() + node.key.slice(1);
       const names = node === graph.root ? [ANY_STAGE, ANY_STAGE] : d.groups[node.key] ?? [key, key];
+      const name = node.meta[view]?.stage ?? (P.narrow ? names[1] : names[0]);
+      const tag = on ? HERE : only && tagOf(only);
+      const room = b.w - 24 - (tag ? textWidth(tag, fs.head) + 12 : 0);
       const head = { y: b.y + 18 * F, "font-size": fs.head, "font-weight": 600 };
-      g.append(h("svg:text", { x: b.x + 12, fill: "var(--faint)", ...head }, P.narrow ? names[1] : names[0]));
-      if (only)
-        g.append(h("svg:text", { x: b.x + b.w - 12, "text-anchor": "end", fill: "var(--ink)", ...head }, tagOf(only)));
+      const label = fit(name, room, fs.head);
+      g.append(h("svg:text", { x: b.x + 12, fill: on ? "var(--ink)" : "var(--faint)", ...head }, label), ...label === name ? [] : [h("svg:title", {}, name)]);
+      if (tag)
+        g.append(h("svg:text", { x: b.x + b.w - 12, "text-anchor": "end", fill: "var(--ink)", ...head }, tag));
       svg.append(g);
     }
     const edgeOf = new Map(graph.edges.map((e) => [e.id, e]));
@@ -3154,7 +3223,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           fill: "var(--ink)"
         }, tagOf(only)));
       if (on)
-        g.append(h("svg:text", { x: b.x + 12, y: extraY, "font-size": fs.extra, "font-weight": 600, fill: "var(--ink)" }, "You are here"));
+        g.append(h("svg:text", { x: b.x + 12, y: extraY, "font-size": fs.extra, "font-weight": 600, fill: "var(--ink)" }, HERE));
       svg.append(g);
     }
     const start = L.start[view] ?? Object.values(L.start)[0];
@@ -3418,6 +3487,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     let allLabels = false;
     let timer = null;
     let lastSelected = -1;
+    let lastLog = log;
     let rover = "step";
     const hints = new Map;
     const hint = $("hint");
@@ -3500,8 +3570,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const before = selected > 0 ? steps[selected - 1] : undefined;
       const sel = selected > 0 ? s : null;
       const sc = scenarioOf(scenarioKey);
-      const moved = selected !== lastSelected;
+      const moved = selected !== lastSelected || log !== lastLog;
       lastSelected = selected;
+      lastLog = log;
       const onScript = sc !== undefined && log.length === sc.actions.length && log.every((a, i) => sc.actions[i] === a);
       const meaning = flow.meta.get(s.stateId)?.meaning;
       const tabKeys = [null, ...scenarios.map((x) => x.key)];
@@ -3852,6 +3923,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       spec.scrollIntoView({ behavior: reducedQuery.matches ? "auto" : "smooth" });
     });
     $("tabs").addEventListener("keydown", (ev) => {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey)
+        return;
       const keys = [null, ...scenarios.map((x) => x.key)];
       const i = keys.indexOf(scenarioKey);
       const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: keys.length - 1 }[ev.key];

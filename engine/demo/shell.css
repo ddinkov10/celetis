@@ -27,6 +27,10 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: an element with the hidden attribute stays hidden over each display rule. */
+  display: none !important;
+}
 html {
   background: var(--page);
 }
@@ -393,7 +397,7 @@ h1 {
   background: currentColor;
 }
 .exit.run {
-  color: var(--blue);
+  color: color-mix(in srgb, var(--blue) 88%, var(--ink));
   background: color-mix(in srgb, var(--blue) 8%, transparent);
 }
 .exit.wait {
@@ -736,6 +740,7 @@ td.mono {
   background: color-mix(in srgb, var(--red) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .toast {
   position: fixed;
@@ -1070,7 +1075,8 @@ td.mono {
 .rows .on {
   background: var(--veil-strong);
 }
-.rows thead th.on {
+.rows thead th.on,
+.rows thead th.on .step-no {
   color: var(--muted);
 }
 .rows .diff {

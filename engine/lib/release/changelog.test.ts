@@ -30,8 +30,10 @@ describe('plainTitle', () => {
 });
 
 describe('printable', () => {
-  test('removes C0, DEL, and C1 characters and keeps other text', () => {
+  test('removes control, bidirectional, and line separator characters and keeps other text', () => {
     for (const bad of ['\x1b', '\r', '\x00', '\x7f', '\x9b']) expect(printable(`a${bad}b`)).toBe('ab');
+    for (const code of [0x202e, 0x2066, 0x2028, 0x2029])
+      expect(printable(`a${String.fromCodePoint(code)}b`)).toBe('ab');
     expect(printable('é→')).toBe('é→');
   });
 });

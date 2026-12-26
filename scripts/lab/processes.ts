@@ -75,7 +75,11 @@ async function openFile(pid: number, descriptor: 'cwd' | 'txt'): Promise<string 
 export async function executableOf(row: Row): Promise<string[] | null> {
   const executable = await openFile(row.pid, 'txt');
   if (executable === null) return null;
-  const script = row.args.trimStart().split(/\s+/)[1];
+  const script = row.args
+    .trimStart()
+    .split(/\s+/)
+    .slice(1)
+    .find((word) => !word.startsWith('-'));
   const real = script?.startsWith('/') ? await realpath(script).catch(() => null) : null;
   return real === null ? [executable] : [executable, real];
 }

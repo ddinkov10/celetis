@@ -28,7 +28,7 @@ export async function resolveRef(
   source: string,
   name: string,
   cwd: string,
-  exact: readonly string[] | null = name.startsWith('refs/') ? [name] : name === 'HEAD' ? null : shortRef(name),
+  exact: readonly string[] = name === 'HEAD' || name.startsWith('refs/') ? [name] : shortRef(name),
   scope?: GitScope,
 ): Promise<Resolved> {
   let remote: string;
@@ -47,7 +47,7 @@ export async function resolveRef(
       names.set(base, symref);
     }
   const lines = records(remote, `update: invalid remote revision for configured ref ${name}`);
-  const base = lines.filter(([, ref = '']) => !ref.endsWith('^{}') && (exact === null || exact.includes(ref)));
+  const base = lines.filter(([, ref = '']) => !ref.endsWith('^{}') && exact.includes(ref));
   if (base.length !== 1)
     throw new HostError(
       `update: configured ref ${name} is missing or ambiguous; choose one native Git ref`,

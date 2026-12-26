@@ -1,5 +1,5 @@
 import type { Graph, GraphEdge, GraphNode } from './graph.ts';
-import { boxText, fonts, type Layout, labelRows, type Point, toggleRect } from './layout.ts';
+import { boxText, fit, fonts, type Layout, labelRows, type Point, textWidth, toggleRect } from './layout.ts';
 import type { Demo, Kind } from './types.ts';
 
 type Attr = string | number | boolean | null | undefined | ((ev: Event) => void);
@@ -48,6 +48,7 @@ export const KIND: Record<Kind, { color: string; pill: string }> = {
 };
 
 export const ANY_STAGE = 'Any stage';
+const HERE = 'You are here';
 
 export const activate = (act: () => void) => (ev: Event) => {
   if (ev instanceof KeyboardEvent && (ev.key === 'Enter' || ev.key === ' ')) {
@@ -139,8 +140,9 @@ export function drawDiagram(d: Draw): Element {
   for (const b of L.boxes.filter((b) => b.group)) {
     const node = byId.get(b.id);
     if (!node || !shown(node.flows)) continue;
+    const on = b.id === d.here;
     const only = onlyOf(node.flows);
-    const g = h('svg:g', { 'data-group': b.id, 'data-only': only });
+    const g = h('svg:g', { 'data-group': b.id, 'data-only': only, class: on && d.refusedNow ? 'shake' : null });
     g.append(
       h('svg:rect', {
         x: b.x,
@@ -149,16 +151,23 @@ export function drawDiagram(d: Draw): Element {
         height: b.h,
         rx: 12,
         fill: node === graph.root ? 'none' : 'var(--veil)',
-        stroke: only ? 'var(--hair-strong)' : 'var(--hair)',
+        stroke: on ? 'var(--ink)' : only ? 'var(--hair-strong)' : 'var(--hair)',
+        'stroke-width': on ? 2 : 1,
         'stroke-dasharray': only === 'today' ? DASH : null,
       }),
     );
     const key = node.key.charAt(0).toUpperCase() + node.key.slice(1);
     const names = node === graph.root ? [ANY_STAGE, ANY_STAGE] : (d.groups[node.key] ?? [key, key]);
+    const name = node.meta[view]?.stage ?? (P.narrow ? names[1] : names[0]);
+    const tag = on ? HERE : only && tagOf(only);
+    const room = b.w - 24 - (tag ? textWidth(tag, fs.head) + 12 : 0);
     const head = { y: b.y + 18 * F, 'font-size': fs.head, 'font-weight': 600 };
-    g.append(h('svg:text', { x: b.x + 12, fill: 'var(--faint)', ...head }, P.narrow ? names[1] : names[0]));
-    if (only)
-      g.append(h('svg:text', { x: b.x + b.w - 12, 'text-anchor': 'end', fill: 'var(--ink)', ...head }, tagOf(only)));
+    const label = fit(name, room, fs.head);
+    g.append(
+      h('svg:text', { x: b.x + 12, fill: on ? 'var(--ink)' : 'var(--faint)', ...head }, label),
+      ...(label === name ? [] : [h('svg:title', {}, name)]),
+    );
+    if (tag) g.append(h('svg:text', { x: b.x + b.w - 12, 'text-anchor': 'end', fill: 'var(--ink)', ...head }, tag));
     svg.append(g);
   }
 
@@ -382,11 +391,7 @@ export function drawDiagram(d: Draw): Element {
       );
     if (on)
       g.append(
-        h(
-          'svg:text',
-          { x: b.x + 12, y: extraY, 'font-size': fs.extra, 'font-weight': 600, fill: 'var(--ink)' },
-          'You are here',
-        ),
+        h('svg:text', { x: b.x + 12, y: extraY, 'font-size': fs.extra, 'font-weight': 600, fill: 'var(--ink)' }, HERE),
       );
     svg.append(g);
   }

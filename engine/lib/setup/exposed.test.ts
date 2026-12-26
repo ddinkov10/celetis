@@ -43,6 +43,9 @@ test.each([
   ['android', '/build/', 'android/build/'],
   ['android', '.superpowers/', '.superpowers/'],
   ['android', '*.log', '*.log'],
+  ['app/[x]', 'docs/superpowers/', 'app/\\[x]/docs/superpowers/'],
+  ['a*b?c\\d', '/build/', 'a\\*b\\?c\\\\d/build/'],
+  ['app/[x]', '*.log', '*.log'],
 ])('a line of the project folder %p excludes %p as %p from the Git top level', (folder, line, exclude) => {
   expect(folderExclude(folder, line)).toBe(exclude);
 });

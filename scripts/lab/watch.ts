@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { run } from '../../engine/lib/process/process.ts';
 import { openJob, processImage, windowsProcess } from '../../engine/lib/process/windows.ts';
 import { type Exec, terminalState } from '../../engine/lib/terminal/terminal.ts';
-import { type LabRecord, labEnvironment, type RealProgram, readLab, rootOf } from './environment.ts';
+import { type LabRecord, labEnvironment, type RealProgram, readLab, readSeeds, rootOf } from './environment.ts';
 import {
   descendants,
   endWindowsTree,
@@ -83,7 +83,7 @@ async function watchSeeds(record: LabRecord): Promise<void> {
   const env = labEnvironment(process.env, record);
   const exec: Exec = (file, args, options) =>
     run(file === 'hc' ? (Bun.which('hc', { PATH: env.PATH }) ?? file) : file, args, { ...options, env });
-  for (const seed of record.seeds) {
+  for (const seed of await readSeeds(root)) {
     if (endedSeeds.has(seed) || (await terminalState(seed, exec)) !== 'ended') continue;
     endedSeeds.add(seed);
     await violation(`seed terminal ${seed} ended`);

@@ -105,7 +105,8 @@ pin installer.
 Before the jobs, `checkDependencies` checks that `engine/package.json`, `engine/bun.lock`, and
 `engine/node_modules` agree, in both `dependencies` and `devDependencies`, and `checkBunTypes`
 checks that `@types/bun` is `bunFloor`. The gate installs nothing, so a stale or production-only
-install refuses with the command of the worktree setup, and the jobs do not start.
+install refuses with the command of the worktree setup, and the jobs do not start. These checks run before the
+gate loads the engine, because the engine imports those packages.
 
 The jobs run in bounded workers. A passing run prints the success line of
 [`AGENTS.md`](../AGENTS.md#verify-gate). That section gives the command and the pinned tools.
@@ -367,13 +368,14 @@ words (a run of non-white-space characters). It refuses a missing file, invalid 
 | --- | --- | --- |
 | `contract` | The text that the hook embeds as the contract: "The contract" of `entry.md` and `entry/claude.md` | 1600 |
 | `module` | Each `.md` file under `plugins/celetis/references/procedures/`, `entry.md` and the host files too | 3100 |
-| `skill` | Each `SKILL.md`, and `step-prompt.md` | 5100 |
+| `skill` | Each `SKILL.md`, and `step-prompt.md` | 5200 |
 | `tool` | The description of each MCP tool that `toolSet` of `engine/lib/mcp/tools.ts` builds | 400 |
 
 Each limit is the largest size when #462 set it plus 10%, rounded up to the next 100. Those sizes
 were 1433 words for the contract, 2795 for `ui/ui.md`, 4618 for the skill `plan`, and 288 for the
 tool `lesson-store_index`. A size over a limit refuses the gate with the name, the count, and the
 class. Cut the text, or move a part to a file of its own. Or raise the limit in `scripts/size-limits.json` in the same change, with a reason in the commit.
+#534 raised the limit of `skill` to 5200.
 
 The same check refuses a module file of more than 100 lines that has no level-2 heading `## Contents`.
 The principles, `AGENTS.md`, and the documents are not measured. The check `checkSizes` also does not measure another `.md` file of a skill folder. Only `SKILL.md` and `step-prompt.md` are in the `skill` class.
@@ -699,6 +701,7 @@ checks", gives the rule for a check with a fixture.
   `fake-key`. The control paths are `GET /__fake/state`, `GET /__fake/requests`, `POST /__fake/item`,
   `POST /__fake/comment`, and `POST /__fake/next`. The last one queues the next answers. `GET /api/instances/` needs no
   key and gives the version `v1.5.1`. A state file with `{"version":"v1.4.0"}` gives another version.
+  A state file that is not valid JSON stops the server, and the file stays as it is.
 - The lab scenarios before the landing are the whole Herdr proof of a change, so `### Your steps`
   lists no Herdr check, also not after the landing. When `up` fails, its scenarios have no PASS
   and stay out of the maintainer's window.

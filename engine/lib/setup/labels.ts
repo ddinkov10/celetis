@@ -1,6 +1,6 @@
 import { printable } from '../config/core.ts';
 import type { Label } from '../contract/contract.ts';
-import { github, plane } from '../tracker/grammar.ts';
+import { github } from '../tracker/grammar.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { LeftSteps, Tracker } from '../tracker/tracker.ts';
 import type { AlsoLabel } from '../workflow/also.ts';
@@ -27,18 +27,11 @@ const alsoStyle = ['a branch that gets the change after it lands on the trunk', 
 const domainStyle = ['a product area that the issue touches', 'BFDADC'] as const;
 const branchPart = (label: string) => label.slice(label.indexOf(':') + 1);
 
-// Plane permits bug beside Bug, and GitHub refuses it.
-export const sameLabel = (tracker: Pick<Tracker, 'name'>, a: string, b: string): boolean =>
-  tracker.name === plane.tracker ? a === b : a.toLowerCase() === b.toLowerCase();
-
+// Plane and the local tracker permit bug beside Bug, and GitHub refuses it.
 export const ignoresLabelCase = (tracker: Pick<Tracker, 'name'>): boolean => tracker.name === github.tracker;
 
-const sameLabelOf = (tracker: Pick<Tracker, 'name'>, a: string, b: string) =>
-  b.startsWith('domain:')
-    ? ignoresLabelCase(tracker)
-      ? a.toLowerCase() === b.toLowerCase()
-      : a === b
-    : sameLabel(tracker, a, b);
+export const sameLabel = (tracker: Pick<Tracker, 'name'>, a: string, b: string): boolean =>
+  ignoresLabelCase(tracker) ? a.toLowerCase() === b.toLowerCase() : a === b;
 
 // No quoting holds in each of POSIX shells, cmd, and PowerShell, so only a plain label goes into the command.
 const isPlain = (label: string) => /^(?!-)[\w:./-]+$/.test(label);
@@ -69,7 +62,7 @@ export const clashingLabel = (
 ): string | null =>
   present.find(
     (found) =>
-      sameLabelOf(tracker, found, wanted) &&
+      sameLabel(tracker, found, wanted) &&
       (wanted.startsWith('domain:') ? found !== wanted : branchPart(found) !== branchPart(wanted)),
   ) ?? null;
 
@@ -103,7 +96,7 @@ export async function ensureLabels(
 ): Promise<void> {
   const present = await tracker.labels();
   for (const name of names) {
-    if (present.some((found) => sameLabelOf(tracker, found, name))) continue;
+    if (present.some((found) => sameLabel(tracker, found, name))) continue;
     const [description, color] = Object.hasOwn(labelStyles, name)
       ? labelStyles[name as Label]
       : name.startsWith('domain:')

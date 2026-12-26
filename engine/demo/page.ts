@@ -99,6 +99,7 @@ function start(loaded: Loaded, flows: readonly [LoadedFlow, ...LoadedFlow[]]) {
   let allLabels = false;
   let timer: number | null = null;
   let lastSelected = -1;
+  let lastLog = log;
   let rover = 'step';
   const hints = new Map<string, Node[]>();
   const hint = $('hint');
@@ -183,8 +184,9 @@ function start(loaded: Loaded, flows: readonly [LoadedFlow, ...LoadedFlow[]]) {
     const before = selected > 0 ? steps[selected - 1] : undefined;
     const sel = selected > 0 ? s : null;
     const sc = scenarioOf(scenarioKey);
-    const moved = selected !== lastSelected;
+    const moved = selected !== lastSelected || log !== lastLog;
     lastSelected = selected;
+    lastLog = log;
     const onScript = sc !== undefined && log.length === sc.actions.length && log.every((a, i) => sc.actions[i] === a);
     const meaning = flow.meta.get(s.stateId)?.meaning;
 
@@ -897,6 +899,7 @@ function start(loaded: Loaded, flows: readonly [LoadedFlow, ...LoadedFlow[]]) {
     spec.scrollIntoView({ behavior: reducedQuery.matches ? 'auto' : 'smooth' });
   });
   $('tabs').addEventListener('keydown', (ev) => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
     const keys = [null, ...scenarios.map((x) => x.key)];
     const i = keys.indexOf(scenarioKey);
     const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: keys.length - 1 }[ev.key];

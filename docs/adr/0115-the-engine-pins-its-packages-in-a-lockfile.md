@@ -44,9 +44,9 @@ decisions 3 and 4), and the scope of the manifest is the engine, because only th
   nothing and needs no network.
 - `bun.lock` is JSON with trailing commas. `Bun.JSONC.parse` parses it, `{"a":[1,],}` gives `{"a":[1]}` (the plan
   probe). The gate reads `engine/bun.lock` with it.
-- A static import of a missing package fails before any statement of the importing file runs. So the gate checks
-  `engine/package.json`, `engine/bun.lock`, and `engine/node_modules` in a preflight of `execute`, and three imports
-  of `scripts/verify.ts` are dynamic.
+- A static import of a missing package fails before any statement of the importing file runs. So `scripts/verify.ts` first
+  checks `engine/package.json`, `engine/bun.lock`, and `engine/node_modules`. It then loads each module of the engine
+  with a dynamic import.
 - Zod 4.6.7 counts the length of a string in code points, and today's `textLimit` of 4096 counts UTF-16 units:
   `z.string().max(1)` accepts `"\u{1F600}"` (the plan probe). Each bounded text uses a refinement on `value.length`.
 - `z.record` drops a `__proto__` key with no error, and a parse returns a new object in schema key order (the plan

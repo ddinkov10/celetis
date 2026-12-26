@@ -78,20 +78,30 @@ export const fonts = (P: Params) => ({
   tag: 10.5 * P.F,
 });
 
+const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Bopomofo}]/u;
+const isWide = (c: string) => {
+  const cp = c.codePointAt(0) ?? 0;
+  return (cp >= 0x3000 && cp <= 0x303f) || (cp >= 0xff00 && cp <= 0xffef) || WIDE.test(c);
+};
+const VS16 = '\u{fe0f}';
+const emWidth = (c: string): number => {
+  if (/[MW@%]/.test(c)) return 0.92;
+  if (/[A-Z]/.test(c)) return 0.7;
+  if (/[mw]/.test(c)) return 0.82;
+  if (/[ijlft.,:;'!| ()[\]-]/.test(c)) return 0.34;
+  if (/[0-9]/.test(c)) return 0.6;
+  if (/(?=\p{Emoji_Presentation})\p{Extended_Pictographic}/u.test(c)) return 1.3;
+  if (/\p{Extended_Pictographic}/u.test(c)) return 1;
+  if (c === VS16) return 0;
+  if (isWide(c)) return 1;
+  if (/\p{Ll}/u.test(c) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(c)) return /[жшщюфыωψφ]/.test(c) ? 0.95 : 0.65;
+  if (/\p{L}/u.test(c) && !/\p{Script=Latin}/u.test(c)) return /\p{Lu}/u.test(c) ? 0.92 : 0.82;
+  return 0.56;
+};
 export function textWidth(s: string, fs: number): number {
+  const cps = [...s];
   let w = 0;
-  for (const c of s)
-    w += /[MW@%]/.test(c)
-      ? 0.92
-      : /[A-Z]/.test(c)
-        ? 0.7
-        : /[mw]/.test(c)
-          ? 0.82
-          : /[ijlft.,:;'!| ()[\]-]/.test(c)
-            ? 0.34
-            : /[0-9]/.test(c)
-              ? 0.6
-              : 0.56;
+  for (const [i, c] of cps.entries()) w += cps[i + 1] === VS16 ? 1.3 : emWidth(c);
   return w * fs;
 }
 
@@ -103,6 +113,18 @@ export function wrap(s: string, max: number, fs: number): string[] {
     else rows.push(word);
   }
   return rows;
+}
+
+const graphemes = new Intl.Segmenter();
+const RTL_END = /[\p{Script=Arabic}\p{Script=Hebrew}]\P{L}*$/u;
+export function fit(s: string, max: number, fs: number): string {
+  if (textWidth(s, fs) <= max) return s;
+  const parts = Array.from(graphemes.segment(s), (g) => g.segment);
+  let n = parts.length;
+  while (n && textWidth(`${parts.slice(0, n).join('')}…`, fs) > max) n--;
+  const cut = parts.slice(0, n).join('');
+  // A right-to-left mark keeps the ellipsis after right-to-left text, not at its start.
+  return `${cut}…${RTL_END.test(cut) ? '\u{200f}' : ''}`;
 }
 
 export const toggleRect = (width: number, P: Params): Rect => {

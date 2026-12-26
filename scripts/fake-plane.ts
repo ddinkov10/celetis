@@ -129,10 +129,14 @@ function fresh(): State {
   return s;
 }
 
+const saved = await Bun.file(stateFile)
+  .text()
+  .catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+    return '{}';
+  });
 let state = fresh();
-try {
-  state = { ...state, ...JSON.parse(await Bun.file(stateFile).text()) };
-} catch {}
+state = { ...state, ...JSON.parse(saved) };
 
 const save = () => Bun.write(stateFile, JSON.stringify(state, null, 2));
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>

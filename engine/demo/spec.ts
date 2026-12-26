@@ -8,12 +8,9 @@ const LIMIT = 500;
 const childrenOf = (node: AnyStateNode) => Object.values(node.states);
 const leavesOf = (node: AnyStateNode): AnyStateNode[] =>
   node.type === 'atomic' || node.type === 'final' ? [node] : childrenOf(node).flatMap(leavesOf);
-const pascal = (s: string) =>
-  s
-    .toLowerCase()
-    .split('_')
-    .map((w) => (w[0] ?? '').toUpperCase() + w.slice(1))
-    .join('');
+const named = (s: string) => (/^\p{Nd}/u.test(s) ? `_${s}` : s);
+const title = (words: string[]) => words.map((w) => (w[0] ?? '').toUpperCase() + w.slice(1)).join('');
+const pascal = (s: string) => title(s.toLowerCase().split(/[^\p{L}\p{Nd}]+/u));
 const camel = (s: string) => (s[0] ?? '').toLowerCase() + s.slice(1);
 
 function mermaid(flow: LoadedFlow): string {
@@ -65,11 +62,20 @@ function names(flow: LoadedFlow, demo: Demo): Pick<FlowSpec, 'kotlin' | 'swift'>
   const root = flow.module.machine.root;
   const leaves = leavesOf(root);
   const types = flow.module.events.map(([type]) => type);
-  const name = pascal(root.id);
+  const name = named(pascal(root.id));
   const path = (n: AnyStateNode) => n.path.join('.');
   const constant = (n: AnyStateNode) =>
-    n.path.map((p) => p.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase()).join('_');
-  const member = (n: AnyStateNode) => camel(n.path.map((p) => (p[0] ?? '').toUpperCase() + p.slice(1)).join(''));
+    named(
+      n.path
+        .map((p) =>
+          p
+            .replace(/([a-z])([A-Z])/g, '$1_$2')
+            .replace(/[^\p{L}\p{Nd}_]+/gu, '_')
+            .toUpperCase(),
+        )
+        .join('_'),
+    );
+  const member = (n: AnyStateNode) => named(camel(title(n.path.flatMap((p) => p.split(/[^\p{L}\p{Nd}_]+/u)))));
   const out: Pick<FlowSpec, 'kotlin' | 'swift'> = {};
   if (demo.names?.includes('kotlin'))
     out.kotlin = [
@@ -78,7 +84,7 @@ function names(flow: LoadedFlow, demo: Demo): Pick<FlowSpec, 'kotlin' | 'swift'>
       '}',
       '',
       `enum class ${name}Event {`,
-      ...types.map((t, i) => `    ${t}${i === types.length - 1 ? ';' : ','}`),
+      ...types.map((t, i) => `    ${named(t)}${i === types.length - 1 ? ';' : ','}`),
       '}',
     ].join('\n');
   if (demo.names?.includes('swift'))
@@ -88,7 +94,7 @@ function names(flow: LoadedFlow, demo: Demo): Pick<FlowSpec, 'kotlin' | 'swift'>
       '}',
       '',
       `enum ${name}Event: String {`,
-      ...types.map((t) => `    case ${camel(pascal(t))} = "${t}"`),
+      ...types.map((t) => `    case ${named(camel(pascal(t)))} = "${t}"`),
       '}',
     ].join('\n');
   return out;

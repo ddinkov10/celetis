@@ -1,4 +1,4 @@
-import { mkdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
@@ -28,7 +28,6 @@ export type LabRecord = LabOptions & {
   home: string;
   port: number;
   programs: RealProgram[];
-  seeds: string[];
   state: RealState | null;
 };
 
@@ -376,7 +375,6 @@ function isRecord(value: unknown): value is LabRecord {
     typeof record.light === 'boolean' &&
     (record.host === 'claude' || record.host === null) &&
     strings(record.bins) &&
-    strings(record.seeds) &&
     (record.state === null || (typeof record.state === 'object' && !Array.isArray(record.state))) &&
     typeof env === 'object' &&
     env !== null &&
@@ -410,4 +408,13 @@ export async function readLab(root: string): Promise<LabRecord | null> {
 
 export async function writeLab(record: LabRecord): Promise<void> {
   await writeFile(labFile(record.root), `${JSON.stringify(record)}\n`, { mode: 0o600 });
+}
+
+// One file for each seed: two `seed` commands at the same time write no common file.
+export async function addSeed(root: string, terminal: string): Promise<void> {
+  await writeFile(join(root, 'seeds', terminal), '');
+}
+
+export function readSeeds(root: string): Promise<string[]> {
+  return readdir(join(root, 'seeds'));
 }
