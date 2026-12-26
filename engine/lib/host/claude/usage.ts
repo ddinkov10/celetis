@@ -179,15 +179,20 @@ export async function prepareClaudeUsage(
   return start.resumed ? ['--settings', settings] : ['--session-id', attempt.sessionId, '--settings', settings];
 }
 
+export function limitReason(message: string): string | null {
+  const name = /^You've hit your (session|weekly|5-hour|Opus|Sonnet|Fable|usage) limit · resets [^\r\n]{1,160}$/.exec(
+    message,
+  )?.[1];
+  if (!name) return null;
+  return name === 'usage' ? 'Claude usage allowance is exhausted.' : `Claude ${name} usage allowance is exhausted.`;
+}
+
 function classify(event: z.infer<typeof hookEvent>): Entry['observation'] {
   if (stopEvent.safeParse(event).success) return { kind: 'available' };
   const limited = limitEvent.safeParse(event);
   if (!limited.success) return { kind: 'unknown' };
-  const matched = /^You've hit your (weekly|5-hour) limit · resets [^\r\n]{1,160}$/.exec(
-    limited.data.last_assistant_message,
-  );
-  if (!matched) return { kind: 'unknown' };
-  return { kind: 'blocked', reason: `Claude ${matched[1]} usage allowance is exhausted.`, resetAt: null };
+  const reason = limitReason(limited.data.last_assistant_message);
+  return reason ? { kind: 'blocked', reason, resetAt: null } : { kind: 'unknown' };
 }
 
 function digest(parts: unknown[]): string {

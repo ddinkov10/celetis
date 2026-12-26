@@ -1108,6 +1108,11 @@ keeps a newer attempt.
 
 ## Usage-limit recovery
 
+On Claude, a refusal is a `StopFailure` with `rate_limit` and the text of a plan limit. The plan
+limits are the session, weekly, 5-hour, Opus, Sonnet, Fable, and general usage limits. The block
+applies to the whole host, also for the limit of one model family. A spend limit and a generic HTTP
+429 are no refusal: the session stays open, and no wait starts.
+
 Only a daemon-owned step with the default choice continues on another agent. A confirmed refusal of
 an explicit host is recorded; that session stays open, and no other agent starts. After a confirmed
 refusal of the default host, the daemon:
