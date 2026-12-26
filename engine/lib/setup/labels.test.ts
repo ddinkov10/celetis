@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { github, local, plane } from '../tracker/grammar.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import type { NewLabel } from '../tracker/tracker.ts';
-import { clashingLabel, clashRefusal, ensureLabels, ghSteps } from './labels.ts';
+import type { NewLabel, Tracker } from '../tracker/tracker.ts';
+import { clashingLabel, clashRefusal, ensureLabels, ghSteps, withEarlyLabels } from './labels.ts';
 
 const trackerOf = (
   found: readonly string[],
@@ -55,6 +55,34 @@ test('goes on when another process made the label first', async () => {
 test('passes on a refused create', async () => {
   const refused = trackerOf([], () => Promise.reject(new Error('HTTP 403')));
   await expect(ensureLabels(refused, ['epic'])).rejects.toThrow('HTTP 403');
+});
+
+test('reads the labels one time, before the first use', async () => {
+  let reads = 0;
+  const labels = async () => {
+    reads++;
+    return ['bug'];
+  };
+  const tracker = { ...trackerOf([]), stderr: () => 'issue;' } as unknown as Tracker;
+  const early = withEarlyLabels(tracker, { labels, stderr: () => 'labels;' });
+  expect(reads).toBe(1);
+  expect(early.stderr()).toBe('issue;');
+  expect(await early.labels()).toEqual(['bug']);
+  expect(await early.labels()).toEqual(['bug']);
+  expect(reads).toBe(1);
+  expect(early.stderr()).toBe('issue;labels;');
+});
+
+test('a failed early label read shows only at its use', async () => {
+  const tracker = { ...trackerOf([]), stderr: () => '' } as unknown as Tracker;
+  const early = withEarlyLabels(tracker, {
+    labels: () => Promise.reject(new Error('HTTP 502')),
+    stderr: () => 'HTTP 502',
+  });
+  await Bun.sleep(0);
+  expect(early.stderr()).toBe('');
+  await expect(early.labels()).rejects.toThrow('HTTP 502');
+  expect(early.stderr()).toBe('HTTP 502');
 });
 
 test('a base label gets one style', async () => {

@@ -83,6 +83,20 @@ export const clashRefusal = (
   return `${tracker.name} reads ${printable(clash)} and ${printable(wanted)} as one label; rename or delete ${printable(clash)} first`;
 };
 
+export function withEarlyLabels(tracker: Tracker, early: Pick<Tracker, 'labels' | 'stderr'>): Tracker {
+  const answer = early.labels();
+  answer.catch(() => {});
+  let used = false;
+  return {
+    ...tracker,
+    labels: () => {
+      used = true;
+      return answer;
+    },
+    stderr: () => (used ? tracker.stderr() + early.stderr() : tracker.stderr()),
+  };
+}
+
 export async function ensureLabels(
   tracker: Pick<Tracker, 'name' | 'labels' | 'createLabel'>,
   names: readonly (Label | BaseLabel | AlsoLabel | DomainLabel)[],
