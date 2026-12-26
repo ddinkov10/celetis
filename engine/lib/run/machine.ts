@@ -565,7 +565,7 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
   const finished = pendingEnd(before);
   const closeWith = (kind: Outcome['kind'], reason: string, act: string | null, effects: readonly Effect[]) =>
     close(issue, kind, reason, act, [...finished, ...effects]);
-  const unreadable = next.kind === 'observed' && next.reason === 'unreadable';
+  const unreadable = next.kind === 'observed' && (next.reason === 'unreadable' || next.reason === 'unread-tree');
   const refuse = (text: string): Effect[] =>
     unreadable ? [{ kind: 'admit', admission: { ok: false, line: `daemon: ${text}`, code: exits.blocked } }] : [];
   if (request && (next.kind === 'run' ? next.step : null) !== request.step) {

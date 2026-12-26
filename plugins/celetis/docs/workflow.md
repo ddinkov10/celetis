@@ -279,11 +279,17 @@ turn in Running as `checks step`, and a `waiting` turn in Needs you
 The daemon removes the record when the foreground exits or the run stops. A missing or invalid
 record never authorizes `/exit`. The foreground stays open and keeps its issue lock until it exits.
 
-In each other case the session stays open: a decision with the same result, the stop of the dirty
-tree, the stop of a landing that runs, the stop of a read that cannot reach the tracker, and a resolver
-read that fails. At an idle turn, the stop of the dirty tree prints its line once in the daemon log,
-with the dirty path and the act, and records it as the event `step-end-dirty` of the issue. It
-prints the line again only for another path, or after a check that read a clean tree.
+In each other case the session stays open. These cases are:
+
+- A decision with the same result.
+- The stop of the dirty tree, or of a tree that Git cannot read.
+- The stop of a landing that runs.
+- The stop of a read that cannot reach the tracker.
+- A resolver read that fails.
+
+At an idle turn, each tree stop prints its line once in the daemon log, with the path and the act.
+The daemon records the line as the event `step-end-dirty` of the issue. It prints the line again
+only for another path, or after a check that read a clean tree.
 So a session whose agent waits for an answer, waits for a background task, or
 left an uncommitted file stays open, and a session that you start by hand never ends by itself. A
 background shell that the session or one of its children started also keeps the status of Claude
@@ -591,8 +597,9 @@ Git state again, and the refusal gives the resolver line of the issue
 reads the name of the base again, and it does so before it holds a change. A name that differs from the
 lane base stops the landing with exit 3 and changes nothing on `origin`.
 
-A change that is already on the lane base skips these checks. Its merge tree is then the tree of
-that branch, or a merged PR into that branch has the lane tip as its head. So a second run after a stopped
+A change that is already on the lane base skips these checks. Two cases count. In the first, the
+merge tree is the tree of that branch, and a commit there has the issue key in its subject. In the
+second, a merged PR into that branch has the lane tip as its head. So a second run after a stopped
 cleanup completes the cleanup on the closed issue.
 
 With the landing `merge`, a main checkout on the lane base moves to the new head. A main checkout on
@@ -649,9 +656,9 @@ The exit status and the first word of the `land` line give the result:
 | 1 | none | an internal error of `land` | an unexpected exception; the 500 answer of the daemon, with its line |
 | 2 | `usage` | usage | bad arguments (the usage line); no Git checkout; a run from inside the lane worktree; a dirty lane worktree; no lane branch; nothing to land; an invalid configuration; a refusal of the request by the daemon with code 2, with its line (for example the 400 usage line of the requests, or the 413 line of a subject that makes the body more than 16 KiB) |
 | 3 | `prerequisite` | the issue is not ready to land | The landing prerequisites of `docs/issue-tracker.md`, "Branches, PRs, merge". A refusal of the marks before a marked landing, and a repair worktree that is not ready ("A marked issue"). Another live holder of `land-<n>`. The name of the base changed after the lane started: name the old base again, or delete the lane and start again. The lane base is not on `origin`. The base labels give no clear name, so `land` refuses them. A move of the lane to its base stopped: run `worktree <n>`, then `land` again. A daemon at another revision. The line names the old side and the act that fixes it: restart the daemon, start a fresh session, or run the installed `celetis`. A held change that has no release for its content: press Land on the board again |
-| 4 | `repair` | the lane needs a repair | A conflict with the lane base. A lane branch that does not contain the head of the lane base. A head of the lane base, a lane branch, a lane checkout, or a PR that changed during the landing. A missing lane worktree with the landing `merge`. Lane lessons that do not validate. A release that a conflict with the lane base voids, or that an edit there voids when it changes the released content. A held branch with no net change against the lane base |
+| 4 | `repair` | the lane needs a repair | A conflict with the lane base. A lane branch that does not contain the head of the lane base. A head of the lane base, a lane branch, a lane checkout, or a PR that changed during the landing. A missing lane worktree with the landing `merge`. Lane lessons that do not validate. A release that a conflict with the lane base voids, or that an edit there voids when it changes the released content. With the landing `merge`, or for a held change, a lane branch with no net change against the lane base. It does not count when a commit there has the issue key in its subject |
 | 5 | `checks` | a check is not green | a failed CI check, also after its re-run; a workflow run of the PR head that failed to start, or that ended not green with no check run; a failed `suite` with the landing `merge` (`docs/configuration.md`) |
-| 6 | `blocked` | an external block | The tracker or the code host does not answer or refuses an act, also in the read of the base. A fetch or a push fails. The checks did not finish, or no check ran. The main checkout is on the lane base, and it is dirty or has commits that this branch on `origin` does not have. The landing mechanism, the trunk, or the default branch changed. Two branches or two PRs match. An incomplete lesson transaction (`lesson-store recover`). A lesson lock that stays busy for 10 seconds. A daemon that cannot be read: the line tells you to read `celetis daemon status`. A request during a stop of the daemon (the 503 line). A landing that waits in the line when the daemon stops. A stream with no status (above) |
+| 6 | `blocked` | an external block | The tracker or the code host does not answer or refuses an act, also in the read of the base. A fetch fails. A push fails, and the commit is not on the lane base of `origin`. After a push with no answer, `land` reads `origin`. A commit there counts as pushed. The checks did not finish, or no check ran. A read of the PR, its checks, its workflow runs, or a re-run failed in the last check or until the end of the wait. The main checkout is on the lane base, and it is dirty or has commits that this branch on `origin` does not have. The main checkout is on a prototype branch of the issue. The landing mechanism, the trunk, or the default branch changed. Two branches or two PRs match. An incomplete lesson transaction (`lesson-store recover`). A lesson lock that stays busy for 10 seconds. A daemon that cannot be read: the line tells you to read `celetis daemon status`. A request during a stop of the daemon (the 503 line). A landing that waits in the line when the daemon stops. A stream with no status (above) |
 | 7 | `cleanup` | landed, the cleanup stopped | The change is on the lane base. The removal, the pull of the main checkout, or the close of the issue stopped, also by an abort. Run `land` again. A stop of a back-merge is never exit 7 |
 | 9 | none | held, nothing landed | the line `land: #<n> is held; nothing landed`: the hold is active, and the change has no release for its content ("A held change") |
 | 128+n | none | a signal | A signal to `land` stopped it, and the landing aborted, in the daemon or in the direct landing. When the change is on the lane base, a new `land` completes the cleanup. The status is 143 also for a stop of the daemon before the change is on the lane base |
@@ -822,6 +829,7 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | The epic waits for its acceptance: each child is closed | press Accept on its card in Needs you, or run `/celetis:accept-epic #<n>`, as the line says. With `unattended: true` or in an unattended time, auto mode starts the acceptance one time for each state of the epic | the acceptance closes the epic |
 | The issue is finished, or closed as `wontfix` | none | — |
 | The working tree is dirty | commit or stash | as the first row |
+| Git cannot read a working tree (`cannot read the working tree`) | repair or remove the worktree that the line names | as the first row |
 | A landing of the issue runs | none: a session lands the issue | start the script again when the landing ended |
 | The script cannot read the issue from the tracker | With the tracker `github`, check `gh auth status`, the network, and the REST rate limit (`gh api rate_limit`). With the tracker `local`, read the line of `celetis --agent <host> issue <n> view`. With the tracker `plane`, read the `Plane:` line of that command. Check that `PLANE_API_KEY` is set in the environment of the daemon. Look for HTTP 429: the server needs a higher `API_KEY_RATE_LIMIT` | auto mode tries again by itself; press Refresh on the board |
 | The next step has a `manual` gate | a Run press on the card, or `celetis --agent <host> run <n>` | — |

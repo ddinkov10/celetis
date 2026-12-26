@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 import { type Config, printable } from '../config/core.ts';
 import { streamBun } from '../process/process.ts';
-import { landedKey } from '../workflow/landed.ts';
+import { keyedCommit, landedKey } from '../workflow/landed.ts';
 import { keyedSubject } from '../workflow/workflow.ts';
-import { onBranch, readyMain } from './checkout.ts';
+import { arrived } from './arrival.ts';
+import { moveMain, onBranch, readyMain } from './checkout.ts';
 import type { LandingContext, Mechanism } from './landing.ts';
 
 export function mergeMechanism(context: LandingContext, config: Extract<Config, { landing: 'merge' }>): Mechanism {
@@ -24,24 +25,16 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
       const tree = merge.code === 0 ? merge.stdout.trimEnd() : '';
       const open = `the change is on ${shown}, but #${n} is open; run celetis --agent <host> land again`;
       const record = async (commit: string) => {
-        if (marked && commit) await git(['config', landedKey(branch), commit]);
+        if (marked) await git(['config', landedKey(branch), commit]);
       };
       let commit: string;
       if (tree === (await git(['rev-parse', `${base}^{tree}`]))) {
-        if (!marked) setCleanup(open);
-        commit = await git([
-          'log',
-          '-n',
-          '1',
-          '--format=%H',
-          '--fixed-strings',
-          `--grep=${keyedSubject('', n).trimStart()}`,
-          `origin/${laneBase}`,
-        ]);
-        if (marked && !commit)
-          die('blocked', `cannot read the commit of #${n} on ${shown}; run celetis --agent <host> land again`);
+        const found = await keyedCommit(git, n, laneBase);
+        commit =
+          found ?? die('repair', `${branch} has no net change against ${shown}; commit the change or discard #${n}`);
         setCleanup(open);
         await record(commit);
+        offBase = !(await moveMain(context, laneBase)).moved;
       } else {
         await preflight();
         if (!checkout) die('repair', `the lane worktree of ${branch} is missing`);
@@ -52,16 +45,25 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
         commit = await git(['commit-tree', `${tip}^{tree}`, '-p', base, '-m', keyedSubject(subject, n)]);
         await preflight();
         await record(commit);
-        await git(
-          [
-            'push',
-            '-q',
-            `--force-with-lease=refs/heads/${laneBase}:${base}`,
-            'origin',
-            `${commit}:refs/heads/${laneBase}`,
-          ],
-          ['blocked', `cannot push ${shown} to origin; ${shown} is as it was`],
-        );
+        const push = await gitRaw([
+          'push',
+          '-q',
+          `--force-with-lease=refs/heads/${laneBase}:${base}`,
+          'origin',
+          `${commit}:refs/heads/${laneBase}`,
+        ]);
+        process.stderr.write(push.stderr);
+        if (push.code !== 0) {
+          interrupted();
+          const there = await arrived(context, {
+            target: laneBase,
+            base,
+            commit,
+            unread: `cannot read ${shown} from origin, so the change can be on it; run celetis --agent <host> land again`,
+            moved: `the head of ${shown} changed; ${stale}`,
+          });
+          if (!there) die('blocked', `cannot push ${shown} to origin; ${shown} is as it was`);
+        }
         if (!offBase) {
           setCleanup(
             `the change is on origin/${shown}, but the main checkout did not move; run git pull there, then run celetis --agent <host> land again`,
@@ -70,8 +72,8 @@ export function mergeMechanism(context: LandingContext, config: Extract<Config, 
         }
         setCleanup(open);
       }
-      if (!marked) await closeIssue(`Landed on ${shown}${commit ? ` in ${commit}` : ''}.`);
-      return commit || null;
+      if (!marked) await closeIssue(`Landed on ${shown} in ${commit}.`);
+      return commit;
     },
     lateMarks: () => [],
     async after() {

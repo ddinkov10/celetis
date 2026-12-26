@@ -4,9 +4,11 @@ import { command, type Decision, type Stop } from '../workflow/workflow.ts';
 
 export type Observed = Readonly<
   | { kind: 'observed'; reason: 'dirty'; path: string }
+  | { kind: 'observed'; reason: 'unread-tree'; path: string; cause: string }
   | { kind: 'observed'; reason: 'landing' }
   | { kind: 'observed'; reason: 'unreadable' }
 >;
+export type TreeStop = Extract<Observed, { reason: 'dirty' | 'unread-tree' }>;
 export type Next = Decision | Observed;
 type Described = {
   line: string;
@@ -17,6 +19,15 @@ function describeObserved(n: IssueKey, next: Observed): Described {
   switch (next.reason) {
     case 'dirty':
       return { line: `stop the working tree is dirty: ${next.path}; commit or stash first`, row: null };
+    case 'unread-tree':
+      return {
+        line: `stop cannot read the working tree: ${next.path}: ${next.cause}; repair or remove it first`,
+        row: {
+          state: 'blocked',
+          reason: 'cannot read the working tree',
+          act: `Repair or remove the worktree ${next.path}: ${next.cause}`,
+        },
+      };
     case 'landing':
       return {
         line: `stop the landing of #${n} runs; wait until celetis --agent <host> land ends`,

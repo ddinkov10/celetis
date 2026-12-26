@@ -6,7 +6,8 @@ import type { Services } from '../services/services.ts';
 import { ensureLabels } from '../setup/labels.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { heldComment, holdApplies, holdOf } from '../workflow/hold.ts';
-import { decide, type IssueData, keyedSubject, laneOf, subjectKey } from '../workflow/workflow.ts';
+import { keyedCommit } from '../workflow/landed.ts';
+import { decide, type IssueData, laneOf } from '../workflow/workflow.ts';
 import { updateLane } from '../workflow/worktree.ts';
 
 export type HoldGate = Readonly<{ kind: 'free' } | { kind: 'held' } | { kind: 'released'; patch: string }>;
@@ -60,8 +61,10 @@ export async function patchId(base: string, target: string, cwd: string, signal?
 
 async function mergedTree(base: string, target: string, cwd: string, signal?: AbortSignal): Promise<string | null> {
   const merge = await runGit(['merge-tree', '--write-tree', base, target], { cwd, signal });
-  if (merge.code > 1) throw new HostError(merge.stderr.trimEnd(), exits.blocked);
-  return merge.code === 0 ? merge.stdout.trimEnd() : null;
+  signal?.throwIfAborted();
+  if (merge.code === 0) return merge.stdout.trimEnd();
+  if (merge.code === 1 && /^[0-9a-f]{40,}$/m.test(merge.stdout.split('\n', 1)[0] ?? '')) return null;
+  throw new HostError(merge.stderr.trimEnd() || `git merge-tree failed (exit ${merge.code})`, exits.blocked);
 }
 
 export async function carriesRelease(
@@ -73,8 +76,10 @@ export async function carriesRelease(
 ): Promise<ReleaseContent> {
   if (tip === head) return 'same';
   const known = await runGit(['rev-parse', '--verify', '-q', `${head}^{commit}`], { cwd, signal });
-  if (known.code === 1) return 'other';
-  if (known.code !== 0) throw new HostError(known.stderr.trimEnd(), exits.blocked);
+  signal?.throwIfAborted();
+  if (known.code === 1 && !known.stderr.trim()) return 'other';
+  if (known.code !== 0)
+    throw new HostError(known.stderr.trimEnd() || `git rev-parse failed (exit ${known.code})`, exits.blocked);
   const released = await mergedTree(base, head, cwd, signal);
   const current = await mergedTree(base, tip, cwd, signal);
   if (released === null || current === null) return 'conflict';
@@ -96,9 +101,7 @@ export async function holdGate(context: HoldContext): Promise<HoldGate> {
   const tip = await git(['rev-parse', `refs/heads/${branch}`]);
   const merged = await mergedTree(base, tip, main, signal);
   if (merged === (await git(['rev-parse', `${base}^{tree}`]))) {
-    const key = keyedSubject('', n).trimStart();
-    const subjects = await git(['log', '--format=%s', '--fixed-strings', `--grep=${key}`, `origin/${laneBase}`]);
-    if (subjects.split('\n').some((line) => subjectKey(line) === n)) return { kind: 'free' };
+    if ((await keyedCommit(git, n, laneBase)) !== null) return { kind: 'free' };
     return die('repair', `${branch} has no net change against ${shown}; commit the change or discard #${n}`);
   }
   await checkName();

@@ -8,7 +8,7 @@ export type CheckedPull = Readonly<{
   sha: string;
   mismatch: string;
   onMismatch?: () => Promise<unknown>;
-  matches(pull: Pull | null): boolean;
+  matches(pull: Pull): boolean;
 }>;
 
 export function pullNumber(tools: Pick<LandingTools, 'die'>, url: string): number {
@@ -35,6 +35,10 @@ export async function waitForGreen(
   let buckets = '';
   let reruns: number[] = [];
   let flaky: CheckRun[] = [];
+  const unread = (what: string, error: unknown) => {
+    buckets = `cannot read ${what}: ${(error as Error).message.split('\n')[0]}`;
+    return 'unread' as const;
+  };
   const notGreen = () => die('checks', `PR #${pr} has a check that is not green (${buckets}): ${url}`);
   const rerunPick = async (): Promise<boolean> => {
     let red: CheckRun[], failed: boolean, runs: readonly WorkflowRun[];
@@ -67,21 +71,35 @@ export async function waitForGreen(
     flaky = red;
     return true;
   };
-  const green = async (): Promise<0 | 1 | 2> => {
-    const head = await tracked(({ codeHost }) => codeHost.pull(pr), true).catch(() => null);
+  const green = async (): Promise<0 | 1 | 2 | 'unread'> => {
+    let head: Pull;
+    try {
+      head = await tracked(({ codeHost }) => codeHost.pull(pr), true);
+    } catch (error) {
+      return unread('the PR', error);
+    }
     if (!pull.matches(head)) {
       await onMismatch?.();
       buckets = mismatch;
       return 1;
     }
     for (const id of reruns) {
-      const run = await tracked(({ codeHost }) => codeHost.workflowRun(id), true).catch(() => null);
-      if (!run || run.attempt < 2 || run.status !== 'completed') {
+      let run: WorkflowRun;
+      try {
+        run = await tracked(({ codeHost }) => codeHost.workflowRun(id), true);
+      } catch (error) {
+        return unread('the re-run', error);
+      }
+      if (run.attempt < 2 || run.status !== 'completed') {
         buckets = 'the re-run is not done';
         return 1;
       }
     }
-    const runs = await tracked(({ codeHost }) => codeHost.workflowRuns(tip), true).catch(() => null);
+    let runsError: unknown;
+    const runs = await tracked(({ codeHost }) => codeHost.workflowRuns(tip), true).catch((error: unknown) => {
+      runsError = error;
+      return null;
+    });
     let checkRuns: readonly CheckRun[] = [];
     let red: readonly WorkflowRun[] = [];
     try {
@@ -94,14 +112,13 @@ export async function waitForGreen(
         ...added.flatMap(({ value }) => value ?? []),
       ];
       buckets = [...new Set(values)].sort().join(' ');
-    } catch {
-      buckets = '';
+    } catch (error) {
+      return unread('the checks', error);
     }
+    if (!runs && (!buckets || buckets === 'skipping')) return unread('the workflow runs', runsError);
     if (buckets === 'pass' || buckets === 'pass skipping') {
-      if (!runs) buckets = 'cannot read the workflow runs';
-      else if (
-        checkRuns.some((check) => check.app === 'github-actions' && !runs.some((run) => run.suite === check.suite))
-      )
+      if (!runs) return unread('the workflow runs', runsError);
+      if (checkRuns.some((check) => check.app === 'github-actions' && !runs.some((run) => run.suite === check.suite)))
         buckets = 'the workflow run of a check is not listed';
       else if (runs.some((run) => run.status !== 'completed')) buckets = 'the workflow runs are not done';
       else return 0;
@@ -122,7 +139,7 @@ export async function waitForGreen(
     for (let i = 0; i < 60; i++) {
       interrupted();
       const status = await green();
-      if (status !== 1) return status;
+      if (status !== 1 && status !== 'unread') return status;
       await new Promise<void>((resolve, reject) => {
         const done = () => {
           signal.removeEventListener('abort', stop);
@@ -159,7 +176,12 @@ export async function waitForGreen(
     );
   const confirm = async () => {
     await preflight();
-    if ((await green()) !== 0) notGreen();
+    const status = await green();
+    if (status === 'unread') {
+      interrupted();
+      die('blocked', `PR #${pr}: ${buckets}: ${url}`);
+    }
+    if (status !== 0) notGreen();
   };
   return { confirm, flaky };
 }

@@ -33,6 +33,7 @@ import {
   checkoutOf,
   markerOf,
   moveLane,
+  prototypeInMain,
   removeCheckout,
   removeLane,
   runSetup,
@@ -141,6 +142,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   const hasBranch = (await runGit(['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], { cwd })).code === 0;
   if (current === top) throw new HostError(`switch the main checkout off ${branch} first`, exits.prerequisite);
   if (remove) {
+    const prototype = await prototypeInMain(n, top);
+    if (prototype) throw new HostError(`switch the main checkout off ${prototype} first`, exits.prerequisite);
     issue = await readIssue();
     const marks = markedBranches(issue.labels);
     if (issue.state === 'open' && marks.length > 0) {

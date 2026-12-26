@@ -7,6 +7,7 @@ import { laneFolder } from '../../state/state.ts';
 import { trunkOf } from '../../trunk/trunk.ts';
 import { baseRefspec, validBranch } from '../../workflow/base.ts';
 import { issueBranch } from '../../workflow/workflow.ts';
+import { arrived as pushArrived } from '../arrival.ts';
 import { checkLessons, moveMain, readyMain } from '../checkout.ts';
 import { described, framed, type LandingEnd, type LandingTools } from '../frame.ts';
 import { againCommand, type BranchLanding, shownTarget, targetOf, temporaryNames } from '../target.ts';
@@ -179,13 +180,14 @@ export async function runBranchLanding(landing: BranchLanding, main: string, sig
         if ((await git(['rev-parse', onOrigin(name)])) !== head)
           die('repair', `the head of ${printable(name)} changed; ${again}`);
     };
-    const arrived = async (commit: string) => {
-      await fetchTrunk(`cannot read ${shownTrunk} from origin, so ${shown} can be on it; ${again}`);
-      const head = await git(['rev-parse', onOrigin(trunk)]);
-      if (await contains(tools, head, commit)) return true;
-      if (head !== base) die('repair', `the head of ${shownTrunk} changed; ${again}`);
-      return false;
-    };
+    const arrived = (commit: string) =>
+      pushArrived(tools, {
+        target: trunk,
+        base,
+        commit,
+        unread: `cannot read ${shownTrunk} from origin, so ${shown} can be on it; ${again}`,
+        moved: `the head of ${shownTrunk} changed; ${again}`,
+      });
     const make = () => git(['commit-tree', tree, '-p', base, '-p', tip, '-m', subject]);
     const combined = {
       target: trunk,

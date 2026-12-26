@@ -12,7 +12,7 @@ import { type Tracker, TrackerError } from '../tracker/tracker.ts';
 import { baseRefspec, landingBase } from '../workflow/base.ts';
 import { holdOf, releasedComment } from '../workflow/hold.ts';
 import { branchGlobs, decide, prototypeGlob } from '../workflow/workflow.ts';
-import { checkoutOf, removeLane } from '../workflow/worktree.ts';
+import { checkoutOf, prototypeInMain, removeLane } from '../workflow/worktree.ts';
 import { carriesRelease, patchId } from './hold.ts';
 
 export type HeldPress = Readonly<{ number: IssueKey; head: string; patch: string }>;
@@ -163,6 +163,8 @@ async function discard(n: IssueKey, io: PressIo): Promise<PressAnswer> {
   if (typeof branch !== 'string') return branch;
   const checkout = await checkoutOf(branch, main);
   if (checkout === top) return refuse(`press: switch the main checkout off ${branch} first`);
+  const prototype = await prototypeInMain(n, top);
+  if (prototype) return refuse(`press: switch the main checkout off ${prototype} first`);
   if (checkout && (await git(checkout, ['status', '--porcelain'])))
     return refuse(`press: the lane worktree is dirty: ${checkout}; commit first`);
   if (data.state === 'open') {

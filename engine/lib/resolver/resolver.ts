@@ -33,7 +33,7 @@ import {
   waitingEpic,
 } from '../workflow/workflow.ts';
 import { type BlockerRead, readsBlockers, rowHoldOf } from './hold.ts';
-import { describe, type Next, type Observed } from './lines.ts';
+import { describe, type Next, type Observed, type TreeStop } from './lines.ts';
 import { inPool } from './pool.ts';
 import type { HeldView, IssueRow, ParentEpic, Pull } from './types.ts';
 
@@ -68,18 +68,42 @@ function branchPull(pr: CodeHostPull, details: PullDetails | undefined): BranchP
 type Unreadable = Extract<Observed, { reason: 'unreadable' }>;
 const unreadable: Unreadable = { kind: 'observed', reason: 'unreadable' };
 
-async function isDirty(path: string, cwd: string, signal?: AbortSignal): Promise<boolean> {
-  if (!(await stat(path).catch(() => null))?.isDirectory()) return false;
+export function treeStopOf(
+  path: string,
+  status: Readonly<{ code: number; stdout: string; stderr: string }>,
+): TreeStop | null {
+  if (status.code !== 0) {
+    const cause = status.stderr.split(/\r?\n/)[0] || `git status failed (exit ${status.code})`;
+    return { kind: 'observed', reason: 'unread-tree', path, cause };
+  }
+  return status.stdout.length > 0 ? { kind: 'observed', reason: 'dirty', path } : null;
+}
+
+const isAbsent = (error: unknown) => ['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '');
+
+function unreadTree(path: string, error: unknown, signal?: AbortSignal): TreeStop {
+  signal?.throwIfAborted();
+  return { kind: 'observed', reason: 'unread-tree', path, cause: causeOf(error) };
+}
+
+async function readTree(path: string, cwd: string, signal?: AbortSignal): Promise<TreeStop | null> {
+  try {
+    if (!(await stat(path)).isDirectory()) return null;
+  } catch (error) {
+    return isAbsent(error) ? null : unreadTree(path, error, signal);
+  }
   signal?.throwIfAborted();
   const result = await runGit(['-C', path, 'status', '--porcelain'], { cwd, signal });
   signal?.throwIfAborted();
-  return result.stdout.length > 0;
+  return treeStopOf(path, result);
 }
 
 export async function mainNoRun(checkout: string, signal?: AbortSignal): Promise<string | null> {
-  return (await isDirty(checkout, checkout, signal))
+  const stop = await readTree(checkout, checkout, signal);
+  if (stop === null) return null;
+  return stop.reason === 'dirty'
     ? `The main checkout is dirty: ${checkout}. Commit or stash first.`
-    : null;
+    : `The main checkout cannot be read: ${stop.path}: ${stop.cause}. Repair it first.`;
 }
 
 // GitHub permits 900 read points each minute: 8 calls of 0.5 s at the same time pass that limit.
@@ -102,29 +126,42 @@ function reader(operation: Operation, signal?: AbortSignal) {
     return inPool(await listedIssues(), readWidth, ({ key }) => tracker.read(key));
   }
 
-  const dirty = (path: string) => isDirty(path, checkout, signal);
+  const tree = (path: string) => readTree(path, checkout, signal);
+  const laneParent = () => laneFolder(operation.checkout.mainTop as string);
 
   async function landing(n: IssueKey): Promise<boolean> {
     return (await lockHolder(checkout, landLock(n))) !== '';
   }
 
   async function lanes(n?: IssueKey): Promise<string[]> {
-    const parent = laneFolder(operation.checkout.mainTop as string);
-    return (await readdir(parent).catch(() => []))
+    const parent = laneParent();
+    const names = await readdir(parent).catch((error) => {
+      if (isAbsent(error)) return [];
+      throw error;
+    });
+    return names
       .filter((name) => (n === undefined ? folderKey(name) !== null : name.startsWith(folderPrefix(n))))
       .sort()
       .map((name) => join(parent, name));
   }
 
-  async function dirtyLane(n: IssueKey, keeps?: Keeps): Promise<string | null> {
-    for (const path of await lanes(n)) if ((await dirty(path)) && !(await keeps?.(path))) return path;
+  async function laneStop(n: IssueKey, keeps?: Keeps): Promise<TreeStop | null> {
+    let paths: string[];
+    try {
+      paths = await lanes(n);
+    } catch (error) {
+      return unreadTree(laneParent(), error, signal);
+    }
+    for (const path of paths) {
+      const stop = await tree(path);
+      if (stop && !(stop.reason === 'dirty' && (await keeps?.(path)))) return stop;
+    }
     return null;
   }
 
-  async function observe(n: IssueKey, mainDirty: boolean, keeps?: Keeps): Promise<Observed | null> {
-    if (mainDirty) return { kind: 'observed', reason: 'dirty', path: checkout };
-    const path = await dirtyLane(n, keeps);
-    if (path !== null) return { kind: 'observed', reason: 'dirty', path };
+  async function observe(n: IssueKey, main: TreeStop | null, keeps?: Keeps): Promise<Observed | null> {
+    const stop = main ?? (await laneStop(n, keeps));
+    if (stop) return stop;
     return (await landing(n)) ? { kind: 'observed', reason: 'landing' } : null;
   }
 
@@ -139,7 +176,7 @@ function reader(operation: Operation, signal?: AbortSignal) {
     }
   }
 
-  return { checkout, tracker, codeHost, openIssues, eachOpenIssue, dirty, lanes, observe, settle };
+  return { checkout, tracker, codeHost, openIssues, eachOpenIssue, tree, lanes, observe, settle };
 }
 
 type Keeps = (lane: string) => Promise<boolean>;
@@ -178,7 +215,8 @@ async function listedDecision(
   }
 }
 
-const causeOf = (error: unknown) => (error instanceof Error ? error.message : String(error)).split(/\r?\n/)[0];
+const causeOf = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error)).split(/\r?\n/)[0] as string;
 const lines = (failed: readonly string[]) => failed.map((line) => `${line}\n`).join('');
 type Resolved = { next: Next; decided: EffortDecision | null; authority: RecoveryAuthority | null };
 
@@ -204,7 +242,7 @@ export async function nextIssue(
 ): Promise<Resolved & { stderr: string }> {
   const missing: Resolved = { next: unreadable, decided: null, authority: null };
   const { value, stderr } = await read.settle<Resolved>(missing, async () => {
-    const observed = await read.observe(n, await read.dirty(read.checkout), keeps);
+    const observed = await read.observe(n, await read.tree(read.checkout), keeps);
     if (observed) return { next: observed, decided: null, authority: null };
     try {
       const { data } = await read.tracker.read(n);
@@ -264,13 +302,13 @@ export async function nextOpen(
     } catch {
       return null;
     }
-    const mainDirty = await read.dirty(read.checkout);
+    const main = await read.tree(read.checkout);
     const rows: OpenRow[] = [];
     for (const fetched of issues.sort((a, b) => compareKeys(a.issue.key, b.issue.key)))
       rows.push({
         number: fetched.issue.key,
         next:
-          (await read.observe(fetched.issue.key, mainDirty)) ??
+          (await read.observe(fetched.issue.key, main)) ??
           (await listedDecision(read.tracker, fetched, issues, failed, signal)),
         issue: fetched.issue,
       });
@@ -311,38 +349,43 @@ async function parentEpics(
 type Shown = Readonly<{
   row: IssueRow;
   line: string;
-  decision: Decision;
+  decision: Next;
   history: IssueData['history'];
   blockerCount: number | null;
 }>;
 
-function shownRow(
+export function shownRow(
   { issue, data }: Fetched,
   next: Decision,
   prs: readonly BranchPull[],
-  dirtyLanes: readonly string[],
+  stops: readonly TreeStop[],
   epic: ParentEpic | null,
   config: Config | null,
   domains: readonly string[],
 ): Shown | null {
-  const { line, row: shown } = describe(issue.key, next);
+  const listed = describe(issue.key, next).row;
+  if (listed === null || listed.state === 'done') return null;
+  const own = stops.filter((stop) => basename(stop.path).startsWith(folderPrefix(issue.key)));
+  const unread = own.find((stop) => stop.reason === 'unread-tree');
+  const decision: Next = unread ?? next;
+  const { line, row: shown } = describe(issue.key, decision);
   if (shown === null || shown.state === 'done') return null;
   const found = laneOf(issue.labels);
   const type = found.kind === 'lane' ? found.lane : null;
-  const step = next.kind === 'run' ? next.step : null;
-  const path = dirtyLanes.find((lane) => basename(lane).startsWith(folderPrefix(issue.key)));
+  const step = decision.kind === 'run' ? decision.step : null;
+  const path = unread ? undefined : own[0]?.path;
   const hold = holdOf(data);
   const { latest } = hold;
   const held: HeldView | null =
-    next.kind === 'stop' &&
-    (next.reason === 'held' || next.reason === 'released') &&
+    decision.kind === 'stop' &&
+    (decision.reason === 'held' || decision.reason === 'released') &&
     (latest?.kind === 'held' || latest?.kind === 'released') &&
     hold.held !== null
       ? { state: latest.kind, head: latest.head, patch: latest.patch, subject: hold.held.subject, tip: null }
       : null;
   return {
     line,
-    decision: next,
+    decision,
     history: data.history,
     blockerCount: issue.blockerCount,
     row: {
@@ -356,11 +399,11 @@ function shownRow(
       updatedAt: issue.updatedAt,
       reason: shown.reason,
       act: shown.act,
-      effort: next.kind === 'run' ? startPair(decisionOf(data, next), config?.sessions?.[next.step]) : null,
+      effort: decision.kind === 'run' ? startPair(decisionOf(data, decision), config?.sessions?.[decision.step]) : null,
       epic,
       epicWait:
-        next.kind === 'stop' && next.reason === 'epic-waits'
-          ? { why: next.why, closed: next.closed, total: next.total }
+        decision.kind === 'stop' && decision.reason === 'epic-waits'
+          ? { why: decision.why, closed: decision.closed, total: decision.total }
           : null,
       pr: prs.find(({ branch }) => holdsKey(branch, issue.key))?.pull ?? null,
       held,
@@ -470,12 +513,15 @@ export async function nextBoard(
       );
       const details = await read.codeHost.pullDetails(pulls);
       const prs = pulls.map((pr) => branchPull(pr, details.get(pr.number)));
-      const dirtyLanes: string[] = [];
+      const stops: TreeStop[] = [];
       const paths =
         selected === null
           ? await read.lanes()
           : (await Promise.all([...selected].map((key) => read.lanes(key)))).flat();
-      for (const path of paths) if (await read.dirty(path)) dirtyLanes.push(path);
+      for (const path of paths) {
+        const stop = await read.tree(path);
+        if (stop) stops.push(stop);
+      }
       const epics = new Map(
         open.filter((f) => f.issue.labels.includes('epic')).map((f) => [f.issue.key, asEpic(f.issue)]),
       );
@@ -488,7 +534,7 @@ export async function nextBoard(
           fetched,
           decision,
           prs,
-          dirtyLanes,
+          stops,
           epic,
           operation.mainConfig,
           domainsOf(fetched.issue.labels, domainNames(operation.mainConfig), ignoresLabelCase(read.tracker)),

@@ -52,6 +52,12 @@ const humanVariants: Record<Variant<'human-step'>, true> = { evidence: true, rep
 const next: z.ZodType<Next> = z.union([
   run,
   z.strictObject({ kind: z.literal('observed'), reason: z.literal('dirty'), path: z.string() }),
+  z.strictObject({
+    kind: z.literal('observed'),
+    reason: z.literal('unread-tree'),
+    path: z.string(),
+    cause: z.string(),
+  }),
   z.strictObject({ kind: z.literal('observed'), reason: z.enum(['landing', 'unreadable']) }),
   z.strictObject({ kind: z.literal('stop'), reason: members(plainReasons) }),
   z.strictObject({ kind: z.literal('stop'), reason: z.literal('ready-for-human'), variant: members(readyVariants) }),

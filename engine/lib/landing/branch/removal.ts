@@ -63,8 +63,9 @@ export function removalStops(state: RemovalState): readonly string[] {
 
 async function read(tools: LandingTools, args: string[], absent: number | null = null, at = tools.main) {
   const result = await tools.gitRaw(args, at);
+  tools.interrupted();
   if (result.code === 0) return result.stdout.replace(/\r?\n$/, '');
-  if (result.code === absent) return null;
+  if (result.code === absent && !result.stderr.trim()) return null;
   throw new HostError(result.stderr.trimEnd() || `git ${args[0]} failed (exit ${result.code})`, exits.blocked);
 }
 

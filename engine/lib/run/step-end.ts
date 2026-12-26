@@ -32,7 +32,8 @@ export function verdictOf(first: Next, changed: boolean): StepEndState {
 }
 
 export function heldBy(first: Next, reported: string | null): { path: string | null; report: boolean } {
-  const path = first.kind === 'observed' && first.reason === 'dirty' ? first.path : null;
+  const tree = first.kind === 'observed' && (first.reason === 'dirty' || first.reason === 'unread-tree');
+  const path = tree ? first.path : null;
   return { path, report: path !== null && path !== reported };
 }
 

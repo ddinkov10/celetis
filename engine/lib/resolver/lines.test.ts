@@ -25,3 +25,14 @@ test('an epic with children in progress keeps its line and has no row', () => {
     row: null,
   });
 });
+
+test('a tree that Git cannot read has a line and a blocked row', () => {
+  expect(describe(n, { kind: 'observed', reason: 'unread-tree', path: '/w', cause: 'fatal: x' })).toEqual({
+    line: 'stop cannot read the working tree: /w: fatal: x; repair or remove it first',
+    row: {
+      state: 'blocked',
+      reason: 'cannot read the working tree',
+      act: 'Repair or remove the worktree /w: fatal: x',
+    },
+  });
+});

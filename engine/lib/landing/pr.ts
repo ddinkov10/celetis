@@ -25,8 +25,8 @@ export function prMechanism(context: LandingContext): Mechanism {
   const { n, subject, main, laneBase, trunk, defaultBranch, branch, tip, base, stale, marked } = context;
   const { git, gitRaw, tracked, checked, die, interrupted, emitError, preflight, closeIssue, setCleanup } = context;
   const shown = printable(laneBase);
-  const matches = (pull: Pull | null) =>
-    pull?.head.sha === tip &&
+  const matches = (pull: Pull) =>
+    pull.head.sha === tip &&
     pull.head.ref === branch &&
     pull.base.ref === laneBase &&
     pull.base.sha === base &&

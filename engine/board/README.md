@@ -252,8 +252,8 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
   `Card.domains` copies it. It is null for a session with no issue, or with an issue that the board could not read.
   No domain field of a row, a card, or a History entry holds a name outside the list.
   The history items of an issue panel send each label name. The page gets no description text of the list.
-- **Read at each response, not in the refresh:** `noRun` (a text while the main checkout is dirty,
-  else `null`) and `daemon`.
+- **Read at each response, not in the refresh:** `noRun` and `daemon`.
+- **`noRun`:** a text while the main checkout is dirty or Git cannot read it, else `null`.
 - **The trend files.** While the board runs, also with no page open, it writes one line every 5
   minutes to `<git common dir>/celetis/trend-samples.jsonl` and removes samples older than 7 days.
   The delivery read has a limit of 60 seconds, runs one at a time, and does not block a request. A
@@ -326,17 +326,23 @@ saved record that each queue access reads.
 | # | The issue | `state` |
 |---|---|---|
 | 1 | has a lock that a live script holds | `starting` |
-| 2 | has the stop `held` or `released` of the resolver, and no dirty lane worktree | `held` |
+| 2 | has the stop `held` or `released` of the resolver, and no lane worktree that is dirty or that Git cannot read | `held` |
 | 3 | is in the set-aside record | `aside` |
-| 4 | has a dirty lane worktree | `dirty` |
-| 5 | has a newest attempt that failed in the step of its `run` line, or a row in the record for its `run` line (no progress, or a refused skip) | `stuck` |
-| 6 | has `deferred`, `needs-info`, or `ready-for-human`, several lane labels, an open human step, a hotfix to land by hand, or the stop `epic-waits` | `blocked` |
-| 7 | has a `run` line | `ready` |
+| 4 | has a lane worktree that Git cannot read | `blocked` |
+| 5 | has a dirty lane worktree | `dirty` |
+| 6 | has a newest attempt that failed in the step of its `run` line, or a row in the record for its `run` line (no progress, or a refused skip) | `stuck` |
+| 7 | has `deferred`, `needs-info`, or `ready-for-human`, several lane labels, an open human step, a hotfix to land by hand, or the stop `epic-waits` | `blocked` |
+| 8 | has a `run` line | `ready` |
 
 `held` keeps the latest records of the engine login, and its `tip` is the commit of the one lane
-branch, else `null`. The read computes no patch ID. `blocked` takes its
-`reason` from the first match in the order of the resolver. `type` is `null` with no lane label, with
-two or more, or with `epic`. `holdable` is true for a `feature` or `bug` row with the landing `merge`
+branch, else `null`. The read computes no patch ID.
+
+`blocked` takes its `reason` from the first match.
+The order is that of the resolver. `type` is `null` with no lane label, with
+two or more, or with `epic`. A row of rule 4 has the `reason` `cannot read the working tree`. Its act is
+`Repair or remove the worktree <path>: <cause>`. It has no `path`, `step`, or effort.
+
+`holdable` is true for a `feature` or `bug` row with the landing `merge`
 and no active hold. The CI result and the review state of `pr` derive from the checks of the pull
 request and the last review of each reviewer (`bucket` of `engine/lib/code-host/code-host.ts`,
 `branchPull` of `engine/lib/resolver/resolver.ts`). A row of the stop `epic-waits` has `epicWait`: the

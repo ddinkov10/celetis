@@ -40,13 +40,11 @@ const link = z.string().refine((url) => printable(url) === url);
 
 const repository: z.ZodType<Repository> = z
   .object({
-    full_name: z.string(),
     default_branch: z.string().min(1),
     html_url: z.string(),
     allow_merge_commit: z.boolean().nullish(),
   })
-  .transform(({ full_name, default_branch, html_url, allow_merge_commit }) => ({
-    fullName: full_name,
+  .transform(({ default_branch, html_url, allow_merge_commit }) => ({
     defaultBranch: default_branch,
     url: html_url,
     mergeCommits: allow_merge_commit ?? null,

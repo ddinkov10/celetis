@@ -83,6 +83,16 @@ export async function checkoutOf(branch: string, cwd = process.cwd(), signal?: A
   return (await worktrees(cwd, signal)).find((tree) => tree.branch === branch)?.path ?? '';
 }
 
+export async function prototypeInMain(n: IssueKey, top: string, signal?: AbortSignal): Promise<string | null> {
+  signal?.throwIfAborted();
+  const result = await runGit(['branch', '--show-current'], { cwd: top, signal });
+  signal?.throwIfAborted();
+  if (result.code !== 0)
+    throw new HostError(result.stderr.split('\n')[0] || `git branch failed (exit ${result.code})`, exits.blocked);
+  const branch = result.stdout.trimEnd();
+  return branch.startsWith(`prototype/${n}-`) ? branch : null;
+}
+
 export async function removeCheckout(
   checkout: string,
   cwd: string,

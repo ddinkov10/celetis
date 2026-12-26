@@ -1,7 +1,8 @@
 import { headings } from '../contract/contract.ts';
 import { compareKeys, type IssueKey } from '../tracker/key.ts';
 import type { Blocker } from '../tracker/tracker.ts';
-import { type Decision, type Entry, headed, isDeferral, removedAfter } from '../workflow/workflow.ts';
+import { type Entry, headed, isDeferral, removedAfter } from '../workflow/workflow.ts';
+import type { Next } from './lines.ts';
 import type { HoldBlocker, RowHold } from './types.ts';
 
 export type BlockerRead =
@@ -12,6 +13,23 @@ export type BlockerRead =
 const reasonLimit = 140;
 const isMarker = (line: string) => /^\s*<!--.*-->\s*$/.test(line);
 const isBlank = (line: string) => line.trim() === '';
+const listMarker = /^(?:\d+[.)]|[-*+])\s+(?:\[[ xX]\]\s+)?/;
+const exampleAbbreviation = /(?:^|[\s(["'])(?:e\.g|i\.e)$/i;
+const abbreviation = /(?:^|[\s(["'])(?:etc|vs|cf|approx|incl)$/i;
+const anyItem = /^(?:\d+[.)]|[-*+])\s+/;
+const interrupting = /^(?:1[.)]|[-*+])\s+/;
+
+function firstSentence(text: string): string {
+  for (const match of text.matchAll(/[.!?](?=\s|$)/g)) {
+    const at = match.index;
+    const next = text.slice(at + 1).match(/^\s+(.)/s)?.[1];
+    const before = text.slice(0, at);
+    if (next !== undefined && (exampleAbbreviation.test(before) || (abbreviation.test(before) && /[a-z`]/.test(next))))
+      continue;
+    return text.slice(0, at + 1);
+  }
+  return text;
+}
 
 function firstParagraph(body: string): string {
   const lines = body.split('\n').slice(1);
@@ -22,7 +40,8 @@ function firstParagraph(body: string): string {
   };
   let start = skip(0);
   if (lines[start]?.trimStart().startsWith('Step:')) start = skip(start + 1);
-  const end = lines.findIndex((line, at) => at >= start && isBlank(line));
+  const ends = anyItem.test(lines[start]?.trimStart() ?? '') ? anyItem : interrupting;
+  const end = lines.findIndex((line, at) => at > start && (isBlank(line) || ends.test(line.trimStart())));
   return lines
     .slice(start, end === -1 ? undefined : end)
     .filter((line) => !isMarker(line))
@@ -41,11 +60,11 @@ export function holdReason(history: readonly Entry[]): string | null {
       .replaceAll('\t', ' ')
       .replace(/(?!\n)[\p{Cc}\p{Cf}]/gu, ''),
   );
-  const sentence = paragraph.match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? paragraph;
+  const sentence = firstSentence(paragraph.replace(listMarker, ''));
   return [...sentence.trim()].slice(0, reasonLimit).join('').trim() || null;
 }
 
-export function readsBlockers(decision: Decision): boolean {
+export function readsBlockers(decision: Next): boolean {
   return decision.kind === 'stop' && decision.reason === 'ready-for-human' && decision.variant === 'your-step';
 }
 
@@ -61,7 +80,7 @@ const refs = (blockers: readonly HoldBlocker[], separator = ', ') => blockers.ma
 
 export function rowHoldOf(
   n: IssueKey,
-  decision: Decision,
+  decision: Next,
   history: readonly Entry[],
   read: BlockerRead,
 ): Readonly<{ rowHold: RowHold; act: string }> | null {

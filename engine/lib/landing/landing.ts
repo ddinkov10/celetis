@@ -17,7 +17,14 @@ import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin
 import { holdApplies, holdOf } from '../workflow/hold.ts';
 import { landedCommit, readMarks } from '../workflow/landed.ts';
 import { branchGlobs, decide, type IssueData, landable, laneOf } from '../workflow/workflow.ts';
-import { checkoutOf, deleteRemoteBranches, pullLine, refusedDeletion, removeLane } from '../workflow/worktree.ts';
+import {
+  checkoutOf,
+  deleteRemoteBranches,
+  prototypeInMain,
+  pullLine,
+  refusedDeletion,
+  removeLane,
+} from '../workflow/worktree.ts';
 import { backMerge, runUpdateLanding } from './backmerge/backmerge.ts';
 import { finalStop, type Left, leftOf, type Outcome } from './backmerge/left.ts';
 import { onOrigin as remoteRef, runBranchLanding } from './branch/branch.ts';
@@ -121,6 +128,8 @@ export async function runLanding(
         setLanded(landed);
         const checkout = await checkoutOf(branch, main, signal);
         if (checkout === top) die('blocked', `switch the main checkout off ${branch} first`);
+        const prototype = await prototypeInMain(n, top, signal);
+        if (prototype) die('blocked', `switch the main checkout off ${prototype} first`);
         if (checkout) {
           if (landing.from === checkout)
             die('usage', `leave ${checkout} first: run celetis --agent <host> land from the main checkout`);

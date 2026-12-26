@@ -93,8 +93,8 @@ export function prBranch(
       }
       const open = await openPull();
       const { pr, url } = open ? { pr: open.number, url: open.url } : await createPull();
-      const matches = (pull: Pull | null) =>
-        pull?.head.sha === commit &&
+      const matches = (pull: Pull) =>
+        pull.head.sha === commit &&
         pull.head.ref === ref &&
         pull.base.sha === base &&
         pull.base.ref === target &&

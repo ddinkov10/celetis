@@ -59,7 +59,7 @@ async function resolveNext(
     return { code: exits.done, stdout, stderr };
   }
   const { next, stderr } = await nextIssue(input.key, operation);
-  const failed = next.kind === 'observed' && next.reason === 'unreadable';
+  const failed = next.kind === 'observed' && (next.reason === 'unreadable' || next.reason === 'unread-tree');
   return { code: failed ? exits.blocked : exits.done, stdout: `${lineOf(input.key, next)}\n`, stderr };
 }
 

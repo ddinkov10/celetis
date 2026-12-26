@@ -89,6 +89,21 @@ describe('run machine', () => {
     expect(waiting.state).toMatchObject({ scope: 'unwatched' });
   });
 
+  test('refuses the admission of an issue with a tree that Git cannot read', () => {
+    const { issue: facts } = on.starting.started({ kind: 'starting' }, started, numberFacts).state as IssueAdmission;
+    const next = { kind: 'observed', reason: 'unread-tree', path: '/w', cause: 'fatal: x' } as const;
+    const event = { kind: 'resolved', next, authority: null, line: 'stop x', config: {}, recovery: null };
+    const { effects } = on.resolving.resolved(
+      { kind: 'resolving', issue: facts },
+      event as unknown as Extract<Event, { kind: 'resolved' }>,
+      numberFacts,
+    );
+    expect(effects).toContainEqual({
+      kind: 'admit',
+      admission: { ok: false, line: 'daemon: stop x', code: exits.blocked },
+    });
+  });
+
   const slotTaken = (run: RunFacts, unattended: boolean, retrying = false) => {
     const { issue: facts } = on.starting.started({ kind: 'starting' }, started, run).state as IssueAdmission;
     const next = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;

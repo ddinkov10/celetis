@@ -9,13 +9,6 @@ async function unsupported(): Promise<never> {
   throw new CodeHostError(noPullRequests, null, noPullRequests);
 }
 
-function fullName(url: string): string {
-  const path = /^[a-z][a-z\d+.-]*:\/\//i.test(url)
-    ? decodeURIComponent(new URL(url).pathname)
-    : url.replaceAll('\\', '/');
-  return path.replace(/^\/+/, '').replace(/\.git$/, '');
-}
-
 export function gitCodeHost(main: string, signal?: AbortSignal): CodeHost {
   let stderr = '';
 
@@ -35,7 +28,7 @@ export function gitCodeHost(main: string, signal?: AbortSignal): CodeHost {
     if (branch === undefined)
       throw new CodeHostError('origin HEAD names no branch', head.trimEnd() || null, 'origin HEAD names no branch');
     const url = (await git(['remote', 'get-url', 'origin'])).trimEnd();
-    return { fullName: fullName(url), defaultBranch: branch, url, mergeCommits: null };
+    return { defaultBranch: branch, url, mergeCommits: null };
   }
 
   return {

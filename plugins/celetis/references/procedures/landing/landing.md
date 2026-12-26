@@ -89,7 +89,7 @@ While the change is not on the lane base, each run of this step starts in the la
 curates again. An empty queue starts no child, and a curation failure goes into the report: the
 step goes on to `land`. A run of `land <n> '<subject>'` again curates nothing when the change is on the lane base.
 This is so after exit 7, and after a landing that stopped once a `land:` line said that the change is there.
-It is also so after the run that follows a 128+n (the 128+n bullet below says why).
+It is also so for the retry after a 128+n or after `so the change can be on it` (the 128+n bullet below says why).
 
 The full suite runs once, on the tree that lands, so the session runs no full suite before
 `land`: with the landing `merge`, `land` runs the `suite` file of `.celetis.yaml` in the lane, at
@@ -152,14 +152,16 @@ The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workf
 - **Exit 4** (`repair`) is a refusal that the change caused: step 4.
 - **Exit 5** (`checks`) is a red check or a failed suite. Decide whether the diff caused it: step 4
   when it did, else step 5.
-- **Exit 6** (`blocked`) and **Exit 1** are causes outside the change: step 5. Two lines of status 6 from
-  the lesson check of `land` first get one retry. The retry is no refusal of the change, and
+- **Exit 6** (`blocked`) and **Exit 1** are causes outside the change: step 5. Three lines of status 6
+  first get one retry. The retry is no refusal of the change, and
   step 5 does not count it:
   - `incomplete transaction`: a lesson write stopped. Run
     `celetis --agent <host> lesson-store recover` once, then run the script again. A nonzero exit
     of `recover` is a cause outside the change (step 5).
   - `busy: timed out waiting for the lesson lock`: a lesson write still runs. Run the script again
     once.
+  - `so the change can be on it`: the push gave no answer, and `land` could not read the lane base.
+    Run the script again once, and curate nothing.
 
   A second 6 with the same line is a cause outside the change (step 5).
 - **Exit 7** (`cleanup`) is **a stop after the landing** (a `land:` line that says
@@ -182,6 +184,7 @@ This step applies to status 4 of `land <n> '<subject>'`, or to a status 5 that t
 - A check or the suite fails on the diff.
 - The lane conflicts with the lane base, or does not contain its head.
 - The head of the lane base or the lane tip changed during the landing.
+- The lane has no net change against the lane base.
 
 Enter the issue's worktree again (`<plugin>/references/procedures/worktree/worktree.md`, "The entry"). Fix the
 cause by the fix rule of the skill that runs the landing and commit. Before going to step 3,
@@ -197,18 +200,23 @@ A refusal whose line names the lessons of the lane (`the lessons of <branch> do 
 fixed by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Lesson conflicts"; a fix task brief
 carries that path.
 
+On `has no net change against`, when the issue still needs a change, build and commit it in the lane, then
+go on as for each other fix. Else the lane has nothing to land: go to step 5. Do not discard the issue:
+Discard is an act of the maintainer.
+
 ## Step 5: the refusal limit, or a cause outside the change
 
-This step applies at the refusal limit of one session, and for a cause outside the change. These
-results of `land <n> '<subject>'` show a cause outside the change:
+This step applies at the refusal limit of one session, for a lane that has nothing to land, and for a cause
+outside the change. These results of `land <n> '<subject>'` come here before the limit:
 
 - Status 1.
+- Status 4 with `has no net change against`, when the issue needs no change (step 4).
 - Status 6, when step 3 does not retry it.
 - Status 5, when the diff did not cause it.
 - A second exit 2, 3, 6, or 7 with the same line.
 - A second exit 128+n, or a failed `recover`.
 
-Examples of such a cause:
+Examples of a cause outside the change:
 
 - A check that fails on an advisory for a dependency that the change did not touch.
 - No check that ran, or checks that did not finish.

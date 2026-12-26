@@ -3,8 +3,9 @@ import { HostError } from '../command/errors.ts';
 import { printable } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
+import type { IssueKey } from '../tracker/key.ts';
 import { baseRefspec, validBranch } from './base.ts';
-import { keyedSubject, laneKey } from './workflow.ts';
+import { keyedSubject, laneKey, subjectKey } from './workflow.ts';
 
 export type LandedInput = Readonly<{
   branch: string;
@@ -56,6 +57,22 @@ export async function readMarks(
       return { branch, valid: valid[i] === true, onOrigin, hasChange };
     }),
   );
+}
+
+export async function keyedCommit(
+  git: (args: string[]) => Promise<string>,
+  n: IssueKey,
+  laneBase: string,
+): Promise<string | null> {
+  const listed = await git([
+    'log',
+    '--format=%H%x09%s',
+    '--fixed-strings',
+    `--grep=${keyedSubject('', n).trimStart()}`,
+    `origin/${laneBase}`,
+  ]);
+  const found = listed.split('\n').find((line) => subjectKey(line.slice(line.indexOf('\t') + 1)) === n);
+  return found?.slice(0, found.indexOf('\t')) ?? null;
 }
 
 export async function landedCommit(input: LandedInput): Promise<string | null> {

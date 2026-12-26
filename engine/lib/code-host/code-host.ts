@@ -1,6 +1,5 @@
 export type Ref = Readonly<{ ref: string; sha: string }>;
 export type Repository = Readonly<{
-  fullName: string;
   defaultBranch: string;
   url: string;
   mergeCommits: boolean | null;

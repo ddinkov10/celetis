@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { HostError } from '../../command/errors.ts';
+import { exits, signalExit } from '../../contract/contract.ts';
 import type { IssueKey } from '../../tracker/key.ts';
-import { type RemovalState, removalStops, stopText } from './removal.ts';
+import type { LandingTools } from '../frame.ts';
+import { contains, type RemovalState, removalStops, sha, stopText } from './removal.ts';
 
 const key = (value: string) => value as IssueKey;
 const empty: RemovalState = {
@@ -142,5 +145,36 @@ describe('the text of a stop', () => {
     expect(text).toContain('#8 names develop; 2 commit(s) of develop');
     expect(text).toContain('celetis land --branch develop --remove');
     expect(text.includes('after the landing')).toBe(landed);
+  });
+});
+
+describe('a Git read that ends with code 1', () => {
+  const tools = (stderr: string, interrupted = () => {}) =>
+    ({ main: '/r', interrupted, gitRaw: async () => ({ code: 1, stdout: '', stderr }) }) as unknown as LandingTools;
+
+  test('with no error text is an absent ref and a commit that is not contained', async () => {
+    expect(await sha(tools(''), 'refs/heads/x')).toBeNull();
+    expect(await contains(tools(''), 'a', 'b')).toBe(false);
+  });
+
+  test.each([
+    ['sha', (t: LandingTools) => sha(t, 'refs/heads/x')],
+    ['contains', (t: LandingTools) => contains(t, 'a', 'b')],
+  ])('%s: with an error text is a failed read', async (_name, call) => {
+    await expect(call(tools('spawn git ENOENT'))).rejects.toMatchObject({
+      message: 'spawn git ENOENT',
+      code: exits.blocked,
+    });
+  });
+
+  test.each([
+    ['sha', (t: LandingTools) => sha(t, 'refs/heads/x')],
+    ['contains', (t: LandingTools) => contains(t, 'a', 'b')],
+  ])('%s: of a stopped call throws the stop', async (_name, call) => {
+    const stop = new HostError('', signalExit(15));
+    const stopped = tools('', () => {
+      throw stop;
+    });
+    await expect(call(stopped)).rejects.toBe(stop);
   });
 });

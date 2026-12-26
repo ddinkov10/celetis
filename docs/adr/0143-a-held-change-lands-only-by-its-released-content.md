@@ -79,7 +79,7 @@ The landing is the one enforcement point of the hold.
    content: the same head, or the same clean merge tree (`carriesRelease`). Any other content gives a new
    `## Held` and exit 9. A conflict with the lane base after a release, or a clean merge that changes the released
    patch, is exit 4 (`repair`) with no record. A held branch with no net change is `repair`, unless a commit on the
-   lane base has the key of the issue in its subject.
+   lane base has the key of the issue in its subject. The landing `merge` uses the same rule for each issue.
 4. **The landing.** `land` starts with the gate. With no valid release it writes the label and `## Held`, prints
    `land: #<n> is held; nothing landed`, and exits 9. It writes no second record for the same head and patch. With
    a valid release and a moved lane base, it merges the lane base into the lane worktree. The suite runs on the merged tip.
