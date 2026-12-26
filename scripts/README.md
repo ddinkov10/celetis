@@ -679,6 +679,10 @@ checks", gives the rule for a check with a fixture.
   runs its commands through `run <id> <command>…`: the entry of the checkout, a board script, and
   each `hc` and `herdr-app` read. The phase ends with `down <id>`. Run the script with the bun
   flags of the verify gate command.
+- Run one lab with a real host at a time, and run its scenarios one after the other. The maximum of agents
+  counts one repository, so each fixture adds its own maximum to the load of the machine. Set
+  `maxAgents: 1` in the `.celetis.yaml` of the fixture, unless the scenario needs two sessions at the same time.
+  On 2026-12-20, two scenarios that ran beside other labs failed, and passed alone.
 - A session that edits its own lane during a lab ends the lab with `down` before the edit. The command `down` compares
   the checkout of the caller with its state at `up` ("The guards", "The real-state record").
 - The fixture folder exists before `up`, and so do the fakes of each `--bin` folder, as plain files.
