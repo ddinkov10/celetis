@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T16:30:13Z",
+  "generatedAt": "2026-12-26T13:13:35.947Z",
   "title": "Design System: Celetis Agent Board",
   "extensions": {
     "colorMeta": {
@@ -154,6 +154,11 @@
         "name": "rise-in-fast",
         "value": "rise-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1)",
         "purpose": "A new row of a Queue or History list rises in, and each row rises in the first time that its list shows rows."
+      },
+      {
+        "name": "slot-explanation",
+        "value": "0.2s open, 0.15s close",
+        "purpose": "The slot explanation of the Agents panel."
       }
     ],
     "breakpoints": [
@@ -280,7 +285,7 @@
       "Hairline borders and translucent fills instead of heavy shadows.",
       "Geist for words and Geist Mono for numbers, paths, and identifiers.",
       "Small, dense, keyboard-first controls with a visible focus ring.",
-      "Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer, and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion. A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98. A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s. The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion."
+      "Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer, and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion. The slot explanation of the Agents panel opens in 0.2s and closes in 0.15s. A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98. A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s. The backdrop fades, the segments fade, and the switch thumb slides. All of it stops for reduced motion."
     ],
     "rules": [
       {
