@@ -48,7 +48,8 @@ async function setup(mode: 'ok' | 'store502' | 'refuse422', labels: string[], bo
     ].join('\n'),
   );
   writeFileSync(join(project, 'suite.ts'), '');
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, FAKE_GH_DIR: dir, CELETIS_TRACKER: 'github' };
+  const { CLAUDE_CODE_REMOTE: _, ...caller } = process.env;
+  const env = { ...caller, PATH: `${bin}:${process.env.PATH ?? ''}`, FAKE_GH_DIR: dir, CELETIS_TRACKER: 'github' };
   const git = (...args: string[]) => run('git', args, { cwd: project, env });
   await git('init', '-q', '-b', 'main');
   await git('remote', 'add', 'origin', 'https://github.com/example/project.git');

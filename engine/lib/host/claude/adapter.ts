@@ -22,6 +22,7 @@ export const claude: HostAdapter = {
   app: 'claude-code',
   capability: { steps: 'all', interactive: true, dispatch: true, landing: true, setup: true },
   exitKeys: (terminal) => ['send', terminal, '/exit'],
+  cloudSession: (env) => env.CLAUDE_CODE_REMOTE === 'true',
   checkHome: async () => {},
   homeEnv: async () => ({}),
   stepEnv: (source) => {

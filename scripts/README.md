@@ -463,6 +463,8 @@ from the root of the checkout:
 bun --no-env-file --no-install --config=/dev/null --no-macros test --timeout=120000 ./tests/integration
 ```
 
+In a cloud session, `tests/lab.ts` gives `up` the flag `--host claude`, because the `git` guard there runs the real `claude`.
+
 The tests need the packages of `engine/node_modules` and a full lab. On Linux, put the `hc` of
 `scripts/install-tools.ts --herdr-core` on `PATH`. On a Mac, the lab needs the Herdr app. Do not change
 the checkout of the caller during a run, because `down` then exits 1.

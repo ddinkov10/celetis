@@ -123,6 +123,7 @@ export const codex: HostAdapter = {
   app: 'codex',
   capability: { steps: 'all', interactive: true, dispatch: true, landing: true, setup: true },
   exitKeys: (terminal) => ['keys', terminal, 'ctrl+c', 'ctrl+c'],
+  cloudSession: () => false,
   checkHome: async () => {
     await codexHome();
   },

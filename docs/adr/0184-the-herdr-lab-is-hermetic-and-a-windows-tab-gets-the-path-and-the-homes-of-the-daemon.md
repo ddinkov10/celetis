@@ -133,6 +133,8 @@ Mac session of V12 (2026-12-08, Claude Code 2.1.339) showed that the macOS Keych
 `CLAUDE_CONFIG_DIR` signed in. So on macOS, `--host claude` keeps the real `HOME`, and passes `CLAUDE_CONFIG_DIR` only
 when the caller sets it. The maintainer chose this fix over a macOS limit on 2026-12-08.
 
+In a cloud session, `tests/lab.ts` gives `up` the flag `--host claude`, because the `git` guard there runs the real `claude`.
+
 **The limit on a Windows tab.** On Windows, a tab of the lab keeps the variables of the user profile, also the real
 `TEMP`, `TMP`, `HOMEDRIVE`, and `HOMEPATH`. Only `PATH`, `HOME`, `USERPROFILE`, and the lab keys that the profile does
 not define get lab values. The list of variables applies to `run` processes, the light lab, and the tabs of macOS and

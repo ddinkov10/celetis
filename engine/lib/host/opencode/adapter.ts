@@ -115,6 +115,7 @@ export const opencode: HostAdapter = {
   app: 'opencode',
   capability: { steps: 'all', interactive: true, dispatch: true, landing: true, setup: true },
   exitKeys: (terminal) => ['send', terminal, '/exit'],
+  cloudSession: () => false,
   checkHome: async () => {},
   homeEnv: async () => ({}),
   stepEnv,
