@@ -41,6 +41,7 @@ import {
   processStart,
   processState,
   processTable,
+  signalable,
   terminateChild,
 } from '../process/identity.ts';
 import { engineTabEnv } from '../process/process.ts';
@@ -930,7 +931,12 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     await closeFinished();
   };
   const sessionExit = async (dir: string, barrier: Identity): Promise<number | null> => {
-    while (!halt.signal.aborted && (await processState(barrier.pid, barrier.start)) !== 'gone') await rest(500);
+    for (let polls = 0; !halt.signal.aborted; polls++) {
+      // A signal probe starts no process, so `ps` runs only at each tenth poll and when the PID is gone.
+      const due = process.platform === 'win32' || polls % 10 === 0 || !signalable(barrier.pid);
+      if (due && (await processState(barrier.pid, barrier.start)) === 'gone') break;
+      await rest(500);
+    }
     const status = await readFile(startFiles(dir).status, 'utf8').catch(() => '');
     if (!/^\d+\n$/.test(status)) return null;
     const code = Number(status);
