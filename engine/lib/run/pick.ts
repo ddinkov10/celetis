@@ -12,6 +12,7 @@ export type Skip = Readonly<{ number: IssueKey; cause: 'open' | 'unread' }>;
 type PickTests = Readonly<{
   passes(row: Candidate): Promise<boolean>;
   blockers(n: IssueKey): Promise<readonly Pick<Blocker, 'state'>[]>;
+  fresh(n: IssueKey): Promise<Next>;
   running(): boolean;
 }>;
 
@@ -74,8 +75,13 @@ export async function pickIssue(
     if (!(await tests.passes(row))) continue;
     const cause = await skipCause(row, tests.blockers);
     if (!tests.running()) break;
-    if (cause === null) return { pick: row.number, skipped };
-    skipped.push({ number: row.number, cause });
+    if (cause !== null) {
+      skipped.push({ number: row.number, cause });
+      continue;
+    }
+    const next = await tests.fresh(row.number);
+    if (!tests.running()) break;
+    if (await tests.passes({ ...row, next })) return { pick: row.number, skipped };
   }
   return { pick: null, skipped };
 }
