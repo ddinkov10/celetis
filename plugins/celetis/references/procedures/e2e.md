@@ -65,7 +65,7 @@ These rules hold for each run of an e2e test, and for each other act of a sessio
 
 **One name, two kinds.** Compare the names of the device list with no letter case, and with `_` equal to a space. A target of a simulator or an emulator is not ready when a real device has its `device` name. A target of a real device is not ready when a simulator or an emulator has its `device` name. Start no run on such a target. A Verify scenario then gives no result on that target.
 
-**The boot.** Before a run on a simulator, boot it by its UDID and wait for it. With `e2e` on iOS, the example is `xcrun simctl bootstatus <udid> -b`. A run that boots the simulator itself can fail with no cause in the change. After the boot command, a first run can still fail in that way. With the code 1, that run stays a FAIL by "The PASS", and no new run replaces it. An emulator needs the same state before a run.
+**The boot.** Before a run on a simulator, boot it by its UDID and wait for it. With `e2e` on iOS, the example is `xcrun simctl bootstatus <udid> -b`. A run that boots the simulator itself can fail with no cause in the change. After the boot command, a first run can still fail in that way. With the code 1, that run stays a FAIL by "The PASS", and no new run replaces it. An emulator needs the same state before a run. The end of the step shuts the device down (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows").
 
 **Two simulators of one name.** Two or more simulators can have the name that the config gives. The runner `e2e` takes the booted one, and it boots no other. Its output and its report give only the name. So read the `booted` state of each of them in the device list before the boot:
 
