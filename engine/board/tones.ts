@@ -1,4 +1,6 @@
 import type { QueueEntry } from '../lib/queue/types.ts';
+import type { Card } from './types.ts';
+import { stateLabel } from './view.ts';
 
 export type Tone = 'needs' | 'working' | 'danger' | 'caution' | 'neutral';
 
@@ -41,4 +43,18 @@ export function queueSign(state: 'empty' | 'running' | 'me-gate' | 'error', isBu
   if (state === 'empty') return { tone: 'neutral', icon: 'clear', word: 'Ready for work' };
   if (state === 'me-gate') return sign('blocked', 'Your approval is needed');
   return state === 'error' ? sign('failed', 'An issue of the queue stopped') : sign('works', 'The queue runs');
+}
+
+export function homeSign(
+  row: Readonly<{ kind: 'needs' | 'failed' | 'done'; ended: Readonly<{ step: string }> | null }>,
+  card: Card | undefined,
+): Sign {
+  const upper = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+  if (row.kind === 'done') {
+    return { tone: 'neutral', icon: 'check', word: row.ended ? upper(`${row.ended.step} ended`) : 'Landed' };
+  }
+  const label = card && stateLabel(card);
+  return row.kind === 'needs'
+    ? { tone: 'needs', icon: 'target', word: upper(label || card?.reason || 'Waits for your step') }
+    : { tone: 'danger', icon: 'alert', word: upper(card?.failure?.label || label || 'The run failed') };
 }

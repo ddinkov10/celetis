@@ -94,7 +94,34 @@ export function SectionLabel({
   );
 }
 
-export function Empty({ title, text, isClear = false }: { title: string; text?: string; isClear?: boolean }) {
+export function Empty({
+  title,
+  text,
+  isClear = false,
+  icon,
+  action,
+  id,
+}: {
+  title: string;
+  text?: string;
+  isClear?: boolean;
+  icon?: string;
+  action?: ReactNode;
+  id?: string;
+}) {
+  if (icon)
+    return (
+      <div id={id} className="flex flex-1 flex-col overflow-auto px-4 py-10 phone:px-3 phone:py-6" tabIndex={-1}>
+        <div className="mx-auto mt-[max(0px,calc(18vh-64px))] grid w-full max-w-[420px] justify-items-center gap-1.5 text-center">
+          <span className="mb-2 grid size-10 place-items-center rounded-xl border border-border bg-card text-card-foreground shadow-raise">
+            <Icon name={icon} />
+          </span>
+          <h3 className="m-0 text-base font-semibold text-foreground">{title}</h3>
+          <p className="m-0 text-sm text-pretty text-muted-foreground">{text}</p>
+          {action && <div className="mt-3 grid justify-items-center gap-2">{action}</div>}
+        </div>
+      </div>
+    );
   return (
     <p className="empty m-0 px-1 py-2 text-sm text-muted-foreground" tabIndex={-1}>
       <span className="inline-flex items-center gap-1.5 align-top font-medium text-card-foreground [&_.icon]:size-3.5 [&_.icon]:text-ready">
