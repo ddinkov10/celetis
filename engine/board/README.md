@@ -307,7 +307,8 @@ request means missing; another request failure fails the batch.
 
 **The queue view** holds the schema-5 record (null with no saved queue), the error of the queue
 read, and the Add and Edit permissions. It has one item for each started issue, with its live owner,
-its fresh next decision, its error, and its Continue and Retry permissions. Each queue access
+its fresh next decision, its error, and its Continue and Retry permissions. With a live owner, a
+dirty working tree or a landing is no error, because the live run can cause it. Each queue access
 upgrades valid storage of schema 1 to 4 and keeps the unfinished order and the recorded host. It
 archives the old bytes and starts no work. A live owner causes a refusal until it exits. Invalid or
 unsupported storage stays an error, never an empty queue. A full read sends `POST /queue/reconcile`

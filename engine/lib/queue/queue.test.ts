@@ -195,6 +195,9 @@ test('entryOf gives the entry of the number, or null', () => {
 });
 
 const stop = (reason: 'finished' | 'deferred'): Next => ({ kind: 'stop', reason });
+const dirty: Next = { kind: 'observed', reason: 'dirty', path: '/lane' };
+const unread: Next = { kind: 'observed', reason: 'unread-tree', path: '/lane', cause: 'boom' };
+const observed = (reason: 'landing' | 'unreadable'): Next => ({ kind: 'observed', reason });
 
 test.each([
   ['a waiting gate', 'me-gate', null, run, true, false, null],
@@ -204,6 +207,13 @@ test.each([
   ['a failed entry', 'error', null, run, false, true, 'boom'],
   ['a finished issue', 'me-gate', null, stop('finished'), false, true, null],
   ['a deferred issue', 'me-gate', null, stop('deferred'), false, false, 'deferred'],
+  ['a live run with a dirty lane', 'running', 'daemon', dirty, false, false, null],
+  ['a live run in its landing', 'running', 'daemon', observed('landing'), false, false, null],
+  ['a live quota wait with a dirty lane', 'quota-wait', 'daemon', dirty, false, false, null],
+  ['a dirty lane with no live run', 'running', null, dirty, false, false, 'the working tree is dirty: /lane'],
+  ['a landing with no live run', 'running', null, observed('landing'), false, false, 'the landing of #7 runs'],
+  ['a live run with an unread lane', 'running', 'daemon', unread, false, false, 'cannot read the working tree: /lane'],
+  ['a live run of an unreadable issue', 'running', 'daemon', observed('unreadable'), false, false, 'cannot read'],
 ] as const)('queueItem offers the acts of %s', (_name, state, owner, next, canContinue, canRetry, error) => {
   const item = queueItem({ ...entry, state, reason: state === 'error' ? 'boom' : null }, seven, owner, next);
   expect(item.actions).toEqual({ continue: canContinue, retry: canRetry });
