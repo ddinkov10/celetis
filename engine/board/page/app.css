@@ -3,6 +3,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./proto/proto.css";
 @source "./";
 /* These modules hold no class name, and their words `static`, `visible`, and `transition` would generate utilities. */
 @source not "./ui/view-boundary.tsx";

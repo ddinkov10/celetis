@@ -6,6 +6,8 @@ import type { RowSource, StartPair } from '../../../lib/workflow/effort.ts';
 import type { Action, Board, Card as CardData, Column, MenuEntry } from '../../types.ts';
 import { age, clockAt, LIVE, laneTrack, retryLead, shortPath, startName } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { dedupe, ProtoBody } from '../proto/card.tsx';
+import { useV } from '../proto/v.ts';
 import { buttonVariants } from '../ui/button.tsx';
 import { Card as CardSurface } from '../ui/card.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
@@ -355,6 +357,17 @@ export const Card = memo(function Card({
   const chipAct = headAct === main ? undefined : headAct;
   const buttons = [...failureActions, ...(main ? [main] : [])];
   const diff = card.state === 'works' && card.diff;
+  const v = useV();
+  const dots = (
+    <DropdownMenuTrigger
+      ref={more}
+      className={buttonVariants({ variant: 'icon', size: 'icon', className: 'phone:size-11' })}
+      aria-label="More actions (m)"
+      title="More actions (m)"
+    >
+      <Icon name="dots" />
+    </DropdownMenuTrigger>
+  );
   return (
     <CardMenu
       kind="actions"
@@ -373,6 +386,11 @@ export const Card = memo(function Card({
         className={cn(
           'card @container relative flex flex-none cursor-default flex-col gap-2 rounded-xl px-3.5 py-3 transition-[border-color,background-color] duration-150 ease-[ease] [box-shadow:var(--raise)] [&:hover]:bg-card-hover',
           isSelected ? 'border-muted-foreground' : '[&:hover]:border-border-strong',
+          v !== 0 && 'group/card',
+          v === 1 && 'gap-1.5',
+          v === 2 &&
+            'gap-0.5 rounded-none border-0 border-b border-border bg-transparent px-3 py-2.5 [box-shadow:none]',
+          v === 2 && isSelected && 'bg-accent',
         )}
         data-state={card.state ?? 'next'}
         data-key={cardKey}
@@ -381,121 +399,140 @@ export const Card = memo(function Card({
         tabIndex={isStop ? 0 : -1}
         aria-labelledby={`t-${cardKey}`}
       >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-5 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 overflow-hidden">
-            <StateLabel card={card} isMuted={isWaiting} />
-            {card.state && card.step && (
-              <span className={cn(META, 'h-5 content-center whitespace-nowrap')}>{card.step}</span>
-            )}
-            {!card.state && card.gate === 'auto' && <GateLabel mode={env.auto} />}
-          </div>
-          <Track card={card} flow={env.flow} isMuted={isWaiting} />
-        </div>
-        <div className="flex items-start gap-2">
-          {isUnread && <UnreadDot className="mt-[7px]" />}
-          <Heading
-            className="m-0 line-clamp-2 min-w-0 flex-1 font-sans text-base leading-5 font-semibold tracking-[-0.012em] text-pretty text-foreground [overflow-wrap:anywhere] [&_a:hover]:underline [&_a:hover]:decoration-border-strong [&_a:hover]:underline-offset-3"
-            id={`t-${cardKey}`}
-            title={text}
-          >
-            <Link className="" url={card.url}>
-              {text}
-            </Link>
-          </Heading>
-        </div>
-        {card.failure && (
+        {v !== 0 ? (
+          <ProtoBody
+            v={v}
+            card={card}
+            cardKey={cardKey}
+            column={column}
+            Heading={level}
+            env={env}
+            isUnread={isUnread}
+            track={<Track card={card} flow={env.flow} isMuted={isWaiting} />}
+            buttons={dedupe(buttons, card)}
+            more={dots}
+            refusal={refusal}
+            startNote={<StartNote card={card} failure={failure} launch={launch} />}
+          />
+        ) : (
           <>
-            <p
-              className="m-0 flex min-w-0 text-xs leading-[1.45] text-card-foreground"
-              title={`${card.failure.label} · ${card.failure.detail}`}
-            >
-              <span className="flex-none font-semibold text-destructive">{card.failure.label}</span>
-              <span className="flex-none whitespace-pre text-muted-foreground"> · </span>
-              <span className="min-w-0 truncate">{card.failure.detail}</span>
-            </p>
-            <p
-              className="m-0 flex items-center gap-1.5 text-xs leading-[1.45] text-card-foreground empty:hidden [&_.icon]:size-[13px]"
-              role="status"
-            >
-              {card.failure.retry && (
-                <>
-                  <Icon name="clock" />
-                  <span>
-                    {retryLead(card.failure.retry)}
-                    <time dateTime={new Date(card.failure.retry.at).toISOString()}>
-                      {clockAt(card.failure.retry.at)}
-                    </time>
-                  </span>
-                </>
-              )}
-            </p>
-          </>
-        )}
-        {card.epicWait && (
-          <>
-            <EpicTrack wait={card.epicWait} />
-            <p className="m-0 text-xs leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]">
-              <span className="font-semibold text-foreground">Waits for its acceptance.</span>{' '}
-              {capital(/[.!?]$/.test(card.epicWait.why) ? card.epicWait.why : `${card.epicWait.why}.`)}
-            </p>
-          </>
-        )}
-        <StartNote card={card} failure={failure} launch={launch} />
-        <PrChips pr={card.pr} />
-        {card.act && card.state !== 'no-progress' && <ActLine card={card} />}
-        {card.warning && <p className={WARNING}>{card.warning}</p>}
-        {aside && <p className={WARNING}>{aside}</p>}
-        {refusal && <p className={WARNING}>{refusal}</p>}
-        {card.state === 'held' && <HeldPanel card={card} />}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <div
-            className={cn(
-              'flex h-5 min-w-0 flex-[1_1_112px] flex-wrap items-center gap-x-2.5 overflow-hidden',
-              !card.state && card.effort && 'flex-[1_1_max-content]',
-            )}
-          >
-            <Mark card={card} registry={env.registry} />
-            <Num url={card.url}>{`#${card.number}`}</Num>
-            {!card.state && card.effort && <StartLabel pair={card.effort} />}
-            {card.state !== 'starts' && (
-              <Timed
-                iso={card.since}
-                isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)}
-                className={cn(META, 'whitespace-nowrap normal-nums')}
-              />
-            )}
-            {diff && (
-              <span
-                className={cn(META, 'whitespace-nowrap tabular-nums')}
-                title={`${diff.files} ${diff.files === 1 ? 'file' : 'files'} changed since the branch left its base`}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-5 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 overflow-hidden">
+                <StateLabel card={card} isMuted={isWaiting} />
+                {card.state && card.step && (
+                  <span className={cn(META, 'h-5 content-center whitespace-nowrap')}>{card.step}</span>
+                )}
+                {!card.state && card.gate === 'auto' && <GateLabel mode={env.auto} />}
+              </div>
+              <Track card={card} flow={env.flow} isMuted={isWaiting} />
+            </div>
+            <div className="flex items-start gap-2">
+              {isUnread && <UnreadDot className="mt-[7px]" />}
+              <Heading
+                className="m-0 line-clamp-2 min-w-0 flex-1 font-sans text-base leading-5 font-semibold tracking-[-0.012em] text-pretty text-foreground [overflow-wrap:anywhere] [&_a:hover]:underline [&_a:hover]:decoration-border-strong [&_a:hover]:underline-offset-3"
+                id={`t-${cardKey}`}
+                title={text}
               >
-                <i className="text-card-foreground not-italic">{`+${diff.added}`}</i>
-                {` −${diff.removed}`}
-              </span>
+                <Link className="" url={card.url}>
+                  {text}
+                </Link>
+              </Heading>
+            </div>
+            {card.failure && (
+              <>
+                <p
+                  className="m-0 flex min-w-0 text-xs leading-[1.45] text-card-foreground"
+                  title={`${card.failure.label} · ${card.failure.detail}`}
+                >
+                  <span className="flex-none font-semibold text-destructive">{card.failure.label}</span>
+                  <span className="flex-none whitespace-pre text-muted-foreground"> · </span>
+                  <span className="min-w-0 truncate">{card.failure.detail}</span>
+                </p>
+                <p
+                  className="m-0 flex items-center gap-1.5 text-xs leading-[1.45] text-card-foreground empty:hidden [&_.icon]:size-[13px]"
+                  role="status"
+                >
+                  {card.failure.retry && (
+                    <>
+                      <Icon name="clock" />
+                      <span>
+                        {retryLead(card.failure.retry)}
+                        <time dateTime={new Date(card.failure.retry.at).toISOString()}>
+                          {clockAt(card.failure.retry.at)}
+                        </time>
+                      </span>
+                    </>
+                  )}
+                </p>
+              </>
             )}
-          </div>
-          <span className="ml-auto inline-flex max-w-full flex-none flex-wrap items-center justify-end gap-1">
-            {buttons.map((action, at) => (
-              <ActionButton
-                card={card}
-                key={action.id}
-                action={action}
-                isQuiet={isQuiet || at > 0}
-                className="phone:h-11"
-              />
-            ))}
-            {runMenu}
-            {chipAct && <AsideChip action={chipAct} />}
-            <DropdownMenuTrigger
-              ref={more}
-              className={buttonVariants({ variant: 'icon', size: 'icon', className: 'phone:size-11' })}
-              aria-label="More actions (m)"
-              title="More actions (m)"
-            >
-              <Icon name="dots" />
-            </DropdownMenuTrigger>
-          </span>
-        </div>
+            {card.epicWait && (
+              <>
+                <EpicTrack wait={card.epicWait} />
+                <p className="m-0 text-xs leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]">
+                  <span className="font-semibold text-foreground">Waits for its acceptance.</span>{' '}
+                  {capital(/[.!?]$/.test(card.epicWait.why) ? card.epicWait.why : `${card.epicWait.why}.`)}
+                </p>
+              </>
+            )}
+            <StartNote card={card} failure={failure} launch={launch} />
+            <PrChips pr={card.pr} />
+            {card.act && card.state !== 'no-progress' && <ActLine card={card} />}
+            {card.warning && <p className={WARNING}>{card.warning}</p>}
+            {aside && <p className={WARNING}>{aside}</p>}
+            {refusal && <p className={WARNING}>{refusal}</p>}
+            {card.state === 'held' && <HeldPanel card={card} />}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <div
+                className={cn(
+                  'flex h-5 min-w-0 flex-[1_1_112px] flex-wrap items-center gap-x-2.5 overflow-hidden',
+                  !card.state && card.effort && 'flex-[1_1_max-content]',
+                )}
+              >
+                <Mark card={card} registry={env.registry} />
+                <Num url={card.url}>{`#${card.number}`}</Num>
+                {!card.state && card.effort && <StartLabel pair={card.effort} />}
+                {card.state !== 'starts' && (
+                  <Timed
+                    iso={card.since}
+                    isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)}
+                    className={cn(META, 'whitespace-nowrap normal-nums')}
+                  />
+                )}
+                {diff && (
+                  <span
+                    className={cn(META, 'whitespace-nowrap tabular-nums')}
+                    title={`${diff.files} ${diff.files === 1 ? 'file' : 'files'} changed since the branch left its base`}
+                  >
+                    <i className="text-card-foreground not-italic">{`+${diff.added}`}</i>
+                    {` −${diff.removed}`}
+                  </span>
+                )}
+              </div>
+              <span className="ml-auto inline-flex max-w-full flex-none flex-wrap items-center justify-end gap-1">
+                {buttons.map((action, at) => (
+                  <ActionButton
+                    card={card}
+                    key={action.id}
+                    action={action}
+                    isQuiet={isQuiet || at > 0}
+                    className="phone:h-11"
+                  />
+                ))}
+                {runMenu}
+                {chipAct && <AsideChip action={chipAct} />}
+                <DropdownMenuTrigger
+                  ref={more}
+                  className={buttonVariants({ variant: 'icon', size: 'icon', className: 'phone:size-11' })}
+                  aria-label="More actions (m)"
+                  title="More actions (m)"
+                >
+                  <Icon name="dots" />
+                </DropdownMenuTrigger>
+              </span>
+            </div>
+          </>
+        )}
       </CardSurface>
     </CardMenu>
   );

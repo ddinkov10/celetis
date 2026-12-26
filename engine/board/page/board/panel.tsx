@@ -24,6 +24,8 @@ import {
 } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { InboxBar } from '../inbox/bar.tsx';
+import { ProtoSheet } from '../proto/sheet.tsx';
+import { useV } from '../proto/v.ts';
 import { issueKey, readIssue } from '../query.ts';
 import type { Opener } from '../shell.ts';
 import { useShellStore } from '../store.ts';
@@ -215,7 +217,7 @@ function Steps({
 
 type Fact = [string, string | ReactElement, [string, string]?];
 
-function Facts({ rows }: { rows: (Fact | null | false | '' | undefined)[] }) {
+export function Facts({ rows }: { rows: (Fact | null | false | '' | undefined)[] }) {
   return (
     <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5">
       {rows
@@ -435,7 +437,7 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
   };
 }
 
-const Title = ({ children }: { children: ReactNode }) => (
+export const Title = ({ children }: { children: ReactNode }) => (
   <h2
     tabIndex={-1}
     className="m-0 text-lg font-semibold tracking-[-0.016em] text-pretty text-foreground [overflow-wrap:anywhere]"
@@ -484,7 +486,7 @@ function IssueStatus({ number }: { number: IssueKey }) {
   );
 }
 
-function OpenLink({ url, shortcut }: { url: string | null; shortcut: boolean }) {
+export function OpenLink({ url, shortcut }: { url: string | null; shortcut: boolean }) {
   const on = onTracker();
   return url ? (
     <a
@@ -530,6 +532,13 @@ const closedParts = (source: Exclude<Source, { kind: 'card' }>): Parts =>
       };
 
 function Details({ source }: { source: Source }) {
+  const v = useV();
+  if (v !== 0 && source.kind === 'card' && source.card.number !== null)
+    return <ProtoSheet v={v} card={source.card} isWaiting={source.isWaiting} />;
+  return <TodayDetails source={source} />;
+}
+
+function TodayDetails({ source }: { source: Source }) {
   const { number, head, open, title, status } =
     source.kind === 'card' ? cardParts(source.card, source.isWaiting) : closedParts(source);
   const tab = useShellStore((shell) => shell.shell.detailsTab);
