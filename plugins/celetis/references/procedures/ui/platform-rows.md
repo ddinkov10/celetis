@@ -21,6 +21,9 @@ and the form of the capture. A step number in this file is a step of `<plugin>/r
 - A product with two kinds, for example a web app and a mobile app, uses the row of the screen that
   the change touches.
 - A mobile size is the simulator or emulator device that is closest to it.
+- **One booted device at a time.** Take the captures of one size, and shut that device down before you
+  boot the next one. Before the step ends, shut down each simulator or emulator that this session
+  booted, and no other. Keep a device that the person uses live, or that another session holds.
 - A VHS tape sets the terminal size with `Set Columns` and `Set Rows`. These two do not combine
   with `Set Width` or `Set Height`.
 - The desktop row has no checked source. The first product of the desktop kind checks it and names

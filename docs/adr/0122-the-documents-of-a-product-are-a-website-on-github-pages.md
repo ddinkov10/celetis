@@ -131,6 +131,7 @@ stay as `document` writes them: no front matter, no `title:` header, no renamed 
    document of the first home, in memory. Without an overview, `/` shows the first document of the first published home.
    No document gets a header.
 5. **GitHub Pages through a workflow.** `.github/workflows/docs.yml` runs on each push to `main` and on a manual start.
+   In this repository, a push starts it only when it changes an input of the site (ADR-0135).
    The job `build` has `contents: read`, installs with `bun install --frozen-lockfile` and builds with
    `bun run --bun build` in `website/`, on Bun 1.4.4, and uploads `website/build`. The job `deploy` has
    `pages: write` and `id-token: write`, the environment `github-pages`, and `actions/deploy-pages@v5`. One concurrency
@@ -155,7 +156,7 @@ stay as `document` writes them: no front matter, no `title:` header, no renamed 
    runs after the push to `main`. A broken link in a document fails its build, and the deploy does not run. The site
    then keeps its last good version, and the failure shows only in GitHub Actions.
 9. **This repository.** The files of `website/` and the workflow are the output of the skill for this repository, with
-   its values. The six documents of `docs/explanation/` are on the site, with the overview at `/`.
+   its values. The workflow of this repository also has a `paths` list, which the text of the skill does not have. The six documents of `docs/explanation/` are on the site, with the overview at `/`.
 
 ## Constitution
 

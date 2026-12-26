@@ -201,8 +201,9 @@ and operations in pack order.
   history that git cannot read (the rule `the history cannot be read`), an identity
   that diverged, and an issue with another root are not merged, with the line
   `<command>: warning: <ref> of origin is not merged: <rule>`. One git read of the store holds at
-  most 2147483647 bytes of output, the string bound of Bun: a fetched history above it is not merged,
-  and when the local histories together pass it, each read and write of the local tracker fails.
+  most 2147483647 bytes of output, the string bound of Bun. A fetched history above it is not merged.
+  When the local histories together pass it, each write of an issue fails. A list reads the
+  histories in groups of 250 issues, and it fails when one group passes the bound.
   The recovery removes the forged issue everywhere, because a pull merges the remote-tracking ref
   again and a clone that still holds the ref pushes it back: run
   `git update-ref -d refs/bugs/<ID>` in `origin`, and in each clone, before its next sync, run

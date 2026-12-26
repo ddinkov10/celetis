@@ -69,7 +69,9 @@ the source of each of its choices.
    `verified_allowed` is `false`, and `patterns_allowed` is `["oven-sh/setup-bun@*"]`.
 2. **The workflow `test` is disabled.** Its state is `disabled_manually`, and the file `.github/workflows/test.yml` stays
    unchanged. A push or a pull request starts no run of it.
-3. **`docs.yml` deploys the site.** The workflow `release.yml` of a release tag also runs (ADR-0138). Each push to `main` publishes `https://ddinkov10.github.io/celetis/`.
+3. **`docs.yml` deploys the site.** The workflow `release.yml` of a release tag also runs (ADR-0138). Each push to `main` that changes an input of the site publishes `https://ddinkov10.github.io/celetis/`.
+   The `paths` list of the workflow names the inputs. From 2026-11-25 to 2026-12-24, 136 of 169 runs rebuilt an
+   unchanged site. The agent added this list later. It is no part of the choice of 2026-11-23. The maintainer accepted it on 2026-12-26.
 4. **The `merge` landing stays the check of a change.** `land` runs `scripts/verify.ts` as its suite on the commit that
    it lands. A run of `test` after that push could not stop the landing.
 5. **`daily.yml` runs the integration tests and the browser tests.** The workflow `daily` starts once a day on `main`,
@@ -111,7 +113,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 ## Consequences
 
-- A person with no GitHub login can read the site, and each push to `main` deploys it.
+- A person with no GitHub login can read the site, and each push to `main` that changes an input of the site deploys it.
+- A new home in `website/homes.ts` needs a new line in the `paths` list of `docs.yml`.
 - No job runs the verify gate on Linux before a landing. A defect that shows only on Linux can land.
 - A workflow step that uses an action outside the allowlist fails until the maintainer changes the allowlist.
 - The enabled workflows of the branches and the tags are no enforced limit. A new branch or a fork pull
