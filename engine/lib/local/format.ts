@@ -107,6 +107,8 @@ const rules = {
 } as const;
 
 const maxJump = 1_000_000;
+// A root clock has no parent to bound it, so a forged clock near 2^53 would make each next clock unsafe.
+const maxFollowed = 2 ** 52;
 
 const strings = z.custom<Record<string, string>>(
   (value) =>
@@ -287,6 +289,31 @@ function only(numbers: readonly number[]): number | null {
   return numbers.length === 1 && n !== undefined && Number.isSafeInteger(n) ? n : null;
 }
 
+export function entryClock(entries: readonly Entry[], kind: 'edit' | 'create'): number | null {
+  return only(entryNumbers(entries, `${kind}-clock`));
+}
+
+// checkBug puts the highest edit clock of a valid issue in its tip, so the first valid claim is the highest clock.
+export async function highestClock<C extends Readonly<{ clock: number }>>(
+  claims: readonly C[],
+  open: (part: readonly C[]) => Promise<(claim: C) => unknown>,
+): Promise<number> {
+  const sorted = claims.toSorted((a, b) => b.clock - a.clock);
+  for (let at = 0, size = 1; at < sorted.length; at += size, size *= 2) {
+    const part = sorted.slice(at, at + size);
+    const check = await open(part);
+    for (const claim of part) {
+      try {
+        check(claim);
+        return Math.min(claim.clock, maxFollowed);
+      } catch (error) {
+        if (!(error instanceof FormatError)) throw error;
+      }
+    }
+  }
+  return 0;
+}
+
 function decodeOp(value: unknown, id: string, at: string): Op {
   const head = opJson.safeParse(value);
   if (!head.success) throw new FormatError(rules.field, at);
@@ -329,7 +356,7 @@ export function checkBug(ref: string, commits: readonly RawCommit[], identities:
     if (versions.length !== 1) throw new FormatError(rules.versionEntry, c.commit);
     if (versions[0] !== bugVersion) throw new FormatError(rules.version, c.commit);
     if (c.ops === null) throw new FormatError(rules.opsEntry, c.commit);
-    const edit = only(entryNumbers(c.entries, 'edit-clock'));
+    const edit = entryClock(c.entries, 'edit');
     if (edit === null) throw new FormatError(rules.editClock, c.commit);
     clocks.set(c.commit, { edit, create: entryNumbers(c.entries, 'create-clock') });
   }
