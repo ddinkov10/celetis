@@ -427,6 +427,39 @@ test.each([
   refusal(() => parseLesson(text, live), live, part);
 });
 
+test.each([
+  ['a valid lesson', {}],
+  ['a lone surrogate', { source: 'a\u{d800}' }],
+  ['a line separator', { source: 'a\u{2028}b' }],
+  ['an escape', { source: 'a\n"\\/\t' }],
+  ['a control character', { source: 'a\x01' }],
+  ['a __proto__ key', { ['__proto__']: { a: 1 } }],
+  ['a merge key', { '<<': { a: 1 } }],
+  ['a nested merge key', { candidate: { '<<': 1 } }],
+  ['a missing field', { source: undefined }],
+  ['a large number', { schema: 1e21 }],
+  ['a large integer', { recurrences: 12345678901234567000 }],
+])('parseLesson reads canonical JSON as it reads YAML: %s', (_name, over) => {
+  const outcome = (end: string) => {
+    try {
+      return parseLesson(`---\n${JSON.stringify({ ...fields, ...over }, null, 2)}${end}\n---\n${body}`, live);
+    } catch (error) {
+      return String(error);
+    }
+  };
+  expect(outcome('')).toEqual(outcome('\n'));
+});
+
+test.each([
+  ['a duplicate key', '"schema": 1,', '"schema": 1,\n  "schema": 1,', 'invalid YAML'],
+  ['a negative zero', '"recurrences": 0', '"recurrences": -0', null],
+  ['an integer that loses digits', '"recurrences": 0', '"recurrences": 12345678901234567890', 'recurrences must equal'],
+])('parseLesson leaves %s to the YAML parser', (_name, from, to, part) => {
+  const act = () => parseLesson(`---\n${JSON.stringify(fields, null, 2).replace(from, to)}\n---\n${body}`, live);
+  if (part) refusal(act, live, part);
+  else expect(act().recurrences).toBe(0);
+});
+
 test('validateCapture returns a valid capture', () => {
   expect(validateCapture(capture, 'capture')).toEqual(capture);
 });
