@@ -118,15 +118,39 @@ export async function commonDir(cwd: string): Promise<string> {
   return result.stdout.replace(/\n$/, '');
 }
 
-export async function mainCheckout(cwd: string): Promise<string> {
-  const gitPath = async (args: string[], at = cwd) => {
-    const result = await runGit(['rev-parse', ...args], { cwd: at });
+export async function readPaths(
+  flags: readonly string[],
+  read: (flags: readonly string[]) => Promise<string>,
+): Promise<string[]> {
+  const paths = (await read(flags)).split('\n');
+  // A path with a newline makes the shared output ambiguous.
+  return paths.length === flags.length ? paths : Promise.all(flags.map((flag) => read([flag])));
+}
+
+export type CheckoutPaths = Readonly<{ top: string; common: string; gitDir: string }>;
+
+async function checkoutPaths(cwd: string): Promise<CheckoutPaths> {
+  const paths = await readPaths(['--show-toplevel', '--git-common-dir', '--absolute-git-dir'], async (flags) => {
+    const result = await runGit(['rev-parse', '--path-format=absolute', ...flags], { cwd });
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
-    return realpath(result.stdout.replace(/\n$/, ''));
-  };
-  const active = await gitPath(['--show-toplevel']);
-  const common = await realpath(await commonDir(cwd));
-  if ((await gitPath(['--absolute-git-dir'])) === common) return active;
+    return result.stdout.replace(/\n$/, '');
+  });
+  const [top = '', common = '', gitDir = ''] = await Promise.all(paths.map((path) => realpath(path)));
+  return { top, common, gitDir };
+}
+
+export async function findCheckout(cwd: string): Promise<CheckoutPaths | null> {
+  try {
+    return await checkoutPaths(cwd);
+  } catch (error) {
+    if (error instanceof HostError && error.message.startsWith('fatal: not a git repository')) return null;
+    throw error;
+  }
+}
+
+export async function mainCheckout(cwd: string, own?: CheckoutPaths): Promise<string> {
+  const { top, common, gitDir } = own ?? (await checkoutPaths(cwd));
+  if (gitDir === common) return top;
   const listed = await runGit(['worktree', 'list', '--porcelain', '-z'], { cwd });
   if (listed.code !== 0) throw new HostError(listed.stderr.trimEnd(), exits.blocked);
   const first = listed.stdout.split('\0\0')[0]?.split('\0') ?? [];
@@ -134,8 +158,9 @@ export async function mainCheckout(cwd: string): Promise<string> {
   const message = `celetis: cannot identify the main checkout from Git metadata: ${common}`;
   if (!candidate || first.includes('bare')) throw new HostError(message, exits.prerequisite);
   try {
-    const main = await gitPath(['--show-toplevel'], candidate);
-    if ((await gitPath(['--absolute-git-dir'], main)) === common) return main;
+    const main = await checkoutPaths(candidate);
+    const owner = main.top === candidate ? main : await checkoutPaths(main.top);
+    if (owner.gitDir === common) return main.top;
   } catch (error) {
     throw new HostError(`${message}\n${error instanceof Error ? error.message : String(error)}`, exits.prerequisite);
   }
