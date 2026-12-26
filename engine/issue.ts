@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { type CodeHost, CodeHostError } from './lib/code-host/code-host.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import type { Config, Host } from './lib/config/core.ts';
@@ -21,6 +22,7 @@ import { parseEpicAcceptance, parseEpicSubmission } from './lib/epic/acceptance.
 import { completeEpic, readEpic, withEpicLock, writeEpicDefinition } from './lib/epic/epic.ts';
 import type { EpicSubmission } from './lib/epic/schemas.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
+import { runGit } from './lib/process/git.ts';
 import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
 import {
@@ -33,16 +35,18 @@ import {
 } from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { github, plane } from './lib/tracker/grammar.ts';
-import { parseHandle } from './lib/tracker/key.ts';
+import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
 import { priorityOf } from './lib/tracker/priority.ts';
 import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
 import { type Edit, type LeftSteps, type Tracker, TrackerError } from './lib/tracker/tracker.ts';
 import { type AlsoLabel, alsoLabel, markedBranches } from './lib/workflow/also.ts';
-import { type BaseLabel, baseLabel, branchOfLabel, validBranch } from './lib/workflow/base.ts';
+import { type BaseLabel, baseLabel, branchOfLabel, moving, readBase, validBranch } from './lib/workflow/base.ts';
 import { chosenDomains, type DomainLabel, domainChange, domainNames } from './lib/workflow/domain.ts';
 import { decidable, effortMarker, isLevel, isModel } from './lib/workflow/effort.ts';
 import { holdApplies, holdOf } from './lib/workflow/hold.ts';
+import { type Push, pushLane } from './lib/workflow/origin.ts';
 import {
+  branchGlobs,
   type Decision,
   decide,
   diagnosed,
@@ -55,6 +59,7 @@ import {
   lanes,
   specified,
 } from './lib/workflow/workflow.ts';
+import { checkoutOf } from './lib/workflow/worktree.ts';
 
 type Context = Readonly<{
   host: Host;
@@ -290,6 +295,37 @@ async function enter(explicit: string | undefined) {
   const config = operation.mainConfig as Config;
   await hostAdapter(operation.host).checkHome();
   return { operation, main, config };
+}
+
+async function pushOwnLane(n: IssueKey, main: string, codeHost: CodeHost): Promise<void> {
+  const git = async (args: string[], cwd = main) => {
+    const result = await runGit(args, { cwd });
+    if (result.code !== 0) die('blocked', `#${n}: cannot read the lane; the issue did not change`, result.stderr);
+    return result.stdout.trimEnd();
+  };
+  const branch = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
+  if (!branch) return;
+  if (branch.includes('\n'))
+    die('prerequisite', `several branches match #${n}: ${branch.replaceAll('\n', ' ')}; keep one`);
+  const recorded = await readBase(branch, main);
+  if (recorded === moving)
+    die('prerequisite', `the move of ${branch} to its base stopped; run celetis --agent <host> worktree ${n}`);
+  const checkout = await checkoutOf(branch, main);
+  if (checkout && (await git(['status', '--porcelain'], checkout)))
+    console.error(`issue: warning: ${printable(checkout)} has uncommitted changes; they stay in this container`);
+  const pushed = async () =>
+    pushLane({ branch, base: recorded ?? (await codeHost.repository()).defaultBranch }, codeHost, main);
+  const push = await pushed().catch((error: unknown): Push => {
+    if (error instanceof CodeHostError) return { kind: 'failed', text: error.text };
+    if (error instanceof HostError) return { kind: 'failed', text: error.message };
+    throw error;
+  });
+  if (push.kind === 'behind')
+    die(
+      'blocked',
+      `${branch} on origin has the commit ${push.tip}, which this lane lacks; nothing was written; run celetis --agent <host> worktree ${n}, then run the act again`,
+    );
+  if (push.kind === 'failed') die('blocked', `cannot push ${branch} to origin; nothing was written`, push.text);
 }
 
 async function createIssue(argv: string[], explicit: string | undefined): Promise<ExitCode> {
@@ -727,6 +763,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         if (refusal !== null) die('prerequisite', refusal);
       }
     }
+    if (hostAdapter(operation.host).cloudSession(process.env))
+      await pushOwnLane(n, main, services(config, main).codeHost);
     const { comment, add = [], remove = [], body, ...close } = act.writes(context);
     const adding = add.filter((label) => !data.labels.includes(label));
     const removing = remove.filter((label) => data.labels.includes(label));

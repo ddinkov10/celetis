@@ -7,6 +7,7 @@ import { ensureLabels } from '../setup/labels.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { heldComment, holdApplies, holdOf } from '../workflow/hold.ts';
 import { keyedCommit } from '../workflow/landed.ts';
+import { mergedTree } from '../workflow/origin.ts';
 import { decide, type IssueData, laneOf } from '../workflow/workflow.ts';
 import { updateLane } from '../workflow/worktree.ts';
 
@@ -57,14 +58,6 @@ export async function patchId(base: string, target: string, cwd: string, signal?
   const patch = id.stdout.split(' ', 1)[0]?.trim();
   if (!patch) throw new HostError(`git patch-id gave no id for ${base}..${target}`, exits.blocked);
   return patch;
-}
-
-async function mergedTree(base: string, target: string, cwd: string, signal?: AbortSignal): Promise<string | null> {
-  const merge = await runGit(['merge-tree', '--write-tree', base, target], { cwd, signal });
-  signal?.throwIfAborted();
-  if (merge.code === 0) return merge.stdout.trimEnd();
-  if (merge.code === 1 && /^[0-9a-f]{40,}$/m.test(merge.stdout.split('\n', 1)[0] ?? '')) return null;
-  throw new HostError(merge.stderr.trimEnd() || `git merge-tree failed (exit ${merge.code})`, exits.blocked);
 }
 
 export async function carriesRelease(

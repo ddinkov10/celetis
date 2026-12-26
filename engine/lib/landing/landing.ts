@@ -16,6 +16,7 @@ import { markedBranches } from '../workflow/also.ts';
 import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin } from '../workflow/base.ts';
 import { holdApplies, holdOf } from '../workflow/hold.ts';
 import { landedCommit, readMarks } from '../workflow/landed.ts';
+import { pushLane } from '../workflow/origin.ts';
 import { branchGlobs, decide, type IssueData, landable, laneOf } from '../workflow/workflow.ts';
 import {
   checkoutOf,
@@ -90,6 +91,7 @@ export async function runLanding(
       checked,
       die,
       interrupted,
+      emitError,
       sameSettings,
       setCleanup,
       setLanded,
@@ -349,6 +351,18 @@ export async function runLanding(
               (entry) => entry.kind === 'comment' && entry.body.startsWith(`Landed on ${trunk} in ${landedAt}.`),
             ) === true;
           return resume(left, landedAt as string, marks, false, commented);
+        }
+        if (tools.cloud && !merged) {
+          const push = await tracked(({ codeHost }) => pushLane({ branch, base: laneBase }, codeHost, main, signal));
+          if (push.kind === 'behind')
+            die(
+              'blocked',
+              `${branch} on origin has the commit ${push.tip}, which this lane lacks; run celetis --agent <host> worktree ${n}, then land again`,
+            );
+          if (push.kind === 'failed') {
+            emitError(push.text);
+            die('blocked', `cannot push ${branch} to origin`);
+          }
         }
         const checkName = async (read?: Issue) => {
           const tracker = services(config, main, signal).tracker.name;

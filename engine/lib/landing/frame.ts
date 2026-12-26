@@ -24,6 +24,7 @@ export type LandingTools = Readonly<{
   folder: string;
   common: string;
   config: Config;
+  cloud: boolean;
   signal: AbortSignal;
   git(args: string[], refusal?: readonly [ExitClass, string], at?: string): Promise<string>;
   gitRaw(args: string[], at?: string): Promise<{ code: number; stdout: string; stderr: string }>;
@@ -128,6 +129,7 @@ export async function framed(
       folder: operation.checkout.folder as string,
       common,
       config,
+      cloud: hostAdapter(operation.host).cloudSession(process.env),
       signal,
       git,
       gitRaw,
