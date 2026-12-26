@@ -122,6 +122,9 @@
   .left-\[calc\(50\%\+9px\)\] {
     left: calc(50% + 9px);
   }
+  .left-\[calc\(50\%\+20px\)\] {
+    left: calc(50% + 20px);
+  }
   .isolate {
     isolation: isolate;
   }

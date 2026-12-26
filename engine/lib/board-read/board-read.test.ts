@@ -130,6 +130,21 @@ test('the domains cost no extra call and enter no cache line', async () => {
   expect(JSON.stringify(fresh)).not.toContain('domain');
 });
 
+test('a number with a null answer is no issue and gets no cache line', async () => {
+  const issues = new Map();
+  const cache = { commits: new Map(), issues: new Map(), fresh: [], waiting: new Map() };
+  const repository = { ...landedIssue([]).repository, n9: null };
+  const graphql: Parameters<typeof readIssues>[0]['graphql'] = async (_query, _variables, options) => {
+    if (!options?.missingAsNull) throw new Error('GitHub read failed');
+    return { repository };
+  };
+  await readIssues({ graphql }, [key('8'), key('9')], issues, cache, []);
+  expect(issues.get(key('9'))).toBeNull();
+  expect(issues.get(key('8'))?.title).toBe('change');
+  expect(cache.issues.has(key('9'))).toBe(false);
+  expect(cache.fresh).not.toContainEqual(expect.objectContaining({ issue: '9' }));
+});
+
 describe('two overlapped reads', () => {
   const quiet = new AbortController().signal;
 

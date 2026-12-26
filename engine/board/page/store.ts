@@ -107,6 +107,7 @@ const cycleTheme = () =>
 
 async function refresh(): Promise<void> {
   if (state.control.refresh === 'busy') return;
+  clearTimeout(refreshDone);
   setControl({ refresh: 'busy' });
   const isOk = !handlers.isReconnecting() && (await post('/api/refresh', {}, 'Refresh failed'));
   await handlers.readAgain();
@@ -114,7 +115,6 @@ async function refresh(): Promise<void> {
   if (!isOk) return setControl({ refresh: 'rest' });
   setControl({ refresh: 'done' });
   announce(tracker ? `${capital(tracker)} read again` : 'Issues read again');
-  clearTimeout(refreshDone);
   refreshDone = setTimeout(() => setControl({ refresh: 'rest' }), 2000);
 }
 

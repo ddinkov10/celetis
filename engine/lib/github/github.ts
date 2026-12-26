@@ -55,7 +55,26 @@ export const connection: z.ZodType<Connection> = z
   .transform(({ nodes, pageInfo }) => ({ nodes, next: pageInfo.hasNextPage ? pageInfo.endCursor : null }));
 
 const answer = z.object({ errors: z.undefined().optional(), data: object });
+const partialAnswer = z.object({
+  data: z.object({ repository: object }),
+  errors: z
+    .array(z.object({ type: z.literal('NOT_FOUND'), path: z.tuple([z.literal('repository'), z.string()]) }))
+    .min(1),
+});
 const user = z.object({ login: z.string().min(1) });
+
+export function missingAsNull(stdout: string): Record<string, unknown> | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(stdout);
+  } catch {
+    return null;
+  }
+  const result = partialAnswer.safeParse(raw);
+  if (!result.success) return null;
+  const { data, errors } = result.data;
+  return errors.every(({ path }) => data.repository[path[1]] === null) ? data : null;
+}
 
 export async function drain(first: Connection, more: (cursor: string) => Promise<Connection>): Promise<unknown[]> {
   const nodes = [...first.nodes];
@@ -94,7 +113,11 @@ export type Client = Readonly<{
     endpoint: string,
     options?: { fields?: object; silent?: boolean },
   ): Promise<string>;
-  graphql(query: string, variables?: Readonly<Record<string, string | number>>): Promise<Record<string, unknown>>;
+  graphql(
+    query: string,
+    variables?: Readonly<Record<string, string | number>>,
+    options?: { missingAsNull?: boolean },
+  ): Promise<Record<string, unknown>>;
   connectionAt(value: unknown, ...keys: string[]): Connection;
   stderr(): string;
   appendStderr(text: string): void;
@@ -197,6 +220,7 @@ export function client(cwd: string, signal?: AbortSignal, env?: NodeJS.ProcessEn
   async function graphql(
     query: string,
     variables: Readonly<Record<string, string | number>> = {},
+    options: { missingAsNull?: boolean } = {},
   ): Promise<Record<string, unknown>> {
     signal?.throwIfAborted();
     const result = await run(
@@ -218,6 +242,10 @@ export function client(cwd: string, signal?: AbortSignal, env?: NodeJS.ProcessEn
       { cwd, signal, env },
     );
     signal?.throwIfAborted();
+    if (result.code !== 0 && options.missingAsNull) {
+      const data = missingAsNull(result.stdout);
+      if (data) return data;
+    }
     stderr += result.stderr;
     if (result.code !== 0)
       throw new GitHubError(

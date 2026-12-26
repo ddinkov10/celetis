@@ -21,6 +21,7 @@ import {
   focusNeed,
   focusPanel,
   openDetails,
+  openFragment,
   screen,
   setArea,
   setTab,
@@ -239,9 +240,11 @@ const readAgain = (): Promise<void> => {
   return next;
 };
 const accept = (next: Board) => {
+  const isFirst = screen.read() === null;
   coordinatorLine = coordinator.update(next.coordinator);
   screen.accept({ ...next, coordinator: coordinator.view() });
   raisedNow = inboxStore.observe(next);
+  if (isFirst) openFragment();
   render();
   drawStatus(false);
 };

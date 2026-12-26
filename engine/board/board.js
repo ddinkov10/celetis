@@ -25639,7 +25639,9 @@ var NOTICES = {
   "no-progress": () => "made no progress",
   failed: failureText,
   "dirty-tree": () => "has a dirty worktree",
-  blocked: (card) => card.reason
+  blocked: (card) => card.reason,
+  held: () => "is held for landing",
+  "quota-wait": () => "waits for a usage limit"
 };
 var notice = (card) => ({
   title: `${who(card)} ${(NOTICES[card.state] ?? (() => `is ready to run ${card.step}`))(card)}`,
@@ -25678,23 +25680,8 @@ var pipeline = (cards, flow) => {
   return { stages, hold: cards.filter((card) => !placed.has(card)) };
 };
 var exactNumber = (query) => new RegExp(`^#?(${grammar().query})$`).exec(query.trim().toLowerCase())?.[1];
-var filterItems = (items, query) => {
-  const text = query.trim().toLowerCase();
+var wordRows = (items, text) => {
   const isMain = (item) => !item.isGoTo && !item.isAlternate;
-  if (text === "")
-    return items.filter(isMain);
-  const number = exactNumber(text);
-  if (number) {
-    const exact = items.filter((item) => item.number === number);
-    const others = items.filter((item) => item.number?.startsWith(number) && item.number !== number);
-    const onlyRow = ({ number: key }) => others.find((item) => item.number === key && item.isGoTo) ?? others.find((item) => item.number === key && isMain(item));
-    return [
-      ...exact.filter((item) => item.isGoTo),
-      ...exact.filter((item) => !item.isGoTo),
-      ...items.filter((item) => item.number === null && item.context === text),
-      ...others.filter((item) => item === onlyRow(item))
-    ];
-  }
   const words = text.split(/\s+/);
   const rowOf = (item) => `${item.group}\x00${item.number}`;
   const mains = new Map;
@@ -25710,6 +25697,29 @@ var filterItems = (items, query) => {
     const main = mains.get(rowOf(item))?.label.toLowerCase() ?? "";
     return words.some((word) => label.includes(word) && !main.includes(word));
   });
+};
+var filterItems = (items, query) => {
+  const text = query.trim().toLowerCase();
+  const isMain = (item) => !item.isGoTo && !item.isAlternate;
+  if (text === "")
+    return items.filter(isMain);
+  const number = exactNumber(text);
+  if (number) {
+    const exact = items.filter((item) => item.number === number);
+    const others = items.filter((item) => item.number?.startsWith(number) && item.number !== number);
+    const onlyRow = ({ number: key }) => others.find((item) => item.number === key && item.isGoTo) ?? others.find((item) => item.number === key && isMain(item));
+    const keyRows = [
+      ...exact.filter((item) => item.isGoTo),
+      ...exact.filter((item) => !item.isGoTo),
+      ...items.filter((item) => item.number === null && item.context === text),
+      ...others.filter((item) => item === onlyRow(item))
+    ];
+    if (text.includes("#") || !/[a-z]/.test(text))
+      return keyRows;
+    const shown = new Set(keyRows);
+    return [...keyRows, ...wordRows(items, text).filter((item) => !shown.has(item))];
+  }
+  return wordRows(items, text);
 };
 
 // engine/node_modules/@base-ui/react/toast/provider/ToastProvider.mjs
@@ -28510,6 +28520,7 @@ var cycleTheme = () => shellStore.setTheme(THEMES[(THEMES.indexOf(state.settings
 async function refresh() {
   if (state.control.refresh === "busy")
     return;
+  clearTimeout(refreshDone);
   setControl({ refresh: "busy" });
   const isOk = !handlers.isReconnecting() && await post("/api/refresh", {}, "Refresh failed");
   await handlers.readAgain();
@@ -28518,7 +28529,6 @@ async function refresh() {
     return setControl({ refresh: "rest" });
   setControl({ refresh: "done" });
   announce(tracker ? `${capital(tracker)} read again` : "Issues read again");
-  clearTimeout(refreshDone);
   refreshDone = setTimeout(() => setControl({ refresh: "rest" }), 2000);
 }
 var shellStore = {
@@ -28631,12 +28641,12 @@ var viewsOf = (board) => {
   viewsByBoard.set(board, views);
   return views;
 };
-var advance = (prev, view, now, isFirst) => {
+var advance = (prev, view, now, isFirstUse) => {
   const was = prev?.seen ?? UNSEEN;
   const isFresh = view.landedAt !== null && now - view.landedAt < DAY;
   const isStepless = view.column === null || view.isHeld && view.step === null;
-  const hasEnded = !isFirst && !isStepless && was.step !== null && view.step !== was.step;
-  const hasLanded = view.sha !== null && view.sha !== was.sha && (prev !== undefined || isFresh);
+  const hasEnded = !isStepless && was.step !== null && view.step !== was.step;
+  const hasLanded = view.sha !== null && view.sha !== was.sha && (isFresh || !isFirstUse && prev !== undefined);
   const change = view.failed && !was.failed ? "RUN_FAILED" : view.column === "needs" && was.column !== "needs" ? "ENTERED_NEEDS_YOU" : hasEnded ? "STEP_ENDED" : hasLanded ? "ISSUE_LANDED" : null;
   const entry = {
     e: (prev?.e ?? 0) + (change === null ? 0 : 1),
@@ -28658,10 +28668,13 @@ function observe(state, board, now) {
   const views = viewsOf(board);
   const entries = { ...state?.entries };
   const raised = new Map;
-  let changed = state === null;
+  const isFirstUse = state === null || state.looked === null;
+  const looked = state?.looked ?? (board.history === null ? null : now);
+  let changed = state === null || looked !== state.looked;
   for (const [number, view] of views) {
-    const { entry, change } = advance(entries[number], view, now, state === null);
-    if (change !== null && state !== null)
+    const prev = entries[number];
+    const { entry, change } = advance(prev, view, now, isFirstUse);
+    if (change !== null && (!isFirstUse || prev !== undefined && change !== "ISSUE_LANDED"))
       raised.set(number, change);
     if (JSON.stringify(entry) !== JSON.stringify(entries[number])) {
       entries[number] = entry;
@@ -28678,7 +28691,7 @@ function observe(state, board, now) {
   for (const [number] of oldest)
     delete entries[number];
   changed ||= oldest.length > 0;
-  return { state: changed ? { looked: state === null ? now : state.looked, entries } : state, raised };
+  return { state: changed ? { looked, entries } : state, raised };
 }
 var look = (state, board, number) => {
   const entry = state.entries[number];
@@ -28724,7 +28737,7 @@ function rowHandled(state, board, numbers, now, isAll) {
     before[number] = found.entry;
     entries[number] = { ...found.entry, base: found.entry.e, done: false };
   }
-  const looked = isAll ? now : state.looked;
+  const looked = isAll && state.looked !== null ? now : state.looked;
   if (Object.keys(before).length === 0 && looked === state.looked)
     return { state, undo: null };
   return { state: { looked, entries }, undo: { entries: before, looked: state.looked } };
@@ -28736,7 +28749,7 @@ function handleUndone(state, undo) {
     if (current !== undefined && current.e === was.e)
       entries[number] = { ...current, base: was.base, done: was.done };
   }
-  return { looked: undo.looked, entries };
+  return { looked: undo.looked ?? state.looked, entries };
 }
 var isCount = (value) => Number.isSafeInteger(value) && value >= 0;
 var isText = (value) => typeof value === "string";
@@ -28896,6 +28909,7 @@ var project = (board, launches) => {
           ...card,
           state: "starts",
           act: null,
+          failure: undefined,
           assist: false,
           run: false,
           resume: false,
@@ -28905,7 +28919,14 @@ var project = (board, launches) => {
           effort: null
         });
       else
-        columns[key].push({ ...card, assist: false, run: false, resume: false, aside: false });
+        columns[key].push({
+          ...card,
+          failure: card.failure && { ...card.failure, actions: [] },
+          assist: false,
+          run: false,
+          resume: false,
+          aside: false
+        });
     }
   return { ...board, columns };
 };
@@ -29089,7 +29110,6 @@ var accept = (next) => {
       if (!running.has(name.slice(SEEN_TURN.length)))
         store.remove(name);
   }
-  const isFirst = state3.read === null;
   const projected = project(next, launches);
   emitFor("read", {
     ...state3,
@@ -29103,8 +29123,6 @@ var accept = (next) => {
     waitingOpen: state3.waitingOpen && projected.columns.waiting.length > 0,
     holdOpen: state3.holdOpen && holdOf(projected).length > 0
   });
-  if (isFirst)
-    openFragment();
   const menuCard = state3.menu && index4().byKey.get(state3.menu.key);
   if (state3.menu !== null && (!menuCard || menuCard.column === "waiting" && view() === "now" && !state3.waitingOpen || isFoldShown() && !state3.holdOpen && isHeld(menuCard.card)))
     emitFor("quiet", { ...state3, menu: null });
@@ -29301,7 +29319,8 @@ var focusNeed = () => {
   setTab("agents");
   const { human } = shown.columns;
   const session = human.find((card) => card.waitFor === "dialog") ?? human.find((card) => isYourTurn(card, seenTurn));
-  const target = session ? document.querySelector(`#human [data-key="${CSS.escape(keyOf(session))}"]`) : document.querySelector("#col-needs .card");
+  const shownNeed = groupNeeds(shown.columns.needs).flatMap((group) => group.cards).filter((card) => card.number === null || inboxStore.isCounted(card.number)).map((card) => document.querySelector(`#col-needs [data-key="${CSS.escape(keyOf(card))}"]`)).find((node) => node !== null);
+  const target = session ? document.querySelector(`#human [data-key="${CSS.escape(keyOf(session))}"]`) : shownNeed;
   (target ?? areaStop()).focus();
 };
 var screen = {
@@ -29448,6 +29467,7 @@ var runAction = (card, agent = null) => {
     }
   };
 };
+var againTitle = (card) => card.state === "no-progress" ? `Start the ${card.step} step again. It made no progress last time.` : `Start the ${card.step} step again`;
 var overrideActionsOf = (card, isAgain) => {
   const agents = screen.read()?.agents;
   if (!card.run || !agents || screen.read()?.noRun)
@@ -29460,7 +29480,7 @@ var overrideActionsOf = (card, isAgain) => {
       label: `Run again with ${display}`,
       name: `Run again with ${display}, ${card.step} of #${card.number}`,
       isGhost: true,
-      title: base.isDisabled ? base.title : `Start the ${card.step} step again. It made no progress last time.`
+      title: base.isDisabled ? base.title : againTitle(card)
     } : base;
   });
 };
@@ -29657,7 +29677,7 @@ var actionsOf = (card) => {
         label: "Run again",
         name: `Run again, #${card.number}`,
         isGhost: true,
-        title: base.isDisabled ? base.title : card.state === "no-progress" ? `Start the ${card.step} step again. It made no progress last time.` : `Start the ${card.step} step again`
+        title: base.isDisabled ? base.title : againTitle(card)
       });
       list.push(...overrideActionsOf(card, true));
     }
@@ -29964,8 +29984,9 @@ var showTab = (tab) => {
     closeDetails(false);
   setTab(tab);
 };
-var toggleHistory = () => showTab(shell2().tab === "history" ? "agents" : "history");
-var toggleView = () => showTab(shell2().tab === "pipeline" ? "agents" : "pipeline");
+var isOpen = (tab) => shell2().area === "board" && shell2().tab === tab;
+var toggleHistory = () => showTab(isOpen("history") ? "agents" : "history");
+var toggleView = () => showTab(isOpen("pipeline") ? "agents" : "pipeline");
 var SHORT = {
   j: () => move(0, 1),
   k: () => move(0, -1),
@@ -33133,6 +33154,11 @@ var registry2 = null;
 var confirmed = null;
 var saving = null;
 var notice2 = "";
+var noticeWait = null;
+var say2 = (text, waitId = null) => {
+  notice2 = text;
+  noticeWait = waitId;
+};
 var drag = null;
 var drawn = "";
 var polled = "";
@@ -33229,18 +33255,18 @@ var commit2 = async (next, success) => {
     return;
   const version = confirmed.version;
   saving = next;
-  notice2 = "";
+  say2("");
   redraw();
   try {
     confirmed = await replaceOrder(next, version);
-    notice2 = "";
+    say2("");
     announce2(success);
   } catch (cause) {
     if (cause instanceof OrderConflict) {
       confirmed = cause.latest;
-      notice2 = "Another tab or command saved a new order first. The current order shows now. Change it again.";
+      say2("Another tab or command saved a new order first. The current order shows now. Change it again.");
     } else
-      notice2 = `The order was not saved: ${cause instanceof Error ? cause.message : String(cause)}`;
+      say2(`The order was not saved: ${cause instanceof Error ? cause.message : String(cause)}`);
     announce2(notice2);
   } finally {
     saving = null;
@@ -33272,10 +33298,10 @@ var retry = async (wait) => {
   redraw();
   try {
     await retryWait(wait.number, wait.waitId);
-    notice2 = "";
+    say2("");
     announce2(`Retry requested for #${wait.number}. Its run starts one attempt with the current order.`);
   } catch (cause) {
-    notice2 = `Retry of #${wait.number} failed: ${cause instanceof Error ? cause.message : String(cause)}`;
+    say2(`Retry of #${wait.number} failed: ${cause instanceof Error ? cause.message : String(cause)}`, wait.waitId);
     announce2(notice2);
   } finally {
     retrying.delete(wait.waitId);
@@ -33320,6 +33346,8 @@ var agentStore = {
       publish2({ menuFor: null });
     const changed = Boolean(confirmed && next.order.version !== confirmed.version);
     view2 = next;
+    if (noticeWait && !next.waits.some((wait) => wait.waitId === noticeWait))
+      say2("");
     if (saving)
       return;
     if (changed && drag) {
@@ -33327,11 +33355,11 @@ var agentStore = {
       drag.cancel();
       drag = null;
       if (started) {
-        notice2 = "The order changed in another tab or command. The drag stopped. The current order shows now.";
+        say2("The order changed in another tab or command. The drag stopped. The current order shows now.");
         announce2(notice2);
       }
-    } else if (changed && notice2.startsWith("Another tab"))
-      notice2 = "";
+    } else if (changed && noticeWait === null)
+      say2("");
     confirmed = next.order;
     redraw();
   },
@@ -33427,7 +33455,7 @@ var signal = (name) => {
   }
 };
 var text2 = (value) => value === null || value === undefined ? "" : String(value);
-var isOpen = false;
+var isOpen2 = false;
 var isStarted = false;
 var shown2 = {
   isOpen: false,
@@ -33460,8 +33488,13 @@ var write = (patch) => {
 var response = null;
 var offered = null;
 var pending = readPending();
+if (pending?.deadline && pending.deadline < Date.now()) {
+  pending = null;
+  session.set("pending", null);
+}
 var refusal = null;
 var checkFailure = null;
+var statusReadFailed = false;
 var checking = false;
 var submitting = null;
 var timedOut = false;
@@ -33507,12 +33540,12 @@ var paint = () => {
   const label = busy ? kind === "restart" ? "Restarting…" : "Update in progress" : phase === "checking" ? "Checking…" : phase === "check-failed" ? "Update check failed" : failed ? kind === "restart" ? "Restart needs attention" : "Update needs attention" : phase === "restart-needed" ? "Restart needed" : phase === "available" ? "Update available" : phase === "updated" ? "Update completed" : phase === "current" ? "Up to date" : "Check for updates";
   const isAccent = phase === "available" || phase === "restart-needed";
   shellStore.setInputs({ updateAccent: isAccent });
-  write({ isOpen, label, isAccent, isChecking: phase === "checking" });
+  write({ isOpen: isOpen2, label, isAccent, isChecking: phase === "checking" });
   const isRestart = kind === "restart" || phase === "restart-needed";
   const target = pending?.target ?? (isRestart ? null : offered?.target) ?? update?.target ?? null;
   if (phase === "current")
     announce3(JSON.stringify([phase, target]), "Up to date");
-  if (!phase || phase === "current" && !isOpen)
+  if (!phase || phase === "current" && !isOpen2)
     return;
   const title = text2({
     available: "Update Celetis",
@@ -33686,6 +33719,10 @@ var poll = async (forCheck = false) => {
     if (request === epoch) {
       if (forCheck)
         checking = false;
+      if (statusReadFailed) {
+        checkFailure = null;
+        statusReadFailed = false;
+      }
       accept2(next);
       draw();
     }
@@ -33694,7 +33731,10 @@ var poll = async (forCheck = false) => {
       return;
     if (forCheck || !pending && response?.update.phase === "checking") {
       checking = false;
-      checkFailure ??= "The update status could not be read. Check again.";
+      if (checkFailure === null) {
+        checkFailure = "The update status could not be read. Check again.";
+        statusReadFailed = true;
+      }
     }
     if (pending) {
       beginReconnect();
@@ -33784,6 +33824,7 @@ var requestCheck = async () => {
   checking = true;
   refusal = null;
   checkFailure = null;
+  statusReadFailed = false;
   stopPoll();
   draw();
   const result = await post("/api/update/check", {}, "Update check failed");
@@ -33792,7 +33833,7 @@ var requestCheck = async () => {
   await poll(true);
 };
 var close = () => {
-  isOpen = false;
+  isOpen2 = false;
   draw();
 };
 var updateStore = {
@@ -33823,11 +33864,11 @@ var updateStore = {
     const phase = phaseOf();
     if (phase === "checking")
       return;
-    if (!phase || phase === "current" && !isOpen) {
+    if (!phase || phase === "current" && !isOpen2) {
       requestCheck();
       return;
     }
-    isOpen = true;
+    isOpen2 = true;
     draw();
   },
   confirm: () => {
@@ -33840,7 +33881,7 @@ var updateStore = {
   },
   close,
   dismiss: () => {
-    if (!isOpen)
+    if (!isOpen2)
       return false;
     close();
     return true;
@@ -34080,7 +34121,7 @@ var lines = [];
 var linesAt = null;
 var linesError = null;
 var isDown = false;
-var isOpen2 = false;
+var isOpen3 = false;
 var reading = false;
 var timer3;
 var seen = store.get("coordinator-seen");
@@ -34108,7 +34149,7 @@ var snapshot2 = () => {
     view: view3,
     shown: state,
     aged: view3.state === "starting" && view3.sessionId !== null && view3.sessionId === liveId,
-    isOpen: isOpen2,
+    isOpen: isOpen3,
     isDown,
     busy,
     line,
@@ -34149,7 +34190,7 @@ var resetChat = () => {
   asking = null;
 };
 var take = (read) => {
-  const folded = foldRead({ read, view: view3, isOpen: isOpen2, liveId, foldAt, ended, opening });
+  const folded = foldRead({ read, view: view3, isOpen: isOpen3, liveId, foldAt, ended, opening });
   if (folded === null)
     return null;
   const { next } = folded;
@@ -34161,23 +34202,23 @@ var take = (read) => {
   commit3();
   if (known === null || known === state) {
     known = state;
-    return null;
+    return { line: null };
   }
   known = state;
   if (state === "dialog")
     hooks2.notify("The coordinator waits for your answer", open3);
   if (state === "turn-ended")
     hooks2.notify("The coordinator ended its turn", open3);
-  return state === "ended" ? "The coordinator session ended" : `Coordinator: ${WORDS[state]}`;
+  return { line: state === "ended" ? "The coordinator session ended" : `Coordinator: ${WORDS[state]}` };
 };
 var schedule2 = (from) => {
   clearTimeout(timer3);
-  if (isOpen2 && !document.hidden)
+  if (isOpen3 && !document.hidden)
     timer3 = setTimeout(readChat, Math.max(0, 2000 - (Date.now() - from)));
 };
 async function readChat() {
   clearTimeout(timer3);
-  if (!isOpen2 || document.hidden || reading)
+  if (!isOpen3 || document.hidden || reading)
     return;
   reading = true;
   const from = Date.now();
@@ -34188,7 +34229,9 @@ async function readChat() {
     const body = await response.json();
     if (!response.ok || !body?.view)
       throw new Error(SERVER_DOWN);
-    const said = take(body.view);
+    const taken = take(body.view);
+    if (!taken)
+      return;
     if (!ended && view3.state !== "none") {
       chatError = body.error;
       const exiting = body.view.state === "starting" && body.view.sessionId === liveId;
@@ -34200,13 +34243,13 @@ async function readChat() {
         linesAt = body.dialog?.readAt ?? null;
         linesError = body.dialog?.error ?? null;
       }
-      if (body.error === null && body.view.state === "turn-ended" && isOpen2 && !document.hidden) {
+      if (body.error === null && body.view.state === "turn-ended" && isOpen3 && !document.hidden) {
         seen = turnKeyOf(view3);
         store.set("coordinator-seen", seen);
       }
     }
-    if (said) {
-      announce(said);
+    if (taken.line) {
+      announce(taken.line);
       hooks2.changed(view3);
     }
   } catch {
@@ -34320,17 +34363,17 @@ var end = async () => {
   commit3();
 };
 var show = () => {
-  if (isOpen2)
+  if (isOpen3)
     return;
-  isOpen2 = true;
+  isOpen3 = true;
   scrollAsks += 1;
   commit3();
   readChat();
 };
 var hide5 = () => {
-  if (!isOpen2)
+  if (!isOpen3)
     return;
-  isOpen2 = false;
+  isOpen3 = false;
   ended = false;
   clearTimeout(timer3);
   commit3();
@@ -34364,7 +34407,7 @@ var coordinator = {
     shellStore.subscribe(followShell);
     followShell();
   },
-  update: take,
+  update: (read) => take(read)?.line ?? null,
   view: () => view3,
   down: (value) => {
     if (isDown === value)
@@ -34374,7 +34417,7 @@ var coordinator = {
   },
   open: open3,
   start: () => void startSession(),
-  isShown: () => isOpen2,
+  isShown: () => isOpen3,
   hasSession: () => shown3() !== "none" && shown3() !== "ended",
   send: () => void sendText(),
   interrupt: () => void interrupt(),
@@ -34809,16 +34852,16 @@ function Switch({
 // engine/board/page/shortcuts/shortcuts.tsx
 var jsx_runtime9 = __toESM(require_jsx_runtime());
 var listeners7 = new Set;
-var isOpen3 = false;
+var isOpen4 = false;
 var setOpen = (next) => {
-  if (next === isOpen3)
+  if (next === isOpen4)
     return;
-  isOpen3 = next;
+  isOpen4 = next;
   for (const listener of listeners7)
     listener();
 };
 var openShortcuts = () => setOpen(true);
-var isShortcutsOpen = () => isOpen3;
+var isShortcutsOpen = () => isOpen4;
 var isCovered = () => document.querySelector('[data-slot="palette"][data-open]') !== null;
 var subscribe2 = (listener) => {
   listeners7.add(listener);
@@ -34948,7 +34991,7 @@ var readEntry = () => ({
   run: () => void shellStore.refresh()
 });
 var historyEntry = () => ({
-  label: shell3().tab === "history" ? "Hide history" : "Show history",
+  label: isOpen("history") ? "Hide history" : "Show history",
   icon: "clock",
   key: "d",
   run: toggleHistory
@@ -35085,12 +35128,7 @@ var paletteItems = () => {
     }
   }
   const epics = new Map;
-  for (const card of [
-    ...shown.columns.needs,
-    ...shown.columns.waiting,
-    ...shown.columns.running,
-    ...shown.columns.idle
-  ])
+  for (const card of shown.columns.idle)
     if (card.epic)
       epics.set(card.epic.number, card.epic.title);
   for (const [number, title] of epics)
@@ -35125,9 +35163,9 @@ var paletteItems = () => {
   items.push({ group: "Board", number: null, context: "", ...agentOrderEntry }, {
     group: "Board",
     number: null,
-    label: shell3().tab === "pipeline" ? "Show the agents" : "Show the pipeline",
+    label: isOpen("pipeline") ? "Show the agents" : "Show the pipeline",
     context: "",
-    icon: shell3().tab === "pipeline" ? "board" : "stages",
+    icon: isOpen("pipeline") ? "board" : "stages",
     key: "v",
     run: toggleView
   }, ...boardActions().map((action) => ({ group: "Board", number: null, context: "", ...action })), {
@@ -50569,7 +50607,7 @@ var find2 = (number) => cards().find((card) => card.number === number);
 var expected = () => ({ id: submitted?.record?.id ?? null });
 var closed3 = (items) => items.map((item) => ({ ...item, actions: { continue: false, retry: false } }));
 var isActive = (view) => view.actions.add || view.actions.edit || view.items.some((item) => item.actions.continue || item.actions.retry);
-var authoritative = () => Boolean(submitted && !uncertain && !board2?.source.error);
+var authoritative = () => Boolean(submitted && board2?.queue && !uncertain && !board2?.source.error);
 function accept3(view) {
   const old = submitted?.record;
   const next = view.record;
@@ -50604,9 +50642,10 @@ var request = async (action) => {
       }),
       signal: AbortSignal.timeout(150000)
     });
-    if (!response.ok)
-      throw new Error((await response.json()).error);
-    accept3(await response.json());
+    const body = await response.json().catch(() => null);
+    if (!response.ok || body === null)
+      throw new Error(typeof body?.error === "string" ? body.error : `the server answered ${response.status}`);
+    accept3(body);
     announce(action.kind === "add" ? `#${action.number} is saved in the queue` : "The queue is saved");
   } catch (error) {
     uncertain = true;
@@ -50675,8 +50714,9 @@ function update2(next) {
       uncertain = false;
   }
   emit4();
-  if (before !== undefined && submitted?.record && before > submitted.record.numbers.length)
-    announce(`${submitted.record.numbers.length} issues remain in the queue`);
+  const left = submitted?.record?.numbers.length ?? 0;
+  if (before !== undefined && submitted?.record && before > left)
+    announce(`${left} ${left === 1 ? "issue remains" : "issues remain"} in the queue`);
 }
 var queueStore = {
   get: () => snapshot3,
@@ -50880,9 +50920,12 @@ var readAgain2 = () => {
   return next;
 };
 var accept4 = (next) => {
+  const isFirst = screen.read() === null;
   coordinatorLine = coordinator.update(next.coordinator);
   screen.accept({ ...next, coordinator: coordinator.view() });
   raisedNow = inboxStore.observe(next);
+  if (isFirst)
+    openFragment();
   render3();
   drawStatus(false);
 };
@@ -60495,14 +60538,20 @@ function ControlDockItem() {
 }
 function CoordinatorDockItem() {
   const mirror = useCoordinatorMark();
-  return /* @__PURE__ */ jsx_runtime50.jsx(DockDestination, {
+  return /* @__PURE__ */ jsx_runtime50.jsxs(DockDestination, {
     area: "coordinator",
     mark: mirror.mark,
-    children: /* @__PURE__ */ jsx_runtime50.jsx(ChatMark, {
-      state: mirror.state,
-      stale: mirror.stale,
-      className: "absolute top-1.5 left-[calc(50%+9px)]"
-    })
+    children: [
+      /* @__PURE__ */ jsx_runtime50.jsx(ChatMark, {
+        state: mirror.state,
+        stale: mirror.stale,
+        className: "absolute top-1.5 left-[calc(50%+9px)]"
+      }),
+      mirror.unseen && /* @__PURE__ */ jsx_runtime50.jsx("i", {
+        className: cn(NEW_TEXT, "absolute top-1.5 left-[calc(50%+20px)]"),
+        "aria-hidden": "true"
+      })
+    ]
   });
 }
 function BottomBar() {

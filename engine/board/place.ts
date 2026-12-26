@@ -1,4 +1,4 @@
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, relative, resolve } from 'node:path';
 import {
   type AgentState,
   hasVisualPage,
@@ -59,13 +59,21 @@ import type {
 import { gateOf } from './view.ts';
 
 const INDEPENDENT_COMMANDS = ['intake', 'assist', 'accept-epic', 'visual'];
-const INDEPENDENT = INDEPENDENT_COMMANDS.map((name) => bunArgs(join(import.meta.dir, '..', `${name}.ts`), []));
 const FLAGS = bunArgs('', []).slice(0, -1);
+const hasFlags = (words: string[]) => FLAGS.every((arg, index) => words[index + 1] === arg);
 
 // The tabs of an older engine version stay open across an update, so an entry matches by its shape, not by its path.
 const isEntry = (word = '') => basename(word) === 'celetis' && basename(dirname(word)) === 'engine';
+const isIndependentEntry = (words: string[]) => {
+  const [entry = ''] = words.slice(FLAGS.length + 1);
+  return (
+    hasFlags(words) &&
+    basename(dirname(entry)) === 'engine' &&
+    INDEPENDENT_COMMANDS.some((name) => basename(entry) === `${name}.ts`)
+  );
+};
 const isLaunched = (words: string[]) => {
-  if (!FLAGS.every((arg, index) => words[index + 1] === arg) || !isEntry(words[FLAGS.length + 1])) return false;
+  if (!hasFlags(words) || !isEntry(words[FLAGS.length + 1])) return false;
   const [first, second, third] = words.slice(FLAGS.length + 2);
   return INDEPENDENT_COMMANDS.includes((first === '--agent' && isHost(second) ? third : first) ?? '');
 };
@@ -92,9 +100,7 @@ export const sessionsOf = (terminals: Terminal[], isHere: (path: string) => bool
     const words = foreground ?? [];
     const executable = basename(words[0] ?? '').replace(/\.exe$/, '');
     const isHost = executable === host;
-    const isIndependent =
-      executable === 'bun' &&
-      (INDEPENDENT.some((args) => args.every((arg, index) => words[index + 1] === arg)) || isLaunched(words));
+    const isIndependent = executable === 'bun' && (isIndependentEntry(words) || isLaunched(words));
     const isSession =
       words.some((word, at) => basename(word) === daemonScript || (isEntry(word) && words[at + 1] === 'daemon')) &&
       link !== '';
@@ -401,6 +407,7 @@ export const place = ({
             go: false,
             aside: false,
             effort: null,
+            failure: undefined,
           },
         ];
       }),

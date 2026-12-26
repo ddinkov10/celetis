@@ -291,6 +291,7 @@ type Cache = {
 };
 
 const walkDays = 56;
+const maxCommits = 500;
 
 async function loadCache(common: string): Promise<Cache> {
   const cache: Cache = { commits: new Map(), issues: new Map(), fresh: [], waiting: new Map() };
@@ -361,9 +362,15 @@ export async function readIssues(
         )
         .join(' '),
     ),
+    {},
+    { missingAsNull: true },
   );
   const repository = parse(z.object({ repository: keyed }), data).repository;
   for (const n of numbers) {
+    if (repository[`n${n}`] === null) {
+      issues.set(n, null);
+      continue;
+    }
     const issue = parse(issueNode, repository[`n${n}`]);
     if (issue.__typename === 'PullRequest') issues.set(n, null);
     else
@@ -493,8 +500,10 @@ export async function readHistory(
   };
 
   let page = first;
+  let read = 0;
   for (;;) {
     const walked = commits(page);
+    read += walked.length;
     const numbers = await issuesOf(gh, { trunk, name }, walked, cache, save);
     const landings: Landing[] = walked.map(({ sha, commitUrl, committedAt }, i) => ({
       n: numbers[i] ?? null,
@@ -525,7 +534,7 @@ export async function readHistory(
       if (entries.length === 20) return done();
     }
     await save();
-    if (page.next === null) return done();
+    if (page.next === null || read >= maxCommits) return done();
     page = await commitConnection(gh, historyOf(', after: $cursor'), head, page.next, 'history');
   }
 }

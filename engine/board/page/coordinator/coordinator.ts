@@ -148,7 +148,7 @@ const resetChat = () => {
   asking = null;
 };
 
-const take = (read: CoordinatorView): string | null => {
+const take = (read: CoordinatorView): Readonly<{ line: string | null }> | null => {
   const folded = foldRead({ read, view, isOpen, liveId, foldAt, ended, opening });
   if (folded === null) return null;
   const { next } = folded;
@@ -159,12 +159,12 @@ const take = (read: CoordinatorView): string | null => {
   commit();
   if (known === null || known === state) {
     known = state;
-    return null;
+    return { line: null };
   }
   known = state;
   if (state === 'dialog') hooks.notify('The coordinator waits for your answer', open);
   if (state === 'turn-ended') hooks.notify('The coordinator ended its turn', open);
-  return state === 'ended' ? 'The coordinator session ended' : `Coordinator: ${WORDS[state]}`;
+  return { line: state === 'ended' ? 'The coordinator session ended' : `Coordinator: ${WORDS[state]}` };
 };
 
 const schedule = (from: number) => {
@@ -183,7 +183,8 @@ async function readChat(): Promise<void> {
     const response = await fetch(`/api/coordinator${since}`, { cache: 'no-store' });
     const body = (await response.json()) as CoordinatorChat;
     if (!response.ok || !body?.view) throw new Error(SERVER_DOWN);
-    const said = take(body.view);
+    const taken = take(body.view);
+    if (!taken) return;
     if (!ended && view.state !== 'none') {
       chatError = body.error;
       const exiting = body.view.state === 'starting' && body.view.sessionId === liveId;
@@ -199,8 +200,8 @@ async function readChat(): Promise<void> {
         store.set('coordinator-seen', seen);
       }
     }
-    if (said) {
-      announce(said);
+    if (taken.line) {
+      announce(taken.line);
       hooks.changed(view);
     }
   } catch {
@@ -354,7 +355,7 @@ export const coordinator = {
     shellStore.subscribe(followShell);
     followShell();
   },
-  update: take,
+  update: (read: CoordinatorView): string | null => take(read)?.line ?? null,
   view: () => view,
   down: (value: boolean) => {
     if (isDown === value) return;

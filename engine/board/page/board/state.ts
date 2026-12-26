@@ -3,7 +3,16 @@ import { flushSync } from 'react-dom';
 import { grammar, useGrammar } from '../../../lib/tracker/grammar.ts';
 import { compareKeys, type IssueKey, parseKey } from '../../../lib/tracker/key.ts';
 import type { Action, Board, Card, CoordinatorView } from '../../types.ts';
-import { isCard, isYourTurn, keyOf, needsYou, parseOpenEpics, parseSeenTurn, pipeline } from '../../view.ts';
+import {
+  groupNeeds,
+  isCard,
+  isYourTurn,
+  keyOf,
+  needsYou,
+  parseOpenEpics,
+  parseSeenTurn,
+  pipeline,
+} from '../../view.ts';
 import { inboxStore } from '../inbox/store.ts';
 import { type Area, type DetailsTab, fragmentOf, readFragment, type Shell, type Tab } from '../shell.ts';
 import { phone, shellStore } from '../store.ts';
@@ -152,7 +161,6 @@ const accept = (next: Board) => {
     const running = new Set(next.columns.human.map((card) => card.sessionId));
     for (const name of store.keys(SEEN_TURN)) if (!running.has(name.slice(SEEN_TURN.length))) store.remove(name);
   }
-  const isFirst = state.read === null;
   const projected = project(next, launches);
   emitFor('read', {
     ...state,
@@ -166,7 +174,6 @@ const accept = (next: Board) => {
     waitingOpen: state.waitingOpen && projected.columns.waiting.length > 0,
     holdOpen: state.holdOpen && holdOf(projected).length > 0,
   });
-  if (isFirst) openFragment();
   const menuCard = state.menu && index().byKey.get(state.menu.key);
   if (
     state.menu !== null &&
@@ -373,7 +380,7 @@ export function closeDetails(refocus: boolean) {
   });
 }
 
-const openFragment = () => {
+export const openFragment = () => {
   const asked = readFragment(location.hash);
   if (asked === null) return;
   const number = parseKey(asked.number);
@@ -406,9 +413,14 @@ export const focusNeed = (): void => {
   setTab('agents');
   const { human } = shown.columns;
   const session = human.find((card) => card.waitFor === 'dialog') ?? human.find((card) => isYourTurn(card, seenTurn));
+  const shownNeed = groupNeeds(shown.columns.needs)
+    .flatMap((group) => group.cards)
+    .filter((card) => card.number === null || inboxStore.isCounted(card.number))
+    .map((card) => document.querySelector<HTMLElement>(`#col-needs [data-key="${CSS.escape(keyOf(card))}"]`))
+    .find((node) => node !== null);
   const target = session
     ? document.querySelector<HTMLElement>(`#human [data-key="${CSS.escape(keyOf(session))}"]`)
-    : document.querySelector<HTMLElement>('#col-needs .card');
+    : shownNeed;
   (target ?? areaStop()).focus();
 };
 

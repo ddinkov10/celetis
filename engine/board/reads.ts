@@ -41,8 +41,8 @@ export const createReads = ({
   let board: Document | null = null;
   let readAt: string | null = null;
   let fullError: string | null = null;
-  let targetError: string | null = null;
-  const readError = () => targetError ?? fullError;
+  const selectedErrors = new Map<IssueKey, string>();
+  const readError = () => [...selectedErrors.values()].at(-1) ?? fullError;
   let askedAt = -Infinity;
   let checkedFrom = -Infinity;
   let pending: Promise<void> | null = null;
@@ -83,10 +83,12 @@ export const createReads = ({
       )
         next.queue = board.queue;
       board = next;
-      targetError = null;
       if (full) {
         readAt = new Date(now()).toISOString();
         fullError = null;
+        selectedErrors.clear();
+      } else {
+        for (const number of numbers) selectedErrors.delete(number);
       }
     } catch (cause) {
       if (stopped) return;
@@ -96,7 +98,12 @@ export const createReads = ({
       if (full) {
         fullError = error;
         for (const number of numbers) targets.add(number);
-      } else targetError = error;
+      } else {
+        for (const number of numbers) {
+          selectedErrors.delete(number);
+          selectedErrors.set(number, error);
+        }
+      }
     } finally {
       clearTimeout(timer);
       activeRead = null;

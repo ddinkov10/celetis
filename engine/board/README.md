@@ -158,8 +158,9 @@ the labels, and the dialog are in `engine/board/page/update/state.ts` and `engin
   a checkout does not restart.
 - **Recovery.** The page allows 60 seconds to reconnect. A timeout keeps the old page with the
   recovery line of the server: run `celetis daemon status` from the main checkout, and
-  `celetis daemon start` when no daemon runs. A stop of the daemon during the restart cancels the
-  successor, and a failed start of the successor writes its line to the daemon log. **Check again**
+  `celetis daemon start` when no daemon runs. A page that loads after those 60 seconds drops the
+  pending update, reads the board, and shows the server state in the update control. A stop of the
+  daemon during the restart cancels the successor, and a failed start of the successor writes its line to the daemon log. **Check again**
   clears the pending start and requests a fresh check and decision. The update may have completed;
   the page makes no installation retry.
 - Follow [Updates](../../plugins/celetis/README.md#updates) for an update from the terminal. An
@@ -362,8 +363,8 @@ read. History is null until the first good document, and it follows the refresh,
 behavior of the active work, with no poller of its own.
 
 - Each History entry has `domains`, with the same rule as a row. A GitHub project reads `labels(first: 100)` in the query that already reads the title. The count of requests does not change. The cache lines hold no label. A local or Plane project takes the labels from the issue that it already reads. A selected read that keeps History keeps the domains of its entries.
-- The read walks back from the head of the remote trunk until it finds 20 distinct issues
-  or reaches the end. It keeps the traversal order and the newest occurrence of each issue, with no
+- The read walks back from the head of the remote trunk until it finds 20 distinct issues,
+  reads 500 commits, or reaches the end. It keeps the traversal order and the newest occurrence of each issue, with no
   closure-time cutoff. History and the delivery read share a commit-to-issue cache,
   `<git common dir>/celetis/trend-cache.jsonl`, and ask GitHub only for the commits that it does not
   hold. A cache line that does not parse counts as absent.
@@ -374,8 +375,8 @@ behavior of the active work, with no poller of its own.
   malformed-data failures fail the entire read.
 - The delivery read walks the commits of the remote trunk of the last 56 days and maps them to
   issues as History does. It counts each issue once, at its newest commit. A number that does not
-  exist fails the delivery read, which keeps the last good trends and does not fail the board
-  document. The result is 8 windows of 7 days that end now, each with the count of its landings and
+  exist gives no History entry and no delivery count. Each other failure still fails the read, and
+  a failed delivery read keeps the last good trends and does not fail the board document. The result is 8 windows of 7 days that end now, each with the count of its landings and
   the median days from issue creation to the landing commit.
 - A project with the local tracker or the Plane tracker reads History and delivery from git and from its tracker, with no GitHub request. Its
   trunk is the field `trunk`, else it comes from `refs/remotes/origin/HEAD` of the main checkout, else from the branch of the
@@ -1139,6 +1140,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   issue. The Inbox keeps each issue on the board, and at most the 500 newest of the issues that left
   it. A landing while no tab was open shows at the next open; at the first open with no stored Inbox,
   only a landing of the last 24 hours shows.
+  That first open ends at the first read with a history. Until then, a new issue gives no notification.
 
 **The URL.** While details of an issue show, the fragment of the page URL is
 `#issue=<key>&tab=<status|conversation>`, with no new history entry. The page reads it once at the
@@ -1151,7 +1153,7 @@ no issue give no fragment.
 
 | Key | Act |
 |---|---|
-| `⌘K` (`Ctrl K` off macOS), `/` | Opens the search: issue work that needs you, running cards, the steps that can start, human sessions, landed issues, and the commands of the board. A word query shows one row for each issue, with its main action at the right. Another action shows only for a word that the main action lacks. `#<n>` lists a group `#<n> <title>`. It holds `Go to #<n>` first and highlighted, then the other actions of the card. Each issue whose number only starts with `<n>` follows with one row, its `Go to`. A landed issue has no `Go to`, so its row opens the issue. `Enter` on a full or a partial number starts no act. Type the full number to get the actions of a card. With no hover, the foot of key hints is gone. |
+| `⌘K` (`Ctrl K` off macOS), `/` | Opens the search: issue work that needs you, running cards, the steps that can start, human sessions, landed issues, and the commands of the board. A word query shows one row for each issue, with its main action at the right. Another action shows only for a word that the main action lacks. A query with a letter and no `#` can also be a key of the local tracker, such as `add`. Its key rows come first, then the word rows. `#<n>` lists a group `#<n> <title>`. It holds `Go to #<n>` first and highlighted, then the other actions of the card. Each issue whose number only starts with `<n>` follows with one row, its `Go to`. A landed issue has no `Go to`, so its row opens the issue. `Enter` on a full or a partial number starts no act. Type the full number to get the actions of a card. With no hover, the foot of key hints is gone. |
 | `j`, `k`, `↓`, `↑` | The next or the previous card. |
 | `h`, `l`, `←`, `→` | The column on the left or on the right. |
 | `Enter` | The main button of the card (Go, Run, Resume, Open agent, Open shell, or Open issue). |
