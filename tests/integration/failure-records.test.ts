@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -69,16 +78,15 @@ test('attempts records a refusal', () => {
 });
 
 test('agents records an unexpected error as a defect', () => {
-  const path = repository();
+  const top = realpathSync(repository());
+  // The path limit also holds for root: the order file fits, and the longer name of its temporary file does not.
+  const length = (process.platform === 'darwin' ? 1024 : 4096) - 32;
+  const path = join(top, `${'d'.repeat(99)}/`.repeat(41).slice(0, length - top.length));
+  mkdirSync(path, { recursive: true });
+  renameSync(join(top, '.celetis.yaml'), join(path, '.celetis.yaml'));
   const agents = (...args: string[]) => bun([join(engine, 'agents.ts'), '--agent', 'claude', ...args], path);
   const { version } = JSON.parse(agents('read').out);
-  chmodSync(path, 0o555);
-  let result: ReturnType<typeof agents>;
-  try {
-    result = agents('replace', JSON.stringify({ order: ['claude', 'opencode'], expectedVersion: version }));
-  } finally {
-    chmodSync(path, 0o755);
-  }
+  const result = agents('replace', JSON.stringify({ order: ['claude', 'opencode'], expectedVersion: version }));
   expect(result.code).toBe(1);
   expect(events()).toEqual([
     expect.objectContaining({ kind: 'defect', 'exception.stacktrace': expect.stringContaining('at ') }),
