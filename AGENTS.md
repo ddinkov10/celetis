@@ -203,7 +203,7 @@ local verify gate, `celetis --agent <host> land <n> '<subject>'` runs `suite` on
 one squash commit on `main` with no PR. The landing is the last act of a change.
 
 - This repository deploys only its documentation site, with `.github/workflows/docs.yml` on each
-  push to `main` (ADR-0135, ADR-0138).
+  push to `main` that changes an input of the site (ADR-0135, ADR-0138).
 - A release is a separate act of the maintainer (`scripts/release.ts <X.Y.Z>`; ADR-0118). Add no
   `version` to the manifests on `main`: a machine that follows `main` stops at that copy.
 - For installation changes, follow `plugins/celetis/README.md`, "Updates".
