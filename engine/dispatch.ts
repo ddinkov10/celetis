@@ -42,6 +42,7 @@ import {
   lostState,
   prepare,
   readState,
+  requireAnswers,
   reviewedOf,
   reviewPackage,
   workspaceOf,
@@ -329,6 +330,7 @@ async function planNext(
   base: string | null,
   context: Context,
 ) {
+  if (input.role === 'implementer') await requireAnswers(handoff);
   const state = await nextState(handoff, record, base);
   const { digits, bias } = handoff.plan;
   const changed = requestNext(record, { ...input, score: { digits, bias } }, context);

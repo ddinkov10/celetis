@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { LessonSnapshot } from '../lesson/record.ts';
 import { type IssueKey, parseKey } from '../tracker/key.ts';
-import { HandoffError, planOf, rulesOf, workspaceOf } from './handoff.ts';
+import { checkAnswers, HandoffError, planOf, rulesOf, workspaceOf } from './handoff.ts';
 
 const path = (name: string) => `.celetis/lessons/${name}.md`;
 const item = (name: string, rest: object = {}) => ({
@@ -56,5 +56,58 @@ describe('rulesOf', () => {
     const run = () => rulesOf(snapshot, ['absent'], new Set());
     expect(run).toThrow(HandoffError);
     expect(run).toThrow(/absent.*The finding/s);
+  });
+});
+
+describe('checkAnswers', () => {
+  const audit = 'audit-each-written-document-with-a-fresh-reader';
+  const today =
+    'for a plan task of the subagent flow, in one line `For Task <N>: <the reader and its form>` of `progress.md` before the first `dispatch next` of the task';
+  const asking = (name: string, rule = today) => ({ path: path(name), digest: `digest-${name}`, title: name, rule });
+  const ledger = '/c/lane/.celetis/scratch/build/7/progress.md';
+  const check =
+    (text: string, lessons = [asking(audit)]) =>
+    () =>
+      checkAnswers(lessons, text, '7', ledger);
+  const start = `For Task 7: ${audit}: `;
+
+  test('refuses lines of the task that name no lesson, as in #537', () => {
+    const run = check('For Task 7: use the sum.\n- For Task 7: Task 6 parked the name of the flag.\n');
+    expect(run).toThrow(HandoffError);
+    for (const part of [path(audit), start, ledger, 'run the act again', 'none, because']) expect(run).toThrow(part);
+  });
+
+  test('passes with an answer that names the lesson', () => {
+    for (const line of [
+      `${start}one fresh read-only session reads the diff`,
+      `- ${start}none, because no document changes`,
+      `* ${start}x`,
+    ])
+      expect(check(`For Task 7: use the sum.\r\n${line}\r\n`)).not.toThrow();
+  });
+
+  test('refuses each line that is no answer', () => {
+    const lines = [
+      '',
+      `For Task 17: ${audit}: x`,
+      `For Task 7: ${audit}-too: x`,
+      `For Task 7: ${audit}:`,
+      `${start}  `,
+      `For Task 7: \`${audit}\`: x`,
+      `For Task 7: ${path(audit)}: x`,
+    ];
+    for (const line of lines) expect(check(line)).toThrow(HandoffError);
+  });
+
+  test('asks only for a rule that holds the form, also across a line break', () => {
+    expect(check('', [asking('plain', 'Write For Task 7: and a name for Task <N>.')])).not.toThrow();
+    expect(check('', [asking('wrapped', 'Write `For Task\n  <N>: <text>`.')])).toThrow('For Task 7: wrapped: ');
+  });
+
+  test('names each lesson with no answer, and no lesson with one', () => {
+    const run = check('For Task 7: b: x', [asking('a'), asking('b'), asking('c')]);
+    expect(run).toThrow('For Task 7: a: ');
+    expect(run).toThrow('For Task 7: c: ');
+    expect(run).not.toThrow('For Task 7: b: ');
   });
 });

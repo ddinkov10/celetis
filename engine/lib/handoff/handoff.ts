@@ -1,5 +1,5 @@
 import { lstat, mkdir, readFile, stat } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { basename, resolve, sep } from 'node:path';
 import type { Dispatch } from '../capability/dispatch-record.ts';
 import { HostError } from '../command/errors.ts';
 import type { Host } from '../config/core.ts';
@@ -232,6 +232,24 @@ export function reviewedOf(handoff: Handoff, state: TaskState): string {
       `Task ${handoff.task} has no reviewed commit. Pass the gate of the task again, then start its reviewer.`,
     );
   return state.reviewed;
+}
+
+export function checkAnswers(lessons: readonly Lesson[], ledger: string, task: string, ledgerPath: string): void {
+  const answers = decisionsOf(ledger, task).map((line) => line.replace(/^[-*+]\s+/, ''));
+  const missing = lessons.flatMap(({ path, rule }) => {
+    if (!rule.replace(/\s+/g, ' ').includes('For Task <N>: ')) return [];
+    const start = `For Task ${task}: ${basename(path, '.md')}: `;
+    return answers.some((line) => line.startsWith(start)) ? [] : [`${path} needs a line that starts \`${start}\``];
+  });
+  if (missing.length)
+    throw refuse(
+      `Task ${task} has no answer for a lesson that asks for one: ${missing.join('; ')}. Add each line to ${ledgerPath}, then run the act again. When the task needs nothing from the rule, the line ends with \`none, because <reason>\`.`,
+    );
+}
+
+export async function requireAnswers({ lessons, folder, task }: Handoff): Promise<void> {
+  const ledger = `${folder}/progress.md`;
+  checkAnswers(lessons, (await textOf(ledger)) ?? '', task, ledger);
 }
 
 export async function findingsFile(path: string): Promise<string> {

@@ -180,6 +180,11 @@ names the cure. For the state file it names `--base <commit>`, the commit before
 whose last review had findings, the `prompt` says that their file is lost. These acts exit 6 with no change when
 a script, a template, a placeholder, `build-briefs.md`, or `bash` is missing.
 
+For a plan task, `next` for the implementer also exits 3 when a lesson answer is missing. A task needs one when
+an active lesson that the plan names for the task holds `For Task <N>: ` in its rule. The answer is the line
+`For Task <N>: <lesson name>: <text>` of `progress.md`. The `reason` names each such lesson and the start of its
+line.
+
 The act `gate` first checks that the record admits a gate. For a plan task, it then checks that `HEAD` has a commit after the
 start of the review. A refusal runs nothing. Then it runs the words after `--`
 in the checkout with no shell and with no input. It holds no record lock during the run. The file

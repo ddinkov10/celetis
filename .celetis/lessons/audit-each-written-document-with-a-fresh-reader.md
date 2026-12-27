@@ -474,6 +474,22 @@
         "detail": "dispatch next refuses the first implementer dispatch of a plan task whose lesson lines hold audit-each-written-document-with-a-fresh-reader while no line For Task <N>: of progress.md names a reader; or the skill plan writes the reader and its form into the audit step of each document task. This is the tenth build with this cause (#486, #12, #533, #534, #537, #548, #549, #544, #543, #546). The structural work needs separate authorization; this review changes lesson data only.",
         "owner": "the maintainer of the plugin celetis"
       }
+    },
+    {
+      "id": "ead18366-4c32-4156-a20f-c69bdf2c07d1",
+      "requestDigest": "d74ef74a101e15931b71c137ce79c85df69da79a26f8260573d9d9b03d7d52d3",
+      "date": "2026-12-27",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #644; claude child opus/high\n\nRecord of the check issue #644 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the recorded mistake of the builds with no reader line, and the base accepted it. Correction of the Fix section only: it now says which part is enforced. The Rule section stays as it is, because the spec of #644 excludes a change of the rule and accepts one refusal for a line in the old form. The incidents and the prior reviews are unchanged. The enforced part does not cover the whole rule, so the lesson stays active.",
+      "related": [
+        "audit-each-written-document-with-a-fresh-reader"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: checkAnswers in engine/lib/handoff/handoff.ts. requireAnswers calls it as the first statement of planNext in engine/dispatch.ts for the implementer role. It refuses dispatch next of a plan task with exit 3 when an active lesson that the plan names for the task holds the text \"For Task <N>: \" in its rule and progress.md has no line \"For Task <N>: <lesson name>: <text>\". Parts that stay text: a document task whose plan does not name this lesson by its path (#415); a document outside a build (#354); an inline build, a task final, verify-<k>, or land-<k>; a changed or replacing lesson that the plan does not name; and whether the line names a real reader, whether the audit ran, and whether its items were settled. The rule still shows the old line form \"For Task <N>: <the reader and its form>\", with no lesson name. A line in that form gets one refusal, which names the needed start of the line.",
+        "reference": "#644",
+        "evidence": "The curation child ran both checks at 5b219132. (1) bun test ./engine/lib/handoff/handoff.test.ts: 11 pass, 0 fail; the case \"refuses lines of the task that name no lesson, as in #537\" holds the recorded mistake. (2) The real \"dispatch next 537 7 implementer\" in a light lab, with this lesson file, a plan task that names it, and a ledger whose two \"For Task 7:\" lines name no reader (a reconstruction of #537, because its ledger is not retained): exit 3, \"dispatch: refused: Task 7 has no answer for a lesson that asks for one: .celetis/lessons/audit-each-written-document-with-a-fresh-reader.md needs a line that starts `For Task 7: audit-each-written-document-with-a-fresh-reader: `\", and the dispatch record stayed null. With the answer line: exit 0, status ready. The engine of the base 75ae4d70 with the same ledger: exit 0, status ready."
+      }
     }
   ]
 }
@@ -554,6 +570,8 @@ After #549, not enforced: the same refusal of `dispatch next`. This is the seven
 After #544 and #543, not enforced: the same refusal of `dispatch next`. These are the eighth and the ninth build with this omission (#486, #12, #533, #534, #537, #548, #549, #544, #543). The check rejects both cases too, because no line named a reader. The authorization and the owner stay as above.
 
 After #546, not enforced: the same refusal of `dispatch next`. This is the tenth build with this omission (#486, #12, #533, #534, #537, #548, #549, #544, #543, #546). The check rejects this case too, because no line named a reader at the first dispatch. The authorization and the owner stay as above.
+
+Enforced since #644 for one part: `dispatch next` for the implementer of a plan task exits 3 when the plan names this lesson for the task and `progress.md` has no line that starts `For Task <N>: audit-each-written-document-with-a-fresh-reader: `. This check replaces the refusal that the paragraphs above propose. These parts stay text: a document task whose plan does not name this lesson (#415), a document outside a plan task (#354), whether the line names a real reader, whether the audit ran, and whether its items were settled.
 
 ## Rule
 

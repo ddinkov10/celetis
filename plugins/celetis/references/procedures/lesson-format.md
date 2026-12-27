@@ -142,6 +142,10 @@ Use these `##` headings in order:
 | Rule | Required. State applicability, action, and check |
 | Related lessons | Optional. `[[slug]]` links |
 
+A rule that holds the text `For Task <N>: ` turns on a check of `dispatch next` for the implementer. It
+covers each plan task that names the lesson, while the lesson is active. The engine then requires the line
+`For Task <N>: <lesson name>: <text>` in the build ledger. An edit that removes the text turns the check off.
+
 ## The queue rows
 
 Preserve introduction bytes and unrelated rows. `QUEUE.md` has exactly one row per pending

@@ -2,11 +2,12 @@
 
 ## Date
 
-2026-12-13
+2026-12-27
 
 ## Related
 
 - [Issue #497](https://github.com/ddinkov10/celetis/issues/497): the spec (the body of the issue). In this record, "Approaches", "The acts", and "The plan" name parts of it.
+- [Issue #644](https://github.com/ddinkov10/celetis/issues/644): the refusal for a lesson with no answer.
 - [ADR-0040](0040-the-planner-chooses-the-build-flow.md): this record edits its rule in place. A plan of 1 or 2 tasks is `inline`.
 - [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md) and [ADR-0176](0176-one-mismatched-dispatch-gets-one-recorded-repair.md): the attempts, the rounds, the pairs, and the stops stay as they are.
 - [ADR-0185](0185-the-engine-observes-each-task-loop-call-on-claude-code-and-opencode.md): the first line of a prompt stays the issued CAP line, because the host hook compares it.
@@ -35,6 +36,7 @@ The engine writes the prompt of a plan task, and the controller sends it as the 
 - `dispatch gate <n> <N> -- <gate command>` runs the gate, saves its output, and records pass or fail. After a pass it makes the review package and returns the prompt of the reviewer. After a fail it returns the prompt of the repair. With no new commit since the start of the review, it refuses before the gate command. It then exits 3 and records nothing.
 - `dispatch review <n> <N> findings <file>|blocked` returns the prompt of the fix or of the fresh implementer.
 - The forms for `final`, `verify-<k>`, and `land-<k>` keep the digits, and the session writes their prompts as before.
+- `dispatch next` for the implementer of a plan task exits 3 when a lesson asks for an answer that the ledger does not hold. Only the active lessons that the plan names for the task count. A lesson asks when its rule holds the text `For Task <N>: `. The answer is the line `For Task <N>: <lesson name>: <text>` of `progress.md`. The refusal comes before the engine changes the dispatch record. The engine does not judge the text of the answer. The trigger is the text of the rule, because the engine knows no lesson by name. The text that asks a session for the line also starts the check.
 - The prompt has the issued line, the `CAP reason:` line of the task, and one instruction: read the sheet whole. The sheet points to the upstream template and to the build rules of the role.
 - The workspace of the plan is `.celetis/scratch/build/<n>/` ([#507](https://github.com/ddinkov10/celetis/issues/507)). The engine makes this folder, and gives `task-brief` and `review-package` their output files in it. It first checks that the plan file exists, because with no plan file these scripts use the default workspace of Superpowers.
 - The state of a task is the file `task-<N>.json` in the workspace of the plan. It holds four values: `base`, `start`, `reviewed`, and `findings`.
@@ -49,7 +51,8 @@ The decision serves goal 1 of the constitution, and it uses the pointer pattern 
 Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: the path from intent to the trunk costs less for each change.
-- Serves: 4 Product neutrality: the session gives the gate command, and the engine knows no product.
+- Serves: 2 Autonomous steps: the session clears the refusal for a lesson answer with one line for each such lesson, and no person acts.
+- Serves: 4 Product neutrality: the session gives the gate command, and the engine knows no product and no lesson by name.
 - Tension: 2 Autonomous steps. A recorded gate fail uses an attempt also when the environment caused it. The engine already stops at attempt 4, and one act that runs and records the gate serves goal 1.
 - Hard limits and non-goals: none touched.
 
@@ -60,6 +63,13 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - **C. A script is the controller.** It saves the most turns. Rejected: no session judges the findings between tasks, and the [scope comment of the issue](https://github.com/ddinkov10/celetis/issues/497#issuecomment-7659334070) drops it.
 - **The earlier decision.** The session built each prompt from the text of `implement` and its modules. This record replaces that text for a plan task.
 
+For the lesson answer, the spec of #644 names these rejected approaches:
+
+- **The skill `plan` writes the reader into each document task.** It changes only agent text, so no code rejects the mistake. In #12, #534, and #537, the plan already had an audit step, and the audit did not run.
+- **The engine knows the lesson by name, or looks for the word "reader".** The name is a part of one repository. The word passes lines that are about another thing.
+- **A new key or a tag in the lesson file starts the check.** An older engine refuses the whole lesson store for a new key. A tag sorts lessons today. Both can differ from the rule text.
+- **The engine writes the line itself.** The rule of `audit-each-written-document-with-a-fresh-reader` says that the controller names the reader, and the engine does not know which reader fits.
+
 ## Consequences
 
 - The controller reads fewer templates and runs fewer fixed turns. The saving has a ceiling of 9.2% for the turns.
@@ -67,6 +77,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - A plan task with a gate fail uses an attempt also when the environment caused the fail.
 - An update of Superpowers that removes a script or a template stops the acts with exit 6. The message names the file.
 - A 2-task plan has no task reviews, so its final review is the only review.
+- A build from before the update can get one refusal for a task whose lesson asks for an answer. The reason names the line.
+- An edit of a lesson rule that removes the text `For Task <N>: ` turns the check off with no message.
 
 ## Reconsider when
 
