@@ -21,6 +21,7 @@ gates:
   chore: auto
   hotfix: auto
 autoLanes: [triage, bug]
+maxAgents: 5
 unattended: false
 board:
   port: 4404
