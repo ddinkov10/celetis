@@ -45,6 +45,30 @@ pin installer.
   parameter. The check also passes `Bun.spawn({ cmd: ['git', 'status'] })`,
   `spawnSync('/usr/bin/git', [])`, `execSync('git status')`, and a `Bun.$` template whose text is
   only `git`.
+- `checkLineDenylists`: the check reads each tracked `.ts` and `.tsx` file of `engine/` and
+  `scripts/`, tests included. No condition skips lines by a prefix and searches the rest. The
+  check refuses an `&&` chain with an exclusion and a content test of the same string.
+  An exclusion starts with one `!` and holds a prefix test: `<string>.startsWith('<literal>')` or
+  `/^<literal>.../.test(<string>)`. White space (`\s*`) and an opening group can come before that
+  literal, and the check reads only the first alternative of the group. A literal with `/`, or of
+  only dots, dashes, and white space, names a path or an option and does not count.
+  A content test is `.test(<string>)` of a pattern with no leading `^`. It is also `.includes`,
+  `.endsWith`, or `.match` with a string literal or such a pattern. A call after `!`, or before a
+  comparison, is no content test. An operand that starts with `!` is no content test, also `!!`.
+  Both tests must read the same string: the receiver, or the argument of `.test`. The check
+  compares the text without each last call with no argument, such as `.trim()`. There `?.` and
+  `!.` count as `.`. A regex literal in a `const` of the same file counts as the literal.
+  The check has no exception list. It passes a `.filter` that skips before a `.some` that searches,
+  and a loop that skips with `continue`. It passes a prefix test in a helper function, a pattern
+  from an import, and a prefix or a searched word in a variable. It passes `.indexOf`, an
+  exclusion written as `=== false`, `slice(0, 7) !== 'remote:'`, and a `replace` that removes the
+  lines. It passes a pattern with `(?!remote:)` and a prefix with `/` or of only dashes or dots.
+  It passes a prefix pattern that starts with a character class. It passes `\s+` or ` *` before
+  the literal, and a pattern with `^` in its first alternative only. It passes a content test with no
+  exclusion. Only the named test forms count, so it passes `.exec`, `.search`, `new RegExp`, and a
+  `.match` of a `^` pattern. It passes a searched word in a template literal with an interpolation.
+  It passes exclusions that brackets group inside the chain. It does not read `tests/`, `evals/`,
+  `website/`, shell scripts, or agent text.
 - `checkBoardTransitions`: a view transition of the board page runs only in
   `engine/board/page/board/move.ts`, scoped to the board, never on the document (ADR-0131, decision 4).
 - `checkContractVersion`: the contract version of the plugin against the served versions, and

@@ -122,6 +122,22 @@
         "state": "proposed",
         "detail": "A shared helper that classifies the output of an external tool by an allowlist of its own line forms could replace each prefix list. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "2f7baca2-35d0-465e-b02b-b5bf8cf863fc",
+      "requestDigest": "f32d123ebc8a9c0c78e0acbf9209be3ba6a6b03deaf834c8219a4379acaa8a80",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #651; claude child opus/high\n\nRecord of the check issue #651 (\"The record of a check issue\"). The claim of the lane is true for the recorded form of #40: the check refuses the code of the section \"Anti-pattern\". The record names more forms that pass than the claim: an || condition with an early return, a nested if, a ternary, and an index such as l[0]. Correction of the Fix section only: it now says which part is enforced and that the rest stays text. The Rule section, the incidents, and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "classify-tool-output-by-the-forms-that-the-tool-writes"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: checkLineDenylists in scripts/verify.ts, which the verify gate runs. In the tracked .ts and .tsx files of engine/ and scripts/, it refuses an && chain that excludes a string by a literal prefix (startsWith, or a ^ pattern with .test) and searches the same string for a word. Parts that stay text: the incidents of #469 and #475, which are claims of a review and of agent text; the probe of each channel; the trust in an attribute of a line; a content test with no exclusion; and the same mistake in another form. Such forms are a test split over statements, a chain of calls, or a nested if; a loop with continue; an || condition with an early return; a ternary; a helper or an imported pattern; a prefix or a word in a variable; .indexOf, === false, slice, an index such as l[0], replace, and a lookahead; a prefix with / or of only dots or dashes; and a prefix pattern that starts with a character class. The check does not read files outside engine/ and scripts/. The entry checkLineDenylists of scripts/README.md gives the exact limits.",
+        "reference": "#651",
+        "evidence": "The curation child ran the check at cb40dff6. (1) The code of the section \"Anti-pattern\", read from this lesson file, gave one refusal: \"engine/lib/x/probe.ts:1: This condition skips lines by a prefix and searches the rest for a word. Accept the exact line forms that the tool writes, with a pattern that starts with ^ (`.celetis/lessons/classify-tool-output-by-the-forms-that-the-tool-writes.md`).\" Row R1 of the probe of #651 holds the same code; each row of that probe gave its expected count, failed 0, exit 0. (2) The tree of the lane: 476 files, 0 errors. (3) An || condition with an early return, a nested if, a ternary, and l[0] !== '!' gave 0 refusals. Not run by the child: the whole gate on a clone with the recorded code in engine/lib/workflow/worktree.ts, which the Verify phase of #651 reports as exit 1, \"verify: FAIL\", with the one check error engine/lib/workflow/worktree.ts:249."
+      }
     }
   ]
 }
@@ -152,7 +168,7 @@ lines.some((line) => !/^\s*(?:remote:|!)/.test(line) && /HTTP 403/.test(line));
 
 ## Fix
 
-Proposed prevention: match only the exact line forms that the tool itself writes, and add a probe for each channel that carries remote text. This rule stays text, because the forms differ for each tool. A review that does not run the tool gives the channel list as the open fact of `needs_validation`; the task review or the Verify phase then probes each channel in a scratch folder, as in #469.
+Proposed prevention: match only the exact line forms that the tool itself writes, and add a probe for each channel that carries remote text. Enforced since #651 for the recorded form of #40: `checkLineDenylists` in `scripts/verify.ts` refuses, in the `.ts` and `.tsx` files of `engine/` and `scripts/`, an `&&` condition that skips lines by a literal prefix and searches the same string for a word. The rest of this rule stays text, because the forms differ for each tool. A review that does not run the tool gives the channel list as the open fact of `needs_validation`; the task review or the Verify phase then probes each channel in a scratch folder, as in #469.
 
 An attribute of a line (its source location, its URL, its prefix) is a form too. Before text trusts such an attribute, a probe sends the accepted form from the lower-trust party (for a page, for example `//# sourceURL`). When that party can produce the form, the text states what the test stops and what it does not stop, as the fix of #475 does.
 
