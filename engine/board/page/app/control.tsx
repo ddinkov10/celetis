@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import type { Board, DaemonView } from '../../types.ts';
 import { age, clock } from '../../view.ts';
 import { AgentOrder } from '../agents/agents.tsx';
+import { terminalWord } from '../home.ts';
 import { viewOptions } from '../query.ts';
 import { openShortcuts } from '../shortcuts/shortcuts.tsx';
 import { shellStore, useShellStore } from '../store.ts';
@@ -124,20 +125,20 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
   const freshTone: Tone = isDown || source.error ? 'fail' : source.readAt ? 'ok' : 'wait';
   const freshTitle =
     !isDown && source.error
-      ? `cannot read: ${source.error}`
+      ? `Cannot read: ${source.error}`
       : source.readAt
         ? `${name} was read at ${clock(source.readAt)}`
         : '';
   const terminalTone: Tone = terminal?.ok === true ? 'ok' : terminal?.ok === false ? 'fail' : 'wait';
   const daemonItem = isDown
-    ? { text: 'not running', tone: 'fail' as const, title: 'The board server does not answer.' }
+    ? { text: 'Not running', tone: 'fail' as const, title: 'The board server does not answer.' }
     : daemon
       ? {
-          text: `auto ${daemon.auto}`,
+          text: `Auto ${daemon.auto}`,
           tone: AUTO[daemon.auto].tone,
           title: `The daemon PID ${daemon.pid} runs. ${AUTO[daemon.auto].title}`,
         }
-      : { text: 'checking', tone: 'wait' as const, title: '' };
+      : { text: 'Checking', tone: 'wait' as const, title: '' };
   return (
     <SettingsCard id="ctl-status" title="Board status">
       <ul className="m-0 list-none p-0">
@@ -164,25 +165,25 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
           {isDown ? (
             SERVER_DOWN
           ) : source.error ? (
-            `cannot read: ${source.error}`
+            `Cannot read: ${source.error}`
           ) : source.readAt ? (
             <>
-              read{' '}
+              Read{' '}
               <time className="time tabular-nums" dateTime={source.readAt} title={clock(source.readAt, true)}>
                 {age(source.readAt, now)} ago
               </time>
             </>
           ) : (
-            'no data yet'
+            'No data yet'
           )}
         </StatusRow>
         <StatusRow
           id="terminal"
           tone={terminalTone}
-          title={terminal?.error ? `herdr: ${terminal.error}` : 'Run and Go use herdr'}
-          name="herdr"
+          title={terminal?.error ? `Herdr: ${terminal.error}` : 'Run and Go use Herdr'}
+          name="Herdr"
         >
-          {terminal?.ok === true ? 'up' : terminal?.ok === false ? 'down' : 'checking'}
+          {terminalWord(terminal?.ok)}
         </StatusRow>
         <StatusRow id="daemon" tone={daemonItem.tone} title={daemonItem.title} name="Daemon">
           {daemonItem.text}
@@ -226,7 +227,7 @@ function Preferences() {
         type="button"
         onClick={openShortcuts}
         className={cn(
-          'flex min-h-12 w-[calc(100%-16px)] items-center gap-2 border-0 border-solid bg-transparent py-2.5 ps-0 text-start text-[0.8125rem] text-foreground focus-visible:-outline-offset-2 no-hover:hidden [&:hover_.icon]:text-foreground',
+          'flex min-h-12 w-[calc(100%-16px)] phone:w-[calc(100%-12px)] items-center gap-2 border-0 border-solid bg-transparent py-2.5 ps-0 text-start text-[0.8125rem] text-foreground focus-visible:-outline-offset-2 no-hover:hidden [&:hover_.icon]:text-foreground',
           SETTINGS_ROW,
         )}
       >

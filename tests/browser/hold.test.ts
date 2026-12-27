@@ -19,7 +19,7 @@ const needsYou = (page: Page) => page.getByRole('region', { name: 'Needs you', e
 test('a stop shows the first sentence of its comment, with no list marker', async ({ page, board }) => {
   await page.goto(board);
   await page.getByRole('button', { name: 'Board', exact: true }).click();
-  const card = needsYou(page).getByRole('article', { name: `Intent: ${titles[0]}`, exact: true });
+  const card = needsYou(page).getByRole('article', { name: titles[0], exact: true });
   await expect(card.getByText('Restart the runner.', { exact: true })).toBeVisible();
   await expect(card.getByText('1.', { exact: true })).toHaveCount(0);
 });
@@ -27,12 +27,10 @@ test('a stop shows the first sentence of its comment, with no list marker', asyn
 test('an unreadable worktree is a stop of its own, with its path', async ({ page, board, lane }) => {
   await page.goto(board);
   await page.getByRole('button', { name: 'Board', exact: true }).click();
-  const card = needsYou(page).getByRole('article', { name: `Intent: ${titles[1]}`, exact: true });
-  await expect(card.getByText('cannot read the working tree', { exact: true })).toBeVisible();
+  const card = needsYou(page).getByRole('article', { name: titles[1], exact: true });
+  await expect(card.getByText('Cannot read the working tree', { exact: true })).toBeVisible();
   await expect(card).toContainText(lane);
   await expect(
-    page
-      .getByRole('region', { name: 'Idle', exact: true })
-      .getByRole('article', { name: `Intent: ${titles[1]}`, exact: true }),
+    page.getByRole('region', { name: 'Idle', exact: true }).getByRole('article', { name: titles[1], exact: true }),
   ).toHaveCount(0);
 });

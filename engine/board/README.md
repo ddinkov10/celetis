@@ -299,9 +299,10 @@ request means missing; another request failure fails the batch.
   process ends. A full request joins an active full read, or queues one after an active selected
   read. Before the first good document, targets cause only full reads. A failed full read keeps its
   targets; a failed selected read waits for another cause.
-- When a read fails, the cards and the history of the last good read stay, and the section `Board
-  status` of Control shows `cannot read:` with one line: the first line of the config diagnostic,
-  of the resolver `stderr`, or of the message, or a line for a read that did not end in 60 seconds. With Plane, that line adds `: the Plane server limits the requests (HTTP 429); set a higher API_KEY_RATE_LIMIT on it` when a request still waits for the limit of the server at the 60th second.
+- When a read fails, the cards and the history of the last good read stay. The section `Board
+  status` of Control shows `Cannot read:` with one line. That line is the first line of the config
+  diagnostic, of the resolver `stderr`, or of the message. It can also be a line for a read that did
+  not end in 60 seconds. With Plane, that line adds `: the Plane server limits the requests (HTTP 429); set a higher API_KEY_RATE_LIMIT on it` when a request still waits for the limit of the server at the 60th second.
   A selected-read error shows before a full-read error. A good selected read clears only its own
   error; a good full read clears both. Selected reads do not count as a full read for the 30-second
   Assist detection period.
@@ -1027,7 +1028,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   issues waited for you), and the Engine facts. Needs you holds the rows that need you and the failed
   runs. Its header shows `You looked at <time>` and `Got it`. Done on a row, and Got it on all
   rows, hand the rows over and give an Undo toast of 10 seconds. The details of an issue open with the
-  bar `Inbox · i of n`, with Next and Done, next. The sheet opens over Board. When a Home row opens
+  bar `Home · i of n`, with Next and Done, next. The sheet opens over Board. When a Home row opens
   it, its close returns to Home; a link or any other area closes to Board. The announcement of the
   Undo toast holds only its visible text and ends with `Actions available.`, and a separate polite
   status line announces each change of the count of Home.
@@ -1061,7 +1062,8 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   a modal sheet over the tabs. The sheet opens with the focus on its title, and the next Tab goes to
   the control after it.
   Conversation hides the first heading of the issue body when its text equals the issue title. It also
-  accepts the title without `Intent: `, and a heading after the line `Spec: <date>`. The page holds one
+  accepts the title without `Intent: `, and a heading after the line `Spec: <date>`. The page cuts the
+  prefix `Intent: ` from each title at its read of the board. The page holds one
   shell state: the area, the tab of Board, and the details of one card or none, so the details, Queue,
   and History never open over each other.
 - Each screen has one header row: the title, then its views, then its acts. The title of Board is
@@ -1115,7 +1117,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
 - From 780 px, a row under the Needs you list says `<n> more below` while a card is out of sight. A
   press scrolls to the first such card and focuses it. Below 780 px the row does not show.
 - Control holds the sections `Agents` (the agent order), `Automation`, `Updates` (the update control
-  of "Start"), `Notifications, keys, and theme`, and `Board status` (the tracker read, `herdr`, and
+  of "Start"), `Notifications, keys, and theme`, and `Board status` (the tracker read, `Herdr`, and
   `Daemon`). Each section is a list of rows. Refresh sits in the row of the tracker read. The section of the keys and the theme has the
   switches `Notifications` and `Single-key shortcuts`, the row `All shortcuts`, and the choice of the
   theme. A device with no hover hides the two key rows. Automation only reads: the mode of the daemon changes in a terminal with
@@ -1194,13 +1196,13 @@ English month in a time with a date.
   and leaves `Last start failed: <line>` on its card until the next such press of the issue or a
   session of the issue shows. A press waits for the answer of the daemon with no page limit; after 5
   seconds the card shows that the daemon still checks the start.
-- `herdr down` in the section `Board status` of Control (with the error in its title) means that
+- `Herdr Down` in the section `Board status` of Control (with the error in its title) means that
   `hc ls` fails: start the herdr-core server. The board then shows no session
   card, and the issue cards stay.
-- `cannot read:` with one line in `Board status` means that the last read of the issues failed ("The
+- `Cannot read:` with one line in `Board status` means that the last read of the issues failed ("The
   data"). The cards of the last good read stay at full contrast under a message that says so.
-- When a request of the page fails, `Board status` says that the board server does not answer, the
-  item `Daemon` shows `not running`, and a press gives a toast that tells the person to run
+- When a request of the page fails, `Board status` says that the board server does not answer. Then
+  the item `Daemon` shows `Not running`, and a press gives a toast that tells the person to run
   `celetis daemon start` in a terminal.
 - The `noRun` text above the columns tells the person to commit or stash the main checkout first.
   Run, Resume, and Assist stay disabled with that text until the checkout is clean.

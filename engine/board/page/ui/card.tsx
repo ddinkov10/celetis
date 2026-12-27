@@ -4,6 +4,9 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 import type * as React from 'react';
 
+export const FRAME_INSET = 'px-4 phone:px-3';
+export const FRAME_TITLE = 'm-0 text-base leading-[1.38] font-semibold tracking-[-0.01em] text-foreground';
+
 const cardVariants = cva('group/card rounded-xl border border-border bg-card text-card-foreground', {
   variants: { inset: { default: 'min-w-0 px-4 py-3.5 shadow-raise', none: '' } },
   defaultVariants: { inset: 'default' },
@@ -24,13 +27,7 @@ function Card({
 }
 
 function CardTitle({ className, ...props }: React.ComponentProps<'h3'>) {
-  return (
-    <h3
-      data-slot="card-title"
-      className={cn('text-base leading-[1.4] font-semibold text-foreground', className)}
-      {...props}
-    />
-  );
+  return <h3 data-slot="card-title" className={cn(FRAME_TITLE, className)} {...props} />;
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<'p'>) {

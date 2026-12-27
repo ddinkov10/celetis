@@ -18,7 +18,7 @@ export function InboxBar() {
     <div className="flex flex-none items-center gap-2 border-b border-border bg-secondary py-1.5 pr-2.5 pl-4">
       <span className={cn('size-1.5 rounded-full', DOT[row.kind])} aria-hidden="true" />
       <span className="mr-auto text-[0.75rem] text-muted-foreground">
-        Inbox · {index + 1} of {rows.length}
+        Home · {index + 1} of {rows.length}
       </span>
       <Button variant="quiet" disabled={!next} onClick={() => next && openRow(next.number)}>
         Next

@@ -91,7 +91,7 @@ export const runAction = (card: Card, agent: string | null = null): Action => {
       ? async () => toast(reason, { isError: true })
       : async () => {
           const started = await launch(card, '/api/run', agent ?? undefined);
-          if (started) toast(started.waits ?? `Started the ${card.step} step of #${card.number} in a new herdr tab`);
+          if (started) toast(started.waits ?? `Started the ${card.step} step of #${card.number} in a new Herdr tab`);
         },
   };
 };
@@ -138,7 +138,7 @@ export const levelEntries = (card: Card): (MenuEntry | 'rule')[] => {
         : async () => {
             const started = await launch(card, '/api/run', undefined, level);
             if (started)
-              toast(started.waits ?? `Started the ${card.step} step of #${card.number} at ${level} in a new herdr tab`);
+              toast(started.waits ?? `Started the ${card.step} step of #${card.number} at ${level} in a new Herdr tab`);
           },
     })),
   ];
@@ -242,11 +242,11 @@ export const actionsOf = (card: Card): Action[] => {
       isGhost: card.failure !== undefined && card.failure.actions.length > 0,
       busy: 'Focusing',
       name: `Go to the pane of ${who(card)}`,
-      title: 'Focus its pane in herdr (Enter)',
+      title: 'Focus its pane in Herdr (Enter)',
       run: () => {
         if (card.number === null) seeTurn(card);
         return act('/api/go', { sessionId: card.sessionId }, 'Go failed', () =>
-          toast(`Focused the pane of ${who(card)} in herdr`, { detail: 'Switch to your terminal to see it.' }),
+          toast(`Focused the pane of ${who(card)} in Herdr`, { detail: 'Switch to your terminal to see it.' }),
         );
       },
     });
@@ -268,11 +268,11 @@ export const actionsOf = (card: Card): Action[] => {
       icon: 'run',
       busy: 'Starting',
       name: `Accept, #${card.number}`,
-      title: reason ?? 'Open the acceptance session in a new herdr tab (Enter)',
+      title: reason ?? 'Open the acceptance session in a new Herdr tab (Enter)',
       isDisabled: Boolean(reason) || !card.assist,
       run: async () => {
         if (await launch(card, '/api/accept-epic'))
-          toast(`Opened the acceptance session of #${card.number} in a new herdr tab`, {
+          toast(`Opened the acceptance session of #${card.number} in a new Herdr tab`, {
             detail: 'Switch to your terminal to see it.',
           });
       },
@@ -285,11 +285,11 @@ export const actionsOf = (card: Card): Action[] => {
       icon: 'terminal',
       busy: 'Starting',
       name: `Open agent, #${card.number}`,
-      title: reason ?? 'Open an assistance session in a new herdr tab (Enter)',
+      title: reason ?? 'Open an assistance session in a new Herdr tab (Enter)',
       isDisabled: Boolean(reason) || !card.assist,
       run: async () => {
         if (await launch(card, '/api/assist'))
-          toast(`Opened an assistance session for #${card.number} in a new herdr tab`, {
+          toast(`Opened an assistance session for #${card.number} in a new Herdr tab`, {
             detail: 'Switch to your terminal to see it.',
           });
       },
@@ -304,12 +304,12 @@ export const actionsOf = (card: Card): Action[] => {
         icon: 'terminal',
         busy: 'Opening',
         name: `Resume the ${card.step} session of #${card.number}`,
-        title: 'Open the session of this step again in a new herdr tab (Enter)',
+        title: 'Open the session of this step again in a new Herdr tab (Enter)',
         run: async () => {
           const started = await launch(card, '/api/resume');
           if (started?.waits) toast(started.waits);
           else if (started)
-            toast(`Opened the ${card.step} session of #${card.number} in a new herdr tab`, {
+            toast(`Opened the ${card.step} session of #${card.number} in a new Herdr tab`, {
               detail: 'Switch to your terminal to see it.',
             });
         },
@@ -337,7 +337,7 @@ export const actionsOf = (card: Card): Action[] => {
       icon: 'terminal',
       busy: 'Opening',
       name: `Open shell, #${card.number}`,
-      title: `Open a shell in the worktree in a new herdr tab${card.state === 'dirty-tree' ? ' (Enter)' : ''}`,
+      title: `Open a shell in the worktree in a new Herdr tab${card.state === 'dirty-tree' ? ' (Enter)' : ''}`,
       run: () =>
         act('/api/shell', { number: card.number }, 'Open shell failed', () =>
           toast(`Opened a shell in the worktree of #${card.number}`, {

@@ -5,6 +5,8 @@ import type { Sign, Tone } from '../../tones.ts';
 import type { laneTrack } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { TAP } from '../ui/button.tsx';
+import { FRAME_INSET } from '../ui/card.tsx';
+import { Empty } from './parts.tsx';
 
 export const INK: Record<Tone, string> = {
   needs: 'text-needs',
@@ -51,7 +53,7 @@ export function StepBar({ steps, tone }: { steps: NonNullable<ReturnType<typeof 
             className={cn(
               'h-1 rounded-full',
               step.state === 'done' && 'bg-muted-foreground',
-              step.state === 'now' && ['bg-current', INK[tone]],
+              step.state === 'now' && (tone === 'neutral' ? 'bg-foreground' : ['bg-current', INK[tone]]),
               step.state === 'next' && 'bg-accent',
             )}
           />
@@ -94,9 +96,15 @@ export function IssueItems({ name, empty, children, className }: ListProps & { c
       {children}
     </ol>
   ) : (
-    <p className={cn('m-0 px-4 py-5 text-sm text-muted-foreground [overflow-wrap:anywhere] phone:px-3', className)}>
-      {empty}
-    </p>
+    <EmptyLine title={empty} className={className} />
+  );
+}
+
+export function EmptyLine({ title, className }: { title: string; className?: string }) {
+  return (
+    <div className={cn('px-3 py-3 [overflow-wrap:anywhere] phone:px-2', className)}>
+      <Empty title={title} />
+    </div>
   );
 }
 
@@ -144,9 +152,6 @@ export function IssueRow({
     isRead ? 'font-normal text-muted-foreground' : 'font-medium text-foreground',
     SIZE[size].title,
   );
-  const cut = title.lastIndexOf(' ') + 1;
-  // A longer last word must wrap, or it scrolls the phone page.
-  const isTailKept = title.length - cut <= 24;
   const line = [
     ...(sign ? [{ key: 'sign', content: <span className={cn('font-medium', INK[sign.tone])}>{sign.word}</span> }] : []),
     { key: 'number', content: <span className="font-mono">{`#${number}`}</span> },
@@ -155,7 +160,8 @@ export function IssueRow({
   return (
     <li
       className={cn(
-        'group/row flex gap-3 border-t border-border px-4 transition-colors duration-150 first:border-t-0 hover:bg-secondary phone:px-3 motion-safe:data-new:animate-rise-in-fast',
+        FRAME_INSET,
+        'group/row flex gap-3 border-t border-border transition-colors duration-150 first:border-t-0 hover:bg-secondary motion-safe:data-new:animate-rise-in-fast',
         SIZE[size].row,
       )}
       data-number={number}
@@ -165,38 +171,28 @@ export function IssueRow({
       <span className="grid size-5 flex-none place-items-center">{lead}</span>
       <div className="flex min-w-0 flex-1 items-center gap-x-4 gap-y-2 phone:flex-col phone:items-start">
         <div className="grid min-w-0 flex-1 justify-items-start gap-1 phone:w-full">
-          {onOpen ? (
-            <button
-              type="button"
-              className={cn(
-                name,
-                TAP,
-                'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]',
-                'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none',
-              )}
-              data-history-key={itemKey === undefined ? number : undefined}
-              onClick={onOpen}
-            >
-              <span className="block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid">
-                {mark && isTailKept ? (
-                  <>
-                    {title.slice(0, cut)}
-                    <span className="whitespace-nowrap">
-                      {title.slice(cut)}
-                      {mark}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    {title}
-                    {mark}
-                  </>
+          <div className="flex min-w-0 max-w-full items-start gap-2">
+            {mark && <span className={cn('flex h-[1lh] flex-none items-center', SIZE[size].title)}>{mark}</span>}
+            {onOpen ? (
+              <button
+                type="button"
+                className={cn(
+                  name,
+                  TAP,
+                  'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]',
+                  'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none',
                 )}
-              </span>
-            </button>
-          ) : (
-            <span className={name}>{title}</span>
-          )}
+                data-history-key={itemKey === undefined ? number : undefined}
+                onClick={onOpen}
+              >
+                <span className="block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid">
+                  {title}
+                </span>
+              </button>
+            ) : (
+              <span className={name}>{title}</span>
+            )}
+          </div>
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
             {line.map(({ key, content }, at) => (
               <Fragment key={key}>

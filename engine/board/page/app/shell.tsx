@@ -3,6 +3,7 @@ import { cn } from 'cn';
 import type { ComponentProps, ReactNode } from 'react';
 import type { Board } from '../../types.ts';
 import { BoardArea } from '../board/board.tsx';
+import { UNREAD } from '../board/parts.tsx';
 import { ChatMark } from '../coordinator/button.tsx';
 import { useCoordinator } from '../coordinator/coordinator.ts';
 import { CoordinatorPanel } from '../coordinator/panel.tsx';
@@ -45,8 +46,8 @@ const current = (isCurrent: boolean) => (isCurrent ? ('page' as const) : undefin
 
 const failedItems = (data: Board | undefined, isDown: boolean): string[] => {
   const name = capital(data?.tracker ?? 'Issues');
-  const fresh = isDown ? SERVER_DOWN : data?.source.error ? `cannot read: ${data.source.error}` : null;
-  return [...(fresh ? [`${name}: ${fresh}`] : []), ...(data?.terminal.ok === false ? ['herdr: down'] : [])];
+  const fresh = isDown ? SERVER_DOWN : data?.source.error ? `Cannot read: ${data.source.error}` : null;
+  return [...(fresh ? [`${name}: ${fresh}`] : []), ...(data?.terminal.ok === false ? ['Herdr: Down'] : [])];
 };
 
 const useControlMark = () => {
@@ -153,9 +154,6 @@ function ControlDestination() {
   return <Destination area="control" mark={useControlMark()} />;
 }
 
-const NEW_TEXT =
-  'size-[7px] flex-none rounded-[50%] bg-foreground shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]';
-
 const useCoordinatorMark = () => {
   const mirror = useCoordinator((state) => state.mirror);
   return {
@@ -182,7 +180,7 @@ function CoordinatorDestination() {
         className="rail:absolute rail:top-1.5 rail:left-[calc(50%+7px)]"
       />
       {mirror.unseen && (
-        <i className={cn(NEW_TEXT, 'rail:absolute rail:top-1.5 rail:left-[calc(50%+18px)]')} aria-hidden="true" />
+        <i className={cn(UNREAD, 'rail:absolute rail:top-1.5 rail:left-[calc(50%+18px)]')} aria-hidden="true" />
       )}
     </Destination>
   );
@@ -363,7 +361,7 @@ function CoordinatorDockItem() {
   return (
     <DockDestination area="coordinator" mark={mirror.mark}>
       <ChatMark state={mirror.state} stale={mirror.stale} className="absolute top-1.5 left-[calc(50%+9px)]" />
-      {mirror.unseen && <i className={cn(NEW_TEXT, 'absolute top-1.5 left-[calc(50%+20px)]')} aria-hidden="true" />}
+      {mirror.unseen && <i className={cn(UNREAD, 'absolute top-1.5 left-[calc(50%+20px)]')} aria-hidden="true" />}
     </DockDestination>
   );
 }

@@ -1,8 +1,9 @@
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { isShown } from '../../domains.ts';
 import { useDomains } from '../board/domain.tsx';
+import { MISSES } from '../board/parts.tsx';
 import { IssueList, IssueRow } from '../board/row.tsx';
-import { IconControl, MISSES, QueueSection } from './controls.tsx';
+import { IconControl, QueueSection } from './controls.tsx';
 import { type QueueState, queueStore } from './state.ts';
 
 function WaitingRow({
@@ -57,7 +58,7 @@ export function WaitingList({ queue }: { queue: QueueState }) {
   const picked = useDomains();
   const waiting = (queue.submitted?.record?.numbers ?? []).filter((number) => !queueStore.entry(number));
   const shown = waiting.filter((number) => isShown(queueStore.find(number)?.domains, picked));
-  const empty = shown.length ? null : picked.length ? MISSES : 'No issue waits.';
+  const empty = shown.length ? null : picked.length ? MISSES : 'No issue waits';
   return (
     <QueueSection title="Up next" count={shown.length}>
       <IssueList name="Up next" empty={empty}>

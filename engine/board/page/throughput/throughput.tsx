@@ -4,6 +4,7 @@ import { Icon } from '../app/icon.tsx';
 import { SCREEN, ScreenBody, ScreenHeader } from '../app/screen.tsx';
 import { FRAME } from '../board/row.tsx';
 import { useShellStore } from '../store.ts';
+import { FRAME_INSET } from '../ui/card.tsx';
 
 function Bars({ bars }: { bars: NonNullable<Tile['bars']> }) {
   const max = Math.max(...bars.map((bar) => bar.value ?? 0), 0.1);
@@ -44,7 +45,7 @@ function TileCard({ tile }: { tile: Tile }) {
       aria-label={tile.name}
       className={cn(FRAME, 'grid content-start min-[720px]:row-span-3 min-[720px]:grid-rows-subgrid')}
     >
-      <div className="grid content-start gap-4 px-5 py-5 phone:px-4">
+      <div className={cn(FRAME_INSET, 'grid content-start gap-4 py-5')}>
         <h3 className="m-0 text-sm font-semibold text-card-foreground">{tile.label}</h3>
         <div className="grid gap-1.5">
           <p className="m-0 flex items-center gap-2 text-[1.75rem] leading-9 font-semibold tracking-[-0.02em] text-foreground">
@@ -66,14 +67,17 @@ function TileCard({ tile }: { tile: Tile }) {
         {(['Last 7 days', '7 days before'] as const).map((name, at) => (
           <div
             key={name}
-            className="flex items-baseline justify-between gap-2 border-l border-border px-5 py-2.5 first:border-l-0 rail:flex-col rail:gap-0.5 phone:px-4"
+            className={cn(
+              FRAME_INSET,
+              'flex items-baseline justify-between gap-2 border-l border-border py-2.5 first:border-l-0 rail:flex-col rail:gap-0.5',
+            )}
           >
             <dt className="text-muted-foreground">{name}</dt>
             <dd className="m-0 font-mono font-medium text-foreground">{tile.weeks[at]}</dd>
           </div>
         ))}
       </dl>
-      <div className="grid content-start gap-3 px-5 py-4 phone:px-4">
+      <div className={cn(FRAME_INSET, 'grid content-start gap-3 py-4')}>
         {tile.bars && <Bars bars={tile.bars} />}
         <p className="m-0 text-xs text-muted-foreground">{tile.foot}</p>
       </div>

@@ -1,6 +1,5 @@
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
-import { withoutIntent } from '../../heading.ts';
 import type { Board } from '../../types.ts';
 import { age, clock, diffText, keyOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
@@ -8,13 +7,14 @@ import { Mark } from '../board/parts.tsx';
 import { openDetails } from '../board/state.ts';
 import { facts } from '../home.ts';
 import { Button } from '../ui/button.tsx';
+import { FRAME_INSET, FRAME_TITLE } from '../ui/card.tsx';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx';
 import { curveOf, H, W } from './curve.ts';
 import { cardOf, iso } from './issues.tsx';
 import { agentSessions } from './slots.ts';
 
 const SMALL = 'text-xs text-muted-foreground';
-const NAME = 'm-0 mr-auto text-sm font-semibold text-foreground';
+const NAME = cn(FRAME_TITLE, 'mr-auto');
 const TITLE = 'line-clamp-2 text-sm leading-[1.35] wrap-anywhere';
 
 function Panel({
@@ -29,7 +29,7 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-3 border-t border-border px-4 py-4 first:border-t-0 phone:px-3" aria-label={title}>
+    <section className={cn(FRAME_INSET, 'grid gap-3 border-t border-border py-4 first:border-t-0')} aria-label={title}>
       <div className="flex min-h-7 flex-wrap items-center gap-x-2">
         <h3 className={NAME} {...(isFocusTarget && { tabIndex: -1, 'data-heading': '' })}>
           {title}
@@ -101,7 +101,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
               >
                 <Mark card={card} registry={board.registry} />
                 <span className="grid min-w-0 gap-0.5">
-                  <span className={cn(TITLE, 'font-medium text-foreground')}>{withoutIntent(card.title)}</span>
+                  <span className={cn(TITLE, 'font-medium text-foreground')}>{card.title}</span>
                   <span className={SMALL}>
                     <span className="font-mono">#{card.number}</span> ·{' '}
                     {[
@@ -121,7 +121,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
               </span>
               <span className="grid min-w-0 gap-0.5">
                 <span className={cn(TITLE, 'text-card-foreground')}>
-                  {withoutIntent(cardOf(board, waiter.issue)?.title ?? `#${waiter.issue}`)}
+                  {cardOf(board, waiter.issue)?.title ?? `#${waiter.issue}`}
                 </span>
                 <span className={SMALL}>
                   <span className="font-mono">#{waiter.issue}</span> ·{' '}

@@ -14,7 +14,7 @@ import { TabsContent } from '../ui/tabs.tsx';
 import { SERVER_DOWN } from '../ui.ts';
 import { act } from './actions.ts';
 import { useDomains } from './domain.tsx';
-import { Link, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
+import { Link, MISSES, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
 import { IssueList, IssueRow, StateSign } from './row.tsx';
 import { openIssue, screen, useScreen } from './state.ts';
 
@@ -91,7 +91,7 @@ function Landed({
   let empty: string | null = null;
   if (!history) empty = error ? `Cannot read history: ${error}` : 'Loading landed history…';
   else if (!entries.length) {
-    empty = picked.length ? 'No landed issue matches the filter.' : `No landed issues found on ${history.trunk}.`;
+    empty = picked.length ? MISSES : `No landed issues found on ${history.trunk}`;
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto phone:scroll-pb-[calc(var(--dock)+8px)]">

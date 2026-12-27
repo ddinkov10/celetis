@@ -4,7 +4,8 @@ import { Fragment, type ReactElement, type ReactNode, useCallback, useEffect, us
 import type { Registry } from '../../../lib/host/names.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { RowSource, StartPair } from '../../../lib/workflow/effort.ts';
-import { type Tone, toneOf } from '../../tones.ts';
+import { withoutIntent } from '../../heading.ts';
+import { cardSign, type Tone, toneOf } from '../../tones.ts';
 import type { Action, Board, Card, CardFailure, DaemonView, Flow, HistoryRow } from '../../types.ts';
 import {
   agentOf,
@@ -20,7 +21,6 @@ import {
   prFacts,
   retryLead,
   shortPath,
-  stateLabel,
 } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { InboxBar } from '../inbox/bar.tsx';
@@ -192,13 +192,8 @@ function Steps({
             >
               {step.name}
             </span>
-            <span
-              className={cn(
-                'justify-self-end text-xs text-muted-foreground',
-                step.state === 'now' && 'first-letter:uppercase',
-              )}
-            >
-              {step.state === 'done' ? 'done' : step.state === 'now' ? (card.state ? stateLabel(card) : 'next') : ''}
+            <span className="justify-self-end text-xs text-muted-foreground">
+              {step.state === 'done' ? 'Done' : step.state === 'now' ? (card.state ? cardSign(card).word : 'Next') : ''}
               {step.state === 'next' && <span className="sr-only">not started</span>}
             </span>
             {gateOf(flow, card.type, step.name) === 'auto' ? (
@@ -299,7 +294,10 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
   const isSession = Boolean(card.sessionId);
   const facts: (Fact | null | false | '' | undefined)[] = isSession
     ? [
-        ['Agent', agentOf(card, registry)?.name ?? 'unknown'],
+        [
+          'Agent',
+          <span className="block py-1.5 leading-[1.125rem]">{agentOf(card, registry)?.name ?? 'unknown'}</span>,
+        ],
         card.cwd && ['Folder', card.cwd, [card.cwd, 'folder']],
         card.diff && [
           'Changes',
@@ -462,7 +460,7 @@ function IssueTitle({ number }: { number: IssueKey }) {
   }, [status]);
   return (
     <>
-      <Title>{data?.title || `Issue #${number}`}</Title>
+      <Title>{data?.title ? withoutIntent(data.title) : `Issue #${number}`}</Title>
       {data && (
         <div className="mt-2.5 flex">
           <IssueState state={data.state} />

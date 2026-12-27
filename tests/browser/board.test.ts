@@ -2,7 +2,6 @@ import { expect } from '../../engine/node_modules/@playwright/test/index.js';
 import { test, titles } from './fixture.ts';
 
 const title = titles[0];
-const intent = `Intent: ${title}`;
 
 test('the board shows the card of an issue', async ({ page, board, viewport }) => {
   const errors: string[] = [];
@@ -20,10 +19,10 @@ test('the board shows the card of an issue', async ({ page, board, viewport }) =
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   const card = page
     .getByRole('region', { name: 'Idle', exact: true })
-    .getByRole('article', { name: intent, exact: true });
+    .getByRole('article', { name: title, exact: true });
   await expect(card).toBeVisible();
   await expect(card.getByText('Next: triage', { exact: true })).toBeVisible();
-  await expect(card.getByText(intent, { exact: true })).toBeVisible();
+  await expect(card.getByText(title, { exact: true })).toBeVisible();
   expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(viewport?.width ?? 0);
   expect(errors).toEqual([]);
 });

@@ -33,12 +33,22 @@ import { shellStore, useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { actionsOf } from './actions.ts';
-import { Card, type CardProps, type Env, UnreadDot } from './card.tsx';
+import { Card, type CardProps, type Env } from './card.tsx';
 import { indexCards, layoutOf } from './cards.ts';
 import { useDomains } from './domain.tsx';
 import { columnId, columnStop, FOLD, isStop, reachable, STOPS, showHints, stopKey } from './keys.ts';
 import { moveCards } from './move.ts';
-import { Empty, IconButton, IssueCount, Mark, SectionLabel, Timed, useKeptScroll } from './parts.tsx';
+import {
+  Empty,
+  IconButton,
+  IssueCount,
+  Mark,
+  MISSES,
+  SectionLabel,
+  Timed,
+  UnreadDot,
+  useKeptScroll,
+} from './parts.tsx';
 import { areaStop, closeDetails, openDetails, type ScreenState, screen, stageStop, useScreen, view } from './state.ts';
 
 type Held = {
@@ -50,7 +60,6 @@ type Held = {
 };
 
 const MENU = '[data-slot="dropdown-menu-content"]';
-const FILTERED = 'No issue matches the filter';
 
 const markOf = (active: Element | null, menu: ScreenState['menu']): Held | null => {
   if (!(active instanceof HTMLElement)) return null;
@@ -728,7 +737,7 @@ export function Board() {
           <div className={`col-body ${BODY.now}`}>
             {cards.length === 0 && (
               <Empty
-                title={isFiltered ? FILTERED : emptyTitle}
+                title={isFiltered ? MISSES : emptyTitle}
                 text={isFiltered ? undefined : emptyText}
                 isClear={key === 'needs' && !isFiltered}
               />
@@ -821,9 +830,9 @@ export function Board() {
           {isPhone ? (
             <>
               <div className="flex flex-none items-center gap-2">
-                <SectionLabel level="h2" id="hold-title">
+                <h2 className={COL_NAME} id="hold-title">
                   Not in a step
-                </SectionLabel>
+                </h2>
                 <IssueCount count={hold.length} />
               </div>
               <div className="-mx-1 flex min-w-0 flex-col gap-2 overflow-y-auto px-1 py-0.5">
@@ -879,7 +888,7 @@ export function Board() {
                 {stage.cards.length ? (
                   items.map((item) => itemOf(item, stop))
                 ) : (
-                  <Empty title={isFiltered ? FILTERED : 'No issues'} />
+                  <Empty title={isFiltered ? MISSES : 'No issues'} />
                 )}
               </div>
             </section>

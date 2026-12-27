@@ -21,9 +21,9 @@ const HANDLE =
 const ROW = 'flex min-h-10 items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 select-none phone:min-h-12';
 const LIST_ROW = cn(
   SETTINGS_ROW,
-  'flex min-h-12 items-center gap-2.5 py-1.5 select-none [&_[data-handle]]:-ms-[7px] phone:[&_[data-handle]]:-ms-4',
+  'flex min-h-12 items-center gap-2.5 py-1.5 select-none [&_[data-handle]]:-ms-[7px] phone:[&_[data-handle]]:-ms-3',
 );
-const NOTICE = 'mx-4 my-1.5 text-[0.75rem] wrap-anywhere text-card-foreground';
+const NOTICE = 'mx-4 phone:mx-3 my-1.5 text-[0.75rem] wrap-anywhere text-card-foreground';
 
 const GRIP = [2.5, 7.5].flatMap((cx) => [2.5, 7, 11.5].map((cy) => ({ cx, cy })));
 

@@ -1,5 +1,6 @@
 import { QueryClient, type QueryFunctionContext } from '@tanstack/react-query';
 import type { IssueKey } from '../../lib/tracker/key.ts';
+import { boardWithoutIntent } from '../heading.ts';
 import type { Board, IssueView } from '../types.ts';
 
 export const queryClient = new QueryClient({
@@ -15,7 +16,7 @@ export const readBoard = async ({ signal }: QueryFunctionContext<typeof boardKey
   const isLocal = document.hidden && queryClient.getQueryData(boardKey) !== undefined;
   const response = await fetch(`/api/board${isLocal ? '?local=1' : ''}`, { signal });
   if (!response.ok) throw new Error(response.statusText);
-  return (await response.json()) as Board;
+  return boardWithoutIntent((await response.json()) as Board);
 };
 
 export const issueKey = (n: IssueKey, revision: string | null) => ['issue', n, revision] as const;

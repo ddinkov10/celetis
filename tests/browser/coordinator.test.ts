@@ -1,4 +1,5 @@
 import type { ChatEntry, CoordinatorView } from '../../engine/board/types.ts';
+import { permittedActions } from '../../engine/lib/coordinator/types.ts';
 import { expect, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
 import { test } from './fixture.ts';
 import { arrange, tabTo } from './scene.ts';
@@ -78,6 +79,26 @@ const boxOf = async (locator: Locator) => {
   if (!box) throw new Error(`no box: ${locator}`);
   return box;
 };
+
+test('a dialog shows its whole state word and no header overflow', async ({ page, board }) => {
+  const { clean } = await open(page, board, () => ({
+    ...NONE,
+    state: 'dialog',
+    sessionId: 's-1',
+    actions: [...permittedActions.dialog],
+  }));
+  const overflowOf = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const { scrollWidth, clientWidth } = element as unknown as { scrollWidth: number; clientWidth: number };
+      return scrollWidth - clientWidth;
+    });
+  const word = page.locator('#coordinator-head-state .truncate');
+  await expect(word).toBeVisible();
+  await expect(word).toHaveText('Waits for your answer');
+  expect(await overflowOf(word)).toBeLessThanOrEqual(0);
+  expect(await overflowOf(page.locator('header').filter({ has: page.locator('#coordinator-title') }))).toBe(0);
+  await clean();
+});
 
 test('no session shows one block', async ({ page, board }) => {
   const { clean } = await open(page, board, () => NONE);

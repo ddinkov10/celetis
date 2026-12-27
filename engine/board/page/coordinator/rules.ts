@@ -1,4 +1,5 @@
 import type { CoordinatorKey, CoordinatorState } from '../../../lib/coordinator/types.ts';
+import type { Sign } from '../../tones.ts';
 import type { ChatCall, ChatEntry, CoordinatorView } from '../../types.ts';
 
 export type Shown = CoordinatorState | 'ended';
@@ -40,6 +41,14 @@ export const WORDS: Record<Shown, string> = {
   works: 'works',
   'turn-ended': 'turn ended',
   ended: 'ended',
+};
+export const SIGNS: Record<Shown, Sign> = {
+  none: { tone: 'neutral', icon: 'pending', word: 'No session' },
+  starting: { tone: 'working', icon: 'works', word: 'Starting' },
+  dialog: { tone: 'needs', icon: 'target', word: 'Waits for your answer' },
+  works: { tone: 'working', icon: 'works', word: 'Works' },
+  'turn-ended': { tone: 'neutral', icon: 'target', word: 'Turn ended' },
+  ended: { tone: 'neutral', icon: 'clear', word: 'Ended' },
 };
 export const IN_FLIGHT: Record<Act, string> = {
   open: 'The session starts.',

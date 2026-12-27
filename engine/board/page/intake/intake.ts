@@ -37,7 +37,7 @@ export async function openIntake(): Promise<void> {
           ? outcome.error
           : [
               outcome.error,
-              'The launch outcome is unknown. Check Human sessions or herdr before pressing New intake again.',
+              'The launch outcome is unknown. Check Human sessions or Herdr before pressing New intake again.',
             ]
               .filter(Boolean)
               .join(' ');

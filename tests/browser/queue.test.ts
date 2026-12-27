@@ -198,6 +198,9 @@ test('Add sends one request and moves the issue to the end of Up next', async ({
   const list = page.getByRole('list', { name: 'Add from the board' });
   await expect(list.locator('li[data-number]')).toHaveCount(2);
   await expect(list.locator(`li[data-number="${n[0]}"]`)).toHaveCount(0);
+  expect(
+    await page.evaluate("document.querySelector('#queue').scrollWidth <= document.querySelector('#queue').clientWidth"),
+  ).toBe(true);
   const first = (await list.locator('li[data-number]').first().getAttribute('data-number')) as IssueKey;
   const add = page.locator(`[data-control="add-${first}"]`);
   await expect(add).toHaveText('Add');
@@ -336,10 +339,8 @@ test('History names its act', async ({ page, board }) => {
   await expect(open).toHaveText('Open visual');
   await expect(open).toHaveAttribute('href', `/visual/${'b'.repeat(40)}`);
   await page.locator(`[data-history-key="${n[0]}"]`).click();
-  await expect(page.getByRole('dialog', { name: `Intent: ${titles[0]}`, exact: true })).toBeVisible();
-  await expect(page.getByRole('dialog', { name: `Intent: ${titles[0]}`, exact: true })).toContainText(
-    `Intent: ${titles[0]}`,
-  );
+  await expect(page.getByRole('dialog', { name: titles[0], exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: titles[0], exact: true })).toContainText(titles[0]);
   await expect
     .poll(() => page.evaluate("document.getAnimations().filter((a) => a.animationName === 'panel-in').length"))
     .toBe(0);

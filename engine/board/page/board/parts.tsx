@@ -2,9 +2,9 @@ import { cn } from 'cn';
 import { type FocusEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import type { Registry } from '../../../lib/host/names.ts';
 import type { Pull } from '../../../lib/resolver/types.ts';
-import { type Tone, toneOf } from '../../tones.ts';
+import { cardSign, type Sign, type Tone } from '../../tones.ts';
 import type { Action, Card, DaemonView } from '../../types.ts';
-import { age, agentOf, clock, knownAgent, prFacts, stateLabel } from '../../view.ts';
+import { age, agentOf, clock, knownAgent, prFacts } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { Badge } from '../ui/badge.tsx';
 import { Button, buttonVariants, TAP } from '../ui/button.tsx';
@@ -17,7 +17,7 @@ export const WARNING =
 const MARK = 'grid min-h-[18px] w-[18px] flex-none place-items-center rounded-xs';
 const LETTER = `${MARK} font-sans text-xs leading-none font-semibold text-foreground`;
 const BOXED = 'bg-accent [box-shadow:inset_0_0_0_1px_var(--line-strong)]';
-const NUM = 'whitespace-nowrap text-card-foreground tabular-nums';
+const NUM = 'whitespace-nowrap font-mono text-xs text-card-foreground tabular-nums';
 const NUM_LINK = `inline-flex min-h-6 min-w-6 items-center [&:hover]:text-foreground ${TAP}`;
 const CHIP =
   'inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-xs leading-none font-medium whitespace-nowrap [&_.icon]:size-3';
@@ -52,19 +52,46 @@ const TONES: Record<Tone, string> = {
   neutral: 'bg-accent text-card-foreground',
 };
 
-export function StateLabel({ card, isMuted = false }: { card: Card; isMuted?: boolean }) {
-  const { tone, icon } = toneOf(card.state, isMuted);
-  const word = card.state ? stateLabel(card) : card.step ? `Next: ${card.step}` : 'No step';
+export const UNREAD =
+  'size-[7px] flex-none rounded-[50%] bg-foreground shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]';
+
+export function UnreadDot({ className }: { className?: string }) {
+  return (
+    <i className={cn(UNREAD, className)} title="Changed since you last looked">
+      <span className="sr-only">Changed since you last looked</span>
+    </i>
+  );
+}
+
+export function SignBadge({
+  sign,
+  isTurning = false,
+  id,
+  className,
+  children,
+}: {
+  sign: Sign;
+  isTurning?: boolean;
+  id?: string;
+  className?: string;
+  children?: ReactNode;
+}) {
   return (
     <Badge
+      id={id}
       variant="state"
-      className={cn(TONES[tone], card.state === 'starts' && 'motion-safe:[&>.icon]:animate-turn')}
-      title={word ?? undefined}
+      className={cn(TONES[sign.tone], isTurning && 'motion-safe:[&>.icon]:animate-turn', className)}
+      title={sign.word}
     >
-      <Icon name={icon} />
-      <span className="block truncate first-letter:uppercase">{word}</span>
+      <Icon name={sign.icon} />
+      <span className="block truncate">{sign.word}</span>
+      {children}
     </Badge>
   );
+}
+
+export function StateLabel({ card, isMuted = false }: { card: Card; isMuted?: boolean }) {
+  return <SignBadge sign={cardSign(card, isMuted)} isTurning={card.state === 'starts'} />;
 }
 
 export const IssueState = ({ state }: { state: string }) => (
@@ -93,6 +120,8 @@ export function SectionLabel({
     </Level>
   );
 }
+
+export const MISSES = 'No issue matches the filter';
 
 export function Empty({
   title,

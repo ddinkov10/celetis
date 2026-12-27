@@ -7,13 +7,13 @@ test('an issue that the URL opens is read in the Inbox', async ({ page, board })
   await emptyScene(page, board, (next) => next.columns.needs.push(card(A)));
   await page.goto(board);
   const row = page.locator(`#area-home li[data-key="k-${A}"]`);
-  await expect(row.getByRole('img', { name: 'Unread' })).toBeVisible();
+  await expect(row.getByTitle('Changed since you last looked')).toBeVisible();
   await page.goto('about:blank');
   await page.goto(`${board}#issue=${A}&tab=status`);
   await expect(page.locator('#panel-title')).toBeVisible();
   await go(page, 'Home');
   await expect(row).toBeVisible();
-  await expect(row.getByRole('img', { name: 'Unread' })).toHaveCount(0);
+  await expect(row.getByTitle('Changed since you last looked')).toHaveCount(0);
 });
 
 test('a chat read that is older than the view stores nothing', async ({ page, board }) => {

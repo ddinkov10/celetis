@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { QueueEntry } from '../lib/queue/types.ts';
-import { entrySign, homeSign, queueSign, type Sign, type Tone, toneOf } from './tones.ts';
+import { cardSign, entrySign, homeSign, queueSign, type Sign, startedSign, type Tone, toneOf } from './tones.ts';
 import type { Card } from './types.ts';
 
 const rows: [string | null, Tone, string][] = [
@@ -28,15 +28,54 @@ test('toneOf keeps the icon of a muted card and makes it neutral', () => {
   expect(toneOf('failed', true)).toEqual({ tone: 'neutral', icon: 'alert' });
 });
 
+const cards: [string, object, boolean, Sign][] = [
+  ['failed', { state: 'failed' }, false, { tone: 'danger', icon: 'alert', word: 'Failed' }],
+  [
+    'a dialog',
+    { state: 'waits', waitFor: 'dialog' },
+    false,
+    { tone: 'needs', icon: 'target', word: 'Waits for your answer' },
+  ],
+  ['an ended turn', { state: 'waits', waitFor: 'turn' }, false, { tone: 'needs', icon: 'target', word: 'Turn ended' }],
+  ['works', { state: 'works' }, false, { tone: 'working', icon: 'works', word: 'Works' }],
+  ['a block', { state: 'blocked', reason: 'a decision' }, false, { tone: 'needs', icon: 'person', word: 'A decision' }],
+  [
+    'a block with no reason',
+    { state: 'blocked', reason: null },
+    false,
+    { tone: 'needs', icon: 'person', word: 'Blocked' },
+  ],
+  ['a step', { state: null, step: 'plan' }, false, { tone: 'neutral', icon: 'pending', word: 'Next: plan' }],
+  ['no step', { state: null, step: null }, false, { tone: 'neutral', icon: 'pending', word: 'No step' }],
+  ['a muted card', { state: 'failed' }, true, { tone: 'neutral', icon: 'alert', word: 'Failed' }],
+];
+test.each(cards)('cardSign of %s', (_name, card, isMuted, sign) =>
+  expect(cardSign(card as Card, isMuted)).toEqual(sign),
+);
+
+const started: [string, object | undefined, QueueEntry['state'], Sign][] = [
+  ['a card with a state', { state: 'works' }, 'error', { tone: 'working', icon: 'works', word: 'Works' }],
+  [
+    'a card with no state',
+    { state: null, step: 'plan' },
+    'me-gate',
+    { tone: 'needs', icon: 'person', word: 'Waits for your approval' },
+  ],
+  ['no card', undefined, 'error', { tone: 'danger', icon: 'alert', word: 'Stopped' }],
+];
+test.each(started)('startedSign of %s', (_name, card, state, sign) =>
+  expect(startedSign(card as Card | undefined, state, false)).toEqual(sign),
+);
+
 const entries: [QueueEntry['state'], boolean, Sign][] = [
   ['starting', false, { tone: 'working', icon: 'works', word: 'Starting' }],
-  ['running', false, { tone: 'working', icon: 'works', word: 'Running' }],
-  ['me-gate', false, { tone: 'needs', icon: 'person', word: 'Waiting for approval' }],
-  ['me-gate', true, { tone: 'needs', icon: 'person', word: 'Waiting for approval' }],
+  ['running', false, { tone: 'working', icon: 'works', word: 'Works' }],
+  ['me-gate', false, { tone: 'needs', icon: 'person', word: 'Waits for your approval' }],
+  ['me-gate', true, { tone: 'needs', icon: 'person', word: 'Waits for your approval' }],
   ['error', false, { tone: 'danger', icon: 'alert', word: 'Stopped' }],
   ['running', true, { tone: 'danger', icon: 'alert', word: 'Stopped' }],
   ['quota-wait', true, { tone: 'danger', icon: 'alert', word: 'Stopped' }],
-  ['quota-wait', false, { tone: 'neutral', icon: 'clock', word: 'Waiting for quota' }],
+  ['quota-wait', false, { tone: 'neutral', icon: 'clock', word: 'Waits for a usage limit' }],
 ];
 test.each(entries)('entrySign %s, error %p', (state, hasError, sign) =>
   expect(entrySign(state, hasError)).toEqual(sign),
@@ -55,20 +94,25 @@ const needs = { kind: 'needs', ended: null } as const;
 const failed = { kind: 'failed', ended: null } as const;
 const home: [string, Parameters<typeof homeSign>[0], object | undefined, Sign][] = [
   [
-    'a dialog',
+    'a card',
     needs,
     { state: 'waits', waitFor: 'dialog' },
     { tone: 'needs', icon: 'target', word: 'Waits for your answer' },
   ],
   [
-    'a block',
+    'a card with no state',
     needs,
-    { state: 'blocked', reason: 'needs a decision' },
-    { tone: 'needs', icon: 'target', word: 'Needs a decision' },
+    { state: null, step: 'plan' },
+    { tone: 'neutral', icon: 'pending', word: 'Next: plan' },
   ],
-  ['no state', needs, { state: null, reason: null }, { tone: 'needs', icon: 'target', word: 'Waits for your step' }],
-  ['a failure', failed, { failure: { label: 'usage limit' } }, { tone: 'danger', icon: 'alert', word: 'Usage limit' }],
-  ['a failure with no card', failed, undefined, { tone: 'danger', icon: 'alert', word: 'The run failed' }],
+  [
+    'a failed card',
+    failed,
+    { state: 'failed', failure: { label: 'usage limit' } },
+    { tone: 'danger', icon: 'alert', word: 'Failed' },
+  ],
+  ['a step with no card', needs, undefined, { tone: 'needs', icon: 'target', word: 'Waits for your step' }],
+  ['a failure with no card', failed, undefined, { tone: 'danger', icon: 'alert', word: 'Failed' }],
   [
     'an ended step',
     { kind: 'done', ended: { step: 'specify' } },

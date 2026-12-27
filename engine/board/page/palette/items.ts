@@ -186,7 +186,7 @@ export const paletteItems = (): PaletteItem[] => {
                 if (started)
                   toast(
                     started.waits ??
-                      `Started the ${card.step} step of #${card.number} with ${display} in a new herdr tab`,
+                      `Started the ${card.step} step of #${card.number} with ${display} in a new Herdr tab`,
                   );
               }),
           });

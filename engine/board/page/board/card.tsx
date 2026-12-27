@@ -15,7 +15,19 @@ import { actionsOf, copyWhat, isFailureAction, menuName, menuOf, runEntries } fr
 import { type Launch, SLOW_START, SLOW_START_TEXT } from './cards.ts';
 import { HeldPanel } from './held.tsx';
 import { columnId, columnStop, reachable } from './keys.ts';
-import { ActionButton, GateLabel, IconButton, Link, Mark, Num, PrChips, StateLabel, Timed, WARNING } from './parts.tsx';
+import {
+  ActionButton,
+  GateLabel,
+  IconButton,
+  Link,
+  Mark,
+  Num,
+  PrChips,
+  StateLabel,
+  Timed,
+  UnreadDot,
+  WARNING,
+} from './parts.tsx';
 import { type MenuKind, type ScreenState, screen, useScreen } from './state.ts';
 
 export type Env = Readonly<{
@@ -29,20 +41,6 @@ export type Env = Readonly<{
   starts: Board['starts'];
   tracker: Board['tracker'];
 }>;
-
-export function UnreadDot({ className }: { className?: string }) {
-  return (
-    <i
-      className={cn(
-        'size-[7px] flex-none rounded-[50%] bg-foreground shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]',
-        className,
-      )}
-      title="Changed since you last looked"
-    >
-      <span className="sr-only">Changed since you last looked</span>
-    </i>
-  );
-}
 
 const SEG_NOW: Record<string, string> = {
   works:

@@ -141,7 +141,7 @@ test('a row shows its reason, its facts, and two acts', async ({ page, board }) 
   await expect(row).toContainText('#901');
   await expect(row.getByRole('button', { name: 'Open: answer the question' })).toHaveText('Open');
   await expect(row.getByRole('button', { name: 'Done: answer the question' })).toHaveText('Done');
-  await expect(row.getByRole('img', { name: 'Unread' })).toBeVisible();
+  await expect(row.getByTitle('Changed since you last looked')).toBeVisible();
   await expect(frame(page, 'Needs you')).toContainText('You looked at');
   await expect(home(page)).not.toContainText('Intent: ');
   await clean();
@@ -168,7 +168,18 @@ test('a title takes a press 24px high and wide', async ({ page, board }) => {
 test('a long last word makes no horizontal scroll', async ({ page, board }) => {
   const clean = await open(page, board, () => ({ title: `Intent: see ${'x'.repeat(80)}` }));
   const needs = frame(page, 'Needs you');
-  await expect(needs.getByRole('img', { name: 'Unread' }).first()).toBeVisible();
+  const mark = needs.getByTitle('Changed since you last looked').first();
+  await expect(mark).toBeVisible();
+  const dot = await boxOf(mark);
+  const title = needs.locator('li[data-key]').first().getByRole('button').first();
+  const line = await title.evaluate((button) => {
+    const range = button.ownerDocument.createRange();
+    range.selectNodeContents(button.querySelector('span') ?? button);
+    const rect = range.getClientRects()[0];
+    return { x: rect.x, middle: rect.y + rect.height / 2 };
+  });
+  expect(dot.x + dot.width).toBeLessThanOrEqual(line.x);
+  expect(Math.abs(dot.y + dot.height / 2 - line.middle)).toBeLessThanOrEqual(2);
   expect(await needs.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
   await clean();
 });
@@ -211,15 +222,18 @@ test('each tab shows its frames', async ({ page, board }) => {
   };
   await restart({ needs: false, done: false });
   await expect(headings(page)).toHaveText(HEADINGS.slice(0, 4));
+  const emptyLine = async (line: string) => {
+    await expect(home(page).getByText(line, { exact: true })).toHaveCSS('font-weight', '500');
+  };
   await tab(page, 'Needs you').click();
-  await expect(home(page)).toContainText('No issue needs you.');
+  await emptyLine('No issue needs you');
   await tab(page, 'Done').click();
-  await expect(home(page)).toContainText('Nothing finished since you looked.');
+  await emptyLine('Nothing finished since you looked');
   await restart({ needs: false, failed: false, done: false });
   await expect(gotIt).toHaveAttribute('aria-disabled', 'true');
   await restart({ failed: false });
   await tab(page, 'Failed').click();
-  await expect(home(page)).toContainText('No run failed.');
+  await emptyLine('No run failed');
   await clean();
 });
 
@@ -249,7 +263,8 @@ test('the Done act of a finished row stands by its title at each size', async ({
       range.selectNodeContents(element);
       return range.getBoundingClientRect().x;
     });
-    expect(Math.abs(label - title.x)).toBeLessThanOrEqual(1);
+    const column = await boxOf(titleOf(page, 'done', 0).locator('..'));
+    expect(Math.abs(label - column.x)).toBeLessThanOrEqual(1);
     expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
   } else {
     expect(target.x).toBeGreaterThanOrEqual(title.x + title.width);

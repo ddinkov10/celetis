@@ -1,19 +1,15 @@
-import { cn } from 'cn';
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
+import { agentOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { ScreenHeader } from '../app/screen.tsx';
-import { Empty, Timed } from '../board/parts.tsx';
+import { Empty, SignBadge, Timed } from '../board/parts.tsx';
+import { useScreen } from '../board/state.ts';
 import { Button } from '../ui/button.tsx';
 import { Textarea } from '../ui/textarea.tsx';
 import { SERVER_DOWN } from '../ui.ts';
 import { coordinator, timeOf, useCoordinator } from './coordinator.ts';
 import { CoordinatorLog } from './log.tsx';
-import { bannerOf, emptyOf, hintOf, IN_FLIGHT, LIMIT, sendBlock, WORDS } from './rules.ts';
-
-const LIVE =
-  'bg-[color-mix(in_srgb,var(--working)_12%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--working))] [&_.time]:text-inherit';
-const NEEDS =
-  'bg-[color-mix(in_srgb,var(--needs-tint)_12%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))] [&_.time]:text-inherit';
+import { bannerOf, emptyOf, hintOf, IN_FLIGHT, LIMIT, SIGNS, sendBlock } from './rules.ts';
 
 const gate = (reason: string | null, title: string) => ({ 'aria-disabled': reason !== null, title: reason ?? title });
 
@@ -60,6 +56,8 @@ export function CoordinatorPanel() {
     entries,
     answers,
   } = state;
+  const registry = useScreen((each) => each.read?.registry);
+  const agent = registry ? agentOf({ agent: host }, registry) : null;
   const root = useRef<HTMLElement>(null);
   const hadFocus = root.current?.contains(document.activeElement) === true;
   useLayoutEffect(() => {
@@ -114,26 +112,23 @@ export function CoordinatorPanel() {
         title="Coordinator"
         meta={
           <>
-            <span
-              className="font-mono text-[0.71875rem] leading-none font-normal text-muted-foreground phone:hidden"
-              id="coordinator-host"
-            >
-              {host}
+            <span className="text-xs leading-none font-normal text-muted-foreground phone:hidden" id="coordinator-host">
+              {agent?.name ?? host}
             </span>
-            <span
-              className={cn(
-                'inline-flex min-h-6 items-center gap-1.5 rounded-md py-1 pr-[9px] pl-[7px] whitespace-nowrap phone:px-1 phone:[&_.time]:hidden font-sans text-[0.75rem] leading-[1.25] font-medium [&_.time]:font-mono [&_.time]:text-[0.75rem] [&_.time]:leading-none [&_.time]:font-normal [&_.time]:normal-nums',
-                shown === 'works' || shown === 'starting'
-                  ? LIVE
-                  : shown === 'dialog'
-                    ? NEEDS
-                    : 'bg-secondary text-card-foreground [&_.time]:text-muted-foreground',
-              )}
+            <SignBadge
               id="coordinator-head-state"
+              sign={SIGNS[shown]}
+              isTurning={shown === 'starting'}
+              className="phone:[&_.time]:hidden"
             >
-              <span>{WORDS[shown]}</span>
-              {age && <Timed iso={age} isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'} />}
-            </span>
+              {age && (
+                <Timed
+                  iso={age}
+                  isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'}
+                  className={`font-mono text-xs font-normal normal-nums ${SIGNS[shown].tone === 'neutral' ? 'text-muted-foreground' : ''}`}
+                />
+              )}
+            </SignBadge>
           </>
         }
         acts={

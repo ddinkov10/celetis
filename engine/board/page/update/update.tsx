@@ -15,14 +15,12 @@ const whileOpen = (act: () => unknown) => () => void (updateStore.get().isOpen &
 function ControlBody({ shown }: { shown: UpdateShown }) {
   const name = `${shown.label}, Celetis`;
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
       className={cn(
-        'inline-flex min-h-6 flex-none items-center gap-[7px] rounded-[6px] [border:0] px-2 py-0 font-sans text-[0.75rem] leading-none font-normal aria-disabled:cursor-wait aria-disabled:bg-[var(--fill)] aria-disabled:text-working phone:min-h-11 phone:min-w-11 [&_.icon]:size-[13px]',
-        shown.isAccent
-          ? 'bg-[color-mix(in_srgb,var(--needs-tint)_10%,transparent)] text-needs [&:hover]:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)]'
-          : 'bg-transparent text-muted-foreground [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground',
-        !shown.isAccent && !shown.isChecking && '-me-2',
+        'aria-disabled:cursor-wait aria-disabled:opacity-70 phone:min-h-11 phone:min-w-11',
+        shown.isAccent &&
+          'bg-[color-mix(in_srgb,var(--needs-tint)_10%,transparent)] text-needs [&:hover]:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)]',
       )}
       id="update-open"
       aria-controls="update-dialog"
@@ -34,7 +32,7 @@ function ControlBody({ shown }: { shown: UpdateShown }) {
     >
       <Icon name="refresh" />
       <span className="label">{shown.label}</span>
-    </button>
+    </Button>
   );
 }
 

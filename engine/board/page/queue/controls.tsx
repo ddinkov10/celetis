@@ -2,14 +2,13 @@ import type { ComponentProps, MouseEvent, ReactNode } from 'react';
 import { Icon } from '../app/icon.tsx';
 import { IssueCount } from '../board/parts.tsx';
 import { Button } from '../ui/button.tsx';
+import { FRAME_TITLE } from '../ui/card.tsx';
 
 const DISABLED = 'aria-disabled:cursor-default aria-disabled:opacity-50';
 const PHONE_TAP = 'phone:min-h-11 phone:min-w-11';
 const PRESS =
   'active:scale-none active:[transform:scale(0.97)] aria-disabled:active:scale-none aria-disabled:active:[transform:none]';
 const ICON_PRESS = 'active:scale-none aria-disabled:active:scale-none';
-
-export const MISSES = 'No issue matches the filter.';
 
 export const isEnabled = (node: HTMLElement) => node.getAttribute('aria-disabled') !== 'true';
 const pressed = (action: () => unknown) => (event: MouseEvent<HTMLButtonElement>) => {
@@ -84,7 +83,7 @@ export function QueueSection({ title, count, children }: { title: string; count:
   return (
     <section className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center gap-2 px-1">
-        <h3 className="m-0 text-sm font-semibold text-foreground">{title}</h3>
+        <h3 className={FRAME_TITLE}>{title}</h3>
         <IssueCount count={count} />
       </div>
       {children}

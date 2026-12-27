@@ -335,7 +335,7 @@ The `px` values in this section are the sizes at that default.
 - **Body** (400, 13px, 1.5): the base text of the page, toasts, and act lines (12px).
 - **Label** (500, 13px, 1): buttons, the pane tabs, and the search field.
 - **Small** (600, 12px, 1): section labels in sentence case, such as `Waiting`. The state label and the chips use 500.
-- **Queue headings:** each h3 of Queue (Started, Up next, and Add from the board) is 13px at 600, in Ink (`text-foreground`). Queue does not follow the Section label of Shared parts, which is 12px in Ink Muted.
+- **Queue headings:** each h3 of Queue (Started, Up next, and Add from the board) follows "Frame heading" in Shared parts. Queue does not follow the Section label of Shared parts, which is 12px in Ink Muted.
 - **Mono** (400, 12px, 1): the step of a card, its foot row (number, model, level, age, and line deltas), and code act lines.
 
 ### Named Rules
@@ -360,9 +360,9 @@ you keeps a line for the cards below the fold.
   a hairline; the five destinations Home, Board, Coordinator, Control, and Throughput as 34px rows,
   each an icon and a label; and, pushed to the foot, the key hints. The controls of the board are on
   the Control screen. The Coordinator row carries the coordinator mark ("Coordinator mark") at
-  its right end. The Control row carries the mark of the controls: an 8px dot at the right end of
-  its row, Caution Amber while the tracker read or `herdr` failed, else Beacon Orange while the
-  update control shows **Update available** or **Restart needed**. When the window is short, the
+  its right end. The Control row carries the mark of the controls: an 8px dot at the right end of its row.
+  The dot is Caution Amber while the tracker read or Herdr failed. Otherwise, it is Beacon Orange
+  while the update control shows **Update available** or **Restart needed**. When the window is short, the
   destinations scroll in their own
   box down to Home and Board, so the foot keeps its place; below that height the sidebar
   scrolls inside itself.
@@ -416,35 +416,35 @@ you keeps a line for the cards below the fold.
   session. The start action shows when no session runs or the last one ended, and the view allows
   `open`. It shows no Empty while the session works or a dialog is open. The chat keeps only the
   conversation.
-- **Control screen:** the header holds the title `Control`. The body scrolls, with 20px of inset above and below (16px at the sides, 12px on a phone).
+- **Control screen:** the header holds the title `Control`. The body scrolls, with 20px of inset above and below and the side padding of Shared parts.
   It holds one centred column, at most 720px wide. Its parts are 16px apart, the gap of `ScreenBody`: five sections in this order: `Agents`,
   `Automation`, `Updates`, `Notifications, keys, and theme`, and `Board status`. A section is a
   Card Slate card with a 1px hairline, a 12px radius, and Raise. The section itself has no padding.
-  Its head has 14px at the top, 16px at the sides, and 10px at the bottom. It holds a 14px 600 Ink heading.
+  Its head has 14px at the top, the side padding of Shared parts, and 10px at the bottom. It holds the frame heading (see "Frame heading").
   A 12px Ink Faint description sits 2px below the heading. A settings row (see "Settings row") has its label and its control on one line.
   The section `Notifications, keys, and theme` holds `Notifications`, `Single-key shortcuts`, `All shortcuts`, and `Theme`.
   `Notifications` and `Single-key shortcuts` are switches (see "Switch"). The row `All shortcuts` is a button with a `?` key cap and a chevron.
-  With no hover, `Single-key shortcuts` and `All shortcuts` do not show. The status rows of `Board status` are the tracker read, `herdr`, and the daemon.
+  With no hover, `Single-key shortcuts` and `All shortcuts` do not show. The status rows of `Board status` are the tracker read, `Herdr`, and the daemon.
   Each status row is full width, at least 48px high, with a dot and words and no ellipsis. Refresh is in the tracker row.
   The section `Agents` shows the agent order as an inline list (see "Agent order").
 - **Home:** a screen with a header and a scrolling body. The body has 20px of inset above and below,
-  16px at the sides (12px on a phone). The frames are 24px apart. The header holds the title `Home`
-  and the tabs All, Running, Needs you, Failed, and Done (each with its count). The frame `Needs
+  and the side padding of Shared parts. The frames are 24px apart. The header holds the title `Home`
+  and the tabs All, Running, Needs you, Failed, and Done (each with the Count of Shared parts). The frame `Needs
   you` is on the tabs All, Needs you, and Failed. It comes first at every width, with the heading
   `Needs you` (`Failed` on that tab). Its header holds `You looked at <time>` when a last look
   exists, and the button `Got it`. If no row waits for you, the frame shows `Nothing waits for you`,
   with the line `No agent works now.` when no agent works. Otherwise the line is `<n> agents work. A
   session shows here when it needs you.`. On the tab Failed, the frame shows `No
-  run failed.` when other rows wait for you. On the tab Needs you, it shows `No issue needs you.` in
+  run failed` when other rows wait for you. On the tab Needs you, it shows `No issue needs you` in
   the same case. The rows of Needs you and of Done are the shared `IssueRow` of Board, in the shared
-  `FRAME` (see "Issue row"). An unread row has a 6px Current Blue dot. A Needs you row uses the
+  `FRAME` (see "Issue row"). An unread row has the unread dot (see "Unread dot"). A Needs you row uses the
   large size and has the buttons `Open` and `Done`. A Done row uses the compact size and has the
   button `Done`. An unread title is 500 in Ink, and a read title is 400 in Ink Faint. No row is
   dimmed, and no text of a row is below 12px. On All, from 1100px, a side column of 336px beside
   Needs you holds the panels `Agents`, `Waited for you, last 24 hours`, and `Engine`. On Running,
   `Agents` takes the full width. Below 1100px, the frames stack in this order: Needs you, the side
   column, then Done. The side column is one frame. Its panels are divided by a hairline. Each panel
-  has 16px of padding, and 12px at the sides on a phone. Each heading is 13px at 600 in Ink. The
+  has 16px of block padding and the side padding of Shared parts. Each heading follows "Frame heading". The
   curve of `Waited for you, last 24 hours` has its start time at the left end and `Now` at the right
   end. It has a dashed line at the last look when a look exists, and no gridlines and no dots. It is
   `aria-hidden`, and the count is in a text for a screen reader. The frame `Done since you looked`
@@ -547,7 +547,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   an 8% tint and a 28–30% border of their state color.
 - **State label:** a Badge with the state icon and the state word. It holds one line, and an ellipsis cuts the word; its full text is in `title`. The text is the state color mixed with Ink (30% Ink for blue and red, 20% for orange and amber) on the same tint, 4.5:1 in both themes. Set-aside, stopping, and the quota and slot waits use the neutral tone.
 - **Issue state:** `Open` or `Closed` in the same neutral form, with an icon.
-- **Count:** a neutral chip with the number. It follows the name of a column, group, fold, or Queue heading. It also shows in an epic row and on the Conversation and Queue tabs. A screen reader hears `issue` or `issues` after the number of a column, a stage, a group, a fold, or an epic row. A Queue heading follows the same rule. Navigation and the Agents tab use the orange Badge (see Navigation).
+- **Count:** a neutral chip with the number. It follows the name of a column, group, fold, or Queue heading. It also shows in an epic row, on the Conversation and Queue tabs, and on the tabs of Home. A screen reader hears `issue` or `issues` after the number of a column, a stage, a group, a fold, or an epic row. A Queue heading follows the same rule. Navigation and the Agents tab use the orange Badge (see Navigation).
 - **Gate:** an 18px label in the state row of a card with no state. `auto` is Go Green on a 13% green tint. While auto mode is off or stopping, it reads `auto off` in Ink Muted text with a 1px dashed strong hairline and no fill. `manual` shows no gate label.
 - **Start label:** the model and the level of a ready card, as plain Geist Mono text in Ink Faint in the foot row. A pinned value has a small pin before it. The full name is in `title` and `aria-label`.
 
@@ -558,11 +558,11 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 - **Shadow Strategy:** Raise (see Elevation & Depth).
 - **Border:** a 1px hairline; the strong hairline on hover.
 - **Internal Padding:** 12px 14px on an issue card, with an 8px gap between rows. A trend tile pads
-  its top block by 20px, and by 16px at the sides on a phone (see "Trend tile").
+  its top block by 20px. Its sides use the Frame padding of Shared parts (see "Trend tile").
 - **Anatomy:** one card form in each column. The state row holds the state label, then the step in
   Geist Mono or the gate, and the Lane Track at the right. The title row holds the unread dot and the
   title in Title type, at most two lines. The foot row starts with the agent icon, the number, the model,
-  and the level. With no agent, it starts with the icon of the type. Then come the age, the line
+  and the level. The number is 12px Geist Mono. With no agent, it starts with the icon of the type. Then come the age, the line
   deltas, the buttons, the run menu, the foot act, and More. A part shows only when it applies. Notes,
   such as a failure, an act line, or a warning, sit between the title and the foot row.
 - **More below:** a button in its own row under the list of Needs you, from a pane width of 780px, while
@@ -570,9 +570,9 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   hairline, Raise, and Ink Muted text at 500, 13px. It reads `<n> more below` after a
   down chevron. Hover moves to Ink text and a 60% Ink Faint border. A press goes to the first card
   below and focuses it.
-- **Unread dot:** a 7px Ink dot with a 3px ring of 14% Ink, in the title row before the title. It
+- **Unread dot:** a 7px Ink dot with a soft ring (3px, 14% Ink), before the title. It
   shows while Home holds a change of the issue that you did not open. Hover, focus, and a blur
-  of the window do not remove it. A human session keeps its own turn mark.
+  of the window do not remove it. A human session keeps its own turn mark. The same dot marks a changed card, a changed row on Home, and the Coordinator mark. On the item Coordinator, the dot shows an ended turn that the chat did not show.
 - **Card that waits for your answer:** the state `waits`. It has the same surface as each other card.
   It has no Beacon Orange surface, no orange border, and no pulse. The orange state label, the primary
   button, and the first place in Needs you carry the signal.
@@ -591,7 +591,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   that you have not seen, the item carries the quiet mark: the dot is Beacon Orange in place of Ink Muted, the state words
   `your turn` are Beacon Orange, and the title takes weight 600, with no tint, no border change, and
   no pulse. On a narrow width the state words shorten with an ellipsis before the title does. A seen ended turn keeps the Ink Muted dot and `turn ended`. A dialog item keeps its
-  55% Beacon Orange border and its tint.
+  55% Beacon Orange border and its tint. The state words stay lowercase, because they stand in small text after the session name, not in a Badge.
 - **Epic group row:** a full-width button of one line, 40px high at least (44px on a phone). It has a
   Veil fill, a 1px hairline, and a 12px radius. Hover moves to Veil Strong and the strong hairline. It
   holds a chevron (right closed, down open), the title with an ellipsis, the number in Geist Mono, and
@@ -604,19 +604,19 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   phone). Started rows are `large`, and the other rows are `compact`. On Home, the Needs you rows
   are `large`, and the Done rows are `compact`. The line of facts is 12px in Ink Faint, and its
   state word takes the tone color at 500. It holds the state word of a started row, the issue number
-  in Geist Mono, and the facts of the row. Such facts include the agent of a started row, the next
-  step of a waiting row, and the commit and time of a History row. Each row after the first has a
+  in 12px Geist Mono, and the facts of the row. Such facts include the agent of a started row, the next
+  step of a waiting row, and the commit and time of a History row. The agent shows its full name, in Geist. Each row after the first has a
   1px hairline above it. The hover fill is Veil. A row that its list did not hold rises in (see Key
   Characteristics).
-- **Issue row frame:** the rows of a Queue or History list stand in one frame: Card Slate, a 1px hairline, a 12px radius, and Raise. The frame clips its rows to the radius. The Started and Up next headings stand 8px above their frame. The Add from the board heading is inside its frame.
-- **Issue row notes:** each note is a 13px line of text in Ink Muted, below the line of facts. A long note wraps. A started row shows its item error and its act text, when each exists.
+- **Issue row frame:** the rows of a Queue or History list stand in one frame: Card Slate, a 1px hairline, a 12px radius, and Raise. The frame clips its rows to the radius. The Started and Up next headings stand 8px above their frame. The Add from the board heading is inside its frame. Each heading has the frame heading form of Shared parts.
+- **Issue row notes:** each note is a 13px line of text in Ink Muted, below the line of facts. A long note wraps. A started row shows its item error and its act text as notes, when each exists. The failure label is not a note.
 - **Issue row title:** in History and on Home, the title is a button that opens the details of the
   issue. In Queue, the title is plain text. An unread title is 500 in Ink, and a read title is 400
   in Ink Faint. On a phone each title button has a 44px tap area (`TAP`). Only the hit area
   grows; the layout stays the same.
-- **Issue row mark:** on Home, an unread row shows a 6px Current Blue dot with the label `Unread`. A
+- **Issue row mark:** on Home, an unread row shows the unread dot (see "Unread dot"). A
   read row shows no dot.
-- **Issue row state:** the state word and the sign of a started row take their tone from `engine/board/tones.ts`. A quota wait is neutral. A landed History row has a neutral sign.
+- **Issue row state:** the sign of a row (tone, icon, and word) comes from `engine/board/tones.ts`. Board cards show the sign of the card. A Started row of Queue shows the sign of its card. With no card, or with a card that has no state, it shows its entry state. The entry state is one of Starting, Works, Waits for a usage limit, Waits for your approval, or Stopped. Only the queue knows it. A Home row shows the sign of its card, except a Done row, which shows a neutral check sign. A needs row or a failed row on Home with no card shows `Waits for your step` or `Failed`. An Up next row shows its place in line and no sign. An Add from the board row shows a pending icon, with `Ready to add` as its title and accessible name. `engine/board/page/queue/add.tsx` holds this sign, not `engine/board/tones.ts`. When its card has a state, the state word of the card is a fact of the row. The failure label is its own fact. A quota wait is neutral. A landed History row has a neutral sign.
 - **Issue row step bar:** one segment for each step, with the step name in 12px under it. The bar is at most 440px wide. A started row without lane steps shows its step as a fact of the line instead. The current step segment has the tone of the state, and its name is Ink.
 - **Issue row acts:** the order tools of Queue (move up, move down, remove) show on hover and when focus is in the row. On a device with no hover, they always show.
   The visual act of History has three forms. When the visual is ready, it is the link `Open visual`. When there is no visual, it is the button `Make visual`, which reads `Starting visual` after a press or while the server reports `starting`. While the visual is made, it is the status line `Making visual`. Each names itself by `aria-label`. Each visual act is 28px high (44px on a phone).
@@ -671,11 +671,11 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
 The tile of Throughput. It is a card with no action: no hover change, no tooltip, no focus stop.
 
 - **Shape:** a card with a 1px hairline, a 12px radius, and Raise. Its top block has 20px of
-  padding, and 16px at the sides on a phone. The block of the bars and the foot line has 16px above
+  padding above and below. Its sides use the Frame padding of Shared parts. The block of the bars and the foot line has 16px above
   and below, and the band has 10px above and below. The tile has the role `group`. Its name gives
   the label, the count or median, and the change. It also gives the source, except in a read state
   or with too few landings. Two tiles sit in one row from 720px; they take one column below 720px.
-- **Parts, top to bottom:** the label (600, 13px, Ink Muted). Then the value, with its direction
+- **Parts, top to bottom:** the label (600, 13px, Ink Muted; it names a value, not a frame). Then the value, with its direction
   icon before it. Then one line of 13px Ink Faint, which states the change. Then a band of two
   cells, `Last 7 days` and `7 days before`, at 13px: the labels in Ink Faint and the values in Geist
   Mono in Ink. Then the bars. Then the foot line (12px, Ink Faint): the sample of a median, the
@@ -752,10 +752,10 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
 - **Theme control:** a radio group of three icon segments at the end of the row `Theme` of Control. It uses the Segmented control.
   Each segment is 36×26px (44×44px on a phone) and has a 14px icon: a half-filled circle, a sun, or a moon.
   The row shows the word of the choice (`System`, `Light`, or `Dark`) in 13px Ink Faint before the group.
-- **Update control:** a 24px button in the section `Updates` of Control (44px high on a phone)
+- **Update control:** the secondary Button in the section `Updates` of Control, 28px high (44px on a phone)
   whose label names the update state. Only **Update available** and **Restart needed**, the states
   that need you, take the accent: Beacon Orange text on a 10% Beacon Tint fill (13% on hover).
-  Each other state is Ink Faint, as the other buttons of Control.
+  Each other state uses the secondary Button text color, Ink (`text-foreground`). In its busy state the button is dimmed and adds no spin.
 - **Agent order:** the inline list of the section `Agents` of Control, with no trigger and no
   layer. A row is 40px high (48px on a phone) with an 8px radius: the 24px handle (44px on a
   phone), the rank, an 18px icon disc, the name with a 12px Ink Faint detail, and the badge. A
@@ -766,8 +766,7 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
 - **Coordinator mark:** a 7px state mark on the item Coordinator of the sidebar, the rail, and the
   bottom bar. The mark changes its shape with the state: an empty Ink Faint ring for no session, a
   Current Blue ring while it starts, a Current Blue dot while it works, an Ink Muted dot at an
-  ended turn, and a Beacon Orange diamond while the host shows a dialog. A second 7px Ink dot with
-  a soft ring marks an ended turn that the chat did not show. After a failed read the mark drops to
+  ended turn, and a Beacon Orange diamond while the host shows a dialog. The unread dot (see "Unread dot") marks an ended turn that the chat did not show. After a failed read the mark drops to
   0.55 opacity.
 
 ### Coordinator panel
@@ -775,10 +774,10 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
 A conversation column that fills the area Coordinator, with no frame and no radius.
 
 - **Head:** the screen header, 64px high (56px on a phone), with the title in Title type.
-  It shows the host in 11.5px Geist Mono Ink Faint and the state pill with its age.
+  It shows the agent name in 12px Geist in Ink Faint. An agent that the registry does not know shows its ID. With no agent, no name shows. It also shows the state with its age.
   Its acts are text-style acts (Interrupt, End session, Go) at the right. It has no Close.
-  On a phone the host and the age hide. The state word stays, and Go is a 44px icon button.
-  The pill is Current Blue on a 12% tint while it starts or works, and Beacon Orange on a 12% tint for a dialog. Its text and its age take the mix of the state label.
+  On a phone the agent name and the age hide. The state word stays, and Go is a 44px icon button.
+  The state uses the same Badge as a card, so `Starting` shows while the session starts. Its age takes the mix of the state label.
 - **Lines:** the line of a failed read or an ended session sits under the head on Veil at 12.5px
   (a failed read adds a 3px Fault Red edge), and the chat dims to 0.7.
 - **Chat:** Geist at 13px on 1.55, Ink, in a column of at most 72ch with at least 20px of side padding.
@@ -865,7 +864,7 @@ While a save runs, it is dimmed with a progress cursor.
 
 A row has a 13px 400 Ink label, a value or a control at the end, and a 12px Ink Faint help line.
 The help line sits under the line of the label and the control. The control does not wrap on a phone.
-Each row has a top hairline and a 16px inset, 10px above and below, and a height of 48px or more.
+Each row has a top hairline, the Frame padding of Shared parts, and 10px above and below. Its height is 48px or more.
 
 ### Key cap
 
@@ -883,13 +882,18 @@ action holds only the visible text of the toast and ends with `Actions available
 
 ### Shared parts
 
+- **Title:** no screen shows the `Intent: ` prefix, because each issue of the workflow has it. One function cuts it.
+- **Words:** the product name is Herdr on each screen. Each status value starts with a capital, except the state words of the strip of human sessions and the gate labels `auto` and `auto off`. The strip words stay in small letters, because they follow the session name in one line of text, not in a state Badge.
 - **Section label:** a heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name.
 - **Empty:** one 13px Ink Faint line with no box. Its title is Ink Muted at 500, and an optional
   second line stays Ink Faint. A `clear` icon in Go Green stands before the title when Needs you is
   clear.
+- **Empty text:** these three empty lines of Home use this form. Each has no final period: `No issue needs you`, `No run failed`, and `Nothing finished since you looked`. A Queue or History filter with no match shows `No issue matches the filter`.
 - **Empty with an icon:** a centred block with a 40px tile that holds the icon. The tile stands 14px
   above the title. The title is 14px at 600 in Ink, and the text is 13px in Ink Faint. An optional
   action sits 18px below the text.
+- **Frame padding:** a frame pads its sides by 16px from 720px, and by 12px on a phone. Its parts keep the same sides.
+- **Frame heading:** the heading of each frame on Home, Queue, and Control is 14px at 600 in Ink. So is the stage `Not in a step` of Pipeline on a phone. The one exception is the 13px label of a Throughput tile, which names a value, not a frame.
 - **State label and count:** see Chips.
 
 ## Do's and Don'ts

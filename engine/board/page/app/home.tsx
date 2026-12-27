@@ -8,6 +8,7 @@ import { AgentsPanel, CurvePanel, EnginePanel } from '../inbox/side.tsx';
 import { agentSessions } from '../inbox/slots.ts';
 import { useInbox } from '../inbox/store.ts';
 import { useShellStore } from '../store.ts';
+import { Badge } from '../ui/badge.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { SCREEN, ScreenBody, ScreenHeader } from './screen.tsx';
 
@@ -97,9 +98,9 @@ export function Home() {
               {TABS.map((each) => (
                 <TabsTrigger key={each} value={each}>
                   {each === 'all' ? 'All' : each === 'running' ? 'Running' : WORD[each]}
-                  <span className="text-[0.6875rem] text-muted-foreground tabular-nums">
+                  <Badge variant="number">
                     {each === 'all' ? rows.length + running : each === 'running' ? running : count(each)}
-                  </span>
+                  </Badge>
                 </TabsTrigger>
               ))}
             </TabsList>

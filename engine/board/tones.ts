@@ -31,12 +31,22 @@ export type Sign = Readonly<{ tone: Tone; icon: string; word: string }>;
 
 const sign = (state: string, word: string): Sign => ({ ...toneOf(state, false), word });
 
-export function entrySign(state: QueueEntry['state'], hasError: boolean): Sign {
-  if (state === 'me-gate') return sign('blocked', 'Waiting for approval');
-  if (hasError || state === 'error') return sign('failed', 'Stopped');
-  if (state === 'quota-wait') return sign('quota-wait', 'Waiting for quota');
-  return state === 'starting' ? sign('starts', 'Starting') : sign('works', 'Running');
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+export function cardSign(card: Card, isMuted = false): Sign {
+  const word = card.state ? capital(stateLabel(card) || 'Blocked') : card.step ? `Next: ${card.step}` : 'No step';
+  return { ...toneOf(card.state, isMuted), word };
 }
+
+export function entrySign(state: QueueEntry['state'], hasError: boolean): Sign {
+  if (state === 'me-gate') return sign('blocked', 'Waits for your approval');
+  if (hasError || state === 'error') return sign('failed', 'Stopped');
+  if (state === 'quota-wait') return sign('quota-wait', 'Waits for a usage limit');
+  return state === 'starting' ? sign('starts', 'Starting') : sign('works', 'Works');
+}
+
+export const startedSign = (card: Card | undefined, state: QueueEntry['state'], hasError: boolean): Sign =>
+  card?.state ? cardSign(card) : entrySign(state, hasError);
 
 export function queueSign(state: 'empty' | 'running' | 'me-gate' | 'error', isBusy: boolean): Sign {
   if (isBusy) return { ...PENDING, word: 'Saving the queue' };
@@ -49,12 +59,11 @@ export function homeSign(
   row: Readonly<{ kind: 'needs' | 'failed' | 'done'; ended: Readonly<{ step: string }> | null }>,
   card: Card | undefined,
 ): Sign {
-  const upper = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
   if (row.kind === 'done') {
-    return { tone: 'neutral', icon: 'check', word: row.ended ? upper(`${row.ended.step} ended`) : 'Landed' };
+    return { tone: 'neutral', icon: 'check', word: row.ended ? capital(`${row.ended.step} ended`) : 'Landed' };
   }
-  const label = card && stateLabel(card);
+  if (card) return cardSign(card);
   return row.kind === 'needs'
-    ? { tone: 'needs', icon: 'target', word: upper(label || card?.reason || 'Waits for your step') }
-    : { tone: 'danger', icon: 'alert', word: upper(card?.failure?.label || label || 'The run failed') };
+    ? { tone: 'needs', icon: 'target', word: 'Waits for your step' }
+    : { tone: 'danger', icon: 'alert', word: 'Failed' };
 }
