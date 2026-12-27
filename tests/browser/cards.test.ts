@@ -13,8 +13,7 @@ test('an override of a failed step does not say that the step made no progress',
   expect(await entry.getAttribute('title')).toBe('Start the triage step again');
 });
 
-test('the bottom bar shows the unseen dot of the coordinator', async ({ page, board }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'the bottom bar is of the phone width');
+test('the bottom bar shows the unseen dot of the coordinator', { tag: '@phone' }, async ({ page, board }) => {
   await emptyScene(page, board, (next) => {
     next.coordinator = coordinatorView({ state: 'turn-ended' });
   });

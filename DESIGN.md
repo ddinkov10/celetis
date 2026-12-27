@@ -915,7 +915,7 @@ action holds only the visible text of the toast and ends with `Actions available
 - **Do** use the existing ease `cubic-bezier(0.2, 0.8, 0.2, 1)` for entrances and 0.15s for color
   and border transitions.
 - **Do** stop all animation and transition under `prefers-reduced-motion: reduce`.
-- **Do** check every change at desktop width and at 375×812 in Chromium.
+- **Do** check every change at 1440×900 in Chromium. The phone checks are deferred (`AGENTS.md`, "The board").
 
 ### Don't:
 

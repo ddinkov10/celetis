@@ -19,6 +19,7 @@
 - `classify` in `scripts/verify.ts`, `toolPins` in `scripts/install-tools.ts`,
   `.github/workflows/test.yml`, `AGENTS.md`, "Verify gate", and Land step 3 of
   `skills/implement/SKILL.md`.
+- ddinkov10/celetis#642: the amendment that defers the checks at the phone width.
 - [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts,
   has no `verify`.
 
@@ -87,6 +88,15 @@ day is ok and on fail to open issue".
 
 `AGENTS.md`, "Verify gate", holds the rule.
 
+**The decision of the maintainer for the phone width** (#642, 2026-12-27). The first words
+are: "we lose too much time to check the agent board in mobile viewport." The next words are: "for now we
+have to defer it and focus only on desktop viewport so we move fast". The maintainer also said: "later we
+will go back to supporting it".
+
+The unattended session of `specify` chose the form, and the maintainer did not approve it. The browser
+tests have one project, `desktop` (1440×900). The phone layout and the phone branches of the tests stay
+in the code. `AGENTS.md`, "The board", holds the rule.
+
 **The three kinds of test.** A unit test is a tracked file `<name>.test.ts` in the same folder as its
 tracked `<name>.ts` module. That folder is `engine/board/` itself, or one level or more below
 `engine/lib/` or `engine/board/`. So `engine/lib` holds no test, and `engine/board/page/` holds
@@ -147,6 +157,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   this risk for speed.
 - Tension: 4 Product neutrality: the check of the general-text rule went with the tests, so only
   review finds a product word in a skill. Goal 1 is higher, and the tests went for speed.
+- Tension: 3 Verified landing: a fault of the board that shows only at the phone width can land, and no
+  daily run finds it. Goal 1 is higher, and the maintainer asked for this (#642).
 - Hard limits and non-goals: none touched. The gate must still pass on the tip that lands.
 
 ## Alternatives considered
@@ -171,6 +183,11 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   decided when to run the tests, and a build task of a board change often ran every file (#636).
 - **A tool selects the files of a task** (`--only-changed` of Playwright). Rejected: it selects no
   test for an edit of a board page file, because the tests open the built page.
+- **Two sizes, `desktop` and `phone`.** The former state. Dropped by #642: the maintainer said that
+  the phone checks take too much time.
+- **Keep the project `phone`, and select `desktop` with a flag or an environment variable** (#642).
+  Rejected: a run that forgets the flag tests the phone again, and a variable adds an option that no
+  one asked for.
 
 ## Consequences
 
@@ -180,7 +197,8 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - **A check of the pure logic, of one landing, and of the board.** The pure logic that a unit test
   covers has an automatic check, which runs in the gate. The daily run covers one landing, with the
   landing `merge` and the local tracker. A regression in that landing can still pass the gate, and it
-  shows within about a day. The browser tests cover the board and the logic demo page, at two sizes.
+  shows within about a day. The browser tests cover the board and the logic demo page, at one size, 1440×900.
+  Phone faults can collect until the return of the phone (`scripts/README.md`, "The browser tests").
   Each `verify` runs them before the landing of a `feature`, `bug`, or `hotfix` change. A `chore`
   change and a `quick` change (ADR-0221) have no `verify`. So a fault that they check can pass the
   gate, and it shows in the daily run within about a day. The other code has no such check, and a

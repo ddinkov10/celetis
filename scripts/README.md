@@ -485,7 +485,7 @@ the checkout of the caller during a run, because `down` then exits 1.
 ## The browser tests
 
 A file `tests/browser/<name>.test.ts` opens the board of a real daemon in headless Chromium, with
-Playwright Test on Bun. It runs at two sizes: `desktop` (1440×900) and `phone` (375×812). The verify
+Playwright Test on Bun. It runs at one size, `desktop` (1440×900). The verify
 gate does not run it, and no landing runs it. Run the tests from the root of the checkout:
 
 ```sh
@@ -508,6 +508,18 @@ To run one file, add its path, for example `tests/browser/board.test.ts`, at the
   (200 seconds) leaves its lab too. Another session can have a
   lab too. Find the right `/tmp/<id>` by the checkout and the fixture `celetis-test-*` in its `lab.json`.
   Remove the lab with `herdr-lab.ts down <id>` ("The forms").
+- **The phone.** The checks at the phone width are deferred (`AGENTS.md`, "The board"), so the config
+  has no phone project. The tag `@phone` marks a test that is only for the phone, and `desktop` leaves
+  it out. The phone branches of the other tests stay, although no run reaches them. A new or changed
+  test needs no phone branch.
+- **The return of the phone.** Only the maintainer asks for it. Then:
+  1. Add the phone project to `projects` of `tests/browser/playwright.config.ts`:
+     `{ name: 'phone', use: { viewport: { width: 375, height: 812 }, hasTouch: true } }`.
+  2. Run all browser tests, and repair what fails.
+  3. Put the second size back. Update these documents: `AGENTS.md` ("Verify gate" and "The board"),
+     `DESIGN.md`, `.impeccable/design.json`, `PRODUCT.md`, `engine/board/README.md`, this section,
+     ADR-0020, and ADR-0029.
+     Remove the deferral there.
 
 ## The pin installer
 

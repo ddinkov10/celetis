@@ -1026,7 +1026,7 @@ theme of the OS until the maintainer picks Light or Dark. It carries its fonts, 
 in `engine/board/fonts/` with their licence (`OFL.txt`, the SIL Open Font License 1.1), and it loads
 nothing from the network. The labels, the DOM order, the ARIA names, the focus rules, and the copy of
 each screen are in `engine/board/page/`, and the marks of the agents are the
-[agent icons](agent-icons.md). A UI change is checked in Chromium at desktop width and at 375×812.
+[agent icons](agent-icons.md). A UI change is checked in Chromium at 1440×900 only. The phone checks are deferred (`AGENTS.md`, "The board").
 A person acts on the keys and the errors below.
 
 **The layout.** The page is one shell with five areas, Home, Board, Coordinator, Control, and

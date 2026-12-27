@@ -14,9 +14,9 @@ and the form of the capture. A step number in this file is a step of `<plugin>/r
   **Today**: the screen as the trunk has it. It exists only where "Where the variants live" says.
   `1` to `N` are the new variants. A missing, unknown, or out-of-range value of the switch opens
   on `1`, also the value `0` when the prototype has no `0`.
-- The `AGENTS.md` of the product names its kind and each difference from the default row, for
-  example a tablet size. When the page itself uses a key of the picker, `AGENTS.md` names the
-  replacement key.
+- The `AGENTS.md` of the product names its kind and each difference from the default row. Examples
+  are a tablet size that it adds and a default size that it leaves out. When the page itself uses
+  a key of the picker, `AGENTS.md` names the replacement key.
 - When `AGENTS.md` names no kind, take the kind from the code, and show it in step 1.
 - A product with two kinds, for example a web app and a mobile app, uses the row of the screen that
   the change touches.

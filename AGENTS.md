@@ -167,9 +167,8 @@ BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-instal
   names this run as a scenario of its Verify phase. When the plan does not name it, run it too.
   - The browser tests are not the full suite, which is `scripts/verify.ts`. So the rule that a
     Verify phase runs no full suite does not stop this run.
-  - The scenario names each test at each size where it runs. The `--list` output of the command
-    gives them. A test that its own code skips at one size is not named at that size, and it must
-    pass at the other size.
+  - The scenario names each test that the `--list` output of the command gives. Each one passes, and
+    none is skipped.
   - The scenario names its inputs: `engine/`, `tests/browser/`, `tests/lab.ts` and the files that it
     uses, and the logic demo page. A result keeps its value, and the run repeats, only by
     `plugins/celetis/references/procedures/runtime-verification.md`, "Evidence lifetime".
@@ -256,13 +255,31 @@ one squash commit on `main` with no PR. The landing is the last act of a change.
 
 - Keep the trust boundaries of the trust files. `engine/board/README.md`, "The trust boundary",
   names each trust file and maps it to its rules.
-- Check a UI change in Chromium at desktop width and at 375×812.
+- Check a UI change in Chromium at 1440×900. No UI check has a second size.
+- **The phone checks are deferred** (#642). The phone width is each width below 720 px. Until the
+  maintainer ends the deferral:
+  - A step runs no check, test, capture, scan, or review at the phone width. This covers the board and
+    the logic demo page (`plugins/celetis/skills/prototype/logic-demo.html`).
+  - This holds also when a skill, a module, a lesson rule, or `impeccable` names the phone, a mobile
+    viewport, or each size. Do only the desktop part. This is no conflict with the lesson rule and no
+    reason for a stop.
+  - The phone layout stays in the code. Remove no phone rule only because of the deferral. A new or
+    changed part needs no phone layout, unless its spec or plan orders one.
+  - Fix no finding that shows only at the phone width.
+  - A spec or a plan from before #642 can name the phone width. Build the phone layout that it orders.
+    Leave out its checks, captures, and browser tests at that width. A missing phone result is then no
+    FAIL and no missing evidence. Give a phone-only test of such a lane the tag `@phone`.
+  - An issue that asks only for something at the phone width waits for the return of the phone. A step
+    that starts on it puts it on hold with that reason.
+  - Only the maintainer ends the deferral. `scripts/README.md`, "The browser tests", gives the steps of
+    the return.
 - Edit the global rules of the board in `engine/board/page/app.css`, and write each other rule as
   utilities of its owner component.
 
 A look decision of the board uses these two facts:
 
-- The kind is web, with the default row of `prototype` (`plugins/celetis/references/procedures/ui/platform-rows.md`, "The platform rows").
+- The kind is web. Its row is the default row of `prototype` with one difference: the only size is
+  1440×900 (`plugins/celetis/references/procedures/ui/platform-rows.md`, "The platform rows").
 - The UI command of the board is its dev server, in the form of `engine/board/README.md`, "Start".
   Run it from the root of the checkout, after the install of "Verify gate":
 

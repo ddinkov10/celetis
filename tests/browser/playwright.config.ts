@@ -11,8 +11,5 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: 'list',
-  projects: [
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
-    { name: 'phone', use: { viewport: { width: 375, height: 812 }, hasTouch: true } },
-  ],
+  projects: [{ name: 'desktop', grepInvert: /@phone/, use: { viewport: { width: 1440, height: 900 } } }],
 });

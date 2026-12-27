@@ -2,6 +2,11 @@
 
 How a build task uses `impeccable`, and the finish review after the design review. The skills `implement` and `plan` cite it.
 
+## Contents
+
+- "The build tasks"
+- "The finish review"
+
 ## The build tasks
 
 1. **What runs.** Setup steps 1 and 3 of the loaded `SKILL.md` of `impeccable`:
@@ -43,10 +48,11 @@ The finish-review task runs after the design-review task, on web and mobile. It 
    - Without a record, review the screen as the change leaves it.
 4. **The captures.** They replace `first-viewport` of section 7, which needs the selectors that only a build of new work has.
    - On the web, run the CLI verb `shot` as Setup step 1 of the loaded `SKILL.md` says. Run it from the root of the product.
-   - Give `shot` the URL of the page, `--viewport 1440x900,375x812`, and `--out .impeccable/review`.
-   - Rename `1440x900.png` to `desktop.png` and `375x812.png` to `mobile.png`.
+   - Take the sizes from the platform row of the product (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows").
+   - Give `shot` the URL of the page, `--viewport` with each size as `<W>x<H>` and a comma between two sizes, and `--out .impeccable/review`. The default web row gives `--viewport 1440x900,375x812`.
+   - Rename `1440x900.png` to `desktop.png` and `375x812.png` to `mobile.png`. A file of another size keeps its name.
    - With more than one screen, write each screen to `.impeccable/review/<screen>/` first.
-   - Then rename its files to `<screen>-desktop.png` and `<screen>-mobile.png` in `.impeccable/review/`.
+   - Then move its files to `.impeccable/review/` with the prefix `<screen>-`, for example `<screen>-desktop.png`.
    - On mobile, take the simulator or emulator captures of the platform row (`<plugin>/references/procedures/ui/platform-rows.md`).
    - Validate each capture as section 7 says.
    - Name each capture path as required in the packet.
@@ -63,6 +69,7 @@ The finish-review task runs after the design-review task, on web and mobile. It 
    - the original request: `Who`, `Problem`, and `Done when` of the spec;
    - the confirmed answers: the verdict and the answers of the pick in the `## Prototype` record;
    - the artifact paths: the UI files of the lane diff;
+   - the sizes of the platform row as the full viewport set of the product, and a line that no capture of another size is required;
    - the direction contract: the surface brief of the target (`surface-brief read`), else a line that the change has none;
    - the chosen composition: the captures of the pick from the record, named as the critique reference;
    - on a comp-led build of the record, the approved comp from its capture comment, in the approved-comp slot;
@@ -78,6 +85,8 @@ The finish-review task runs after the design-review task, on web and mobile. It 
    - The task report names the substitution and its cause.
 9. **The dispositions.** The task is an unattended run of section 7, also in a session with a question tool.
    - After `fix`, send the recaptures for the verdict by the item "The finish reviewer" of `<plugin>/references/procedures/design/<host>.md`.
+   - After a `recapture` that names only sizes outside the platform row, answer one time in the same way. Send the packet line about the sizes, and ask for the full review. This answer is no correction round.
+   - A second such return ends the review. Write `recapture` as the disposition word.
    - Each fix keeps the pick (ADR-0060 of the plugin `celetis`).
    - A fix or a rebuild that replaces the composition of the pick does not run. It goes into the report as a finding that needs a new look.
    - The same holds for a fix or a rebuild that discards content that the maintainer approved.
@@ -89,5 +98,6 @@ The finish-review task runs after the design-review task, on web and mobile. It 
 12. **The report.** The first line of the task report is this line:
     `Finish review: <the last disposition word>; open material fixes: <each | none>; needs a new look: <each | none>; substitution: <the cause | none>; missing captures: <each | none>; missing inputs: <the reviewer line | none>`
     - Write the last disposition word verbatim.
+    - `missing captures` lists no size outside the platform row.
     - When item 2 or item 5 ends the task, write `none` as the disposition word. Put the printed line after the report line.
     - A word other than `ship` does not fail the task and adds no hold.

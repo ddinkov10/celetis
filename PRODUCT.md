@@ -49,7 +49,7 @@ agent that waits.
   `hotfix`), and each lane has its own ordered steps. Only a person starts the lane `quick`. A gate says
   who starts a step: `manual` (a press of Run) or `auto` (auto mode of the daemon).
 - The maintainer works mostly on macOS. The board is checked in Chromium browsers only.
-- Each board UI change is checked at desktop width and at 375×812.
+- Each board UI change is checked at 1440×900 only. The phone checks are deferred (`AGENTS.md`, "The board").
 
 ## Capabilities and Constraints
 

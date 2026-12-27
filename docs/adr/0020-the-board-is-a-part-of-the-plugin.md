@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-27
 
 ## Related
 
@@ -109,8 +109,9 @@ in the log line and in the browser storage keys.
 - `board/README.md` names the source commit. It points to this record for the link to the source
   repository.
 - `AGENTS.md` has a short section "The board". It holds the two rules of the old `AGENTS.md` of the
-  board that no other file holds: keep the trust boundaries of the board, and check a UI change
-  in Chromium at desktop width and at 375×812.
+  board that no other file holds. One rule keeps the trust boundaries of the board. The other rule checks
+  a UI change in Chromium. The size of that check is in `AGENTS.md`, "The board"; #642 deferred the phone width
+  (ADR-0029).
 - The acceptance row of `v2.2.1` in `docs/celetis-flow.md` becomes a row of `board/` at source
   commit `95144d3`. That commit has the board code of the release commit `2014361`.
 
