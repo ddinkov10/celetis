@@ -18,6 +18,7 @@ describe('parseBrief', () => {
       reason: 'J1 covers the words.',
       lessons: ['one'],
       readAt: 'abc1234',
+      unnamed: null,
     });
   });
 
@@ -82,6 +83,7 @@ describe('parseBrief', () => {
       reason: 'J1 covers the words.',
       lessons: ['one'],
       readAt: 'abc1234',
+      unnamed: null,
     });
   });
 
@@ -146,5 +148,62 @@ describe('parseBrief', () => {
 
   test('refuses a revision that looks like a flag', () => {
     expect(() => parseBrief(brief(task(body), header.replace('abc1234', '--all')), '2')).toThrow(PlanError);
+  });
+});
+
+const review = 'Run <plugin>/references/procedures/design/review.md, "The design review".';
+const motion = 'Run <plugin>/references/procedures/design/motion-pass.md.';
+const gapOf = (lines: string[], head = header) => parseBrief(brief(task([...body, ...lines]), head), '2').unnamed;
+const line = (value: string) => `**Child agents:** ${value}`;
+
+describe('the child agents of a task', () => {
+  const both = ['Assessment A', 'Assessment B'];
+  const file = '<plugin>/references/procedures/design/review.md';
+
+  test('a design-review task with no line, as in #640', () => {
+    expect(gapOf(['**Read first:**', `- \`<plugin>/references/procedures/design/build.md\``, review])).toEqual({
+      procedures: [file],
+      missing: both,
+      required: both,
+    });
+  });
+
+  test('no refusal', () => {
+    for (const lines of [
+      [review, line('Assessment A, Assessment B')],
+      [review, 'Child agents: `Assessment A` and `Assessment B`, then more words.'],
+      [review, `- ${line('Assessment B, Assessment A')}   `],
+      [review, line('none, because the screen is native')],
+      ['~~~', review, '~~~'],
+      ['Edit plugins/celetis/references/procedures/design/review.md.'],
+      ['Build the list.'],
+    ])
+      expect(gapOf(lines)).toBeNull();
+    expect(gapOf([], `${header}\n${review}`)).toBeNull();
+  });
+
+  test('refuses a value that misses a name', () => {
+    for (const [value, missing] of [
+      ['Assessment A', ['Assessment B']],
+      ['Assessments A and B', both],
+      ['Assessment Ab, Assessment B', ['Assessment A']],
+      ['none', both],
+      ['none, because   ', both],
+      ['', both],
+    ] as const)
+      expect(gapOf([review, line(value)])?.missing).toEqual([...missing]);
+    expect(gapOf([review, '~~~', line('Assessment A, Assessment B'), '~~~'])?.missing).toEqual(both);
+    expect(gapOf([review, line('Assessment A'), line('Assessment A, Assessment B')])?.missing).toEqual([
+      'Assessment B',
+    ]);
+  });
+
+  test('takes the motion pass, and both procedures', () => {
+    expect(gapOf([motion])?.missing).toEqual(['impeccable-motion-reviewer']);
+    expect(gapOf([review, motion, line('impeccable-motion-reviewer')])).toEqual({
+      procedures: [file],
+      missing: both,
+      required: [...both, 'impeccable-motion-reviewer'],
+    });
   });
 });

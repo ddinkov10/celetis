@@ -2,16 +2,39 @@
 {
   "schema": 1,
   "name": "audit-each-written-document-with-a-fresh-reader",
-  "description": "Document changes passed writer-side checks and reviews, and a later fresh reader or review found faults: about 40 unsourced statements in six written documents (#354), lost facts in four cut documents (#415), and no audit in twelve tasks whose prompt forbade subagents, two with no reader form in the rule (#472) and ten with no decision line that names a reader (#486, #12, #533, #534, #537, #548, #549, #544, #543, #546)",
+  "description": "Document changes passed writer-side checks and reviews, and a later fresh reader or review found faults: about 40 unsourced statements in six written documents (#354), lost facts in four cut documents (#415), and no audit in twelve tasks whose prompt forbade subagents, two with no reader form in the rule (#472) and ten with no decision line that names a reader (#486, #12, #533, #534, #537, #548, #549, #544, #543, #546), and one report that settled only one part of an audit item (#650)",
   "tags": [
     "process",
     "false-negative",
     "recurring"
   ],
-  "date": "2026-12-26",
+  "date": "2026-12-28",
   "status": "active",
-  "source": "The build of #546, task 10: the report of the implementer and its review.\n\nThe implement session of #544 on Claude Code, Task 7, 2026-12-23\n\nThe implement session of #549 on Claude Code, Task 1 and its review, 2026-12-23\n\nThe implement session of #548 on Claude Code, Task 3, 2026-12-23\n\nThe implement session of #537 on Claude Code, Task 7 and its review, 2026-12-20\n\nThe implement session of #533 on Claude Code, Task 1 and its review, 2026-12-16\n\nThe implement session of #12 on Claude Code, Task 10 and its review, 2026-12-14\n\nThe implement session of #486 on Claude Code, Task 5 and its review, 2026-12-13\n\nThe implement session of #472 on Claude Code, Tasks 1 and 2 and the review of Task 2, 2026-12-09\n\nThe implement session of #415 on Claude Code, Verify phase V6, 2026-11-30\n\nimplement #354, Verify V7 (claim audit) of the documents of Task 3",
+  "source": "Issue #650, implement session, Task 2 of the subagent flow\n\nThe build of #546, task 10: the report of the implementer and its review.\n\nThe implement session of #544 on Claude Code, Task 7, 2026-12-23\n\nThe implement session of #549 on Claude Code, Task 1 and its review, 2026-12-23\n\nThe implement session of #548 on Claude Code, Task 3, 2026-12-23\n\nThe implement session of #537 on Claude Code, Task 7 and its review, 2026-12-20\n\nThe implement session of #533 on Claude Code, Task 1 and its review, 2026-12-16\n\nThe implement session of #12 on Claude Code, Task 10 and its review, 2026-12-14\n\nThe implement session of #486 on Claude Code, Task 5 and its review, 2026-12-13\n\nThe implement session of #472 on Claude Code, Tasks 1 and 2 and the review of Task 2, 2026-12-09\n\nThe implement session of #415 on Claude Code, Verify phase V6, 2026-11-30\n\nimplement #354, Verify V7 (claim audit) of the documents of Task 3",
   "incidents": [
+    {
+      "id": "86d3fbaa-d0ae-4ee5-a552-e2f135fc8575",
+      "date": "2026-12-28",
+      "action": "The report of Task 2 settled the list of its document audit, but it gave no act on one part that an audit item named: the motion pass with the same conflict.",
+      "expected": "The report gives an act on each item of the audit list, and on each part of an item.",
+      "observed": "The audit output said \"The motion pass has the same conflict through 'start none'\". The report had no act on it, and the task review raised it as finding 1.2 (Important).",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "audit result, contradiction A: \"The motion pass has the same conflict through 'start none'\". Task review finding 2: \"task-2-report.md gives no act on it.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/650"
+      },
+      "inference": "The part stood inside an item about another procedure, not on a line of its own. No other cause was examined.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "781915b1",
+      "brief": "The sheet of Task 2 carried the rule of audit-each-written-document-with-a-fresh-reader, which says to settle each item in the same task.",
+      "lesson": {
+        "name": "audit-each-written-document-with-a-fresh-reader",
+        "revision": "4791885b",
+        "digest": "1ab30433305c1d0758329d09e2822e1fda017da2a24dc4a9196c2f8ec28dd9db"
+      }
+    },
     {
       "id": "7892b9c9-d59f-4db6-b039-51ec2fb11cf5",
       "date": "2026-12-26",
@@ -305,7 +328,7 @@
       "revision": "dc9d2c7"
     }
   ],
-  "recurrences": 12,
+  "recurrences": 13,
   "reviews": [
     {
       "id": "3300c70b-3e1e-4082-8761-befb381bc4a1",
@@ -490,6 +513,23 @@
         "reference": "#644",
         "evidence": "The curation child ran both checks at 5b219132. (1) bun test ./engine/lib/handoff/handoff.test.ts: 11 pass, 0 fail; the case \"refuses lines of the task that name no lesson, as in #537\" holds the recorded mistake. (2) The real \"dispatch next 537 7 implementer\" in a light lab, with this lesson file, a plan task that names it, and a ledger whose two \"For Task 7:\" lines name no reader (a reconstruction of #537, because its ledger is not retained): exit 3, \"dispatch: refused: Task 7 has no answer for a lesson that asks for one: .celetis/lessons/audit-each-written-document-with-a-fresh-reader.md needs a line that starts `For Task 7: audit-each-written-document-with-a-fresh-reader: `\", and the dispatch record stayed null. With the answer line: exit 0, status ready. The engine of the base 75ae4d70 with the same ledger: exit 0, status ready."
       }
+    },
+    {
+      "id": "cab82777-7666-4505-92ea-c60ea9200f10",
+      "requestDigest": "fb8c94bd7b5a67ceac5d35e8c378d86971c4371caa6604ac29c8663ec669c164",
+      "date": "2026-12-28",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #650; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The active rule already orders an act on each item of the audit list in the same task, and the incident names this lesson, with the diagnosis not-followed. The proposal has observed tool output: the audit named the motion pass in contradiction A, and the task review found no act on it in the report. It adds only the split of an item that names more than one file or procedure, so the survivor takes that split into its action and its check. The rule widens no permission, weakens no check, and contradicts no skill or principle. The inferred cause stays apart from the facts.",
+      "related": [
+        "settle-each-part-of-an-audit-item",
+        "audit-each-written-document-with-a-fresh-reader"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "The check of #644 stays: checkAnswers in engine/lib/handoff/handoff.ts, which requireAnswers calls in planNext of engine/dispatch.ts for the implementer role. It refuses dispatch next of a plan task with exit 3 when an active lesson that the plan names for the task holds the text \"For Task <N>: \" in its rule and progress.md has no line \"For Task <N>: <lesson name>: <text>\". The mistake of #650 came after that act, in the task report, which the check does not read, so the check did not accept it. That mistake stays text: no code can tell that a sentence of an audit item names a second file or procedure. The other parts that stay text are those of the review of #644: a document task whose plan does not name this lesson; a document outside a build; an inline build; the tasks final, verify-<k>, and land-<k>; a changed or replacing lesson that the plan does not name; and whether the line names a real reader, whether the audit ran, and whether its items were settled.",
+        "reference": "#644",
+        "evidence": "The curation child ran bun test ./engine/lib/handoff/plan.test.ts ./engine/lib/handoff/handoff.test.ts at d42f8b98: 35 pass, 0 fail, with the case \"refuses lines of the task that name no lesson, as in #537\". It did not run the real dispatch next again for this lesson; the review of #644 holds that run."
+      }
     }
   ]
 }
@@ -525,6 +565,8 @@ In the build of #543, Task 12 edited `DESIGN.md`. The plan listed this lesson fo
 
 In the build of #546, Task 10 changed `DESIGN.md`. The plan listed this lesson for the task. The coordinator sent the first dispatch with no line `For Task 10:` in `progress.md` that names a reader. The child ran no audit and reported the gap. The task review then found wrong colors, wrong sizes, and a wrong tile structure in the document. The coordinator named the reader in a later line.
 
+In the build of #650, the audit of Task 2 ran, and its report settled the list. One item (contradiction A) named a second procedure in the same item: "The motion pass has the same conflict through 'start none'". The report gave no act on that part, although the sheet of the task carried this lesson. The task review raised it as an Important finding.
+
 ## Root cause
 
 Inference, not proven: the writer and each check that reads with the writer's context (the parent source check of #354, the task reviews with the writer's ledger in #415) share one view of the sources, so a synthesis past a source looks sourced, and a dropped fact with a plausible owner looks owned. An independent reader that must find a file for each statement, or an owner for each deleted statement, finds the gap. Alternatives: in #354 the writers did not follow the rule "Write each claim only from a source"; in #415 the reviews had the means and missed the facts anyway. The evidence does not separate these causes.
@@ -548,6 +590,8 @@ For #549, inferred: the coordinator wrote decision lines only for the conflicts 
 For #544 and #543, inferred, not proven: the coordinator wrote the decision lines from the results of the task before, and did not read the lesson lines of the document task as rules for itself, as in #12 and #537. Alternative for #544: the step text of the plan, "the task reviewer does this audit", hid the need. Alternative for the faults of #543: the first child did not compare its sentences with the components. The evidence does not separate these causes.
 
 For #546, inferred: the coordinator did not read the lesson lines of the task in the local plan before the dispatch, as in #12 and #537. The evidence does not prove this cause.
+
+For #650, inferred: the second part stood inside an item about another procedure, not on a line of its own, so the writer took the act on the first part as the act on the item. No other cause was examined.
 
 ## Fix
 
@@ -573,9 +617,11 @@ After #546, not enforced: the same refusal of `dispatch next`. This is the tenth
 
 Enforced since #644 for one part: `dispatch next` for the implementer of a plan task exits 3 when the plan names this lesson for the task and `progress.md` has no line that starts `For Task <N>: audit-each-written-document-with-a-fresh-reader: `. This check replaces the refusal that the paragraphs above propose. These parts stay text: a document task whose plan does not name this lesson (#415), a document outside a plan task (#354), whether the line names a real reader, whether the audit ran, and whether its items were settled.
 
+After #650, not enforced: one row for each file or procedure that an item names. This part stays text, because no code can tell that a sentence of an item names a second subject. The check of #644 runs before the child starts, so it does not read the audit list or the report.
+
 ## Rule
 
-Applies when an agent writes, rewrites, or cuts a document (a task that adds, deletes, shortens, merges, or moves statements of a document), and the writer, its coordinator, or a reviewer that reads with the writer's context checks the result. Action: in that task, before the commit, have one independent reader that wrote no part of the change read the task diff and list each new statement with no file that states it and each deleted statement with no other owner; settle each item in the same task: cut, correct, or cite a new statement; restore, move, or name the owner of a deleted statement with a quote. When the dispatch of the task forbids subagents, the coordinator names that reader and its form in the dispatch as the one exception: for a plan task of the subagent flow, in one line `For Task <N>: <the reader and its form>` of `progress.md` before the first `dispatch next` of the task, and for each other task, in the prompt that the session writes. Before the coordinator writes the decision lines of a plan task, it reads the lesson lines and the steps of that task in the local plan, so that it sees that the task needs this reader. The child runs no reader that the dispatch does not name, and reports a missing audit instead. Check: the task report names the audit, its reader form, its list, and the act on each item, before the task review; a dispatch that forbids subagents for such a task names the reader, for a plan task in "The decisions" of its sheet before the child starts.
+Applies when an agent writes, rewrites, or cuts a document (a task that adds, deletes, shortens, merges, or moves statements of a document), and the writer, its coordinator, or a reviewer that reads with the writer's context checks the result. Action: in that task, before the commit, have one independent reader that wrote no part of the change read the task diff and list each new statement with no file that states it and each deleted statement with no other owner; settle each item in the same task: cut, correct, or cite a new statement; restore, move, or name the owner of a deleted statement with a quote. When an item names more than one file or procedure, give each of them its own row and act. When the dispatch of the task forbids subagents, the coordinator names that reader and its form in the dispatch as the one exception: for a plan task of the subagent flow, in one line `For Task <N>: <the reader and its form>` of `progress.md` before the first `dispatch next` of the task, and for each other task, in the prompt that the session writes. Before the coordinator writes the decision lines of a plan task, it reads the lesson lines and the steps of that task in the local plan, so that it sees that the task needs this reader. The child runs no reader that the dispatch does not name, and reports a missing audit instead. Check: the task report names the audit, its reader form, its list, and the act on each item and on each file or procedure that an item names, before the task review; a dispatch that forbids subagents for such a task names the reader, for a plan task in "The decisions" of its sheet before the child starts.
 
 ## Related lessons
 

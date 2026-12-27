@@ -34,12 +34,14 @@ import type { Host } from './lib/config/core.ts';
 import { type ExitCode, exits, updateHint, usageLine } from './lib/contract/contract.ts';
 import { runGate } from './lib/handoff/gate.ts';
 import {
+  checkChildren,
   childPrompt,
   findingsFile,
   type Handoff,
   HandoffError,
   hasEarlierWork,
   lostState,
+  planOf,
   prepare,
   readState,
   requireAnswers,
@@ -331,7 +333,10 @@ async function planNext(
   base: string | null,
   context: Context,
 ) {
-  if (input.role === 'implementer') await requireAnswers(handoff);
+  if (input.role === 'implementer') {
+    await requireAnswers(handoff);
+    checkChildren(handoff.plan.unnamed, handoff.task, planOf(handoff.issue));
+  }
   const state = await nextState(handoff, record, base);
   const { digits, bias } = handoff.plan;
   const changed = requestNext(record, { ...input, score: { digits, bias } }, context);

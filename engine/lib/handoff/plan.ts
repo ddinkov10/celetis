@@ -9,7 +9,10 @@ export type PlanTask = Readonly<{
   reason: string;
   lessons: string[];
   readAt: string;
+  unnamed: ChildGap | null;
 }>;
+
+export type ChildGap = Readonly<{ procedures: string[]; missing: string[]; required: string[] }>;
 
 export const lessonCure =
   'Run "The finding" of task-lessons.md one time, correct the lines in the local plan, and run the act again.';
@@ -19,6 +22,11 @@ const capLine = new RegExp(
 const reasonLine = /^CAP reason: (\S.*)$/;
 const readAtLine = /^Lessons read at: (.*)$/;
 const lessonLine = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?`\.celetis\/lessons\/([A-Za-z0-9][\w.-]*)\.md`/;
+const childrenLine = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\*\*Child agents:\*\*|Child agents:)(.*)$/;
+const childProcedures: Readonly<Record<string, readonly string[]>> = {
+  '<plugin>/references/procedures/design/review.md': ['Assessment A', 'Assessment B'],
+  '<plugin>/references/procedures/design/motion-pass.md': ['impeccable-motion-reviewer'],
+};
 const fence = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/;
 
 export function openLines(lines: readonly string[]): { line: string; index: number }[] {
@@ -41,6 +49,24 @@ function taskStart(lines: readonly string[], task: string): number {
   const kept = openLines(lines).filter(({ line }) => line !== '');
   const at = kept.findLastIndex(({ line }, i) => heading.test(line) && kept[i - 1]?.line === '---');
   return kept[at]?.index ?? -1;
+}
+
+function childGap(own: readonly string[]): ChildGap | null {
+  const run = Object.entries(childProcedures).filter(([procedure]) => own.some((line) => line.includes(procedure)));
+  const value =
+    own
+      .map((line) => childrenLine.exec(line))
+      .find((match) => match !== null)?.[1]
+      ?.trim() ?? '';
+  if (/^none, because \s*\S/.test(value)) return null;
+  const named = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}_-])${name}(?![\\p{L}\\p{N}_-])`, 'u').test(value);
+  const open = run.filter(([, names]) => !names.every(named));
+  if (!open.length) return null;
+  return {
+    procedures: open.map(([procedure]) => procedure),
+    missing: open.flatMap(([, names]) => names.filter((name) => !named(name))),
+    required: run.flatMap(([, names]) => names),
+  };
 }
 
 export function parseBrief(brief: string, task: string): PlanTask {
@@ -76,5 +102,5 @@ export function parseBrief(brief: string, task: string): PlanTask {
   if (/^-|\s/.test(found)) throw new PlanError(`the line "Lessons read at:" has no revision: ${found}`);
 
   const lessons = [...new Set(own.map((line) => lessonLine.exec(line)?.[1]).filter((name) => name !== undefined))];
-  return { title, digits, bias, reason, lessons, readAt: found };
+  return { title, digits, bias, reason, lessons, readAt: found, unnamed: childGap(own) };
 }

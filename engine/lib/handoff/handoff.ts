@@ -13,7 +13,7 @@ import { childEnv, run } from '../process/process.ts';
 import { writeAtomic } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { findingIds, headingForm, lineFaults, lineForms, roundFaults } from './findings.ts';
-import { lessonCure, PlanError, type PlanTask, parseBrief } from './plan.ts';
+import { type ChildGap, lessonCure, PlanError, type PlanTask, parseBrief } from './plan.ts';
 import {
   decisionsOf,
   type Lesson,
@@ -251,6 +251,13 @@ export function checkAnswers(lessons: readonly Lesson[], ledger: string, task: s
 export async function requireAnswers({ lessons, folder, task }: Handoff): Promise<void> {
   const ledger = `${folder}/progress.md`;
   checkAnswers(lessons, (await textOf(ledger)) ?? '', task, ledger);
+}
+
+export function checkChildren(gap: ChildGap | null, task: string, planFile: string): void {
+  if (gap === null) return;
+  throw refuse(
+    `Task ${task} does not name the child agents of ${gap.procedures.join(' and ')}: ${gap.missing.join(', ')}. Give the task in ${planFile} the line \`**Child agents:** ${gap.required.join(', ')}\`, or \`**Child agents:** none, because <reason>\`. The task has one such line, because the first one counts. Then run the act again.`,
+  );
 }
 
 export async function findingsFile(handoff: Handoff, path: string): Promise<string> {

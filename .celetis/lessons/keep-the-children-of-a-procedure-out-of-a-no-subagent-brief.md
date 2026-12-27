@@ -114,6 +114,22 @@
         "state": "proposed",
         "detail": "The shared implementer-prompt helper of the controller, the step design.md, or the implement skill can name the required children of a design-review task as the exception, or a check can refuse a dispatch of a procedure task whose prompt forbids subagents with no exception line. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "33cdf719-ac35-47aa-abd1-74218d4955d3",
+      "requestDigest": "2d7dbf23282f4b86f58d3130aaee4389ff1e26c345117db12f7ecc1b76a5b698",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #650; claude child opus/high\n\nRecord of the check issue #650 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the recorded mistake, a design-review task whose dispatch names none of its required children. Correction of the Fix section only: it now says which part is enforced. The Rule section stays as it is, because the evidence needs no correction of it and the spec of #650 excludes a change of the rule. The incidents and the prior reviews are unchanged. The check does not cover the whole rule, so the lesson stays active.",
+      "related": [
+        "keep-the-children-of-a-procedure-out-of-a-no-subagent-brief"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: childGap in engine/lib/handoff/plan.ts finds the gap, and checkChildren in engine/lib/handoff/handoff.ts refuses it. planNext of engine/dispatch.ts calls checkChildren for the implementer role before it changes the dispatch record. dispatch next of a plan task exits 3 when a line of the task outside a code block holds the path <plugin>/references/procedures/design/review.md or <plugin>/references/procedures/design/motion-pass.md, and the first line \"Child agents:\" of the task does not name each required child (Assessment A and Assessment B, or impeccable-motion-reviewer) and does not say \"none, because <reason>\". The check reads the task, not the prompt: the text of build-briefs.md makes that line the exception to the ban of the prompt on subagents. Parts that stay text: a procedure that is not in the table childProcedures; a task that names the file in another form, for example by an absolute path; a \"none\" line with a wrong reason; whether the child obeys the line, and whether each named child ran; an inline build; a prompt that a session writes itself (final, verify-<k>, land-<k>); and a prompt that the controller changed.",
+        "reference": "#650",
+        "evidence": "The curation child ran the check at d42f8b98. (1) bun test ./engine/lib/handoff/plan.test.ts ./engine/lib/handoff/handoff.test.ts: 35 pass, 0 fail; the case \"a design-review task with no line, as in #640\" holds the recorded mistake, a design-review task that names no child. (2) parseBrief and checkChildren on two real tasks of the plan of #577, which has no \"Child agents:\" line. Task 13, the design review: \"Task 13 does not name the child agents of <plugin>/references/procedures/design/review.md: Assessment A, Assessment B.\" Task 12, the motion pass: the same refusal for impeccable-motion-reviewer. Task 13 with the line \"**Child agents:** Assessment A, Assessment B\": no refusal. (3) Limits seen in the same run: Task 13 with absolute paths, and with \"none, because x\": no refusal. Not run by the child: the real dispatch next. The Verify report of #650 gives it at d42f8b98 in a light lab with the design-review task of #640 and no line: exit 3, the reason \"Task 2 does not name the child agents of <plugin>/references/procedures/design/review.md: Assessment A, Assessment B.\", and an unchanged dispatch record; with the line: ready. The plans of the incidents (#360, #347, #374) were not run."
+      }
     }
   ]
 }
@@ -139,6 +155,8 @@ Inferred for #374: the controller selected the lessons of Task 4 from the plan l
 ## Fix
 
 Proposed prevention, not enforced: before each dispatch, also one from a reused template or a shared helper, search the procedures that the task names for required child agents, and name exactly those children as the exception in that dispatch. A structural follow-up that needs separate authorization: the step `design.md` or the `implement` skill states this exception for a design-review task, or a check compares the procedures that a brief cites with a list of procedures that require children. Until then, this rule stays text, because the choice depends on reading the procedure. Check: a brief for a design review names the two assessments, and its report carries no degraded mark when the host can start them.
+
+Enforced since #650 for one part: `dispatch next` for the implementer of a plan task exits 3 when a line of the task holds `<plugin>/references/procedures/design/review.md` or `<plugin>/references/procedures/design/motion-pass.md`, and the line `**Child agents:**` of the task neither names each required child nor says `none, because <reason>`. This check replaces the structural follow-up that the paragraph above proposes. These parts stay text: each other procedure, a task that names the file in another form, whether the reason of a `none` line is true, whether each named child ran, and a prompt that a session writes or changes itself.
 
 ## Detection signature
 

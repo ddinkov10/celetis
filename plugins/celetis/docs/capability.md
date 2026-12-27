@@ -185,6 +185,23 @@ an active lesson that the plan names for the task holds `For Task <N>: ` in its 
 `For Task <N>: <lesson name>: <text>` of `progress.md`. The `reason` names each such lesson and the start of its
 line.
 
+For a plan task, `next` for the implementer also exits 3 when the task does not name a required child agent. A line
+of the task that holds one of these paths, outside a code block, starts the check:
+
+| Path in the task | Child agents |
+| --- | --- |
+| `<plugin>/references/procedures/design/review.md` | `Assessment A`, `Assessment B` |
+| `<plugin>/references/procedures/design/motion-pass.md` | `impeccable-motion-reviewer` |
+
+The task names them in one line, `**Child agents:** <names>`, with or without the bold marks or a list mark. Only the
+first such line counts. The line has one of two valid forms:
+
+- It holds each required name as a whole name.
+- It reads `none, because <reason>` after the colon.
+
+The `reason` names the task, each procedure file with a missing name, and each missing name. It gives the line with
+all required names, the `none` form, and the plan file.
+
 For a plan task, `review` with `findings` also exits 3 for a findings file with one of these faults:
 
 - It has no heading `## Finding <id>: <title>`, of any level, outside a code block.

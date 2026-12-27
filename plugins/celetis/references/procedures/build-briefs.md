@@ -55,7 +55,19 @@ These rules hold for the task and for each repair of it. The sheet gives `<plugi
 10. **Incidents.** After a substantive correction or two failed fixes of one problem, read `<plugin>/references/procedures/lesson-capture.md`. Do the same before you report `BLOCKED` after a failed fix. Write no lesson. Put the fields of "One pass", step 3, in the final message.
 11. **The return.** Before the report, apply the return contract of `<plugin>/references/procedures/dispatch/dispatch.md`, "One child", item 5. The stop control is in `<plugin>/references/procedures/dispatch/<host>.md`.
 
-These rules need no child agent. Only the finish review of `<plugin>/references/procedures/design/build.md` starts one.
+**Child agents.** The ban of the template on subagents holds. Apart from the two cases below, the line `Child agents:` of the task names its only exceptions. Start each named agent when its procedure says so. With `none` or with no line, start none. Two cases need no line:
+
+- The finish review of `<plugin>/references/procedures/design/build.md` starts its reviewer.
+- A line of "The decisions" in the sheet can name one more agent. Start it as that line says.
+
+**The assessments of `critique`.** The line `Child agents:` decides them:
+
+- **The line names them.** When `critique` runs, start each assessment that the line names as an isolated agent. A child that can start agents is not the "delegated run" of `critique`. This holds although the child is a subagent and can ask no person. Run the sequential fallback of the "Sub-agent gate" of `<impeccable>/reference/critique.md` only when you cannot start an agent. You cannot when you have no tool for it, or when the host refuses the start.
+- **The line says `none`, or the task has no line.** Start no agent for `critique`. On a native platform, do Assessment A in your own context. On the web, run the same sequential fallback.
+
+These rules replace the conditions of `critique` for an inline run and for its "delegated run". The degraded banner of the fallback and the task report name the cause. For a refused start, both quote its error.
+
+**The motion reviewer.** With `none` or with no line, start no motion reviewer. When `<plugin>/references/procedures/design/motion-pass.md` says to start it, run "The degraded reviewer" of that file in your own context instead. The task report names the cause.
 
 ## The reviewer of a plan task
 

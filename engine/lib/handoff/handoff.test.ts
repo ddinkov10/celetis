@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { LessonSnapshot } from '../lesson/record.ts';
 import { type IssueKey, parseKey } from '../tracker/key.ts';
-import { checkAnswers, HandoffError, planOf, rulesOf, workspaceOf } from './handoff.ts';
+import { checkAnswers, checkChildren, HandoffError, planOf, rulesOf, workspaceOf } from './handoff.ts';
 
 const path = (name: string) => `.celetis/lessons/${name}.md`;
 const item = (name: string, rest: object = {}) => ({
@@ -109,5 +109,31 @@ describe('checkAnswers', () => {
     expect(run).toThrow('For Task 7: a: ');
     expect(run).toThrow('For Task 7: c: ');
     expect(run).not.toThrow('For Task 7: b: ');
+  });
+});
+
+describe('checkChildren', () => {
+  const gap = {
+    procedures: ['<plugin>/references/procedures/design/review.md'],
+    missing: ['Assessment B'],
+    required: ['Assessment A', 'Assessment B'],
+  };
+  const file = '.celetis/scratch/plans/7.md';
+
+  test('passes with no gap', () => expect(() => checkChildren(null, '2', file)).not.toThrow());
+
+  test('refuses a gap and gives the line', () => {
+    const run = () => checkChildren(gap, '2', file);
+    expect(run).toThrow(HandoffError);
+    for (const part of [
+      'Task 2',
+      gap.procedures[0] as string,
+      'Assessment B',
+      '**Child agents:** Assessment A, Assessment B',
+      '**Child agents:** none, because <reason>',
+      file,
+      'run the act again',
+    ])
+      expect(run).toThrow(part);
   });
 });
