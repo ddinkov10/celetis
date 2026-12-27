@@ -156,6 +156,18 @@
   }
 }
 
+@utility scroll-cue-y {
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-padding-block-end: 40px;
+      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-end)), transparent);
+      animation: var(--animate-fade-below);
+      animation-timeline: scroll(self block);
+      animation-range: calc(100% - 40px) 100%;
+    }
+  }
+}
+
 @theme {
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
@@ -178,6 +190,7 @@
   --animate-rise: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-start: fade-start linear both;
   --animate-fade-end: fade-end linear both;
+  --animate-fade-below: fade-below linear both;
 
   @keyframes fade-start {
     to {
@@ -187,6 +200,14 @@
   @keyframes fade-end {
     from {
       --fade-end: 28px;
+    }
+    to {
+      --fade-end: 0px;
+    }
+  }
+  @keyframes fade-below {
+    from {
+      --fade-end: 40px;
     }
     to {
       --fade-end: 0px;

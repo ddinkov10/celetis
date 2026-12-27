@@ -148,15 +148,15 @@ export function Palette() {
           <span>
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd>
-            move
+            Move
           </span>
           <span>
             <Kbd>Enter</Kbd>
-            do it
+            Do it
           </span>
           <span>
             <Kbd>Esc</Kbd>
-            close
+            Close
           </span>
         </div>
       </ViewBoundary>

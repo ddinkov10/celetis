@@ -35461,7 +35461,7 @@ function Palette() {
                 /* @__PURE__ */ jsx_runtime10.jsx(Kbd, {
                   children: "↓"
                 }),
-                "move"
+                "Move"
               ]
             }),
             /* @__PURE__ */ jsx_runtime10.jsxs("span", {
@@ -35469,7 +35469,7 @@ function Palette() {
                 /* @__PURE__ */ jsx_runtime10.jsx(Kbd, {
                   children: "Enter"
                 }),
-                "do it"
+                "Do it"
               ]
             }),
             /* @__PURE__ */ jsx_runtime10.jsxs("span", {
@@ -35477,7 +35477,7 @@ function Palette() {
                 /* @__PURE__ */ jsx_runtime10.jsx(Kbd, {
                   children: "Esc"
                 }),
-                "close"
+                "Close"
               ]
             })
           ]
@@ -56591,8 +56591,8 @@ var HEAD2 = {
   pipeline: "flex min-h-[46px] flex-none flex-wrap content-center items-center gap-x-2.5 gap-y-0.5 pr-3.5 pl-4 phone:px-0"
 };
 var BODY2 = {
-  now: "relative flex min-h-0 flex-none flex-col gap-2 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:px-2.5 @min-[780px]:pt-1",
-  pipeline: "relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-1 pb-3 phone:-mx-1 phone:px-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]"
+  now: "relative flex min-h-0 flex-none flex-col gap-2 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:scroll-cue-y @min-[780px]:px-2.5 @min-[780px]:pt-1",
+  pipeline: "relative flex min-h-0 flex-1 flex-col gap-2 scroll-cue-y overflow-y-auto px-2.5 pt-1 pb-3 phone:-mx-1 phone:px-1"
 };
 var NARROW = {
   col: "@container",
@@ -57142,7 +57142,7 @@ function Board() {
               ]
             }),
             /* @__PURE__ */ jsx_runtime36.jsx("div", {
-              className: "-mx-1 flex min-w-0 flex-col gap-2 overflow-y-auto px-1 py-0.5",
+              className: "scroll-cue-y -mx-1 flex min-w-0 flex-col gap-2 overflow-y-auto px-1 py-0.5",
               children: holdItems.map((item) => itemOf(item, holdStop))
             })
           ]
@@ -57154,7 +57154,7 @@ function Board() {
           isOpen: holdOpen,
           onOpen: screen.setHoldOpen,
           children: /* @__PURE__ */ jsx_runtime36.jsx("div", {
-            className: "grid max-h-[40vh] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 overflow-y-auto pt-1 pb-2",
+            className: "grid max-h-[40vh] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 scroll-cue-y overflow-y-auto pt-1 pb-2",
             children: holdItems.map((item) => itemOf(item, holdStop))
           })
         })
@@ -59567,7 +59567,7 @@ function RowItem({ row, board, now }) {
   const steps = !isDone && card ? laneTrack(card, board.flow) : null;
   const when = /* @__PURE__ */ jsx_runtime47.jsx("time", {
     dateTime: iso(row.at),
-    children: isDone ? clock(iso(row.at)) : age(iso(row.at), now)
+    children: isDone ? clock(iso(row.at), true) : age(iso(row.at), now)
   });
   const facts = isDone ? [
     { key: "word", content: sign.word },
@@ -59871,7 +59871,7 @@ function AgentsPanel({ board, now }) {
             max,
             " slots in use",
             /* @__PURE__ */ jsx_runtime48.jsx("span", {
-              className: "grid rotate-90 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:-rotate-90",
+              className: "grid motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:rotate-90",
               children: /* @__PURE__ */ jsx_runtime48.jsx(Icon, {
                 name: "chevron"
               })

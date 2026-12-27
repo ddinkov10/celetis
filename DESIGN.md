@@ -897,6 +897,10 @@ action holds only the visible text of the toast and ends with `Actions available
   action sits 18px below the text.
 - **Frame padding:** a frame pads its sides by 16px from 720px, and by 12px on a phone. Its parts keep the same sides.
 - **Frame heading:** the heading of each frame on Home, Queue, and Control is 14px at 600 in Ink. So is the stage `Not in a step` of Pipeline on a phone. The one exception is the 13px label of a Throughput tile, which names a value, not a frame.
+- **Fold chevron:** the chevron of each fold points right when closed and down when open. A chevron that always points down is no fold: it opens a menu or scrolls to content below.
+- **Time of an end:** a landing shows its date and time, such as `Dec 27 18:32`, on Home, in History, and in the details. An ended step in the done rows of Home has the same form.
+- **Key hint:** the word beside a key cap starts with a capital, in the foot of the sidebar and in the foot of Search.
+- **Cut list of cards:** a list of cards on Agents or Pipeline can scroll in its own box. Such a list fades its last 40px while cards are hidden below (the utility `scroll-cue-y`). At the end of the list, and in a list that fits, no fade shows. A focused card stops above the fade. Under reduced motion, or with no support for scroll-driven animation, the thin scrollbar is the cue instead, as in the pane tabs.
 - **State label and count:** see Chips.
 
 ## Do's and Don'ts

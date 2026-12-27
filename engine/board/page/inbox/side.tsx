@@ -66,7 +66,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
               }
             >
               {working} of {max} slots in use
-              <span className="grid rotate-90 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:-rotate-90">
+              <span className="grid motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:rotate-90">
                 <Icon name="chevron" />
               </span>
             </CollapsibleTrigger>

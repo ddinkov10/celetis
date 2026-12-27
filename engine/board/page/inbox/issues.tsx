@@ -31,7 +31,7 @@ function RowItem({ row, board, now }: { row: Row; board: Board; now: number }) {
   const sign = homeSign(row, card);
   const isDone = row.kind === 'done';
   const steps = !isDone && card ? laneTrack(card, board.flow) : null;
-  const when = <time dateTime={iso(row.at)}>{isDone ? clock(iso(row.at)) : age(iso(row.at), now)}</time>;
+  const when = <time dateTime={iso(row.at)}>{isDone ? clock(iso(row.at), true) : age(iso(row.at), now)}</time>;
   const facts = isDone
     ? [
         { key: 'word', content: sign.word },

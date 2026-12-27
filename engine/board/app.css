@@ -30,6 +30,7 @@
     --animate-rise: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
     --animate-fade-start: fade-start linear both;
     --animate-fade-end: fade-end linear both;
+    --animate-fade-below: fade-below linear both;
   }
 }
 @layer utilities {
@@ -684,6 +685,13 @@
         animation-timeline: scroll(self inline), scroll(self inline);
         animation-range: 0 28px, calc(100% - 28px) 100%;
       }
+      .scroll-cue-y {
+        scroll-padding-block-end: 40px;
+        mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-end)), transparent);
+        animation: var(--animate-fade-below);
+        animation-timeline: scroll(self block);
+        animation-range: calc(100% - 40px) 100%;
+      }
     }
   }
   .animate-flow-fast {
@@ -1272,9 +1280,6 @@
   }
   .bg-working {
     background-color: var(--working);
-  }
-  .\[mask-image\:linear-gradient\(to_bottom\,\#000_calc\(100\%-40px\)\,transparent\)\] {
-    mask-image: linear-gradient(to bottom,#000 calc(100% - 40px),transparent);
   }
   .fill-\[color-mix\(in_srgb\,var\(--fg\)_5\%\,transparent\)\] {
     fill: var(--fg);
@@ -2119,8 +2124,8 @@
     --tw-grayscale: grayscale(100%);
     filter: var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, );
   }
-  :is(:where(.group\/button)[data-panel-open] .group-data-\[panel-open\]\/button\:-rotate-90) {
-    rotate: calc(90deg * -1);
+  :is(:where(.group\/button)[data-panel-open] .group-data-\[panel-open\]\/button\:rotate-90) {
+    rotate: 90deg;
   }
   :is(:where(.group\/co)[data-stale] .group-data-\[stale\]\/co\:opacity-70) {
     opacity: 70%;
@@ -2718,6 +2723,17 @@
     }
     .\@min-\[780px\]\:flex-1 {
       flex: 1;
+    }
+    @supports (animation-timeline: scroll()) {
+      @media (prefers-reduced-motion: no-preference) {
+        .\@min-\[780px\]\:scroll-cue-y {
+          scroll-padding-block-end: 40px;
+          mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-end)), transparent);
+          animation: var(--animate-fade-below);
+          animation-timeline: scroll(self block);
+          animation-range: calc(100% - 40px) 100%;
+        }
+      }
     }
     .\@min-\[780px\]\:grid-cols-\[repeat\(3\,minmax\(0\,1fr\)\)\] {
       grid-template-columns: repeat(3,minmax(0,1fr));
@@ -4304,6 +4320,14 @@
 @keyframes fade-end {
   from {
     --fade-end: 28px;
+  }
+  to {
+    --fade-end: 0px;
+  }
+}
+@keyframes fade-below {
+  from {
+    --fade-end: 40px;
   }
   to {
     --fade-end: 0px;

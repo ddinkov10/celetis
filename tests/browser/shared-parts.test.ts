@@ -484,3 +484,164 @@ test('21 the name of Home in the bar of the details', async ({ page, board }) =>
   await homeRow(page, '901').getByRole('button').first().click();
   await expect(page.getByText('Home · 1 of 5', { exact: true })).toBeVisible();
 });
+
+test('22 the time of a landing', async ({ page, board }) => {
+  await open(page, board);
+  const home = await text(homeRow(page, '903').locator('time'));
+  expect(home).toMatch(/^[A-Z][a-z]{2} \d{1,2} \d{2}:\d{2}$/);
+  await view(page, 'history');
+  same({ history: await text(page.locator('#history-pane li[data-number="903"] time')), home });
+});
+
+test('23 the chevron of a fold', async ({ page, board }) => {
+  await open(page, board);
+  const turn = (chevron: Locator) =>
+    chevron.evaluate((element) => {
+      const { defaultView } = element.ownerDocument as unknown as {
+        defaultView: {
+          getComputedStyle(node: unknown): { transform: string; rotate: string };
+          DOMMatrix: new (value: string) => { a: number; b: number };
+        };
+      };
+      let angle = 0;
+      for (let node: unknown = element, at = 0; node && at < 2; at++) {
+        const { transform, rotate } = defaultView.getComputedStyle(node);
+        const { a, b } = new defaultView.DOMMatrix(transform === 'none' ? '' : transform);
+        angle += (Math.atan2(b, a) * 180) / Math.PI + (Number.parseFloat(rotate) || 0);
+        node = (node as { parentElement: unknown }).parentElement;
+      }
+      return Math.round(angle);
+    });
+  const fold = async (button: Locator) => {
+    const chevron = button.locator('.i-chevron');
+    const closed = await turn(chevron);
+    await button.click();
+    await expect.poll(() => turn(chevron)).not.toBe(closed);
+    await page.waitForTimeout(400);
+    return { closed, open: await turn(chevron) };
+  };
+  const slots = await fold(page.getByRole('button', { name: /slots in use/ }));
+  expect(slots).toEqual({ closed: 0, open: 90 });
+  await view(page, 'queue');
+  same({ queue: await fold(page.getByRole('button', { name: /^Add from the board/ })), slots });
+});
+
+test('25 the letter case of the key hints', async ({ page, board, viewport }) => {
+  const isPhone = (viewport?.width ?? 0) < 720;
+  await open(page, board);
+  const words = async (root: Locator) =>
+    (await root
+      .locator('span:has(> kbd)')
+      .evaluateAll((hints) =>
+        hints.map((hint) => (hint as unknown as { lastChild: { textContent: string } }).lastChild.textContent.trim()),
+      )) as string[];
+  const isCapital = (word: string) => /^[A-Z]/.test(word);
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(page.getByRole('combobox', { name: /^Search an issue/ })).toBeVisible();
+  if (isPhone) {
+    await expect(page.locator('#hints')).toBeHidden();
+    await expect(page.locator('[data-slot="palette"] kbd').filter({ visible: true })).toHaveCount(0);
+    return;
+  }
+  const foot = await words(page.locator('#hints'));
+  const search = await words(page.locator('[data-slot="palette"]'));
+  expect(search).toEqual(['Move', 'Do it', 'Close']);
+  expect(foot.length).toBeGreaterThan(0);
+  expect({ foot, search }).toEqual({
+    foot: foot.map((word) => (isCapital(word) ? word : 'not a capital')),
+    search: search.map((word) => (isCapital(word) ? word : 'not a capital')),
+  });
+});
+
+const LISTS = '#tp-board :is(.col-body, section[aria-labelledby="hold-title"] .overflow-y-auto)';
+
+test('24 the cue of a cut column', async ({ page, board, viewport }) => {
+  const isPhone = (viewport?.width ?? 0) < 720;
+  await open(page, board, (next) => {
+    const [, , plan] = next.columns.needs as [Card, Card, Card];
+    const idle = Array.from(
+      { length: 38 },
+      (_, at): Card => ({
+        ...plan,
+        number: `${950 + at}` as IssueKey,
+        step: at < 14 ? 'plan' : null,
+      }),
+    );
+    return { ...next, columns: { ...next.columns, idle } };
+  });
+  const lists = async () => {
+    await expect(page.locator('#tp-board .card[data-key]').filter({ visible: true }).first()).toBeVisible();
+    const fade = async (list: Locator) => Number(/100% - ([\d.]+)px/.exec(await css(list, 'mask-image'))?.[1] ?? 0) > 0;
+    const found: { isCut: boolean; top: boolean; end: boolean }[] = [];
+    for (const list of await page.locator(LISTS).filter({ visible: true }).all()) {
+      if ((await css(list, 'overflow-y')) !== 'auto') continue;
+      const scroll = (to: number) =>
+        list.evaluate((element, top) => {
+          const box = element as unknown as { scrollTop: number; scrollHeight: number; clientHeight: number };
+          box.scrollTop = top;
+          return box.scrollHeight > box.clientHeight + 1;
+        }, to);
+      const isCut = await scroll(0);
+      const top = await fade(list);
+      await scroll(100_000);
+      await page.waitForTimeout(100);
+      found.push({ isCut, top, end: await fade(list) });
+    }
+    return found;
+  };
+  await view(page, 'agents');
+  const agents = await lists();
+  await view(page, 'pipeline');
+  if (isPhone) await page.locator('#stages').getByRole('tab', { name: /^Plan/ }).click();
+  const pipeline = await lists();
+  if (isPhone)
+    await page
+      .locator('#stages')
+      .getByRole('tab', { name: /^Not in a step/ })
+      .click();
+  else await page.locator('summary:has(#hold-title)').click();
+  const hold = (await lists()).slice(0, 1);
+  expect(agents.some((list) => list.isCut)).toBe(!isPhone);
+  expect(pipeline.some((list) => list.isCut)).toBe(true);
+  expect(hold.map((list) => list.isCut)).toEqual([true]);
+  const wanted = (all: typeof agents) => all.map(({ isCut }) => ({ isCut, top: isCut, end: false }));
+  expect({ agents, pipeline, hold }).toEqual({
+    agents: wanted(agents),
+    pipeline: wanted(pipeline),
+    hold: wanted(hold),
+  });
+});
+
+test('26 a focused card and the fade', async ({ page, board, viewport }) => {
+  const isPhone = (viewport?.width ?? 0) < 720;
+  await open(page, board, (next) => {
+    const [, , plan] = next.columns.needs as [Card, Card, Card];
+    const idle = Array.from({ length: 14 }, (_, at): Card => ({ ...plan, number: `${950 + at}` as IssueKey }));
+    return { ...next, columns: { ...next.columns, idle } };
+  });
+  await view(page, 'pipeline');
+  if (isPhone) await page.locator('#stages').getByRole('tab', { name: /^Plan/ }).click();
+  const card = cardOf(page, '956').filter({ visible: true });
+  await card.evaluate((element) => {
+    type Box = { scrollTop: number; getBoundingClientRect(): { bottom: number } };
+    const { closest } = element as unknown as { closest(selector: string): Box };
+    const list = closest.call(element, '.col-body');
+    list.scrollTop +=
+      (element as unknown as Box).getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + 10;
+  });
+  await card.focus();
+  const list = card.locator('xpath=ancestor::div[contains(@class, "col-body")]');
+  const [cardBox, listBox] = [await boxOf(card), await boxOf(list)];
+  expect(listBox.y + listBox.height - (cardBox.y + cardBox.height)).toBeGreaterThanOrEqual(40);
+});
+
+test('27 the cue of a cut column under reduced motion', async ({ page, board, viewport }) => {
+  const isPhone = (viewport?.width ?? 0) < 720;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, board);
+  expect(await page.evaluate('matchMedia("(prefers-reduced-motion: reduce)").matches')).toBe(true);
+  await view(page, 'pipeline');
+  if (isPhone) await page.locator('#stages').getByRole('tab', { name: /^Plan/ }).click();
+  const list = page.locator('#tp-board .col-body').filter({ visible: true }).first();
+  expect([await css(list, 'mask-image'), await css(list, 'scrollbar-width')]).toEqual(['none', 'thin']);
+});

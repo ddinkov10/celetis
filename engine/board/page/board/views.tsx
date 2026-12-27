@@ -230,9 +230,9 @@ const HEAD = {
     'flex min-h-[46px] flex-none flex-wrap content-center items-center gap-x-2.5 gap-y-0.5 pr-3.5 pl-4 phone:px-0',
 };
 const BODY = {
-  now: 'relative flex min-h-0 flex-none flex-col gap-2 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:px-2.5 @min-[780px]:pt-1',
+  now: 'relative flex min-h-0 flex-none flex-col gap-2 overflow-visible px-0 pt-0.5 pb-3 @min-[780px]:flex-1 @min-[780px]:overflow-y-auto @min-[780px]:scroll-cue-y @min-[780px]:px-2.5 @min-[780px]:pt-1',
   pipeline:
-    'relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-1 pb-3 phone:-mx-1 phone:px-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]',
+    'relative flex min-h-0 flex-1 flex-col gap-2 scroll-cue-y overflow-y-auto px-2.5 pt-1 pb-3 phone:-mx-1 phone:px-1',
 };
 const NARROW = {
   col: '@container',
@@ -835,7 +835,7 @@ export function Board() {
                 </h2>
                 <IssueCount count={hold.length} />
               </div>
-              <div className="-mx-1 flex min-w-0 flex-col gap-2 overflow-y-auto px-1 py-0.5">
+              <div className="scroll-cue-y -mx-1 flex min-w-0 flex-col gap-2 overflow-y-auto px-1 py-0.5">
                 {holdItems.map((item) => itemOf(item, holdStop))}
               </div>
             </>
@@ -848,7 +848,7 @@ export function Board() {
               isOpen={holdOpen}
               onOpen={screen.setHoldOpen}
             >
-              <div className="grid max-h-[40vh] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 overflow-y-auto pt-1 pb-2">
+              <div className="grid max-h-[40vh] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 scroll-cue-y overflow-y-auto pt-1 pb-2">
                 {holdItems.map((item) => itemOf(item, holdStop))}
               </div>
             </Fold>
