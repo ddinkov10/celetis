@@ -15,6 +15,7 @@ const TABLE: ReadonlyMap<string, Entry> = new Map<string, Entry>([
   ['no-progress', { tone: 'danger', icon: 'alert' }],
   ['dirty-tree', { tone: 'caution', icon: 'diff' }],
   ['set-aside', { tone: 'neutral', icon: 'aside' }],
+  ['paused', { tone: 'neutral', icon: 'aside' }],
   ['stopping', { tone: 'neutral', icon: 'stop' }],
   ['quota-wait', { tone: 'neutral', icon: 'clock' }],
   ['slot-wait', { tone: 'neutral', icon: 'clock' }],

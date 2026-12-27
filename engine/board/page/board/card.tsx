@@ -403,6 +403,9 @@ export const Card = memo(function Card({
             </Link>
           </Heading>
         </div>
+        {'endsAfter' in card && (
+          <p className={cn(NOTE, 'text-muted-foreground')}>{`Pauses when ${card.endsAfter} ends`}</p>
+        )}
         {card.failure && (
           <>
             <p

@@ -52,6 +52,7 @@ export const STATES: Record<string, string> = {
   'slot-wait': 'waits for a free slot',
   'set-aside': 'set aside',
   stopping: 'stopping',
+  paused: 'paused',
 };
 
 const WAITS: Record<string, string> = { dialog: 'waits for your answer', turn: 'turn ended' };

@@ -4,6 +4,7 @@ import { badgeText, TABS, type Tab } from '../shell.ts';
 import { useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
+import { BoardBar, HeaderActs } from '../prototype/controls.tsx';
 import { FilterMenu } from './domain.tsx';
 import { History } from './history.tsx';
 import { Panel } from './panel.tsx';
@@ -60,7 +61,7 @@ export function BoardArea() {
         aria-label="Work views"
         tabIndex={-1}
       >
-        <ScreenHeader id="area-board-title" title="Board" views={views} acts={<FilterMenu />} />
+        <ScreenHeader id="area-board-title" title="Board" views={views} acts={<><FilterMenu /><HeaderActs /></>} />
         {/* A Base UI panel keeps a closed view mounted and inert for a frame: two boards, and a lost focus. */}
         {(tab === 'agents' || tab === 'pipeline') && (
           <div
@@ -70,6 +71,7 @@ export function BoardArea() {
             role="tabpanel"
             aria-labelledby={`tab-${tab}`}
           >
+            <BoardBar />
             <Board />
           </div>
         )}
