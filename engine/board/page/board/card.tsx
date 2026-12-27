@@ -11,7 +11,7 @@ import { Card as CardSurface } from '../ui/card.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
 import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
 import { capital, copy } from '../ui.ts';
-import { actionsOf, copyWhat, isFailureAction, menuName, menuOf, runEntries } from './actions.ts';
+import { actionsOf, copyWhat, menuName, menuOf, runEntries } from './actions.ts';
 import { type Launch, SLOW_START, SLOW_START_TEXT } from './cards.ts';
 import { HeldPanel } from './held.tsx';
 import { columnId, columnStop, reachable } from './keys.ts';
@@ -28,7 +28,7 @@ import {
   UnreadDot,
   WARNING,
 } from './parts.tsx';
-import { type MenuKind, type ScreenState, screen, useScreen } from './state.ts';
+import { type MenuKind, pressId, type ScreenState, screen, useScreen } from './state.ts';
 
 export type Env = Readonly<{
   registry: Registry;
@@ -307,13 +307,20 @@ export const Card = memo(function Card({
     columnOf.current = col ? columnId(col) : null;
   });
   const actions = actionsOf(card);
-  const failureActions = actions.filter(isFailureAction);
-  const [main] = actions.filter((action) => !isFailureAction(action));
+  const [main] = actions;
+  const pendingId = useScreen(({ pressing }) =>
+    card.failure
+      ? actions.find(
+          (action) => action !== main && (action.isBusy || (action.busy && pressing.has(pressId(card, action)))),
+        )?.id
+      : undefined,
+  );
+  const pending = actions.find((action) => action.id === pendingId);
   const isQuiet = column !== 'needs';
   const isWaiting = column === 'waiting';
   const text = card.title || `Issue #${card.number}`;
   const Heading = level;
-  const runs = runEntries(card);
+  const runs = card.failure ? [] : runEntries(card);
   const hasTrigger = menu !== null && (menu.kind === 'run' ? runs.length > 0 : true);
   const open = hasTrigger ? menu.kind : null;
   useEffect(() => {
@@ -350,8 +357,7 @@ export const Card = memo(function Card({
       ? `The lane worktree has uncommitted changes: ${shortPath(card.path)}`
       : null;
   const headAct = actions.find((action) => action.id === 'aside' || action.id === 'stop');
-  const chipAct = headAct === main ? undefined : headAct;
-  const buttons = [...failureActions, ...(main ? [main] : [])];
+  const chipAct = card.failure || headAct === main ? undefined : headAct;
   const diff = card.state === 'works' && card.diff;
   return (
     <CardMenu
@@ -403,28 +409,30 @@ export const Card = memo(function Card({
         </div>
         {card.failure && (
           <>
-            <p
-              className="m-0 flex min-w-0 text-xs leading-[1.45] text-card-foreground"
-              title={`${card.failure.label} · ${card.failure.detail}`}
-            >
-              <span className="flex-none font-semibold text-destructive">{card.failure.label}</span>
-              <span className="flex-none whitespace-pre text-muted-foreground"> · </span>
-              <span className="min-w-0 truncate">{card.failure.detail}</span>
+            <p className="m-0 text-sm leading-[1.45] text-pretty text-card-foreground" title={card.failure.detail}>
+              {card.failure.summary}
             </p>
             <p
               className="m-0 flex items-center gap-1.5 text-xs leading-[1.45] text-card-foreground empty:hidden [&_.icon]:size-[13px]"
               role="status"
             >
-              {card.failure.retry && (
+              {pending ? (
                 <>
-                  <Icon name="clock" />
-                  <span>
-                    {retryLead(card.failure.retry)}
-                    <time dateTime={new Date(card.failure.retry.at).toISOString()}>
-                      {clockAt(card.failure.retry.at)}
-                    </time>
-                  </span>
+                  <Icon name={pending.icon} />
+                  <span>{pending.busy ?? pending.label}</span>
                 </>
+              ) : (
+                card.failure.retry && (
+                  <>
+                    <Icon name="clock" />
+                    <span>
+                      {retryLead(card.failure.retry)}
+                      <time dateTime={new Date(card.failure.retry.at).toISOString()}>
+                        {clockAt(card.failure.retry.at)}
+                      </time>
+                    </span>
+                  </>
+                )
               )}
             </p>
           </>
@@ -473,15 +481,7 @@ export const Card = memo(function Card({
             )}
           </div>
           <span className="ml-auto inline-flex max-w-full flex-none flex-wrap items-center justify-end gap-1">
-            {buttons.map((action, at) => (
-              <ActionButton
-                card={card}
-                key={action.id}
-                action={action}
-                isQuiet={isQuiet || at > 0}
-                className="phone:h-11"
-              />
-            ))}
+            {main && <ActionButton card={card} key={main.id} action={main} isQuiet={isQuiet} className="phone:h-11" />}
             {runMenu}
             {chipAct && <AsideChip action={chipAct} />}
             <DropdownMenuTrigger

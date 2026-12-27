@@ -29564,6 +29564,7 @@ var namedHost = (card) => {
 };
 var toMenuEntry = (action, card) => {
   const data = screen.read();
+  const run = card.failure && action.busy ? () => screen.press(card, action) : action.run;
   const host = action.id.startsWith("run:") ? action.id.slice(4) : null;
   if (host && data && knownAgent(data.registry, host))
     return {
@@ -29573,7 +29574,7 @@ var toMenuEntry = (action, card) => {
       tag: host === namedHost(card) ? "Default" : undefined,
       isDisabled: action.isDisabled,
       title: action.title,
-      run: action.run
+      run
     };
   return {
     icon: action.icon,
@@ -29581,10 +29582,9 @@ var toMenuEntry = (action, card) => {
     key: action.isMain ? "Enter" : action.key ?? "",
     isDisabled: action.isDisabled,
     title: action.title,
-    run: action.href ? () => openUrl(action.href) : action.run
+    run: action.href ? () => openUrl(action.href) : run
   };
 };
-var isFailureAction = (action) => action.id === "continue" || action.id === "fresh";
 var FAILURE_ACTS = {
   resume: {
     id: "continue",
@@ -29592,7 +29592,7 @@ var FAILURE_ACTS = {
     label: "Resume",
     icon: "refresh",
     busy: "Resuming",
-    title: "Continue the session of this step"
+    title: "Continue the session of this step (Enter)"
   },
   fresh: {
     id: "fresh",
@@ -29600,7 +29600,7 @@ var FAILURE_ACTS = {
     label: "Start fresh",
     icon: "run",
     busy: "Starting",
-    title: "Start this step again in a new session"
+    title: "Start this step again in a new session (Enter)"
   }
 };
 var failureAction = (card, kind) => {
@@ -29637,13 +29637,13 @@ var refusedRun = (isError, reason) => async () => {
 };
 var actionsOf = (card) => {
   const data = screen.read();
-  const list = [];
+  const list = (card.failure?.actions ?? []).map((action) => failureAction(card, action));
   if (card.go) {
     list.push({
       id: "go",
       label: "Go",
       icon: "go",
-      isGhost: card.failure !== undefined && card.failure.actions.length > 0,
+      isGhost: list.length > 0 || Boolean(card.failure?.retry),
       busy: "Focusing",
       name: `Go to the pane of ${who2(card)}`,
       title: "Focus its pane in Herdr (Enter)",
@@ -29698,8 +29698,6 @@ var actionsOf = (card) => {
       }
     });
   }
-  for (const action of card.failure?.actions ?? [])
-    list.push(failureAction(card, action));
   if (card.state === "no-progress" || card.state === "failed" || card.state === "set-aside") {
     if (card.resume) {
       list.push({
@@ -29816,6 +29814,8 @@ var actionsOf = (card) => {
   }
   list.forEach((action, index) => {
     action.isMain = index === 0;
+    if (index > 0)
+      action.title = action.title.replace(/ \(Enter\)$/, "");
   });
   return list;
 };
@@ -56132,13 +56132,14 @@ var Card2 = import_react34.memo(function Card2({
     columnOf.current = col ? columnId(col) : null;
   });
   const actions = actionsOf(card);
-  const failureActions = actions.filter(isFailureAction);
-  const [main] = actions.filter((action) => !isFailureAction(action));
+  const [main] = actions;
+  const pendingId = useScreen(({ pressing }) => card.failure ? actions.find((action) => action !== main && (action.isBusy || action.busy && pressing.has(pressId(card, action))))?.id : undefined);
+  const pending = actions.find((action) => action.id === pendingId);
   const isQuiet = column !== "needs";
   const isWaiting = column === "waiting";
   const text = card.title || `Issue #${card.number}`;
   const Heading = level;
-  const runs = runEntries(card);
+  const runs = card.failure ? [] : runEntries(card);
   const hasTrigger = menu !== null && (menu.kind === "run" ? runs.length > 0 : true);
   const open = hasTrigger ? menu.kind : null;
   import_react34.useEffect(() => {
@@ -56170,8 +56171,7 @@ var Card2 = import_react34.memo(function Card2({
   });
   const aside = card.state === "set-aside" && card.path ? `The lane worktree has uncommitted changes: ${shortPath(card.path)}` : null;
   const headAct = actions.find((action) => action.id === "aside" || action.id === "stop");
-  const chipAct = headAct === main ? undefined : headAct;
-  const buttons = [...failureActions, ...main ? [main] : []];
+  const chipAct = card.failure || headAct === main ? undefined : headAct;
   const diff = card.state === "works" && card.diff;
   return /* @__PURE__ */ jsx_runtime35.jsx(CardMenu, {
     kind: "actions",
@@ -56240,28 +56240,24 @@ var Card2 = import_react34.memo(function Card2({
         }),
         card.failure && /* @__PURE__ */ jsx_runtime35.jsxs(jsx_runtime35.Fragment, {
           children: [
-            /* @__PURE__ */ jsx_runtime35.jsxs("p", {
-              className: "m-0 flex min-w-0 text-xs leading-[1.45] text-card-foreground",
-              title: `${card.failure.label} · ${card.failure.detail}`,
-              children: [
-                /* @__PURE__ */ jsx_runtime35.jsx("span", {
-                  className: "flex-none font-semibold text-destructive",
-                  children: card.failure.label
-                }),
-                /* @__PURE__ */ jsx_runtime35.jsx("span", {
-                  className: "flex-none whitespace-pre text-muted-foreground",
-                  children: " · "
-                }),
-                /* @__PURE__ */ jsx_runtime35.jsx("span", {
-                  className: "min-w-0 truncate",
-                  children: card.failure.detail
-                })
-              ]
+            /* @__PURE__ */ jsx_runtime35.jsx("p", {
+              className: "m-0 text-sm leading-[1.45] text-pretty text-card-foreground",
+              title: card.failure.detail,
+              children: card.failure.summary
             }),
             /* @__PURE__ */ jsx_runtime35.jsx("p", {
               className: "m-0 flex items-center gap-1.5 text-xs leading-[1.45] text-card-foreground empty:hidden [&_.icon]:size-[13px]",
               role: "status",
-              children: card.failure.retry && /* @__PURE__ */ jsx_runtime35.jsxs(jsx_runtime35.Fragment, {
+              children: pending ? /* @__PURE__ */ jsx_runtime35.jsxs(jsx_runtime35.Fragment, {
+                children: [
+                  /* @__PURE__ */ jsx_runtime35.jsx(Icon, {
+                    name: pending.icon
+                  }),
+                  /* @__PURE__ */ jsx_runtime35.jsx("span", {
+                    children: pending.busy ?? pending.label
+                  })
+                ]
+              }) : card.failure.retry && /* @__PURE__ */ jsx_runtime35.jsxs(jsx_runtime35.Fragment, {
                 children: [
                   /* @__PURE__ */ jsx_runtime35.jsx(Icon, {
                     name: "clock"
@@ -56362,12 +56358,12 @@ var Card2 = import_react34.memo(function Card2({
             /* @__PURE__ */ jsx_runtime35.jsxs("span", {
               className: "ml-auto inline-flex max-w-full flex-none flex-wrap items-center justify-end gap-1",
               children: [
-                buttons.map((action, at) => /* @__PURE__ */ jsx_runtime35.jsx(ActionButton, {
+                main && /* @__PURE__ */ jsx_runtime35.jsx(ActionButton, {
                   card,
-                  action,
-                  isQuiet: isQuiet || at > 0,
+                  action: main,
+                  isQuiet,
                   className: "phone:h-11"
-                }, action.id)),
+                }, main.id),
                 runMenu,
                 chipAct && /* @__PURE__ */ jsx_runtime35.jsx(AsideChip, {
                   action: chipAct

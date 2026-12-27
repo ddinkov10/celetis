@@ -154,6 +154,7 @@ export const namedHost = (card: Card): string | null => {
 
 export const toMenuEntry = (action: Action, card: Card): MenuEntry => {
   const data = screen.read();
+  const run = card.failure && action.busy ? () => screen.press(card, action) : (action.run as () => unknown);
   const host = action.id.startsWith('run:') ? action.id.slice(4) : null;
   if (host && data && knownAgent(data.registry, host))
     return {
@@ -163,7 +164,7 @@ export const toMenuEntry = (action: Action, card: Card): MenuEntry => {
       tag: host === namedHost(card) ? 'Default' : undefined,
       isDisabled: action.isDisabled,
       title: action.title,
-      run: action.run as () => unknown,
+      run,
     };
   return {
     icon: action.icon,
@@ -171,11 +172,9 @@ export const toMenuEntry = (action: Action, card: Card): MenuEntry => {
     key: action.isMain ? 'Enter' : (action.key ?? ''),
     isDisabled: action.isDisabled,
     title: action.title,
-    run: action.href ? () => openUrl(action.href) : (action.run as () => unknown),
+    run: action.href ? () => openUrl(action.href) : run,
   };
 };
-
-export const isFailureAction = (action: Action) => action.id === 'continue' || action.id === 'fresh';
 
 const FAILURE_ACTS = {
   resume: {
@@ -184,7 +183,7 @@ const FAILURE_ACTS = {
     label: 'Resume',
     icon: 'refresh',
     busy: 'Resuming',
-    title: 'Continue the session of this step',
+    title: 'Continue the session of this step (Enter)',
   },
   fresh: {
     id: 'fresh',
@@ -192,7 +191,7 @@ const FAILURE_ACTS = {
     label: 'Start fresh',
     icon: 'run',
     busy: 'Starting',
-    title: 'Start this step again in a new session',
+    title: 'Start this step again in a new session (Enter)',
   },
 } as const;
 
@@ -233,13 +232,13 @@ const refusedRun = (isError: boolean, reason: string) => async () => {
 
 export const actionsOf = (card: Card): Action[] => {
   const data = screen.read();
-  const list: Action[] = [];
+  const list: Action[] = (card.failure?.actions ?? []).map((action) => failureAction(card, action));
   if (card.go) {
     list.push({
       id: 'go',
       label: 'Go',
       icon: 'go',
-      isGhost: card.failure !== undefined && card.failure.actions.length > 0,
+      isGhost: list.length > 0 || Boolean(card.failure?.retry),
       busy: 'Focusing',
       name: `Go to the pane of ${who(card)}`,
       title: 'Focus its pane in Herdr (Enter)',
@@ -295,7 +294,6 @@ export const actionsOf = (card: Card): Action[] => {
       },
     });
   }
-  for (const action of card.failure?.actions ?? []) list.push(failureAction(card, action));
   if (card.state === 'no-progress' || card.state === 'failed' || card.state === 'set-aside') {
     if (card.resume) {
       list.push({
@@ -419,6 +417,7 @@ export const actionsOf = (card: Card): Action[] => {
   }
   list.forEach((action, index) => {
     action.isMain = index === 0;
+    if (index > 0) action.title = action.title.replace(/ \(Enter\)$/, '');
   });
   return list;
 };

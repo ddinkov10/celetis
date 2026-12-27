@@ -22,7 +22,7 @@ import {
   stopKeptLine,
   unprovedStopAct,
 } from '../lib/daemon/types.ts';
-import { actionsOf, causeLabels, type FailureView, fixOf } from '../lib/failure/failure.ts';
+import { actionsOf, causeLabels, causeSentences, type FailureView, fixOf } from '../lib/failure/failure.ts';
 import { type Host, isHost, registry } from '../lib/host/names.ts';
 import { daemonScript } from '../lib/process/identity.ts';
 import { bunArgs } from '../lib/process/process.ts';
@@ -143,6 +143,7 @@ const failureOf = (
 ): CardFailure => ({
   cause,
   label: causeLabels[cause],
+  summary: causeSentences[cause],
   detail,
   fix: fixOf(cause, error),
   retry,

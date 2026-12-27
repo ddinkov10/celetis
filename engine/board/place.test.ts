@@ -87,7 +87,11 @@ describe('a card of a session whose run row has a failure', () => {
     ['done for 15000 ms', { status: 'done', statusMs: NOW - 15_000 }],
     ['idle with no known time', { statusMs: null }],
   ])('shows Failed: %s', (_, live) => {
-    expect(cardOf(live)).toMatchObject({ column: 'needs', state: 'failed', failure: { cause: 'provider-fault' } });
+    expect(cardOf(live)).toMatchObject({
+      column: 'needs',
+      state: 'failed',
+      failure: { cause: 'provider-fault', summary: 'The model provider stopped the session.' },
+    });
   });
 
   test('a waiting retry shows its time on a stopped card only', () => {

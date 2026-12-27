@@ -153,6 +153,7 @@ export type Session = {
 export type CardFailure = Readonly<{
   cause: Cause;
   label: string;
+  summary: string;
   detail: string;
   fix: string | null;
   retry: Readonly<{ index: 1 | 2; at: number }> | null;

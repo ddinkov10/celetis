@@ -518,6 +518,11 @@ sees a live session with no record during the takeover
   fresh. A session card is `failed` too while the `failure` of its run row stops its session. It then has
   no actions while a retry waits. An issue card has no actions while a press of its issue is
   open or `noRun` is set.
+- A `failed` card states `failure.summary`, one plain sentence for the cause, and keeps `failure.detail`
+  as its tooltip and in the details sheet. It shows at most one button and the menu: the first act. The
+  order is the failure acts, then Go, then Run again. It has no run menu and no Set aside or Stop
+  button: those acts are in the menu. While a menu act waits, its status line shows the
+  busy word of the act, such as `Starting`, `Focusing`, `Setting aside`, or `Stopping`.
 - Set aside shows on a `no progress`, `failed`, or `dirty tree` card while its issue press is open.
   Stop shows on a session card only while the run row of its issue has its terminal, the row state
   is `running`, `waiting`, `checking`, or `stopping`, and the issue has no landing row. It is
@@ -1172,7 +1177,7 @@ no issue give no fragment.
 | `⌘K` (`Ctrl K` off macOS), `/` | Opens the search: issue work that needs you, running cards, the steps that can start, human sessions, landed issues, and the commands of the board. A word query shows one row for each issue, with its main action at the right. Another action shows only for a word that the main action lacks. A query with a letter and no `#` can also be a key of the local tracker, such as `add`. Its key rows come first, then the word rows. `#<n>` lists a group `#<n> <title>`. It holds `Go to #<n>` first and highlighted, then the other actions of the card. Each issue whose number only starts with `<n>` follows with one row, its `Go to`. A landed issue has no `Go to`, so its row opens the issue. `Enter` on a full or a partial number starts no act. Type the full number to get the actions of a card. With no hover, the foot of key hints is gone. |
 | `j`, `k`, `↓`, `↑` | The next or the previous card. |
 | `h`, `l`, `←`, `→` | The column on the left or on the right. |
-| `Enter` | The main button of the card (Go, Run, Resume, Open agent, Open shell, or Open issue). |
+| `Enter` | The main button of the card (Go, Run, Resume, Start fresh, Open agent, Open shell, or Open issue). On a `failed` card, a failure act comes before Go. |
 | `Space` | The details of the card. |
 | `m` | All actions of the card, with the `Run at <level>` entries of a `ready` card. |
 | `o`, `c` | Opens the issue; copies the command or the path. |

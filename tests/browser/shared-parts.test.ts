@@ -55,6 +55,7 @@ const shape = (board: Board): Board => {
   const failure: Card['failure'] = {
     cause: 'process',
     label: 'The session ended',
+    summary: 'The session stopped before the step was done.',
     detail: 'exit 1',
     fix: null,
     retry: null,

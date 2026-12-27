@@ -184,6 +184,14 @@ export const actionLabels: Readonly<Record<Action, string>> = { resume: 'Resume'
 export const brokenLine = (n: string, step: string): string =>
   `#${n}: the saved session of ${step} is broken: Resume replays its error; use Start fresh`;
 
+export const causeSentences: Readonly<Record<Cause, string>> = {
+  'provider-fault': 'The model provider stopped the session.',
+  'setup-fault': 'The agent setup stopped the session. Open the details for the fix.',
+  'setup-no-start': 'The session did not start. Open the details for the error.',
+  'broken-session': 'This session cannot go on.',
+  unknown: 'The session stopped before the step was done.',
+};
+
 export const causeLabels: Readonly<Record<Cause, string>> = {
   'provider-fault': 'Provider fault',
   'setup-fault': 'Setup fault',

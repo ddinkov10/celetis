@@ -5,6 +5,7 @@ import {
   actionsOf,
   type Cause,
   causeOfError,
+  causeSentences,
   cleanDetail,
   endCause,
   type FailureError,
@@ -156,4 +157,14 @@ test('a long failure detail keeps its error at the end', () => {
   const detail = failureDetail('x'.repeat(5000), 'server_error');
   expect(detail).toHaveLength(4096);
   expect(detail).toEndWith(' (server_error)');
+});
+
+test.each<[Cause, string]>([
+  ['provider-fault', 'The model provider stopped the session.'],
+  ['setup-fault', 'The agent setup stopped the session. Open the details for the fix.'],
+  ['setup-no-start', 'The session did not start. Open the details for the error.'],
+  ['broken-session', 'This session cannot go on.'],
+  ['unknown', 'The session stopped before the step was done.'],
+])('the cause %s says its sentence', (cause, sentence) => {
+  expect(causeSentences[cause]).toBe(sentence);
 });

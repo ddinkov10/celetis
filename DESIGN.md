@@ -523,14 +523,15 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 - **Levels:** four, Primary, Secondary, Quiet, and Icon.
 - **Shape:** gently rounded (8px), 28px high, 0 11px padding, Label type, 13px icon.
 - **Primary:** an Ink fill with Ink On text. It is the main act of a card in Needs you, also in
-  Pipeline. An act marked ghost stays secondary. Each other card has a secondary main button. A card
+  Pipeline. An act marked ghost stays secondary, for example Go on a failed card while a retry waits. Each other card has a secondary main button. A card
   has at most one primary button. Hover lowers the opacity to 0.88.
 - **Secondary:** a Veil fill, a hairline border, and Ink text. Hover moves to Veil Strong and the strong
   hairline. New intake is a secondary button.
   The sidebar, the top bar, and the bottom bar have no Ink-filled button.
 - **Quiet:** no fill and no border, with Ink Muted text. Hover adds Veil Strong and Ink.
 - **Icon:** a 26px square with a 7px radius, transparent, Ink Faint; hover adds Veil Strong and Ink.
-- **Foot act:** Set aside or Stop, in the foot row before More, unless it is the main button. It is a
+- **Foot act:** Set aside or Stop, in the foot row before More, unless it is the main button. A failed
+  card keeps it in the menu. While an act of its menu waits, its status line shows the busy word of that act. The foot act is a
   26px icon button with a 7px radius, Ink Faint, and a 13px icon. On hover and on keyboard focus it
   takes a Veil Strong fill, a hairline, and Ink, and its label (12px, 500) slides open in 0.2s. With
   no hover the label always shows, and with reduced motion it does not move. While the act waits, the
@@ -564,7 +565,9 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   title in Title type, at most two lines. The foot row starts with the agent icon, the number, the model,
   and the level. The number is 12px Geist Mono. With no agent, it starts with the icon of the type. Then come the age, the line
   deltas, the buttons, the run menu, the foot act, and More. A part shows only when it applies. Notes,
-  such as a failure, an act line, or a warning, sit between the title and the foot row.
+  such as a failure, an act line, or a warning, sit between the title and the foot row. A failed card
+  has one plain sentence (13px), at most one button, and More. Its button is the first act, with no run menu
+  and no foot act.
 - **More below:** a button in its own row under the list of Needs you, from a pane width of 780px, while
   cards lie below. It is full width and 34px high at least, with an 8px radius. It has a Card Slate fill, a 1px strong
   hairline, Raise, and Ink Muted text at 500, 13px. It reads `<n> more below` after a
