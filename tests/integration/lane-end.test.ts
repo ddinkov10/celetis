@@ -310,6 +310,68 @@ test('a computer releases a lane that the cloud held', async () => {
   await celetis(second, 'daemon', 'stop');
 });
 
+test('a computer releases a held lane whose base moved', async () => {
+  const { git, celetis, origin, project, second, key, hold, board } = await openHeld();
+  const lane = await celetis(second, 'worktree', key);
+  const card = await hold();
+  await change(git, project, 'trunk.txt');
+  await git(project, 'push', 'origin', 'main');
+  const press = await board();
+
+  const old = await press(card);
+  expect(old.status).toBe(409);
+  expect(old.body.error).toContain(`run celetis --agent <host> worktree ${key} to take the lane from origin`);
+
+  await celetis(second, 'worktree', key);
+  expect(await git(lane, 'rev-parse', 'HEAD')).not.toBe(card.head);
+  expect(await press(card)).toEqual({ status: 200, body: { ok: true } });
+  const files = await git(origin, 'ls-tree', '--name-only', 'main');
+  expect(files.split('\n')).toEqual(expect.arrayContaining(['change.txt', 'newer.txt', 'trunk.txt']));
+  await celetis(second, 'daemon', 'stop');
+});
+
+test('a held lane with other content needs a new hold', async () => {
+  const { exec, git, celetis, origin, second, key, hold, board } = await openHeld();
+  const card = await hold();
+  const lane = await celetis(second, 'worktree', key);
+  await change(git, lane, 'other.txt');
+  const press = await board();
+
+  const other = await press(card);
+  expect(other.status).toBe(409);
+  expect(other.body.error).toContain(`run celetis --agent <host> worktree ${key} to take the lane from origin`);
+  expect(await git(origin, 'ls-tree', '--name-only', 'main')).not.toContain('newer.txt');
+
+  const held = await exec(second, ...(landArgs(key) as [string, ...string[]]));
+  expect(held.code, held.stderr).toBe(9);
+  const comment = await celetis(second, 'issue', key, 'view', '--latest', '## Held');
+  const [, head, patch] = /^head: (\S+)\npatch: (\S+)$/m.exec(comment) ?? [];
+  expect(await press({ number: key, head, patch })).toEqual({ status: 200, body: { ok: true } });
+  expect(await git(origin, 'ls-tree', '--name-only', 'main')).toContain('other.txt');
+  await celetis(second, 'daemon', 'stop');
+});
+
+test('a held lane that conflicts with its moved base gives a refusal', async () => {
+  const { exec, git, celetis, project, second, key, hold, board } = await openHeld();
+  const card = await hold();
+  writeFileSync(join(project, 'newer.txt'), 'trunk\n');
+  await git(project, 'add', 'newer.txt');
+  await git(project, 'commit', '-m', 'test: conflict');
+  await git(project, 'push', 'origin', 'main');
+  const entry = await exec(second, process.execPath, ...bunArgs(celetisEntry, ['--agent', 'claude', 'worktree', key]));
+  expect(entry.code, entry.stderr).toBe(4);
+  const lane = entry.stdout.trim();
+  await exec(lane, 'git', 'merge', '--no-edit', 'origin/main');
+  await git(lane, 'checkout', '--ours', 'newer.txt');
+  await git(lane, 'add', 'newer.txt');
+  await git(lane, 'commit', '--no-edit');
+
+  const refused = await (await board())(card);
+  expect(refused.status).toBe(409);
+  expect(refused.body.error).toContain(`run celetis --agent <host> worktree ${key} to take the lane from origin`);
+  await celetis(second, 'daemon', 'stop');
+});
+
 test('a press without the lane names the entry', async () => {
   const { celetis, second, key, hold, board } = await openHeld();
   const card = await hold();

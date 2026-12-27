@@ -120,7 +120,7 @@ async function release({ number: n, head, patch }: HeldPress, io: PressIo): Prom
   const differs = `press: the change of #${n} differs from the card; read the board, then press again`;
   if (head !== latest.head || patch !== latest.patch) return refuse(differs);
   if (latest.kind === 'held') {
-    if (tip !== head) return refuse(`${differs}, or ${entryLine(n)}`);
+    if ((await carriesRelease(head, base, tip, main)) !== 'same') return refuse(`${differs}, or ${entryLine(n)}`);
     if (current !== patch) return refuse(differs);
   } else if (current !== patch || (await carriesRelease(head, base, tip, main)) === 'other')
     return refuse(

@@ -11,11 +11,11 @@
   - [ADR-0008](0008-the-build-step-lands-the-change.md): the read before the delete.
   - [ADR-0135](0135-github-actions-runs-only-the-documentation-deploy.md): the workflow `parked-lanes`.
   - [ADR-0137](0137-land-finishes-when-github-refuses-a-branch-deletion.md): the tip and the parking.
+  - [ADR-0143](0143-a-held-change-lands-only-by-its-released-content.md): the match of a Land press with the branch.
   - [ADR-0205](0205-an-issue-names-the-base-of-its-lane.md): the first entry.
 - [ADR-0139](0139-the-plain-comment-act-posts-through-rest.md): a comment with a capture used `gh issue comment --attach` on each machine. Decision 5 below changes this for a cloud session.
 - [ADR-0184](0184-the-herdr-lab-is-hermetic-and-a-windows-tab-gets-the-path-and-the-homes-of-the-daemon.md): the lab, and the flag `--host claude` that a cloud session needs.
 - These records do not change:
-  - [ADR-0143](0143-a-held-change-lands-only-by-its-released-content.md): a release still binds the content.
   - [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): a prototype branch stays on `origin`.
   - [ADR-0207](0207-one-command-lands-a-long-lived-branch.md): the removal of a long-lived branch.
 - `engine/lib/workflow/origin.ts` holds each read and write of a lane branch on `origin`. `.github/workflows/parked-lanes.yml` deletes a parked branch.
@@ -60,7 +60,7 @@ The maintainer agreed on 2026-12-26 to the push of the lane, the captures branch
    - The push has no force. After a faster writer, the act makes the commit again on the new tip. After 5 pushes it exits 6, with nothing on the issue.
    - Nothing deletes or rewrites this branch, because the addresses in the issues need it.
 
-A person releases a held lane from a computer, because the board does not run in a cloud session. A press that finds no lane, or an old one, names `worktree <n>`.
+A person releases a held lane from a computer, because the board does not run in a cloud session. A press that finds no lane, or an old one, names `worktree <n>`. That entry merges a moved lane base, so the tip then differs from the held head. The press takes a held lane by the content rule of a release. The patch is the same, and the tip is the same head or gives the same clean merge with the lane base. The board turns Land off only when it cannot read the tip. Other content needs a new hold.
 
 ## Constitution
 

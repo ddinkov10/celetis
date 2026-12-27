@@ -193,6 +193,10 @@ test('an adopted branch name is printed with escaped control characters', async 
   const lane = done(adoption);
   expect(adoption.stderr).toContain(`${shown} continues from origin`);
   expect(adoption.stderr).not.toMatch(raw);
+  await git(second, 'worktree', 'remove', lane);
+  const again = await inCloud(second);
+  expect(done(again)).toBe(lane);
+  expect(again.stderr).not.toMatch(raw);
   await change(lane, 'lane.txt');
   await push(second);
   await celetis(second, 'issue', key, 'assisted', note);

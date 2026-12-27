@@ -507,9 +507,9 @@ sees a live session with no record during the takeover
   recovery record whose run no longer runs adds a warning to the card of its row, and Run starts
   the step again.
 - Land of a `held` card sends the head and the patch that the card shows, and the daemon refuses a
-  mismatch. Land is disabled when the `tip` of the row differs from its `head` or is `null`, because
-  the lane branch moved or the board cannot read the tip. A `released` row keeps Land enabled,
-  because the daemon checks the content. Discard asks a question first. Both buttons send
+  mismatch. Land is disabled when the `tip` of a `held` row is `null`, because the board cannot read
+  the tip. A `tip` that differs from the `head` gives a warning and keeps Land enabled, because the
+  daemon checks the content. Discard asks a question first. Both buttons send
   nothing while a Land or Discard press runs, or while the daemon runs or queues the landing.
 - The card menu has Hold landing when the row is `holdable`, also on a session card and with a dirty
   main checkout.

@@ -84,11 +84,12 @@ The landing is the one enforcement point of the hold.
    `land: #<n> is held; nothing landed`, and exits 9. It writes no second record for the same head and patch. With
    a valid release and a moved lane base, it merges the lane base into the lane worktree. The suite runs on the merged tip.
    Before each push it reads the issue again and refuses a landing with no release for the content.
-5. **The Land press.** The press sends the head and the patch of the card. The daemon takes the lock `land-<n>`,
-   refuses a mismatch with the latest record and with the branch, writes `## Released`, and runs the normal landing
-   with the subject of the latest `## Held`. A landing that ends with 4 or 5 gets `## Landing refused` and
-   `ready-for-human`. Lesson curation runs when a round ends, in the session before `land`, and never after a
-   release.
+5. **The Land press.** The press sends the head and the patch of the card. The daemon takes the lock `land-<n>`.
+   It refuses a card that differs from the latest record. It also refuses a branch that does not carry the content of
+   that record by the rule of item 3. Then it writes `## Released` and runs the normal landing with the subject of
+   the latest `## Held`.
+   A landing that ends with 4 or 5 gets `## Landing refused` and `ready-for-human`. Lesson curation runs when a
+   round ends, in the session before `land`, and never after a release.
 6. **The Discard press.** After a confirmation, the daemon pushes the lane branch to `origin`, closes the issue as
    `wontfix` with a comment that names the branch and its head, and removes the worktree. Each act can run again.
    Each network git call of the engine takes no prompt, through the git module of

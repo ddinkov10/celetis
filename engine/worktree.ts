@@ -311,12 +311,12 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     : null;
   let start = false;
   if (hasBranch) {
-    if (!current) await git(['worktree', 'add', path, branch], true);
+    if (!current) await git(['worktree', 'add', '-q', path, branch], true);
   } else if (fromPr) {
     await writeBase(branch, fromPr.base.ref, cwd);
     // A single-branch clone maps no ref of the lane branch, and `--track` needs the mapping.
     const mapped = ['-c', `remote.origin.fetch=${baseRefspec(branch)}`];
-    await git([...mapped, 'worktree', 'add', '--track', '-b', branch, path, `origin/${branch}`], true);
+    await git([...mapped, 'worktree', 'add', '-q', '--track', '-b', branch, path, `origin/${branch}`], true);
   } else if (adopted) {
     await writeBase(branch, base, cwd);
     await git(['worktree', 'add', '-q', '--no-track', '-b', branch, path, adopted.tip], true);
