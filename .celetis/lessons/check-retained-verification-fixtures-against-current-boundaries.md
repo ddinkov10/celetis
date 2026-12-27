@@ -119,6 +119,22 @@
         "state": "proposed",
         "detail": "A shared fixture helper that writes the start script of a probe fixture and refuses to start when a fake resolves outside its folder needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "499d7d83-e649-4bfa-ac3c-8aedb90633e0",
+      "requestDigest": "06e028acf4949809c86b762d95abecf9c53609ae436a11e144cd7216331638ea",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #649; claude child opus/high\n\nRecord of the check issue #649 (\"The record of a check issue\"). The claim of the lane is true for a check that starts through the lab: the control proof rejects the recorded mistakes of #252 and #372. The record names two more gaps than the claim: a folder outside the fixture in --env, and a fake that is missing from its --bin folder. Correction of the Fix section only: it now says which part is enforced and which parts stay text. The Rule section, the incidents, and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "check-retained-verification-fixtures-against-current-boundaries"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: the control proof of scripts/herdr-lab.ts up (judgeControl in scripts/lab/control.ts, landed by #458 in 88189180), with the fixed keys of parseUp in scripts/lab/environment.ts. up fails when the control process reports a HOME that is not the HOME of the lab (#252), or when a program of a --bin folder does not resolve into a --bin folder (#372). up refuses --env HOME and --env PATH, because the lab builds both values. Parts that stay text: the remote configuration of a fixture repository (#236), because tracked integration tests use a local file:// origin on purpose; a probe that does not start through the lab, which AGENTS.md, \"Host checks\", orders as text; a start script that a task does not keep (#372); HOME with --host claude on macOS, where the lab keeps the real HOME by design; a state or config folder outside the fixture that --env gives, for example CELETIS_HOME or, with no --host claude, CLAUDE_CONFIG_DIR, because parseUp accepts it; and a fake that is missing from its --bin folder, because the proof then does not read its name.",
+        "reference": "#649",
+        "evidence": "The curation child ran these checks on macOS at 03fd0077. (1) judgeControl with the recorded mistakes, a constructed control answer: for the real HOME (#252), \"herdr-lab: control: HOME is /Users/dinq, not <fixture>/home\"; for a fake hc of a --bin folder that is not reached (#372), \"herdr-lab: control: hc does not resolve into a --bin folder\", and with the path of another hc, \"herdr-lab: control: hc resolves to /opt/homebrew/bin/hc, not into a --bin folder\". With the lab HOME and the fake resolved, it gives no line. (2) The real command up --no-herdr with --env HOME=/Users/dinq: \"herdr-lab: refused: --env HOME: a fixed key of the lab\", exit 2; with --env PATH=/x: \"herdr-lab: refused: --env PATH: a fixed key of the lab\", exit 2. (3) A light lab from a caller with the real HOME, CELETIS_HOME, and CLAUDE_CONFIG_DIR: its run process had HOME=<fixture>/home, neither of the two other variables, and hc from the --bin folder. Not run: a control proof that fails inside a real up, a full lab with a tab, and Windows, the platform form of the #372 PATH mistake."
+      }
     }
   ]
 }
@@ -148,6 +164,8 @@ The proposed focused correction seeds refs/remotes/origin/main and refs/remotes/
 In #252 the child added a guard to that probe: it stops when the coordinator session has no fixture `CELETIS_HOME` or `CLAUDE_CONFIG_DIR`, and it wrote the trap into the README of the folder. This guards one probe. Proposed structural follow-up, which needs separate authorization: the retained harness refuses to start a session tab whose `HOME` or state folder is outside the scratch folder, and a retained folder keeps one lab script. Not proven.
 
 Proposed after #372, not enforced: a task that starts a fixture server or board for a probe keeps the start command as a script next to the probes and names it in its report, and a later task starts the fixture only through that script. This stays text, because the fixture differs per task.
+
+Enforced since #458 for a check that starts through `scripts/herdr-lab.ts up`. The lab builds `HOME` and `PATH` itself and refuses `--env HOME=...` and `--env PATH=...`. Its control proof (`judgeControl` in `scripts/lab/control.ts`) fails `up` when `HOME` is not the `HOME` of the lab, or when a program of a `--bin` folder does not resolve into a `--bin` folder. These parts stay text: the remote configuration of a fixture repository (#236); a probe that does not start through the lab; a start script that a task does not keep (#372); the real `HOME` that the lab keeps with `--host claude` on macOS; a state or config folder outside the fixture that `--env` gives, for example `CELETIS_HOME`; and a fake that is missing from its `--bin` folder.
 
 ## Detection signature
 
