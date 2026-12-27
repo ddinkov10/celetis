@@ -79,7 +79,8 @@ The agent text loads by part and by host. Eight rules make it so.
    citer: one of those files, or a sibling file of its folder. A module of one file keeps the rule of two citers.
 5. **The entry layout.** `entry.md` holds the contract and the entry line. The host part of each host is `entry/claude.md`, `entry/codex.md`, and `entry/opencode.md`. The function `entryParts(entry, claude)` in `engine/lib/contract/entry-text.ts` returns the entry line and the contract. The contract is the text of `entry.md` from "The contract", then `entry/claude.md`, which starts with `### Claude Code`. The hook embeds both files, and the block
    order is the facts, the contract, the Claude Code part, and the custom text. The entry line of each `SKILL.md` binds
-   `<plugin>` and `<host>`, then reads `entry.md` and `entry/<host>.md`, each whole, in one read. A session with no
+   `<plugin>` and `<host>`, then reads `entry.md` and `entry/<host>.md`, each whole, in one read.
+   It does so unless both blocks of the command hook came with the invocation (ADR-0219). A session with no
    hook reads the same two files.
 6. **Three rules leave the contract.** They keep their words and move into modules that the contract cites. The updates
    rule is `updates.md`; the contract keeps the guard that an agent never confirms, scripts, or approves an update.

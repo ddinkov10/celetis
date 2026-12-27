@@ -4,7 +4,7 @@ description: Writes the wiring of the plugin celetis into a product project. Onl
 disable-model-invocation: true
 ---
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Do this on each invocation, including a same-session handoff, before any step or response, including commentary or an announcement. When both blocks `Celetis entry: celetis:<name>` and `Celetis contract: celetis:<name>` came with this invocation, they are the entry. Apply them, and make no entry read. Without both blocks, do the rest of this line. Bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude`, `codex`, or `opencode`. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan.
 
 The session holds setup approval; `celetis --agent <host> setup <sub-command>` makes each project change.
 Setup approval does not approve a plugin update. The entry contract owns the read-only update
@@ -68,7 +68,7 @@ A fresh session loads changed skills; an existing session does not reload them a
      - A `skipped` part is a warning with the install commands of `<plugin>/README.md` ("Each machine") for that host.
      - Neither warning is a stop.
 5. **The landing.** With the tracker `local` or `plane`, the answer is `merge`, with no question; go to the suite. Else use the current validated `landing` as the answer. Only when it is absent or the invocation explicitly requests a change, resolve a new answer: use an explicit value, else read `.github/workflows/`. A PR check is a workflow whose `on` holds `pull_request` or `pull_request_target` with no `paths` or `paths-ignore` filter. A `branches` filter there must match the trunk, and a `branches-ignore` filter must not. Propose `pr` with one PR check or more, else `merge`, and ask the maintainer to confirm or change the proposal.
-   With `merge`, use the current validated `suite` as the answer. Only when it is absent or explicitly requested to change, use an explicit new value, else propose the full suite that `AGENTS.md` names, else the verify gate that it names, and ask for the answer. The suite is a TypeScript file of the checkout, as a relative path. `land` runs it at the tip that it lands. With `pr`, ask for no suite. Pass the same resolved landing and suite to `try` and `write`.
+   With `merge`, use the current validated `suite` as the answer. Only when it is absent or explicitly requested to change, use an explicit new value, else propose the full suite that `AGENTS.md` names, else the verify gate that it names, and ask for the answer. The suite is a TypeScript file of the checkout, as a relative path. `land` runs it at the tip that it lands. With `pr`, ask for no suite.
 6. **The proposal.**
    - **The design hook.** Do these acts in this order, at the project root:
      1. Do the acts of this bullet only when `<plugin>/references/procedures/design/<host>.md` has the item "The hook check". Else print `setup: the design hook step does not run on this host.`, skip the other acts of this bullet, and go on.
@@ -110,9 +110,8 @@ A fresh session loads changed skills; an existing session does not reload them a
    Then apply `<plugin>/skills/setup/DOMAINS.md`.
 9. **The write.**
    - With the tracker `github`, first apply `<plugin>/skills/setup/priority-field.md`.
-   - Run `write --tracker github|local|plane [--plane-url <url> --plane-workspace <workspace> --plane-project <project>] --hosts <host>[,<host>...] --landing pr|merge [--trunk <branch>] [--suite <file>] [--setup-file <path>] [--ignore <line>]... [--baseline-file <file>] [--domains-file <file>] [--priority-field]` with the answers. The value `<host>` is one of `claude`, `codex`, and `opencode`, each at most once, in the resolved order. The option `--suite` goes with `merge` only, and `local` and `plane` take `merge` only. The tracker `plane` needs the three `--plane-…` options, and no other tracker takes them.
+   - Run `write --tracker github|local|plane [--plane-url <url> --plane-workspace <workspace> --plane-project <project>] --hosts <host>[,<host>...] --landing pr|merge [--trunk <branch>] [--suite <file>] [--setup-file <path>] [--ignore <line>]... [--baseline-file <file>] [--domains-file <file>] [--priority-field]` with the answers. The value `<host>` is one of `claude`, `codex`, and `opencode`, each at most once, in the resolved order. The option `--suite` goes with `merge` only. The tracker `plane` needs the three `--plane-…` options, and no other tracker takes them.
    - Pass only the approved parts: `--setup-file` with the exact committed root-relative reference that passed its test, one `--ignore` for each approved line, and `--baseline-file` with the approved section. Pass `--domains-file` when `DOMAINS.md` made a file.
-   - Setup writes the reference, not application source.
    - Never write or propose `unattended`.
    - Every host selection also creates or refreshes the marked Celetis instruction block; `<plugin>/docs/setup.md`, "`AGENTS.md`", defines its boundary.
    - If `write` fails:

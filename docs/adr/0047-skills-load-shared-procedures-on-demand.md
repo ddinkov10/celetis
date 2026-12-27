@@ -84,15 +84,15 @@ owns the entry and the contract of an invocation. The worktree, landing, and dis
 live in the modules of those procedures. One set of skills, one step text, and the shared procedures
 serve both hosts (ADR-0014).
 
-**Entry is a facts block.** Each skill holds one entry line: bind `<plugin>` from the loaded `SKILL.md` path and `<host>` from the running host. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md` (ADR-0095, ADR-0183). On Claude Code, the native hook makes its permission-checked `Read` of the Git boundary and of `.celetis.yaml`. It parses and validates the text with `parseConfigText` and `validateConfig` (the configuration code of the engine, bundled into `plugins/celetis/hooks/entry.js`). It puts a block in its place: the host, the plugin root, the checkout, "The contract" of `entry.md` with `entry/claude.md`, and the custom text. It gives no host manual and no raw YAML. At a stop on a newer `schema`, the hook also
+**Entry is a facts block.** Each skill holds one entry line: bind `<plugin>` from the loaded `SKILL.md` path and `<host>` from the running host. Then, unless both blocks of the command hook came with the invocation (ADR-0219), read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md` (ADR-0095, ADR-0183). On Claude Code, the native hook makes its permission-checked `Read` of the Git boundary and of `.celetis.yaml`. It parses and validates the text with `parseConfigText` and `validateConfig` (the configuration code of the engine, bundled into `plugins/celetis/hooks/entry.js`). It puts a block in its place: the host, the plugin root, the checkout, "The contract" of `entry.md` with `entry/claude.md`, and the custom text. It gives no host manual and no raw YAML. At a stop on a newer `schema`, the hook also
 reads the install record of Claude Code and `config-schema.json` of an installed copy (ADR-0147).
 `scripts/build.ts` embeds the contract at build time; there is no runtime read of plugin text. A
 stop keeps the form `Celetis entry stopped: <path> <field>: <message>` and the native stop of each
 later turn. For the skill `celetis:setup` and an older file, the hook puts the block with no custom
 text and does not stop (ADR-0170). A hook that fails stops the entry. A hook that did not run leaves
-the entry line, and the session takes "Entry without the hook", which uses the same native read. On
-Codex, the session takes that path: with a shell, the reader CLI gives full validation; with no
-shell, a short rule list applies, and `createOperation` validates the full file before each
+the entry line, and the session takes "Entry without the hook", which uses the same native read. On a plugin copy with no `modules` line, a command hook gives two blocks for a `Skill` call (ADR-0219). It refuses the skill on an invalid file.
+On Codex, the session takes "Entry without the hook". With a shell, the reader CLI gives full validation.
+With no shell, a short rule list applies, and `createOperation` validates the full file before each
 protected command. For a `file_unchanged` read, the hook reuses its parsed result for that path,
 keyed by size and modification time; a changed stat or no result stops the entry. The skill `setup`
 takes the configuration values from `config` of the output of `setup check` (ADR-0170). A step of

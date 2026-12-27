@@ -16,6 +16,12 @@ details: the requirements, what the engine install makes, and the rules of `cele
   names the file. On a Claude Code release before 2.1.299, the entry hook makes no entry, and the
   session takes "Entry without the hook" of `references/procedures/entry.md`, as on Codex. A Codex
   release before 0.162.1 is not supported.
+- On Claude Code, a plugin copy whose `hooks/hooks.json` has no `modules` line runs no native entry
+  hook. A command hook then checks `.celetis.yaml` before a Celetis skill loads through the `Skill`
+  tool. It needs a `celetis` on `PATH` whose engine has the `entry` command. Without it, the skill
+  loads with no check, and the session makes the entry itself.
+  A command typed with `/` also gets no check, because it makes no `Skill` call. On Windows with no
+  Git Bash, the command hook can fail, and the skill then loads with no check.
 - Claude Code 2.1.354 or later is recommended, not required. The Claude Code documentation names
   that version for Opus 5.6 and Sonnet 5.6
   ([Model configuration](https://code.claude.com/docs/en/model-config)). On the Anthropic API, the

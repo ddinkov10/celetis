@@ -66,9 +66,10 @@ page, "Persisted variables in PowerShell commands").
   so it cannot change a facts line. An empty string is `- custom: none`.
 - **The contract** comes from `plugins/celetis/references/procedures/entry.md` and
   `plugins/celetis/references/procedures/entry/claude.md` at build time. The file `engine/hooks/entry.ts` imports both files as text, so the bundle holds them. The function `entryParts` of `engine/lib/contract/entry-text.ts` takes
-  "The entry line" and "The contract" to the end of `entry.md`, then the whole of `entry/claude.md`. The hook, `scripts/build.ts`, and
-  `checkCitations` use that one parser, so a missing or renamed heading fails the build and the verify
-  gate. There is no runtime read of plugin text: the check of the `custom` keys stats each skill
+  "The entry line" and "The contract" to the end of `entry.md`, then the whole of `entry/claude.md`. That one
+  parser has these users: the hook, `scripts/build.ts`, `engine/entry.ts`, and, in
+  `scripts/verify.ts`, `checkCitations` and `checkSizes`. So a missing or renamed heading fails the
+  build and the verify gate. The native hook makes no runtime read of plugin text: the check of the `custom` keys stats each skill
   file and reads none. The verify gate checks that each `SKILL.md` holds that entry line once
   (`checkCitations` in `scripts/verify.ts`).
 - **`file_unchanged`.** A `Read` of a file that the session read before returns no content. The
@@ -86,8 +87,56 @@ page, "Persisted variables in PowerShell commands").
 - **A hook that makes no entry** leaves the entry line in the skill text. On a release before
   2.1.299, the hook runs but finds no skill name in the event, so it makes no entry. The session
   then makes the entry itself, by "Entry without the hook" of `plugins/celetis/references/procedures/entry.md`.
+  On a plugin copy with no `modules` line, the command hook gives two blocks for a `Skill`
+  call. When it gives none, this bullet applies.
 - **After the entry.** A later `Read` of `.celetis.yaml` in the same session returns
   `file_unchanged` with no content.
+
+## The command entry hook
+
+A plugin copy whose `plugins/celetis/hooks/hooks.json` has no `modules` line runs no native entry
+hook. The same file has a `PreToolUse` group with the matcher `Skill` for that case
+(https://code.claude.com/docs/en/hooks). Its two command handlers run `entry hook contract` and
+`entry hook project` of `engine/entry.ts`.
+
+- **The `modules` test.** Each handler searches `"$CLAUDE_PLUGIN_ROOT/hooks/hooks.json"` for a
+  `"modules":` key. With the key, the handler starts no engine and prints nothing. The pattern does
+  not match its own text, because JSON writes that text as `\"modules\"`.
+- **Only the `Skill` tool.** The hook sees only a call of the `Skill` tool. A command that a person
+  or a program types with `/` starts no such call (https://code.claude.com/docs/en/hooks,
+  `UserPromptExpansion`). That skill loads with no check and no block, and the session makes the
+  entry itself. In a cloud project thread, each message of a person arrives in a wrapper. So the
+  model calls the `Skill` tool there. This comes from the probe of the spec of #637, where no person
+  typed a `/` command.
+- **Other skills.** For a skill that is not `celetis:<name>`, the command reads no project file and
+  prints nothing.
+- **The root.** In an intact checkout, the root is the one that the native hook takes. A folder that is
+  above the checkouts, as in a project thread, is not in a checkout. There, the command looks at
+  each direct subfolder with a `.git` entry. When none of them has a `.celetis.yaml`, there is no
+  checkout. When only one such subfolder exists and it has the file, that subfolder is the root.
+  With more than one, and the file in at least one, the command refuses the skill and tells the
+  agent to run `cd`. When Git finds no checkout, but the folder or a folder above it has a `.git`
+  entry, the command fails and prints no block. One example is a linked worktree whose Git folder
+  is gone. The session then makes the entry itself.
+- **The read.** The engine reads and validates the file with the reader of the CLI, which includes
+  `checkSkills`. The hook makes no `Read` tool call, so no read permission of the session applies.
+- **The refusal.** An invalid file gives `permissionDecision` `deny` with the path, the field, and
+  the message. The skill does not load. One exception exists: `setup` loads on a file of an
+  older `schema`, with no custom text. Unlike a stop of the native hook, a refusal does not end
+  the later turns. In a normal session, a command typed with `/` starts no `Skill` call, so it
+  gets no refusal.
+- **The two blocks.** `contract` gives a first line that names the skill, then "The contract".
+  `project` gives the facts lines, then the custom text. Each arrives as one `additionalContext`
+  string. Claude Code caps each string at 10,000 characters. It saves a longer string to a file and
+  gives the path and a preview. `checkSizes` of `scripts/verify.ts` holds the contract block below
+  the cap. No check holds the `project` block, which grows with the custom text.
+- **A failure never blocks the call.** Only a printed `deny` blocks. Each handler turns a nonzero
+  exit into exit 1, and each has `"onFailure": "continue"` and a `timeout` of 60 seconds. So a
+  missing `celetis` on `PATH`, an engine with no `entry` command, invalid hook input, or a timeout
+  lets the skill load with no block.
+- **Windows with no Git Bash.** The handler is written for a POSIX shell. The hooks documentation
+  says that Claude Code then runs it in PowerShell, where it can fail, and that
+  `"onFailure": "continue"` lets the call go ahead. This was not run.
 
 ## The daemon
 

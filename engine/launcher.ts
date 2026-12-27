@@ -91,7 +91,8 @@ export async function main(argv: string[]): Promise<ExitCode> {
     }
     const entry = join(import.meta.dir, `${name}.ts`);
     const forwarded = explicit === undefined ? args : ['--agent', explicit, ...args];
-    const env = { ...childEnv(), CELETIS_TRACKER: await projectTracker() };
+    // `entry` takes no issue key, and it reads no project file for a skill of another plugin.
+    const env = name === 'entry' ? childEnv() : { ...childEnv(), CELETIS_TRACKER: await projectTracker() };
     return passOn(await execConsumer(process.execPath, [process.execPath, ...bunArgs(entry, forwarded)], env));
   } catch (error) {
     if (!(error instanceof HostError)) throw error;

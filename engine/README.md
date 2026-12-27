@@ -1414,12 +1414,19 @@ stderr. With `--after <id>` and no kept entry with that `id`, it prints all entr
 nothing to the record, also not its own failures. The row of `events` in [The
 commands](../plugins/celetis/docs/commands.md) gives its exit codes.
 
-The record has these gaps: a stop of the Claude Code entry hook (the native API of the hook has no
-file write); a failure that only an agent sees, such as a failed tool call (the skills `feedback`
-and `lesson` cover it); a rejected promise that nothing awaits (Bun 1.4.4 ends the process with
-status 1, but gives the `exit` event the code 0); a crash before the recorder loads, and a
-`SIGKILL`; the exit codes 129, 130, and 143; and a process that an uncaught `HostError` ends, which
-records a refusal with an empty message. Only macOS has runtime evidence. The `flock` exit path on
+The record has these gaps:
+
+- a stop of the native Claude Code entry hook (the native API of the hook has no file write);
+- a refusal of the command entry hook, which exits 0;
+- a failure that only an agent sees, such as a failed tool call (the skills `feedback` and
+  `lesson` cover it);
+- a rejected promise that nothing awaits (Bun 1.4.4 ends the process with status 1, but gives
+  the `exit` event the code 0);
+- a crash before the recorder loads, and a `SIGKILL`;
+- the exit codes 129, 130, and 143;
+- a process that an uncaught `HostError` ends, which records a refusal with an empty message.
+
+Only macOS has runtime evidence. The `flock` exit path on
 Linux, and `LockFileEx`, the rename over an existing file, and the exit handler on Windows, are not
 checked.
 

@@ -28,6 +28,7 @@ import {
   validateRecord,
 } from './lib/capability/dispatch-record.ts';
 import { HostError } from './lib/command/errors.ts';
+import { hookInput } from './lib/command/hook-input.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import type { Host } from './lib/config/core.ts';
 import { type ExitCode, exits, updateHint, usageLine } from './lib/contract/contract.ts';
@@ -223,17 +224,6 @@ async function withRecord<T>(
     if (error instanceof ScoreError || error instanceof HandoffError) throw error;
     throw failure(error);
   }
-}
-const hookLimit = 16 * 1024 * 1024;
-async function hookInput(): Promise<string> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of Bun.stdin.stream()) {
-    chunks.push(chunk);
-    size += chunk.byteLength;
-    if (size > hookLimit) break;
-  }
-  return Buffer.concat(chunks).toString('utf8');
 }
 async function hook(host: Host, event: 'before' | 'after'): Promise<ExitCode> {
   const text = await hookInput();

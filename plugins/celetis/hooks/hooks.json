@@ -13,6 +13,23 @@
     ],
     "PreToolUse": [
       {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -q '\"modules\"[[:space:]]*:' \"$CLAUDE_PLUGIN_ROOT/hooks/hooks.json\" || celetis --agent claude entry hook contract || exit 1",
+            "timeout": 60,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "grep -q '\"modules\"[[:space:]]*:' \"$CLAUDE_PLUGIN_ROOT/hooks/hooks.json\" || celetis --agent claude entry hook project || exit 1",
+            "timeout": 60,
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
         "matcher": "Agent|SendMessage",
         "hooks": [
           {

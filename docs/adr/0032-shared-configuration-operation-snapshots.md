@@ -72,7 +72,8 @@ cross-checkout filesystem transaction or a remote transaction with GitHub.
 
 Native entry still reads its whole optional active file through the host's permission-checked
 tools for each invocation, applies only its custom string, and runs
-no setup. A denied entry stops without a parser, cache, shell, or alternate-tool retry.
+no setup. A denied entry stops without a parser, cache, shell, or alternate-tool retry. A plugin
+copy with no native hook uses a command hook instead, which reads the file through the engine (ADR-0219).
 
 ## Alternatives considered
 
@@ -85,7 +86,7 @@ no setup. A denied entry stops without a parser, cache, shell, or alternate-tool
   operation's state to affect another operation or permission boundary.
 - Retain one snapshot for the whole runner or landing wait: misses changed step defaults or
   allows stale policy to authorize a protected action.
-- Use a runtime snapshot for native entry: bypasses the host's current file-access decision.
+- Use a runtime snapshot for native entry: bypasses the host's current file-access decision. The command hook of the other entry is ADR-0219.
 
 ## Consequences
 

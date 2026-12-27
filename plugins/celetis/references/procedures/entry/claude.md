@@ -1,10 +1,11 @@
 ### Claude Code
 
-- **The entry.** The native hook (`<plugin>/hooks/entry.js`) makes the entry with its own
-  permission-checked reads. Its block holds the facts, this contract, and then the custom text.
-  Apply the block before any response, and do not repeat its reads.
-- **`.celetis.yaml` after the entry.** The hook read the file, so a later `Read` of it gives an
-  unchanged result with no content. A step that needs a value of the file runs the reader CLI.
+- **The entry.** The native hook (`<plugin>/hooks/entry.js`) gives one block: the facts, this contract,
+  and the custom text. With no native hook, a command hook gives two blocks: this contract, and the
+  facts with the custom text. Apply them before any response, and do not repeat their reads. Read a
+  block that came as a saved file whole from that file.
+- **`.celetis.yaml` after the entry.** After the native hook, a later `Read` of the file gives no
+  content. A step that needs a value of the file runs the reader CLI.
 - **Skills.** Invoke a skill with the Skill tool, with the invocation input as its arguments.
 - **Commands.** Call the MCP tool of a form, not the shell.
   - The tool name is `mcp__plugin_celetis_celetis__` followed by the literal words of the form,

@@ -114,6 +114,7 @@ export type CommandName =
   | 'coordinator'
   | 'daemon'
   | 'dispatch'
+  | 'entry'
   | 'events'
   | 'install'
   | 'intake'
@@ -1139,6 +1140,12 @@ export const commands: readonly Entry[] = [
     [form('mcp')],
     'Serves the agent forms as MCP tools over stdio, until its stdin closes. It needs an explicit `--agent <host>`: each tool call runs its form for that host, in the folder that the call names. The host starts it from the plugin manifest, and no skill runs it',
     ['done', 'signal'],
+  ),
+  entry(
+    'entry',
+    false,
+    [form('entry hook contract|project')],
+    'Gives one part of the entry of a skill to the `PreToolUse` hook of the Claude Code plugin. The plugin starts it with the hook input on stdin. It needs `--agent claude`. `contract` prints the contract of the invoked skill, and `project` prints the facts and the custom text of its checkout. Each part prints a `deny` with the reason for an invalid project file, and nothing for a skill of another plugin. The hook turns each nonzero exit into 1, so a failure never blocks the call',
   ),
   entry(
     'daemon',

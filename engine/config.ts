@@ -1,4 +1,3 @@
-import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput } from './lib/command/operation.ts';
@@ -6,13 +5,8 @@ import { engineReader, readConfig } from './lib/config/config.ts';
 import { ConfigError, checkSkills, formatConfigError, validateHost } from './lib/config/core.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { jsonFile } from './lib/plugin/metadata.ts';
+import { isFile } from './lib/project/project.ts';
 import { installRecorder } from './lib/state/events.ts';
-
-const isFile = (path: string) =>
-  lstat(path).then(
-    (stat) => stat.isFile(),
-    () => false,
-  );
 
 async function read(checkout: string, plugin: string, explicit?: string): Promise<ExitCode> {
   const manifest = await jsonFile(join(plugin, '.claude-plugin/plugin.json')).catch(() => null);

@@ -227,9 +227,21 @@ such end.
 The hook makes these reads only at a newer-schema stop, and again at each such entry, also when the
 native `Read` answers that the config is unchanged.
 
-Each `SKILL.md` holds one entry line. Bind `<plugin>` from the path of the loaded skill and `<host>` to the running host. Read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md` before any step or answer. On Claude Code, the hook puts its
-facts block in place of that line before the model sees the skill. The block gives the host, the plugin root, and the project root as the checkout. It gives the contract of `references/procedures/entry.md` with `references/procedures/entry/claude.md`, and the custom text of the skill. It has no host manual and no raw YAML. The hook also makes its own permission-checked `Read`
+Each `SKILL.md` holds one entry line. Bind `<plugin>` from the path of the loaded skill and `<host>` to the running host. Unless both blocks of the entry came with the invocation, read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md` before any step or answer. On Claude Code, the native hook puts a
+facts block in place of that line before the model sees the skill. The native block gives the host, the plugin root, and the project root as the checkout. It gives the contract of `references/procedures/entry.md` with `references/procedures/entry/claude.md`, and the custom text of the skill. It has no host manual and no raw YAML. The native hook also makes its own permission-checked `Read`
 of the Git boundary, and it consumes no runtime snapshot (ADR-0013, ADR-0047).
+
+A plugin copy whose `hooks.json` has no `modules` line runs no native hook. There, a command hook on
+the `Skill` tool starts the engine, which reads and validates the same file. An invalid file
+refuses the skill. One exception exists: `setup` loads on a file of an older `schema`, with no custom text.
+Else the hook gives the `contract` block, which names the skill and holds "The contract". It
+also gives the `project` block, which holds the facts and the `custom.<skill>` text beside the skill.
+The hook sees only the `Skill` tool, so a command typed with `/` gets no check and no block. In a folder
+above the checkouts, the command also looks at each direct subfolder with a `.git` entry
+(`docs/hosts/claude-code.md`, "The command entry hook"). A custom text of more than about 9,500
+characters makes the facts block longer than the 10,000 characters that Claude Code passes on.
+Claude Code then saves the block to a file and gives the session the path and a preview. The session
+must read that file whole.
 
 A step that the daemon starts runs in the main checkout; a later skill entered in a lane reads the
 config of that lane. No skill reads another skill's `SKILL.md`.
@@ -255,9 +267,14 @@ host inputs. `validateConfig(source)` checks the full schema and returns a deepl
 without inserted defaults. `skillName` is the form of a `custom` key.
 `checkSkills(config, plugin, isFile)` asks `isFile` for `<plugin>/skills/<key>/SKILL.md` of each
 `custom` key, in order, and throws a `ConfigError` of `custom.<key>` at the first missing file. The
-caller gives `isFile`, because the module has no file access. Only the reader CLI and the entry hook
-check the skill file of a `custom` key; each other command checks only its form. `ConfigError` names
-the field, and keeps the schema number of the file in `schema` when it differs from `configSchema`.
+caller gives `isFile`, because the module has no file access.
+
+Only the reader CLI and the two entry hooks check the skill file of a `custom` key. Each other
+command checks only its form.
+
+`ConfigError` names the field. It keeps the schema number of the file in `schema` when that number
+differs from `configSchema`.
+
 `describeConfigError(error, reader)` renders the field and the message, or the schema line below,
 and `formatConfigError` adds the selected path. A failed read also
 keeps its filesystem code (`ioCode`), so `setup status` reports an absent file as missing and a

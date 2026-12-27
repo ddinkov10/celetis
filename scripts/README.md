@@ -381,6 +381,12 @@ The same check refuses a module file of more than 100 lines that has no level-2 
 The principles, `AGENTS.md`, and the documents are not measured. The check `checkSizes` also does not measure another `.md` file of a skill folder. Only `SKILL.md` and `step-prompt.md` are in the `skill` class.
 A file below the largest size of its class can grow up to the limit with no refusal.
 
+`checkSizes` also measures the contract block of the command entry hook in characters: the first line
+with the longest skill folder name, then the contract. It refuses more than `contextLimit` of
+`engine/lib/contract/entry-text.ts`, the 10,000 characters of one `additionalContext` string of
+Claude Code. A probe passed at 9,845 characters and was refused at 10,046. The check does not measure
+the `project` block, which holds the custom text of a checkout.
+
 ## The build
 
 `scripts/build.ts` writes the files that come from other files, with exactly Bun 1.4.4. It writes the browser

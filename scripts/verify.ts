@@ -143,7 +143,7 @@ const {
   worktreePathLine,
 } = await import('../engine/lib/contract/contract.ts');
 const { checkFormMarks } = await import('../engine/lib/contract/deprecated.ts');
-const { entryParts } = await import('../engine/lib/contract/entry-text.ts');
+const { contextLimit, contractPart, entryParts } = await import('../engine/lib/contract/entry-text.ts');
 const { hosts } = await import('../engine/lib/host/names.ts');
 const { scalar, skillInfo } = await import('../engine/lib/host/opencode/plugin.ts');
 const { checkTools, toolSet } = await import('../engine/lib/mcp/tools.ts');
@@ -335,11 +335,19 @@ export function checkSizes(
   };
   const procedures = `${plugin}references/procedures/`;
   try {
-    check(
-      'the contract',
-      entryParts(files.get(`${procedures}entry.md`) ?? '', files.get(`${procedures}entry/claude.md`) ?? '').contract,
-      'contract',
+    const { contract } = entryParts(
+      files.get(`${procedures}entry.md`) ?? '',
+      files.get(`${procedures}entry/claude.md`) ?? '',
     );
+    check('the contract', contract, 'contract');
+    const longest = [...files.keys()]
+      .map((file) => /^plugins\/celetis\/skills\/([^/]+)\/SKILL\.md$/.exec(file)?.[1] ?? '')
+      .reduce((a, b) => (b.length > a.length ? b : a), '');
+    const { length } = contractPart(longest, contract);
+    if (length > contextLimit)
+      errors.push(
+        `verify: size: the contract: ${length} characters with its first line, over the limit ${contextLimit} of one additionalContext string of Claude Code; cut the text`,
+      );
   } catch (error) {
     errors.push(`verify: size: the contract: ${error instanceof Error ? error.message : String(error)}`);
   }

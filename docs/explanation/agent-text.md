@@ -35,6 +35,7 @@ the layers and the rules that place each piece of text. This section explains wh
 ```mermaid
 flowchart TD
   hook["plugins/celetis/hooks/entry.js<br/>(Claude Code)"] -->|facts block, contract, and Claude Code part| skill
+  commandhook["command hook on the Skill tool<br/>(Claude Code, no native hook)"] -->|contract block and facts block| skill
   entrymd["references/procedures/entry.md and entry/*.md<br/>(read by the session)"] -->|contract and host part| skill
   stepprompt["plugins/celetis/step-prompt.md<br/>(a run only)"] --> skill
   skill["skills/*/SKILL.md"] -->|cites at a step| modules["a file of references/procedures/"]
@@ -48,7 +49,7 @@ The diagram shows what a skill loads and when. The next sections give the same f
 ### The entry
 
 The entry is the first text of an invocation. It tells the session where the plugin is and what the
-whole invocation must obey. Each `SKILL.md` holds one entry line, and that line sends the session to
+whole invocation must obey. Each `SKILL.md` holds one entry line. With no entry from a hook, that line sends the session to
 the module `plugins/celetis/references/procedures/entry.md` and the host file
 `plugins/celetis/references/procedures/entry/<host>.md` of the running host. The module holds the contract of the invocation. It lists the paths, the command form, the issue writes, the rules for custom text, and the guard on an update. Each host file holds the part of one host: `claude.md`, `codex.md`, or
 `opencode.md`. Three rules that apply only when a step reaches them are modules that the contract
@@ -57,8 +58,12 @@ cites: `updates.md`, `issue-create.md`, and `reader-cli.md`.
 On Claude Code, a native hook makes the entry. The hook is `plugins/celetis/hooks/entry.js`, built
 from `engine/hooks/entry.ts`. It reads the checkout and `.celetis.yaml` with the permission-checked
 `Read` of the host, and it puts a block in place of the entry line. The block holds the facts, the
-contract with the Claude Code part, and the custom text. On Codex, no hook exists, so the session reads
-`entry.md` and `entry/codex.md` itself. When the hook does not run on Claude Code, the session takes the
+contract with the Claude Code part, and the custom text.
+
+A plugin copy with no native hook module runs a command hook on the `Skill` tool instead. It puts two
+blocks beside the skill: the contract with the Claude Code part, and the facts with the custom text.
+The session that gets both blocks reads no entry file. On Codex, no hook exists, so the session reads
+`entry.md` and `entry/codex.md` itself. When no hook gives the entry on Claude Code, the session takes the
 same path as Codex. See [ADR-0047](../adr/0047-skills-load-shared-procedures-on-demand.md), "Decision",
 "Entry is a facts block", and [ADR-0183](../adr/0183-the-agent-text-loads-by-part-and-host-and-the-gate-limits-its-size.md),
 "Decision", rule 5.
@@ -155,7 +160,7 @@ make this work.
    block of the hook and the body of the Claude Code plugin agent `plugins/celetis/agents/worker.md`,
    which holds no Celetis rule ([`AGENTS.md`](../../AGENTS.md), "Where agent text lives").
 2. **The entry differs in delivery, not in content.** Claude Code gets the contract and its Claude Code
-   part from the hook. Codex reads the same `entry.md` and its own `entry/codex.md`. Both sessions
+   part from the native hook or from the command hook. Codex reads the same `entry.md` and its own `entry/codex.md`. Both sessions
    follow the same contract text.
 3. **The commands are the same program.** Each command has the form `celetis --agent <host>
    <command>`. One installed program runs it for both hosts. The user asked for "a single celetis on
@@ -172,7 +177,8 @@ interactive sessions (assist, intake, visual, and the coordinator), the subagent
 A product project can add text to one skill. It sets `custom.<skill>` in `.celetis.yaml`, and the entry
 loads that string for that invocation only. The custom text cannot remove a rule of the skill. A
 product fact that two or more skills need goes into the `AGENTS.md` of the product. The daemon does
-not supply custom text, because the permission-checked read of the host does that, and a lane entry
+not supply custom text. The native hook gives it through the permission-checked read of the host. The
+command hook gives it through the engine's read ([ADR-0219](../adr/0219-a-command-hook-makes-the-entry-where-the-native-hook-cannot-run.md)), which ignores the host's read rules. A lane entry
 must read the file of its own lane ([ADR-0047](../adr/0047-skills-load-shared-procedures-on-demand.md),
 "Alternatives considered").
 

@@ -12,7 +12,7 @@ import {
   skillName,
   validateConfig,
 } from '../lib/config/core.ts';
-import { entryParts } from '../lib/contract/entry-text.ts';
+import { customLines, entryParts, factsLines, stopInstruction } from '../lib/contract/entry-text.ts';
 import type {
   Delivery,
   FileResult,
@@ -76,8 +76,6 @@ function target(root: string, path = '') {
   const name = /^(.*)\/SKILL\.md$/.exec(file.slice(prefix.length))?.[1];
   return name && skillName.test(name) ? name : undefined;
 }
-
-const stopInstruction = '\nReport this entry block only. Do not give goal advice or use another access path.';
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -291,17 +289,12 @@ async function load($: NativeTools, name: string, reader: Reader, cache: Map<str
 }
 
 function facts(name: string, plugin: string, root: string | null, custom: string) {
-  const lines = [
-    `Celetis entry: celetis:${name}`,
-    '- host: claude',
-    `- plugin: ${plugin}`,
-    `- checkout: ${root ?? 'none'}`,
-    `- custom: ${custom ? 'after the contract' : 'none'}`,
+  return [
+    ...factsLines(name, plugin, root, custom ? 'after the contract' : 'none'),
     '',
     contract,
-  ];
-  if (custom) lines.push('', `Custom text of celetis:${name}:`, custom);
-  return lines.join('\n');
+    ...customLines(name, custom),
+  ].join('\n');
 }
 
 export function register(on: NativeOn) {

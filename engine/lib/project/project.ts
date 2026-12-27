@@ -1,12 +1,19 @@
 import { lstatSync } from 'node:fs';
-import { realpath } from 'node:fs/promises';
+import { lstat, realpath } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { findCheckout, mainCheckout, runGit } from '../process/git.ts';
 
 const configName = '.celetis.yaml';
-const hasConfig = (folder: string) => lstatSync(join(folder, configName), { throwIfNoEntry: false }) !== undefined;
+export const hasConfig = (folder: string) =>
+  lstatSync(join(folder, configName), { throwIfNoEntry: false }) !== undefined;
+
+export const isFile = (path: string) =>
+  lstat(path).then(
+    (stat) => stat.isFile(),
+    () => false,
+  );
 
 export function nearestRoot(start: string, top: string, has: (folder: string) => boolean): string | null {
   for (let folder = start; ; folder = dirname(folder)) {

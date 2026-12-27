@@ -6,20 +6,21 @@ The entry of each skill of the plugin `celetis`, and the contract of the whole i
 
 - **The entry line:** the line that each `SKILL.md` holds. On Claude Code, the native hook puts
   its block in place of that line: the facts, "The contract" with its Claude Code part, and the
-  custom text.
+  custom text. With no native hook, a command hook can give the two blocks that the line names.
 - **Entry without the hook:** the entry that the session makes when the skill text holds the
-  entry line.
+  entry line and the invocation came without both blocks.
 - **The contract:** the rules of the whole invocation. Its part for each host is
   `<plugin>/references/procedures/entry/<host>.md`: `claude.md`, `codex.md`, and `opencode.md`.
 
 ## The entry line
 
-**Celetis entry.** Before any step or response, including commentary or an announcement, bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude` on Claude Code, `codex` on Codex, `opencode` on OpenCode. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan. Do this on each invocation, including a same-session handoff.
+**Celetis entry.** Do this on each invocation, including a same-session handoff, before any step or response, including commentary or an announcement. When both blocks `Celetis entry: celetis:<name>` and `Celetis contract: celetis:<name>` came with this invocation, they are the entry. Apply them, and make no entry read. Without both blocks, do the rest of this line. Bind `<plugin>` to the absolute prefix before `/skills/<name>/SKILL.md` in the path of this loaded file. Bind `<host>` to the running host: `claude`, `codex`, or `opencode`. Then read `<plugin>/references/procedures/entry.md` and `<plugin>/references/procedures/entry/<host>.md`, each whole, in one read, and follow them before any product-path scan.
 
 ## Entry without the hook
 
-Make the entry before any step or response. Each entry makes its own reads: the result of an
-earlier entry does not replace them.
+Use this section when the invocation came without both blocks of "The entry line". One block of
+the two is no entry. Make the entry before any step or response. Each entry makes its own reads:
+the result of an earlier entry does not replace them.
 
 1. **The project root.** Start at the bound folder, also when the cwd of a
    tool process differs. Go up to the Git top level. It is the nearest folder with a `.git` folder or a
