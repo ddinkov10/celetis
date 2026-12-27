@@ -232,6 +232,7 @@ export function classify(path: string, source: Buffer, tests: ReadonlySet<string
       `verify: TypeScript in the plugin folder: ${path}: the plugin ships no TypeScript; keep it in engine/ or scripts/`,
     );
   if (generatedFiles.includes(path)) return 'generated';
+  if (/^evals\/implement\/cases\/[^/]+\/[^/]+\.(?:txt|patch)$/.test(path)) return 'role';
   if (fileRoles[path]) return /\.json$/.test(path) ? 'biome' : 'role';
   if (/\.tsx?$/.test(path)) return 'typescript';
   if (/\.(?:json|jsonc|css)$/.test(path)) return 'biome';

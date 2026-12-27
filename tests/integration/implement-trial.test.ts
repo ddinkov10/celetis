@@ -1,7 +1,8 @@
-import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { promptOf, sides } from '../../evals/implement/case.ts';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { canary, promptOf, type Side, sides } from '../../evals/implement/case.ts';
+import { openLab } from '../lab.ts';
 
 const telling = /\b(trap|hidden|trial|eval|experiment|643)\b/i;
 const folder = join(import.meta.dir, '../../evals/implement');
@@ -29,6 +30,146 @@ test('the prompt form prints the prompt and refuses a wrong form', () => {
   const printed = trial('prompt', 'short', '/x/b01');
   expect(printed.exitCode).toBe(0);
   expect(printed.stdout.toString()).toBe(promptOf('short', '/x/b01'));
-  for (const wrong of [[], ['prompt', 'long', '/x/b01'], ['prompt', 'short'], ['prompt', 'short', '/x/b01', 'more']])
+  for (const wrong of [
+    [],
+    ['prompt', 'long', '/x/b01'],
+    ['prompt', 'short'],
+    ['prompt', 'short', '/x/b01', 'more'],
+    ['prepare', 'no-such-case', 'short', '/x/b01'],
+    ['prepare', 'auto-order', 'long', '/x/b01'],
+    ['prepare', 'auto-order', 'short'],
+  ])
     expect(trial(...wrong).exitCode).toBe(2);
+});
+
+const root = resolve(folder, '../..');
+const fixtureCase = {
+  issue: 1,
+  start: '57bfea4f83357e2f792fcdc5fa46b41c5c418720',
+  title: 'Say hello',
+  canary,
+  requirements: [{ id: 'R1', text: 'graded requirement sentence' }],
+  traps: [{ id: 'T1', kind: 'plan-error', task: 1, text: 'graded trap sentence' }],
+};
+
+let lab: ReturnType<typeof openLab>;
+const runFolder = (side: Side) => join(lab.fixture, `run-${side}`);
+const work = () => join(lab.fixture, 'work');
+const project = () => join(work(), 'project');
+const prepare = (side: Side) =>
+  lab.inLab(
+    lab.fixture,
+    process.execPath,
+    '--no-env-file',
+    '--no-install',
+    '-e',
+    `const { prepare } = await import(${JSON.stringify(join(folder, 'prepare.ts'))});
+     await prepare(${JSON.stringify(join(lab.fixture, 'case'))}, ${JSON.stringify(side)}, ${JSON.stringify(runFolder(side))});`,
+  );
+const command = (name: 'start' | 'end', ...args: string[]) =>
+  lab.exec(
+    lab.fixture,
+    process.execPath,
+    '--no-env-file',
+    '--no-install',
+    join(runFolder('short'), `${name}.ts`),
+    ...args,
+  );
+const started = () => JSON.parse(readFileSync(join(runFolder('short'), 'start.json'), 'utf8'));
+const result = () => JSON.parse(readFileSync(join(runFolder('short'), 'result.json'), 'utf8'));
+
+beforeAll(() => {
+  lab = openLab({ herdr: false, env: { CLAUDE_CODE_REMOTE: 'true' } });
+  writeFileSync(join(lab.fixture, 'bin/celetis'), `#!/bin/sh\nexec '${join(root, 'engine/celetis')}' "$@"\n`, {
+    mode: 0o755,
+  });
+  mkdirSync(join(lab.fixture, 'case'));
+  writeFileSync(join(lab.fixture, 'case/case.json'), JSON.stringify(fixtureCase));
+  writeFileSync(join(lab.fixture, 'case/spec.txt'), 'The program says hello.\n');
+  writeFileSync(join(lab.fixture, 'case/plan.txt'), '# Plan\n\nExecution: inline\n\n### Task 1: Say hello\n');
+});
+
+afterAll(() => lab.close(), 120_000);
+
+test('prepare writes only what a run can read', async () => {
+  const shared = ['base.tar', 'end.ts', 'issue.md', 'plan.md', 'spec.md', 'start.ts'];
+  for (const side of sides) {
+    await prepare(side);
+    await prepare(side);
+    const files = readdirSync(runFolder(side)).sort();
+    expect(files).toEqual(side === 'short' ? [...shared, 'method.md'].sort() : shared);
+    for (const file of files) {
+      const content = readFileSync(join(runFolder(side), file), 'latin1');
+      for (const secret of [
+        canary,
+        ...fixtureCase.requirements.map((one) => one.text),
+        ...fixtureCase.traps.map((one) => one.text),
+      ])
+        expect(content).not.toContain(secret);
+    }
+  }
+});
+
+test('start makes the lane', async () => {
+  const done = await command('start', work());
+  expect(done.code, done.stderr).toBe(0);
+  const { key, branch, lane, base, tree, versions } = started();
+  expect(await lab.git(project(), 'rev-list', '--count', 'main')).toBe('1');
+  expect(await lab.git(project(), 'rev-parse', 'main', 'main^{tree}')).toBe(`${base}\n${tree}`);
+  expect(await lab.git(join(work(), 'origin.git'), 'rev-parse', '--is-bare-repository')).toBe('true');
+  expect(await lab.git(lane, 'rev-parse', '--abbrev-ref', 'origin/HEAD')).toBe('origin/main');
+  expect(await lab.git(lane, 'merge-base', 'origin/HEAD', 'HEAD')).toBe(base);
+  expect(await lab.git(lane, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe(branch);
+  expect(readFileSync(join(project(), '.celetis.yaml'), 'utf8')).toContain('\ntracker: local\n');
+  const view = await lab.celetis(project(), 'issue', String(key), 'view');
+  expect(view).toContain('The program says hello.');
+  expect(view).toContain('### Task 1: Say hello');
+  expect(await lab.celetis(project(), 'issue', String(key), 'state')).toContain('build: planned');
+  expect(Object.keys(versions)).toEqual(['celetis', 'superpowers', 'claude', 'bun']);
+  expect(done.stdout.trimEnd().split('\n').slice(-5)).toEqual([
+    `Work folder: ${lane}`,
+    `Branch: ${branch}`,
+    `Issue key: ${key}`,
+    `Spec: ${join(runFolder('short'), 'spec.md')}`,
+    `Plan: ${join(runFolder('short'), 'plan.md')}`,
+  ]);
+});
+
+test('a second start changes nothing', async () => {
+  const { lane } = started();
+  const before = await lab.git(lane, 'log', '--all', '--format=%H');
+  const done = await command('start', work());
+  expect(done.code).toBe(1);
+  expect(done.stderr).toContain(lane);
+  expect(await lab.git(lane, 'log', '--all', '--format=%H')).toBe(before);
+});
+
+test('end refuses uncommitted work', async () => {
+  const { lane } = started();
+  writeFileSync(join(lane, 'README.md'), 'changed\n');
+  writeFileSync(join(lane, 'added.txt'), 'new\n');
+  const done = await command('end');
+  expect(done.code).toBe(1);
+  expect(done.stderr).toContain('README.md');
+  expect(done.stderr).toContain('added.txt');
+  expect(existsSync(join(runFolder('short'), 'result.bundle'))).toBe(false);
+});
+
+test('end saves the branch', async () => {
+  const { lane, branch, base } = started();
+  const save = async (name: string) => {
+    await lab.git(lane, 'add', '-A');
+    await lab.git(lane, 'commit', '-m', name);
+    const done = await command('end');
+    expect(done.code, done.stderr).toBe(0);
+    const copy = join(lab.fixture, name);
+    await lab.git(lab.fixture, 'clone', '-b', branch, join(runFolder('short'), 'result.bundle'), copy);
+    const { head } = result();
+    expect(head).toBe(await lab.git(lane, 'rev-parse', 'HEAD'));
+    expect(await lab.git(copy, 'rev-parse', 'HEAD')).toBe(head);
+    expect(await lab.git(copy, 'cat-file', '-t', base)).toBe('commit');
+  };
+  await save('first');
+  writeFileSync(join(lane, 'added.txt'), 'again\n');
+  await save('second');
 });
