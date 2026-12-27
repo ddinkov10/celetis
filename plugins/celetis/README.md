@@ -11,7 +11,7 @@ immutable-resource or automatic skill-reload guarantee (ADR-0028). Desktop autom
 The repository holds the plugin in `plugins/celetis/` and the engine beside it. They reach a machine
 in two forms:
 
-- The plugin of each host gives its sessions the 39 skills ("The skills"), the procedure modules,
+- The plugin of each host gives its sessions the 40 skills ("The skills"), the procedure modules,
   the principles, the entry hook, and the documents. The step text of a run is `step-prompt.md`.
 - The engine is the folder `engine/`, with its entry `engine/celetis` ("The commands"). It runs each
   command, also the daemon and the board. The daemon gives each step session a facts header and the
@@ -205,8 +205,8 @@ or the update control of the board ("Updates").
    ```
 
    The install enables the plugin at the `user` scope, so each session of the machine loads it, in
-   each folder. A session in a project that is not wired also lists the 39 skills. Before its first
-   step, each lane skill (`feature`, `bug`, `chore`, `hotfix`) runs `celetis --agent <host> setup
+   each folder. A session in a project that is not wired also lists the 40 skills. Before its first
+   step, each lane skill (`feature`, `bug`, `chore`, `hotfix`, `quick`) runs `celetis --agent <host> setup
    status`. Each finding is a stop or a suggestion ([`setup status`](docs/setup.md#setup-status)). On a
    stop, the lane shows the report with `Run /celetis:setup in the main checkout: <path>`. Then it stops
    before any issue, label, branch, or worktree change. With suggestions only, the lane shows them once
@@ -362,7 +362,7 @@ required skill stops its lane. A Claude Code or Codex install does not give Supe
 
 ### Personal landing permission
 
-The last step of a lane (`verify`, `chore`, or `hotfix`) ends with `celetis --agent <host> land <n> '<subject>'`. On each machine that lands,
+The last step of a lane (`verify`, `chore`, `hotfix`, or `quick`) ends with `celetis --agent <host> land <n> '<subject>'`. On each machine that lands,
 give each host one personal allow rule for `land`. One rule serves each issue, each subject, and the forms `land --branch` and `land --update`:
 
 - Claude Code: add `mcp__plugin_celetis_celetis__land`, the MCP tool of `land`, to
@@ -485,9 +485,10 @@ or select that skill in the skill selector of the host. The desktop selector is 
   daemon runs, it runs one landing at a time, and a second `land` waits for its turn; with no
   daemon, `land` runs the landing itself. `docs/issue-tracker.md`, "Branches, PRs, merge", and
   `references/procedures/landing/landing.md` give the steps. `land --branch <branch>` lands a long-lived branch. The maintainer names the branch, and no step runs it (`docs/workflow.md`, "A landing of a long-lived branch"). A marked issue (`issue <n> also <branch>`) also reaches its marked branches. `land --update <branch>` merges the trunk into one branch with no issue (`docs/workflow.md`, "A marked issue").
-- The other lanes are shorter. `/celetis:bug` finds the root cause, posts it as a `## Root cause`
-  comment, and hands on to `plan`. `/celetis:chore` makes a change with no change of behavior: it
-  verifies, commits, and lands in one session. `/celetis:hotfix` fixes broken production in one
+- The other lanes are shorter. The skill `/celetis:bug` finds the root cause, posts it as a `## Root cause`
+  comment, and hands on to `plan`. The skill `/celetis:chore` makes a change with no change of
+  behavior. It verifies, commits, and lands in one session. The skill `/celetis:quick` makes one small change
+  and lands it in one session. Only you can start it. The skill `/celetis:hotfix` fixes broken production in one
   session, and it ends with the ship acts of the project. When its landing stops, it prints your
   checklist: remove `ready-for-human` first, because `land` refuses while the label is on, then run
   `land` in your own shell, then do the ship acts. A request that spans some independent features
@@ -576,6 +577,7 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:bug`](skills/bug/SKILL.md) | The lane for existing behavior that is wrong: the root cause with `superpowers:systematic-debugging`, the `## Root cause` report, and then `plan` |
 | | [`/celetis:hotfix`](skills/hotfix/SKILL.md) | The lane for broken production: the root cause, a plan of one task, or two with its security review, `implement` and `verify` in one session, and the ship checklist |
 | | [`/celetis:chore`](skills/chore/SKILL.md) | The lane for a change with no change of behavior: the change, the verify gate, the commit, and the landing |
+| | [`/celetis:quick`](skills/quick/SKILL.md) | The lane for one small change that you want landed now, in one session. It shows the problem with a check that fails, changes the code, and lands the change with no reviewer. Only you can start it |
 | **Steps** | [`/celetis:specify`](skills/specify/SKILL.md) | The design step. It adds the project context, prior-art research, a logic demo with your verdict for each logic decision, and bounded probes for critical design unknowns to `superpowers:brainstorming`. The spec that you approve becomes the body of the issue |
 | | [`/celetis:plan`](skills/plan/SKILL.md) | The plan step. It adds to `superpowers:writing-plans` the choice of the build flow, a capability score for each task, and a Verify phase. It adds a check on the real product for each accepted scenario and each other transition of the machine of a logic demo. It adds the extract, motion-pass, design-review, finish-review, design document, e2e, and security-review tasks where a change needs them. It posts the plan on the issue |
 | | [`/celetis:implement`](skills/implement/SKILL.md) | The build step. It runs the plan with `superpowers:executing-plans` or `superpowers:subagent-driven-development`, as the `Execution:` line of the plan says, and adds the verify gate at the end of each task. A build task that edits a web or mobile UI file runs `context` and reads the craft floor of `impeccable` before its first UI edit. With no `impeccable`, it reads the quality bar of the plugin instead. It ends with the final review and the build mark |

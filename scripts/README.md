@@ -461,7 +461,7 @@ workflow is no check of a landing. Start it by hand with `gh workflow run daily.
 
 The workflow `parked-lanes.yml` deletes a lane branch that has no commit of its own (ADR-0135,
 ADR-0218). A cloud session cannot delete a branch, so `land` moves the branch to the lane base there.
-That push starts the workflow, as each push to `feat/**`, `bugfix/**`, `hotfix/**`, or `chore/**` does.
+That push starts the workflow, as each push to `feat/**`, `bugfix/**`, `hotfix/**`, `chore/**`, or `quick/**` does.
 The job deletes the branch only when `main` contains the pushed commit. The deletion is bound to that
 commit. A newer push thus keeps the branch, and the run fails with `(stale info)`. That failure needs
 no act. The workflow is no check of a change.

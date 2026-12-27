@@ -28,7 +28,7 @@ exception.
 
 ## Per type, still one template
 
-- **bug / hotfix** — `Problem` = impact (what broke, who is affected); `Repro` = every
+- **bug / hotfix / quick** — `Problem` = impact (what broke, who is affected); `Repro` = every
   replication input the source gives, verbatim, by "No secrets".
 - **feature / chore** — `Repro` = "n/a".
 - **Vague ask** — when the user gives only a few words with no context ("improve X", "fix Y"),

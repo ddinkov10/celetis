@@ -4,17 +4,24 @@ import type { IssueKey } from '../tracker/key.ts';
 import {
   acceptanceLine,
   asUnattended,
+  autoLaneNames,
+  autoTakes,
   autoWork,
+  decide,
   type EpicDeclaration,
   type EpicSnapshot,
+  factsOf,
   gateOf,
+  type IssueData,
   labelOf,
+  landable,
   linkedKeys,
   linkLine,
   referenceLine,
   relinkedBody,
   type Stop,
   sameResult,
+  sessionUnattended,
   tabLabel,
   waitingEpic,
 } from './workflow.ts';
@@ -184,6 +191,56 @@ test('auto mode takes a step with an auto gate in a lane of the list', () => {
   expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBeNull();
   expect(autoWork(asUnattended({ gates: {}, autoLanes: ['bug'] }, true), next)).toBeNull();
   expect(autoWork({}, next)).toBeNull();
+});
+
+const quick = { kind: 'run', step: 'quick', lane: 'quick', state: 'quick' } as const;
+
+test('only a person starts quick', () => {
+  const unattended = asUnattended({ gates: {} }, true);
+  for (const config of [{}, { gates: { chore: 'auto' } }, { unattended: true }, unattended] as const) {
+    expect(gateOf(config, quick)).toBe('manual');
+    expect(autoWork(config, quick)).toBeNull();
+  }
+  expect(autoTakes(undefined, quick)).toBe(false);
+  expect(autoTakes(['chore'], quick)).toBe(false);
+  expect(autoLaneNames).toEqual(['triage', 'feature', 'bug', 'chore', 'hotfix']);
+});
+
+test('a quick session can always ask', () => {
+  expect(sessionUnattended({ unattended: true }, 'quick')).toBe(false);
+  expect(sessionUnattended({ unattended: true }, 'chore')).toBe(true);
+  expect(sessionUnattended({ unattended: true }, null)).toBe(true);
+  expect(sessionUnattended({}, 'chore')).toBe(false);
+});
+
+const issue = (labels: readonly string[], ...bodies: string[]): IssueData => ({
+  state: 'open',
+  labels,
+  body: null,
+  history: bodies.map((body, n) => ({ kind: 'comment', id: `c${n}`, at: 't', body, own: true })),
+});
+
+test('the label quick-lane gives the step quick, which lands', () => {
+  const decision = decide(issue(['quick-lane']));
+  expect(decision).toEqual(quick);
+  expect(landable(decision)).toBe(true);
+});
+
+test('the label quick of a project is no lane', () => {
+  expect(decide(issue(['quick']))).toEqual(decide(issue([])));
+});
+
+test('the label quick-lane with another lane label stops', () => {
+  expect(decide(issue(['quick-lane', 'bug']))).toEqual({
+    kind: 'stop',
+    reason: 'several-lanes',
+    labels: ['quick-lane', 'bug'],
+  });
+});
+
+test('a comment of quick keeps a refusal of the landing current', () => {
+  const data = issue(['quick-lane'], '## Landing refused\n\nThe suite failed.', 'Quick check\n\nThe check.');
+  expect(factsOf(data, 'quick').refusal).toBe(true);
 });
 
 test.each<Stop | Readonly<{ kind: 'observed' }>>([

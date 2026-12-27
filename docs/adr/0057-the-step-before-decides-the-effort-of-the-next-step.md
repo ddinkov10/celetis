@@ -54,8 +54,9 @@ and less for an `implement` session that only coordinates children.
 
 `triage` decides the level of the first step of the lane, `specify` and `bug` decide the level of
 `plan`, `plan` decides the level of `implement`, and `implement` decides the level of `verify`
-(ADR-0173). Nothing decides `triage`, and `chore`, `hotfix`, and `verify` decide nothing. A hotfix
-runs `implement` and `verify` in its own session, so its `implement` decides nothing (ADR-0173).
+(ADR-0173). Nothing decides `triage`, and `chore`, `hotfix`, `quick` (ADR-0221), and `verify`
+decide nothing. A hotfix runs `implement` and `verify` in its own session, so its `implement`
+decides nothing (ADR-0173).
 The deciding agent picks a model and a level from the tables of `effort.md` (ADR-0099) and writes
 a reason of one sentence; max needs a stated reason that xhigh is not
 enough. For `implement`, an inline flow gets the level of its hardest task, and a subagent flow

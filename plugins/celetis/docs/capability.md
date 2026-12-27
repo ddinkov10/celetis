@@ -1,7 +1,7 @@
 # Capability gates (model+effort per task)
 
-Second routing axis, beside **type** (the four `/celetis:bug` `/celetis:hotfix` `/celetis:feature`
-`/celetis:chore` entry commands). At **every dispatch point** a scored rubric decides which model
+Second routing axis, beside **type** (the five `/celetis:bug` `/celetis:hotfix` `/celetis:feature`
+`/celetis:chore` `/celetis:quick` entry commands). At **every dispatch point** a scored rubric decides which model
 tier and effort level executes the next task. Digit assignment is agentic (judgment — unavoidable);
 digits→tier arithmetic is deterministic and lives in `celetis --agent <host> capscore` (the doc is the
 spec; the script is the authority for the math — they must agree).

@@ -64,6 +64,39 @@ describe('config', () => {
     expect(error.message).toBe('need one of triage, feature, bug, chore, hotfix');
   });
 
+  test('refuses a gate and an auto lane of quick', () => {
+    const gate = refuse(`${valid}gates:\n  quick: auto\n`);
+    expect(gate.field).toBe('gates.quick');
+    expect(gate.message).toBe('need one of triage, feature, bug, chore, hotfix');
+    const auto = refuse(`${valid}autoLanes: [quick]\n`);
+    expect(auto.field).toBe('autoLanes');
+    expect(auto.message).toBe('need a sequence with one or more of triage, feature, bug, chore, hotfix');
+  });
+
+  test.each([9, 10])('schema %d takes quick as a step and a skill', (schema) => {
+    const config = validateConfig(
+      parseConfigText(
+        `schema: ${schema}\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n  steps:\n    quick: claude\nsessions:\n  quick:\n    effort: high\ncustom:\n  quick: text\n`,
+      ),
+    );
+    expect(config.agents.steps?.quick).toBe('claude');
+    expect(config.sessions?.quick).toEqual({ effort: 'high' });
+    expect(config.custom?.quick).toBe('text');
+  });
+
+  test.each(['{quick: me}', '{quick: me, plan: me}'])(
+    'a schema 0 file keeps gates: %s, which no lane form names',
+    (gates) => {
+      const text = `landing: pr\ngates: ${gates}\nagents:\n  order: [claude]\n`;
+      expect(convertConfig(text, null)).toEqual({
+        from: 0,
+        text: `schema: ${configSchema}\ntracker: "github"\n${text}`,
+        changes: ['adds tracker: github', `sets schema: ${configSchema}`],
+        added: ['tracker'],
+      });
+    },
+  );
+
   test('refuses a step that the lane lacks', () => {
     const error = refuse(`${valid}gates:\n  feature:\n    bug: auto\n`);
     expect(error.field).toBe('gates.feature.bug');
@@ -105,9 +138,9 @@ describe('config', () => {
   });
 
   test('refuses a schema above the reader', () => {
-    const error = refuse('schema: 10\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
-    expect(error.message).toBe('the file has schema 10, a newer one');
-    expect(error.schema).toBe(10);
+    const error = refuse('schema: 11\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
+    expect(error.message).toBe('the file has schema 11, a newer one');
+    expect(error.schema).toBe(11);
   });
 });
 
@@ -217,7 +250,7 @@ describe('the tracker plane', () => {
   test('a schema 5 file converts with no other change', () => {
     expect(
       convertConfig('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 9']);
+    ).toEqual(['sets schema: 10']);
   });
 
   test('accepts a trunk', () => {
@@ -235,11 +268,11 @@ describe('the tracker plane', () => {
     },
   );
 
-  test('the schema is 9 and a schema 8 file converts with no other change', () => {
-    expect(configSchema).toBe(9);
+  test('the schema is 10 and a schema 9 file converts with no other change', () => {
+    expect(configSchema).toBe(10);
     expect(
-      convertConfig('schema: 8\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 9']);
+      convertConfig('schema: 9\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
+    ).toEqual(['sets schema: 10']);
   });
 
   test('a schema 7 file validates without domains and unattended and converts with no other change', () => {
@@ -247,7 +280,7 @@ describe('the tracker plane', () => {
     expect(validateConfig(parseConfigText(valid)).unattended).toBeUndefined();
     expect(
       convertConfig('schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 9']);
+    ).toEqual(['sets schema: 10']);
   });
 });
 

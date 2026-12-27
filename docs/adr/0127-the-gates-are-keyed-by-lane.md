@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-27
 
 ## Related
 
@@ -31,6 +31,7 @@
   `engine/lib/contract/contract.ts`, and the contract digest covers no configuration field, so the contract version
   stays.
 - [ADR-0213](0213-a-project-can-run-unattended.md): the gate lookup returns `auto` for each step in a project with `unattended: true`.
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
 ## Context
 
@@ -61,6 +62,7 @@ decision how this would look for long term and maintability".
 1. **The field.** `gates` is a mapping. Its keys are `triage` and the lane names `feature`, `bug`, `chore`, and
    `hotfix`: the names of `autoLaneNames` in `engine/lib/workflow/workflow.ts`, the same as `autoLanes`. A label name,
    for example `enhancement`, is no key.
+   A lane that only a person starts has no key: `quick` (ADR-0221).
 2. **The values.** The value of `triage` is `manual` or `auto`: the gate of the triage of an issue with no lane. The
    value of a lane is `manual` or `auto`, which is the gate of each step of the lane, or a mapping from a step of that
    lane to `manual` or `auto` (ADR-0129). The steps are `specify`, `plan`, `implement`, and `verify` for `feature`;
@@ -77,7 +79,7 @@ decision how this would look for long term and maintability".
 5. **One lookup.** `gateOf(config, run)` of `engine/lib/workflow/workflow.ts` gives the gate of a decision from its lane
    and its step. It returns `gates.triage` for a decision with no lane or the step `triage`. Else it returns the value of the lane by
    Decisions 2 and 3. The types `Gate` and `Gates` are defined in the same file, because that file imports no configuration code
-   (ADR-0033). With `unattended: true` in `config`, `gateOf` returns `auto` first (ADR-0213). The auto pick (`autoLoop`), the continue check of a run (`resolve`), and the board read
+   (ADR-0033). For a lane that only a person starts, `gateOf` returns `manual` first (ADR-0221). Else, with `unattended: true` in `config`, it returns `auto` (ADR-0213). The auto pick (`autoLoop`), the continue check of a run (`resolve`), and the board read
    (`readDocument` of `engine/lib/board-read/board-read.ts`) call `gateOf` and read `gates` by no other path.
 6. **Auto mode and runs.** The two jobs of a gate keep their meaning, with the gate of Decision 5. The stop line of a
    `manual` gate in a run names the lane when the decision has one: `the gate of <step> in the lane <lane> is manual:

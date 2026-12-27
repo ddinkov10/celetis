@@ -14,6 +14,7 @@ const runStates: Record<RunState, true> = {
   undiagnosed: true,
   chore: true,
   hotfix: true,
+  quick: true,
   defined: true,
   planned: true,
   built: true,

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-23
+2026-12-27
 
 ## Related
 
@@ -25,6 +25,7 @@
 - `engine/lib/workflow.ts`, `engine/next-step.ts`, `engine/celetis-flow.ts`,
   `engine/lib/config.ts`, `engine/lib/session.ts`, `engine/worktree.ts`, `engine/land.ts`, and
   `engine/setup.ts`.
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
 ## Context
 
@@ -80,7 +81,7 @@ functions. It imports no process, file-system, `gh`, configuration, or host code
 setting, registry, or loader, so a product project cannot change it. It holds:
 
 - the labels;
-- the four lanes `feature`, `bug`, `chore`, and `hotfix`, each with its label, its branch prefix,
+- the five lanes `feature`, `bug`, `chore`, `hotfix`, and `quick` (ADR-0221), each with its label, its branch prefix,
   and its ordered steps. This `lanes` table is the only source of the lane order;
 - the steps (ADR-0129 holds the list), and the command of each step (`specify` runs
   `/celetis:feature`);

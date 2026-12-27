@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-27
 
 ## Related
 
@@ -22,6 +22,7 @@
 - [ADR-0057](0057-the-step-before-decides-the-effort-of-the-next-step.md): `triage` decides the level of the first step of the lane. The
   rule stays, and it is now the rule of `decisionOf` for a first step.
 - [ADR-0096](0096-the-lanes-of-auto-mode-are-tracked-policy.md): `autoLanes` does not change.
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
 ## Context
 
@@ -57,12 +58,13 @@ triage of an issue with no lane".
 
 ## Decision
 
-1. **The model.** `lanes` holds only the own steps of each lane: `feature` has `specify`, `plan`, `implement`, `verify`;
-   `bug` has `bug`, `plan`, `implement`, `verify` (ADR-0173); `chore` has `chore`; `hotfix` has `hotfix`. `LaneStep` is
-   the union of the lane steps, and `Step` is `'triage' | LaneStep`. `laneSteps` is the union in lane order, and `steps`
-   is `triage`, then `laneSteps`: eight names (ADR-0173). No lane lists `triage`.
-2. **The stages.** `stages` is the Triage stage (`triage`), then one stage for each position of a lane step: Define
-   (`specify`, `bug`, `chore`, `hotfix`), Plan, and Implement. Implement holds each step from the third position of a
+1. **The model.** The table `lanes` holds only the own steps of each lane. The lane `feature` has `specify`, `plan`, `implement`,
+   `verify`. The lane `bug` has `bug`, `plan`, `implement`, `verify` (ADR-0173). The lane `chore` has `chore`, and `hotfix` has `hotfix`.
+   The lane `quick` has `quick` (ADR-0221). The type `LaneStep` is
+   the union of the lane steps, and `Step` is `'triage' | LaneStep`. The list `laneSteps` is the union in lane order, and `steps`
+   is `triage`, then `laneSteps`: nine names (ADR-0221). No lane lists `triage`.
+2. **The stages.** `stages` is the Triage stage (`triage`), then one stage for each position of a lane step.
+   These stages are Define, Plan, and Implement. Define holds `specify`, `bug`, `chore`, `hotfix`, and `quick`. Implement holds each step from the third position of a
    lane, so `verify` is in it (ADR-0173). The names and the order of the four stages stay. `stageOf` is the index of the
    stage that holds the step: `triage` 0, a define step 1, `plan` 2, `implement` and `verify` 3 (ADR-0173). These are
    the old values, so the `started` test keeps its result.
@@ -76,9 +78,9 @@ triage of an issue with no lane".
 5. **The config.** `checkGates` takes the allowed step keys of a lane from `lanes[name].steps` with no filter. `Gates`
    maps a lane to a gate or to a partial mapping of its own steps. The accepted and refused files do not change:
    `gates.bug.triage` is refused with `need one of bug, plan, implement, verify` (ADR-0173).
-6. **The board data.** `flow.lanes` gives the own steps of each lane, `flow.stages` gives the four stages, and
-   `flow.gates.<lane>` holds a gate for each own step of the lane, with no `triage` key. `flow.gates.triage.triage`
-   stays, and `flow.steps` keeps a row for each of the eight steps (ADR-0173). `stepsOf` of `engine/board/place.ts`
+6. **The board data.** The field `flow.lanes` gives the own steps of each lane. The field `flow.stages` gives the four stages.
+   The field `flow.gates.<lane>` holds a gate for each own step of the lane, with no `triage` key. The key `flow.gates.triage.triage`
+   stays, and `flow.steps` keeps a row for each of the nine steps (ADR-0221). The function `stepsOf` of `engine/board/place.ts`
    reads `flow.steps`, so a session tab `#<n> triage` keeps its step.
 7. **The track.** The lane track of a card and the Lane section of the details panel show only the steps of the lane, and
    they count "Step N of M" over those steps. A card at the step `triage` has no lane track, also a triage session tab

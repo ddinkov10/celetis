@@ -1,6 +1,6 @@
 # External-facts lookup
 
-The procedure that `specify`, `plan`, `bug`, `hotfix`, and `chore` cite to settle the
+`specify`, `plan`, `bug`, `hotfix`, `chore`, and `quick` cite this procedure. It settles the
 library, platform, and vendor facts a design, a plan, or a root cause depends on. Run it before
 the step writes its document.
 

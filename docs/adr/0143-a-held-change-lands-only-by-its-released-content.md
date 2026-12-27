@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-14
+2026-12-27
 
 ## Related
 
@@ -17,6 +17,7 @@
   `decide()` stays the one resolver and `land` still reads the issue again before each push. The hold adds the
   stops `held` and `released` and one gate at the start of `land`.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the build of this change added no tracked test.
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
 ## Context
 
@@ -59,8 +60,9 @@ The landing is the one enforcement point of the hold.
    and the board entry Hold landing hold one issue with the setting off. A hold is active on a `feature` or `bug`
    with the label `hold-landing`, with a history entry that added it, or with a `## Held` comment of the engine
    login (item 2). So a removal
-   of the label by hand, and a later change of the setting, release nothing. A `chore` and a `hotfix` are never
-   held, and `issue <n> route` to one of them exits 3 while a hold is active, and when the setting is on for a built
+   of the label by hand, and a later change of the setting, release nothing. A `chore`, a `hotfix`, and a `quick`
+   change are never held (ADR-0221).
+   The act `issue <n> route` to one of these lanes exits 3 while a hold is active. It also exits 3 when the setting is on for a built
    `feature` or `bug`. The engine makes the label on demand, and `setup status` reports a missing label as a
    suggestion, as for each other label
    ([ADR-0200](0200-new-wiring-is-a-suggestion-and-only-broken-wiring-stops.md)).

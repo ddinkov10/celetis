@@ -2,10 +2,11 @@
 
 ## Date
 
-2026-12-26
+2026-12-27
 
 ## Related
 
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 - [Issue #385](https://github.com/ddinkov10/celetis/issues/385): the intent, and
   [its root cause](https://github.com/ddinkov10/celetis/issues/385#issuecomment-7113520159), which holds the answer of
   the maintainer.
@@ -94,7 +95,7 @@ name the source of their choices.
      choices, and the maintainer did not approve them (`Decisions of specify of #549` and `Decisions of
      specify of #550`, "Related").
 6. **`parked-lanes.yml` deletes a lane branch with no commit of its own.** It starts on a push to `feat/**`, `bugfix/**`,
-   `hotfix/**`, or `chore/**`. It is no check of a landing.
+   `hotfix/**`, `chore/**`, or `quick/**` (ADR-0221). It is no check of a landing.
    - **The condition.** The job deletes the pushed branch only when `main` contains the pushed commit. The deletion has a
      lease on that commit, so a newer push keeps the branch.
    - **The permissions.** The workflow has `contents: read`. Only its one job has `contents: write`. The job runs no

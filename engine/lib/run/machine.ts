@@ -25,6 +25,7 @@ import {
   invocation,
   type Lane,
   lanes,
+  personOnly,
   type Run,
   type SessionWork,
   type SlotWork,
@@ -610,7 +611,10 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
       };
   } else {
     if (run.input.kind === 'auto' && !autoTakes(config.autoLanes, next)) {
-      const reason = `#${number}: autoLanes does not name ${next.lane ?? 'triage'}: celetis --agent <host> run ${number} starts ${prompt}`;
+      const why = personOnly(next.lane)
+        ? `only a person starts ${next.lane}`
+        : `autoLanes does not name ${next.lane ?? 'triage'}`;
+      const reason = `#${number}: ${why}: celetis --agent <host> run ${number} starts ${prompt}`;
       return closeWith('gate', reason, null, [say(reason)]);
     }
     if (loop.last && !request?.retry && sameResult(next, loop.last)) {

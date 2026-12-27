@@ -14,10 +14,10 @@ root. Comments are allowed. Put nothing after a `---` marker on its line.
 | `tracker` | Required: `github`, `local`, or `plane`: the issue tracker of the project. `local` keeps the issues in the repository. `plane` keeps them on a Plane server. Both need `landing: merge`; with `landing: pr`, the config is refused. The key form of each command follows it: a number for `github` and `plane`, the 7 hexadecimal characters of a local issue for `local` | None: the config is refused |
 | `plane` | Mapping with `url`, `workspace`, and `project`. It is required with `tracker: plane`, and another tracker refuses it. The field `url` is an http or https address of the server, with no user, query, or fragment. The field `workspace` is the workspace part of a Plane URL. The field `project` is the identifier that Plane shows before the number of an item. The engine reads the mapping from the main checkout | None: the config is refused |
 | `landing` | Required: `pr` or `merge`. The value `pr` squash-merges a PR when each check is green. The value `merge` creates one squash commit on the lane base, with no PR. For a long-lived branch (`land --branch`), `pr` merges a PR with a merge commit. The repository must then allow merge commits (the setting "Allow merge commits" of GitHub). The value `merge` pushes one merge commit (`docs/workflow.md`, "A landing of a long-lived branch"). A project with no PR check uses `merge` (`docs/issue-tracker.md`, "Branches, PRs, merge") | None: the config is refused |
-| `gates` | Mapping from `triage` and each lane name to a gate (`docs/workflow.md`, "Gates") | `manual` for each omitted key and step |
+| `gates` | Mapping from `triage` and each lane name but `quick` to a gate (`docs/workflow.md`, "Gates") | `manual` for each omitted key and step |
 | `agents` | Required: a mapping with `order` and an optional `steps`. `agents.order` is required: a nonempty list of distinct hosts from `claude`, `codex`, and `opencode`. It is the list of the hosts that the project is wired for, in the team order. The optional `agents.steps` maps a step name to one of these hosts: the preferred agent of that step ([Agent selection and model setup](#agent-selection-and-model-setup)) | None: the config is refused. A step with no `agents.steps` entry uses the effective order |
 | `sessions` | Mapping from a step name to a mapping with an optional `model` (`haiku`, `sonnet`, `opus`, or `fable`) and an optional `effort` (`low`, `medium`, `high`, `xhigh`, or `max`): a pin of the model, the level, or both for each step session that the daemon starts. A pinned value wins over the decision of the step before. A `--model` or `--effort` of one start wins over the pin ([Agent selection and model setup](#agent-selection-and-model-setup)) | No pin |
-| `autoLanes` | A sequence with one or more of `triage`, `feature`, `bug`, `chore`, and `hotfix`: the lanes that auto mode of the daemon takes. `triage` stands for an issue with no lane (`docs/workflow.md`, "Gates") | Auto mode takes each lane and each issue with no lane |
+| `autoLanes` | A sequence with one or more of `triage`, `feature`, `bug`, `chore`, and `hotfix`: the lanes that auto mode of the daemon takes. `triage` stands for an issue with no lane (`docs/workflow.md`, "Gates") | Auto mode takes each issue with no lane and each lane but `quick` |
 | `maxAgents` | An integer from 1 to 16: the most step sessions that work at once | `3` |
 | `board` | Mapping with optional `port`, an integer from 1024 to 65535: the first port to try for the board ("Start the board") | Search starts at 4403 |
 | `worktreeSetup` | A `.ts` file reference relative to the project root, for example `"scripts/worktree-setup.ts"`, or exactly `""` ("Setup file and instruction text") | No setup |
@@ -25,7 +25,7 @@ root. Comments are allowed. Put nothing after a `---` marker on its line.
 | `trunk` | Optional: the branch where each lane with no `base:` label starts and lands. It is a valid Git branch name. It is not `HEAD`, a lane branch, or a `prototype/` branch of an issue. The engine reads it from the main checkout | The default branch of `origin`. A value equal to the default branch changes nothing. The move steps are in `docs/workflow.md` |
 | `domains` | Optional: a mapping from a domain name to its text. `/celetis:setup` proposes the list, and the maintainer approves it. An empty mapping means no domains. A name matches `[a-z][a-z0-9-]*`, has at most 30 characters, and is not `none`. A text is one nonempty line. The file order is the board order. The engine reads it from the main checkout | No domains |
 | `holdLanding` | A boolean. `true` holds each built `feature` and `bug` issue on its branch until the maintainer lands or discards it on the board (`docs/workflow.md`, "A held change"). `true` with `landing: pr` is refused | `false`: no issue is held; one issue can still be held by `celetis --agent <host> issue <n> hold` or the board |
-| `unattended` | A boolean. `true` makes the gate of each step `auto`, whatever `gates` says. An issue with an intent then goes from triage to the landing with no act of a person. A named block can still hold it. `true` with `holdLanding: true` is refused. The engine reads it from the main checkout. For one time with no edit of the file, see [A project that runs unattended](#a-project-that-runs-unattended) | `false`: each step, gate, and daemon start is as before |
+| `unattended` | A boolean. `true` makes the gate of each step `auto`, whatever `gates` says, but not of the lane `quick`. An issue with an intent then goes from triage to the landing with no act of a person. A named block can still hold it. `true` with `holdLanding: true` is refused. The engine reads it from the main checkout. For one time with no edit of the file, see [A project that runs unattended](#a-project-that-runs-unattended) | `false`: each step, gate, and daemon start is as before |
 | `custom` | Mapping from a skill name of the plugin to an instruction string: an addition to the procedure of that skill | No addition for an omitted skill |
 | `codexProfiles` | Mapping from a runtime identity to its profile: four ordered model slots and the reviewer minimum for that dispatch surface | Each Codex child keeps the parent's model |
 | `opencodeProfiles` | Mapping from a runtime identity to its profile, as for `codexProfiles` | No OpenCode dispatch: an OpenCode scoring call refuses |
@@ -47,7 +47,7 @@ of setup, see `docs/setup.md`, "`setup write`".
 For the repository setting of the squash title with the landing `pr`, see
 `docs/issue-tracker.md`, "Branches, PRs, merge".
 
-The keys of `gates` are `triage` and the lane names `feature`, `bug`, `chore`, and `hotfix`. A
+The keys of `gates` are `triage` and the lane names `feature`, `bug`, `chore`, and `hotfix`. The lane `quick` has no key: its gate is always `manual`. A
 label name, for example `enhancement`, is no key. The value of `triage` is `manual` or `auto`: the
 gate of the triage of an issue with no lane. The value of a lane is one of these:
 
@@ -66,7 +66,7 @@ values `manual` or `auto` keeps its `gates`. In such a file, `gates.bug: auto` n
 lane `bug`, also `plan`, `implement`, and `verify`. The lanes `chore` and `hotfix` keep their meaning, because each of
 those lanes has one step. The key `gates.bug` names the lane `bug`, while `agents.steps.bug` and `sessions.bug`
 name the step `bug`.
-The `agents.steps` keys are the eight step names `triage`, `specify`, `bug`, `chore`, `hotfix`, `plan`,
+The `agents.steps` keys are the nine step names `triage`, `specify`, `bug`, `chore`, `hotfix`, `quick`, `plan`,
 `implement`, and `verify`. The allowed values are `claude`, `codex`, and `opencode`. A step with no entry, an omitted `agents.steps`, and an empty `agents.steps` mapping give no
 preference.
 An empty `board` mapping starts the automatic port search at 4403. An effective `PORT` takes
@@ -112,7 +112,7 @@ scoring.
 
 With `unattended: true`, or in an unattended time, the project runs as a "dark factory": no person reviews a decision of an agent before it lands. A wrong decision can land with no review. The text of an issue becomes code. On GitHub, an owner, a member of the organization, and a collaborator can start work through an issue, also with read access only. With the local tracker, each person with push access can. The field is in Git, so each person who starts the daemon starts the factory. The work has no budget limit except `maxAgents` and the usage limit of the host. Setup never writes the field. In 2 test sessions of `specify`, the session asked no question. The sample is small: one step, one small fixture.
 
-For one unattended time with no edit of the file, run `celetis --agent <host> daemon auto on --unattended` or `celetis --agent <host> sauron`. Only a person runs these commands. The second one is the same act and prints an eye first. The time has the effect of the field on each step that starts in it, so the risks above apply. The key `autoLanes` still limits auto mode. No file holds the time. It ends with auto mode: `celetis daemon auto off`, a failed run of auto mode, an error, `celetis daemon stop`, or a crash. A restart of the daemon for an update or a landing keeps it. The next start is attended. Except in a project with `unattended: true`, `daemon auto on` with no flag makes a running auto mode attended. `holdLanding: true` refuses `--unattended` and `sauron`.
+For one unattended time with no edit of the file, run `celetis --agent <host> daemon auto on --unattended` or `celetis --agent <host> sauron`. Only a person runs these commands. The second one is the same act and prints an eye first. The time has the effect of the field on each step that starts in it, so the risks above apply. Neither the field nor the time reaches the lane `quick`. The key `autoLanes` still limits auto mode. No file holds the time. It ends with auto mode: `celetis daemon auto off`, a failed run of auto mode, an error, `celetis daemon stop`, or a crash. A restart of the daemon for an update or a landing keeps it. The next start is attended. Except in a project with `unattended: true`, `daemon auto on` with no flag makes a running auto mode attended. `holdLanding: true` refuses `--unattended` and `sauron`.
 
 ## Setup file and instruction text
 
@@ -289,11 +289,11 @@ and full validation.
 Source reads require safe file access, strict UTF-8, one mapping document, string keys, unique keys,
 supported tags, finite scalars, and no aliases or merge keys. Full validation reads the root
 `schema` first. A missing `schema` gives
-`schema: required field; run /celetis:setup to convert the file to schema 9`.
+`schema: required field; run /celetis:setup to convert the file to schema 10`.
 The value must be a plain decimal integer: a quoted, float, `-0`, leading-zero, hexadecimal, or
 empty value gives `schema: need an integer`, and a value below 1 or above 2^53−1 gives
 `schema: integer is out of range`. The reader then compares the number N of the file with the
-number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 9):
+number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 10):
 
 - N equal to M: the other checks run, and an error gives the line `<field>: <message>`.
 - N above M: no other check runs. The line is
@@ -452,6 +452,7 @@ its reader. ADR-0196 records the rule.
 | 7 | Adds the optional field `trunk` (#534) | Set `schema: 7`; no other field changes |
 | 8 | Adds the optional field `domains` (#540) | Set `schema: 8`; no other field changes |
 | 9 | Adds the optional field `unattended` (#537) | Set `schema: 9`; no other field changes |
+| 10 | Adds the step name `quick` to `agents.steps` and `sessions` (#513) | Set `schema: 10`; no other field changes |
 
 ## Start the board
 

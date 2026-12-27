@@ -1,5 +1,5 @@
 import type { Host } from '../host/names.ts';
-import { lanes } from '../workflow/workflow.ts';
+import { type Lane, lanes, personOnly } from '../workflow/workflow.ts';
 import { configSchema, parseConfigText, readSchema, sourceValue } from './core.ts';
 import { type ConfigEdit, type ConfigPath, editConfig, type GateValue, nestConfig, plain } from './edit.ts';
 
@@ -16,14 +16,15 @@ type Rule = (
 const isMapping = (value: unknown): value is Root =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const stepKeys = new Set(['triage', ...Object.values(lanes).flatMap((lane) => lane.steps)]);
+const gatedLanes = Object.entries(lanes).filter(([lane]) => !personOnly(lane as Lane));
+const stepKeys = new Set<string>(['triage', ...gatedLanes.flatMap(([, lane]) => lane.steps)]);
 const featureSteps = new Set<string>(lanes.feature.steps);
 
 function laneGates(gates: Root): Record<string, GateValue> {
   const gate = (step: string) => (gates[step] === 'me' ? 'manual' : String(gates[step]));
   const result: Record<string, GateValue> = {};
   if (Object.hasOwn(gates, 'triage')) result.triage = gate('triage');
-  for (const [lane, { steps: laneSteps }] of Object.entries(lanes)) {
+  for (const [lane, { steps: laneSteps }] of gatedLanes) {
     // The step form predates the step verify, so its lanes end at implement.
     const steps = laneSteps.filter((step) => step !== 'verify');
     const present = steps.filter((step) => Object.hasOwn(gates, step));
@@ -76,6 +77,7 @@ export const rules: Readonly<Record<number, readonly Rule[]>> = {
   6: [],
   7: [],
   8: [],
+  9: [],
 };
 
 export function convertConfig(text: string, hosts: readonly Host[] | null): Conversion | null {

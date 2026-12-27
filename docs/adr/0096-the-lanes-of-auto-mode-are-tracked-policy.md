@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-27
 
 ## Related
 
@@ -33,6 +33,7 @@
 - [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the change adds no declaration to
   `engine/lib/contract.ts`, so the contract version stays.
 - [ADR-0213](0213-a-project-can-run-unattended.md): with `unattended: true`, the gate of each step is `auto`, and auto mode also takes a waiting epic.
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
 ## Context
 
@@ -60,21 +61,21 @@ reason (spec, "Intent").
 ## Decision
 
 1. **The field.** `.celetis.yaml` accepts the root field `autoLanes`: a sequence with one or more of the names
-   `triage`, `feature`, `bug`, `chore`, and `hotfix`. The four last names are the keys of `lanes` in
-   `engine/lib/workflow.ts`; a label name, for example `enhancement`, is no lane name. `triage` stands for a Run
-   with no lane. A repeated name has the meaning of one. `checkSchema` and `configErrors` of
+   `triage`, `feature`, `bug`, `chore`, and `hotfix`. Each name except `triage` is a key of `lanes` in
+   `engine/lib/workflow.ts`. A label name, for example `enhancement`, is no lane name. `triage` stands for a Run
+   with no lane. A lane that only a person starts is no name of the field: `quick` (ADR-0221). A repeated name has the meaning of one. `checkSchema` and `configErrors` of
    `engine/lib/config/core.ts` validate the field with the same `configShape` and `crossFieldError`, so the
    accepted set has one definition (ADR-0170). A value that is no sequence, an empty sequence, and an element that
    is none of the five names are an invalid configuration, and the refusal names the field and the accepted names.
 2. **The pick.** With a list, auto mode takes an open issue only when its decision is a Run whose lane is in the
    list (`autoTakes` of `engine/lib/workflow.ts`). Each other condition of the pick stays: the gate `auto`, no row
-   in the record, and a free issue lock. With `unattended: true`, the gate of each step is `auto`. Auto mode also takes an epic that waits for its acceptance. That epic has no lane and no list test (ADR-0213). ADR-0211 gives the order of the issues and the blocker test.
+   in the record, and a free issue lock. With `unattended: true`, the gate of each step is `auto`, except in a lane that only a person starts (ADR-0221). Auto mode also takes an epic that waits for its acceptance. That epic has no lane and no list test (ADR-0213). ADR-0211 gives the order of the issues and the blocker test.
 3. **The run.** A run that auto mode started applies the same test before each step that it starts, the first step
    too. Before a step whose lane is outside the list, it prints one line with the issue, the name, and the start by
    hand, and ends the issue with the end kind `gate` and the code of a done run. It adds no row to the record. The
    test is the first statement of the branch of `runIssue` that holds the checks for no progress, a refused skip,
    and the gate. The quota recovery of a started step skips that branch, so it has no lane test.
-4. **No list.** With no `autoLanes`, auto mode takes each lane and each issue with no lane, as before. An empty
+4. **No list.** With no `autoLanes`, auto mode takes each issue with no lane and each lane but one that only a person starts (ADR-0221). An empty
    list is refused: auto off already says "take nothing".
 5. **Only auto mode.** A run has one of six input kinds. Only the kind `auto` has the lane test. The other kinds have
    none (ADR-0128). They are `number` (a start with a number and a Run press), `queue`, `resume` (`run resume`),

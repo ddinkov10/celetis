@@ -16,7 +16,7 @@ and `implement` cite it before the act that moves the line.
 | `plan` | `implement` |
 | `implement` | `verify` (lanes `feature` and `bug`) |
 
-Nothing decides `triage`. `chore`, `hotfix`, and `verify` are the last steps of their lanes and
+Nothing decides `triage`. `chore`, `hotfix`, `quick`, and `verify` are the last steps of their lanes and
 decide nothing. A hotfix runs `implement` and `verify` in its own session, so its `implement`
 decides nothing. In the lane `bug`, the `bug` session normally writes the plan in the same turn, so
 its `plan` decision applies only to a `plan` step that starts in a new session, and `triage` chooses

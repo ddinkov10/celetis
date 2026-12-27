@@ -89,7 +89,7 @@ The `line:` line of `celetis --agent <host> issue <n> state` selects the row.
 | `run /celetis:feature #<n>` | post the record | invoke `celetis:feature #<n>` |
 | `run /celetis:bug #<n>` | post the record | invoke `celetis:bug #<n>`; it hands on to `plan` in the same session |
 | `run /celetis:plan #<n>` | post the record; then name each `### Decided` line that the published spec or root cause contradicts, and say that the published text stays and binds | none: tell the person to run `/celetis:plan #<n>` in a fresh context |
-| `run /celetis:chore #<n>`, `run /celetis:hotfix #<n>` | refuse: the capture serves the feature and bug lanes | none |
+| `run /celetis:chore #<n>`, `run /celetis:hotfix #<n>`, `run /celetis:quick #<n>` | refuse: the capture serves the feature and bug lanes | none |
 | `run /celetis:implement #<n>`, `run /celetis:verify #<n>`, each `stop` line | refuse: nothing is ahead, or the issue waits | none |
 
 When `triage` later routes the issue to `chore` or `hotfix`, the record stays on the issue as a

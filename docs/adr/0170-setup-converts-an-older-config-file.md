@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-14
+2026-12-27
 
 ## Related
 
@@ -32,6 +32,7 @@
   converted text with `validateConfig` and `configErrors`.
 - [ADR-0152](0152-the-engine-checks-the-board-requests-the-config-setup-and-the-updater-with-zod-schemas.md): Decisions 3
   and 7 stay. A reader gives the same first-issue line as before; only `configErrors` of setup gives the list.
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
 ## Context
 
@@ -76,7 +77,7 @@ older version.
    - Number 1: no rule.
    A file with `schema: 1` is not a file with no `schema`, so setup does not apply the rules of number 0 to it: a `host`
    or a step-form `gates` in it is a field error, and setup refuses it.
-3. **The gates.** `me` becomes `manual`. The key `triage` gives `gates.triage`. For each lane, its steps after `triage`
+3. **The gates.** `me` becomes `manual`. The key `triage` gives `gates.triage`. For each lane with a key under `gates`, its steps after `triage`
    take the value of the same step key. A step key that is absent stays absent, because an absent step gave `manual` before
    and gives `manual` now. A lane whose steps all have one value gets that value as a scalar. A lane with some steps gets a
    mapping of only those steps, and a lane with none gets no key. Each lane and step keeps its effective gate.

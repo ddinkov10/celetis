@@ -165,6 +165,7 @@ all of these tests:
 - The decision is a Run.
 - The gate of the step is `auto`.
 - The lane is in `autoLanes`, when the project sets that list.
+- The lane is not `quick`, which only a person starts.
 - The step has no row in the record of steps that ended with no progress or were refused as a skip.
 - The issue is not set aside.
 - The lock of the issue is free.

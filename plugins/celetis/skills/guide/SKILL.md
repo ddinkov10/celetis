@@ -23,6 +23,7 @@ Execute no recommended action and invoke no other skill.
 | add behavior the app lacks | `/celetis:feature <# or text>` |
 | fix shipped behavior, production not on fire | `/celetis:bug <# or text>` |
 | ship a fix for broken production now | `/celetis:hotfix <# or text>` |
+| land one small change now, in one session, with no reviewer | `/celetis:quick <# or text>` |
 | make a zero-behavior-change edit (dep bump, rename, docs) | `/celetis:chore <# or text>` |
 | write the documentation of the product for its readers | `/celetis:document [the readers or a topic]` |
 | publish the documents of the product as a public website | `/celetis:docs-site` |
@@ -38,14 +39,14 @@ Execute no recommended action and invoke no other skill.
 | let a project run with no person | read `<plugin>/docs/configuration.md`, "A project that runs unattended" |
 | see an issue's next step without running it | `celetis --agent <host> next-step <#>`; `celetis --agent <host> next-step --open` lists each open issue |
 | open the session of a step again to diagnose it | the selected host's session-recovery command of `<plugin>/references/procedures/entry/<host>.md`, using the recorded session identity |
-| land a change whose landing stopped (`## Landing refused`) | the landing step again, `/celetis:verify <#>` or `/celetis:chore <#>`: it lands the change and does not build it again |
+| land a change whose landing stopped (`## Landing refused`) | the landing step again, `/celetis:verify <#>`, `/celetis:chore <#>`, or `/celetis:quick <#>`: it lands the change and does not build it again |
 | keep a built change on its branch until you land or discard it | set `holdLanding: true` in `.celetis.yaml`, or hold one `feature` or `bug` issue with `celetis --agent <host> issue <n> hold`; then press Land or Discard on its card in the board (`<plugin>/docs/workflow.md`, "A held change") |
 | record a decision or a lesson | `/celetis:record-architecture-decisions`, `/celetis:lesson` |
 | migrate the decision records to current records | `/celetis:record-architecture-decisions migrate` |
 | write or amend the constitution of the product | `/celetis:constitution [the change]` |
 | prove work is done before claiming it | the verify gate of the project (`AGENTS.md` names it) after each change, and the full suite once, on the tree that lands |
 | land a long-lived branch on the trunk, for example `develop` after a month of work | you: `celetis --agent <host> land --branch <branch>` in the main checkout, and `--remove` to remove the branch after it lands. An agent runs it only when you name the branch (`<plugin>/docs/workflow.md`, "A landing of a long-lived branch") |
-| merge a PR by hand | you: `gh pr merge --squash` in your own shell, or on GitHub; an agent lands a change only with `celetis --agent <host> land`, which the skill `verify` or `chore` runs |
+| merge a PR by hand | you: `gh pr merge --squash` in your own shell, or on GitHub; an agent lands a change only with `celetis --agent <host> land`, which the skill `verify`, `chore`, or `quick` runs |
 
 The principle skills `attack-the-premise`, `boundary-discipline`, `encode-lessons-in-structure`, `explain-the-number`, `make-operations-idempotent`, `model-the-domain`, `separate-before-serializing-shared-state`, `test-behavior-not-implementation`, and `type-system-discipline` are not commands: the agent loads each one when its trigger applies. A goal that one of them serves has no command, so say that, and do not send it to `/celetis:intake`.
 

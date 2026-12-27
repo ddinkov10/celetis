@@ -1326,6 +1326,6 @@ Of the cards and the page:
 - The page has no login. Each program on the machine can ask the server.
 - A visual page at `/visual/<sha>` has no `localStorage` under its sandbox: an access throws
   `SecurityError`, so a page script that needs storage can break.
-- The lane icons are the one place where the page knows four names of a flow. They change no rule.
+- The lane icons are the one place where the page knows five names of a flow. They change no rule.
 - With a gate that is `auto` in the main YAML, the run of a Run press goes on with that step in a new
   tab. Between two sessions the card is in Running with `Starting`.

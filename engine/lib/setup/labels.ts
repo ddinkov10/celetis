@@ -13,6 +13,7 @@ export const labelStyles = {
   enhancement: ['New feature or request', 'a2eeef'],
   hotfix: ['production broken, the fix ships now', 'FEF2C0'],
   chore: ['zero-behavior-change edit', '006B75'],
+  'quick-lane': ['one small change that a person started, landed in one session', 'F9D0C4'],
   epic: ['parent of several feature sub-issues', '0052CC'],
   'needs-info': ['the report lacks what its lane needs; the questions are in a comment', 'FEF2C0'],
   'ready-for-agent': ['plan posted; no human hold; build completion is recorded in comments', 'D93F0B'],

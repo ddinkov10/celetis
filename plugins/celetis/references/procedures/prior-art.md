@@ -21,7 +21,7 @@ documentation of what the project uses.
 `specify` does the research for each design, before it lays out the approaches. `bug` does it only
 when the fix chooses new behavior: the fix adds a mechanism (for example a retry, a timer, a cache,
 a lock, or a queue), or it chooses behavior that the spec does not define. A fix that restores
-behavior that the spec or the code already defines skips the research. `hotfix` and `chore` do not
+behavior that the spec or the code already defines skips the research. `hotfix`, `chore`, and `quick` do not
 cite this document. The size of the request sets only the length of the section.
 
 ## What to find

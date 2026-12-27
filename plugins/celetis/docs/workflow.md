@@ -101,7 +101,7 @@ mode starts the hotfixes first, then the other issues. Each of the two groups
 goes by [priority](issue-tracker.md#the-priority). No priority counts as `medium`, and equal issues
 go by number, or by age with the local tracker. It skips an issue with an open blocker, or with
 blockers that it cannot read, and the daemon log names that issue. A start of one issue by hand has
-no such test. Auto mode starts a run in each free slot, up to `maxAgents`, and does not wait for a run
+no such test. Auto mode never starts the lane `quick`. Auto mode starts a run in each free slot, up to `maxAgents`, and does not wait for a run
 to end. A Run press or a queue run in the line goes before it. When a failure ends one run, auto mode
 starts no more runs, and the other runs continue.
 
@@ -132,10 +132,10 @@ A line that tells you to start the run again means: send the request again. A li
 to start the daemon again means: start the daemon when it does not run, then send the request
 again.
 
-The script asks for no confirmation. A start with the key of an issue whose next step is
-`implement`, `verify`, `chore`, or `hotfix` runs that step with no more act of yours. `implement` builds
-the change. `verify`, `chore`, and `hotfix` land it with `celetis --agent <host> land` when its checks
-are green, and a `chore` and a `hotfix` build it first. With an `auto` gate on a step, the daemon run
+The script asks for no confirmation. A start with the key of an issue runs its next step with no more act of yours. This applies to the steps
+`implement`, `verify`, `chore`, `hotfix`, and `quick`. The step `implement` builds
+the change. The steps `verify`, `chore`, `hotfix`, and `quick` land it with `celetis --agent <host> land` when its checks
+are green. A `chore`, a `hotfix`, and a `quick` build it first. With an `auto` gate on a step, the daemon run
 continues through that step by itself.
 
 ## How a step runs
@@ -160,7 +160,7 @@ Celetis step session
 ```
 
 In a project with `unattended: true`, the header has the line `- unattended: yes` after the landing line
-(and before `- recovery: yes`). A step that starts in an unattended time has the same line. On Claude
+(and before `- recovery: yes`). A step that starts in an unattended time has the same line. A step of `quick` never has it, and keeps the question tool. On Claude
 Code, the engine starts the session with
 `--disallowedTools AskUserQuestion`, so it has no question tool. On Codex and OpenCode, the engine closes no question tool.
 Their session gets the line and the step text, and it can still ask in plain text.
@@ -756,8 +756,8 @@ Read these before you start:
 
 A hold keeps a built `feature` or `bug` change on its branch until the maintainer lands or discards it. The hold needs the landing `merge`.
 
-- **The setting.** `holdLanding: true` in the main `.celetis.yaml` holds each `feature` and `bug` issue after its build (`docs/configuration.md`, "Fields and defaults"). With the landing `pr`, the config is refused. With the setting off, `celetis --agent <host> issue <n> hold` or the entry Hold landing on a card holds one issue. A `chore` and a `hotfix` are never held.
-- **The label.** `hold-landing` marks the hold. The engine makes the label in the repository when it is missing. A hold stays active while the issue has the label, has a history entry that added it, or has a `## Held` comment of the engine login. So a removal of the label by hand, and a later change of the setting to off, release nothing. Only a landing or a discard ends a hold. `issue <n> route` to `chore` or `hotfix` exits 3 while a hold is active, and also when the setting is on for a built `feature` or `bug`.
+- **The setting.** `holdLanding: true` in the main `.celetis.yaml` holds each `feature` and `bug` issue after its build (`docs/configuration.md`, "Fields and defaults"). With the landing `pr`, the config is refused. With the setting off, `celetis --agent <host> issue <n> hold` or the entry Hold landing on a card holds one issue. A `chore`, a `hotfix`, and a `quick` change are never held.
+- **The label.** `hold-landing` marks the hold. The engine makes the label in the repository when it is missing. A hold stays active while the issue has the label, has a history entry that added it, or has a `## Held` comment of the engine login. So a removal of the label by hand, and a later change of the setting to off, release nothing. Only a landing or a discard ends a hold. The act `issue <n> route` to `chore`, `hotfix`, or `quick` exits 3 while a hold is active. It also exits 3 when the setting is on for a built `feature` or `bug`.
 - **The hold.** `land` reads the hold before it changes the lane base. When the change has no release for its content, `land` writes the label and a `## Held` comment with the head, the patch, and the subject. It prints `land: #<n> is held; nothing landed` and exits 9. The patch is the `git patch-id --verbatim` of the net diff from the merge base to the tip. A second `land` with the same head and patch writes no second comment. The resolver stops a held issue as `held`, and auto mode does not take it. A held branch with no net change against the lane base exits 4. It does not when a commit there carries the key of the issue in its subject.
 - **The release.** A `## Released` comment with the head and the patch lets the change land. Only the Land press of the board writes it. The `comment` act refuses a file that starts with `## Held` or `## Released`. A `## Held`, `## Released`, or `## Landing refused` comment counts for the hold only when its author is the login that the engine uses for the tracker. On GitHub, this is the login of `gh`. On the local tracker, it is the identity that the engine writes with. On Plane, it is the account of the key `PLANE_API_KEY`. A comment of another author counts as no record. When the engine cannot read its login, `land` exits 6, a press answers with code 6, and nothing lands. The release counts when the patch of the content is the released patch and the tip carries the released content. The tip carries it as the same head, or as the same clean merge with the lane base. A lane base that moved with no change near the lines of the change keeps the release. The landing merges the lane base into the lane worktree, and the suite runs on that tip. A conflict with the lane base, or an edit there that changes the released content, exits 4 and writes no record. When the name of the base changed, a Land press writes the release, but nothing lands. Content that is not the released content gives a new `## Held` and exit 9.
 - **The Land press.** Land sends the head and the patch of the card. The daemon refuses the press when the card differs from the latest record. It also refuses a branch that does not carry the content of that record. A refused press writes nothing. The branch carries it by the rule of the release above, so a lane base that only merged into the lane keeps the press. For a `held` issue whose lane branch is old or has other content, the refusal names `celetis --agent <host> worktree <n>`. When the content still differs, `celetis --agent <host> land <n> '<subject>'` holds the current content. For a `released` issue whose lane branch has other content, the refusal names the command `celetis --agent <host> land <n> '<subject>'`, and the card shows that line. The command writes a new `## Held` for the current content and exits 9, and a new press then lands it. For a `held` issue it writes `## Released`. It then runs the normal landing with the subject of the latest `## Held`, the default host of the agent order, and the main checkout as `from`. The suite runs on the tip that lands. A landing that ends with 4 or 5 writes `## Landing refused` with its `land:` line and `ready-for-human`, so no session starts by itself. After another failure the record stays `## Released`, the board shows the line, and a new press retries. A press runs no session, so lesson curation runs when a round ends and never after a release.
@@ -770,12 +770,12 @@ Each step of each lane has a gate, and so has the triage of an issue with no lan
 share its gates: `plan` of `feature` and `plan` of `bug` have a gate each. An `auto` step starts by
 itself. A `manual` step starts with an explicit
 single-issue start, or Continue for the displayed step of a queued issue. The step is
-the command of the `run` line with no prefix: `triage`, `bug`, `chore`, `hotfix`, `plan`,
-`implement`, or `verify`. One command has another step name: `run /celetis:feature #<n>`, the line of an
+the command of the `run` line with no prefix: `triage`, `bug`, `chore`, `hotfix`, `quick`, `plan`,
+`implement`, or `verify`. The step `quick` is never at an `auto` gate. One command has another step name: `run /celetis:feature #<n>`, the line of an
 `enhancement` with no spec, is the step `specify`.
 
 `gates` in the main checkout's `.celetis.yaml` holds the project gates. Its keys are `triage` and
-the lane names `feature`, `bug`, `chore`, and `hotfix`, not the label names. `triage` holds the gate
+the lane names `feature`, `bug`, `chore`, and `hotfix`, not the label names. Only a person starts the lane `quick`. Its gate is always `manual`, also in an unattended project. `gates` and `autoLanes` refuse `quick`. A queue stops at its step. A person starts it with `/celetis:quick`, `celetis --agent <host> run <n>`, or Run on the board. `triage` holds the gate
 of the triage of an issue with no lane. A lane holds `manual` or `auto` for each of its steps, or a
 mapping from each of those steps to `manual` or `auto`. Each omitted key and step is
 `manual`, and the config refuses a step that the lane does not have (`docs/configuration.md`,
@@ -803,8 +803,8 @@ label names. `triage` stands for each issue with no lane, whose next step is `tr
 auto mode starts a step only for an issue whose lane is in the list, and it starts a `triage` step
 only when the list names `triage`. A run of auto mode continues only into a lane of the list: when
 a triage routes its issue to another lane, the run ends before the next step, and a Run press or
-`celetis --agent <host> run <n>` starts that step. With no `autoLanes`, auto mode takes each lane
-and each issue with no lane. With a list that does not name `hotfix`, auto mode starts no
+`celetis --agent <host> run <n>` starts that step. With no `autoLanes`, auto mode takes each issue with no lane
+and each lane but `quick`. With a list that does not name `hotfix`, auto mode starts no
 hotfix. The gates stay in force inside a listed lane. The list changes only auto mode: a start with
 an issue key, a Run press, a queue run, `run resume`, and `run retry` work in each lane. An edit of
 the list applies at the next read of auto mode and before the next step of its run, with no restart
@@ -869,6 +869,7 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | The script cannot read the issue from the tracker | With the tracker `github`, check `gh auth status`, the network, and the REST rate limit (`gh api rate_limit`). With the tracker `local`, read the line of `celetis --agent <host> issue <n> view`. With the tracker `plane`, read the `Plane:` line of that command. Check that `PLANE_API_KEY` is set in the environment of the daemon. Look for HTTP 429: the server needs a higher `API_KEY_RATE_LIMIT` | auto mode tries again by itself; press Refresh on the board |
 | The next step has a `manual` gate | a Run press on the card, or `celetis --agent <host> run <n>` | — |
 | A run of auto mode ends before a step whose lane `autoLanes` does not name (`autoLanes does not name <name>`, where `triage` is the name of an issue with no lane) | a Run press on the card, or `celetis --agent <host> run <n>`, starts the step; to let auto mode take the lane, add its name to `autoLanes` ("Gates") | — |
+| A run of auto mode reaches the step of `quick` (`only a person starts quick`) | a Run press on the card, or `celetis --agent <host> run <n>` | — |
 | The session ended with no spec on the issue | open the session again, or read the comment of a spike | a Run press, or `celetis --agent <host> run <n>` |
 | The session ended with no progress, and the next command is not `/celetis:feature` | open the session again, or read the issue; to leave the issue for later, press Set aside on its card on the board | a Run press, or `celetis --agent <host> run <n>` |
 | The session failed with no progress (`the session failed: <cause>: <detail>`) | the `failed` card on the board names the cause, and its details show the full detail and the fix (also `celetis --agent <host> attempts <n>`); fix the cause, then press the action of the card, Resume or Start fresh; to leave the issue for later, press Set aside on its card on the board | a Run press, or `celetis --agent <host> run <n>` |

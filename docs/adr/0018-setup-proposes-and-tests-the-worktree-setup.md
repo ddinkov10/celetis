@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-27
 
 ## Related
 
@@ -22,6 +22,7 @@
   `--baseline-file` of `write` in `scripts/setup.sh`; `run_setup` and `marker_of` in
   `scripts/worktree-lib.sh`; `scripts/worktree.sh`; `tests/setup.test.sh` and
   `tests/worktree.test.sh`; and `README.md`, "Wire a product project".
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
 ## Context
 
@@ -161,10 +162,10 @@ of #46 never replaces or removes it, and a part that is there gets no change.
   resolves against the working directory of the caller. A file that `write` cannot read stops it
   before any write.
 
-**The lanes that exist** (decision 1). After the push step, also after a no or a failed push and
-when no file changed, the session lists each worktree in `.claude/worktrees/` on a branch
-`feat|fix|hotfix|chore/<n>-*`, and it asks for each one whether to run the script there.
-`scripts/celetis setup lane <path>` runs only from the main checkout, and a relative `<path>`
+**The lanes that exist** (decision 1). The session does this after the push step, also after a no or a failed push.
+It also does this when no file changed. It lists each worktree in `.claude/worktrees/` on a branch
+`feat|fix|hotfix|chore|quick/<n>-*`. It asks for each one whether to run the script there.
+The command `scripts/celetis setup lane <path>` runs only from the main checkout, and a relative `<path>`
 resolves against the working directory of the caller. It takes the `worktreeSetup` reference of
 the main `.celetis.yaml`, and it runs only the file of the lane. It
 runs no trunk check and no check of a dirty tree, so it also runs after a no to the push. A marker

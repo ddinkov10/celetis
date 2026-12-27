@@ -25,11 +25,11 @@ create no store or document solely for checklist compliance.
 ## Change work
 
 During planning, put affected document sections and supporting evidence into the existing task
-that owns the behavior. Apply this assessment to a hotfix micro-plan and a chore without adding
+that owns the behavior. Apply this assessment to a hotfix micro-plan, a chore, and a quick change without adding
 a feature-spec step.
 
 Before completion, make the smallest required edit in the document's existing style. Include
-the assessment, evidence, and edits in the existing task and final review; a chore uses its
+the assessment, evidence, and edits in the existing task and final review. A chore and a quick change each use their
 existing session check and report before gates and commit. Documentation joins the lane's
 commits and checks, with no standalone drift invocation, extra drift commit, or separate ledger.
 
@@ -54,7 +54,7 @@ its source evidence. Keep the skill's no-push rule.
 
 Reassess only behavior affected by a repair or later change, including gate repairs, final-review
 fixes, Verify fixes, and landing fixes. Carry the affected sections, evidence, and unresolved
-discrepancies into the existing repair brief and review; the chore session carries them in its
+discrepancies into the existing repair brief and review. The session of a chore or of a quick change carries them in its
 existing check and report. Keep the existing review counts and dispatch controls.
 
 On re-entry, retain valid prior edits and assessments. Check changed behavior and any unresolved

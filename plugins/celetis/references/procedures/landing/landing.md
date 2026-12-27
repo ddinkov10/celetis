@@ -10,15 +10,13 @@ change caused (step 4).
 
 - **Re-entry after a refusal:** a built change with a `## Landing refused` comment.
 - **Step 1: the build check:** a built change, or a hotfix.
-- **Step 2: the human precondition:** an act that only a human can do before the landing.
-- **Step 3: the landing:** the curation of the lesson queue, the run of `land`, and each exit
-  status.
+- **Step 2: the human precondition:** an act that only a human can do.
+- **Step 3: the landing:** the lesson curation, the run of `land`, and each exit status.
 - **A back-merge that stops:** a stop line of a marked branch, in `<plugin>/references/procedures/landing/back-merge.md`.
 - **Step 4: a refusal that the change caused:** the fix, then a new landing.
 - **Step 5: the refusal limit, or a cause outside the change:** `## Landing refused`, and the stop.
 - **The part of each host:** the return to the main checkout and the run of `land` on each host,
-  in `<plugin>/references/procedures/landing/<host>.md`: `claude.md`, `codex.md`, and
-  `opencode.md`.
+  in `<plugin>/references/procedures/landing/<host>.md`.
 
 ## Re-entry after a refusal
 
@@ -89,7 +87,7 @@ While the change is not on the lane base, each run of this step starts in the la
 curates again. An empty queue starts no child, except for an issue with the label `lesson-check` that still needs a record in its lesson. A curation failure goes into the report: the
 step goes on to `land`. A run of `land <n> '<subject>'` again curates nothing when the change is on the lane base.
 This is so after exit 7, and after a landing that stopped once a `land:` line said that the change is there.
-It is also so for the retry after a 128+n or after `so the change can be on it` (the 128+n bullet below says why).
+It is also so for the retry after a 128+n or after `so the change can be on it`.
 
 The full suite runs once, on the tree that lands, so the session runs no full suite before
 `land`: with the landing `merge`, `land` runs the `suite` file of `.celetis.yaml` in the lane, at
@@ -144,7 +142,7 @@ The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workf
     `origin`, or the labels give no clear name. The maintainer selects the base. Show the user the line,
     and stop. In a step session, hand it to the issue with a `## Stopped` comment by
     `<plugin>/references/procedures/stop/step-session.md`. Change no label, branch, or record to get past it.
-  - `#<n> is not ready to land`: the issue is not ready to land, and the line quotes the line of
+  - `#<n> is not ready to land`: the line quotes the line of
     the resolver. Run `celetis --agent <host> issue <n> state`. Each `line:` is a stop: show the
     user the output, and stop. In a step session, hand it to the issue with a `## Stopped` comment by `<plugin>/references/procedures/stop/step-session.md`. A `## Landing refused` comment is not possible here, because that comment of step 5 needs a landing step on that line.
 - **Exit 4** (`repair`) is a refusal that the change caused: step 4.
@@ -225,11 +223,11 @@ Examples of a cause outside the change:
 - A main checkout on the lane base that is dirty or has commits that this branch on `origin` does not have.
 
 In `verify`, the refusal limit comes from `<plugin>/references/procedures/stop/decide.md`, "The repair limits".
-In `chore`, the limit is the third refusal.
+In `chore`, the limit is the third refusal. In `quick`, the skill gives the limit: it counts the failures of its checks too, and at the limit the session asks.
 
 Before the stop, apply `<plugin>/references/procedures/stop/check.md`. At the refusal
 limit, a pick between repair options that lets this session go on is a live question. Give the
-options and the `land:` lines. The count of refusals stays. Post the `## Landing refused`
+options and the `land:` lines. Except in `quick`, the count of refusals stays. Post the `## Landing refused`
 comment only for a stop of class 3; the comment is the verbatim output. In `verify`, first post the
 new decisions by `<plugin>/references/procedures/stop/decide.md`, "The comment".
 

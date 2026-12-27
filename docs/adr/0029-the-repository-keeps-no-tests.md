@@ -19,6 +19,8 @@
 - `classify` in `scripts/verify.ts`, `toolPins` in `scripts/install-tools.ts`,
   `.github/workflows/test.yml`, `AGENTS.md`, "Verify gate", and Land step 3 of
   `skills/implement/SKILL.md`.
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts,
+  has no `verify`.
 
 ## Context
 
@@ -180,9 +182,10 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
   landing `merge` and the local tracker. A regression in that landing can still pass the gate, and it
   shows within about a day. The browser tests cover the board and the logic demo page, at two sizes.
   Each `verify` runs them before the landing of a `feature`, `bug`, or `hotfix` change. A `chore`
-  change has no `verify`. So a fault that they check can pass the gate, and it shows in the daily run
-  within about a day. The other code has no such check, and a regression there can pass the gate. The
-  next plugin update delivers it to each product project. The maintainer accepted this risk for speed.
+  change and a `quick` change (ADR-0221) have no `verify`. So a fault that they check can pass the
+  gate, and it shows in the daily run within about a day. The other code has no such check, and a
+  regression there can pass the gate. The next plugin update delivers it to each product project. The
+  maintainer accepted this risk for speed.
 - **No check of the skill text, apart from the citations.** The text rules guarded the general-text
   rule, the host-entry line, the bundled links, and the Claude permission rule that blocks a direct
   merge. The gate checks the citations (ADR-0047). Only review finds a product word in a skill. The skills also lose the hand-run step test.

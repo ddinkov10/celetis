@@ -1,7 +1,7 @@
 # The lane worktree
 
 Each step that works on the branch of an issue runs the entry first (`bug`, `chore`, `feature`,
-`hotfix`, `specify`, `plan`, `implement`, `verify`). This module gives the entry, the lane base, and
+`hotfix`, `quick`, `specify`, `plan`, `implement`, `verify`). This module gives the entry, the lane base, and
 a conflict with it. It also gives a lane that diverged from `origin`. The last sections give the return to
 the main checkout, and the removal after no landing by the script.
 

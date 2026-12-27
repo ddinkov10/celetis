@@ -20,7 +20,7 @@ hand-off reads the issue again ([the plugin README](../../plugins/celetis/README
 the issue of the tracker as the state store and excludes a workflow database
 ([ADR-0036](../../docs/adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md)).
 
-A lane is one type of change: `bug`, `feature`, `chore`, or `hotfix`. Each lane has steps in a fixed
+A lane is one type of change: `bug`, `feature`, `chore`, `hotfix`, or `quick`. Each lane has steps in a fixed
 order. A daemon run starts each step in an agent session of its own. A gate says who starts a step:
 a person presses Run (`manual`), or the daemon starts it in auto mode (`auto`) ([the product
 document](../../PRODUCT.md)).
@@ -70,9 +70,8 @@ flowchart LR
 The plugin is the folder `plugins/celetis/`. It holds the agent text, in four layers
 ([`AGENTS.md`](../../AGENTS.md), "Where agent text lives"):
 
-- `plugins/celetis/skills/<name>/SKILL.md` holds one skill each, for example `intake` and `triage`,
-  the skills of the two stages before a lane, the lane skills `feature`, `bug`, `chore`, and
-  `hotfix`, and the step skills `specify`, `plan`, `implement`, and `verify`.
+- `plugins/celetis/skills/<name>/SKILL.md` holds one skill each. Examples are `intake` and `triage`, the two stages before a lane.
+  The layer also holds the lane skills and the step skills. The lane skills are `feature`, `bug`, `chore`, `hotfix`, and `quick`. The step skills are `specify`, `plan`, `implement`, and `verify`.
 - `plugins/celetis/references/procedures/` holds the procedure modules that more than one caller
   loads. `entry.md` there gives the entry of each skill.
 - `plugins/celetis/references/principles/` holds one canonical file for each general engineering

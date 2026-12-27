@@ -133,7 +133,7 @@ that auto mode takes, have no skip check, so a start with the number overrides a
 tests:
 
 - Its decision is a Run with the gate `auto`.
-- Its lane is in `autoLanes` of the main `.celetis.yaml`. With no `autoLanes`, each lane passes. A
+- Its lane is in `autoLanes` of the main `.celetis.yaml`. With no `autoLanes`, each lane but `quick` passes. `quick` never passes. A
   Run with no lane counts as `triage`.
 - Its step has no row in the `no-progress` file.
 - Its number is not in the `set-aside` file.
@@ -467,7 +467,7 @@ This holds also for an auto run that a successor daemon took over.
 
 **The unattended time.** `POST /auto` with `on: true` and `"unattended": true` turns auto mode on and
 starts the unattended time. In that time, each step that starts is unattended, as in a project with
-`unattended: true`. A step of a queue run and of a run by a person is also unattended. Only the memory
+`unattended: true`. A step of a queue run and of a run by a person is also unattended. A step of `quick` is never unattended. Only the memory
 of the daemon holds the time (`engine/lib/daemon/unattended.ts`).
 
 - **The request.** Only a person sends it, with `celetis daemon auto on --unattended` or

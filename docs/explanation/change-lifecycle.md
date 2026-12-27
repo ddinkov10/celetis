@@ -18,16 +18,17 @@ branch as the base. It then creates the issue only after the maintainer confirms
 
 The skill `/celetis:ideate` also puts intents on new issues. The maintainer picks ideas from a grounded
 list, and each picked idea gets its own issue with the same label.
-Then `/celetis:triage` picks a lane for the issue. A lane is a type
-of change with its own ordered steps: `feature`, `bug`, `chore`, or `hotfix`. The lanes, with their
+Then `/celetis:triage` picks a lane for the issue: `feature`, `bug`, `chore`, or `hotfix`.
+A lane is a type of change with its own ordered steps. The lanes, with their
 labels, branch prefixes, and steps, are the `lanes` table of `engine/lib/workflow/workflow.ts`.
 The table holds only the own steps of each lane.
+A person can also start the fifth lane, `quick`, for one small change. `triage` does not pick it.
 
 The order is intake, then `triage`, then the lane with its own steps. Intake and `triage` come
 before the lanes, and neither is a step of a lane. The `feature` lane runs `specify`, `plan`,
 `implement`, and `verify`. The `bug` lane finds the root cause first, hands on to `plan`, and then runs
-`implement` and `verify`. The `chore`
-and `hotfix` lanes have one step. Each of them verifies, commits, and lands in one session
+`implement` and `verify`. The `chore`,
+`hotfix`, and `quick` lanes have one step. Each of them verifies, commits, and lands in one session
 ([The full loop](../../plugins/celetis/README.md#the-full-loop),
 `plugins/celetis/skills/hotfix/SKILL.md`).
 
@@ -43,6 +44,8 @@ puts one squash commit on the lane base with no pull request. A second form, `ce
 flowchart TD
     intake["/celetis:intake"] --> triage["/celetis:triage"]
     triage --> lane["lane step: specify, bug, chore, or hotfix"]
+    person["a person"] --> quick["/celetis:quick"]
+    quick --> land
     lane -->|specify or bug| plan["/celetis:plan"]
     lane -->|chore or hotfix| land
     plan --> implement["/celetis:implement"]
@@ -67,7 +70,7 @@ flowchart TD
 
 The diagram shows each lane. A dotted line is a read or a write of the issue. The solid
 lines from the issue go to the resolver, which tells the daemon the next step to start. A chore or
-a hotfix goes from its lane step straight to the landing.
+a hotfix goes from its lane step straight to the landing. A quick change does too.
 
 A person can walk this path in sessions by hand, or the daemon can walk it. The daemon asks the
 resolver for the next step of an issue, starts that step in a new session, and ends the session
@@ -192,10 +195,9 @@ the plan, so the skip rule measures from the position of `plan` for a `bug` sess
 check re-run, and merge, `land` reads the issue again and refuses unless the issue is ready to land.
 With the landing `merge`, `land` runs the `suite` file of the project at the exact tip that it
 lands
-([ADR-0036](../adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md)). The last step of
-a lane calls `land` itself: `verify` for `feature` and `bug`, and the one step of `chore` and `hotfix`.
-`verify` runs in a session of its own that starts with no history of the build, and it fixes a refused
-landing by the rule "A fix after the final review"
+([ADR-0036](../adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md)). The last step of a lane calls `land` itself. For `feature` and `bug`, that step is `verify`. For `chore`, `hotfix`, and `quick`, it is the one step of the lane.
+The step `verify` runs in a session of its own. That session starts with no history of the build.
+It fixes a refused landing by the rule "A fix after the final review"
 ([ADR-0173](../adr/0173-verify-and-land-are-a-step-of-their-own.md)). The older design had a second
 session for the merge. That session had none of the context, and nothing fixed a refused merge
 ([ADR-0008](../adr/0008-the-build-step-lands-the-change.md)).

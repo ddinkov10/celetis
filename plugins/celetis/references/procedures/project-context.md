@@ -1,7 +1,7 @@
 # The project context
 
 The grounding reads of a change, before the step that designs, plans, debugs, or edits it.
-`bug`, `chore`, `hotfix`, `plan`, and `specify` cite it.
+`bug`, `chore`, `hotfix`, `plan`, `quick`, and `specify` cite it.
 
 Read, in the checkout of the lane:
 

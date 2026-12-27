@@ -21,6 +21,7 @@
 - `engine/lib/workflow.ts`, `engine/lib/tracker.ts`, `engine/lib/lines.ts`, `engine/issue.ts`,
   `engine/land.ts`, `engine/next-step.ts`, `engine/lib/config.ts`, the skills `triage`,
   `feature`, `bug`, `chore`, `hotfix`, `specify`, `plan`, and `implement`, and `step-prompt.md`.
+- [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
 ## Context
 
@@ -85,7 +86,7 @@ history:
   evidence after it, and the evidence that is missing;
 - a current landing refusal, by the existing rule.
 
-`decide()` reads these facts. It has the new stops `human-step` and `land-by-hand`. `landable(decision)` holds for a `chore` or `hotfix` step, a built change, and
+`decide()` reads these facts. It has the new stops `human-step` and `land-by-hand`. `landable(decision)` holds for a `chore`, `hotfix`, or `quick` step, a built change, and
 `land-by-hand`. The resolver, the runner, the board, `land`, and `issue` call the same functions.
 The absence of a label is never evidence.
 

@@ -15,7 +15,15 @@ function labId(stdout: string): string {
   return stdout.split('\n')[0] ?? '';
 }
 
-export function openLab({ herdr = true, env = {} }: { herdr?: boolean; env?: Record<string, string> } = {}) {
+export function openLab({
+  herdr = true,
+  env = {},
+  claude,
+}: {
+  herdr?: boolean;
+  env?: Record<string, string>;
+  claude?: string;
+} = {}) {
   const fixture = realpathSync(mkdtempSync(join(tmpdir(), 'celetis-test-')));
   const origin = join(fixture, 'origin.git');
   const project = join(fixture, 'project');
@@ -23,6 +31,7 @@ export function openLab({ herdr = true, env = {} }: { herdr?: boolean; env?: Rec
 
   mkdirSync(join(fixture, 'bin'));
   writeFileSync(join(fixture, 'bin/gh'), '#!/bin/sh\necho "gh: the lab has no GitHub" >&2\nexit 1\n', { mode: 0o755 });
+  if (claude) writeFileSync(join(fixture, 'bin/claude'), claude, { mode: 0o755 });
   const hostFlag = process.env.CLAUDE_CODE_REMOTE === 'true' ? ['--host', 'claude'] : [];
   const started = herdrLab(
     [

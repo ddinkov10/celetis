@@ -78,8 +78,7 @@ An ADR is accepted when it is merged. Until then, it is a proposal in its branch
 ### How an ADR steers later work
 
 The grounding reads of a change include `docs/adr/` (`plugins/celetis/references/procedures/project-context.md`).
-The skills `bug`, `chore`, `hotfix`, `plan`, and `specify` cite that module, so each lane reads the
-decisions that bear on its change before it designs, plans, or edits.
+The skills `bug`, `chore`, `hotfix`, `plan`, `quick`, and `specify` cite that module. So each lane reads the decisions that bear on its change before it designs, plans, or edits.
 
 The skill `record-architecture-decisions` says how the agent reads an ADR
 (`plugins/celetis/skills/record-architecture-decisions/SKILL.md`, "Read"). The agent reads the

@@ -9,6 +9,7 @@ export const lanes = {
   bug: { label: 'bug', prefix: 'bugfix', steps: ['bug', 'plan', 'implement', 'verify'] },
   chore: { label: 'chore', prefix: 'chore', steps: ['chore'] },
   hotfix: { label: 'hotfix', prefix: 'hotfix', steps: ['hotfix'] },
+  quick: { label: 'quick-lane', prefix: 'quick', steps: ['quick'] },
 } as const;
 
 export type Lane = keyof typeof lanes;
@@ -17,8 +18,14 @@ export type Step = 'triage' | LaneStep;
 
 const laneNames = Object.keys(lanes) as Lane[];
 
-export type AutoLane = Lane | 'triage';
-export const autoLaneNames: readonly AutoLane[] = ['triage', ...laneNames];
+export type PersonLane = 'quick';
+
+export function personOnly(lane: Lane | null): lane is PersonLane {
+  return lane === 'quick';
+}
+
+export type AutoLane = Exclude<Lane, PersonLane> | 'triage';
+export const autoLaneNames: readonly AutoLane[] = ['triage', ...laneNames.filter((lane) => !personOnly(lane))];
 const stepsOf = (lane: Lane): readonly LaneStep[] => lanes[lane].steps;
 
 export const laneSteps: readonly LaneStep[] = [...new Set(laneNames.flatMap(stepsOf))];
@@ -370,6 +377,7 @@ export type RunState =
   | 'undiagnosed'
   | 'chore'
   | 'hotfix'
+  | 'quick'
   | 'defined'
   | 'planned'
   | 'built';
@@ -382,7 +390,12 @@ export function asUnattended<C extends GateConfig>(config: C, unattended: boolea
   return unattended ? { ...config, unattended: true } : config;
 }
 
+export function sessionUnattended(config: GateConfig, lane: Lane | null): boolean {
+  return config.unattended === true && !personOnly(lane);
+}
+
 export function gateOf(config: GateConfig | null | undefined, run: Pick<Run, 'lane' | 'step'>): Gate {
+  if (personOnly(run.lane)) return 'manual';
   if (config?.unattended === true) return 'auto';
   const gates = config?.gates;
   if (run.lane === null || run.step === 'triage') return gates?.triage ?? defaultGate;
@@ -393,7 +406,7 @@ export function gateOf(config: GateConfig | null | undefined, run: Pick<Run, 'la
 }
 
 export function autoTakes(list: readonly AutoLane[] | undefined, run: Run): boolean {
-  return list === undefined || list.includes(run.lane ?? 'triage');
+  return !personOnly(run.lane) && (list === undefined || list.includes(run.lane ?? 'triage'));
 }
 
 export type EpicWait = Readonly<{ why: string; closed: number; total: number }>;
@@ -455,13 +468,14 @@ export function decide(issue: IssueData): Decision {
     return { kind: 'stop', reason: 'land-by-hand' };
   if (lane === 'chore') return run('chore', lane, 'chore');
   if (lane === 'hotfix') return run('hotfix', lane, 'hotfix');
+  if (lane === 'quick') return run('quick', lane, 'quick');
   if (build === 'none') return run('plan', lane, 'defined');
   return build === 'built' ? run('verify', lane, build) : run('implement', lane, build);
 }
 
 export function landable(decision: Decision): boolean {
   if (decision.kind === 'stop') return decision.reason === 'land-by-hand' || decision.reason === 'released';
-  return decision.step === 'verify' ? decision.state === 'built' : ['chore', 'hotfix'].includes(decision.step);
+  return decision.step === 'verify' ? decision.state === 'built' : ['chore', 'hotfix', 'quick'].includes(decision.step);
 }
 
 export function sameResult(a: Decision, b: Decision): boolean {

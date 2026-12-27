@@ -81,6 +81,7 @@ import {
   type SessionWork,
   type Step,
   sameResult,
+  sessionUnattended,
   tabLabel,
 } from '../workflow/workflow.ts';
 import {
@@ -1966,7 +1967,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   const stepHost = at.host;
   const adapter = hostAdapter(stepHost);
   const sessionId = adapter.startId();
-  const unattended = asUnattended(current.mainConfig as Config, hooks.unattended()).unattended === true;
+  const unattended = sessionUnattended(asUnattended(current.mainConfig as Config, hooks.unattended()), next.lane);
   const prepared = await preflight(async () => {
     stopped();
     await requireStart(issue, stepHost, current.checkout.cwd, { kind: 'step', step });

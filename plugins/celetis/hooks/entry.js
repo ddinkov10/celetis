@@ -12006,13 +12006,13 @@ var setupOptions = [
 ];
 var issueActs = {
   route: {
-    words: ["route", "feature|bug|chore|hotfix"],
+    words: ["route", "feature|bug|chore|hotfix|quick"],
     flags: [],
     read: false,
-    names: { "feature|bug|chore|hotfix": "lane" },
+    names: { "feature|bug|chore|hotfix|quick": "lane" },
     argument: "lane",
-    purpose: "Sets the lane of an issue to feature, bug, chore, or hotfix.",
-    prerequisite: "open; not an epic; a route to `chore` or `hotfix` exits 3 while a hold is active, and when `holdLanding` is on for a built `feature` or `bug`",
+    purpose: "Sets the lane of an issue to feature, bug, chore, hotfix, or quick.",
+    prerequisite: "open; not an epic. A route to `chore`, `hotfix`, or `quick` exits 3 while a hold is active. It also exits 3 for a built `feature` or `bug` when `holdLanding` is on",
     writes: "the label of the lane; it removes the other lane labels and `needs-triage`"
   },
   base: {
@@ -12215,7 +12215,7 @@ var issueActs = {
     read: false,
     argument: "file",
     purpose: "Records a human step that must happen before the landing, from a file, and hands the issue to the human.",
-    prerequisite: "the resolver line is the step that lands the lane (`verify`, `chore`, `hotfix`)",
+    prerequisite: "the resolver line is the step that lands the lane (`verify`, `chore`, `hotfix`, `quick`)",
     writes: 'a `## Before landing` comment with the marker of its kind ("Completing a human precondition"), then it adds `ready-for-human`, and removes `ready-for-agent` when it is on'
   },
   "landing-refused": {
@@ -12703,10 +12703,14 @@ var lanes = {
   feature: { label: "enhancement", prefix: "feat", steps: ["specify", "plan", "implement", "verify"] },
   bug: { label: "bug", prefix: "bugfix", steps: ["bug", "plan", "implement", "verify"] },
   chore: { label: "chore", prefix: "chore", steps: ["chore"] },
-  hotfix: { label: "hotfix", prefix: "hotfix", steps: ["hotfix"] }
+  hotfix: { label: "hotfix", prefix: "hotfix", steps: ["hotfix"] },
+  quick: { label: "quick-lane", prefix: "quick", steps: ["quick"] }
 };
 var laneNames = Object.keys(lanes);
-var autoLaneNames = ["triage", ...laneNames];
+function personOnly(lane) {
+  return lane === "quick";
+}
+var autoLaneNames = ["triage", ...laneNames.filter((lane) => !personOnly(lane))];
 var stepsOf = (lane) => lanes[lane].steps;
 var laneSteps = [...new Set(laneNames.flatMap(stepsOf))];
 var steps = ["triage", ...laneSteps];
@@ -12750,7 +12754,7 @@ var reviewerLevels = levels.filter((level) => level !== "max");
 var models = ["haiku", "sonnet", "opus", "fable"];
 
 // engine/lib/config/core.ts
-var configSchema = 9;
+var configSchema = 10;
 
 class ConfigError extends Error {
   ioCode;

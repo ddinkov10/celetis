@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { github, local, plane } from '../tracker/grammar.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { NewLabel, Tracker } from '../tracker/tracker.ts';
-import { clashingLabel, clashRefusal, ensureLabels, ghSteps, withEarlyLabels } from './labels.ts';
+import { clashingLabel, clashRefusal, ensureLabels, ghSteps, labelStyles, withEarlyLabels } from './labels.ts';
 
 const trackerOf = (
   found: readonly string[],
@@ -27,6 +27,14 @@ test('makes only the missing labels, with their style', async () => {
   expect(tracker.made).toEqual([
     { name: 'deferred', description: 'the maintainer put this issue off', color: 'D4C5F9' },
   ]);
+});
+
+test('the label of quick has its own color', async () => {
+  const tracker = trackerOf([]);
+  await ensureLabels(tracker, ['quick-lane']);
+  const [made] = tracker.made;
+  expect(made?.description).toBe('one small change that a person started, landed in one session');
+  expect(Object.values(labelStyles).filter(([, color]) => color === made?.color)).toHaveLength(1);
 });
 
 test.each([

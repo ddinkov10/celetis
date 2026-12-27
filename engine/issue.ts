@@ -111,7 +111,7 @@ const inLane = (context: Context, ...names: Lane[]) =>
 const landing = ({ decision }: Context) => decision.kind === 'run' && lands(decision.step);
 const headed = (heading: string, text: string) => `${heading}\n\n${text}`;
 const leavesHold = ({ data, found, argument }: Context, setting: boolean) =>
-  (argument === 'chore' || argument === 'hotfix') &&
+  ['chore', 'hotfix', 'quick'].includes(argument) &&
   (holdOf(data).active ||
     (found.kind === 'lane' && holdApplies(data, found.lane, setting) && factsOf(data, found.lane).build === 'built'));
 

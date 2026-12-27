@@ -86,7 +86,7 @@ celetis --agent <host> capscore J V B N S X [--attempt N] [--bias N]
 Score **before every dispatch of work to a model**, and put the resulting CAP line where that model
 will read it:
 
-- **Lane skills** (`bug|hotfix|chore|feature`) — score before any subagent dispatch; the CAP
+- **Lane skills** (`bug|hotfix|chore|feature|quick`) — score before any subagent dispatch; the CAP
   line goes in the dispatch prompt.
 - **`implement`** task loop and the fixes of **`verify`** — the engine reads the CAP line of a plan task. Score each new `final`, `verify-<k>`, and `land-<k>` task, and give `dispatch next` its digits and bias. Send each returned dispatch's `line` first, unchanged. Here, `dispatch` owns gate repairs, review fixes, and task closure on the subagent flow and for fixes after the final review (`<plugin>/references/procedures/dispatch/task-loop.md`).
   On the inline flow, the session builds each task, so the plan's CAP lines are recommendations

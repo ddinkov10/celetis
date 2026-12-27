@@ -1,8 +1,8 @@
 # The lane start
 
-The start of a lane. `bug`, `chore`, `feature`, and `hotfix` apply "The Iron Law" and "Before
-step 1" after the Celetis entry and before their step 1, and "Start the issue" at the end of their classification
-step, with their `<lane>` (`bug`, `chore`, `feature`, `hotfix`). The input of the lane is free
+The start of a lane. The lanes `bug`, `chore`, `feature`, `hotfix`, and `quick` apply "The Iron Law" and "Before
+step 1" after the Celetis entry and before their step 1. They apply "Start the issue" at the end of their classification
+step, with their own name as `<lane>`. The input of the lane is free
 text or `#<n>`.
 
 ## The Iron Law

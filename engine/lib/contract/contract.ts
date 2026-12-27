@@ -75,6 +75,7 @@ export const labels = [
   'enhancement',
   'hotfix',
   'chore',
+  'quick-lane',
   'epic',
   'needs-info',
   'ready-for-agent',
@@ -238,14 +239,14 @@ type ActDeclaration = Readonly<{
 
 export const issueActs = {
   route: {
-    words: ['route', 'feature|bug|chore|hotfix'],
+    words: ['route', 'feature|bug|chore|hotfix|quick'],
     flags: [],
     read: false,
-    names: { 'feature|bug|chore|hotfix': 'lane' },
+    names: { 'feature|bug|chore|hotfix|quick': 'lane' },
     argument: 'lane',
-    purpose: 'Sets the lane of an issue to feature, bug, chore, or hotfix.',
+    purpose: 'Sets the lane of an issue to feature, bug, chore, hotfix, or quick.',
     prerequisite:
-      'open; not an epic; a route to `chore` or `hotfix` exits 3 while a hold is active, and when `holdLanding` is on for a built `feature` or `bug`',
+      'open; not an epic. A route to `chore`, `hotfix`, or `quick` exits 3 while a hold is active. It also exits 3 for a built `feature` or `bug` when `holdLanding` is on',
     writes: 'the label of the lane; it removes the other lane labels and `needs-triage`',
   },
   base: {
@@ -471,7 +472,7 @@ export const issueActs = {
     read: false,
     argument: 'file',
     purpose: 'Records a human step that must happen before the landing, from a file, and hands the issue to the human.',
-    prerequisite: 'the resolver line is the step that lands the lane (`verify`, `chore`, `hotfix`)',
+    prerequisite: 'the resolver line is the step that lands the lane (`verify`, `chore`, `hotfix`, `quick`)',
     writes:
       'a `## Before landing` comment with the marker of its kind ("Completing a human precondition"), then it adds `ready-for-human`, and removes `ready-for-agent` when it is on',
   },
