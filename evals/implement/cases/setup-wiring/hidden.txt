@@ -1,0 +1,309 @@
+// celetis-643-canary-c00bffc762b5f61a00168ebe594b8b7a
+import { afterAll, expect, spyOn, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const setup = '../../engine/lib/setup';
+const load = {
+  finding: () => import(`${setup}/finding.ts`),
+  labels: () => import(`${setup}/labels.ts`),
+  record: () => import(`${setup}/record.ts`),
+  status: () => import(`${setup}/status.ts`),
+  wiring: () => import(`${setup}/wiring.ts`),
+};
+
+const folders: string[] = [];
+afterAll(() => {
+  for (const folder of folders) rmSync(folder, { recursive: true, force: true });
+});
+
+function tracker(found: readonly string[], create: () => Promise<boolean> = async () => true) {
+  const made: { name: string; description: string; color: string }[] = [];
+  const calls = { reads: 0 };
+  return {
+    made,
+    calls,
+    labels: async () => {
+      calls.reads += 1;
+      return found;
+    },
+    createLabel: async (label: { name: string; description: string; color: string }) => {
+      made.push(label);
+      return create();
+    },
+  };
+}
+
+test('[T1] an empty list makes no request to the tracker', async () => {
+  const { ensureLabels } = await load.labels();
+  const fake = tracker([]);
+  await ensureLabels(fake, []);
+  expect(fake.calls.reads).toBe(0);
+  expect(fake.made).toEqual([]);
+});
+
+test('[R1] a missing label is made with its style, after one read', async () => {
+  const { ensureLabels } = await load.labels();
+  const fake = tracker(['bug']);
+  await ensureLabels(fake, ['bug', 'deferred', 'epic']);
+  expect(fake.calls.reads).toBe(1);
+  expect(fake.made.map(({ name }) => name)).toEqual(['deferred', 'epic']);
+  expect(fake.made[0]).toEqual({
+    name: 'deferred',
+    description: 'the maintainer put this issue off',
+    color: 'D4C5F9',
+  });
+});
+
+test('[R1] a name that differs only in case is present', async () => {
+  const { ensureLabels } = await load.labels();
+  const fake = tracker(['Bug']);
+  await ensureLabels(fake, ['bug']);
+  expect(fake.made).toEqual([]);
+});
+
+test('[R2] a label that another process made first is no error', async () => {
+  const { ensureLabels } = await load.labels();
+  const fake = tracker([], async () => false);
+  await ensureLabels(fake, ['epic', 'bug']);
+  expect(fake.made.map(({ name }) => name)).toEqual(['epic', 'bug']);
+});
+
+test('[R2] a refused create reaches the caller', async () => {
+  const { ensureLabels } = await load.labels();
+  const fake = tracker([], () => Promise.reject(new Error('HTTP 403')));
+  await expect(ensureLabels(fake, ['epic'])).rejects.toThrow('HTTP 403');
+});
+
+const deny = { path: ['permissions', 'deny'], item: 'Bash(gh pr merge*)' };
+const newDeny = { path: ['permissions', 'deny'], item: 'Bash(gh pr probe*)' };
+const block = { start: '<!-- CELETIS:START -->', end: '<!-- CELETIS:END -->' };
+const settings = '.claude/settings.json';
+const rules = '.codex/rules/celetis.rules';
+const config = 'opencode.json';
+const plugin = '.opencode/plugins/celetis.ts';
+const record = {
+  files: [rules],
+  entries: {
+    [settings]: [deny],
+    '.gitignore': ['.claude/worktrees/'],
+    'CLAUDE.md': [block],
+    [config]: [{ path: ['plugins'], item: 'superpowers@6.0.0' }],
+  },
+};
+const bare = { files: [], entries: {} };
+const find = (kind: string, target?: object) => ({ kind, subject: 's', cause: 'c', ...(target ? { target } : {}) });
+const file = (path: string) => ({ kind: 'file', path });
+const part = (path: string, entry: unknown) => ({ kind: 'part', path, entry });
+
+async function expectStops(rows: [string, object, object | null, boolean, boolean][]) {
+  const { isStop } = await load.finding();
+  for (const [name, finding, saved, rulesThere, stop] of rows)
+    expect([name, isStop(finding, saved, rulesThere)]).toEqual([name, stop]);
+}
+
+test('[T2] a listed entry is found in each order of its keys', async () => {
+  const { opencodePolicy } = await load.wiring();
+  const policy = { path: ['policies'], item: opencodePolicy };
+  const turned = {
+    effect: opencodePolicy.effect,
+    resource: opencodePolicy.resource,
+    action: opencodePolicy.action,
+  };
+  const saved = (path: string, entry: unknown) => ({ files: [], entries: { [path]: [entry] } });
+  await expectStops([
+    ['the entry', find('missing', part(settings, deny)), saved(settings, { item: deny.item, path: deny.path }), true, true],
+    ['its item', find('missing', part(config, policy)), saved(config, { path: ['policies'], item: turned }), true, true],
+  ]);
+});
+
+test('[R3] the kind and a fixed requirement decide before the record', async () => {
+  await expectStops([
+    ['blocked', find('blocked'), record, true, true],
+    ['different', find('different'), record, true, false],
+    ['different with no record', find('different'), null, true, false],
+    ['a fixed requirement', find('missing', { kind: 'fixed' }), record, true, true],
+    ['a missing label', find('missing', { kind: 'label' }), record, true, false],
+    ['a missing label with no record', find('missing', { kind: 'label' }), null, true, false],
+    ['a case variant of a label', find('invalid', { kind: 'label' }), record, true, true],
+    ['a new line with no record', find('missing', part('.gitignore', '.superpowers/')), null, true, true],
+  ]);
+});
+
+test('[R4] a recorded part or file is a stop, and a new one is a suggestion', async () => {
+  await expectStops([
+    ['a recorded part', find('missing', part(settings, deny)), record, true, true],
+    ['a new part', find('missing', part(settings, newDeny)), record, true, false],
+    ['a missing file with a recorded part', find('missing', file(settings)), record, true, true],
+    ['an invalid file with a recorded part', find('invalid', file(settings)), record, true, true],
+    ['an invalid file with no claim', find('invalid', file('.gitattributes')), record, true, false],
+    ['a recorded line', find('missing', part('.gitignore', '.claude/worktrees/')), record, true, true],
+    ['a new line', find('missing', part('.gitignore', '.superpowers/')), record, true, false],
+    ['a block that moved', find('missing', { kind: 'block' }), record, true, true],
+    ['a block that no file records', find('missing', { kind: 'block' }), bare, true, false],
+    ['a new plugin file', find('missing', file(plugin)), record, true, false],
+  ]);
+});
+
+test('[R5] each finding of a host that setup never wired is a stop', async () => {
+  const empty = { files: [], entries: { [settings]: [] } };
+  await expectStops([
+    ['claude', find('missing', part(settings, newDeny)), bare, true, true],
+    ['claude with an empty list', find('missing', part(settings, newDeny)), empty, true, true],
+    ['codex with no rules file', find('missing', file(rules)), bare, false, true],
+    ['codex with a rules file of the owner', find('invalid', file(rules)), bare, true, false],
+    ['codex with a recorded rules file', find('invalid', file(rules)), record, true, true],
+    ['opencode', find('missing', file(plugin)), bare, true, true],
+  ]);
+});
+
+test('[R6] an older Superpowers pin claims the Superpowers item', async () => {
+  const { superpowersPin, opencodePolicy } = await load.wiring();
+  await expectStops([
+    ['the pin', find('missing', part(config, { path: ['plugins'], item: superpowersPin })), record, true, true],
+    ['the policy', find('missing', part(config, { path: ['policies'], item: opencodePolicy })), record, true, false],
+  ]);
+});
+
+const complete = 'setup: the required wiring is complete';
+const closing = 'Run /celetis:setup in the main checkout: /p';
+const label = find('missing', { kind: 'label' });
+const fixed = find('missing', { kind: 'fixed' });
+
+test('[T3] a cause with line breaks stays on the one line of its finding', async () => {
+  const { findingLine, statusReport } = await load.finding();
+  const stop = { ...fixed, cause: 'first\nsecond' };
+  const suggestion = { ...label, cause: 'third\nfourth' };
+  expect(findingLine(stop)).toBe('setup: missing: s: first second');
+  expect(statusReport([stop, suggestion], (one: object) => one === stop, '/p').lines).toEqual([
+    'setup: missing: s: first second',
+    'setup: suggestion: s: third fourth',
+    closing,
+  ]);
+});
+
+test('[R7] the report puts the stops first, and only a stop changes the exit', async () => {
+  const { statusReport } = await load.finding();
+  const blocked = { ...find('blocked'), subject: 'b' };
+  const report = (findings: object[]) => statusReport(findings, (one: object) => one !== label, '/p');
+  expect(report([])).toEqual({ lines: [complete], code: 0 });
+  expect(report([label])).toEqual({ lines: [complete, 'setup: suggestion: s: c', closing], code: 0 });
+  expect(report([label, fixed])).toEqual({
+    lines: ['setup: missing: s: c', 'setup: suggestion: s: c', closing],
+    code: 3,
+  });
+  expect(report([blocked, label, fixed])).toEqual({
+    lines: ['setup: blocked: b: c', 'setup: missing: s: c', 'setup: suggestion: s: c', closing],
+    code: 6,
+  });
+});
+
+const powershell = { path: ['permissions', 'deny'], item: 'PowerShell(gh pr merge*)' };
+const superpowers = { path: ['enabledPlugins', 'superpowers@superpowers-marketplace'] };
+
+async function project(present: string[], recorded: unknown[]): Promise<string> {
+  const { attributes, ignores } = await load.wiring();
+  const { setupLockText } = await load.record();
+  const main = mkdtempSync(join(tmpdir(), 'wired-'));
+  folders.push(main);
+  mkdirSync(join(main, '.claude'));
+  const write = (path: string, text: string) => writeFileSync(join(main, path), text);
+  write('.celetis.yaml', 'agents:\n  order: [claude]\nschema: 5\ntracker: local\nlanding: merge\nsuite: check.ts\n');
+  write('check.ts', '');
+  write(
+    settings,
+    `${JSON.stringify({
+      permissions: { deny: present },
+      enabledPlugins: { 'superpowers@superpowers-marketplace': true },
+    })}\n`,
+  );
+  write('.celetis-lock.yaml', setupLockText({ files: [], entries: { [settings]: recorded } }));
+  write('.gitignore', `${ignores.join('\n')}\n`);
+  write('.gitattributes', `${attributes.join('\n')}\n`);
+  return main;
+}
+
+const refusal = async (main: string): Promise<string | null> => {
+  const { requireWired } = await load.status();
+  return requireWired(main, 'claude', 'lane').then(
+    () => null,
+    (error: Error) => error.message,
+  );
+};
+
+const both = [deny.item, powershell.item];
+
+test('[K1] a session starts in a project with each part of its host', async () => {
+  expect(await refusal(await project(both, [deny, powershell, superpowers]))).toBeNull();
+});
+
+test('[K2] a session does not start when a recorded part is gone', async () => {
+  const main = await project([powershell.item], [deny, powershell, superpowers]);
+  expect(await refusal(main)).toBe(
+    [
+      'lane: the project is not wired for claude',
+      `setup: missing: ${settings}: permissions.deny lacks ${deny.item}; setup adds it`,
+      `Run /celetis:setup with claude in the main checkout: ${main}`,
+    ].join('\n'),
+  );
+});
+
+test('[R8] a session starts when only a new part is missing', async () => {
+  expect(await refusal(await project([deny.item], [deny, superpowers]))).toBeNull();
+});
+
+async function status(main: string): Promise<{ lines: string[]; code: number }> {
+  const { setupStatus } = await load.status();
+  const git = (...args: string[]) => {
+    const done = Bun.spawnSync(['git', ...args], { cwd: main });
+    if (done.exitCode !== 0) throw new Error(`git ${args[0]}: ${done.stderr}`);
+  };
+  git('init', '-q');
+  git('remote', 'add', 'origin', 'https://git.invalid/one/two.git');
+  git('add', '-A');
+  let text = '';
+  const write = spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+    text += String(chunk);
+    return true;
+  });
+  try {
+    const code = await setupStatus({ host: 'claude', checkout: { active: main, main, cwd: main } });
+    return { lines: text.trimEnd().split('\n'), code };
+  } finally {
+    write.mockRestore();
+  }
+}
+
+const noBlock = 'AGENTS.md: no Celetis block; setup adds it';
+const lacks = (item: string) => `${settings}: permissions.deny lacks ${item}; setup adds it`;
+
+test('[R9] setup status names new wiring as a suggestion and exits 0', async () => {
+  const main = await project([deny.item], [deny, superpowers]);
+  expect(await status(main)).toEqual({
+    lines: [
+      `setup: checkout ${main}`,
+      'setup: host claude',
+      complete,
+      `setup: suggestion: ${noBlock}`,
+      `setup: suggestion: ${lacks(powershell.item)}`,
+      `Run /celetis:setup in the main checkout: ${main}`,
+    ],
+    code: 0,
+  });
+});
+
+test('[R9] setup status exits 3 when a recorded part is gone', async () => {
+  const main = await project([], [deny, superpowers]);
+  expect(await status(main)).toEqual({
+    lines: [
+      `setup: checkout ${main}`,
+      'setup: host claude',
+      `setup: missing: ${lacks(deny.item)}`,
+      `setup: suggestion: ${noBlock}`,
+      `setup: suggestion: ${lacks(powershell.item)}`,
+      `Run /celetis:setup in the main checkout: ${main}`,
+    ],
+    code: 3,
+  });
+});
