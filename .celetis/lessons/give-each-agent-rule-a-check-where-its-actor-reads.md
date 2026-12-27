@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "give-each-agent-rule-a-check-where-its-actor-reads",
-  "description": "Agent rules did not reach their actor: a research module that the build never reads, a sub-agent brief that carried only the tool and the bypass call, an open point that a ruling closed as settled with no reading check, and a code-health exclusion that only the generator of ideate read",
+  "description": "Agent rules did not reach their actor: a research module that the build never reads, a sub-agent brief that carried only the tool and the bypass call, an open point that a ruling closed as settled with no reading check, and a code-health exclusion that only the generator of ideate read, and a section for later steps that no file of those steps named while the prompt of its reading case did",
   "tags": [
     "process",
     "recurring",
@@ -12,8 +12,31 @@
   ],
   "date": "2026-11-21",
   "status": "active",
-  "source": "The implement session of #272 on Claude Code, Verify scenario V7, 2026-11-20\n\nThe implement session of ddinkov10/celetis#305 on Claude Code, Task 2 fix round 1 and its scoped re-review, 2026-11-11\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFinal whole-branch review of #243 in the implement session, 2026-11-04",
+  "source": "The implement session of #564 on Claude Code, Task 5 and its review, 2026-12-27\n\nThe implement session of #272 on Claude Code, Verify scenario V7, 2026-11-20\n\nThe implement session of ddinkov10/celetis#305 on Claude Code, Task 2 fix round 1 and its scoped re-review, 2026-11-11\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFinal whole-branch review of #243 in the implement session, 2026-11-04",
   "incidents": [
+    {
+      "id": "35726a00-4bdc-4b4d-afc9-5bf22c3e3f4a",
+      "date": "2026-12-27",
+      "action": "The implementer of Task 5 of #564 added the section \"The lines of the issue\" to lesson-curation.md for the later steps of a check issue. It added no pointer in a file that specify, bug, plan, or implement reads. The prompt of reading case R6, for the step plan, named lesson-curation.md among the files to read first.",
+      "expected": "Each actor reaches the rule from the files that it reads at that step, and a reading case starts from only those files.",
+      "observed": "At 33981b11, a search of step-prompt.md, skills/, hooks/, and capture.md for the label and the section name found only skills/chore/SKILL.md:43-44. R6 passed on both hosts, so the case did not show the gap. The implementer named the missing pointer as a concern of the report, and the task review graded it Important.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "rg \"lesson-check|check issue|The lines of the issue\" over step-prompt.md, skills/, hooks/, capture.md at 33981b11: plugins/celetis/skills/chore/SKILL.md:43, plugins/celetis/skills/chore/SKILL.md:44, and no other file",
+        "reference": "issue #564, task 5, commits 33981b11 and 9f72027a"
+      },
+      "inference": "Inferred: the file list of the plan task named none of the files that these steps read, and the implementer kept to that list. Alternative: the implementer took the prompt of the case as the start files of the step.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "33981b11",
+      "brief": "The sheet of Task 5 of #564, lesson rules: give-each-agent-rule-a-check-where-its-actor-reads (digest 9c9edc4d43a9bb37d6f5f5058230e8c9aede1c327fc69516f41556815f2e05ae)",
+      "lesson": {
+        "name": "give-each-agent-rule-a-check-where-its-actor-reads",
+        "revision": "0f2897b5",
+        "digest": "9c9edc4d43a9bb37d6f5f5058230e8c9aede1c327fc69516f41556815f2e05ae"
+      }
+    },
     {
       "id": "0dd7546c-820f-4d1f-bafe-d2b35c65b89f",
       "date": "2026-11-20",
@@ -100,7 +123,7 @@
       "revision": "27a85e430451c25df4ee9137971ad912fa139744"
     }
   ],
-  "recurrences": 3,
+  "recurrences": 4,
   "reviews": [
     {
       "id": "8f1aad0e-006b-4a87-8aea-bc1c145127c5",
@@ -174,6 +197,21 @@
         "state": "not-needed",
         "detail": "The writing rule stays; its reading runs follow the principle scale-reading-checks-to-the-change."
       }
+    },
+    {
+      "id": "8cc44bff-271b-4681-af97-1dfbb67be341",
+      "requestDigest": "0a19b974461407b6da09a67ce1308f25295c2495b35b6d172d04574fa45ec056",
+      "date": "2026-12-27",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #636; claude child opus/high\n\nMerge (reviewer rules, \"Merge\"): the active lesson give-each-agent-rule-a-check-where-its-actor-reads states the same rule (make a rule reachable from the files that its actor reads, and check it with a reading case that starts from only those files), the incident names it as the examined lesson that was not followed, and the proposal asks for this merge. The survivor adds the section for a later step, the pointer in its start file, and the prompt that must not name the module. This agrees with the principle scale-reading-checks-to-the-change of the plugin celetis, whose case starts from the files that the actor reads at that step; it adds no extra run. The incident is observed tool output of #564, and no live or historical lesson holds it. The survivor keeps every incident and review and labels the cause as inference.",
+      "related": [
+        "name-the-start-files-of-the-actor-in-a-reading-case-for-reachability",
+        "give-each-agent-rule-a-check-where-its-actor-reads"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A verify gate check that refuses a section of a procedure module that no other agent file cites by its name needs separate authorization; it would be a partial check."
+      }
     }
   ]
 }
@@ -190,6 +228,8 @@ In #305, Task 2 fix round 1, the implementer's reading check named an open point
 
 In #272, Task 1 wrote the code-health non-goal of the `ideate` spec only into "The frames" of `frames.md`, which the frame children read. "The verdict", which the verifier reads, and "The cut", which the session applies, had no check for it. Three live runs at 0147274 kept survivors whose main change fixed a defect, with the verdict `sound`. The fresh judge of V7 answered for one of them: "(c) Yes. It fixes a packaging bug and changes the build and code structure by inlining `slug`." (tool output). Commit 60c1026 stated the exclusion, with the case of a fix that users notice, in "The frames", "The verdict", and "The cut", and V7 passed after it.
 
+In #564, Task 5 added the section "The lines of the issue" to `lesson-curation.md` for the later steps of a check issue. At 33981b11, a search of the files of those steps found the label and the section name only in `skills/chore/SKILL.md` (tool output). The reading case R6 for the step `plan` passed on two hosts, because its prompt named `lesson-curation.md` as a file to read first. The implementer named the missing pointer as a concern, and the task review graded it Important. Commit 9f72027a added the pointers, and the case then passed on both hosts with only `skills/plan/SKILL.md` in its prompt. The sheet of the task carried this lesson.
+
 ## Root cause
 
 Inferred, not established: the build checked each rule against the spec wording only. It did not ask which agent acts on the rule, which file that agent reads, and what that agent can observe. Alternative: the plan brief carried the rules without a check, and the build transcribed them.
@@ -199,6 +239,8 @@ In #277, inferred: the build applied this rule to the review session that writes
 In #305, inferred: the coordinator answered the open point from its own reading, not from a reading of the actor's files, so the ruling closed a finding as a note. Alternative: the coordinator weighed the cost of one more check; the ledger does not say so.
 
 In #272, inferred: the session applied the rule to one actor, the generator, so the exclusion did not reach the verifier, whose brief names only "The basis", "Trust", and "The verdict", or the session, which took a `sound` verdict as a pass. Alternative: a frame child cannot tell a fix that users notice from product direction without that borderline case.
+
+In #564, inferred: the file list of the plan task named none of the files that these steps read, and the implementer kept to that list. Alternative: the implementer took the prompt of the case as the start files of the step.
 
 ## Fix
 
@@ -210,7 +252,13 @@ Proposed prevention after #305, not proven: a coordinator or a reviewer that rul
 
 Proposed prevention after #272, not proven: when agent text excludes a class of item that agents generate and later critique or cut, each actor that can pass an item (the generator, each critic, the final cut) is an actor of the exclusion. State the exclusion, with its borderline case, in the section that each of them reads. The class is a judgment, so no static check finds a missing exclusion, and this part stays text.
 
+Proposed prevention after #564, not proven: the plan task that adds agent text for another step lists the file of that step in its files, and the reading case for that step names only the file that the step starts from. A gate check that refuses a section of a procedure module with no citation is a partial structural follow-up that needs separate authorization: at 33981b11 the citation of `chore` would satisfy it. The choice of the actors stays a judgment.
+
+## Detection signature
+
+A prompt of a reading case that names the module under test, for a step whose own files do not name that module.
+
 ## Rule
 
-Applies when agent text adds a constraint, also when a step delegates the act to a sub-agent through a brief. Action: name each agent that must apply the constraint and the step where it acts; for a delegated act, that agent is the sub-agent, not the session that writes the brief; for an exclusion of a class of item that agents generate and later critique or cut, the agents are each actor that can pass an item (the generator, each critic, the final cut), and each of them gets the exclusion with its borderline case. Keep the canonical rule in the layer required by the project, and make it reachable from the files that agent reads at that step: a brief cites each section of rules that the act needs, whole, and states the act of the sub-agent at each exit (another origin, a sign-in, a failure, the cleanup). Give the rule a check that the agent can observe. Treat an open point that a reading check names about those files as a finding, not a note; a ruling that the existing text settles such a point closes it only with a question of a reading case under the principle `scale-reading-checks-to-the-change`, from those files and with the point as its input, and quotes the lines that settle it. Check: a reading case under that principle, starting from only those files and following their applicable pointers, settles that agent's question, with a case at each exit of a delegated act and, for an exclusion, a case for each actor with one item of the excluded class that passes each other check and gets the cut or the bad verdict, and each "settled by the text" ruling names its reading case and the quoted lines.
+Applies when agent text adds a constraint or a section that another step must reach, also when a step delegates the act to a sub-agent through a brief. Action: name each agent that must apply the constraint and the step where it acts; for a delegated act, that agent is the sub-agent, not the session that writes the brief; for an exclusion of a class of item that agents generate and later critique or cut, the agents are each actor that can pass an item (the generator, each critic, the final cut), and each of them gets the exclusion with its borderline case. Keep the canonical rule in the layer required by the project, and make it reachable from the files that agent reads at that step, with a pointer in a file that each such step starts from: a brief cites each section of rules that the act needs, whole, and states the act of the sub-agent at each exit (another origin, a sign-in, a failure, the cleanup). Give the rule a check that the agent can observe. Treat an open point that a reading check names about those files as a finding, not a note; a ruling that the existing text settles such a point closes it only with a question of a reading case under the principle `scale-reading-checks-to-the-change`, from those files and with the point as its input, and quotes the lines that settle it. Check: a reading case under that principle, starting from only those files and following their applicable pointers, with a prompt that does not name the module of the new text unless the step itself starts from that module, settles that agent's question, with a case at each exit of a delegated act and, for an exclusion, a case for each actor with one item of the excluded class that passes each other check and gets the cut or the bad verdict, and each "settled by the text" ruling names its reading case and the quoted lines.
 

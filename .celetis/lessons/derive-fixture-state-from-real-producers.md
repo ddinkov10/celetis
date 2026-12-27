@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "derive-fixture-state-from-real-producers",
-  "description": "Runtime fixtures expected derived state without using or confirming the real state producer",
+  "description": "Runtime fixtures expected derived state without using or confirming the real state producer, and a review finding with a shaped view that no producer gives was accepted after a rerun",
   "tags": [
     "e2e",
     "config",
@@ -14,8 +14,30 @@
   ],
   "date": "2026-11-07",
   "status": "active",
-  "source": "Verify V4 of #325 (implement session, 2026-11-15): the capture script of the board diagnosis.\n\nThe implement session of ddinkov10/celetis#312 on Claude Code, Verify phase, 2026-11-14\n\nimplement session of #310 (Verify phase), 2026-11-13\n\nImplementation verification of ddinkov10/celetis#287\n\nTask 2 of ddinkov10/celetis#250, implement step session (child report to the coordinator)\n\nTask 3 of ddinkov10/celetis#141 (implement session, child t3-impl); recorded by the coordinator\n\nImplementation of ddinkov10/celetis#245, temporary verification correction",
+  "source": "Task 2 of ddinkov10/celetis#631, implement step session\n\nVerify V4 of #325 (implement session, 2026-11-15): the capture script of the board diagnosis.\n\nThe implement session of ddinkov10/celetis#312 on Claude Code, Verify phase, 2026-11-14\n\nimplement session of #310 (Verify phase), 2026-11-13\n\nImplementation verification of ddinkov10/celetis#287\n\nTask 2 of ddinkov10/celetis#250, implement step session (child report to the coordinator)\n\nTask 3 of ddinkov10/celetis#141 (implement session, child t3-impl); recorded by the coordinator\n\nImplementation of ddinkov10/celetis#245, temporary verification correction",
   "incidents": [
+    {
+      "id": "8038c774-41bf-4f14-95da-45bca6b10038",
+      "date": "2026-12-26",
+      "action": "The reviewer of Task 2 of #631 reported an Important header overflow from a coordinator view with the state dialog and the actions open, say, interrupt, end. The session reran the same view and accepted the finding.",
+      "expected": "A fixture view takes its actions from the producer: permittedActions[state] of engine/lib/coordinator/types.ts.",
+      "observed": "The producer gives key and go in the state dialog. With them the phone header has 0px overflow. The repair for the finding (phone:max-w-26) cut the state word in the real state, and a second commit removed it.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "engine/lib/coordinator/types.ts:20 at a6d6b953: dialog: ['key', 'go']; probe with open, say, interrupt, end at 375x812: over 46; real actions: over 0",
+        "reference": "Task 2 of #631, commits dd94e73d and a6d6b953"
+      },
+      "inference": "Inferred: the rerun of a finding repeated its fixture and did not check it. The reviewer had the rule in the sheet. Uncertain: whether the reviewer read the rule as limited to runtime labs.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "c3410907",
+      "lesson": {
+        "name": "derive-fixture-state-from-real-producers",
+        "revision": "a6d6b953",
+        "digest": "6b5a3120b18883a52f50e20e8b0b0936d0dda4c502c1aec327a6f2539f133660"
+      }
+    },
     {
       "id": "a61eef13-ca66-4939-aa5f-991171aa3ed5",
       "date": "2026-11-15",
@@ -170,7 +192,7 @@
       "revision": "40a31cb92ecce73591fc4c75321489240c5392fa plus the Idle scroll fix"
     }
   ],
-  "recurrences": 6,
+  "recurrences": 7,
   "reviews": [
     {
       "id": "6b06a4d9-8913-44c4-9181-015b1c981f26",
@@ -275,6 +297,21 @@
         "state": "proposed",
         "detail": "A capture helper of the project that reads and restores the stored page state before each capture needs separate authorization."
       }
+    },
+    {
+      "id": "b0242205-e8bd-4a9c-baac-e3a892821b53",
+      "requestDigest": "4569f4ceccade04e42be0b9745d5ede72a3c1695adba5f4a9a324371d4631f15",
+      "date": "2026-12-27",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #636; claude child opus/high\n\nMerge (reviewer rules, \"Merge\"): the active lesson derive-fixture-state-from-real-producers states the rule of the proposal (trace a derived state to its real producer and choose inputs that the producer gives), the incident names it as the examined lesson that was not followed, and the proposal asks for this merge. The survivor adds the shaped view of a review finding, and the session that accepts the finding, to the applicability, action, and check. The incident is observed tool output of #631; engine/lib/coordinator/types.ts of this lane gives key and go for the state dialog. No live or historical lesson holds the incident. The rule widens no permission, weakens no check, and adds no network or credential act. The survivor keeps every incident and review and labels the cause as inference.",
+      "related": [
+        "check-the-fixture-of-a-finding-against-its-producer",
+        "derive-fixture-state-from-real-producers"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A test view builder that takes the actions of a Coordinator view from permittedActions[state] needs separate authorization."
+      }
     }
   ]
 }
@@ -297,6 +334,8 @@ In the Verify phase of #312 on 2026-11-14, the probe cases ran on one fixture bo
 
 In the V4 diagnosis of #325 on 2026-11-15, a capture script took one capture of each structural state of the board from a fresh page load and an opener act. The board keeps the view (Now or Pipeline) and the open epic groups in `localStorage`. After the first Pipeline state, each later Now capture loaded the Pipeline view, and a click on the open epic group #314 closed it. The session saw it in a read of the page state, discarded every capture, and took them again with a read of the view before each state. No wrong capture reached the issue. The brief carried this lesson.
 
+In Task 2 of #631 on 2026-12-26, a reviewer reported that the Coordinator header overflows by 46px on a phone. The probe used the state `dialog` with the actions `open, say, interrupt, end`. The session ran the same probe, saw the same number, and accepted the finding. The producer, `permittedActions` in `engine/lib/coordinator/types.ts`, gives only `key` and `go` in that state, and the header has 0px overflow with them (tool output). The first repair cut the state word in the real state, and a second commit removed that repair. The reviewer had this lesson in the sheet.
+
 ## Root cause
 
 The source and retained output establish the #245 mismatch. Inferred: the fixture author assumed a boundary without reading its actual producer. No wider product defect is established.
@@ -312,6 +351,8 @@ In #310, inferred: the harness derived the card states from the real producers, 
 For #312, inferred, not proven: the restore state `read-ok` changed the input behind the cached board model without its refresh producer, and no case read the board state before its first measurement. Alternative: cases on one shared board share state by design, so each case that changes the state leaks into the next case. Uncertain: whether the 0-failed results of run 1 after the leak were true; run 2 ran them again in sequence and they passed.
 
 For #325, observed: the page stores the view in `localStorage` (`engine/board/page/ui.ts`), and a fresh load does not reset it. Inferred: the script took a fresh load as a reset of the page state, and did not apply the carried rule for shared fixtures (read the state before each case). Uncertain: whether the script author read the rule as limited to server-side state.
+
+For #631, inferred: a rerun with the same input proves the measurement, not the input, and neither the reviewer nor the session read the producer of the view. Uncertain: whether the reviewer read the rule as limited to runtime labs.
 
 ## Fix
 
@@ -329,13 +370,15 @@ Proposed in #312, not enforced: when several cases share one fixture, each case 
 
 Proposed in #325, not enforced: a capture script reads and logs the stored view and the open regions of the page before each capture, and restores the needed state through the page's own control. A capture helper of the project remains proposed work that needs separate authorization.
 
+Proposed in #631, not enforced: before a session accepts a finding that rests on a shaped view, it reads the producer of each shaped field and reruns the probe with a combination that the producer gives. A test view builder that takes `actions` from `permittedActions[state]` remains proposed work that needs separate authorization. Each view has its own producer, so the rule stays text.
+
 ## Detection signature
 
 The board prints `celetis: <host> is not on PATH`; Run and Open agent controls are disabled; a Search for an Idle card lists no Run rows. Two captures of different states show the same screen, or a capture of a toggle state shows the opposite state.
 
 ## Rule
 
-Applies when a runtime fixture must produce a derived state for a check, including a cached read model after its inputs change, a request that must still be unanswered at a later event (a stop, a restart, a timeout), the enabled state of a control that a case uses or a capture shows, and each case of several cases that share one fixture (a board, a server, a lab, or one page whose state browser storage keeps over a fresh load). Action: trace that state to its real input producer, and choose inputs that satisfy the existing derivation. For a cached model, trace and use the supported refresh producer and its completion boundary before asserting the new model; a successful cached read alone is no evidence of refresh. When a shared helper starts the producer, read the input that the producer stored (for example the selection of a run record) before the case waits, and stop the case when it differs from the input that the derivation needs. For a request in flight, find the point where its producer answers, put the block before that point, and observe the unanswered request directly when the event begins. For a control of a page, list each external command and service that the page reads to enable it (for the Celetis board, the host commands `claude` and `codex` on PATH), and give the probe process a fake of each that answers its read and starts nothing. When several cases share one fixture, read the state that each case needs from the target before its first measurement, and stop the case on another state; a fresh page load does not reset the state that the page keeps in browser storage (for the Celetis board, the view and the open epic groups), so read that state too and restore it through the page's own control; restore a state that a case changed through its producer and its refresh, confirm the restored state, and run state-changing cases in sequence, not in a parallel batch. Check: for a cached model, retain the old snapshot, refresh completion, and new independently expected values, and do not accept a no-refresh control as fresh evidence. The case output shows the stored input next to the expected input before the wait, and shows a request in flight still unanswered when the event begins; a control with the block after the answer point fails that observation; before the first probe, the page shows no unavailable-host message, and each control that a case uses or a capture shows is enabled as on the real board; the evidence shows the state read before each case of a shared fixture (for captures of one page, the read view and open regions, equal to the state that the key of the capture names), and a control that leaves a changed state makes the next case refuse to start instead of measuring it; and the fixture reaches the required state before the check accepts the scenario result.
+Applies when a runtime fixture must produce a derived state for a check, including a cached read model after its inputs change, a request that must still be unanswered at a later event (a stop, a restart, a timeout), the enabled state of a control that a case uses or a capture shows, each case of several cases that share one fixture (a board, a server, a lab, or one page whose state browser storage keeps over a fresh load), and a shaped view, a mock, or a patched answer that a review finding rests on, for the reviewer that reports the finding and for the session that reruns it before it accepts it. Action: trace that state to its real input producer, and choose inputs that satisfy the existing derivation. For a cached model, trace and use the supported refresh producer and its completion boundary before asserting the new model; a successful cached read alone is no evidence of refresh. When a shared helper starts the producer, read the input that the producer stored (for example the selection of a run record) before the case waits, and stop the case when it differs from the input that the derivation needs. For a request in flight, find the point where its producer answers, put the block before that point, and observe the unanswered request directly when the event begins. For a control of a page, list each external command and service that the page reads to enable it (for the Celetis board, the host commands `claude` and `codex` on PATH), and give the probe process a fake of each that answers its read and starts nothing. When several cases share one fixture, read the state that each case needs from the target before its first measurement, and stop the case on another state; a fresh page load does not reset the state that the page keeps in browser storage (for the Celetis board, the view and the open epic groups), so read that state too and restore it through the page's own control; restore a state that a case changed through its producer and its refresh, confirm the restored state, and run state-changing cases in sequence, not in a parallel batch. For a finding that rests on a shaped view, find the producer of each shaped field that the finding needs, and rerun the probe with a combination that the producer gives; a rerun of the same shaped input proves only the measurement. Check: for a cached model, retain the old snapshot, refresh completion, and new independently expected values, and do not accept a no-refresh control as fresh evidence. The case output shows the stored input next to the expected input before the wait, and shows a request in flight still unanswered when the event begins; a control with the block after the answer point fails that observation; before the first probe, the page shows no unavailable-host message, and each control that a case uses or a capture shows is enabled as on the real board; the evidence shows the state read before each case of a shared fixture (for captures of one page, the read view and open regions, equal to the state that the key of the capture names), and a control that leaves a changed state makes the next case refuse to start instead of measuring it; an accepted finding names the producer and the file line that gives its combination; and the fixture reaches the required state before the check accepts the scenario result.
 
 ## Related lessons
 

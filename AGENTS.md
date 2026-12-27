@@ -139,6 +139,43 @@ BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-instal
   bun --no-env-file --no-install --config=/dev/null --no-macros --bun engine/node_modules/@playwright/test/cli.js test --config=tests/browser/playwright.config.ts
   ```
 
+- The verify gate and the landing run no browser test. These rules say which step runs them
+  ([ADR-0029](docs/adr/0029-the-repository-keeps-no-tests.md)).
+- **A build task** is each task of `implement`, and each task that `plan` adds (for example the design
+  review). It is also each repair of a review, and each fix task of `verify`. For a build task:
+  - Run the browser test files that open a screen that the task changes, and each browser test file
+    that the task adds or edits. The logic demo page
+    (`plugins/celetis/skills/prototype/logic-demo.html`) counts as a screen.
+  - Several screens can share a part (for example a button, `app.css`, or the read of the board).
+    For such a part, run the files of the screens that the task is meant to change. Do not run the files of
+    each other screen that uses the part. A task that is meant to change each screen of the board
+    (for example a new font) runs the files of each screen.
+  - Shared test code is `scene.ts`, `fixture.ts`, `setup.ts`, and `playwright.config.ts` of
+    `tests/browser/`, and `tests/lab.ts`. A task that edits only this code runs the test files that
+    it made the edit for, and at least one.
+  - A fix task of a failed browser test also runs the file of that test, also when the fix changes
+    no screen.
+  - In each other case, run no browser test.
+  - Do not run all browser tests as a baseline, or as a check for breaks elsewhere. A task that
+    needs a baseline runs it on its own files. A full run that a plan from before #636 orders
+    in a task stays as the plan says.
+  - The plan names the files in the task, from the test names and the pages that the files of
+    `tests/browser/` open. When the task changes another screen than the plan says, add the file of
+    that screen.
+- **The step `verify`** runs all browser tests one time for each change, also for a change of
+  documents only. This holds in each lane that has the step (`feature`, `bug`, `hotfix`). The plan
+  names this run as a scenario of its Verify phase. When the plan does not name it, run it too.
+  - The browser tests are not the full suite, which is `scripts/verify.ts`. So the rule that a
+    Verify phase runs no full suite does not stop this run.
+  - The scenario names each test at each size where it runs. The `--list` output of the command
+    gives them. A test that its own code skips at one size is not named at that size, and it must
+    pass at the other size.
+  - The scenario names its inputs: `engine/`, `tests/browser/`, `tests/lab.ts` and the files that it
+    uses, and the logic demo page. A result keeps its value, and the run repeats, only by
+    `plugins/celetis/references/procedures/runtime-verification.md`, "Evidence lifetime".
+  - `plugins/celetis/references/procedures/e2e.md`, "The PASS", gives the result. A failure that is
+    on `main` already is a FAIL too.
+
 ## General text
 
 The text of this repository is read inside a product project, so it is general

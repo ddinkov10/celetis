@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-24
+2026-12-27
 
 ## Related
 
@@ -12,6 +12,8 @@
   ddinkov10/celetis#549: the amendment that permits them. ADR-0135: the workflow `daily`.
 - ddinkov10/celetis#550: the amendment that permits the browser tests, with its comment "Decisions of
   specify of #550".
+- ddinkov10/celetis#636: the amendment that runs the browser tests in verify, and selects them in a
+  build task.
 - ADR-0022: the verify gate is a fast check, and the full suite runs before the landing.
   ADR-0025: the toolchain runs on TypeScript and Bun.
 - `classify` in `scripts/verify.ts`, `toolPins` in `scripts/install-tools.ts`,
@@ -72,6 +74,17 @@ Source of both: the reply "A" in the specify session of 2026-12-11, and the spec
 **The decision of the maintainer for the daily run** (#547, "Decisions", 2026-12-20): "once a
 day is ok and on fail to open issue".
 
+**The decisions of the maintainer for the browser tests in a lane** (#636):
+
+1. A build task of this repository runs only the browser test files of the screens that it changes.
+   The step `verify` always runs all browser tests one time. Source: #636, "Done when", approved
+   before the step `specify`.
+2. "Always" has no exception, also for a change of documents only and for a hotfix. The maintainer
+   answered "A" to the question that named the cost of about 5 minutes for each change, on
+   2026-12-27 (#636, "Decisions of the maintainer").
+
+`AGENTS.md`, "Verify gate", holds the rule.
+
 **The three kinds of test.** A unit test is a tracked file `<name>.test.ts` in the same folder as its
 tracked `<name>.ts` module. That folder is `engine/board/` itself, or one level or more below
 `engine/lib/` or `engine/board/`. So `engine/lib` holds no test, and `engine/board/page/` holds
@@ -92,8 +105,9 @@ runs it (ADR-0135).
 
 A browser test is a tracked file `tests/browser/<name>.test.ts`. It opens the board of a real daemon in
 a lab, in headless Chromium. Playwright Test runs it on Bun. The gate checks its format and its types,
-and never runs it. The workflow `daily` runs it (ADR-0135). The agent chose Playwright, and the
-maintainer did not approve that choice ("Decisions of specify of #550").
+and never runs it. The workflow `daily` runs it (ADR-0135). The step `verify` of a lane runs it too
+(#636). The agent chose Playwright, and the maintainer did not approve that choice ("Decisions of
+specify of #550").
 
 **Each other test file stays out.** `classify` refuses each other tracked path with a test suffix.
 Its line names the path and the three places above. `checkLayout` skips a unit test file. The test is
@@ -119,12 +133,16 @@ them.
 
 Read: `CONSTITUTION.md`, amended 2026-12-02.
 
-- Serves: 1 Intent to release: a task and a landing wait for one fast check, so a change reaches the
-  trunk sooner.
-- Serves: 3 Verified landing: the daily run does one real landing with the real engine, and opens
-  the board in a browser. It shows a fault that its tests check.
-- Tension: 3 Verified landing: a regression in code that no unit test covers can pass the gate and
-  land. Goal 1 is higher, and the maintainer accepted this risk for speed.
+- Serves: 1 Intent to release: a build task and `land` wait for one fast check, the gate. A build
+  task runs only the browser tests of its screens.
+- Serves: 3 Verified landing: each change with a step `verify` runs all browser tests before it
+  lands. The daily run does one real landing with the real engine, and runs the browser tests on
+  `main`.
+- Tension: 1 Intent to release: a change that does not touch the board waits about 5 minutes more in
+  `verify`. The maintainer accepted this cost (#636).
+- Tension: 3 Verified landing: a regression in code with no unit test and no browser test
+  can pass the gate and `verify`, and land. Goal 1 is higher, and the maintainer accepted
+  this risk for speed.
 - Tension: 4 Product neutrality: the check of the general-text rule went with the tests, so only
   review finds a product word in a skill. Goal 1 is higher, and the tests went for speed.
 - Hard limits and non-goals: none touched. The gate must still pass on the tip that lands.
@@ -147,17 +165,24 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - **The runner `e2e`, in place of Playwright.** Rejected: its gain is mobile apps, and the board has none.
   It also needs Node.js.
 - **A browser test with stubbed `/api` answers.** Rejected: it passes when the server or its data is broken.
+- **A daily run, and no rule for a lane.** The former state. Rejected: each plan and each agent
+  decided when to run the tests, and a build task of a board change often ran every file (#636).
+- **A tool selects the files of a task** (`--only-changed` of Playwright). Rejected: it selects no
+  test for an edit of a board page file, because the tests open the built page.
 
 ## Consequences
 
-- A task and a landing of this repository wait for one fast check, the gate.
-- **A check of the pure logic, of one landing, and of one board view.** The pure logic that a unit test
+- A build task and `land` of this repository wait for one fast check, the gate. A build task also
+  runs the browser test files that `AGENTS.md`, "Verify gate", selects for it, and `verify` runs all
+  browser tests one time.
+- **A check of the pure logic, of one landing, and of the board.** The pure logic that a unit test
   covers has an automatic check, which runs in the gate. The daily run covers one landing, with the
   landing `merge` and the local tracker. A regression in that landing can still pass the gate, and it
-  shows within about a day. The daily run also covers the view Agents of the board, at two sizes. A
-  fault that its test checks can pass the gate too, and it shows within about a day. The other code
-  has no such check, and a regression there can pass the gate. The next plugin update delivers it to
-  each product project. The maintainer accepted this risk for speed.
+  shows within about a day. The browser tests cover the board and the logic demo page, at two sizes.
+  Each `verify` runs them before the landing of a `feature`, `bug`, or `hotfix` change. A `chore`
+  change has no `verify`. So a fault that they check can pass the gate, and it shows in the daily run
+  within about a day. The other code has no such check, and a regression there can pass the gate. The
+  next plugin update delivers it to each product project. The maintainer accepted this risk for speed.
 - **No check of the skill text, apart from the citations.** The text rules guarded the general-text
   rule, the host-entry line, the bundled links, and the Claude permission rule that blocks a direct
   merge. The gate checks the citations (ADR-0047). Only review finds a product word in a skill. The skills also lose the hand-run step test.
