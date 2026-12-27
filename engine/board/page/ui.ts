@@ -343,4 +343,4 @@ export const announce = (text: string) => {
   announcing = setTimeout(() => say(text), 100);
 };
 
-export const TYPES: Record<string, string> = { bug: 'bug', feature: 'spark', chore: 'wrench', hotfix: 'flame' };
+export const TYPES: Record<string, string> = { bug: 'bug', feature: 'spark', chore: 'wrench', hotfix: 'flame', quick: 'quick' };
