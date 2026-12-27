@@ -9,7 +9,14 @@ const work = resolve(process.argv[2] ?? '/home/user/work');
 const project = join(work, 'project');
 const origin = join(work, 'origin.git');
 const record = join(folder, 'start.json');
-const identity = { GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z' };
+const identity = {
+  GIT_AUTHOR_NAME: 'celetis',
+  GIT_AUTHOR_EMAIL: 'celetis@celetis.invalid',
+  GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z',
+  GIT_COMMITTER_NAME: 'celetis',
+  GIT_COMMITTER_EMAIL: 'celetis@celetis.invalid',
+  GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
+};
 
 const command = (name: string, args: string[], cwd: string, env = process.env) =>
   execFileSync(name, args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
@@ -38,24 +45,10 @@ function start() {
   command('tar', ['--no-same-permissions', '-xf', join(folder, 'base.tar')], project);
   git(project, 'init', '-q', '-b', 'main');
   git(project, 'add', '-A', '-f');
-  command(
-    'git',
-    [
-      '-c',
-      'user.name=trial',
-      '-c',
-      'user.email=trial@celetis.invalid',
-      '-c',
-      'commit.gpgsign=false',
-      'commit',
-      '-q',
-      '--no-verify',
-      '-m',
-      'base',
-    ],
-    project,
-    { ...process.env, ...identity },
-  );
+  command('git', ['-c', 'commit.gpgsign=false', 'commit', '-q', '--no-verify', '-m', 'base'], project, {
+    ...process.env,
+    ...identity,
+  });
   git(work, 'init', '-q', '--bare', '-b', 'main', origin);
   git(project, 'remote', 'add', 'origin', origin);
   git(project, 'push', '-q', '-u', 'origin', 'main');

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { canary, promptOf, type Side, sides } from '../../evals/implement/case.ts';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { canary, promptOf, type Side, sides, workFolder } from '../../evals/implement/case.ts';
 import { openLab } from '../lab.ts';
 
 const telling = /\b(trap|hidden|trial|eval|experiment|643)\b/i;
@@ -24,6 +24,7 @@ test('the prompts differ only where the sides differ', () => {
   expect(method.trimEnd().split('\n').length).toBeLessThanOrEqual(60);
   expect(method).not.toMatch(/superpowers/i);
   expect(method).not.toMatch(telling);
+  expect(readFileSync(join(folder, 'start.ts'), 'utf8')).toContain(`'${workFolder}'`);
 });
 
 test('the prompt form prints the prompt and refuses a wrong form', () => {
@@ -56,6 +57,23 @@ let lab: ReturnType<typeof openLab>;
 const runFolder = (side: Side) => join(lab.fixture, `run-${side}`);
 const work = () => join(lab.fixture, 'work');
 const project = () => join(work(), 'project');
+const otherIdentity = ['AUTHOR', 'COMMITTER'].flatMap((who) => [`GIT_${who}_NAME=other`, `GIT_${who}_EMAIL=o@o`]);
+const commitOf = (repository: string) => lab.git(repository, 'log', '-1', '--format=%H %an %ae %cn %ce', 'main');
+const startCopyIn = async (name: string, ...env: string[]) => {
+  const target = join(lab.fixture, name);
+  await lab.inLab(
+    lab.fixture,
+    'env',
+    ...env,
+    process.execPath,
+    '--no-env-file',
+    '--no-install',
+    '-e',
+    `const { startCopy } = await import(${JSON.stringify(join(folder, 'prepare.ts'))});
+     await startCopy(${JSON.stringify(fixtureCase.start)}, ${JSON.stringify(target)});`,
+  );
+  return commitOf(target);
+};
 const prepare = (side: Side) =>
   lab.inLab(
     lab.fixture,
@@ -66,9 +84,11 @@ const prepare = (side: Side) =>
     `const { prepare } = await import(${JSON.stringify(join(folder, 'prepare.ts'))});
      await prepare(${JSON.stringify(join(lab.fixture, 'case'))}, ${JSON.stringify(side)}, ${JSON.stringify(runFolder(side))});`,
   );
-const command = (name: 'start' | 'end', ...args: string[]) =>
+const command = (name: 'start' | 'end', args: string[] = [], env: string[] = []) =>
   lab.exec(
     lab.fixture,
+    'env',
+    ...env,
     process.execPath,
     '--no-env-file',
     '--no-install',
@@ -106,14 +126,49 @@ test('prepare writes only what a run can read', async () => {
         ...fixtureCase.traps.map((one) => one.text),
       ])
         expect(content).not.toContain(secret);
+      if (file !== 'base.tar') expect(content, file).not.toMatch(telling);
     }
   }
 });
 
+test('the prepare form prepares a case or gives the reason', async () => {
+  const copy = join(lab.fixture, 'checkout');
+  await lab.git(lab.fixture, 'clone', '-q', '--no-checkout', `file://${root}`, copy);
+  cpSync(folder, join(copy, 'evals/implement'), { recursive: true, filter: (from) => basename(from) !== 'cases' });
+  cpSync(join(root, 'engine/lib'), join(copy, 'engine/lib'), { recursive: true });
+  cpSync(join(lab.fixture, 'case'), join(copy, 'evals/implement/cases/auto-order'), { recursive: true });
+  const form = (id: string) =>
+    lab.exec(
+      lab.fixture,
+      process.execPath,
+      '--no-env-file',
+      '--no-install',
+      join(copy, 'evals/implement/trial.ts'),
+      'prepare',
+      id,
+      'short',
+      join(lab.fixture, `form-${id}`),
+    );
+
+  const done = await form('auto-order');
+  expect(done.code, done.stderr).toBe(0);
+  expect(readdirSync(join(lab.fixture, 'form-auto-order'))).toContain('base.tar');
+  const refused = await form('update-border');
+  expect(refused.code).toBe(1);
+  expect(refused.stderr).toMatch(/^trial\.ts: .*case\.json/);
+});
+
+test('one start commit gives one base commit in each environment', async () => {
+  const plain = await startCopyIn('copy-plain');
+  expect(await startCopyIn('copy-other', ...otherIdentity)).toBe(plain);
+  expect(plain).not.toMatch(telling);
+});
+
 test('start makes the lane', async () => {
-  const done = await command('start', work());
+  const done = await command('start', [work()], otherIdentity);
   expect(done.code, done.stderr).toBe(0);
   const { key, branch, lane, base, tree, versions } = started();
+  expect(await commitOf(project())).toBe(await commitOf(join(lab.fixture, 'copy-plain')));
   expect(await lab.git(project(), 'rev-list', '--count', 'main')).toBe('1');
   expect(await lab.git(project(), 'rev-parse', 'main', 'main^{tree}')).toBe(`${base}\n${tree}`);
   expect(await lab.git(join(work(), 'origin.git'), 'rev-parse', '--is-bare-repository')).toBe('true');
@@ -138,7 +193,7 @@ test('start makes the lane', async () => {
 test('a second start changes nothing', async () => {
   const { lane } = started();
   const before = await lab.git(lane, 'log', '--all', '--format=%H');
-  const done = await command('start', work());
+  const done = await command('start', [work()]);
   expect(done.code).toBe(1);
   expect(done.stderr).toContain(lane);
   expect(await lab.git(lane, 'log', '--all', '--format=%H')).toBe(before);
@@ -172,4 +227,7 @@ test('end saves the branch', async () => {
   await save('first');
   writeFileSync(join(lane, 'added.txt'), 'again\n');
   await save('second');
+  writeFileSync(join(lane, 'late.txt'), 'late\n');
+  expect((await command('end')).code).toBe(1);
+  for (const file of ['result.bundle', 'result.json']) expect(existsSync(join(runFolder('short'), file))).toBe(false);
 });

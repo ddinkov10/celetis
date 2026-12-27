@@ -5,7 +5,14 @@ import { run } from '../../engine/lib/process/process.ts';
 import { readCase, type Side } from './case.ts';
 
 const checkout = join(import.meta.dir, '../..');
-const identity = { GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z' };
+const identity = {
+  GIT_AUTHOR_NAME: 'celetis',
+  GIT_AUTHOR_EMAIL: 'celetis@celetis.invalid',
+  GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z',
+  GIT_COMMITTER_NAME: 'celetis',
+  GIT_COMMITTER_EMAIL: 'celetis@celetis.invalid',
+  GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
+};
 
 async function command(name: string, args: string[], cwd: string): Promise<string> {
   const done = await run(name, args, { cwd, env: { ...process.env, ...identity }, timeout: 120_000 });
@@ -13,12 +20,7 @@ async function command(name: string, args: string[], cwd: string): Promise<strin
   return done.stdout.trim();
 }
 
-const git = (cwd: string, ...args: string[]) =>
-  command(
-    'git',
-    ['-c', 'user.name=trial', '-c', 'user.email=trial@celetis.invalid', '-c', 'commit.gpgsign=false', ...args],
-    cwd,
-  );
+const git = (cwd: string, ...args: string[]) => command('git', ['-c', 'commit.gpgsign=false', ...args], cwd);
 
 export async function startCopy(start: string, target: string): Promise<string> {
   const present = await run('git', ['cat-file', '-e', `${start}^{commit}`], { cwd: checkout, timeout: 10_000 });

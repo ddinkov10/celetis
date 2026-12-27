@@ -25,6 +25,7 @@ function versions() {
 }
 
 function end() {
+  for (const file of ['result.bundle', 'result.json']) rmSync(join(folder, file), { force: true });
   const { lane, branch } = JSON.parse(readFileSync(join(folder, 'start.json'), 'utf8')) as {
     lane: string;
     branch: string;
@@ -34,8 +35,7 @@ function end() {
   const current = git(lane, 'rev-parse', '--abbrev-ref', 'HEAD');
   if (current !== branch) throw new Error(`${lane} is on ${current}, not on ${branch}`);
 
-  rmSync(join(folder, 'result.json'), { force: true });
-  const temporary = mkdtempSync(join(tmpdir(), 'trial-end-'));
+  const temporary = mkdtempSync(join(tmpdir(), 'end-'));
   try {
     const bundle = join(temporary, 'result.bundle');
     git(lane, 'bundle', 'create', '-q', bundle, `refs/heads/${branch}`);
