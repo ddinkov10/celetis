@@ -9,6 +9,7 @@ import { attachment } from '../local/local.ts';
 import { issueKey } from '../state/schemas.ts';
 import { plane } from '../tracker/grammar.ts';
 import { compareKeys, type IssueKey, parseKey } from '../tracker/key.ts';
+import { once } from '../tracker/once.ts';
 import { priorityOf } from '../tracker/priority.ts';
 import {
   type Authored,
@@ -16,6 +17,7 @@ import {
   type Child,
   type Issue,
   issueData,
+  noParent,
   owned,
   type Tracker,
   TrackerError,
@@ -147,17 +149,6 @@ export const planeForms: EpicForms = {
     return repository === undefined || key === null ? null : { repository, key };
   },
 };
-
-function once<T>(read: () => Promise<T>): () => Promise<T> {
-  let kept: Promise<T> | undefined;
-  return () => {
-    kept ??= read().catch((error: unknown) => {
-      kept = undefined;
-      throw error;
-    });
-    return kept;
-  };
-}
 
 const byId = <T extends { id: string }>(rows: readonly T[]): ReadonlyMap<string, T> =>
   new Map(rows.map((row) => [row.id, row]));
@@ -477,17 +468,7 @@ export function planeTracker(place: PlaneProject, client: PlaneClient, acts: Act
     },
     async parent(n) {
       const raw = await load(n);
-      if (raw.parent === null) {
-        const text = `#${n} has no parent`;
-        throw new TrackerError(text, {
-          text,
-          stderr: null,
-          notFound: true,
-          refused: true,
-          uncertain: false,
-          missing: null,
-        });
-      }
+      if (raw.parent === null) throw noParent(n);
       const key = await parentKey(raw.parent);
       return { key, url: urlOf(key) };
     },

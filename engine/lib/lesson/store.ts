@@ -5,6 +5,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { type CheckoutIdentity, locateCheckouts } from '../command/operation.ts';
 import { exits } from '../contract/contract.ts';
+import { sha256 as hash } from '../local/format.ts';
 import { runGit } from '../process/git.ts';
 import { revisionText } from '../state/schemas.ts';
 import { acquireReason, ensureFolder, lessonLock, stateOutcome, withLock as withStateLock } from '../state/state.ts';
@@ -15,7 +16,6 @@ import {
   completedReview,
   type Decision,
   digest,
-  hash,
   ignorePath,
   journalPath,
   LessonError,
@@ -31,9 +31,6 @@ import {
   stable,
   storePath,
   uuid,
-  validateCapture,
-  validateReviewRequest,
-  validateReviewSnapshot,
   validateStore,
 } from './record.ts';
 import { type CommitId, changedSince, type StoreRevision, storeRevision } from './revision.ts';
@@ -607,13 +604,7 @@ export async function commitLessons(
 ): Promise<string[]> {
   const proposed = new Map(after);
   const oldIgnore = store.files.get(ignorePath);
-  if (oldIgnore !== undefined && proposed.get(ignorePath) !== oldIgnore)
-    throw new LessonError(exits.usage, join(store.main, ignorePath), 'preserve the existing pending ignore file');
   const paths = [...new Set([...store.files.keys(), ...proposed.keys()])];
-  if (!paths.some((path) => store.files.get(path) !== proposed.get(path))) {
-    validateStore(proposed);
-    return [];
-  }
   proposed.set(ignorePath, oldIgnore ?? '*\n');
   validateStore(proposed);
   await requireUntrackedPending(store.main);
@@ -633,7 +624,6 @@ export async function commitLessons(
   const changes: Change[] = [];
   for (const path of [...new Set([...store.files.keys(), ...after.keys()])].sort()) {
     const root = rootOf(store, path);
-    if (!storePath(path)) throw new LessonError(exits.usage, join(root, path), 'invalid store destination');
     const before = store.files.get(path) ?? null;
     const content = after.get(path) ?? null;
     if (before === content) continue;
@@ -649,7 +639,6 @@ export async function commitLessons(
       mode: current ? current.mode & 0o777 : pending(path) ? 0o600 : 0o644,
     });
   }
-  if (!changes.length) return infrastructure;
   const journal = transaction(
     {
       schema: 1,
@@ -667,7 +656,6 @@ export async function commitLessons(
   return [...infrastructure, ...changes.map((change) => change.path)];
 }
 export async function captureLesson(cwd: string, input: CaptureRequest): Promise<StoreResult> {
-  input = validateCapture(input, 'capture');
   return withLessonStore(
     cwd,
     async (store) => {
@@ -680,7 +668,6 @@ export async function captureLesson(cwd: string, input: CaptureRequest): Promise
   );
 }
 export async function previewLessonReview(cwd: string, input: ReviewRequest): Promise<ReviewSnapshot> {
-  input = validateReviewRequest(input, 'review');
   return withLessonStore(cwd, async (store) => reviewSnapshot(store.main, store.files, input));
 }
 export async function applyLessonReview(
@@ -688,7 +675,6 @@ export async function applyLessonReview(
   snapshot: ReviewSnapshot,
   approvedDigest: string,
 ): Promise<StoreResult> {
-  snapshot = validateReviewSnapshot(snapshot, 'snapshot');
   check(digest, approvedDigest, 'approved digest');
   const { digest: snapshotDigest, ...content } = snapshot;
   if (approvedDigest !== snapshotDigest || snapshotDigest !== hash(stable(content)))

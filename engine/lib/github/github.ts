@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { run } from '../process/process.ts';
 import { parseKey } from '../tracker/key.ts';
+import { once } from '../tracker/once.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
 
 export class GitHubError extends Error {
@@ -257,16 +258,10 @@ export function client(cwd: string, signal?: AbortSignal, env?: NodeJS.ProcessEn
     return parsed('graphql', () => parse(answer, json(result.stdout)).data);
   }
 
-  let viewer: Promise<string> | undefined;
-  const login = () => {
-    viewer ??= call('user', false, 'user')
-      .then((raw) => parsed('user', () => parse(user, raw).login))
-      .catch((error: unknown) => {
-        viewer = undefined;
-        throw error;
-      });
-    return viewer;
-  };
+  const login = once(async () => {
+    const raw = await call('user', false, 'user');
+    return parsed('user', () => parse(user, raw).login);
+  });
 
   const connectionAt = (value: unknown, ...keys: string[]) =>
     parsed('graphql', () => parse(connection, select(value, keys)));

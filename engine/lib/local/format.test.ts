@@ -18,7 +18,7 @@ const sha = (text: string | Uint8Array) => createHash('sha256').update(text).dig
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 const author = 'a'.repeat(64);
-const person: Identity = { id: author, tip: 't', name: 'N', email: 'e@x', keys: false };
+const person: Identity = { id: author, tip: 't', name: 'N', email: 'e@x' };
 const known = new Map([[author, person]]);
 
 const op = (type: number, timestamp: number, fields: Record<string, unknown> = {}) =>
@@ -71,8 +71,6 @@ test('snapshot replays the operations', () => {
   expect(snapshot(checkBug(bugId, history, known))).toMatchObject({
     title: 'T2',
     body: 'B',
-    createOp: bugId,
-    author,
     state: 'closed',
     labels: ['a'],
     createdAt: 10,
@@ -171,7 +169,6 @@ const faults: [string, RawCommit[], string, string?, ReadonlyMap<string, Identit
   ],
   ['a timestamp that is no integer', [root, child({ ops: [op(7, 60.5)] })], 'wrong type: s'],
   ['an unknown author', [root], 'not a known identity', bugId, new Map()],
-  ['an author with a public key', [root], 'has a public key', bugId, new Map([[author, { ...person, keys: true }]])],
   [
     'operations in a merge commit',
     [root, child(), child({ name: 'u', ops: [op(7, 61)] }), child({ name: 'm', clock: 3, parents: ['s', 'u'] })],
@@ -245,7 +242,6 @@ test('checkIdentity gives the newest version of a linear history', () => {
     tip: 'two',
     name: 'new',
     email: 'new@x',
-    keys: false,
   });
 });
 

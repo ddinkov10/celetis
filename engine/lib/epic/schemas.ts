@@ -33,21 +33,7 @@ export function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function iso(text: string): boolean {
-  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|([+-])(\d{2}):(\d{2}))$/.exec(text);
-  return (
-    match !== null &&
-    Number.isFinite(Date.parse(text)) &&
-    new Date(`${match[1]}T00:00:00Z`).toISOString().slice(0, 10) === match[1] &&
-    Number(match[2]) <= 23 &&
-    Number(match[3]) <= 59 &&
-    Number(match[4]) <= 59 &&
-    Number(match[6] ?? 0) <= 23 &&
-    Number(match[7] ?? 0) <= 59
-  );
-}
-
-const timestamp = string.refine(iso, { error: 'need an ISO timestamp', abort: true });
+const timestamp = z.iso.datetime({ offset: true, error: 'need an ISO timestamp', abort: true });
 const digest = string.regex(/^[0-9a-f]{64}$/, { error: 'need a SHA-256 digest', abort: true });
 
 const issueUrl = (forms: EpicForms) =>
@@ -186,9 +172,7 @@ type Frozen<T> = T extends string | number | boolean | null | undefined
     : { readonly [Key in keyof T]: Frozen<T[Key]> };
 
 export type EpicChild = Frozen<z.output<ReturnType<typeof child>>>;
-export type EpicScenario = Frozen<z.output<ReturnType<typeof scenario>>>;
 export type EpicAcceptance = Frozen<z.output<ReturnType<typeof acceptance>>>;
-export type EpicSource = Frozen<z.output<typeof source>>;
 export type EpicTarget = Frozen<z.output<typeof target>>;
 export type AcceptedEpicResult = Frozen<z.output<typeof pass> | z.output<typeof inapplicable>>;
 export type EpicResult = Frozen<z.output<typeof result>>;

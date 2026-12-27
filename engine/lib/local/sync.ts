@@ -5,11 +5,7 @@ import { writeRefreshHint } from '../tracker/refresh-hints.ts';
 import { FormatError } from './format.ts';
 import { openStore, StoreError } from './store.ts';
 
-export class SyncError extends Error {
-  constructor(readonly line: string) {
-    super(line);
-  }
-}
+export class SyncError extends Error {}
 
 const base = ['-c', `core.hooksPath=${devNull}`];
 const bugs = 'refs/bugs/';
@@ -44,11 +40,7 @@ export async function localTips(main: string, signal?: AbortSignal): Promise<str
 const refusal = (error: unknown) =>
   error instanceof FormatError || (error instanceof StoreError && error.kind !== 'prerequisite') ? error.message : null;
 
-export async function pullIssues(
-  main: string,
-  warn: (line: string) => void,
-  signal?: AbortSignal,
-): Promise<readonly IssueKey[]> {
+export async function pullIssues(main: string, warn: (line: string) => void, signal?: AbortSignal): Promise<void> {
   const fetch = await runGit(
     [
       ...base,
@@ -82,7 +74,6 @@ export async function pullIssues(
   const after = await tips(main, bugs, signal);
   const changed = [...after].filter(([id, tip]) => before.get(id) !== tip).map(([id]) => id.slice(0, 7) as IssueKey);
   for (const key of changed) await writeRefreshHint(main, key);
-  return changed;
 }
 
 export async function pushIssues(main: string, warn: (line: string) => void, signal?: AbortSignal): Promise<void> {

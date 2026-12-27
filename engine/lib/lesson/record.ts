@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
 import { isAlias, isMap, isScalar, isSeq, parseAllDocuments } from 'yaml';
 import { z } from 'zod';
 import { type ExitCode, exits } from '../contract/contract.ts';
+import { sha256 as hash } from '../local/format.ts';
 import { digestText, lowerUuid } from '../state/schemas.ts';
 
 export class LessonError extends Error {
@@ -22,9 +22,6 @@ export const pendingHeader = '# Pending lessons\n\n| Candidate | Lesson | Date |
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 function fail(path: string, message: string): never {
   throw new LessonError(exits.usage, path, message);
-}
-export function hash(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
 }
 export function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
@@ -519,14 +516,6 @@ export function reviewChanges(files: ReadonlyMap<string, string>, input: ReviewR
     return proposal;
   });
   const targets = input.lessons.map(({ name, document }) => parseLesson(document, `${lessonsPath}/${name}.md`));
-  for (const target of targets) {
-    const path = `${lessonsPath}/${target.name}.md`;
-    if (target.name === 'index')
-      fail(
-        path,
-        'reserved name: on a case-insensitive file system index.md is a leftover catalog INDEX.md; select another name',
-      );
-  }
   const live = targets.flatMap((target) => {
     const path = `${lessonsPath}/${target.name}.md`;
     const text = files.get(path);

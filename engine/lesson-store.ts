@@ -1,7 +1,7 @@
 import { lstat, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { HostError } from './lib/command/errors.ts';
-import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
+import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { engineReader, readConfig } from './lib/config/config.ts';
 import { ConfigError, describeConfigError } from './lib/config/core.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
@@ -81,7 +81,6 @@ export async function main(argv: string[]): Promise<ExitCode> {
         error instanceof Error ? error.message : String(error),
       );
     });
-    await createOperation(checkout, { explicit: selected.explicit }, 'host');
     for (const root of new Set([checkout.main, checkout.active]))
       if (root) {
         const config = join(root, '.celetis.yaml');

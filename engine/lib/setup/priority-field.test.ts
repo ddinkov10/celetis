@@ -4,6 +4,7 @@ import { creationWarning, missingOptions } from './priority-field.ts';
 test('missingOptions names each option that the field lacks', () => {
   expect(missingOptions(['urgent', 'Medium'])).toBe('it lacks the options High, Low; add them in the GitHub settings');
   expect(missingOptions(['Low', 'medium', 'HIGH', 'Urgent'])).toBeNull();
+  expect(missingOptions([])).toContain('the options Urgent, High, Medium, Low;');
 });
 
 test('creationWarning says that nothing was made only after a refusal of GitHub', () => {

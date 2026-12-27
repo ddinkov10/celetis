@@ -115,6 +115,18 @@ export class TrackerError extends Error {
   }
 }
 
+export function noParent(n: IssueKey): TrackerError {
+  const text = `#${n} has no parent`;
+  return new TrackerError(text, {
+    text,
+    stderr: null,
+    notFound: true,
+    refused: true,
+    uncertain: false,
+    missing: null,
+  });
+}
+
 export function owned(history: readonly Authored[], self: string | null): Entry[] {
   return history.map((entry) =>
     entry.kind === 'comment'

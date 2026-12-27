@@ -365,3 +365,33 @@ describe('the kept timelines of GitHub issues', () => {
     expect(kept.size).toBe(0);
   });
 });
+
+describe('the removal of a label and of a blocker of a GitHub issue', () => {
+  const key = parseKey('7') ?? (undefined as never);
+  const blocker = parseKey('8') ?? (undefined as never);
+  const url = 'https://github.com/owner/name';
+
+  function fake(line: string) {
+    const client = {
+      parsed: (_endpoint: string, parse: () => unknown) => parse(),
+      get: async (_endpoint: string, parse: (raw: unknown) => unknown) =>
+        parse({ html_url: url, id: 1, full_name: 'owner/name' }),
+      pages: async () => [
+        { id: 5, html_url: `${url}/issues/8`, number: 8, state: 'open', title: 't', author_association: 'OWNER' },
+      ],
+      send: async (_method: string, endpoint: string) => {
+        throw new GitHubError(endpoint, line, line, line);
+      },
+      stderr: () => '',
+    } as unknown as Client;
+    return githubTracker(client);
+  }
+
+  test.each([
+    ['removeLabel', (line: string) => fake(line).removeLabel(key, 'defer')],
+    ['removeBlocker', (line: string) => fake(line).removeBlocker(key, blocker)],
+  ] as const)('%s takes a 404 as done, and rejects each other failure', async (_name, remove) => {
+    expect(await remove('gh: Not Found (HTTP 404)')).toBeUndefined();
+    await expect(remove('gh: Forbidden (HTTP 403)')).rejects.toMatchObject({ refused: true });
+  });
+});

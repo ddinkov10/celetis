@@ -13,7 +13,6 @@ export class FormatError extends Error {
 
 export const bugVersion = 4;
 export const identityVersion = 2;
-export const emptyBlob = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
 
 export const create = 1;
 export const setTitle = 2;
@@ -42,12 +41,11 @@ export type Pack = Readonly<{
   id: string;
   commit: string;
   editClock: number;
-  createClock: number | null;
   author: string;
   ops: readonly Op[];
 }>;
 export type Bug = Readonly<{ id: string; tip: string; createClock: number; editClock: number; packs: readonly Pack[] }>;
-export type Identity = Readonly<{ id: string; tip: string; name: string | null; email: string | null; keys: boolean }>;
+export type Identity = Readonly<{ id: string; tip: string; name: string | null; email: string | null }>;
 export type IdentityCommit = Readonly<{
   commit: string;
   parents: readonly string[];
@@ -61,8 +59,6 @@ export type SnapshotEvent =
 export type Snapshot = Readonly<{
   title: string;
   body: string;
-  createOp: string;
-  author: string;
   state: 'open' | 'closed';
   labels: readonly string[];
   comments: readonly Comment[];
@@ -92,7 +88,6 @@ const rules = {
   field: 'an operation field has the wrong type',
   merge: 'a merge commit has operations',
   author: 'the pack author is not a known identity',
-  key: 'the pack author has a public key',
   ref: 'the ref name is not the ID of the first operation',
   rootPack: 'the root pack is not a single create operation',
   lateCreate: 'a create operation is outside the root pack',
@@ -387,12 +382,10 @@ export function checkBug(ref: string, commits: readonly RawCommit[], identities:
     if (c.parents.length > 1 && ops.length > 0) throw new FormatError(rules.merge, c.commit);
     const identity = identities.get(author);
     if (!identity) throw new FormatError(rules.author, c.commit);
-    if (identity.keys) throw new FormatError(rules.key, c.commit);
     return {
       id: sha256(blob),
       commit: c.commit,
       editClock: clockOf(c.commit),
-      createClock: c === root ? createClock : null,
       author,
       ops,
     };
@@ -461,7 +454,7 @@ export function checkIdentity(ref: string, chain: readonly IdentityCommit[]): Id
   });
   if (sha256(first.version ?? new Uint8Array()) !== ref) throw new FormatError(rules.identityRef, ref);
   const latest = versions.at(-1);
-  return { id: ref, tip: last.commit, name: latest?.name ?? null, email: latest?.email ?? null, keys: false };
+  return { id: ref, tip: last.commit, name: latest?.name ?? null, email: latest?.email ?? null };
 }
 
 const text = (op: Op, name: string) => String(op.fields[name]);
@@ -473,8 +466,7 @@ const list = (op: Op, name: string): readonly string[] => {
 
 export function snapshot(bug: Bug): Snapshot {
   const createOp = bug.packs[0]?.ops[0];
-  const author = bug.packs[0]?.author;
-  if (createOp?.type !== create || author === undefined) throw new FormatError(rules.rootPack);
+  if (createOp?.type !== create) throw new FormatError(rules.rootPack);
   const replay = bug.packs.flatMap((pack) => pack.ops.map((op) => ({ op, author: pack.author })));
   let title = text(createOp, 'title');
   let body = text(createOp, 'message');
@@ -544,8 +536,6 @@ export function snapshot(bug: Bug): Snapshot {
   return {
     title,
     body,
-    createOp: createOp.id,
-    author,
     state,
     labels: [...labels].sort(),
     comments: comments.map((c) => ({ ...c })),

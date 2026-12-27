@@ -18,6 +18,7 @@ import {
   type Issue,
   type IssueFile,
   issueData,
+  noParent,
   owned,
   type Tracker,
   TrackerError,
@@ -456,43 +457,17 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
     parent: guard(async (n: IssueKey) => {
       const { bug, shot } = await load(n);
       const parent = parentOf(bug, shot);
-      if (parent === null)
-        throw new TrackerError(`#${n} has no parent`, {
-          text: `#${n} has no parent`,
-          stderr: null,
-          notFound: true,
-          refused: true,
-          uncertain: false,
-          missing: null,
-        });
+      if (parent === null) throw noParent(n);
       return { key: keyOf(parent), url: urlOf(keyOf(parent)) };
     }),
     labels: async () => [...labels],
     createLabel: async () => false,
     createIssue: guard(async ({ title, body, labels: names }) => {
-      const at = time(Math.floor(Date.now() / 1000));
-      const { id } = await store.create(
+      const bug = await store.create(
         { type: create, fields: { title, message: body, files: [] } },
         names.length === 0 ? [] : [{ type: labelChange, fields: { added: [...names], removed: [] } }],
       );
-      const key = keyOf(id);
-      return {
-        key,
-        title,
-        url: urlOf(key),
-        parent: null,
-        state: 'open',
-        labels: [...new Set(names)].sort(),
-        body,
-        comments: 0,
-        createdAt: at,
-        updatedAt: at,
-        closedAt: null,
-        pull: false,
-        blockerCount: null,
-        openBlockerCount: null,
-        priority: null,
-      };
+      return issueOf(bug, snapshot(bug));
     }),
     comment: guard(async (n: IssueKey, text: string) => {
       const { bug } = await load(n);
@@ -589,7 +564,7 @@ export function localTracker(main: string, signal?: AbortSignal): Tracker {
         await pullIssues(main, warn, signal);
         await pushIssues(main, warn, signal);
       } catch (error) {
-        if (error instanceof SyncError) throw failure(new Error(error.line));
+        if (error instanceof SyncError) throw failure(error);
         throw error;
       }
       return true;

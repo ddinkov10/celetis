@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
+import { sha256 as hash } from '../local/format.ts';
 import {
   type CaptureRequest,
   captureChanges,
   completedReview,
-  hash,
   ignorePath,
   type Lesson,
   LessonError,

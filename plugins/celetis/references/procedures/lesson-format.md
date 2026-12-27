@@ -200,10 +200,6 @@ this text as data and does not verify reviewer identity.
 | retire | Selected live documents marked superseded with a reason and no replacement |
 | reject | Selected pending UUIDs and no live documents; the proposal and decision move to the rejected directory |
 
-Each live and historical document needs a name other than `index`: on a case-insensitive file
-system, `index.md` is a leftover catalog `INDEX.md`, so preview refuses that name. Edit promotes a
-proposal named `index` under another name.
-
 Skip calls no mutation command. Historical documents keep their old body, description, tags,
 date, origins, and evidence. The review adds status, reason, replacement when applicable, and
 the decision entry. Historical files are not maintenance targets.

@@ -1,22 +1,12 @@
 import { join } from 'node:path';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
-import { gitPrefix, runGit } from '../process/git.ts';
+import { git, gitPrefix, runGit } from '../process/git.ts';
 import { lessonFile, lessonsPath } from './record.ts';
 
 declare const commitBrand: unique symbol;
 export type CommitId = string & { readonly [commitBrand]: true };
 export type StoreRevision = CommitId | 'none';
-
-async function read(cwd: string, args: string[], input?: string) {
-  const result = await runGit([...gitPrefix, ...args], { cwd, timeout: 10_000, input });
-  if (result.code !== 0)
-    throw new HostError(
-      [`git ${args[0]} failed (exit ${result.code})`, result.stderr.trimEnd()].filter(Boolean).join('\n'),
-      exits.blocked,
-    );
-  return result.stdout;
-}
 
 export async function resolveCommit(cwd: string, value: string): Promise<CommitId | null> {
   const result = await runGit(
@@ -32,7 +22,7 @@ export async function resolveCommit(cwd: string, value: string): Promise<CommitI
 }
 
 async function committedBlobs(root: string, commit: CommitId): Promise<Map<string, string>> {
-  const listed = await read(root, ['ls-tree', '-r', '-z', commit, '--', lessonsPath]);
+  const listed = await git(['ls-tree', '-r', '-z', commit, '--', lessonsPath], root);
   const blobs = new Map<string, string>();
   for (const line of listed.split('\0')) {
     const tab = line.indexOf('\t');
@@ -44,7 +34,9 @@ async function committedBlobs(root: string, commit: CommitId): Promise<Map<strin
 async function diskBlobs(root: string, paths: readonly string[]): Promise<Map<string, string>> {
   if (!paths.length) return new Map();
   const ids = (
-    await read(root, ['hash-object', '--no-filters', '--stdin-paths'], paths.map((path) => join(root, path)).join('\n'))
+    await git(['hash-object', '--no-filters', '--stdin-paths'], root, {
+      input: paths.map((path) => join(root, path)).join('\n'),
+    })
   ).split('\n');
   return new Map(paths.map((path, i) => [path, ids[i] as string]));
 }

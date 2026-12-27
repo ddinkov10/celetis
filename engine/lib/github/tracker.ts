@@ -277,6 +277,10 @@ const graphqlEntry: z.ZodType<Authored[]> = z.union([
 const createPriority =
   'mutation($ownerId: ID!) { createIssueField(input: {ownerId: $ownerId, name: "Priority", dataType: SINGLE_SELECT, options: [{name: "Urgent", color: RED, priority: 1}, {name: "High", color: ORANGE, priority: 2}, {name: "Medium", color: YELLOW, priority: 3}, {name: "Low", color: GRAY, priority: 4}]}) { issueField { __typename } } }';
 
+function ignoreMissing(error: unknown): void {
+  if (!(error instanceof GitHubError && error.notFound)) throw error;
+}
+
 function trackerError(error: GitHubError): TrackerError {
   const read = /^issues\/([^/?]+)$/.exec(error.endpoint);
   return new TrackerError(error.message, {
@@ -509,18 +513,14 @@ export function githubTracker(client: Client): Tracker {
     async removeBlocker(n: IssueKey, blocker: IssueKey) {
       const found = (await listBlockers(n)).find((item) => item.blocker.key === blocker);
       if (found === undefined) return;
-      await send('DELETE', `issues/${n}/dependencies/blocked_by/${found.id}`).catch((error: unknown) => {
-        if (!(error instanceof GitHubError && error.notFound)) throw error;
-      });
+      await send('DELETE', `issues/${n}/dependencies/blocked_by/${found.id}`).catch(ignoreMissing);
     },
     async setPriority(n: IssueKey, level: Priority | null) {
       const field = await findPriorityField();
       if (field === null) return 'field';
       const values = `issues/${n}/issue-field-values`;
       if (level === null) {
-        await send('DELETE', `${values}/${field.fullDatabaseId}`).catch((error: unknown) => {
-          if (!(error instanceof GitHubError && error.notFound)) throw error;
-        });
+        await send('DELETE', `${values}/${field.fullDatabaseId}`).catch(ignoreMissing);
         return null;
       }
       const value = field.options.find((name) => name.toLowerCase() === level);
@@ -584,9 +584,7 @@ export function githubTracker(client: Client): Tracker {
       await send('POST', `issues/${n}/labels`, { fields: { labels: names } });
     },
     async removeLabel(n: IssueKey, name: string) {
-      await send('DELETE', `issues/${n}/labels/${encodeURIComponent(name)}`).catch((error: unknown) => {
-        if (!(error instanceof GitHubError && error.notFound)) throw error;
-      });
+      await send('DELETE', `issues/${n}/labels/${encodeURIComponent(name)}`).catch(ignoreMissing);
     },
     async edit(n: IssueKey, fields: Edit) {
       await send('PATCH', `issues/${n}`, { fields });

@@ -45,7 +45,7 @@ export type Store = Readonly<{
   writable(): Promise<string | null>;
   self(): Promise<string | null>;
   author(): Promise<string>;
-  create(first: NewOp, next: readonly NewOp[]): Promise<Readonly<{ id: string; opIds: readonly string[] }>>;
+  create(first: NewOp, next: readonly NewOp[]): Promise<Bug>;
   append(id: string, ops: readonly NewOp[], files?: readonly Uint8Array[]): Promise<readonly string[]>;
   merge(id: string, remote: string): Promise<void>;
   mergeIdentity(id: string, remote: string): Promise<void>;
@@ -367,7 +367,7 @@ export function openStore(main: string, signal?: AbortSignal): Store {
     if (!(await move(`${identityRefs}${id}`, tip, zero)))
       throw new StoreError('blocked', `${identityRefs}${id} exists already; nothing was written`);
     await must(['config', '--local', 'git-bug.identity', id]);
-    state.identities.set(id, { id, tip, name, email, keys: false });
+    state.identities.set(id, { id, tip, name, email });
     return id;
   }
 
@@ -459,7 +459,7 @@ export function openStore(main: string, signal?: AbortSignal): Store {
       const bug = checkBug(id, commits, state.identities);
       if (!(await move(`${bugRefs}${id}`, bug.tip, zero)))
         throw new StoreError('blocked', `${bugRefs}${id} exists already; nothing was written`);
-      return { id, opIds: [id, ...nextOps.map((op) => sha256(op))] };
+      return bug;
     },
 
     async append(id, ops, files = []) {
