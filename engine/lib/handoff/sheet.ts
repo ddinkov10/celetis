@@ -1,3 +1,4 @@
+import { headingForm, lineForms } from './findings.ts';
 import type { Cause } from './state.ts';
 
 export type SheetKind = 'implementer' | 'reviewer' | 're-review';
@@ -157,6 +158,7 @@ export type PromptInput = Readonly<{
   cause: Cause;
   report: string | null;
   withdrawn: readonly string[];
+  fix: Readonly<{ findings: string; report: string; start: string }> | null;
 }>;
 
 function repairLines(cause: Cause): string[] {
@@ -177,6 +179,19 @@ function repairLines(cause: Cause): string[] {
   }
 }
 
+function fixLines({ findings, report, start }: NonNullable<PromptInput['fix']>): string[] {
+  return [
+    `The report ${report} needs one line for each heading \`${headingForm}\` of ${findings}. The gate refuses the task without them.`,
+    'Write the lines after your last commit, each in one of these two forms:',
+    ...lineForms,
+    `Take each place from \`git diff ${start}..HEAD\`. The line is a line of the file at HEAD, inside a hunk.`,
+    'The path starts at the Git top level, with no `a/` or `b/`.',
+    'For a removed text, take a line next to the removal. For a deleted file, take a line of the old file.',
+    'Use the second form only for a finding that the diff cannot show. The re-reviewer reads the reason.',
+    'A later commit can move the lines, so check each line again after a repair.',
+  ];
+}
+
 export function promptText(input: PromptInput): string {
   const resumed = input.action === 'resume';
   const lines = [
@@ -186,6 +201,7 @@ export function promptText(input: PromptInput): string {
     `Read the sheet whole before any other step: ${input.sheet}`,
     'Then read each file that the sheet names.',
     ...repairLines(input.cause),
+    ...(input.fix ? fixLines(input.fix) : []),
   ];
   if (input.report !== null && !resumed)
     lines.push(`An earlier implementer wrote ${input.report}. Read it to learn what it tried.`);

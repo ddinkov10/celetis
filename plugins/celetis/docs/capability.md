@@ -185,8 +185,26 @@ an active lesson that the plan names for the task holds `For Task <N>: ` in its 
 `For Task <N>: <lesson name>: <text>` of `progress.md`. The `reason` names each such lesson and the start of its
 line.
 
+For a plan task, `review` with `findings` also exits 3 for a findings file with one of these faults:
+
+- It has no heading `## Finding <id>: <title>`, of any level, outside a code block.
+- It has a finding heading in another form.
+- Two of its headings have the same ID.
+- The report of the task has a line for one of its IDs.
+
+The `reason` names each fault and the path of the file. An ID holds letters, digits, `.`, `_`, and `-`. Its first
+character is a letter or a digit.
+
 The act `gate` first checks that the record admits a gate. For a plan task, it then checks that `HEAD` has a commit after the
-start of the review. A refusal runs nothing. Then it runs the words after `--`
+start of the review.
+
+In a fix round, the state file names a findings file. `gate` then checks the report of the task for each ID of that
+file. The report needs the line `Finding <id>: fixed at <path>:<line>` or
+`Finding <id>: no hunk, because <reason>`. The last line of an ID counts. The place must be in a hunk of the diff from
+the start of the review to `HEAD`, with 3 lines of context. The new range of the hunk counts. For a deleted file, the
+old range counts. A findings file with no ID gets no check.
+
+A refusal runs nothing. Then `gate` runs the words after `--`
 in the checkout with no shell and with no input. It holds no record lock during the run. The file
 `.celetis/scratch/build/<n>/gate-<task>-<k>.log` gets the command, its stdout and stderr, and its exit status. Each run
 takes the next free `<k>`. Each result of a run gives this file as `log`, also a stop. Exit 0 of the command is a
@@ -197,6 +215,8 @@ In these cases `gate` records nothing, and the same act can run again:
 
 - The command cannot start: exit 2.
 - The commit range of a plan task is empty: exit 3 before the command runs.
+- In a fix round, a finding has no valid line: exit 3 before the command runs.
+- The findings file of a fix round is lost, empty, or not readable: exit 3 before the command runs.
 - The review package fails: exit 3 with the line of the script.
 - A signal ends the command on macOS or Linux: exit 6 with the signal and the log.
 

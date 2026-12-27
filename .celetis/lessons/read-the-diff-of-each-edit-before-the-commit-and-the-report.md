@@ -132,6 +132,22 @@
         "detail": "Before the scoped re-review, the coordinator checks that each finding marked fixed names a file and line inside a hunk of the fix diff, and refuses the report when one does not. This check does not reject the incident of #546, because a hunk does not show that the whole item holds; that part stays text. The structural work needs separate authorization; this review changes lesson data only.",
         "owner": "the maintainer of the plugin celetis"
       }
+    },
+    {
+      "id": "4f90108c-cc2e-4f03-94b6-7b9df22e04e2",
+      "requestDigest": "828fb980450c81110f5a66d561bd857ee9c3c1203736aa761bc37f60bd8cb777",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #646; claude child opus/high\n\nRecord of the check issue #646 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the recorded mistake of incident c41ba953, a finding reported as fixed with no hunk in the fix diff. Correction of the Fix section only: it now says which part is enforced and which parts stay text. The Rule section stays as it is, because the spec of #646 excludes a change of the rule. The incidents and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "read-the-diff-of-each-edit-before-the-commit-and-the-report"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: lineFaults in engine/lib/handoff/findings.ts. requireFindingLines in engine/lib/handoff/handoff.ts calls it, and gate of engine/dispatch.ts calls that before the gate command. In a fix round, dispatch gate <n> <N> of a plan task exits 3 when a finding of the findings file has no valid line in the report, or when its line names a place that is in no hunk of the fix diff. Parts that stay text: whether a hunk that covers the place fixes the finding or makes the whole item hold (#546, d07ae15c), also when only its context lines cover the place; whether a reason after \"no hunk, because\" is true; which removed line is intended (#262, and #265 Task 6), because no finding existed and code cannot tell; a wrong description of committed text (#265 Task 4, 029908d5); a fix round after next --base, whose range starts at the base commit of the task, so a hunk of the first build can cover the place, and which has no line check when the task state was lost, because the new state names no findings file; the inline flow; and the tasks final, verify-<k>, and land-<k>.",
+        "reference": "#646",
+        "evidence": "The curation child ran both checks at 7f561b79. (1) bun test ./engine/lib/handoff/findings.test.ts: 17 pass, 0 fail; the case \"refuses findings that the fix diff has no hunk for, as in c41ba953\" holds the recorded mistake. (2) lineFaults on the inputs of that case, a reconstruction of c41ba953 because the commits 1ef7e18 and b7e90bb are not in the repository: \"K3 names engine/board/README.md:1217, which is in no hunk of the fix diff\" and \"K4 names engine/board/README.md:1248, which is in no hunk of the fix diff\"; with hunks at both places: []; with a report in prose and no finding line: \"K3 has no line\" and \"K4 has no line\". Not run by the child: the integration test \"a fix round needs a line for each finding\" of tests/integration/agent-calls.test.ts, which the lane reports as passed at 7f561b79 (exit 3 of the real gate, no gate command run)."
+      }
     }
   ]
 }
@@ -172,6 +188,8 @@ Proposed prevention, as text: make each file edit in a call of its own, and trea
 Proposed structural follow-up, which needs separate authorization: the coordinator checks before the scoped re-review that each finding marked fixed names a file and line inside a hunk of the fix diff, and refuses the report when one does not. The rest stays text: which removed lines are intended, and which hunk fixes which finding, need judgment, and the gate cannot tell an intended deletion of a heading from an unintended one.
 
 After #546, proposed as text: the repair report gives, for each item, the command or the line that shows the item after the last edit. The verify gate does not check the wrap of `DESIGN.md`. The hunk check above does not reject this incident, because a hunk shows an edit and not its result.
+
+Enforced since #646 for one part: in a fix round of a plan task, `dispatch gate` exits 3 before the gate command when a finding has no valid line in the report. It refuses also a line whose place is in no hunk of the fix diff. This check replaces the coordinator check that the paragraphs above propose. These parts stay text: whether the hunk fixes the finding (#546), whether a reason after `no hunk, because` is true, which removed lines are intended (#262, and Task 6 of #265), and whether a description of committed text is right (Task 4 of #265). The inline flow and the tasks `final`, `verify-<k>`, and `land-<k>` also have no such check.
 
 ## Detection signature
 

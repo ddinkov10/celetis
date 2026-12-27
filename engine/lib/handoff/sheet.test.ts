@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { lineForms } from './findings.ts';
 import {
   decisionsOf,
   lessonPathsOf,
@@ -212,7 +213,9 @@ describe('promptText', () => {
     cause: { kind: 'start' } as const,
     report: null,
     withdrawn: [],
+    fix: null,
   };
+  const fix = { findings: '/c/task-2-findings-1.md', report: '/c/task-2-report.md', start: 'abc123' };
 
   test('starts with the issued line and the CAP reason', () => {
     const lines = promptText(base).split('\n');
@@ -267,6 +270,22 @@ describe('promptText', () => {
     expect(text).toMatch(/replace/);
     expect(text).toContain('.celetis/lessons/old.md');
     expect(text).not.toContain('/c/task-2-report.md');
+  });
+
+  test('gives the line forms, the files, and the diff for each cause of a fix round', () => {
+    for (const cause of [
+      { kind: 'findings', file: fix.findings },
+      { kind: 'gate', name: 'verify', log: '/c/gate-2-1.log' },
+      { kind: 'blocked' },
+    ] as const) {
+      const text = promptText({ ...base, action: 'resume', cause, fix });
+      for (const part of [...lineForms, fix.findings, fix.report, 'git diff abc123..HEAD', 'Git top level'])
+        expect(text).toContain(part);
+    }
+  });
+
+  test('gives no line form with no findings file', () => {
+    for (const form of lineForms) expect(promptText(base)).not.toContain(form);
   });
 
   test('lists no withdrawn path when none is withdrawn', () => {

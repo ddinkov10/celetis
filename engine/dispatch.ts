@@ -43,6 +43,7 @@ import {
   prepare,
   readState,
   requireAnswers,
+  requireFindingLines,
   reviewedOf,
   reviewPackage,
   workspaceOf,
@@ -380,6 +381,7 @@ async function gate(
 
   if (handoff && state && (await resolveCommit(checkout, 'HEAD')) === state.start)
     throw new HandoffError(`empty commit range: no commit after ${state.start}`, exits.prerequisite);
+  if (handoff && state) await requireFindingLines(handoff, state);
   const { end, log } = await runGate({ checkout, folder, task, command });
   if (end.kind === 'unstarted') throw new HandoffError(`the gate command cannot start: ${end.reason}`, exits.usage);
   if (end.kind === 'signal')
@@ -511,7 +513,9 @@ export async function main(argv: string[]): Promise<ExitCode> {
       });
       if (act.act === 'gate') return printResult(await gate(act, active, handoff, { host, id: session }, context));
       const findings =
-        act.act === 'review' && act.findings !== undefined ? await findingsFile(resolve(cwd, act.findings)) : null;
+        act.act === 'review' && act.findings !== undefined
+          ? await findingsFile(handoff, resolve(cwd, act.findings))
+          : null;
       const reply = await withRecord<Reply>(host, session, async (saved) => {
         const record = saved ?? emptyRecord(host, session);
         const changed =

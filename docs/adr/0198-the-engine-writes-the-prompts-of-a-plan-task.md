@@ -8,6 +8,7 @@
 
 - [Issue #497](https://github.com/ddinkov10/celetis/issues/497): the spec (the body of the issue). In this record, "Approaches", "The acts", and "The plan" name parts of it.
 - [Issue #644](https://github.com/ddinkov10/celetis/issues/644): the refusal for a lesson with no answer.
+- [Issue #646](https://github.com/ddinkov10/celetis/issues/646): the refusal for a finding with no hunk.
 - [ADR-0040](0040-the-planner-chooses-the-build-flow.md): this record edits its rule in place. A plan of 1 or 2 tasks is `inline`.
 - [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md) and [ADR-0176](0176-one-mismatched-dispatch-gets-one-recorded-repair.md): the attempts, the rounds, the pairs, and the stops stay as they are.
 - [ADR-0185](0185-the-engine-observes-each-task-loop-call-on-claude-code-and-opencode.md): the first line of a prompt stays the issued CAP line, because the host hook compares it.
@@ -37,7 +38,11 @@ The engine writes the prompt of a plan task, and the controller sends it as the 
 - `dispatch review <n> <N> findings <file>|blocked` returns the prompt of the fix or of the fresh implementer.
 - The forms for `final`, `verify-<k>`, and `land-<k>` keep the digits, and the session writes their prompts as before.
 - `dispatch next` for the implementer of a plan task exits 3 when a lesson asks for an answer that the ledger does not hold. Only the active lessons that the plan names for the task count. A lesson asks when its rule holds the text `For Task <N>: `. The answer is the line `For Task <N>: <lesson name>: <text>` of `progress.md`. The refusal comes before the engine changes the dispatch record. The engine does not judge the text of the answer. The trigger is the text of the rule, because the engine knows no lesson by name. The text that asks a session for the line also starts the check.
-- The prompt has the issued line, the `CAP reason:` line of the task, and one instruction: read the sheet whole. The sheet points to the upstream template and to the build rules of the role.
+- The findings file of a plan task gives each accepted finding a heading `## Finding <id>: <title>`. The act `review` with `findings` exits 3 for a file with no such heading or with a heading in another form. It also exits 3 for two equal IDs, or for an ID with a line in the report of the task. It then changes no record and no state.
+- In a fix round, the report of the task needs one line for each ID: `Finding <id>: fixed at <path>:<line>` or `Finding <id>: no hunk, because <reason>`. The prompt of the implementer gives both forms.
+- In a fix round, `gate` exits 3 before the gate command when an ID has no valid line. A place that is in no hunk is not valid. The diff goes from the start of the review to `HEAD`. The `gate` act also exits 3 for a lost, empty, or unreadable findings file, and for a failed `git diff`. The hunks have 3 lines of context, whatever the Git config says.
+- The engine does not judge that a hunk fixes its finding, and it does not judge the reason. The re-reviewer judges each finding and reads the reason.
+- The prompt has the issued line, the `CAP reason:` line of the task, and the instruction to read the sheet whole. The sheet points to the upstream template and to the build rules of the role. A repair prompt also names its cause. In a fix round, the prompt of the implementer gives the line forms.
 - The workspace of the plan is `.celetis/scratch/build/<n>/` ([#507](https://github.com/ddinkov10/celetis/issues/507)). The engine makes this folder, and gives `task-brief` and `review-package` their output files in it. It first checks that the plan file exists, because with no plan file these scripts use the default workspace of Superpowers.
 - The state of a task is the file `task-<N>.json` in the workspace of the plan. It holds four values: `base`, `start`, `reviewed`, and `findings`.
 - The plan gives the engine the CAP line, the lesson lines, and `Lessons read at:`. The list "Read first" of a task names the principles. A child reads the list of its own task and no other list.
@@ -52,6 +57,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - Serves: 1 Intent to release: the path from intent to the trunk costs less for each change.
 - Serves: 2 Autonomous steps: the session clears the refusal for a lesson answer with one line for each such lesson, and no person acts.
+- Serves: 2 Autonomous steps: a correction of the report or of the findings file clears the refusal for a finding, and no person acts.
 - Serves: 4 Product neutrality: the session gives the gate command, and the engine knows no product and no lesson by name.
 - Tension: 2 Autonomous steps. A recorded gate fail uses an attempt also when the environment caused it. The engine already stops at attempt 4, and one act that runs and records the gate serves goal 1.
 - Hard limits and non-goals: none touched.
@@ -70,6 +76,13 @@ For the lesson answer, the spec of #644 names these rejected approaches:
 - **A new key or a tag in the lesson file starts the check.** An older engine refuses the whole lesson store for a new key. A tag sorts lessons today. Both can differ from the rule text.
 - **The engine writes the line itself.** The rule of `audit-each-written-document-with-a-fresh-reader` says that the controller names the reader, and the engine does not know which reader fits.
 
+For the check of the finding lines, the spec of #646 names these rejected approaches:
+
+- **Only the lines in the report, with no IDs in the findings file.** It is smaller. But the engine then does not know the findings of the round, and a line of an earlier round can pass.
+- **The controller compares the report with the diff.** It is only agent text, so no code rejects the mistake.
+- **The refusal at `next` for the reviewer, or after the gate command.** The gate pass issues the reviewer itself. So a later refusal comes after a full gate run, and the pass is already recorded.
+- **The engine finds the hunk for each finding from the places in the findings file.** A correct fix is often in another file, so the engine refuses correct fixes.
+
 ## Consequences
 
 - The controller reads fewer templates and runs fewer fixed turns. The saving has a ceiling of 9.2% for the turns.
@@ -79,6 +92,9 @@ For the lesson answer, the spec of #644 names these rejected approaches:
 - A 2-task plan has no task reviews, so its final review is the only review.
 - A build from before the update can get one refusal for a task whose lesson asks for an answer. The reason names the line.
 - An edit of a lesson rule that removes the text `For Task <N>: ` turns the check off with no message.
+- A wrong line in the report costs one more turn of the implementer, but no attempt and no gate run.
+- A session that is open during the update can get one refusal at `review` for findings with no headings. The reason names the heading form.
+- A findings file from before the update with no finding heading has no ID, so `gate` does not check it.
 
 ## Reconsider when
 

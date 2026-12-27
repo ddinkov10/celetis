@@ -21,7 +21,7 @@ const readAtLine = /^Lessons read at: (.*)$/;
 const lessonLine = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?`\.celetis\/lessons\/([A-Za-z0-9][\w.-]*)\.md`/;
 const fence = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/;
 
-function openLines(lines: readonly string[]): { line: string; index: number }[] {
+export function openLines(lines: readonly string[]): { line: string; index: number }[] {
   const kept: { line: string; index: number }[] = [];
   let open: string | null = null;
   lines.forEach((line, index) => {

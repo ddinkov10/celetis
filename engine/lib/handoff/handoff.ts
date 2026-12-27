@@ -12,6 +12,7 @@ import { runGit } from '../process/git.ts';
 import { childEnv, run } from '../process/process.ts';
 import { writeAtomic } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import { findingIds, headingForm, lineFaults, lineForms, roundFaults } from './findings.ts';
 import { lessonCure, PlanError, type PlanTask, parseBrief } from './plan.ts';
 import {
   decisionsOf,
@@ -252,7 +253,7 @@ export async function requireAnswers({ lessons, folder, task }: Handoff): Promis
   checkAnswers(lessons, (await textOf(ledger)) ?? '', task, ledger);
 }
 
-export async function findingsFile(path: string): Promise<string> {
+export async function findingsFile(handoff: Handoff, path: string): Promise<string> {
   let text: string;
   try {
     text = await readFile(path, 'utf8');
@@ -260,7 +261,50 @@ export async function findingsFile(path: string): Promise<string> {
     throw refuse(`cannot read the findings file ${path}: ${message(error)}`);
   }
   if (!text.trim()) throw refuse(`the findings file ${path} is empty`);
+  const faults = roundFaults(text, (await textOf(handoff.report)) ?? '');
+  if (faults.length)
+    throw refuse(
+      `the findings file ${path} is not usable: ${faults.join('; ')}. Give each finding the heading \`${headingForm}\`, with an ID that no earlier finding has.`,
+    );
   return slashed(path);
+}
+
+export async function requireFindingLines(handoff: Handoff, state: TaskState): Promise<void> {
+  const { findings } = state;
+  if (findings === null) return;
+  const text = await readFile(findings, 'utf8').catch(() => '');
+  if (!text.trim())
+    throw refuse(
+      `the findings file ${findings} is lost, empty, or not readable. Write it again at the same path with the same IDs, then run the gate again.`,
+    );
+  const ids = findingIds(text);
+  if (!ids.length) return;
+  const range = `${state.start}..HEAD`;
+  // The flags keep the hunks and the paths the same whatever the Git config of the person or the project says.
+  const diff = await runGit(
+    [
+      '-c',
+      'core.quotePath=false',
+      'diff',
+      '-U3',
+      '--inter-hunk-context=0',
+      '--find-renames',
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
+      '--no-relative',
+      '--no-ext-diff',
+      '--no-textconv',
+      '--no-color',
+      range,
+    ],
+    { cwd: handoff.checkout },
+  );
+  if (diff.code !== 0) throw refuse(`git diff ${range} failed: ${diff.stderr.trim()}`);
+  const faults = lineFaults(ids, (await textOf(handoff.report)) ?? '', diff.stdout);
+  if (faults.length)
+    throw refuse(
+      `the report ${handoff.report} does not cover the findings of the fix diff ${range}: ${faults.join('; ')}. For each, the report needs the line \`${lineForms[0]}\` or \`${lineForms[1]}\`. Run \`dispatch next ${handoff.issue} ${handoff.task} implementer\`, then the gate again.`,
+    );
 }
 
 // Short names keep the path below the length limit of Windows.
@@ -308,5 +352,9 @@ export async function childPrompt(
     cause,
     report: dispatch.role === 'implementer' && (await isFile(report)) ? report : null,
     withdrawn: earlier.filter((path) => !current.has(path)),
+    fix:
+      dispatch.role === 'implementer' && state.findings !== null
+        ? { findings: state.findings, report, start: state.start }
+        : null,
   });
 }
