@@ -86,7 +86,7 @@ lifetime", and "Usage-limit exception", before continuing. With that procedure s
 ## Step 3: the landing
 
 While the change is not on the lane base, each run of this step starts in the lane checkout. The return to the main checkout comes later. Each such run also starts with the curation of the lesson queue by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing". In `verify`, while the change is not on the lane base, post the new decisions by `<plugin>/references/procedures/stop/decide.md`, "The comment". Post them in the lane checkout. A run after a refusal
-curates again. An empty queue starts no child, and a curation failure goes into the report: the
+curates again. An empty queue starts no child, except for an issue with the label `lesson-check` that still needs a record in its lesson. A curation failure goes into the report: the
 step goes on to `land`. A run of `land <n> '<subject>'` again curates nothing when the change is on the lane base.
 This is so after exit 7, and after a landing that stopped once a `land:` line said that the change is there.
 It is also so for the retry after a 128+n or after `so the change can be on it` (the 128+n bullet below says why).
@@ -95,17 +95,10 @@ The full suite runs once, on the tree that lands, so the session runs no full su
 `land`: with the landing `merge`, `land` runs the `suite` file of `.celetis.yaml` in the lane, at
 the tip that it lands; with the landing `pr`, the CI of the lane PR runs it.
 
-When a master daemon of the repository runs, it runs the landing, with the environment of the shell
-that started it, except `PORT`, which only its board reads, and `land` prints its output and exits
-with its status. With a daemon of another engine revision, `land <n> '<subject>'` exits 3 with a
-line that names the restart of the daemon (exit 3 below). With no daemon, `land` runs the landing in its own process,
-with the environment of its own shell, and the same lines and exit classes.
-
-When a daemon runs, it runs one landing at a time for the repository, in the order of the requests. A landing
-that waits behind another prints `land: #<n> waits for the landing of #<m> in the daemon PID
-<pid>` first and nothing more until its turn. That is no stall: wait for its exit. At its turn it
-starts from the state that the earlier landing left, so `land <n> '<subject>'` can end with exit
-4 (`repair`) at its start, as step 4 says.
+`<plugin>/docs/workflow.md`, "A landing", says which process runs the landing, and with which environment.
+A landing that waits behind another prints `land: #<n> waits for the landing of #<m> in the daemon PID
+<pid>` first and nothing more until its turn. That is no stall: wait for its exit. `land <n> '<subject>'` can
+then end with exit 4 (`repair`) at the start of its turn (step 4). Exit 3 can name the restart of the daemon (below).
 
 Return to the main checkout, keeping the lane, and check that the session is in the main checkout
 (`<plugin>/references/procedures/landing/<host>.md`). Run `celetis --agent <host> land <n> '<subject>'`
@@ -129,7 +122,8 @@ The exit status of `land <n> '<subject>'` gives the result (`<plugin>/docs/workf
   An example is
   `land: the main checkout did not move to origin/<trunk>; run git pull on <trunk> there`. It is no
   stop. Quote each such line verbatim in the last message of the step. Run no command for it, post no
-  comment, and add no label for it. **A check by hand** (an item of "After the landing" in
+  comment, and add no label for it. A line about the issue for a check of a lesson is no act of the
+  maintainer: report it apart in that message. Such a line starts with `land: opened #<k> for a check`, or is a warning about that issue. **A check by hand** (an item of "After the landing" in
   `### Your steps` of the plan) is no stop either: quote that list verbatim in the last message of
   the step, after the quoted `land:` lines, run no command for it, and post no comment and add no
   label for it.
@@ -203,6 +197,9 @@ go to step 3. On exit 4 of `worktree <n>`, the merge is the fix. Resolve it by t
 A refusal whose line names the lessons of the lane (`the lessons of <branch> do not validate`) is
 fixed by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Lesson conflicts"; a fix task brief
 carries that path.
+
+A refusal whose line says that no lesson `records its result` is fixed by "The record of a check issue"
+of the same file. Then go to step 3. Change no label and no title to get past it.
 
 On `has no net change against`, when the issue still needs a change, build and commit it in the lane, then
 go on as for each other fix. Else the lane has nothing to land: go to step 5. Do not discard the issue:

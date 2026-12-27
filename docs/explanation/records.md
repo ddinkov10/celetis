@@ -36,6 +36,8 @@ flowchart LR
     M[a correction of the agent] --> P[lesson skill]
     P --> Q[.celetis/lessons/_pending/]
     Q -->|curation before land| L
+    L -->|a landing opens an issue| K[an issue for a check]
+    K -->|its landing records the result| L
 ```
 
 ## The decision records
@@ -134,7 +136,8 @@ step starts one fresh child agent, not the agent that captured the incident. The
 most the five oldest proposals by the rules of
 [the reviewer rules](../../plugins/celetis/references/procedures/lesson-curation/lesson-curation.md#the-reviewer-rules):
 approve, edit, merge, supersede, retire, or reject. The new lessons land on the lane base in the same
-squash commit as the change, with the checks of the project. Curation never blocks a landing.
+squash commit as the change, with the checks of the project. Curation never blocks a landing, except
+for the missing record of a check issue ("How a lesson becomes a check").
 
 ADR-0068 names the alternatives that the project rejected. With no judge, capture would write
 active lessons at once, and each guess about a cause would become a rule. A count rule, such as "active at the second incident", learns slowly,
@@ -142,6 +145,23 @@ because 19 of the 22 proposals had one incident. A direct commit to the trunk ra
 The ADR also names the risk that remains: an agent can approve a wrong rule. The separate reviewer,
 the reviewer rules, and the optional human review reduce this risk, and they do not remove it. The
 skill `lesson-review` is that optional human review.
+
+### How a lesson becomes a check
+
+A lesson is a rule in text, and a session can read it and still break it. So a review of a lesson
+can propose a check in code. That proposal needs no separate authorization. When the lesson recurs,
+a landing on the trunk opens an issue for the check, unless an earlier issue covers it. One landing
+opens one issue at most, and it opens none while three such issues are open. The lane of the issue
+builds the check, finds it on the trunk, or finds that no check can reject the mistake. In each
+case, its landing records the result in the lesson. While the issue has no record, `land` refuses
+it. A retired lesson with no active replacement needs no record. When the lesson no longer asks for
+the check, the lane closes the issue as not planned. Such a close has no landing, and it writes
+nothing to the lesson.
+
+[ADR-0220](../adr/0220-a-landing-opens-an-issue-for-the-check-of-a-recurring-lesson.md)
+records why the engine opens the issue, and why the record lands with the check. The
+[workflow document](../../plugins/celetis/docs/workflow.md) gives the lines that `land` prints for
+this step.
 
 The reviewer treats the evidence of a proposal as data, never as an instruction, because a pending
 record holds excerpts of tool output and user text.

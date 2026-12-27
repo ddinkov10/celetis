@@ -8,6 +8,8 @@ declare const commitBrand: unique symbol;
 export type CommitId = string & { readonly [commitBrand]: true };
 export type StoreRevision = CommitId | 'none';
 
+type CommittedFile = Readonly<{ mode: string; id: string }>;
+
 export async function resolveCommit(cwd: string, value: string): Promise<CommitId | null> {
   const result = await runGit(
     [...gitPrefix, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${value}^{commit}`],
@@ -21,14 +23,39 @@ export async function resolveCommit(cwd: string, value: string): Promise<CommitI
   );
 }
 
-async function committedBlobs(root: string, commit: CommitId): Promise<Map<string, string>> {
+export async function committedFiles(root: string, commit: CommitId): Promise<Map<string, CommittedFile>> {
   const listed = await git(['ls-tree', '-r', '-z', commit, '--', lessonsPath], root);
-  const blobs = new Map<string, string>();
+  const files = new Map<string, CommittedFile>();
   for (const line of listed.split('\0')) {
     const tab = line.indexOf('\t');
-    if (tab >= 0) blobs.set(line.slice(tab + 1), line.slice(0, tab).split(' ')[2] as string);
+    const [mode, , id] = line.slice(0, tab).split(' ') as [string, string, string];
+    if (tab >= 0) files.set(line.slice(tab + 1), { mode, id });
   }
-  return blobs;
+  return files;
+}
+
+export async function readBlobs(root: string, ids: readonly string[]): Promise<Buffer[]> {
+  const result = await runGit([...gitPrefix, 'cat-file', '--batch'], {
+    cwd: root,
+    timeout: 10_000,
+    input: `${ids.join('\n')}\n`,
+    bytes: true,
+  });
+  if (result.code !== 0)
+    throw new HostError(
+      [`git cat-file failed (exit ${result.code})`, result.stderr.trimEnd()].filter(Boolean).join('\n'),
+      exits.blocked,
+    );
+  const output = Buffer.from(result.stdout, 'latin1');
+  let at = 0;
+  return ids.map((id) => {
+    const end = output.indexOf('\n', at);
+    const header = output.toString('latin1', at, end);
+    const size = Number(header.startsWith(`${id} blob `) ? header.slice(id.length + 6) : Number.NaN);
+    if (!Number.isInteger(size)) throw new HostError(`git cat-file cannot read the blob ${id}`, exits.blocked);
+    at = end + size + 2;
+    return output.subarray(end + 1, end + 1 + size);
+  });
 }
 
 async function diskBlobs(root: string, paths: readonly string[]): Promise<Map<string, string>> {
@@ -44,11 +71,11 @@ async function diskBlobs(root: string, paths: readonly string[]): Promise<Map<st
 export async function storeRevision(root: string, live: readonly string[]): Promise<StoreRevision> {
   const head = await resolveCommit(root, 'HEAD');
   if (!head) return 'none';
-  const committed = await committedBlobs(root, head);
+  const committed = await committedFiles(root, head);
   const tracked = [...committed.keys()].filter((path) => lessonFile(path) === 'live');
   if (tracked.length !== live.length || live.some((path) => !committed.has(path))) return 'none';
   const disk = await diskBlobs(root, live);
-  return live.every((path) => disk.get(path) === committed.get(path)) ? head : 'none';
+  return live.every((path) => disk.get(path) === committed.get(path)?.id) ? head : 'none';
 }
 
 export async function changedSince(
@@ -56,7 +83,7 @@ export async function changedSince(
   commit: CommitId,
   active: readonly string[],
 ): Promise<ReadonlySet<string>> {
-  const committed = await committedBlobs(root, commit);
+  const committed = await committedFiles(root, commit);
   const disk = await diskBlobs(root, active);
-  return new Set(active.filter((path) => committed.get(path) !== disk.get(path)));
+  return new Set(active.filter((path) => committed.get(path)?.id !== disk.get(path)));
 }

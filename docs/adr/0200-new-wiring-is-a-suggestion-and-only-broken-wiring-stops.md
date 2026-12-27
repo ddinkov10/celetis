@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-16
+2026-12-27
 
 ## Related
 
@@ -120,6 +120,7 @@ maintainer does no act.
    work without it. An engine act that adds a label to an issue, or creates an issue with one, makes each missing
    label first (`ensureLabels`). The style of each label is in `labelStyles`. The sites are
    `issue` (each act that adds a label, and `create`), the epic definition, the hold, and the two board presses.
+   The check issue of a landing is a site too ([ADR-0220](0220-a-landing-opens-an-issue-for-the-check-of-a-recurring-lesson.md)).
    An `issue` act and the epic definition run the step before their first write. When a label cannot be made, the act
    exits 6 and the issue did not change. At each other site, the failure takes the path that a failure of the label
    write has. A label that differs only in case counts as present, so no second label is made. The tracker `local`

@@ -31,6 +31,7 @@ export type LockName =
   | 'lesson'
   | 'lessonCapture'
   | 'install'
+  | 'lessonCheck'
   | 'trunk';
 export type Lock = Readonly<{ name: LockName; path: string; folders: readonly Folder[] }>;
 export type LockCheck = (stage: 'opened' | 'locked', file: BigIntStats) => void;
@@ -87,6 +88,10 @@ const policies: Readonly<Record<LockName, Readonly<{ wait: number; line: (path: 
   install: {
     wait: 0,
     line: (path) => `celetis: ${path}: the install lock is busy; try again after the other install or update ends`,
+  },
+  lessonCheck: {
+    wait: 0,
+    line: (path) => `land: ${path}: another landing holds the lock for the check of a lesson`,
   },
 
   // A concurrent first command waits for the install of the trunk copy: a clone and a dependency install, 120 s each.
@@ -150,6 +155,7 @@ export function repositoryLayout(common: string) {
     limitLock: (host: Host) => lockAt('usage', join(limits.path, `${host}.lock`), [root, limits]),
     epicLock: (issue: IssueKey) => lockAt('epic', join(root.path, `epic-${issue}.lock`), [root]),
     spaceLock: lockAt('space', join(root.path, 'space.lock'), [root]),
+    lessonCheckLock: lockAt('lessonCheck', join(root.path, 'lesson-check.lock'), [root]),
     noProgress: join(root.path, 'no-progress'),
     setAside: join(root.path, 'set-aside'),
     refresh: shared(join(root.path, 'refresh')),

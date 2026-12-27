@@ -473,7 +473,9 @@ branch of `origin` ("The trunk setting and the move"). The trunk copy of a Celet
 default branch.
 
 Before `land` puts the change on the lane base, the landing curates the lesson queue in
-the lane (`references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing").
+the lane (`references/procedures/lesson-curation/lesson-curation.md`, "Curation at a landing"). For an
+issue with the label `lesson-check`, the curation also records the result of the check
+("The record of a check issue" there).
 
 `land` reads the daemon of the repository once. When a daemon of the same engine revision runs, it
 runs the landing
@@ -562,11 +564,12 @@ aborts the landing, as a stop of the daemon does
 ([The master daemon](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-master-daemon), "The stop"): the landing stops at its next check,
 as `land` stopped on a signal before. A running suite gets SIGTERM, and SIGKILL when it still runs
 10 seconds later. Before the push it ends with no change on the lane base and the
-status 143. After the push it ends with 7 and its cleanup line. Its last lines go only to the
+status 143. After the push it ends with 7 and its cleanup line. During a back-merge or
+the check of the lessons (below), it ends with 143 and a line that tells you to run `land` again. Its last lines go only to the
 daemon log, and the client exits 128 plus the number of its signal. At a stop of the daemon, the
 client prints the last lines of the landing and exits 143, or 7 with the cleanup line. A client
 that gets a signal after the push prints nothing more and exits 128 plus the number of its signal.
-The cleanup line goes only to the daemon log. So a 128+n can come before or after the change is on
+The line of the stop goes only to the daemon log. So a 128+n can come before or after the change is on
 the lane base, and a new `land` completes it. Known limit: a client that stops reading its stream for
 about 10 seconds while output is unread (for example a suspended client) makes the socket server
 time out its request, which aborts the landing as a lost client does; a new `land` completes it. A
@@ -590,6 +593,38 @@ landing. After the merge the issue is finished, so Run and `celetis --agent <hos
 nothing, and no card shows the lane worktree and the branch that stay.
 `celetis --agent <host> worktree --remove <n>` also removes them after the merge of the PR; it does
 not close the epic.
+
+**The check of a lesson that recurs.** A landing on the trunk reads the lessons at the tip of the trunk on
+`origin`. It does so after it closes the issue and before it removes the worktree. A lesson proposes a check when
+it is active, has two or more incidents, and has the follow-up `proposed` in its newest review. The lesson is
+due when no issue covers it. For a due lesson, the landing opens one issue with the labels `needs-triage` and
+`lesson-check`. A proposed check needs no separate authorization, because this step opens its issue.
+
+- **The limits.** One landing opens one issue at most. It opens none while three issues with the label
+  `lesson-check` are open.
+- **The order.** The lesson with the most incidents is first.
+- **The issue that covers a lesson.** It has the label `lesson-check`, and its title names the lesson. An open issue
+  covers it. A closed issue covers it until the lesson has more incidents than the title says.
+- **Two landings.** In one Git repository folder, one landing at a time opens an issue. Another landing that
+  finds it busy goes on and prints nothing.
+- **No step.** These landings do not do this step: a landing on another lane base, `land --branch`, and
+  `land --update`. A marked issue whose back-merge stops does not do it. A new `land` of a marked issue that is already closed does not do it either.
+
+The step prints only these lines. When its reads work, it prints nothing in three cases: no lesson is
+due, three check issues are open, or another landing holds the lock:
+
+```text
+land: opened #<k> for a check of the lesson <name>: <url>
+land: warning: <tracker> refused the issue for a check of the lesson <name>; no issue was written; the next landing on <trunk> tries again: <cause>
+land: warning: the issue for a check of the lesson <name> has no readable answer; the issue can exist; the next landing on <trunk> tries again: <cause>
+land: warning: no issue for the check of a lesson: <cause>; the next landing on <trunk> tries again
+land: warning: <url> has no label lesson-check; add it, or the next landing on <trunk> can open a second issue
+```
+
+No result of this step changes the exit of the landing. Only a signal or a stop of the daemon ends the
+landing there. The change is then on the trunk, and the worktree stays. The landing prints
+`land: the change of #<n> is on <trunk>; run <command> again`, and the status is 143, or 128 plus the
+number of the signal. A new `land` completes the cleanup.
 
 Before each push, PR, re-run of a check, and merge, `land` reads the issue again, as it reads the
 Git state again, and the refusal gives the resolver line of the issue
@@ -621,7 +656,7 @@ The line names a worktree of that base, other than the main checkout, with a fol
   - A mark that the maintainer removes during the checks is read again before the push or the merge. The branch is then as it was. At a conflict, the landing reads the mark again before it keeps a repair worktree.
   - A branch that has all of the trunk needs no merge.
   - All of the trunk comes along. A conflict can come from a change of another issue.
-- **The close.** While a branch waits, the issue stays open, and the lane and its worktree stay. When each marked branch has the change, `land` closes the issue, completes the parent epic, and removes the lane. The close comment names each branch and its commit.
+- **The close.** While a branch waits, the issue stays open, and the lane and its worktree stay. When each marked branch has the change, `land` closes the issue, completes the parent epic, checks the lessons, and removes the lane. The close comment names each branch and its commit.
 - **The PR of the issue.** With `pr`, the PR of a marked issue has the body `Refs #<n>`, so GitHub does not close the issue at the merge. Right before the merge, `land` changes only the link of a body that disagrees with the marks. For an issue with no mark, it changes only a body with `Refs #<n>`. Right before the merge, `land` can read a mark that the start did not read. The run then goes on as a marked issue, as a next start would. The history of the board reads `Refs #<n>` as it reads `Closes #<n>`.
 - **The next start.** A `land` after an end of the process reads what is left, and it lands nothing again. A branch that has the change is done, also after a merge by hand. `docs/issue-tracker.md`, "Branches, PRs, merge", gives the record of the landed commit. The entry of such a lane prints `the change is on <trunk> in <commit>; only the back-merge of the marked branches is left`. The step then runs no task and goes directly to the landing.
   - A hold applies only to the landing on the trunk. The back-merge needs no second release.
@@ -656,12 +691,12 @@ The exit status and the first word of the `land` line give the result:
 | 1 | none | an internal error of `land` | an unexpected exception; the 500 answer of the daemon, with its line |
 | 2 | `usage` | usage | bad arguments (the usage line); no Git checkout; a run from inside the lane worktree; a dirty lane worktree; no lane branch; nothing to land; an invalid configuration; a refusal of the request by the daemon with code 2, with its line (for example the 400 usage line of the requests, or the 413 line of a subject that makes the body more than 16 KiB) |
 | 3 | `prerequisite` | the issue is not ready to land | The landing prerequisites of `docs/issue-tracker.md`, "Branches, PRs, merge". A refusal of the marks before a marked landing, and a repair worktree that is not ready ("A marked issue"). Another live holder of `land-<n>`. The name of the base changed after the lane started: name the old base again, or delete the lane and start again. The lane base is not on `origin`. The base labels give no clear name, so `land` refuses them. A move of the lane to its base stopped: run `worktree <n>`, then `land` again. A daemon at another revision. The line names the old side and the act that fixes it: restart the daemon, start a fresh session, or run the installed `celetis`. A held change that has no release for its content: press Land on the board again |
-| 4 | `repair` | the lane needs a repair | A conflict with the lane base. A lane branch that does not contain the head of the lane base. A head of the lane base, a lane branch, a lane checkout, or a PR that changed during the landing. A missing lane worktree with the landing `merge`. Lane lessons that do not validate. A release that a conflict with the lane base voids, or that an edit there voids when it changes the released content. With the landing `merge`, or for a held change, a lane branch with no net change against the lane base. It does not count when a commit there has the issue key in its subject |
+| 4 | `repair` | the lane needs a repair | A conflict with the lane base. A lane branch that does not contain the head of the lane base. A head of the lane base, a lane branch, a lane checkout, or a PR that changed during the landing. A missing lane worktree with the landing `merge`. Lane lessons that do not validate. An issue with the label `lesson-check` whose result no lesson at the tip of the lane branch records. The newest review of a lesson records it with the follow-up `verified` or `not-needed` and the reference `#<n>`. No record is necessary when the lesson that the title names is retired with no current replacement. A release that a conflict with the lane base voids, or that an edit there voids when it changes the released content. With the landing `merge`, or for a held change, a lane branch with no net change against the lane base. It does not count when a commit there has the issue key in its subject |
 | 5 | `checks` | a check is not green | a failed CI check, also after its re-run; a workflow run of the PR head that failed to start, or that ended not green with no check run; a failed `suite` with the landing `merge` (`docs/configuration.md`) |
-| 6 | `blocked` | an external block | The tracker or the code host does not answer or refuses an act, also in the read of the base. A fetch fails. A push fails, and the commit is not on the lane base of `origin`. After a push with no answer, `land` reads `origin`. A commit there counts as pushed. In a cloud session, the push of the lane branch fails, or `origin` has lane commits that the local lane lacks. The checks did not finish, or no check ran. A read of the PR, its checks, its workflow runs, or a re-run failed in the last check or until the end of the wait. The main checkout is on the lane base, and it is dirty or has commits that this branch on `origin` does not have. The main checkout is on a prototype branch of the issue. The landing mechanism, the trunk, or the default branch changed. Two branches or two PRs match. An incomplete lesson transaction (`lesson-store recover`). A lesson lock that stays busy for 10 seconds. A daemon that cannot be read: the line tells you to read `celetis daemon status`. A request during a stop of the daemon (the 503 line). A landing that waits in the line when the daemon stops. A stream with no status (above) |
-| 7 | `cleanup` | landed, the cleanup stopped | The change is on the lane base. The removal, the pull of the main checkout, or the close of the issue stopped, also by an abort. Run `land` again. A stop of a back-merge is never exit 7 |
+| 6 | `blocked` | an external block | The tracker or the code host does not answer or refuses an act, also in the read of the base. A fetch fails. A push fails, and the commit is not on the lane base of `origin`. After a push with no answer, `land` reads `origin`. A commit there counts as pushed. In a cloud session, the push of the lane branch fails, or `origin` has lane commits that the local lane lacks. The checks did not finish, or no check ran. A read of the PR, its checks, its workflow runs, or a re-run failed in the last check or until the end of the wait. The main checkout is on the lane base, and it is dirty or has commits that this branch on `origin` does not have. The main checkout is on a prototype branch of the issue. The landing mechanism, the trunk, or the default branch changed. Two branches or two PRs match. An incomplete lesson transaction (`lesson-store recover`). A failed read of the lessons at the tip of the lane branch, for an issue with the label `lesson-check`. A lesson lock that stays busy for 10 seconds. A daemon that cannot be read: the line tells you to read `celetis daemon status`. A request during a stop of the daemon (the 503 line). A landing that waits in the line when the daemon stops. A stream with no status (above) |
+| 7 | `cleanup` | landed, the cleanup stopped | The change is on the lane base. The removal, the pull of the main checkout, or the close of the issue stopped, also by an abort. An abort during a back-merge or the check of the lessons gives 128+n instead. Run `land` again. A stop of a back-merge is never exit 7 |
 | 9 | none | held, nothing landed | the line `land: #<n> is held; nothing landed`: the hold is active, and the change has no release for its content ("A held change") |
-| 128+n | none | a signal | A signal to `land` stopped it, and the landing aborted, in the daemon or in the direct landing. When the change is on the lane base, a new `land` completes the cleanup. The status is 143 also for a stop of the daemon before the change is on the lane base |
+| 128+n | none | a signal | A signal to `land` stopped it, and the landing aborted, in the daemon or in the direct landing. When the change is on the lane base, a new `land` completes the cleanup. The status is 143 also for a stop of the daemon before the change is on the lane base. It is also 143 for such a stop during a back-merge or the check of the lessons |
 
 ### A landing of a long-lived branch
 

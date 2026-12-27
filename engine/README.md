@@ -860,7 +860,7 @@ For each session, also an exact resume, the daemon opens a new hc terminal (`hc 
 `celetis.link=#<n> <step>`. The tab is in the space of the Herdr app that has the name of the folder
 of the main checkout, and its name is `#<n> <step>`. When that space is missing, the Herdr app makes
 it. The file lock `<git common dir>/celetis/space.lock` lets one process at a time find or make the
-space.
+space. The file lock `lesson-check.lock` in the same folder is for the landing ("Guards").
 
 The tab runs the start barrier, the internal form `daemon --session-start …`, through the engine
 entry `engine/celetis` of the engine of the daemon. On macOS and Linux, the tab runs through a login
@@ -1288,11 +1288,26 @@ the project policy of `opencode.json` denies direct `gh pr merge`. The plugin do
 permissions. Retain each product project's own restricted acts.
 
 The landing script holds the landing guard of the issue for each caller: a session, the maintainer
-in a shell, and the hotfix checklist ([Branches, PRs,
-merge](../plugins/celetis/docs/issue-tracker.md#branches-prs-merge)). The main and lane checkout
-guards apply on both hosts. Host rules do not inspect the commands inside an allowed script or
-enforce every alternate command spelling. Codex prefix rules govern requests outside its sandbox;
-they do not create a stronger sandbox.
+in a shell, and the hotfix checklist
+([Branches, PRs, merge](../plugins/celetis/docs/issue-tracker.md#branches-prs-merge)). The main and
+lane checkout guards apply on both hosts. For an issue with the label `lesson-check`, the landing
+also reads the lessons of the project at the tip of the lane branch. It refuses with exit 4 when no
+lesson has a newest review with the follow-up `verified` or `not-needed` and the reference `#<n>`. A
+lesson that the title names and that is retired with no current replacement needs no record. The
+landing makes this check before it holds a change, and again before the change goes to the lane
+base.
+
+After the close of its issue, a landing on the trunk opens at most one issue for a lesson that recurs. The
+code is `openLessonCheck` in `engine/lib/landing/lesson-check.ts`. [A
+landing](../plugins/celetis/docs/workflow.md#a-landing) gives the rules and the lines. The landing
+reads the check issues and creates the issue under the file lock
+`<git common dir>/celetis/lesson-check.lock`. So two landings of one clone do not create at the same time. The lock
+has no wait: a landing that finds it held goes on with no line. Two clones share no lock, so they can
+open two issues for one lesson.
+
+Host rules do not inspect the commands inside an allowed script or enforce every alternate
+command spelling. Codex prefix rules govern requests outside its sandbox; they do not create a
+stronger sandbox.
 
 ## Sessions
 

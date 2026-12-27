@@ -4,7 +4,7 @@ import { lstat, mkdir, open, readdir, rename, unlink } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { type CheckoutIdentity, locateCheckouts } from '../command/operation.ts';
-import { exits } from '../contract/contract.ts';
+import { type ExitCode, exits } from '../contract/contract.ts';
 import { sha256 as hash } from '../local/format.ts';
 import { runGit } from '../process/git.ts';
 import { revisionText } from '../state/schemas.ts';
@@ -33,7 +33,15 @@ import {
   uuid,
   validateStore,
 } from './record.ts';
-import { type CommitId, changedSince, type StoreRevision, storeRevision } from './revision.ts';
+import {
+  type CommitId,
+  changedSince,
+  committedFiles,
+  readBlobs,
+  resolveCommit,
+  type StoreRevision,
+  storeRevision,
+} from './revision.ts';
 
 export type LessonStore = { main: string; active: string; files: Map<string, string> };
 type View = Pick<LessonStore, 'main' | 'active'>;
@@ -145,6 +153,13 @@ async function parents(root: string, path: string, create = false): Promise<bool
   }
   return true;
 }
+function decoded(bytes: Uint8Array, shown: string, code: ExitCode): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new LessonError(code, shown, 'invalid UTF-8');
+  }
+}
 export async function readLessonFile(root: string, path: string): Promise<string | null> {
   const full = join(root, path);
   if (!(await parents(root, path))) return null;
@@ -163,17 +178,21 @@ export async function readLessonFile(root: string, path: string): Promise<string
       const after = await stat(full);
       if (after?.dev !== opened.dev || after?.ino !== opened.ino)
         throw new LessonError(exits.blocked, full, 'file identity changed during read');
-      try {
-        return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-      } catch {
-        throw new LessonError(path === journalPath ? exits.blocked : exits.usage, full, 'invalid UTF-8');
-      }
+      return decoded(bytes, full, path === journalPath ? exits.blocked : exits.usage);
     } finally {
       await handle.close();
     }
   } catch (error) {
     blocked(full, error);
   }
+}
+function namesStoreFile(folder: string, name: string, shown: string): boolean {
+  if ((folder === lessonsPath && name === '_pending') || (folder === pendingPath && name === '_rejected')) return false;
+  if (folder === lessonsPath && name === 'INDEX.md')
+    throw new LessonError(exits.usage, shown, 'the lesson catalog INDEX.md is no longer used; delete this file');
+  if (storePath(`${folder}/${name}`)) return true;
+  if (name.startsWith('.')) return false;
+  throw new LessonError(exits.usage, shown, 'unrecognized lesson store file; review it explicitly');
 }
 async function scanFolder(root: string, folder: string, files: Map<string, string>): Promise<void> {
   if (!(await parents(root, `${folder}/placeholder`)) || !(await directory(join(root, folder)))) return;
@@ -184,14 +203,7 @@ async function scanFolder(root: string, folder: string, files: Map<string, strin
     blocked(join(root, folder), error);
   }
   for (const name of names.sort()) {
-    if ((folder === lessonsPath && name === '_pending') || (folder === pendingPath && name === '_rejected')) continue;
     const path = `${folder}/${name}`;
-    if (folder === lessonsPath && name === 'INDEX.md')
-      throw new LessonError(
-        exits.usage,
-        join(root, path),
-        'the lesson catalog INDEX.md is no longer used; delete this file',
-      );
     if (path === journalPath) {
       await readLessonFile(root, path);
       continue;
@@ -203,10 +215,7 @@ async function scanFolder(root: string, folder: string, files: Map<string, strin
         throw new LessonError(exits.blocked, join(root, path), 'need a regular temporary file without a symlink');
       continue;
     }
-    if (!storePath(path)) {
-      if (name.startsWith('.')) continue;
-      throw new LessonError(exits.usage, join(root, path), 'unrecognized lesson store file; review it explicitly');
-    }
+    if (!namesStoreFile(folder, name, join(root, path))) continue;
     const text = await readLessonFile(root, path);
     if (text === null) throw new LessonError(exits.blocked, join(root, path), 'file disappeared during read');
     files.set(path, text);
@@ -354,6 +363,23 @@ export async function readLessons(cwd: string, scope: 'main' | 'active'): Promis
     const files = scope === 'main' ? await scanStore({ main, active }) : await scanLive(active);
     return snapshot(scope === 'main' ? main : active, files, scope === 'main');
   });
+}
+export async function readLessonsAt(root: string, commit: string): Promise<LessonSnapshot> {
+  const id = await resolveCommit(root, commit);
+  if (!id) throw new LessonError(exits.blocked, root, `cannot read the commit ${commit}`);
+  const committed = [...(await committedFiles(root, id))].filter(([path, { mode }]) => {
+    const name = path.slice(lessonsPath.length + 1).split('/', 1)[0] as string;
+    if (!namesStoreFile(lessonsPath, name, path)) return false;
+    if (path !== `${lessonsPath}/${name}` || !['100644', '100755'].includes(mode))
+      throw new LessonError(exits.usage, path, 'need a regular file without a symlink');
+    return true;
+  });
+  const blobs = await readBlobs(
+    root,
+    committed.map(([, { id }]) => id),
+  );
+  const files = committed.map(([path], i) => [path, decoded(blobs[i] as Buffer, path, exits.usage)] as const);
+  return snapshot(root, new Map(files), false);
 }
 export async function readLessonIndex(
   cwd: string,

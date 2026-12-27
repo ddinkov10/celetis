@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { configSchema } from '../engine/lib/config/core.ts';
-import { bunArgs, run } from '../engine/lib/process/process.ts';
+import { bunArgs, childEnv, run } from '../engine/lib/process/process.ts';
 
 const checkout = resolve(import.meta.dir, '..');
 const labEntry = join(checkout, 'scripts/herdr-lab.ts');
@@ -15,7 +15,7 @@ function labId(stdout: string): string {
   return stdout.split('\n')[0] ?? '';
 }
 
-export function openLab() {
+export function openLab({ herdr = true, env = {} }: { herdr?: boolean; env?: Record<string, string> } = {}) {
   const fixture = realpathSync(mkdtempSync(join(tmpdir(), 'celetis-test-')));
   const origin = join(fixture, 'origin.git');
   const project = join(fixture, 'project');
@@ -24,11 +24,39 @@ export function openLab() {
   mkdirSync(join(fixture, 'bin'));
   writeFileSync(join(fixture, 'bin/gh'), '#!/bin/sh\necho "gh: the lab has no GitHub" >&2\nexit 1\n', { mode: 0o755 });
   const hostFlag = process.env.CLAUDE_CODE_REMOTE === 'true' ? ['--host', 'claude'] : [];
-  const started = herdrLab(['up', '--fixture', fixture, ...hostFlag], 60_000);
+  const started = herdrLab(
+    [
+      'up',
+      '--fixture',
+      fixture,
+      ...hostFlag,
+      ...(herdr ? [] : ['--no-herdr']),
+      ...Object.entries(env).flatMap(([name, value]) => ['--env', `${name}=${value}`]),
+    ],
+    60_000,
+  );
 
+  const ready = async () => {
+    const up = await started;
+    if (up.code !== 0) throw new Error(`up: exit ${up.code}\n${up.stdout}${up.stderr}`);
+    return up.stdout;
+  };
   const exec = async (cwd: string, command: string, ...args: string[]) => {
-    const id = labId((await started).stdout);
+    const id = labId(await ready());
     return herdrLab(['run', id, '--cwd', cwd, command, ...args], 60_000);
+  };
+  const start = async (cwd: string, command: string, ...args: string[]) => {
+    const id = labId(await ready());
+    const child = Bun.spawn([process.execPath, ...bunArgs(labEntry, ['run', id, '--cwd', cwd, command, ...args])], {
+      cwd: checkout,
+      env: childEnv(),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const done = Promise.all([child.exited, child.stdout.text(), child.stderr.text()]).then(
+      ([code, stdout, stderr]) => ({ code, output: `${stdout}${stderr}` }),
+    );
+    return { done, stop: () => child.kill('SIGTERM') };
   };
   const inLab = async (cwd: string, command: string, ...args: string[]) => {
     const done = await exec(cwd, command, ...args);
@@ -54,9 +82,7 @@ export function openLab() {
   };
 
   const createProject = async (suite: string) => {
-    const up = await started;
-    if (up.code !== 0) throw new Error(`up: exit ${up.code}\n${up.stdout}${up.stderr}`);
-    const { port } = JSON.parse(up.stdout.split('\n')[1] ?? '') as { port: number };
+    const { port } = JSON.parse((await ready()).split('\n')[1] ?? '') as { port: number };
 
     await git(fixture, 'init', '--bare', '-b', 'main', origin);
     await git(fixture, 'clone', origin, project);
@@ -97,5 +123,20 @@ export function openLab() {
     rmSync(fixture, { recursive: true, force: true });
   };
 
-  return { fixture, origin, project, exec, inLab, git, celetis, cloud, clone, createProject, createIssue, down, close };
+  return {
+    fixture,
+    origin,
+    project,
+    exec,
+    start,
+    inLab,
+    git,
+    celetis,
+    cloud,
+    clone,
+    createProject,
+    createIssue,
+    down,
+    close,
+  };
 }

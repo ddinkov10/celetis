@@ -23,9 +23,11 @@ active guidance from the same result when it can duplicate or contradict the pro
 an encountered contradiction. Ask the reviewer to select the resulting rule, or to reject or
 skip the proposal; incompatible rules never stay active together. Read
 `<plugin>/references/principles/encode-lessons-in-structure.md`. Apply it when its `Applies when` holds
-for the selected record, with its `Check`. Keep a structural follow-up proposed
-until it has separate authorization and proof; explain why judgment-dependent guidance stays
-as text.
+for the selected record, with its `Check`. Decide the follow-up by
+`<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "The reviewer rules". A proposed
+follow-up needs no separate authorization. A landing opens an issue for its check when the lesson
+recurs, and the lane of that issue authorizes and checks the work. Mark it verified only with proof.
+Explain why judgment-dependent guidance stays as text.
 
 Offer the applicable decisions by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "The reviewer
 rules": **approve**, **edit then approve**, **merge**, **supersede**, **retire**, **reject**, or

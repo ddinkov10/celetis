@@ -26,7 +26,8 @@ observable changes, mid-lane or not, the work belongs in `/celetis:bug` or `/cel
 
 **Before step 1.** Check the wiring per `<plugin>/references/procedures/lane-start.md`, "Before step 1".
 
-1. **Confirm the zero-behavior-change claim.** Any behavior delta → redirect: misbehaviour → `/celetis:bug`,
+1. **Confirm the zero-behavior-change claim.** For an issue with the label `lesson-check`, first apply
+   `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "The lines of the issue". A lane whose only change is the record holds the claim. Any behavior delta → redirect: misbehaviour → `/celetis:bug`,
    new behavior → `/celetis:feature`. Proceed only if nothing observable changes. Then start the
    issue per `<plugin>/references/procedures/lane-start.md`, "Start the issue", with `chore` as `<lane>`.
 2. **Worktree.** Enter the issue's worktree per `<plugin>/references/procedures/worktree/worktree.md`. For the back-merge line of the entry, do the act of "The entry" in that module.
@@ -40,6 +41,8 @@ observable changes, mid-lane or not, the work belongs in `/celetis:bug` or `/cel
 
    An `open:` line is an open human step: step 2 of the landing, which step 6 follows, handles it.
 3. **Do the change.**
+   - A check issue (label `lesson-check`) can need only the record of its result. In place of an edit, run
+     `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "The record of a check issue". The commit of the review is the change of the lane. Step 5 then makes no other commit, and gives only the subject of the landing.
    - Read the project context per `<plugin>/references/procedures/project-context.md`.
    - Read `<plugin>/references/procedures/behavior-documentation.md` and apply "Assessment" and
      "Change work". Complete its session check and report before step 4 and the commit.

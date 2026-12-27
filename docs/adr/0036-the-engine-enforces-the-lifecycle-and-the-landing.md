@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-14
+2026-12-27
 
 ## Related
 
@@ -115,7 +115,10 @@ cleanup.
 0 landed (also with a warning). 1 an internal error. 2 `usage`. 3 `prerequisite`.
 4 `repair`. 5 `checks`. 6 `blocked`. 7 `cleanup` (the change is on the lane base; run `land` again).
 128+n a signal. The signal comes before `land` puts the change on the lane base or finds it there.
-A signal after that gives 7. The skills read the class from the status and keep the judgment of the cause.
+A signal after that gives 7. A signal during the back-merge of
+[ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md) or the lesson check of
+[ADR-0220](0220-a-landing-opens-an-issue-for-the-check-of-a-recurring-lesson.md) still gives
+128+n. The skills read the class from the status and keep the judgment of the cause.
 
 **The suite on the exact tip.** With `landing: merge`, `suite` in the main `.celetis.yaml` names a
 relative TypeScript file of the checkout. `land` runs that file of the lane checkout, at the tip

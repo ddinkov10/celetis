@@ -63,7 +63,9 @@ brief excerpt or durable reference. Record only the supported labels:
 
 A missing transcript alone yields `unknown`. Recurrence does not establish failed enforcement.
 Read `<plugin>/references/principles/encode-lessons-in-structure.md`. Apply it when its `Applies when` holds for the proposal, with its `Check`. In the
-proposal's Fix, record a proposed structural follow-up that needs separate authorization, its owner or
-issue when known, and a check that would reject the recorded mistake. Mark enforcement proven
+proposal's Fix, record a proposed structural follow-up. It names one check in code that would reject the
+recorded mistake, its place, and its owner or issue when known. It needs no separate authorization.
+A landing opens an issue for the check when the lesson recurs, and the lane of that issue authorizes
+and checks the work. Mark enforcement proven
 only with its actual evidence. When judgment makes a structural check unsuitable, state why the
 rule remains text. Capture implements no follow-up and edits no instruction, skill, or principle.

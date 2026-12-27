@@ -255,7 +255,7 @@ value `plane` of `.celetis.yaml` holds `url`, `workspace`, and `project`
   is not an active member or admin of the Plane project; Celetis does not read it`. A comment of another author,
   for example a guest, is left out of each history. A guest can write comments and attachments, and Celetis does not
   read them. A label event stays in each history. A record of the engine counts only when the account of the key wrote it.
-- **The labels.** The twelve labels of "Labels" are the labels of the project. The engine uses the exact name. On
+- **The labels.** The thirteen labels of "Labels" are the labels of the project. The engine uses the exact name. On
   Plane, `bug` and `Bug` are two labels. A label that differs from the name only in case counts as missing, and
   setup makes the exact label. The engine adds a missing label with the create of a label, which needs the role
   admin. A label update of Plane replaces the whole list of labels of the item. So the engine reads the list, adds or removes one name, and writes the list. Two writers of one item in the same moment can lose a label.
@@ -337,11 +337,11 @@ The lane labels are `bug`, `enhancement`, `hotfix`, and `chore`, one for each la
 carries exactly one lane label, or `epic` in place of a lane label. The resolver stops an issue with
 two or more lane labels until you keep one ("Resolving an issue's state"). The other labels mark
 waits and gates. Each engine write that adds a label makes it first when the repository lacks it. On Plane, the exact name counts ("The Plane tracker"). This covers the acts
-of `issue` (also `create`), the epic definition, `land` when it holds, and the Land and Discard presses. A refused label create exits 6 for an act of `issue`, and the issue does not change.
+of `issue` (also `create`), the epic definition, `land` when it holds, and the Land and Discard presses. It also covers `land` when it opens an issue for the check of a lesson. A refused label create exits 6 for an act of `issue`, and the issue does not change. For the check of a lesson, it gives a warning and no issue, and the exit of `land` does not change.
 
 | Label | Meaning | Set by | Cleared by |
 |---|---|---|---|
-| `needs-triage` | not yet classified | `/celetis:intake` | `/celetis:triage`, or a lane when it sets its lane label |
+| `needs-triage` | not yet classified | `/celetis:intake`, or `land` on an issue for the check of a lesson | `/celetis:triage`, or a lane when it sets its lane label |
 | `bug` | existing behavior misbehaves, production not on fire | `/celetis:triage` or `/celetis:bug` | the lane that reclassifies the issue (the row's own lane never clears it) |
 | `enhancement` | new behavior — the feature lane | `/celetis:triage` or `/celetis:feature` | the lane that reclassifies the issue; `/celetis:feature`'s scope check when it makes the issue an epic (the one case where the row's own lane clears it) |
 | `hotfix` | production broken, the fix ships now | `/celetis:triage` or `/celetis:hotfix` | the lane that reclassifies the issue (the row's own lane never clears it) |
@@ -353,9 +353,10 @@ of `issue` (also `create`), the epic definition, `land` when it holds, and the L
 | `deferred` | the maintainer put this issue off; the reason is in a `## Stopped` comment. No step starts while it is on | `issue <n> defer <file>` | `issue <n> undefer` |
 | `wontfix` | not actioned; the reason is in a comment | `/celetis:triage`, `specify` | — |
 | `hold-landing` | the landing of a `feature` or `bug` waits until the maintainer lands or discards the change. A hold is active while the issue has the label, a history entry that added it, or a `## Held` comment of the engine login | `land` when it holds a change, `issue <n> hold`, or Hold landing on the board | no act: it goes with the closed issue, and a removal by hand releases nothing |
-| `base:<branch>` | the branch that the lane starts from, follows, and lands on. It is not one of the twelve labels | `issue <n> base <branch>` | `issue <n> base <other>` replaces it, or a removal by hand |
-| `also:<branch>` | a branch that gets the change too: after the landing on the trunk, the landing merges the trunk into it. It is not one of the twelve labels. It counts only on the issue itself, never from its epic | `issue <n> also <branch>`, only when the maintainer asks | a removal by hand |
-| `domain:<name>` | a product area that the issue touches. It is not one of the twelve labels | `issue <n> domain <name>[,<name>...]` | `issue <n> domain` with other names, or with `none`; or a removal by hand |
+| `lesson-check` | an issue that a landing opened for the check of a lesson that recurs | `land`, at the end of a landing on the trunk | — |
+| `base:<branch>` | the branch that the lane starts from, follows, and lands on. It is not one of the thirteen labels | `issue <n> base <branch>` | `issue <n> base <other>` replaces it, or a removal by hand |
+| `also:<branch>` | a branch that gets the change too: after the landing on the trunk, the landing merges the trunk into it. It is not one of the thirteen labels. It counts only on the issue itself, never from its epic | `issue <n> also <branch>`, only when the maintainer asks | a removal by hand |
+| `domain:<name>` | a product area that the issue touches. It is not one of the thirteen labels | `issue <n> domain <name>[,<name>...]` | `issue <n> domain` with other names, or with `none`; or a removal by hand |
 
 The label `domain:<name>` names one product area of the issue. The names come from the field `domains` of
 `.celetis.yaml`. A label counts only when its name is in that list. The act `domain` gives the issue exactly the

@@ -93,6 +93,14 @@ test('a base label gets one style', async () => {
   ]);
 });
 
+test('makes lesson-check with its style', async () => {
+  const tracker = trackerOf([]);
+  await ensureLabels(tracker, ['lesson-check']);
+  expect(tracker.made).toEqual([
+    { name: 'lesson-check', description: 'a landing opened this issue for the check of a lesson', color: 'C2E0C6' },
+  ]);
+});
+
 test('makes the label of a mark', async () => {
   const tracker = trackerOf([]);
   await ensureLabels(tracker, ['also:develop']);

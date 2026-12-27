@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-27
 
 ## Related
 
@@ -10,7 +10,7 @@
 - [ADR-0006](0006-domain-routing-and-the-domain-skills-go.md): domain routing went. A domain label routes nothing, and no step reads it to decide its work.
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): each Celetis choice lives in `.celetis.yaml`. The list is such a choice.
 - [ADR-0196](0196-setup-keeps-the-config-schema-readable-by-the-plugin-of-the-session.md): the config schema goes from 7 to 8 with an empty conversion step.
-- [ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md): the pattern of a label with a prefix that is not one of the twelve labels.
+- [ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md): the pattern of a label with a prefix that is not one of the thirteen labels.
 - `plugins/celetis/docs/issue-tracker.md`, "Labels", and `plugins/celetis/docs/setup.md`, "Domains", state the rules for the maintainer.
 
 ## Context
@@ -26,7 +26,7 @@ A product has areas, for example authorization and profile. No issue says which 
 ## Decision
 
 1. **The list.** The optional field `domains` of `.celetis.yaml` maps a domain name to a short text. The order of the file is the order on the board. A missing field and an empty mapping both mean no domains. The spec of #540 records the pick in its "Approaches", item 1 ("The list is in `.celetis.yaml` (picked by the maintainer)").
-2. **The label.** The label `domain:<name>` marks a product area of an issue. It is not one of the twelve labels.
+2. **The label.** The label `domain:<name>` marks a product area of an issue. It is not one of the thirteen labels ([ADR-0220](0220-a-landing-opens-an-issue-for-the-check-of-a-recurring-lesson.md)).
 3. **The command.** `issue <n> domain <name>[,<name>...]` sets the full set of the domains of an issue. It adds the labels of the names and removes each other `domain:` label. The name `none` removes each domain.
 4. **The agent rule.** The module `domain-label.md` tells a session to run the command before the route. Four sites cite it: the lane start, `triage`, the children of an epic, and "The move" of `bug`. It asks no question. A failure of a command of the step never stops a lane.
 5. **The proposal.** `/celetis:setup` proposes the list when the field is missing. One question: approve, change, or skip. A skip writes `domains: {}`.

@@ -829,7 +829,7 @@ the exit 6. Each finding, its class, and its remedy:
 
 ## The labels
 
-The flow uses the twelve labels of `docs/issue-tracker.md`, "Labels". With the tracker `local`, setup
+The flow uses the thirteen labels of `docs/issue-tracker.md`, "Labels". With the tracker `local`, setup
 makes no label and `write` needs no `gh`. With the tracker `plane`, setup makes each missing label with the key and the role
 admin ([The Plane tracker](#the-plane-tracker)). With GitHub, setup makes each label that the
 repository does not have, with the description and the color of `labelStyles` in
@@ -994,15 +994,21 @@ paths that their first record needs:
   its cause once and leaves independent task work running. It grants no extra repair attempt.
 - A recurrence retains the examined rule digest and available task evidence. Its diagnosis
   separates missing retrieval, a violated rule, incomplete guidance, failed enforcement, and
-  unknown cause. Conflicts remain proposals for review. Structural follow-ups need separate
-  authorization and proof; judgment-dependent rules state why they remain text.
+  unknown cause. Conflicts remain proposals for review. A proposed check names one check in code. It
+  needs no separate authorization: a landing opens its issue when the lesson recurs, and the lane of
+  that issue authorizes and checks the work. A rule that needs judgment states why it stays text.
+- After an update, a project with a lesson store can get check issues. A landing on the trunk opens at
+  most one, and it opens none while three are open
+  ([The check of a lesson that recurs](workflow.md#a-landing)).
 - `references/procedures/lesson-format.md` gives the lesson files, the pending folder and its ignore
   file, the lock of `lesson-store`, and its recovery.
 - Each agent landing curates the queue first, in the lane. One fresh reviewer child decides at most the five oldest proposals by the reviewer rules of `references/procedures/lesson-curation/lesson-curation.md`. The lesson commits of that child land with the lane. No human approves these decisions. A curation
   failure keeps the decisions applied before it, leaves the other proposals pending, and the
-  landing runs. `lesson-review` is your optional review: it can promote, edit, merge, supersede,
-  retire, or reject selected records, and it shows the exact snapshot before your approval;
-  changed inputs require a new review. Each result keeps its origins, incident evidence,
+  landing runs. There is one exception. While a check issue has no record, `land` refuses it. A
+  retired lesson with no active replacement needs no record. The skill `lesson-review` is your
+  optional review. It can promote, edit, merge, supersede, retire, or reject selected records. It
+  shows the exact snapshot before your approval, and changed inputs require a new review. Each result
+  keeps its origins, incident evidence,
   uncertainty, and review history. In a linked checkout, `lesson-store apply` commits only the
   live lesson paths on the lane branch, before the proposals leave the queue. In the main
   checkout it leaves the Git index unchanged.

@@ -45,6 +45,9 @@ read means that the issue has no record. In an uncut `history`, no such comment 
 Exit 6 of either read: report the `issue: blocked:` line and stop. Only that newest record counts,
 because a later capture carries forward each line that it did not change. Only the lines inside its three parts are answers.
 
+For an issue with the label `lesson-check`, first apply
+`<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "The lines of the issue".
+
 - Each `### Decided` line is an answer of the person. The step does not ask it again.
 - Each `### Open` line is a gap. The normal questions of the step start there.
 - The step still runs every check and every addition of its skill: the project context, the

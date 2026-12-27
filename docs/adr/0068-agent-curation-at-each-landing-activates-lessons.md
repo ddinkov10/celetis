@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-14
+2026-12-27
 
 ## Related
 
@@ -50,7 +50,9 @@ plugin (ADR-0095). It runs
 `lesson-store preview` and `lesson-store apply` itself. In a linked checkout, `apply` makes one
 local lesson commit on the lane branch, and only after that commit does it remove the proposal
 from the queue of the main checkout. The lessons reach the lane base in the squash of `land`, with
-the checks of the project. A curation failure never blocks or fails the landing.
+the checks of the project. A curation failure never blocks or fails the landing, except the missing
+record of a check issue
+([ADR-0220](0220-a-landing-opens-an-issue-for-the-check-of-a-recurring-lesson.md)).
 
 This replaces the human approval gate of #189. An approval is the decision of the reviewer, human
 or agent; the snapshot digest now detects stale input, not a human approval. `lesson-review`

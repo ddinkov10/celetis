@@ -25,6 +25,7 @@ import { onOrigin as remoteRef, runBranchLanding } from './branch/branch.ts';
 import { checkLessons } from './checkout.ts';
 import { described, framed, type Landed, type LandingEnd, type LandingTools } from './frame.ts';
 import { carriesRelease, holdGate, patchId } from './hold.ts';
+import { openLessonCheck, requireRecord } from './lesson-check.ts';
 import { mergeMechanism } from './merge.ts';
 import { mergedPull, prMechanism } from './pr.ts';
 import { againCommand, type IssueLanding, type Landing, targetLock, targetOf, temporaryNames } from './target.ts';
@@ -224,6 +225,18 @@ export async function runLanding(
         const removal = `the change is on ${shown}, but the removal of ${branch} stopped; run celetis --agent <host> land again`;
         const shownTrunk = printable(trunk);
         const again = `run ${againCommand(landing)} again`;
+        const openCheck = async () => {
+          setCleanup('');
+          keepLanded();
+          try {
+            await openLessonCheck(tools, services(config, main, signal).tracker, trunk, n);
+            interrupted();
+          } catch (error) {
+            console.error(`land: the change of #${n} is on ${shownTrunk}; ${again}`);
+            throw error;
+          }
+          setCleanup(removal);
+        };
         const mergeInto = async (target: string, commit: string): Promise<Outcome> => {
           const lock = targetLock({ update: target });
           const stop = (code: ExitCode, text: string): Outcome => {
@@ -289,6 +302,7 @@ export async function runLanding(
             [`Landed on ${trunk} in ${commit}.`, ...(lines.length > 0 ? ['', ...lines] : [])].join('\n'),
           );
           await completeParent();
+          await openCheck();
           return removeAll();
         };
         const removeAll = async (): Promise<LandingEnd> => {
@@ -371,16 +385,17 @@ export async function runLanding(
           }
         }
         const checkName = async (read?: Issue) => {
-          const tracker = services(config, main, signal).tracker.name;
-          const issue = read ?? (await checked((gh) => gh.tracker.issue(n), `cannot read #${n} from ${tracker}`));
+          const { tracker } = services(config, main, signal);
+          const issue = read ?? (await checked((gh) => gh.tracker.issue(n), `cannot read #${n} from ${tracker.name}`));
           const named = await checked(
             (gh) => namedBase(gh.tracker, issue, trunk),
-            `cannot read the base of #${n} from ${tracker}`,
+            `cannot read the base of #${n} from ${tracker.name}`,
           );
           if (named.kind === 'refused') return die('prerequisite', named.reason);
           if (named.branch !== laneBase) die('prerequisite', differsLine(n, named.branch, laneBase, branch, checkout));
           if (laneBase !== defaultBranch && !(await onOrigin(laneBase, main, signal)))
             die('prerequisite', missingLine(n, laneBase));
+          await requireRecord(tools, tracker, issue, branch);
         };
         const gate =
           read === null || merged
@@ -499,6 +514,7 @@ export async function runLanding(
           if (pull !== null) console.log(pull);
         }
         await completeParent();
+        if (laneBase === trunk) await openCheck();
         return removeAll();
       })
       .catch((error: unknown) => {

@@ -117,8 +117,9 @@ the evidence cannot distinguish causes. A missing transcript does not prove fail
 `date`, `decision`, `source`, `related` (lesson names), and `followUp`. Decision is `approve`,
 `edit`, `merge`, `supersede`, `retire`, or `reject`; source identifies the actual decision record.
 Follow-up has `state: proposed | verified | not-needed`, `detail`, and optional `owner`,
-`reference`, and `evidence`. Verified requires evidence. Keep it proposed until separately
-authorized and checked. Preserve earlier evidence, uncertainty, origins, and review entries;
+`reference`, and `evidence`. Verified requires evidence. A proposed follow-up needs
+no separate authorization. A landing opens an issue for its check when the lesson recurs, and the
+lane of that issue authorizes and checks the work. Preserve earlier evidence, uncertainty, origins, and review entries;
 correct a prior claim with an attributed addendum in a new review.
 
 Identity strings are bounded and nonempty. Dates, scalar types, unique IDs, allowed keys, and

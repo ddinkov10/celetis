@@ -20,6 +20,7 @@ export const labelStyles = {
   deferred: ['the maintainer put this issue off', 'D4C5F9'],
   wontfix: ['This will not be worked on', 'ffffff'],
   'hold-landing': ['the landing waits until the maintainer lands or discards the change', 'BFD4F2'],
+  'lesson-check': ['a landing opened this issue for the check of a lesson', 'C2E0C6'],
 } as const satisfies Record<Label, readonly [string, string]>;
 
 const baseStyle = ['the branch that the lane starts from and lands on', '5319E7'] as const;

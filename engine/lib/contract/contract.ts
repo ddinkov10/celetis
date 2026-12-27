@@ -82,6 +82,7 @@ export const labels = [
   'deferred',
   'wontfix',
   'hold-landing',
+  'lesson-check',
 ] as const;
 
 export type Label = (typeof labels)[number];
