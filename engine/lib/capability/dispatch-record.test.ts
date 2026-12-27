@@ -14,6 +14,7 @@ import {
   emptyRecord,
   type HostCall,
   type HostResult,
+  type JsonValue,
   namedDispatch,
   observeCall,
   observes,
@@ -318,6 +319,48 @@ test('a result with no worker ID is incomplete and stops', () => {
   s.admit(call);
   expect(s.observe(call, { ok: true, result: { isAsync: true } })).toMatchObject({ result: 'incomplete' });
   refusal(s.next(), 'setup', 'no usable worker identity');
+});
+
+const report = 'Resumed agent. Its final report is not in this message.';
+const resumed = (id: string) => ({
+  success: true,
+  message: report,
+  inlineHandback: { handback: 'send', handbackReport: { text: 'done', toolUseId: 't1' }, toolsUsed: ['Bash'] },
+  pin: { id, name: id, ref: 'e4305d' },
+});
+test.each<[string, JsonValue, string, Result['status']]>([
+  ['the resumed form', resumed('w1'), 'started', 'ready'],
+  ['the resumed form as JSON text', [{ type: 'text', text: JSON.stringify(resumed('w1')) }], 'started', 'ready'],
+  [
+    'the queued form',
+    { ...resumed('w1'), message: 'Teammate "t1" is already running; queued your message for its next turn.' },
+    'started',
+    'ready',
+  ],
+  ['the resumed form of another child', resumed('w9'), 'mismatch', 'refused'],
+  ['the resumed form with no pin', { success: true, message: report }, 'incomplete', 'setup'],
+  ['the resumed form with no success', { ...resumed('w1'), success: false }, 'incomplete', 'setup'],
+  [
+    'a message that was not delivered',
+    { ...resumed('w1'), message: `Agent was not resumed, and your message was not delivered. ${report.slice(15)}` },
+    'incomplete',
+    'setup',
+  ],
+  [
+    'the resumed form with one more sentence',
+    { ...resumed('w1'), message: `${report} It may not have received this message.` },
+    'incomplete',
+    'setup',
+  ],
+])('on Claude a resume with %s', (_name, native, result, next) => {
+  const s = session();
+  s.send(ready(s.next()));
+  s.send(ready(s.gate('pass')));
+  const call = callOf(ready(s.review()), 'c3');
+  s.admit(call);
+  expect(s.observe(call, { ok: true, result: native })).toMatchObject({ result });
+  expect(s.gate('pass').status).toBe(next);
+  expect(validateRecord(s.record, 'claude', 's1')).toEqual(s.record);
 });
 
 test('the result of an unknown call changes nothing', () => {

@@ -871,7 +871,7 @@ type Surface = Readonly<{
   model: (args: Arguments, pair: Pair) => string | null;
   identities: readonly string[];
   marks: readonly (readonly string[])[];
-  queued: RegExp | null;
+  delivered: RegExp | null;
   launch: Readonly<{ prefix: string; child: RegExp }> | null;
   nativeChild: boolean;
   names: boolean;
@@ -902,7 +902,8 @@ const surfaces: Readonly<Record<Host, Surface>> = {
     model: pairControls('effort'),
     ...agentIdentity,
     marks: [...agentIdentity.marks, ['pin', 'success']],
-    queued: /^Teammate "[^"\n]+" is already running; queued your message for its next turn\.$/,
+    delivered:
+      /^(?:Teammate "[^"\n]+" is already running; queued your message for its next turn|Resumed agent\. Its final report is not in this message)\.$/,
     names: true,
     observed: true,
     worker: { key: 'subagent_type', type: 'celetis:worker', reserved: true },
@@ -915,7 +916,7 @@ const surfaces: Readonly<Record<Host, Surface>> = {
     isolated: (args) => args.fork_turns === 'none',
     model: pairControls('reasoning_effort'),
     ...agentIdentity,
-    queued: null,
+    delivered: null,
     names: false,
     observed: false,
     worker: null,
@@ -932,7 +933,7 @@ const surfaces: Readonly<Record<Host, Surface>> = {
         : `the spawn model must be ${pair.model}#${pair.effort}`,
     identities: [],
     marks: [],
-    queued: null,
+    delivered: null,
     launch: {
       prefix: 'The subagent is working in the background (sessionID: ',
       child: /^The subagent is working in the background \(sessionID: (ses_[A-Za-z0-9]{26})\)/,
@@ -955,10 +956,10 @@ function nativeFields(
     for (const key of surface.identities) if (Object.hasOwn(value, key)) fields.child.push(value[key] as JsonValue);
     const pin = value.pin;
     if (
-      surface.queued &&
+      surface.delivered &&
       value.success === true &&
       isText(value.message) &&
-      surface.queued.test(value.message) &&
+      surface.delivered.test(value.message) &&
       isPlain(pin) &&
       Object.hasOwn(pin, 'id')
     )
