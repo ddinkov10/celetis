@@ -132,6 +132,7 @@ checkout. Make no commit yourself: `apply` makes the lesson commit on the lane b
    reviewed input changed, for example by an apply of another lane at the same moment. It gets no
    retry in this landing.
 7. **The record.** When the brief names "The record of a check issue", do it now, as the last decision.
+   Its steps are in "The child of the record".
    The lane can have the record already. Then do it only when a decision of the batch changed the lesson
    of the record. Judge the claim then also for each incident that the batch added to that lesson.
    Do not do the record after an exit that ended the curation.

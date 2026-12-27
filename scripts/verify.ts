@@ -262,10 +262,9 @@ function leveledHeadings(text: string): { level: number; text: string }[] {
 
 const headings = (text: string): string[] => leveledHeadings(text).map((found) => found.text);
 
-function slugs(text: string): Set<string> {
+function slugs(found: readonly string[]): string[] {
   const seen = new Map<string, number>();
-  const found = new Set<string>();
-  for (const heading of headings(text)) {
+  return found.map((heading) => {
     const slug = encodeURIComponent(
       heading
         .toLowerCase()
@@ -274,9 +273,42 @@ function slugs(text: string): Set<string> {
     );
     const count = seen.get(slug) ?? 0;
     seen.set(slug, count + 1);
-    found.add(count === 0 ? slug : `${slug}-${count}`);
-  }
-  return found;
+    return count === 0 ? slug : `${slug}-${count}`;
+  });
+}
+
+function unnamedSections(
+  file: string,
+  text: string,
+  names: ReadonlySet<string>,
+  fragments: ReadonlySet<string>,
+): string[] {
+  // A fence is matched too, so that a `## Contents` line inside one removes nothing.
+  const own = collapse(
+    text.replace(
+      /^ *(`{3,}|~{3,})[\s\S]*?^ *\1|^## Contents[^\S\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gm,
+      (match, fence: string | undefined) => (fence === undefined ? '' : match),
+    ),
+  );
+  const linked = new Set(
+    [...own.matchAll(relativeLink)].flatMap(([, link = '']) => {
+      const [target = '', fragment] = link.split('#');
+      return fragment !== undefined && (target === '' || posix.join(posix.dirname(file), target) === file)
+        ? [fragment]
+        : [];
+    }),
+  );
+  const found = leveledHeadings(text);
+  const anchors = slugs(found.map((heading) => heading.text));
+  const named = found.map(({ text: name }, at) => {
+    const anchor = anchors[at] ?? '';
+    return names.has(name) || fragments.has(anchor) || linked.has(anchor) || own.includes(`"${name}"`);
+  });
+  return found.flatMap(({ level, text: name }, at) => {
+    if (level < 2 || name === 'Contents') return [];
+    const end = found.findIndex((other, next) => next > at && other.level <= level);
+    return named.slice(at, end < 0 ? undefined : end).includes(true) ? [] : [name];
+  });
 }
 
 const agentText = (files: ReadonlyMap<string, string>) =>
@@ -374,6 +406,19 @@ export function checkCitations(files: ReadonlyMap<string, string>): string[] {
   const errors: string[] = [];
   const cited = new Map<string, Set<string>>();
   const agentFiles = new Set(checked.map(([file]) => file));
+  const reaches = new Map<string, 'whole' | { names: Set<string>; fragments: Set<string> }>();
+  const reach = (citer: string, target: string, names: readonly string[], fragment?: string) => {
+    if (citer === target || !agentFiles.has(citer)) return;
+    const known = reaches.get(target) ?? { names: new Set<string>(), fragments: new Set<string>() };
+    if (known === 'whole') return;
+    if (names.length === 0 && fragment === undefined) {
+      reaches.set(target, 'whole');
+      return;
+    }
+    for (const name of names) known.names.add(name);
+    if (fragment !== undefined) known.fragments.add(fragment);
+    reaches.set(target, known);
+  };
   const headingCache = new Map<string, string[]>();
   const headingsOf = (path: string) => {
     const known = headingCache.get(path);
@@ -408,7 +453,9 @@ export function checkCitations(files: ReadonlyMap<string, string>): string[] {
           if (names.length === 0 && /^docs\/[^/]+\.md$/.test(target))
             errors.push(`verify: citation: ${where} needs a quoted section name after the span`);
           if (!cited.endsWith('.md')) continue;
-          for (const name of names.map(collapse)) {
+          const wanted = names.map(collapse);
+          reach(file, cited, wanted);
+          for (const name of wanted) {
             const count = headingsOf(cited).filter((heading) => heading === name).length;
             if (count !== 1)
               errors.push(
@@ -424,12 +471,13 @@ export function checkCitations(files: ReadonlyMap<string, string>): string[] {
       const fragment = hash < 0 ? undefined : link.slice(hash + 1);
       const resolved = target === '' ? file : posix.join(posix.dirname(file), target);
       if (target !== '') targets.add(resolved);
+      reach(file, resolved, [], fragment);
       if (!resolved.startsWith(plugin) || !files.has(resolved))
         errors.push(`verify: citation: ${file}: ${target} is not a tracked file in ${plugin}`);
       else if (fragment !== undefined) {
         if (!resolved.endsWith('.md'))
           errors.push(`verify: citation: ${file}: ${link} has a fragment on a file that is not Markdown`);
-        else if (!slugs(files.get(resolved) ?? '').has(fragment))
+        else if (!slugs(headingsOf(resolved)).includes(fragment))
           errors.push(`verify: citation: ${file}: ${link} is not a heading anchor of ${resolved}`);
       }
     }
@@ -476,6 +524,14 @@ export function checkCitations(files: ReadonlyMap<string, string>): string[] {
           `verify: module: ${file} is cited by no skill, the step text, the contract, or a file of its folder`,
         );
     }
+  }
+  for (const [file, text] of checked) {
+    const reached = reaches.get(file);
+    if (!file.startsWith(procedures) || reached === undefined || reached === 'whole') continue;
+    for (const name of unnamedSections(file, text, reached.names, reached.fragments))
+      errors.push(
+        `verify: citation: ${file}: no file names the section "${name}", and each citation of this file names a section; cite it from the file that its reader starts from`,
+      );
   }
   let entryLine: string | undefined;
   try {

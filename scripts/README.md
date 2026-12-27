@@ -150,6 +150,20 @@ tracked Markdown file in `plugins/celetis/`; a repeated heading gets `-1`, `-2`,
 no target (R10). The labels in parentheses name cases of the probe in the plan of #264
 (https://github.com/ddinkov10/celetis/issues/264#issuecomment-6737386356).
 
+One more rule covers a section that no name reaches (#647). It applies to a procedure
+module file that other agent files cite, and none of them whole. A whole citation is a
+`<plugin>/<path>` citation with no quoted name, or a relative link with no fragment. Each heading of
+level 2 or deeper needs a name, except `Contents`. A name is a quoted name or a link fragment in
+another agent file. The module file itself can also hold the name in double quotes, or a link to the
+heading, outside `## Contents`. A named subsection reaches its parent. A named parent does not name
+its subsections. The rule has these limits. One citation, or one quoted name in the module file,
+satisfies it, also in a file that the actor does not read (C6, C7). One whole citation takes a file
+out of the rule (C8, C12, C16). A name in a place other than directly after the span makes the
+citation whole. A name before the span does that (C17). A probe wrote `and apply "Probe section"`
+after the span, and the gate gave no error. A quoted name in a fence of the module file counts (C22).
+The rule checks only procedure module files (C18). The labels in parentheses name cases of the probe
+in the plan of #647 (https://github.com/ddinkov10/celetis/issues/647#issuecomment-8131072974).
+
 `checkCraftFloor` in `scripts/verify.ts` checks that each lane point where the session writes UI
 for the maintainer cites `<plugin>/references/procedures/design/design.md`, "The craft floor"
 (#466). It reads the fixed list `craftFloorSections`. Each section runs from a start marker to an

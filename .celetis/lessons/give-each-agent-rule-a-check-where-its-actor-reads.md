@@ -212,6 +212,22 @@
         "state": "proposed",
         "detail": "A verify gate check that refuses a section of a procedure module that no other agent file cites by its name needs separate authorization; it would be a partial check."
       }
+    },
+    {
+      "id": "d31e998a-9e32-494a-9185-a9fae791950c",
+      "requestDigest": "6f7ff759b03fa45fe330de1e0fc13044b567410c1b5eb7f751a90f80f2d242ab",
+      "date": "2026-12-27",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #647; claude child opus/high\n\nEdit for the record of the check issue #647: this review ran the check on the recorded mistake, and the check refused it. The rule text is unchanged. Two sentences of the body are corrected by the text of commit 33981b11, where skills/chore/SKILL.md line 44 cites only \"The record of a check issue\", the parent of \"The lines of the issue\": the file did not hold the section name, and its citation does not satisfy the check. The incident evidence is unchanged.",
+      "related": [
+        "give-each-agent-rule-a-check-where-its-actor-reads"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "The check is the rule for sections of checkCitations (function unnamedSections) in scripts/verify.ts, which the verify gate runs. It refuses a section of a procedure module that no name reaches, when each citation of the module by another agent file names a section. These parts stay text: one citation, or one quoted name in the module file, satisfies the check, also in a file that the actor does not read; a module with one whole citation is not checked; a section name in a place other than directly after the span makes a citation whole; the incidents of #243, #277, #305, and #272, and the prompt of a reading case, have no check.",
+        "reference": "#647",
+        "evidence": "Case C1 of the probe in the plan of #647 (https://github.com/ddinkov10/celetis/issues/647#issuecomment-8131072974) gives the check the agent text of commit 33981b11, which holds the recorded mistake of #564. This review ran it in the lane at 735b2e48. The refusal: verify: citation: plugins/celetis/references/procedures/lesson-curation/lesson-curation.md: no file names the section \"The lines of the issue\", and each citation of this file names a section; cite it from the file that its reader starts from. Case C2, the agent text of 9f72027a with the added pointers, gives no refusal of that section."
+      }
     }
   ]
 }
@@ -228,7 +244,7 @@ In #305, Task 2 fix round 1, the implementer's reading check named an open point
 
 In #272, Task 1 wrote the code-health non-goal of the `ideate` spec only into "The frames" of `frames.md`, which the frame children read. "The verdict", which the verifier reads, and "The cut", which the session applies, had no check for it. Three live runs at 0147274 kept survivors whose main change fixed a defect, with the verdict `sound`. The fresh judge of V7 answered for one of them: "(c) Yes. It fixes a packaging bug and changes the build and code structure by inlining `slug`." (tool output). Commit 60c1026 stated the exclusion, with the case of a fix that users notice, in "The frames", "The verdict", and "The cut", and V7 passed after it.
 
-In #564, Task 5 added the section "The lines of the issue" to `lesson-curation.md` for the later steps of a check issue. At 33981b11, a search of the files of those steps found the label and the section name only in `skills/chore/SKILL.md` (tool output). The reading case R6 for the step `plan` passed on two hosts, because its prompt named `lesson-curation.md` as a file to read first. The implementer named the missing pointer as a concern, and the task review graded it Important. Commit 9f72027a added the pointers, and the case then passed on both hosts with only `skills/plan/SKILL.md` in its prompt. The sheet of the task carried this lesson.
+In #564, Task 5 added the section "The lines of the issue" to `lesson-curation.md` for the later steps of a check issue. At 33981b11, a search of the files of those steps found the label only in `skills/chore/SKILL.md`, and that file cited only the parent section "The record of a check issue" (tool output). The reading case R6 for the step `plan` passed on two hosts, because its prompt named `lesson-curation.md` as a file to read first. The implementer named the missing pointer as a concern, and the task review graded it Important. Commit 9f72027a added the pointers, and the case then passed on both hosts with only `skills/plan/SKILL.md` in its prompt. The sheet of the task carried this lesson.
 
 ## Root cause
 
@@ -252,7 +268,7 @@ Proposed prevention after #305, not proven: a coordinator or a reviewer that rul
 
 Proposed prevention after #272, not proven: when agent text excludes a class of item that agents generate and later critique or cut, each actor that can pass an item (the generator, each critic, the final cut) is an actor of the exclusion. State the exclusion, with its borderline case, in the section that each of them reads. The class is a judgment, so no static check finds a missing exclusion, and this part stays text.
 
-Proposed prevention after #564, not proven: the plan task that adds agent text for another step lists the file of that step in its files, and the reading case for that step names only the file that the step starts from. A gate check that refuses a section of a procedure module with no citation is a partial structural follow-up that needs separate authorization: at 33981b11 the citation of `chore` would satisfy it. The choice of the actors stays a judgment.
+Proposed prevention after #564, not proven: the plan task that adds agent text for another step lists the file of that step in its files, and the reading case for that step names only the file that the step starts from. A partial check in code exists since #647: `checkCitations` of `scripts/verify.ts` refuses a section of a procedure module that no name reaches, when each citation of the module by another agent file names a section. It refuses the agent text of 33981b11, because `chore` cited only the parent section, and a named parent does not name its subsections. One citation satisfies the check, also in a file that the actor does not read, so the choice of the actors stays a judgment.
 
 ## Detection signature
 

@@ -50,6 +50,7 @@ Read the relevant source when scope evidence is missing. If it remains unavailab
 uncertainty and use the highest digit supported by a plausible, explicitly described in-scope
 consequence. Do not invent a security concern, label unknown code harmless, or treat missing
 tests as adequate verification. Normal task blocks stay separate from the arithmetic.
+For examples of scored tasks, see "Worked examples (explicit bias 0, attempt 1)".
 
 ## Scorecard format — MANDATORY
 

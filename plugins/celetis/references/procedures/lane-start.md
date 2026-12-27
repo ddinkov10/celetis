@@ -40,6 +40,8 @@ comes first; after an entry stop, this check does not run.
 
 ## Start the issue
 
+A request with no issue takes "Free text".
+
 ### Free text
 
 Fill the template of `<plugin>/references/procedures/intent.md` into a file, then apply

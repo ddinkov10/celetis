@@ -2,15 +2,32 @@
 {
   "schema": 1,
   "name": "match-hand-written-markup-lines-after-trailing-whitespace",
-  "description": "A parse of hand-written ADR Markdown matched the exact heading line, so a heading with trailing spaces silently dropped its replacement links",
+  "description": "Code that parsed hand-written Markdown by line dropped a heading with trailing spaces, and read a fenced copy of a heading line as structure",
   "tags": [
     "build",
-    "false-negative"
+    "false-negative",
+    "false-positive",
+    "recurring"
   ],
-  "date": "2026-11-08",
+  "date": "2026-12-27",
   "status": "active",
-  "source": "Final review of ddinkov10/celetis#259",
+  "source": "implement session of #647\n\nFinal review of ddinkov10/celetis#259",
   "incidents": [
+    {
+      "id": "41d065c8-ef5f-4acc-9956-f66ca448a2b1",
+      "date": "2026-12-27",
+      "action": "unnamedSections of scripts/verify.ts removed the Contents section by a split at each line that starts with \"## \", as the plan said.",
+      "expected": "The spec counts a quoted name of the module file outside its Contents section, so a \"## Contents\" line inside a fence removes nothing.",
+      "observed": "A final-review probe appended a fenced \"## Contents\" line before a quoted section name, and the rule refused both named sections. Probe case C25 failed before the fix and passed after it.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "C25: 2 WRONG ... no file names the section \"Probe section\" ... no file names the section \"Probe zed\""
+      },
+      "inference": "The plan stated the section bounds as line patterns, and the builder did not probe a fenced copy of the pattern. The related lesson guard-a-parsed-input-with-the-parser-of-its-consumer was not in the plan; its applicability names a guard before another tool, so it may not cover this case.",
+      "diagnosis": [
+        "unknown"
+      ]
+    },
     {
       "id": "105ebe69-9774-4ad8-a4bb-993fd474565a",
       "date": "2026-11-08",
@@ -29,7 +46,7 @@
       "revision": "3f02c0417082cd28fbaeb6a255faa55cf00d327e"
     }
   ],
-  "recurrences": 0,
+  "recurrences": 1,
   "reviews": [
     {
       "id": "ec14f688-26e4-43bc-b9e7-39832070ef78",
@@ -44,28 +61,53 @@
         "state": "not-needed",
         "detail": "The rule depends on the format and stays text; no structural follow-up is proposed."
       }
+    },
+    {
+      "id": "1455fb7c-4717-4f8d-af4c-d731d7019ad0",
+      "requestDigest": "8d21085c1d9c9877d44ca0066448913b9daff6de96c5fb5e6ea9559e8e63d090",
+      "date": "2026-12-27",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #647; claude child opus/high\n\nMerge (reviewer rules, \"Merge\"): the proposal and the active lesson match-hand-written-markup-lines-after-trailing-whitespace state one rule: a program that parses hand-written markup by line must read a structural line as the readers of the format read it. The active lesson held the variants that the program misses; the proposal adds the fenced look-alike that the program reads by mistake. Two active lessons with one applicability would split the rule. The active lesson guard-a-parsed-input-with-the-parser-of-its-consumer is not the home, because it applies to a guard that refuses inputs before another tool parses them. The incident is observed tool output: this review ran probe case C25 on scripts/verify.ts of 73ace3c5 (2 errors, WRONG) and of 735b2e48 (0 errors, ok). No live or historical lesson holds the incident. The survivor keeps both incidents, both sources, and the earlier review, and keeps the cause labelled as inferred. The rule widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "probe-a-structural-line-inside-a-fence-when-code-cuts-markdown-by-line",
+        "match-hand-written-markup-lines-after-trailing-whitespace"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: a check in code cannot know which line pattern of a program reads the structure of a markup file, and the variants and look-alikes depend on the format. The fix 735b2e48 and probe case C25 cover only unnamedSections."
+      }
     }
   ]
 }
 ---
-# Match hand-written markup lines after their trailing whitespace
+# Match hand-written markup lines as the readers of the format do
 
 ## What happened
 
 In #259, `adrIndex` of `scripts/build.ts` found the `## Supersedes` section of each ADR with an exact line match after it dropped one trailing `\r`, and matched a link only when `.md)` ended it. The final reviewer showed two cases in a throwaway clone: a heading `## Supersedes  ` with two trailing spaces made the build exit 0 with an empty row, so a replacement was lost with no error; and a link `0035-the-board-is-a-part-of-the-engine.md#design` was refused with a line that said that no link existed. The fix trims the end of each line and accepts an optional anchor (commit `00ea7be`).
 
+In #647, `unnamedSections` of `scripts/verify.ts` removed the `## Contents` section of a module by a split at each line that starts with `## `. A `## Contents` line inside a fence also removed the text after it. The gate check then refused two sections that their own file names (probe case C25, tool output). The headings of the same check came from the Markdown parser. The final review found the error, and commit `735b2e48` makes the pattern match a fence first, so C25 passes.
+
 ## Root cause
 
 Inferred, not proven: the parse rules came from the bytes of the current store, which has no trailing spaces and no anchor links, so the probe set had no case for a variant that a Markdown reader sees as the same heading or link. An alternative: the plan stated the narrow rule, and the implementer did not challenge it.
+
+In #647, inferred: the plan stated the section bounds as line patterns, and no probe case put a structural line inside a fence. Alternative: the lesson `guard-a-parsed-input-with-the-parser-of-its-consumer` was not in the plan, but its rule names a guard before another tool, so it may not cover this case.
 
 ## Fix
 
 Proposed prevention, not enforced: for each structural token of a hand-written text format (a heading, a title line, a link target), list the variants that the format's readers treat as the same token, such as trailing whitespace, line ends, and a fragment, and either accept each one or refuse it with a line that names the variant. Add one probe case for each variant. This rule stays text, because the set of variants depends on the format and needs judgment.
 
+Proposed prevention after #647, not enforced: also list the lines that look like a structural token but that the readers treat as text, such as a heading line inside a fence, and probe each one. This part stays text too, because a check in code cannot know which pattern reads structure.
+
 ## Detection signature
 
-A generated output with a missing entry and exit 0 after an edit that a human reader cannot see, or a refusal that says a reference is missing while the reference is present.
+A generated output with a missing entry and exit 0 after an edit that a human reader cannot see, or a refusal that says a reference is missing while the reference is present. Also a result that changes when a fenced example of a structural line is added.
 
 ## Rule
 
-Applies when a program parses hand-written markup (Markdown, YAML front matter, a text table) and a structural line or reference decides its output. Action: before the probe set is final, list the variants of each structural token that the readers of the format treat as equal (trailing whitespace, `\r\n`, a fragment or a query on a link); accept each variant, or refuse it with a line that names it; never drop the token silently. Check: one probe case for each listed variant gives the same output as the plain form, or the named refusal.
+Applies when a program, or the plan of one, parses, cuts, removes, or counts parts of hand-written markup (Markdown, YAML front matter, a text table) and a structural line or reference decides its output. Action: take the structure from the parser that the project has for the format; with no such parser, skip fenced text before the match. Before the probe set is final, list the variants of each structural token that the readers of the format treat as equal (trailing whitespace, `\r\n`, a fragment or a query on a link); accept each variant, or refuse it with a line that names it; never drop the token silently. List also each look-alike that the readers treat as text (a heading, a list, or a table line inside a fence), and give it no effect as structure. Check: one probe case for each listed variant gives the same output as the plain form, or the named refusal; one probe case for each structural line inside a fence gives the same output as the input without that line.
+
+## Related lessons
+
+[[guard-a-parsed-input-with-the-parser-of-its-consumer]]
