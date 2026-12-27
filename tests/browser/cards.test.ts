@@ -164,3 +164,30 @@ test('a refused press gives the failure actions back', async ({ page, board }) =
   await nextPoll(page);
   await expect(node.getByRole('button', { name: /session of #/ })).toHaveCount(2);
 });
+
+test('a held card whose lane branch moved lets the daemon check the press', async ({ page, board }) => {
+  const [head, tip, patch] = ['a', 'b', 'c'].map((digit) => digit.repeat(40)) as [string, string, string];
+  const held = { state: 'held' as const, head, patch, subject: 'fix: a change' };
+  await emptyScene(page, board, (next) => {
+    next.columns.needs.push(card(A, { state: 'held', held: { ...held, tip } }));
+    next.columns.needs.push(card(B, { state: 'held', held: { ...held, tip: null } }));
+  });
+  const refusal = `press: the change of #${A} differs from the card; run the named command`;
+  const pressed: unknown[] = [];
+  await page.route('**/api/held/land', (route) => {
+    pressed.push(route.request().postDataJSON());
+    return route.fulfill({ status: 409, json: { error: refusal } });
+  });
+  await page.goto(board);
+  await go(page, 'Board');
+  const moved = page.locator(`#tp-board [data-key="k-${A}"]`);
+  await expect(moved).toContainText(`git diff ${head}..${tip}`);
+  const land = moved.getByRole('button', { name: 'Land', exact: true });
+  await expect(land).toHaveAccessibleDescription(/The lane branch moved from head/);
+  await land.click();
+  await expect(moved).toContainText(refusal);
+  expect(pressed).toEqual([{ number: A, head, patch }]);
+  await expect(
+    page.locator(`#tp-board [data-key="k-${B}"]`).getByRole('button', { name: 'Land', exact: true }),
+  ).toHaveAttribute('aria-disabled', 'true');
+});

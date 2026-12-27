@@ -1,4 +1,8 @@
-import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { type CodeHost, CodeHostError } from './lib/code-host/code-host.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import type { Config, Host } from './lib/config/core.ts';
@@ -20,7 +24,10 @@ import {
 import { parseEpicAcceptance, parseEpicSubmission } from './lib/epic/acceptance.ts';
 import { completeEpic, readEpic, withEpicLock, writeEpicDefinition } from './lib/epic/epic.ts';
 import type { EpicSubmission } from './lib/epic/schemas.ts';
+import { type Capture, captureLine, capturePath, isImage, storeCaptures } from './lib/github/captures.ts';
 import { hostAdapter } from './lib/host/hosts.ts';
+import { attachment } from './lib/local/local.ts';
+import { runGit } from './lib/process/git.ts';
 import { lineOf } from './lib/resolver/lines.ts';
 import { services } from './lib/services/services.ts';
 import {
@@ -33,16 +40,18 @@ import {
 } from './lib/setup/labels.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { github, plane } from './lib/tracker/grammar.ts';
-import { parseHandle } from './lib/tracker/key.ts';
+import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
 import { priorityOf } from './lib/tracker/priority.ts';
 import { writeRefreshHint } from './lib/tracker/refresh-hints.ts';
 import { type Edit, type LeftSteps, type Tracker, TrackerError } from './lib/tracker/tracker.ts';
 import { type AlsoLabel, alsoLabel, markedBranches } from './lib/workflow/also.ts';
-import { type BaseLabel, baseLabel, branchOfLabel, validBranch } from './lib/workflow/base.ts';
+import { type BaseLabel, baseLabel, branchOfLabel, moving, readBase, validBranch } from './lib/workflow/base.ts';
 import { chosenDomains, type DomainLabel, domainChange, domainNames } from './lib/workflow/domain.ts';
 import { decidable, effortMarker, isLevel, isModel } from './lib/workflow/effort.ts';
 import { holdApplies, holdOf } from './lib/workflow/hold.ts';
+import { type Push, pushLane } from './lib/workflow/origin.ts';
 import {
+  branchGlobs,
   type Decision,
   decide,
   diagnosed,
@@ -55,6 +64,7 @@ import {
   lanes,
   specified,
 } from './lib/workflow/workflow.ts';
+import { checkoutOf } from './lib/workflow/worktree.ts';
 
 type Context = Readonly<{
   host: Host;
@@ -239,6 +249,7 @@ const recorded: readonly (readonly [string, IssueAct])[] = [
   ['Effort:', 'effort'],
 ];
 const maxAttachments = 50;
+const maxImageBytes = 10 * 1024 * 1024;
 
 function die(outcome: ExitClass, message: string, ...details: string[]): never {
   throw new HostError(
@@ -292,6 +303,37 @@ async function enter(explicit: string | undefined) {
   return { operation, main, config };
 }
 
+async function pushOwnLane(n: IssueKey, main: string, codeHost: CodeHost): Promise<void> {
+  const git = async (args: string[], cwd = main) => {
+    const result = await runGit(args, { cwd });
+    if (result.code !== 0) die('blocked', `#${n}: cannot read the lane; the issue did not change`, result.stderr);
+    return result.stdout.trimEnd();
+  };
+  const branch = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
+  if (!branch) return;
+  const shown = printable(branch.replaceAll('\n', ' '));
+  if (branch.includes('\n')) die('prerequisite', `several branches match #${n}: ${shown}; keep one`);
+  const recorded = await readBase(branch, main);
+  if (recorded === moving)
+    die('prerequisite', `the move of ${shown} to its base stopped; run celetis --agent <host> worktree ${n}`);
+  const checkout = await checkoutOf(branch, main);
+  if (checkout && existsSync(checkout) && (await git(['status', '--porcelain'], checkout)))
+    console.error(`issue: warning: ${printable(checkout)} has uncommitted changes; they stay in this container`);
+  const pushed = async () =>
+    pushLane({ branch, base: recorded ?? (await codeHost.repository()).defaultBranch }, codeHost, main);
+  const push = await pushed().catch((error: unknown): Push => {
+    if (error instanceof CodeHostError) return { kind: 'failed', text: error.text };
+    if (error instanceof HostError) return { kind: 'failed', text: error.message };
+    throw error;
+  });
+  if (push.kind === 'behind')
+    die(
+      'blocked',
+      `${shown} on origin has the commit ${push.tip}, which this lane lacks; nothing was written; run celetis --agent <host> worktree ${n}, then run the act again`,
+    );
+  if (push.kind === 'failed') die('blocked', `cannot push ${shown} to origin; nothing was written`, push.text);
+}
+
 async function createIssue(argv: string[], explicit: string | undefined): Promise<ExitCode> {
   const [, file = ''] = argv;
   if (argv.length !== 2 || !file) die('usage', usageText('issue'));
@@ -334,6 +376,44 @@ async function createIssue(argv: string[], explicit: string | undefined): Promis
   });
 }
 
+async function readCapture(n: IssueKey, value: string, main: string): Promise<Capture> {
+  const { file, alt } = attachment(value);
+  const bytes = await readFile(resolve(file)).catch((error: Error) =>
+    die('usage', `cannot read ${file}: ${error.message}`),
+  );
+  const name = basename(file);
+  if (isImage(name) && bytes.length > maxImageBytes) die('usage', `${file} is an image of more than 10 MB`);
+  return { alt, name, path: await capturePath(n, name, bytes, main), bytes };
+}
+
+async function postCaptures(
+  gh: Tracker,
+  n: IssueKey,
+  text: string,
+  captures: readonly Capture[],
+  main: string,
+  post: (body: string) => Promise<string>,
+): Promise<string> {
+  const repository = await gh
+    .project()
+    .catch((error: unknown) =>
+      die('blocked', `#${n}: cannot read the repository; nothing was written`, ...reasons(gh, error)),
+    );
+  const commit = await storeCaptures(captures, main).catch((error: unknown) => {
+    if (!(error instanceof HostError)) throw error;
+    return die('blocked', `#${n}: cannot store the captures; nothing was written on the issue`, error.message);
+  });
+  const folder = await mkdtemp(join(tmpdir(), 'celetis-comment-'));
+  try {
+    const body = join(folder, 'body.md');
+    const lines = captures.map((capture) => captureLine(repository, commit, capture));
+    await writeFile(body, `${text.trimEnd()}\n\n${lines.join('\n')}\n`);
+    return await post(body);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
 async function commentIssue(argv: string[], explicit: string | undefined): Promise<ExitCode> {
   const [number = '', , file = '', ...pairs] = argv;
   const n = parseHandle(number);
@@ -356,23 +436,31 @@ async function commentIssue(argv: string[], explicit: string | undefined): Promi
       'usage',
       `${file} starts with ${owner[0]}; write that record with celetis --agent <host> issue <n> ${owner[1]}`,
     );
-  const { main, config } = await enter(explicit);
+  const { operation, main, config } = await enter(explicit);
   const gh = services(config, main).tracker;
+  const stored =
+    attachments.length > 0 && gh.name === github.tracker && hostAdapter(operation.host).cloudSession(process.env);
+  const captures: Capture[] = [];
+  if (stored) for (const value of attachments) captures.push(await readCapture(n, value, main));
   return synced(gh, async () => {
     const issue = await gh.issue(n).catch(() => null);
     if (!issue) die('blocked', `cannot read #${n} from ${gh.name}`, gh.stderr());
     if (issue.pull) die('prerequisite', `#${n} is a pull request; comment takes an issue`);
-    const url = await gh
-      .commentIssue(n, file, attachments)
-      .catch((error: unknown) =>
-        die(
-          'blocked',
-          error instanceof TrackerError && error.uncertain
-            ? unclearComment(n, 'comment')
-            : `#${n}: the comment write failed`,
-          ...reasons(gh, error),
-        ),
-      );
+    const post = (body: string, uploads: readonly string[]) =>
+      gh
+        .commentIssue(n, body, uploads)
+        .catch((error: unknown) =>
+          die(
+            'blocked',
+            error instanceof TrackerError && error.uncertain
+              ? unclearComment(n, 'comment')
+              : `#${n}: the comment write failed`,
+            ...reasons(gh, error),
+          ),
+        );
+    const url = await (stored
+      ? postCaptures(gh, n, text, captures, main, (body) => post(body, []))
+      : post(file, attachments));
     process.stdout.write(url);
     process.stderr.write(gh.stderr());
     return exits.done;
@@ -727,6 +815,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         if (refusal !== null) die('prerequisite', refusal);
       }
     }
+    if (hostAdapter(operation.host).cloudSession(process.env))
+      await pushOwnLane(n, main, services(config, main).codeHost);
     const { comment, add = [], remove = [], body, ...close } = act.writes(context);
     const adding = add.filter((label) => !data.labels.includes(label));
     const removing = remove.filter((label) => data.labels.includes(label));

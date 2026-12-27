@@ -16,15 +16,9 @@ import { markedBranches } from '../workflow/also.ts';
 import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin } from '../workflow/base.ts';
 import { holdApplies, holdOf } from '../workflow/hold.ts';
 import { landedCommit, readMarks } from '../workflow/landed.ts';
+import { endRemoteLane, pushLane, type RemoteEnd } from '../workflow/origin.ts';
 import { branchGlobs, decide, type IssueData, landable, laneOf } from '../workflow/workflow.ts';
-import {
-  checkoutOf,
-  deleteRemoteBranches,
-  prototypeInMain,
-  pullLine,
-  refusedDeletion,
-  removeLane,
-} from '../workflow/worktree.ts';
+import { checkoutOf, prototypeInMain, pullLine, refusedDeletion, removeLane } from '../workflow/worktree.ts';
 import { backMerge, runUpdateLanding } from './backmerge/backmerge.ts';
 import { finalStop, type Left, leftOf, type Outcome } from './backmerge/left.ts';
 import { onOrigin as remoteRef, runBranchLanding } from './branch/branch.ts';
@@ -41,6 +35,20 @@ export type Mechanism = Readonly<{
   lateMarks(): readonly string[];
   after(): Promise<void>;
 }>;
+
+function endLine(branch: string, end: RemoteEnd): string {
+  switch (end.kind) {
+    case 'gone':
+      return `${branch} and its worktree are gone`;
+    case 'parked':
+      return `the worktree of ${branch} is gone; origin/${branch} has no own work at ${end.commit} and can be deleted at any time`;
+    case 'kept':
+      return `warning: origin/${branch} has commits at ${end.tip} that the landing did not see; the branch stays`;
+    case 'refused':
+      return `warning: ${refusedDeletion(branch)}`;
+  }
+}
+
 export type LandingContext = LandingTools &
   Readonly<{
     n: IssueKey;
@@ -90,6 +98,7 @@ export async function runLanding(
       checked,
       die,
       interrupted,
+      emitError,
       sameSettings,
       setCleanup,
       setLanded,
@@ -284,12 +293,11 @@ export async function runLanding(
         };
         const removeAll = async (): Promise<LandingEnd> => {
           interrupted();
-          const refused = await deleteRemoteBranches([branch], main, signal);
+          const end = await endRemoteLane({ branch, base: laneBase }, main, signal);
           interrupted();
           await removeLane(n, branch, checkout, main, signal);
           interrupted();
-          for (const name of refused) console.log(`land: warning: ${refusedDeletion(name)}`);
-          if (refused.length === 0) console.log(`land: ${branch} and its worktree are gone`);
+          console.log(`land: ${endLine(printable(branch), end)}`);
           await writeRefreshHint(main, n);
           return { status: exits.done, defect: null, landed };
         };
@@ -349,6 +357,18 @@ export async function runLanding(
               (entry) => entry.kind === 'comment' && entry.body.startsWith(`Landed on ${trunk} in ${landedAt}.`),
             ) === true;
           return resume(left, landedAt as string, marks, false, commented);
+        }
+        if (tools.cloud && !merged) {
+          const push = await tracked(({ codeHost }) => pushLane({ branch, base: laneBase }, codeHost, main, signal));
+          if (push.kind === 'behind')
+            die(
+              'blocked',
+              `${printable(branch)} on origin has the commit ${push.tip}, which this lane lacks; run celetis --agent <host> worktree ${n}, then land again`,
+            );
+          if (push.kind === 'failed') {
+            emitError(push.text);
+            die('blocked', `cannot push ${printable(branch)} to origin`);
+          }
         }
         const checkName = async (read?: Issue) => {
           const tracker = services(config, main, signal).tracker.name;

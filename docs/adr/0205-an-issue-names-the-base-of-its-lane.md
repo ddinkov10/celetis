@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-16
+2026-12-26
 
 ## Related
 
@@ -13,6 +13,7 @@
 - [ADR-0018](0018-setup-proposes-and-tests-the-worktree-setup.md): its test lane covers only a lane on the trunk. Its clauses now say so.
 - [ADR-0209](0209-the-field-trunk-names-the-branch-where-lanes-start-and-land.md): the field `trunk` is the setting of alternative 4 and of the first "Reconsider when" line. A lane with no label takes the trunk, and the board history reads the trunk.
 - These records keep the default branch on purpose: [0177](0177-the-celetis-source-runs-its-own-engine-and-skills.md), [0187](0187-a-confirmed-move-follows-the-remote-trunk-in-a-celetis-source.md), [0194](0194-the-sessions-of-a-celetis-source-follow-the-trunk-copy.md).
+- [ADR-0218](0218-the-lane-branch-moves-between-machines-through-origin.md): the first entry on a machine can continue a lane branch of `origin`.
 - `plugins/celetis/docs/workflow.md`, "The base of an issue", states the rules for the maintainer.
 
 ## Context
@@ -29,7 +30,7 @@ Each lane started from the default branch of `origin` and landed on it. A produc
 
 1. **The label.** The label `base:<branch>` on an issue names its base. The same label on an epic names the base of each child that has no label of its own. Two labels stop the entry and the landing with exit 3. So do a name that is no valid branch and the lane branch of the issue itself. A failed read of the issue or of its parent is exit 6. It never falls back to the default branch, because a wrong fallback puts untested work on `main`.
 2. **The act.** `celetis issue <n> base <branch>` sets the label and removes each other `base:` label. It refuses a name that is no valid branch name. It does not check `origin`. The lane makes that check.
-3. **The Git record.** The first entry of a lane makes the branch from `origin/<named base>`. It records the lane base as `branch.<lane branch>.celetis-base`. A lane with no record has the default branch.
+3. **The Git record.** The first entry of a lane makes the branch from `origin/<named base>`. When `origin` has a lane branch with own work, the entry continues that branch in its place (ADR-0218). In both cases, it records the lane base as `branch.<lane branch>.celetis-base`. A lane with no record has the default branch.
 4. **The four verdicts.** Each entry compares the named base with the lane base. Same base: go on. Different base with no commit of the lane's own: move the lane and change the record. Different base with a commit of its own: exit 3, and nothing changes. A named base that is not on `origin`: exit 3, and Celetis makes no branch.
 5. **The landing.** `land` uses the lane base for the fetch, the checks, the suite, the squash commit, the push, and the base of the PR. The default branch stays a second value, for the trunk copy. `land` reads the name again before each checked write. A change that is already on the lane base skips that check. Celetis closes the issue after a merge into another base. A marked issue lands only on the trunk ([ADR-0208](0208-a-marked-issue-also-reaches-its-marked-branches.md)).
 6. **The lease.** The push of the `merge` landing has `--force-with-lease` on the captured head of the lane base. A landing never makes a lane base again that left `origin`. The push then stops with exit 6.

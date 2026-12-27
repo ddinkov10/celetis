@@ -91,3 +91,9 @@ test('an unattended interactive session asks nothing and gets its text', async (
     'PROMPT',
   ]);
 });
+
+test('only the exact value true is a cloud session', () => {
+  expect(claude.cloudSession({ CLAUDE_CODE_REMOTE: 'true' })).toBe(true);
+  for (const env of [{}, { CLAUDE_CODE_REMOTE: '1' }, { CLAUDE_CODE_REMOTE: 'TRUE' }, { CLAUDE_CODE_REMOTE: '' }])
+    expect(claude.cloudSession(env)).toBe(false);
+});

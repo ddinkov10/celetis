@@ -21,6 +21,8 @@ inventory at each size, with no variants. The build beside the pick uses it too 
 `tracker` of the project from the reader CLI
 (`<plugin>/references/procedures/reader-cli.md`). The two `gh` lines hold only for the
 tracker `github`. With the tracker `local` or `plane`, the check is only the capture tool. The engine stores a capture as a blob, or uploads it to the Plane server. The check runs no `gh` and does not stop for a missing `gh`.
+`<plugin>/references/procedures/ui/<host>.md`, "Captures in a cloud session", says whether the two
+`gh` lines hold in a cloud session of the host.
 
 - With the tracker `github`: `gh --version` prints 2.99.0 or later. The `--attach` flag came in 2.99.0.
 - With the tracker `github`: `gh repo view --json url --jq .url` prints a URL that starts with
@@ -56,7 +58,9 @@ A label is a short kebab-case name of what the capture shows, for example `long-
 
 **Look before the post.** Read each capture. When a capture shows a secret, a token, or data that
 the issue must not hold, give that view example data and make the capture again. The record names
-each capture with example data. A capture on the issue of a public repository is public.
+each capture with example data. A capture on the issue of a public repository is public. In a
+cloud session, a capture can be a file on the branch `celetis/captures`. In a public repository,
+that file is public, and it stays on the branch.
 
 **The post.** Write the body to a file. Its first line is one of these plain lines:
 

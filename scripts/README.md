@@ -453,6 +453,13 @@ does not succeed on `main`, the job `report` opens an issue with the label `dail
 that issue is open, a later failed run adds a comment to it. A cancelled run reports nothing. The
 workflow is no check of a landing. Start it by hand with `gh workflow run daily.yml --ref main`.
 
+The workflow `parked-lanes.yml` deletes a lane branch that has no commit of its own (ADR-0135,
+ADR-0218). A cloud session cannot delete a branch, so `land` moves the branch to the lane base there.
+That push starts the workflow, as each push to `feat/**`, `bugfix/**`, `hotfix/**`, or `chore/**` does.
+The job deletes the branch only when `main` contains the pushed commit. The deletion is bound to that
+commit. A newer push thus keeps the branch, and the run fails with `(stale info)`. That failure needs
+no act. The workflow is no check of a change.
+
 ## The integration tests
 
 A file `tests/integration/<name>.test.ts` can start processes, use Git, write files, and use the lab
@@ -462,6 +469,8 @@ from the root of the checkout:
 ```sh
 bun --no-env-file --no-install --config=/dev/null --no-macros test --timeout=120000 ./tests/integration
 ```
+
+In a cloud session, `tests/lab.ts` gives `up` the flag `--host claude`, because the `git` guard there runs the real `claude`.
 
 The tests need the packages of `engine/node_modules` and a full lab. On Linux, put the `hc` of
 `scripts/install-tools.ts --herdr-core` on `PATH`. On a Mac, the lab needs the Herdr app. Do not change

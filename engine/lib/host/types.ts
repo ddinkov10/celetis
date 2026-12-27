@@ -46,6 +46,7 @@ export type HostAdapter = Readonly<{
   app: string;
   capability: Capability;
   exitKeys: (terminal: string) => string[];
+  cloudSession: (env: NodeJS.ProcessEnv) => boolean;
   checkHome: () => Promise<void>;
   homeEnv: () => Promise<Readonly<Record<string, string>>>;
   stepEnv: (source: NodeJS.ProcessEnv) => NodeJS.ProcessEnv;

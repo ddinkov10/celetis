@@ -54,7 +54,7 @@ its signal cannot separate, and an agent cannot forget the signal. The board doe
   come after the tracker made the issue, so its line says that the issue can exist.
 - `issue <n> comment <file> [--attach <file>#<alt>]` posts an ordinary comment through the
   tracker of the project (ADR-0126). The GitHub tracker posts a comment with an upload through
-  `gh issue comment --attach`, and each other comment through REST (ADR-0139). The local tracker
+  `gh issue comment --attach`, and each other comment through REST (ADR-0139). In a cloud session, that adapter stores the uploads on the branch `celetis/captures` instead (ADR-0139). The local tracker
   stores each upload as a blob (ADR-0126). The Plane tracker uploads each file as an attachment of the item and posts the comment with one Markdown link for each file (ADR-0204). The `## Intent` comment of `intake` and the
   `## External facts` comment of `chore` go through this act. It refuses a file whose text, after
   leading white space, starts with a lifecycle heading, `## Held`, `## Released`, or `Effort:`

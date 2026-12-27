@@ -11,6 +11,8 @@ import type { IssueKey } from '../tracker/key.ts';
 import { moving, readBase, unfinishedLine, writeBase } from './base.ts';
 import { keyedSubject, prototypeGlob } from './workflow.ts';
 
+export const printableLines = (text: string): string => text.split('\n').map(printable).join('\n');
+
 export async function markerOf(checkout: string): Promise<string> {
   const result = await runGit(['rev-parse', '--path-format=absolute', '--git-dir'], { cwd: checkout });
   if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
@@ -106,18 +108,31 @@ export async function removeCheckout(
   process.stderr.write(result.stdout + result.stderr);
 }
 
-async function refuseDirty(
-  checkout: string,
-  line = `the lane worktree is dirty: ${checkout}; commit first`,
-): Promise<void> {
+async function refuseDirty(checkout: string, branch: string): Promise<void> {
   const status = await runGit(['status', '--porcelain'], { cwd: checkout });
   if (status.code !== 0) throw new HostError(status.stderr.trimEnd(), exits.blocked);
-  if (status.stdout) throw new HostError(line, exits.prerequisite);
+  if (!status.stdout) return;
+  const unfinished = (await readBase(branch, checkout)) === moving;
+  throw new HostError(
+    unfinished ? unfinishedLine(branch, checkout) : printable(`the lane worktree is dirty: ${checkout}; commit first`),
+    exits.prerequisite,
+  );
+}
+
+export async function forwardLane(
+  lane: Readonly<{ branch: string; checkout: string; from: string; to: string }>,
+  cwd: string,
+): Promise<void> {
+  const { branch, checkout, from, to } = lane;
+  if (checkout) await refuseDirty(checkout, branch);
+  const result = checkout
+    ? await runGit(['merge', '-q', '--ff-only', to], { cwd: checkout })
+    : await runGit(['update-ref', `refs/heads/${branch}`, to, from], { cwd });
+  if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
 }
 
 export async function moveLane(checkout: string, branch: string, base: string, n: IssueKey): Promise<void> {
-  const unfinished = (await readBase(branch, checkout)) === moving;
-  await refuseDirty(checkout, unfinished ? unfinishedLine(branch, checkout) : undefined);
+  await refuseDirty(checkout, branch);
   await writeBase(branch, moving, checkout);
   await rm(await markerOf(checkout), { force: true });
   const result = await runGit(['checkout', '-q', '--no-track', '-B', branch, `origin/${base}`], { cwd: checkout });
@@ -138,7 +153,7 @@ export async function updateLane(checkout: string, branch: string, base: string,
     return result.code === 0;
   };
   if (await contains(upstream, 'HEAD')) return;
-  await refuseDirty(checkout);
+  await refuseDirty(checkout, branch);
   const merge = (await contains('HEAD', upstream))
     ? await git(['merge', '-q', '--ff-only', upstream])
     : await git(['merge', '--no-ff', '--no-edit', '-m', keyedSubject(`Merge ${upstream} into ${branch}`, n), upstream]);
@@ -167,27 +182,6 @@ const refusedWith403 = (stderr: string) =>
 
 export const refusedDeletion = (branch: string) =>
   `GitHub refused the deletion of origin/${branch} with HTTP 403; the local lane is gone; delete the remote branch from a session with write access`;
-
-export async function deleteRemoteBranches(
-  branches: readonly string[],
-  cwd: string,
-  signal?: AbortSignal,
-): Promise<readonly string[]> {
-  const refs = branches.map((branch) => `refs/heads/${branch}`);
-  signal?.throwIfAborted();
-  const deletion = await runGit(['push', '-q', 'origin', '--delete', ...refs], { cwd, signal });
-  signal?.throwIfAborted();
-  if (deletion.code === 0) return [];
-  const left = await runGit(['ls-remote', '--heads', 'origin', ...refs], { cwd, signal });
-  signal?.throwIfAborted();
-  process.stderr.write(left.stderr);
-  const failed = new HostError(`${deletion.stdout}${deletion.stderr}`.trimEnd(), exits.blocked);
-  if (left.code !== 0) throw failed;
-  const listed = new Set(left.stdout.split('\n').map((line) => line.slice(line.indexOf('\t') + 1)));
-  const staying = branches.filter((branch) => listed.has(`refs/heads/${branch}`));
-  if (staying.length > 0 && !refusedWith403(deletion.stderr)) throw failed;
-  return staying;
-}
 
 export type Deletion = 'gone' | 'moved' | 'refused';
 
@@ -231,7 +225,7 @@ export async function removeLane(
     const result = await runGit(args, { cwd, signal });
     signal?.throwIfAborted();
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
-    if (output) process.stderr.write(result.stdout + result.stderr);
+    if (output) process.stderr.write(printableLines(result.stdout + result.stderr));
     return result.stdout.trimEnd();
   };
   const prototypes = await git(['branch', '--list', '--format=%(refname:lstrip=2)', prototypeGlob(n)]);

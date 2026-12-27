@@ -18,9 +18,9 @@ function Moved({ card, held, id }: { card: Card; held: HeldView; id: string }) {
     );
   return (
     <p id={id} className={WARNING}>
-      {`The lane branch moved from head ${short(held.head)} to ${short(held.tip)}, so Land is off. Review it:`}
+      {`The lane branch moved from head ${short(held.head)} to ${short(held.tip)}. Land takes it only while it still carries the held change. Review it:`}
       <code className="mt-1 mb-2 block font-mono [overflow-wrap:anywhere]">{`git diff ${held.head}..${held.tip}`}</code>
-      {'Then land it by hand:'}
+      {'To hold the current content of the branch instead:'}
       <code className="mt-1 block font-mono [overflow-wrap:anywhere]">{`celetis --agent <host> land ${card.number} '<subject>'`}</code>
     </p>
   );
@@ -37,7 +37,7 @@ export function HeldPanel({ card }: { card: Card }) {
   const isLanding = pressed === 'land' || Boolean(card.landing);
   const isDiscarding = pressed === 'discard';
   const isBusy = isLanding || isDiscarding;
-  const isOff = held !== null && held !== undefined && held.state === 'held' && held.tip !== held.head;
+  const isOff = held?.state === 'held' && held.tip === null;
   useEffect(() => {
     if (isLanding) {
       announce('Landing…');
@@ -95,7 +95,7 @@ export function HeldPanel({ card }: { card: Card }) {
               variant="primary"
               size="action"
               aria-disabled={isOff || isBusy ? 'true' : undefined}
-              aria-describedby={isOff ? noteId : undefined}
+              aria-describedby={held.state === 'held' && held.tip !== held.head ? noteId : undefined}
               aria-busy={isLanding ? 'true' : undefined}
               onClick={land}
             >
@@ -116,7 +116,7 @@ export function HeldPanel({ card }: { card: Card }) {
         </div>
       </div>
       {held && <Moved card={card} held={held} id={noteId} />}
-      {held?.state === 'released' && refused?.head === held.head && <p className={WARNING}>{refused.line}</p>}
+      {held && refused?.head === held.head && <p className={WARNING}>{refused.line}</p>}
       <Dialog
         open={isOpen}
         onOpenChange={setOpen}

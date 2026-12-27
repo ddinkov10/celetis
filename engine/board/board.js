@@ -55675,12 +55675,12 @@ function Moved({ card, held, id }) {
     id,
     className: WARNING,
     children: [
-      `The lane branch moved from head ${short(held.head)} to ${short(held.tip)}, so Land is off. Review it:`,
+      `The lane branch moved from head ${short(held.head)} to ${short(held.tip)}. Land takes it only while it still carries the held change. Review it:`,
       /* @__PURE__ */ jsx_runtime34.jsx("code", {
         className: "mt-1 mb-2 block font-mono [overflow-wrap:anywhere]",
         children: `git diff ${held.head}..${held.tip}`
       }),
-      "Then land it by hand:",
+      "To hold the current content of the branch instead:",
       /* @__PURE__ */ jsx_runtime34.jsx("code", {
         className: "mt-1 block font-mono [overflow-wrap:anywhere]",
         children: `celetis --agent <host> land ${card.number} '<subject>'`
@@ -55699,7 +55699,7 @@ function HeldPanel({ card }) {
   const isLanding = pressed === "land" || Boolean(card.landing);
   const isDiscarding = pressed === "discard";
   const isBusy = isLanding || isDiscarding;
-  const isOff = held !== null && held !== undefined && held.state === "held" && held.tip !== held.head;
+  const isOff = held?.state === "held" && held.tip === null;
   import_react33.useEffect(() => {
     if (isLanding) {
       announce("Landing…");
@@ -55775,7 +55775,7 @@ function HeldPanel({ card }) {
                 variant: "primary",
                 size: "action",
                 "aria-disabled": isOff || isBusy ? "true" : undefined,
-                "aria-describedby": isOff ? noteId : undefined,
+                "aria-describedby": held.state === "held" && held.tip !== held.head ? noteId : undefined,
                 "aria-busy": isLanding ? "true" : undefined,
                 onClick: land,
                 children: isLanding ? "Landing…" : "Land"
@@ -55800,7 +55800,7 @@ function HeldPanel({ card }) {
         held,
         id: noteId
       }),
-      held?.state === "released" && refused?.head === held.head && /* @__PURE__ */ jsx_runtime34.jsx("p", {
+      held && refused?.head === held.head && /* @__PURE__ */ jsx_runtime34.jsx("p", {
         className: WARNING,
         children: refused.line
       }),

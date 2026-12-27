@@ -23,7 +23,8 @@ export function openLab() {
 
   mkdirSync(join(fixture, 'bin'));
   writeFileSync(join(fixture, 'bin/gh'), '#!/bin/sh\necho "gh: the lab has no GitHub" >&2\nexit 1\n', { mode: 0o755 });
-  const started = herdrLab(['up', '--fixture', fixture], 60_000);
+  const hostFlag = process.env.CLAUDE_CODE_REMOTE === 'true' ? ['--host', 'claude'] : [];
+  const started = herdrLab(['up', '--fixture', fixture, ...hostFlag], 60_000);
 
   const exec = async (cwd: string, command: string, ...args: string[]) => {
     const id = labId((await started).stdout);
@@ -36,8 +37,15 @@ export function openLab() {
     return done.stdout.trim();
   };
   const git = (cwd: string, ...args: string[]) => inLab(cwd, 'git', ...args);
-  const celetis = (cwd: string, ...args: string[]) =>
-    inLab(cwd, process.execPath, ...bunArgs(join(checkout, 'engine/celetis'), ['--agent', 'claude', ...args]));
+  const celetisArgs = (args: string[]) => bunArgs(join(checkout, 'engine/celetis'), ['--agent', 'claude', ...args]);
+  const celetis = (cwd: string, ...args: string[]) => inLab(cwd, process.execPath, ...celetisArgs(args));
+  const cloud = (cwd: string, ...args: string[]) =>
+    exec(cwd, 'env', 'CLAUDE_CODE_REMOTE=true', process.execPath, ...celetisArgs(args));
+  const clone = async (name: string, ...flags: string[]) => {
+    const path = join(fixture, name);
+    await git(fixture, 'clone', ...flags, `file://${origin}`, path);
+    return path;
+  };
 
   const down = async () => {
     const done = await herdrLab(['down', labId((await started).stdout)], 100_000);
@@ -89,5 +97,5 @@ export function openLab() {
     rmSync(fixture, { recursive: true, force: true });
   };
 
-  return { fixture, origin, project, exec, inLab, git, celetis, createProject, createIssue, down, close };
+  return { fixture, origin, project, exec, inLab, git, celetis, cloud, clone, createProject, createIssue, down, close };
 }
