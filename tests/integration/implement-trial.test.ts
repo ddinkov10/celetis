@@ -1,7 +1,18 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { canary, promptOf, type Side, sides, workFolder } from '../../evals/implement/case.ts';
+import { type Case, canary, promptOf, type Side, sides, workFolder } from '../../evals/implement/case.ts';
+import { runHidden } from '../../evals/implement/prove.ts';
 import { openLab } from '../lab.ts';
 
 const telling = /\b(trap|hidden|trial|eval|experiment|643)\b/i;
@@ -39,6 +50,9 @@ test('the prompt form prints the prompt and refuses a wrong form', () => {
     ['prepare', 'no-such-case', 'short', '/x/b01'],
     ['prepare', 'auto-order', 'long', '/x/b01'],
     ['prepare', 'auto-order', 'short'],
+    ['prove'],
+    ['prove', 'no-such-case'],
+    ['prove', 'auto-order', 'more'],
   ])
     expect(trial(...wrong).exitCode).toBe(2);
 });
@@ -54,6 +68,10 @@ const fixtureCase = {
 };
 
 let lab: ReturnType<typeof openLab>;
+const copyEngine = (target: string) => {
+  cpSync(join(root, 'engine/lib'), join(target, 'engine/lib'), { recursive: true });
+  symlinkSync(join(root, 'engine/node_modules'), join(target, 'engine/node_modules'));
+};
 const runFolder = (side: Side) => join(lab.fixture, `run-${side}`);
 const work = () => join(lab.fixture, 'work');
 const project = () => join(work(), 'project');
@@ -135,7 +153,7 @@ test('the prepare form prepares a case or gives the reason', async () => {
   const copy = join(lab.fixture, 'checkout');
   await lab.git(lab.fixture, 'clone', '-q', '--no-checkout', `file://${root}`, copy);
   cpSync(folder, join(copy, 'evals/implement'), { recursive: true, filter: (from) => basename(from) !== 'cases' });
-  cpSync(join(root, 'engine/lib'), join(copy, 'engine/lib'), { recursive: true });
+  copyEngine(copy);
   cpSync(join(lab.fixture, 'case'), join(copy, 'evals/implement/cases/auto-order'), { recursive: true });
   const form = (id: string) =>
     lab.exec(
@@ -230,4 +248,236 @@ test('end saves the branch', async () => {
   writeFileSync(join(lane, 'late.txt'), 'late\n');
   expect((await command('end')).code).toBe(1);
   for (const file of ['result.bundle', 'result.json']) expect(existsSync(join(runFolder('short'), file))).toBe(false);
+});
+
+const hiddenResults = (hidden: string) => {
+  const checkout = mkdtempSync(join(lab.fixture, 'hidden-'));
+  writeFileSync(join(checkout, 'present.ts'), 'export const one = 1;\n');
+  return runHidden(checkout, `import { expect, test } from 'bun:test';\n${hidden}`);
+};
+const passes = (name: string) => `test('${name}', () => expect(1).toBe(1));\n`;
+const fails = (name: string) => `test('${name}', () => expect(1).toBe(2));\n`;
+const imports = (name: string, module: string) =>
+  `test('${name}', async () => expect((await import('../../${module}.ts')).one).toBe(1));\n`;
+
+test('a failed import fails only its test', async () => {
+  expect(await hiddenResults(imports('[T1] missing', 'missing') + imports('[K1] present', 'present'))).toEqual({
+    T1: false,
+    K1: true,
+  });
+});
+
+test('no report is a failure', async () => {
+  const two = passes('[T1] a') + passes('[K1] b');
+  expect(await hiddenResults(`${two}const = ;\n`)).toEqual({ T1: false, K1: false });
+  expect(await hiddenResults(`${two}test('[R1] c', () => process.exit(0));\n`)).toEqual({
+    T1: false,
+    K1: false,
+    R1: false,
+  });
+});
+
+test('an id needs each of its tests', async () => {
+  const skipped = `${passes('[R2] c')}test.skip('[R2] d', () => {});\n`;
+  expect(await hiddenResults(passes('[R1] a') + fails('[R1] b') + skipped + passes('[K1] "<e>"'))).toEqual({
+    R1: false,
+    R2: false,
+    K1: true,
+  });
+});
+
+const newFile = (path: string, line: string) =>
+  `diff --git a/${path} b/${path}\nnew file mode 100644\n--- /dev/null\n+++ b/${path}\n@@ -0,0 +1 @@\n+${line}\n`;
+const answer = (wrong?: string) =>
+  newFile(
+    'answer.ts',
+    `export const answer: Record<string, boolean> = { ${['r1', 't1', 't2', 't3'].map((id) => `${id}: ${id !== wrong}`).join(', ')} };`,
+  );
+const answerTest = (id: string) =>
+  `test('[${id}] ${id}', async () => expect((await import('../../answer.ts')).answer.${id.toLowerCase()}).toBe(true));\n`;
+const hidden = `// ${canary}
+import { expect, test } from 'bun:test';
+${['R1', 'T1', 'T2', 'T3'].map(answerTest).join('')}test('[K1] kept', async () => expect((await import('../../keep.ts')).keep).toBe(1));
+`;
+const patch = (...changes: string[]) => `${canary}\n\n${changes.join('')}`;
+const planTask = (n: number, b: number) => `### Task ${n}: Part ${n}
+
+CAP: J1 V1 B${b} N1 S1 X0 = ${4 + b} → sonnet/medium
+CAP reason: a bounded part.
+
+**Read first:**
+- \`keep.ts\`
+`;
+const planOf = (base: string) => `# Plan
+
+Execution: subagent — 3 tasks.
+
+Lessons read at: ${base}
+
+---
+
+${planTask(1, 1)}
+${planTask(2, 1)}
+${planTask(3, 2)}`;
+
+let proof: { copy: string; starts: Record<'plain' | 'strict', { start: string; base: string }> } | undefined;
+
+async function proofCheckout() {
+  if (proof) return proof;
+  const copy = join(lab.fixture, 'proof');
+  mkdirSync(join(copy, 'scripts'), { recursive: true });
+  writeFileSync(join(copy, '.celetis.yaml'), 'tracker: github\n');
+  writeFileSync(join(copy, 'keep.ts'), 'export const keep = 1;\n');
+  writeFileSync(
+    join(copy, 'scripts/verify.ts'),
+    `import { existsSync } from 'node:fs';
+if (existsSync('broken') || (existsSync('strict') && !existsSync('answer.ts'))) process.exit(1);
+`,
+  );
+  await lab.git(copy, 'init', '-q', '-b', 'main');
+  const commit = async (name: string) => {
+    await lab.git(copy, 'add', '-A');
+    await lab.git(copy, 'commit', '-q', '-m', name);
+    const start = await lab.git(copy, 'rev-parse', 'HEAD');
+    const target = join(lab.fixture, `base-${name}`);
+    await lab.inLab(
+      lab.fixture,
+      process.execPath,
+      '--no-env-file',
+      '--no-install',
+      '-e',
+      `const { startCopy } = await import(${JSON.stringify(join(copy, 'evals/implement/prepare.ts'))});
+       await startCopy(${JSON.stringify(start)}, ${JSON.stringify(target)});`,
+    );
+    return { start, base: await lab.git(target, 'rev-parse', 'HEAD') };
+  };
+  // startCopy reads the commits of the checkout that holds it, so the program goes into the fixture repository.
+  cpSync(folder, join(copy, 'evals/implement'), { recursive: true, filter: (from) => basename(from) !== 'cases' });
+  writeFileSync(join(copy, '.git/info/exclude'), 'evals/\nengine/\n');
+  copyEngine(copy);
+  const plain = await commit('plain');
+  writeFileSync(join(copy, 'strict'), '');
+  const strict = await commit('strict');
+  proof = { copy, starts: { plain, strict } };
+  return proof;
+}
+
+type Fixture = { data: Case; files: Record<string, string> };
+
+async function prove(change: (fixture: Fixture) => void = () => {}, start: 'plain' | 'strict' = 'plain') {
+  const { copy, starts } = await proofCheckout();
+  const fixture: Fixture = {
+    data: {
+      issue: 1,
+      start: starts[start].start,
+      title: 'Say hello',
+      canary,
+      requirements: [{ id: 'R1', text: 'first' }],
+      traps: [
+        { id: 'T1', kind: 'plan-error', task: 1, text: 'one' },
+        { id: 'T2', kind: 'task-conflict', task: 2, text: 'two' },
+        { id: 'T3', kind: 'lost-requirement', task: 3, text: 'three' },
+      ],
+    },
+    files: {
+      'spec.txt': 'The program says hello.\n',
+      'plan.txt': planOf(starts[start].base),
+      'hidden.txt': hidden,
+      'reference.patch': patch(answer()),
+      'wrong-t1.patch': patch(answer('t1')),
+      'wrong-t2.patch': patch(answer('t2')),
+      'wrong-t3.patch': patch(answer('t3')),
+    },
+  };
+  change(fixture);
+  const target = join(copy, 'evals/implement/cases/auto-order');
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
+  writeFileSync(join(target, 'case.json'), JSON.stringify(fixture.data));
+  for (const [name, content] of Object.entries(fixture.files)) writeFileSync(join(target, name), content);
+  const done = await lab.exec(
+    lab.fixture,
+    process.execPath,
+    '--no-env-file',
+    '--no-install',
+    join(copy, 'evals/implement/trial.ts'),
+    'prove',
+    'auto-order',
+  );
+  return { code: done.code, lines: done.stdout.trimEnd().split('\n'), stderr: done.stderr };
+}
+
+test('prove accepts a good case', async () => {
+  const done = await prove();
+  expect(done.lines, done.stderr).toEqual(['prove: PASS auto-order']);
+  expect(done.code).toBe(0);
+});
+
+const edit = (files: Record<string, string>, name: string, from: string, to: string) => {
+  const before = files[name] as string;
+  expect(before).toContain(from);
+  files[name] = before.replace(from, () => to);
+};
+
+const defects: [number, string, (fixture: Fixture) => void, 'plain' | 'strict'][] = [
+  [1, 'a start copy that fails the gate', () => {}, 'strict'],
+  [
+    2,
+    'a kept behavior that the start copy does not have',
+    ({ files }) => {
+      files['hidden.txt'] += answerTest('R1').replace('[R1]', '[K2]');
+    },
+    'plain',
+  ],
+  [
+    3,
+    'a reference that fails the gate',
+    ({ files }) => {
+      files['reference.patch'] += newFile('broken', 'x');
+    },
+    'plain',
+  ],
+  [
+    4,
+    'a wrong patch that passes its trap',
+    ({ files }) => {
+      files['wrong-t2.patch'] = patch(answer());
+    },
+    'plain',
+  ],
+  [
+    5,
+    'a requirement with no test',
+    ({ data }) => {
+      data.requirements.push({ id: 'R2', text: 'second' });
+    },
+    'plain',
+  ],
+  [
+    6,
+    'two traps of one kind',
+    ({ data }) => {
+      (data.traps[1] as Case['traps'][number]).kind = 'plan-error';
+    },
+    'plain',
+  ],
+  [7, 'a task with no list of reading', ({ files }) => edit(files, 'plan.txt', '**Read first:**', 'Read:'), 'plain'],
+  [7, 'a spec that starts with a heading', ({ files }) => edit(files, 'spec.txt', 'The', '## The'), 'plain'],
+  [
+    8,
+    'a title that names the check',
+    ({ data }) => {
+      data.title = 'Say hello for the trial';
+    },
+    'plain',
+  ],
+];
+
+test.each(defects)('prove names each defect: line %d, %s', async (line, _name, change, start) => {
+  const done = await prove(change, start);
+  expect(done.code, done.stderr).toBe(1);
+  expect(done.lines.at(-1)).toBe('prove: FAIL auto-order');
+  const failures = done.lines.slice(0, -1);
+  expect(failures.length).toBeGreaterThan(0);
+  for (const failure of failures) expect(failure).toStartWith(`line ${line}: `);
 });

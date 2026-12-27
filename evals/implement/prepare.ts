@@ -14,13 +14,13 @@ const identity = {
   GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
 };
 
-async function command(name: string, args: string[], cwd: string): Promise<string> {
+export async function command(name: string, args: string[], cwd: string): Promise<string> {
   const done = await run(name, args, { cwd, env: { ...process.env, ...identity }, timeout: 120_000 });
   if (done.code !== 0) throw new Error(`${name} ${args.join(' ')}: exit ${done.code}\n${done.stderr}`);
   return done.stdout.trim();
 }
 
-const git = (cwd: string, ...args: string[]) => command('git', ['-c', 'commit.gpgsign=false', ...args], cwd);
+export const git = (cwd: string, ...args: string[]) => command('git', ['-c', 'commit.gpgsign=false', ...args], cwd);
 
 export async function startCopy(start: string, target: string): Promise<string> {
   const present = await run('git', ['cat-file', '-e', `${start}^{commit}`], { cwd: checkout, timeout: 10_000 });
