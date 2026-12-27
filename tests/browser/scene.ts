@@ -1,4 +1,5 @@
 import type { Board, Card, CoordinatorView, HistoryRow } from '../../engine/board/types.ts';
+import { permittedOf } from '../../engine/lib/coordinator/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import { expect as base, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
 
@@ -48,18 +49,17 @@ export const landed = (number: IssueKey, committedAt: string): HistoryRow => ({
   visual: 'none',
 });
 
-export const coordinatorView = (patch: Partial<CoordinatorView>): CoordinatorView => ({
-  state: 'works',
+export const coordinatorView = (patch: Partial<Omit<CoordinatorView, 'actions'>>): CoordinatorView => ({
   kind: null,
   host: 'claude',
   since: '2026-12-20T00:00:00Z',
   turn: 1,
-  actions: ['say'],
   keys: [],
   sessionId: 'S1',
   readAt: '2026-12-20T00:00:01Z',
   error: null,
   ...patch,
+  ...permittedOf(patch.state ?? 'works'),
 });
 
 type Shape = (board: Board) => void;

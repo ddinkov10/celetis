@@ -63,7 +63,7 @@ import {
   coordinatorAct,
   coordinatorKeys,
   coordinatorStateOf,
-  permittedActions,
+  permittedOf,
 } from './types.ts';
 
 export type CoordinatorRecord = Readonly<z.output<ReturnType<typeof coordinatorRecord>>>;
@@ -618,7 +618,7 @@ export function createCoordinator(
     const seen = await readTerminal(record.terminal, { exec }).catch(() => null);
     if (seen === null) return refused(statusUnread, exits.blocked);
     const state = coordinatorStateOf(seen);
-    if (!permittedActions[state].includes(request.kind))
+    if (!permittedOf(state).actions.includes(request.kind))
       return refused(notIn(state, seen.kind, request.kind), exits.prerequisite);
     const what =
       request.kind === 'say'

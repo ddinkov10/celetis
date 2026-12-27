@@ -11,7 +11,7 @@ import type {
   Trends,
 } from '../lib/board-read/types.ts';
 import type { AgentDecision, AgentOrder, Host, UsageBlock } from '../lib/config/core.ts';
-import type { CoordinatorAction, CoordinatorKey, CoordinatorState } from '../lib/coordinator/types.ts';
+import type { CoordinatorKey, PermittedActions } from '../lib/coordinator/types.ts';
 import type { Cause, Action as FailureAction } from '../lib/failure/failure.ts';
 import type { PluginHost, Registry } from '../lib/host/names.ts';
 import type { QueueView } from '../lib/queue/types.ts';
@@ -89,13 +89,11 @@ export type AgentPickerView = {
 export type AgentReplaceRequest = { order: readonly Host[]; expectedVersion: string };
 export type AgentReplaceConflict = { error: string; latest: AgentOrder };
 export type RunRequest = { number: IssueKey; agent?: Host; effort?: Level } | { number: IssueKey; waitId: string };
-export type CoordinatorView = {
-  state: CoordinatorState;
+export type CoordinatorView = PermittedActions & {
   kind: DialogKind | null;
   host: Host | null;
   since: string | null;
   turn: number | null;
-  actions: CoordinatorAction[];
   keys: CoordinatorKey[];
   sessionId: string | null;
   readAt: string | null;

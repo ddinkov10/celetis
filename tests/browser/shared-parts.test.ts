@@ -1,4 +1,5 @@
 import type { Board, Card, CoordinatorView, UpdateResponse } from '../../engine/board/types.ts';
+import { permittedOf } from '../../engine/lib/coordinator/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import { expect, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
 import { test } from './fixture.ts';
@@ -7,12 +8,11 @@ import { arrange } from './scene.ts';
 const minutes = (count: number) => new Date(Date.now() - count * 60_000).toISOString();
 
 const coordinator = (): CoordinatorView => ({
-  state: 'turn-ended',
+  ...permittedOf('turn-ended'),
   kind: null,
   host: 'claude',
   since: minutes(4),
   turn: 1,
-  actions: ['open', 'say'],
   keys: [],
   sessionId: 's-coordinator',
   readAt: new Date().toISOString(),

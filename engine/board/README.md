@@ -484,6 +484,10 @@ list of the same request. The first row that matches gives the state:
 | `works` | The status is `working` | `say`, `interrupt`, `go` |
 | `turn-ended` | The status is `idle`, `done`, or `error` | `say`, `end`, `go` |
 
+The type `CoordinatorView` ties `actions` to `state`, so the compiler refuses another combination in
+typed code and in typed tests. It does not check a `Pick` of the view,
+`Object.assign`, untyped JSON, or a value with a cast.
+
 A failed `hc ls`, or a record terminal that the list does not hold while `hc get` does not say that
 it is gone, keeps the last view and sets `error` to the cause. With no good read yet, for example
 after a restart of the daemon, the page keeps the state that it shows, marked not current. No read

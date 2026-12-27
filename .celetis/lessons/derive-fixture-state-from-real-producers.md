@@ -312,6 +312,22 @@
         "state": "proposed",
         "detail": "A test view builder that takes the actions of a Coordinator view from permittedActions[state] needs separate authorization."
       }
+    },
+    {
+      "id": "d4b00d5c-c040-4ba3-b58b-5207ef7d3716",
+      "requestDigest": "3ea78c781f0a7600a1f32a733131c7e2037f719c1414bffd29306283443d2499",
+      "date": "2026-12-27",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #645; claude child opus/high\n\nRecord of the check issue #645 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the view of the newest incident (#631), and the base accepted it. Correction of the Fix section only: its sentence on #631 said that a test view builder remains proposed work, and #645 now enforces that part with a type. The Rule section, the incidents, and the prior reviews are unchanged. The enforced part covers one field pair of one view, so the lesson stays active.",
+      "related": [
+        "derive-fixture-state-from-real-producers"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: the type CoordinatorView of engine/board/types.ts takes state and actions from the union PermittedActions of engine/lib/coordinator/types.ts, which derives one member for each state from permittedActions. The job 'tsc runtime' of scripts/verify.ts (tsconfig.runtime.json) compiles the tracked tests with it, so the verify gate refuses a typed view whose actions are not the actions of its state. Part that stays text: a view that the type does not see (raw JSON, a cast, a probe outside the compile, for example in .celetis/scratch/), a Pick or Omit of the view, Object.assign on a view, the other fields such as keys, the acceptance of a finding by a rerun of the same shaped input, and the other seven incidents (#245, #141, #250, #287, #310, #312, #325), whose states come from producers at run time.",
+        "reference": "#645",
+        "evidence": "The curation child ran tsc -p tsconfig.runtime.json on copies of the lane outside the checkout. Recorded case, a typed CoordinatorView with state 'dialog' and actions ['open','say','interrupt','end'], at 743aed32: exit 1, TS2322: Type '\"say\"' is not assignable to type '\"end\" | \"go\" | \"interrupt\" | \"open\"', and TS2322: Type '\"interrupt\"' is not assignable to type '\"go\" | \"key\" | \"open\"'. The same file at the base 75ae4d70: exit 0. The view with ['key','go'] at 743aed32: exit 0. The tests/browser/coordinator.test.ts of dd94e73d (#631), which holds the recorded view, compiled with the types of 743aed32: exit 1, with the same two errors at line 87."
+      }
     }
   ]
 }
@@ -370,7 +386,7 @@ Proposed in #312, not enforced: when several cases share one fixture, each case 
 
 Proposed in #325, not enforced: a capture script reads and logs the stored view and the open regions of the page before each capture, and restores the needed state through the page's own control. A capture helper of the project remains proposed work that needs separate authorization.
 
-Proposed in #631, not enforced: before a session accepts a finding that rests on a shaped view, it reads the producer of each shaped field and reruns the probe with a combination that the producer gives. A test view builder that takes `actions` from `permittedActions[state]` remains proposed work that needs separate authorization. Each view has its own producer, so the rule stays text.
+Proposed in #631, not enforced: before a session accepts a finding that rests on a shaped view, it reads the producer of each shaped field and reruns the probe with a combination that the producer gives. Enforced since #645 for one part: the type `CoordinatorView` ties `actions` to `state`, so the `tsc` job of the verify gate refuses a typed view with another combination. Each other view and field has its own producer, so the rest of the rule stays text.
 
 ## Detection signature
 

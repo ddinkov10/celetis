@@ -1,5 +1,5 @@
 import type { ChatEntry, CoordinatorView } from '../../engine/board/types.ts';
-import { permittedActions } from '../../engine/lib/coordinator/types.ts';
+import { permittedOf } from '../../engine/lib/coordinator/types.ts';
 import { expect, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
 import { test } from './fixture.ts';
 import { arrange, tabTo } from './scene.ts';
@@ -7,12 +7,11 @@ import { arrange, tabTo } from './scene.ts';
 type Scene = {
   state: CoordinatorView['state'];
   sessionId: string | null;
-  actions: CoordinatorView['actions'];
   entries: ChatEntry[];
   openError?: string;
 };
 
-const NONE: Scene = { state: 'none', sessionId: null, actions: ['open'], entries: [] };
+const NONE: Scene = { state: 'none', sessionId: null, entries: [] };
 
 const reply = (id: string, text: string): ChatEntry => ({
   kind: 'agent',
@@ -22,12 +21,11 @@ const reply = (id: string, text: string): ChatEntry => ({
 });
 
 const viewOf = (scene: Scene): CoordinatorView => ({
-  state: scene.state,
+  ...permittedOf(scene.state),
   kind: null,
   host: null,
   since: null,
   turn: null,
-  actions: scene.actions,
   keys: [],
   sessionId: scene.sessionId,
   readAt: new Date().toISOString(),
@@ -85,7 +83,6 @@ test('a dialog shows its whole state word and no header overflow', async ({ page
     ...NONE,
     state: 'dialog',
     sessionId: 's-1',
-    actions: [...permittedActions.dialog],
   }));
   const overflowOf = (locator: Locator) =>
     locator.evaluate((element) => {
@@ -145,30 +142,26 @@ test('a failed start says why', async ({ page, board }) => {
   await clean([/500/]);
 });
 
-test('no start is allowed', async ({ page, board }) => {
-  let scene: Scene = { ...NONE, actions: [] };
+test('the focus moves to the start button when a starting session goes', async ({ page, board }) => {
+  let scene: Scene = { ...NONE, state: 'starting', sessionId: 's-1' };
   const { clean } = await open(page, board, () => scene);
-  await expect(block(page)).toContainText('No coordinator session');
-  await expect(block(page).getByRole('button')).toHaveCount(0);
-  await expect(startButton(page)).toHaveCount(0);
-  scene = { ...NONE, state: 'starting', sessionId: 's-1', actions: [] };
   await expect(block(page)).toContainText('The session starts');
   await tabTo(page, field(page));
-  scene = { ...NONE, actions: [] };
+  scene = NONE;
   await expect(block(page)).toContainText('No coordinator session');
-  await expect(block(page)).toBeFocused();
+  await expect(block(page).getByRole('button', { name: 'Start a new session', exact: true })).toBeFocused();
   await clean();
 });
 
 test('an ended session', async ({ page, board }) => {
-  let scene: Scene = { ...NONE, state: 'turn-ended', sessionId: 's-1', actions: ['open', 'say'] };
+  let scene: Scene = { ...NONE, state: 'turn-ended', sessionId: 's-1' };
   const { clean } = await open(page, board, () => scene);
   await expect(field(page)).toBeVisible();
   scene = NONE;
   await expect(block(page).getByRole('button', { name: 'Start a new session', exact: true })).toBeVisible();
   await expect(foot(page)).toBeHidden();
 
-  scene = { ...NONE, state: 'turn-ended', sessionId: 's-2', actions: ['open', 'say'], entries: [reply('1', 'Done.')] };
+  scene = { ...NONE, state: 'turn-ended', sessionId: 's-2', entries: [reply('1', 'Done.')] };
   await expect(page.locator('#coordinator-log')).toContainText('Done.');
   scene = NONE;
   await expect(foot(page).getByRole('button', { name: 'Start a new session', exact: true })).toBeVisible();
@@ -200,7 +193,6 @@ for (const goesUp of [true, false]) {
       ...NONE,
       state: 'turn-ended',
       sessionId: 's-1',
-      actions: ['open', 'say'],
       entries: many('old'),
     };
     const { clean } = await open(page, board, () => scene);
@@ -225,13 +217,12 @@ test('the focus leaves a log that empties', async ({ page, board }) => {
     ...NONE,
     state: 'turn-ended',
     sessionId: 's-1',
-    actions: ['say'],
     entries: [reply('1', 'Done.')],
   };
   const { clean } = await open(page, board, () => scene);
   await expect(page.locator('#coordinator-log')).toContainText('Done.');
   await tabTo(page, page.locator('#coordinator-log'));
-  scene = { ...NONE, state: 'starting', sessionId: 's-2', actions: ['say'] };
+  scene = { ...NONE, state: 'starting', sessionId: 's-2' };
   await expect(field(page)).toBeFocused();
   await clean();
 });

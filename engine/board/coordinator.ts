@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { coordinatorKeys, coordinatorStateOf, permittedActions } from '../lib/coordinator/types.ts';
+import { coordinatorKeys, coordinatorStateOf, permittedOf } from '../lib/coordinator/types.ts';
 import type { CodexClient } from '../lib/host/codex/app-server.ts';
 import type { Host } from '../lib/host/names.ts';
 import { isSessionId } from '../lib/state/fields.ts';
@@ -60,12 +60,11 @@ export const createCoordinatorReads = ({
   codex: () => CodexClient;
 }): CoordinatorReads => {
   let last: CoordinatorView = {
-    state: 'none',
+    ...permittedOf('none'),
     kind: null,
     host: null,
     since: null,
     turn: null,
-    actions: [...permittedActions.none],
     keys: [],
     sessionId: null,
     readAt: null,
@@ -88,12 +87,11 @@ export const createCoordinatorReads = ({
     const key = `${facts?.terminal}|${state}|${kind}`;
     const at = new Date(now()).toISOString();
     last = {
-      state,
+      ...permittedOf(state),
       kind,
       host: facts && terminal ? facts.host : null,
       since: key === lastKey ? last.since : at,
       turn: terminal?.turn ?? null,
-      actions: [...permittedActions[state]],
       keys: state === 'dialog' ? [...coordinatorKeys] : [],
       sessionId: facts && terminal ? facts.terminal : null,
       readAt: at,
