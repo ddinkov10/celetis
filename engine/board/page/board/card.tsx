@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { Fragment, memo, type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import { Fragment, memo, type ReactNode, type RefObject, useEffect, useMemo, useRef } from 'react';
 import type { Registry } from '../../../lib/host/names.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { RowSource, StartPair } from '../../../lib/workflow/effort.ts';
@@ -13,6 +13,7 @@ import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
 import { capital, copy } from '../ui.ts';
 import { actionsOf, copyWhat, isFailureAction, menuName, menuOf, runEntries } from './actions.ts';
 import { type Launch, SLOW_START, SLOW_START_TEXT } from './cards.ts';
+import { FailedBody } from './failed.tsx';
 import { HeldPanel } from './held.tsx';
 import { columnId, columnStop, reachable } from './keys.ts';
 import {
@@ -299,7 +300,15 @@ export const Card = memo(function Card({
   launch,
 }: CardProps) {
   const node = useRef<HTMLElement>(null);
-  const more = useRef<HTMLButtonElement>(null);
+  const more = useMemo<RefObject<HTMLButtonElement | null>>(
+    () => ({
+      get current() {
+        const all = [...(node.current?.querySelectorAll<HTMLButtonElement>('[data-more]') ?? [])];
+        return all.find((button) => button.checkVisibility()) ?? null;
+      },
+    }),
+    [],
+  );
   const runWith = useRef<HTMLButtonElement>(null);
   const columnOf = useRef<string | null>(null);
   useEffect(() => {
@@ -353,6 +362,95 @@ export const Card = memo(function Card({
   const chipAct = headAct === main ? undefined : headAct;
   const buttons = [...failureActions, ...(main ? [main] : [])];
   const diff = card.state === 'works' && card.diff;
+  const meta = (
+          <div
+            className={cn(
+              'flex h-5 min-w-0 flex-[1_1_112px] flex-wrap items-center gap-x-2.5 overflow-hidden',
+              !card.state && card.effort && 'flex-[1_1_max-content]',
+            )}
+          >
+            <Mark card={card} registry={env.registry} />
+            <Num url={card.url}>{`#${card.number}`}</Num>
+            {!card.state && card.effort && <StartLabel pair={card.effort} />}
+            {card.state !== 'starts' && (
+              <Timed
+                iso={card.since}
+                isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)}
+                className={cn(META, 'whitespace-nowrap normal-nums')}
+              />
+            )}
+            {diff && (
+              <span
+                className={cn(META, 'whitespace-nowrap tabular-nums')}
+                title={`${diff.files} ${diff.files === 1 ? 'file' : 'files'} changed since the branch left its base`}
+              >
+                <i className="text-card-foreground not-italic">{`+${diff.added}`}</i>
+                {` −${diff.removed}`}
+              </span>
+            )}
+          </div>
+  );
+  const moreButton = (
+            <DropdownMenuTrigger
+              data-more=""
+              className={buttonVariants({ variant: 'icon', size: 'icon', className: 'phone:size-11' })}
+              aria-label="More actions (m)"
+              title="More actions (m)"
+            >
+              <Icon name="dots" />
+            </DropdownMenuTrigger>
+  );
+  const failureLine = (
+    <>
+        {card.failure && (
+          <>
+            <p
+              className="m-0 flex min-w-0 text-xs leading-[1.45] text-card-foreground"
+              title={`${card.failure.label} · ${card.failure.detail}`}
+            >
+              <span className="flex-none font-semibold text-destructive">{card.failure.label}</span>
+              <span className="flex-none whitespace-pre text-muted-foreground"> · </span>
+              <span className="min-w-0 truncate">{card.failure.detail}</span>
+            </p>
+            <p
+              className="m-0 flex items-center gap-1.5 text-xs leading-[1.45] text-card-foreground empty:hidden [&_.icon]:size-[13px]"
+              role="status"
+            >
+              {card.failure.retry && (
+                <>
+                  <Icon name="clock" />
+                  <span>
+                    {retryLead(card.failure.retry)}
+                    <time dateTime={new Date(card.failure.retry.at).toISOString()}>
+                      {clockAt(card.failure.retry.at)}
+                    </time>
+                  </span>
+                </>
+              )}
+            </p>
+          </>
+        )}
+    </>
+  );
+  const foot = (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {meta}
+          <span className="ml-auto inline-flex max-w-full flex-none flex-wrap items-center justify-end gap-1">
+            {buttons.map((action, at) => (
+              <ActionButton
+                card={card}
+                key={action.id}
+                action={action}
+                isQuiet={isQuiet || at > 0}
+                className="phone:h-11"
+              />
+            ))}
+            {runMenu}
+            {chipAct && <AsideChip action={chipAct} />}
+            {moreButton}
+          </span>
+        </div>
+  );
   return (
     <CardMenu
       kind="actions"
@@ -401,34 +499,7 @@ export const Card = memo(function Card({
             </Link>
           </Heading>
         </div>
-        {card.failure && (
-          <>
-            <p
-              className="m-0 flex min-w-0 text-xs leading-[1.45] text-card-foreground"
-              title={`${card.failure.label} · ${card.failure.detail}`}
-            >
-              <span className="flex-none font-semibold text-destructive">{card.failure.label}</span>
-              <span className="flex-none whitespace-pre text-muted-foreground"> · </span>
-              <span className="min-w-0 truncate">{card.failure.detail}</span>
-            </p>
-            <p
-              className="m-0 flex items-center gap-1.5 text-xs leading-[1.45] text-card-foreground empty:hidden [&_.icon]:size-[13px]"
-              role="status"
-            >
-              {card.failure.retry && (
-                <>
-                  <Icon name="clock" />
-                  <span>
-                    {retryLead(card.failure.retry)}
-                    <time dateTime={new Date(card.failure.retry.at).toISOString()}>
-                      {clockAt(card.failure.retry.at)}
-                    </time>
-                  </span>
-                </>
-              )}
-            </p>
-          </>
-        )}
+        {card.state === 'failed' ? null : failureLine}
         {card.epicWait && (
           <>
             <EpicTrack wait={card.epicWait} />
@@ -445,55 +516,11 @@ export const Card = memo(function Card({
         {aside && <p className={WARNING}>{aside}</p>}
         {refusal && <p className={WARNING}>{refusal}</p>}
         {card.state === 'held' && <HeldPanel card={card} />}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <div
-            className={cn(
-              'flex h-5 min-w-0 flex-[1_1_112px] flex-wrap items-center gap-x-2.5 overflow-hidden',
-              !card.state && card.effort && 'flex-[1_1_max-content]',
-            )}
-          >
-            <Mark card={card} registry={env.registry} />
-            <Num url={card.url}>{`#${card.number}`}</Num>
-            {!card.state && card.effort && <StartLabel pair={card.effort} />}
-            {card.state !== 'starts' && (
-              <Timed
-                iso={card.since}
-                isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)}
-                className={cn(META, 'whitespace-nowrap normal-nums')}
-              />
-            )}
-            {diff && (
-              <span
-                className={cn(META, 'whitespace-nowrap tabular-nums')}
-                title={`${diff.files} ${diff.files === 1 ? 'file' : 'files'} changed since the branch left its base`}
-              >
-                <i className="text-card-foreground not-italic">{`+${diff.added}`}</i>
-                {` −${diff.removed}`}
-              </span>
-            )}
-          </div>
-          <span className="ml-auto inline-flex max-w-full flex-none flex-wrap items-center justify-end gap-1">
-            {buttons.map((action, at) => (
-              <ActionButton
-                card={card}
-                key={action.id}
-                action={action}
-                isQuiet={isQuiet || at > 0}
-                className="phone:h-11"
-              />
-            ))}
-            {runMenu}
-            {chipAct && <AsideChip action={chipAct} />}
-            <DropdownMenuTrigger
-              ref={more}
-              className={buttonVariants({ variant: 'icon', size: 'icon', className: 'phone:size-11' })}
-              aria-label="More actions (m)"
-              title="More actions (m)"
-            >
-              <Icon name="dots" />
-            </DropdownMenuTrigger>
-          </span>
-        </div>
+        {card.state === 'failed' ? (
+          <FailedBody card={card} today={<>{failureLine}{foot}</>} meta={meta} moreButton={moreButton} />
+        ) : (
+          foot
+        )}
       </CardSurface>
     </CardMenu>
   );

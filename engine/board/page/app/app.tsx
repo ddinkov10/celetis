@@ -2,6 +2,7 @@ import { CSPProvider } from '@base-ui/react/csp-provider';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { memo, useEffect, useSyncExternalStore } from 'react';
 import { StopDialog } from '../board/stop.tsx';
+import { PrototypePicker } from '../board/prototype-picker.tsx';
 import { Palette } from '../palette/palette.tsx';
 import { queryClient } from '../query.ts';
 import { startRead } from '../read/read.ts';
@@ -46,6 +47,7 @@ export function App() {
         <Palette />
         <Shortcuts />
         <Toaster />
+        <PrototypePicker />
       </QueryClientProvider>
     </CSPProvider>
   );
