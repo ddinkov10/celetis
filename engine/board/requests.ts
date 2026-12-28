@@ -28,6 +28,7 @@ export const POSTS: ReadonlySet<string> = new Set([
   '/api/held/land',
   '/api/held/discard',
   '/api/hold',
+  '/api/undefer',
   '/api/refresh',
   '/api/agent',
   '/api/update/check',
@@ -81,7 +82,8 @@ export type BoardRequest =
       | '/api/shell'
       | '/api/aside'
       | '/api/held/discard'
-      | '/api/hold',
+      | '/api/hold'
+      | '/api/undefer',
       typeof numbered
     >
   | Of<'/api/stop', typeof stop>
@@ -114,11 +116,11 @@ export const firstLine = (text: string) =>
     .split('\n')
     .map((line) => line.trim())
     .find(Boolean) ?? '';
+// The daemon bounds its line at textLimit, so this bound cuts no line that the daemon gives.
 export const cleanCause = (cause: unknown) =>
   firstLine(String(cause ?? ''))
     .replace(/[\u0000-\u001f\u007f]/g, '')
-    .slice(0, 200);
-// The daemon bounds its line at textLimit, so this bound cuts no line that the daemon gives.
+    .slice(0, textLimit);
 export const cleanLines = (cause: unknown) =>
   String(cause ?? '')
     .split('\n')
@@ -184,11 +186,12 @@ export const parseRequest = (path: string, body: unknown): BoardRequest => {
     ]);
     return { path, number };
   }
-  if (path === '/api/aside' || path === '/api/held/discard' || path === '/api/hold') {
+  if (path === '/api/aside' || path === '/api/held/discard' || path === '/api/hold' || path === '/api/undefer') {
     const only = {
       '/api/aside': 'Set aside takes only the issue number',
       '/api/held/discard': 'Discard takes only the issue number',
       '/api/hold': 'Hold landing takes only the issue number',
+      '/api/undefer': 'Bring back takes only the issue number',
     }[path];
     const { number } = checked(numbered, input, [
       [null, only],

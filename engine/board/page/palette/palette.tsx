@@ -36,7 +36,7 @@ const option = (item: PaletteItem, index: number, isKeyed: boolean) => {
       {isIssue ? (
         <span className="flex min-w-0 flex-1 items-center gap-x-2.5 phone:flex-col phone:items-start phone:gap-y-0.5">
           <span className="min-w-0 flex-1 truncate text-foreground phone:w-full">
-            <span className="me-2 font-mono text-xs text-card-foreground">#{item.number}</span>
+            <span className="me-2 text-xs text-card-foreground tabular-nums">#{item.number}</span>
             {item.context}
           </span>
           <span className="flex-none text-xs text-muted-foreground group-data-highlighted/item:text-foreground">

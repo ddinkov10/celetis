@@ -88,8 +88,12 @@ decision how this would look for long term and maintability".
 7. **The board data.** `Flow` of `engine/lib/board-read/types.ts` has no `steps.<step>.gate`. It has `gates`: one
    mapping for each lane, from each own step of the lane to its gate, with no `triage` key (ADR-0129), and a mapping
    `triage` with the one key `triage`. The server computes each value with `gateOf`, and the page reads
-   `flow.gates[<lane> or 'triage'][<step>]` (`gateOf` of `engine/board/view.ts`). The `auto` mark of a card and the
-   marks of the lane track show the gate of the own lane and step of the card. The look of each mark does not change.
+   `flow.gates[<lane> or 'triage'][<step>]` (`gateOf` of `engine/board/view.ts`). The card shows no `auto` mark and no
+   mark of the lane track (ADR-0222, decision 7). The gate shows in two other places. A card with a step and no state
+   shows the note `waits for your Run`. This happens when auto mode is on and the gate is not `auto` (`cardFacts` of
+   `engine/board/facts.ts`). The sheet shows the line `<step> waits for your Run.` only with auto mode on. It shows
+   that line for each step after the current step whose gate is not `auto`. The rule is `stepsForYou` of
+   `engine/board/facts.ts`, and it is shown in `engine/board/page/board/panel.tsx`.
 8. **Unchanged.** `autoLanes` has the same field, values, and behavior (ADR-0096). `agents` and `sessions` stay keyed
    by step. This repository moves its `.celetis.yaml` to the new shape with the same effective gates: `auto` for
    `triage` and for each of the four lanes.

@@ -165,6 +165,7 @@ const issueCard = (issue: IssueRow, extra: Partial<Card>): Card => ({
   createdAt: issue.createdAt,
   comments: issue.comments,
   act: null,
+  actKind: null,
   reason: null,
   urgent: issue.urgent,
   assist: false,
@@ -191,6 +192,7 @@ const PLACERS: Record<
       step: issue.step,
       state: 'set-aside',
       act: issue.act,
+      actKind: issue.actKind,
       path: issue.path,
       run: isOpen,
       resume: isOpen,
@@ -198,7 +200,7 @@ const PLACERS: Record<
   ],
   dirty: (issue, { isOpen }) => [
     'needs',
-    issueCard(issue, { step: issue.step, state: 'dirty-tree', act: issue.path, aside: isOpen }),
+    issueCard(issue, { step: issue.step, state: 'dirty-tree', act: issue.path, actKind: 'path', aside: isOpen }),
   ],
   stuck: (issue, { isOpen }) => [
     'needs',
@@ -215,6 +217,7 @@ const PLACERS: Record<
           step: issue.step,
           state: 'no-progress',
           act: issue.act,
+          actKind: issue.actKind,
           run: isOpen,
           resume: isOpen,
           aside: isOpen,
@@ -222,7 +225,13 @@ const PLACERS: Record<
   ],
   blocked: (issue, { isOpen }) => [
     issue.rowHold?.place === 'waiting' ? 'waiting' : 'needs',
-    issueCard(issue, { state: 'blocked', reason: issue.reason, act: issue.act, assist: isOpen }),
+    issueCard(issue, {
+      state: 'blocked',
+      reason: issue.reason,
+      act: issue.act,
+      actKind: issue.actKind,
+      assist: isOpen,
+    }),
   ],
   held: (issue, { landings }) => [
     'needs',
@@ -230,6 +239,7 @@ const PLACERS: Record<
       state: 'held',
       reason: issue.reason,
       act: issue.act,
+      actKind: issue.actKind,
       held: issue.held,
       landing: landingOf(landings, issue.number)?.state ?? null,
     }),
@@ -308,6 +318,7 @@ const placeSession = (
       createdAt: issue?.createdAt ?? null,
       comments: issue?.comments ?? null,
       act: null,
+      actKind: null,
       reason: null,
       urgent: issue?.urgent === true,
       assist: false,
@@ -402,7 +413,7 @@ export const place = ({
                   row.outcome.reason.endsWith(unprovedStopAct),
               )?.outcome?.reason
             : undefined;
-        if (unproved) card.warning = unproved;
+        if (unproved) card.warning = `${unproved} Run both commands in a terminal, in the main checkout.`;
         if (!feedback) return [column, card];
         if (feedback.kind === 'failed') {
           card.warning = orphan ?? feedback.warning;
@@ -418,6 +429,7 @@ export const place = ({
             ...card,
             state: 'starts',
             act: null,
+            actKind: null,
             assist: false,
             run: false,
             resume: false,

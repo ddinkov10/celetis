@@ -122,6 +122,8 @@ test('a press sends one request', async ({ page, board }) => {
   await expect(block(page)).toContainText('The session starts');
   await expect(block(page).getByRole('button')).toHaveCount(0);
   await expect(field(page)).toBeFocused();
+  const { width } = await boxOf(page.locator('#coordinator-form'));
+  expect(Math.abs(width - 808)).toBeLessThanOrEqual(2);
   await page.waitForTimeout(500);
   expect(opens).toEqual([{}]);
   await clean();

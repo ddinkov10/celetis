@@ -29,6 +29,7 @@ export const project = (board: Board, launches: ReadonlyMap<IssueKey, Launch>): 
           ...card,
           state: 'starts',
           act: null,
+          actKind: null,
           failure: undefined,
           assist: false,
           run: false,

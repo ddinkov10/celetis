@@ -47,11 +47,10 @@ progress. The maintainer accepted eleven upgrades and said that the system desig
 - **The server reads the diff of a live session, read-only.** It runs `git --no-optional-locks diff
   --shortstat --merge-base <base>` at most each 15 seconds (`<base>` is `origin/<lane base>` of a lane with a recorded base, else `origin/HEAD`). It runs in the folder of a live session, only when that folder is the
   main checkout or a lane worktree.
-- **A stuck card has its own remedy.** A card with no progress leads with Resume:
-  `claude --resume '#<n> <step>'` in a new focused tab, the act line it already showed. Run again
-  stays as a quiet button. A card with a dirty tree leads with Open shell: a new focused tab whose
-  folder is the dirty lane worktree. The server builds both from its own data, and it
-  refuses a path that is not under `.claude/worktrees/` of the main checkout.
+- **A stuck card has its own remedy.** A card with no progress leads with Resume: `claude --resume '#<n> <step>'` in a
+  new focused tab. The card shows no command for it (ADR-0222). Run again is in the card menu. A card with a dirty tree
+  leads with Open shell: a new focused tab whose folder is the dirty lane worktree. The server builds both from its own
+  data, and it refuses a path that is not under `.claude/worktrees/` of the main checkout.
 - **The page keeps reading while its tab is hidden**, each 15 seconds, with `?local=1`: the server
   then makes no `gh` call. The Notifications switch shows a system
   notification for each card that enters Needs you while the board is not in front.

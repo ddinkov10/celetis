@@ -473,7 +473,7 @@ test('a press without the lane names the entry', async () => {
   const card = await hold();
   const refused = await (await board())(card);
   expect(refused.body.error).toBe(
-    `press: no lane branch matches #${key}; run celetis --agent <host> worktree ${key} to take the lane from origin`,
+    `press: no lane branch matches #${key}; run celetis --agent <host> worktree ${key} to take the lane from origin, in a terminal, in the main checkout (replace <host> with your agent, for example claude)`,
   );
   await celetis(second, 'daemon', 'stop');
 });

@@ -19,6 +19,13 @@ export function useRows(): Row[] {
   }, [board, version]);
 }
 
+export function useInboxPlace(number: IssueKey | null) {
+  const rows = useRows();
+  const at = rows.findIndex((row) => row.number === number);
+  const row = rows[at];
+  return row ? { row, next: rows[at + 1], at: at + 1, count: rows.length } : null;
+}
+
 export const openRow = (number: IssueKey) => {
   const key = keyOf({ number, sessionId: null });
   if (screen.index().byKey.has(key)) openDetails(key);

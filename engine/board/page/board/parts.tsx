@@ -2,8 +2,8 @@ import { cn } from 'cn';
 import { type FocusEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import type { Registry } from '../../../lib/host/names.ts';
 import type { Pull } from '../../../lib/resolver/types.ts';
-import { cardSign, type Sign, type Tone } from '../../tones.ts';
-import type { Action, Card, DaemonView } from '../../types.ts';
+import type { Sign, Tone } from '../../tones.ts';
+import type { Action, Card } from '../../types.ts';
 import { age, agentOf, clock, knownAgent, prFacts } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { Badge } from '../ui/badge.tsx';
@@ -17,7 +17,7 @@ export const WARNING =
 const MARK = 'grid min-h-[18px] w-[18px] flex-none place-items-center rounded-xs';
 const LETTER = `${MARK} font-sans text-xs leading-none font-semibold text-foreground`;
 const BOXED = 'bg-accent [box-shadow:inset_0_0_0_1px_var(--line-strong)]';
-const NUM = 'whitespace-nowrap font-mono text-xs text-card-foreground tabular-nums';
+const NUM = 'whitespace-nowrap text-xs text-card-foreground tabular-nums';
 const NUM_LINK = `inline-flex min-h-6 min-w-6 items-center [&:hover]:text-foreground ${TAP}`;
 const CHIP =
   'inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-xs leading-none font-medium whitespace-nowrap [&_.icon]:size-3';
@@ -27,7 +27,7 @@ const GOOD =
   'border-[color-mix(in_srgb,var(--ready)_28%,transparent)] bg-[color-mix(in_srgb,var(--ready)_8%,transparent)] text-ready';
 const WAITING = `${NEUTRAL} [&_.icon]:text-muted-foreground`;
 const CHIP_TONES: Record<string, string> = {
-  pr: `${NEUTRAL} font-mono font-normal`,
+  pr: `${NEUTRAL} font-normal`,
   'checks-pass': GOOD,
   'checks-fail':
     'border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))]',
@@ -37,11 +37,6 @@ const CHIP_TONES: Record<string, string> = {
     'border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_8%,transparent)] text-caution',
   'review-required': WAITING,
 };
-const GATE =
-  'inline-flex min-h-[18px] cursor-help items-center rounded-xs px-1.5 font-sans text-xs leading-none font-medium';
-const GATE_ON = 'bg-[color-mix(in_srgb,var(--ready)_13%,transparent)] text-ready';
-const GATE_OFF = 'border border-dashed border-border-strong bg-transparent text-card-foreground';
-
 const TONES: Record<Tone, string> = {
   needs:
     'bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))]',
@@ -88,10 +83,6 @@ export function SignBadge({
       {children}
     </Badge>
   );
-}
-
-export function StateLabel({ card, isMuted = false }: { card: Card; isMuted?: boolean }) {
-  return <SignBadge sign={cardSign(card, isMuted)} isTurning={card.state === 'starts'} />;
 }
 
 export const IssueState = ({ state }: { state: string }) => (
@@ -296,18 +287,6 @@ export function PrChips({ pr }: { pr: Pull | null | undefined }) {
         </Link>
       ))}
     </div>
-  );
-}
-
-export function GateLabel({ mode, className = '' }: { mode: DaemonView['auto']; className?: string }) {
-  const on = mode === 'on';
-  return (
-    <span
-      className={cn(GATE, on ? GATE_ON : GATE_OFF, className)}
-      title={on ? 'Auto mode of the daemon starts this step by itself' : 'Auto mode is off: this step waits for Run.'}
-    >
-      {on ? 'auto' : 'auto off'}
-    </span>
   );
 }
 

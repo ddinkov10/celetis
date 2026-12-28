@@ -70,9 +70,6 @@ export const modelSource = (pair: StartPair<RowSource>) => sourceText(pair.sourc
 
 export const levelSource = (pair: StartPair<RowSource>) => sourceText(pair.source.level, pair.decision?.by ?? null);
 
-export const startName = (pair: StartPair<RowSource>) =>
-  `model ${pair.model}, ${modelSource(pair)}; effort ${pair.level}, ${levelSource(pair)}`;
-
 export const startTitle = (step: string | null, pair: StartPair<RowSource>, level: Level = pair.level) =>
   `Start the ${step} step on ${pair.model} at ${level}, ${level === pair.level ? levelSource(pair) : 'this start only'}`;
 
@@ -183,6 +180,9 @@ export const agentOf = (card: Pick<Card, 'agent'>, registry: Registry) => {
   const name = knownAgent(registry, card.agent) ? registry[card.agent].name : card.agent;
   return { name, letter: (card.agent[0] as string).toUpperCase() };
 };
+
+export const isDeferred = (card: Pick<Card, 'state' | 'rowHold'>): boolean =>
+  card.state === 'blocked' && card.rowHold?.group === 'deferred';
 
 export const stateLabel = (card: Card) => {
   if (card.state === 'waits' && WAITS[card.waitFor as string]) return WAITS[card.waitFor as string];

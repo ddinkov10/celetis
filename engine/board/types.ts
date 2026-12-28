@@ -15,7 +15,7 @@ import type { CoordinatorKey, PermittedActions } from '../lib/coordinator/types.
 import type { Cause, Action as FailureAction } from '../lib/failure/failure.ts';
 import type { PluginHost, Registry } from '../lib/host/names.ts';
 import type { QueueView } from '../lib/queue/types.ts';
-import type { HeldView, HoldBlocker, IssueRow, ParentEpic, Pull, RowHold } from '../lib/resolver/types.ts';
+import type { ActKind, HeldView, HoldBlocker, IssueRow, ParentEpic, Pull, RowHold } from '../lib/resolver/types.ts';
 import type { Shown } from '../lib/slot/slot.ts';
 import type { DialogKind, TerminalStatus } from '../lib/terminal/types.ts';
 import type { TrackerKind } from '../lib/tracker/grammar.ts';
@@ -172,6 +172,7 @@ export type Card = {
   createdAt: string | null;
   comments: number | null;
   act: string | null;
+  actKind: ActKind | 'path' | null;
   reason: string | null;
   urgent: boolean;
   assist: boolean;
@@ -234,8 +235,6 @@ export type Action = {
   isGhost?: boolean;
   isMain?: boolean;
   key?: string;
-  group?: string;
-  help?: string;
   run?: () => unknown;
 };
 

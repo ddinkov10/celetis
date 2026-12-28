@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test';
+import type { IssueKey } from '../tracker/key.ts';
+import type { Blocker } from '../tracker/tracker.ts';
 import type { Entry } from '../workflow/workflow.ts';
-import { holdReason } from './hold.ts';
+import { type BlockerRead, holdReason, rowHoldOf } from './hold.ts';
+import type { Next } from './lines.ts';
+import type { ActKind } from './types.ts';
 
 const own = (body: string): Entry => ({ kind: 'comment', id: '1', at: '2026-01-01T00:00:00Z', body, own: true });
 
@@ -30,4 +34,19 @@ test.each([
   ['## Stopped\nDo this:\n- Run the check.', 'Do this:'],
 ])('the reason of %j', (body, reason) => {
   expect(holdReason([own(body)])).toBe(reason);
+});
+
+const n = '11' as IssueKey;
+const held = { kind: 'stop', reason: 'ready-for-human', variant: 'your-step' } as const;
+const blocker = (state: 'open' | 'closed') => ({ key: n, ref: '#11', title: 't', state }) as unknown as Blocker;
+
+test.each<[string, Next, readonly Entry[], BlockerRead, ActKind]>([
+  ['a deferred issue', { kind: 'stop', reason: 'deferred' }, [], { kind: 'none' }, 'undefer'],
+  ['open blockers', held, [], { kind: 'read', blockers: [blocker('open')] }, 'sentence'],
+  ['closed blockers', held, [], { kind: 'read', blockers: [blocker('closed')] }, 'sentence'],
+  ['a failed blocker read', held, [], { kind: 'failed' }, 'sentence'],
+  ['a reason', held, [own('## Stopped\n\nRestart it.')], { kind: 'none' }, 'sentence'],
+  ['no reason', held, [], { kind: 'none' }, 'sentence'],
+])('the act kind of %s', (_, decision, history, read, actKind) => {
+  expect(rowHoldOf(n, decision, history, read)?.actKind).toBe(actKind);
 });

@@ -1,5 +1,9 @@
 import type { Card } from '../../engine/board/types.ts';
-import type { Route } from '../../engine/node_modules/@playwright/test/index.js';
+import { rowHoldOf } from '../../engine/lib/resolver/hold.ts';
+import type { Next } from '../../engine/lib/resolver/lines.ts';
+import type { IssueKey } from '../../engine/lib/tracker/key.ts';
+import type { Blocker } from '../../engine/lib/tracker/tracker.ts';
+import type { Locator, Page, Route } from '../../engine/node_modules/@playwright/test/index.js';
 import { test } from './fixture.ts';
 import { A, B, card, coordinatorView, EPIC, emptyScene, expect, go, nextPoll } from './scene.ts';
 
@@ -7,7 +11,7 @@ test('an override of a failed step does not say that the step made no progress',
   await emptyScene(page, board, (next) => next.columns.needs.push(card(A, { state: 'failed' })));
   await page.goto(board);
   await go(page, 'Board');
-  await page.locator(`[data-key="k-${A}"]`).getByRole('button', { name: 'Run with another agent' }).click();
+  await page.locator(`[data-key="k-${A}"]`).getByRole('button', { name: 'More actions (m)' }).click();
   const entry = page.getByRole('menuitem', { name: /Codex/ }).first();
   await expect(entry).toBeVisible();
   expect(await entry.getAttribute('title')).toBe('Start the triage step again');
@@ -285,6 +289,300 @@ test('a held card whose lane branch moved lets the daemon check the press', asyn
   await expect(
     page.locator(`#tp-board [data-key="k-${B}"]`).getByRole('button', { name: 'Land', exact: true }),
   ).toHaveAttribute('aria-disabled', 'true');
+});
+
+const held = (decision: Next, blockers: Blocker[] = []) => {
+  const found = rowHoldOf(A as IssueKey, decision, [], blockers.length ? { kind: 'read', blockers } : { kind: 'none' });
+  if (!found) throw new Error('no hold');
+  return { state: 'blocked', reason: found.rowHold.text, run: false, assist: true, ...found } as const;
+};
+const deferred = () => held({ kind: 'stop', reason: 'deferred' });
+const url = 'http://127.0.0.1/issue';
+const resume = { act: `celetis --agent <host> run resume ${A}`, actKind: 'resume', resume: true, aside: true } as const;
+
+const withCard = async (page: Page, board: string, patch: Partial<Card>, column: 'needs' | 'waiting' = 'needs') => {
+  await page.addInitScript(`
+    window.copied = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: (text) => { window.copied.push(text); return Promise.resolve(); } },
+    });
+  `);
+  await emptyScene(page, board, (next) => next.columns[column].push(card(A, patch)));
+  await page.goto(board);
+  await go(page, 'Board');
+  if (column === 'waiting') await page.locator('details.wait-fold > summary').click();
+  return page.locator(`#tp-board [data-key="k-${A}"]`);
+};
+const copied = (page: Page) => page.evaluate('window.copied');
+
+test('a deferred card brings the issue back and shows no command', async ({ page, board }) => {
+  const node = await withCard(page, board, deferred(), 'waiting');
+  const back = node.getByRole('button', { name: `Bring back #${A}` });
+  await expect(back).toHaveText('Bring back');
+  await expect(back).toHaveAttribute(
+    'title',
+    'Remove the deferral. The issue gets its former state, and in auto mode its next step can start by itself.',
+  );
+  await expect(node).not.toContainText('celetis --agent');
+  await node.getByRole('button', { name: 'More actions (m)' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Open agent/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await node.focus();
+  await page.keyboard.press('Space');
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('button', { name: `Bring back #${A}` })).toBeVisible();
+  await expect(sheet).not.toContainText('celetis --agent');
+});
+
+test('Enter two times on a deferred card sends one request', async ({ page, board }) => {
+  const sent: unknown[] = [];
+  await page.route('**/api/undefer', (route) => void sent.push(route.request().postDataJSON()));
+  const node = await withCard(page, board, deferred(), 'waiting');
+  await node.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => sent).toEqual([{ number: A }]);
+  await nextPoll(page);
+  expect(sent).toHaveLength(1);
+});
+
+test('a refused Bring back shows the line of the server', async ({ page, board }) => {
+  await page.route('**/api/undefer', (route) =>
+    route.fulfill({ status: 409, json: { error: `#${A} is not deferred` } }),
+  );
+  const node = await withCard(page, board, deferred(), 'waiting');
+  await node.getByRole('button', { name: `Bring back #${A}` }).click();
+  await expect(page.getByRole('region', { name: 'Notifications' })).toContainText(`#${A} is not deferred`);
+});
+
+test('Bring back stays enabled when no run can start', async ({ page, board }) => {
+  await emptyScene(page, board, (next) => {
+    next.noRun = 'No run can start.';
+    next.columns.waiting.push(card(A, deferred()));
+  });
+  await page.goto(board);
+  await go(page, 'Board');
+  await page.locator('details.wait-fold > summary').click();
+  await expect(page.getByRole('button', { name: `Bring back #${A}` })).toBeEnabled();
+});
+
+for (const state of ['set-aside', 'no-progress'] as const) {
+  test(`a ${state} card resumes and shows no command to copy`, async ({ page, board }) => {
+    const node = await withCard(page, board, { state, ...resume });
+    await expect(node.getByRole('button', { name: /^Resume/ })).toBeVisible();
+    await expect(node).not.toContainText('run resume');
+    await node.focus();
+    await page.keyboard.press('c');
+    expect(await copied(page)).toEqual([]);
+    await page.keyboard.press('Space');
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByRole('button', { name: /^Resume/ })).toBeVisible();
+    await expect(sheet).not.toContainText('run resume');
+    await page.keyboard.press('Escape');
+    await node.getByRole('button', { name: 'More actions (m)' }).click();
+    await expect(page.getByRole('menuitem', { name: /^Resume/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Copy the/ })).toHaveCount(0);
+  });
+}
+
+test('a dirty-tree card keeps its path and copies it', async ({ page, board }) => {
+  const path = '/tmp/lanes/fix-a';
+  const node = await withCard(page, board, { state: 'dirty-tree', act: path, actKind: 'path' });
+  await expect(node.locator(`code[title="${path}"]`)).toBeVisible();
+  await expect(node.getByRole('button', { name: 'Copy the path' })).toBeVisible();
+  await node.focus();
+  await page.keyboard.press('c');
+  await expect.poll(() => copied(page)).toEqual([path]);
+});
+
+test('a card that waits for a blocker has no main button, and Enter opens its details', async ({ page, board }) => {
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') sent.push(request.url());
+  });
+  const node = await withCard(
+    page,
+    board,
+    {
+      ...held({ kind: 'stop', reason: 'ready-for-human', variant: 'your-step' } as Next, [
+        { ref: '#12', key: null, title: 'the blocker', url: 'http://127.0.0.1/issue', state: 'open' },
+      ]),
+      url,
+    },
+    'waiting',
+  );
+  await expect(node.getByRole('button', { name: /^Open (agent|issue)/ })).toHaveCount(0);
+  await node.focus();
+  if ((page.viewportSize()?.width ?? 0) > 700) {
+    await expect(page.locator('#hints')).toContainText(/Enter\s*Details/);
+  }
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+const onBoard = async (page: Page, board: string, shape: Parameters<typeof emptyScene>[2]) => {
+  await emptyScene(page, board, shape);
+  await page.goto(board);
+  await go(page, 'Board');
+  return (key: IssueKey) => page.locator(`#tp-board [data-key="k-${key}"]`);
+};
+const effort = {
+  model: 'sonnet',
+  level: 'high',
+  source: { model: 'pinned', level: 'pinned' },
+  decision: null,
+} as const;
+
+test('a running card shows the title, the facts line, and two buttons', async ({ page, board }) => {
+  const cardOf = await onBoard(page, board, (next) =>
+    next.columns.running.push(
+      card(A, {
+        state: 'works',
+        step: 'implement',
+        sessionId: 'S1',
+        agent: 'claude',
+        go: true,
+        stop: { reason: null },
+        effort,
+        diff: { files: 2, added: 12, removed: 3 },
+      }),
+    ),
+  );
+  const node = cardOf(A);
+  await expect(node).toHaveText(new RegExp(`title of ${A}.*Works.*implement.*#${A}.*\\d+[smhd]`));
+  await expect(node.getByRole('button')).toHaveCount(2);
+  await expect(node.getByRole('button').first()).toHaveText('Go');
+  await expect(node.getByRole('button').last()).toHaveAccessibleName('More actions (m)');
+  await expect(node.locator('img, [data-track]')).toHaveCount(0);
+  await expect(node).not.toContainText('+12');
+});
+
+test('an idle card keeps the choice of the agent and the level in its menu', async ({ page, board }) => {
+  const cardOf = await onBoard(page, board, (next) => next.columns.idle.push(card(A, { gate: 'auto', effort })));
+  const node = cardOf(A);
+  await expect(node.getByRole('button')).toHaveCount(2);
+  await expect(node.getByRole('button').first()).toHaveText('Run');
+  await expect(node).not.toContainText(/auto|sonnet|high/);
+  await node.getByRole('button', { name: 'More actions (m)' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Run with / }).first()).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /^Run at / }).first()).toBeVisible();
+});
+
+test('a deferred card says its state in Pipeline only', async ({ page, board }) => {
+  const cardOf = await onBoard(page, board, (next) => next.columns.waiting.push(card(A, deferred())));
+  await page.locator('details.wait-fold > summary').click();
+  await expect(cardOf(A)).toContainText(`#${A}`);
+  await expect(cardOf(A)).not.toContainText('Deferred by you');
+  await page.getByRole('tab', { name: 'Pipeline' }).click();
+  await expect(cardOf(A)).toContainText('Deferred by you');
+});
+
+test('a Pipeline card does not cut the text that says it waits for your Run', async ({ page, board }) => {
+  const cardOf = await onBoard(page, board, (next) => {
+    next.daemon = { ...next.daemon, auto: 'on' };
+    for (const [number, step] of [
+      [A, 'implement'],
+      [B, 'plan'],
+      [EPIC, 'specify'],
+    ] as const) {
+      next.columns.idle.push(card(number, { step }));
+    }
+  });
+  await page.getByRole('tab', { name: 'Pipeline' }).click();
+  const state = cardOf(A).locator('[title="Next: implement, waits for your Run"]');
+  await expect(state).toHaveText('Next: implement, waits for your Run');
+  expect(await state.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
+test('a card shows its act sentence only where the person has an act', async ({ page, board }) => {
+  const act = 'Remove the label of the hold.';
+  const cardOf = await onBoard(page, board, (next) => {
+    next.columns.needs.push(card(A, { state: 'blocked', reason: 'A decision', act, actKind: 'sentence' }));
+    next.columns.waiting.push(
+      card(B, {
+        ...held({ kind: 'stop', reason: 'ready-for-human', variant: 'your-step' } as Next, [
+          { ref: '#12', key: null, title: 'the blocker', url, state: 'open' },
+        ]),
+        act,
+        actKind: 'sentence',
+      }),
+    );
+    next.columns.needs.push(
+      card(EPIC, {
+        state: 'blocked',
+        reason: 'land by hand',
+        act: `Run celetis --agent <host> land ${EPIC} 'fix: a change' in your own shell, from the main checkout.`,
+        actKind: 'land',
+      }),
+    );
+  });
+  await page.locator('details.wait-fold > summary').click();
+  await expect(cardOf(A)).toContainText(act);
+  await expect(cardOf(B)).toContainText(`#${B}`);
+  await expect(cardOf(B)).not.toContainText(act);
+  await expect(cardOf(EPIC)).toContainText('Its change waits for a landing by hand. Open the details for the command.');
+  await expect(cardOf(EPIC)).not.toContainText('celetis');
+});
+
+test('the unread mark lies left of the title and does not move it', async ({ page, board }) => {
+  const cardOf = await onBoard(page, board, (next) => {
+    next.columns.needs.push(card(A, { state: 'failed' }));
+    next.columns.idle.push(card(B));
+  });
+  const mark = cardOf(A).locator('[title="Changed since you last looked"]');
+  await expect(mark).toHaveText('Changed since you last looked');
+  await expect(cardOf(B).locator('[title="Changed since you last looked"]')).toHaveCount(0);
+  const boxOf = async (locator: Locator) => {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error(`no box: ${locator}`);
+    return box;
+  };
+  const [dot, unread, unreadTitle, read, readTitle] = [
+    await boxOf(mark),
+    await boxOf(cardOf(A)),
+    await boxOf(cardOf(A).getByRole('heading')),
+    await boxOf(cardOf(B)),
+    await boxOf(cardOf(B).getByRole('heading')),
+  ];
+  expect(dot.x).toBeGreaterThanOrEqual(unread.x + 1);
+  expect(dot.x + dot.width).toBeLessThanOrEqual(unreadTitle.x);
+  expect(unreadTitle.x - unread.x).toBe(readTitle.x - read.x);
+});
+
+test('long texts stay inside the card and no line starts with a separator', async ({ page, board }) => {
+  const reason = `R${'r'.repeat(139)}`;
+  const path = `/tmp/${'p'.repeat(195)}`;
+  const cardOf = await onBoard(page, board, (next) => {
+    next.columns.needs.push(card(A, { title: 'x'.repeat(300), state: 'dirty-tree', act: path, actKind: 'path' }));
+    next.columns.needs.push(card(B, { state: 'blocked', reason }));
+  });
+  await expect(cardOf(B)).toContainText(reason);
+  expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
+  const state = cardOf(B).locator(`[title="${reason}"]`);
+  expect(await state.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  for (const key of [A, B]) {
+    const lines = await cardOf(key)
+      .locator('[data-slot="meta"]')
+      .evaluate((clip) => {
+        const view = clip.ownerDocument.defaultView as unknown as {
+          getComputedStyle(node: unknown, pseudo: string): { left: string; width: string };
+        };
+        const edge = clip.getBoundingClientRect().left;
+        const parts = [...(clip.firstElementChild?.children ?? [])];
+        return parts.map((part) => {
+          const box = part.getBoundingClientRect();
+          const mark = view.getComputedStyle(part, '::before');
+          return {
+            isFirst: box.left < edge,
+            paintsInside: box.left + Number.parseFloat(mark.left) + Number.parseFloat(mark.width) > edge,
+          };
+        });
+      });
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.filter((part) => part.isFirst && part.paintsInside)).toEqual([]);
+    expect(lines.some((part) => part.isFirst)).toBe(true);
+  }
 });
 
 test('a failed card shows one sentence and one act', async ({ page, board }, testInfo) => {

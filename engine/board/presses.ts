@@ -24,6 +24,7 @@ import { agentCause, type LaunchFeedback, launchMatches, type Placer, type Press
 import type { Reads } from './reads.ts';
 import { cleanCause, cleanLines, Refusal, refused } from './requests.ts';
 import type { Board, Card, Document, IssueRow } from './types.ts';
+import { isDeferred } from './view.ts';
 
 const PRESS_MS = 30_000;
 type Press = { feedback: LaunchFeedback; at: number };
@@ -55,11 +56,19 @@ export type Presses = {
   landHeld(number: IssueKey, head: string, patch: string): Promise<void>;
   discardHeld(number: IssueKey): Promise<void>;
   hold(number: IssueKey): Promise<void>;
+  undefer(number: IssueKey): Promise<void>;
   queue(action: QueueAction, choice: AgentChoice): Promise<QueueView>;
   replaceOrder(order: readonly Host[], expectedVersion: string): Promise<AgentOrder>;
   openCoordinator(): Promise<void>;
   actCoordinator(request: CoordinatorAct): Promise<void>;
 };
+
+export function requireDeferred(columns: Board['columns'], number: IssueKey): void {
+  const found = Object.values(columns)
+    .flat()
+    .some((card) => card.number === number && isDeferred(card));
+  if (!found) throw new Refusal(409, `#${number} is not deferred`);
+}
 
 export const createPressBook = ({
   now,
@@ -509,6 +518,13 @@ export const createPresses = ({
       () => adapter.hold(number),
     );
 
+  const undefer = (number: IssueKey) =>
+    daemonAct(
+      number,
+      async () => requireDeferred((await placement()).columns, number),
+      () => adapter.undefer(number),
+    );
+
   const go = async (sessionId: string) => {
     if (
       sessionId !== adapter.coordinator()?.terminal &&
@@ -546,6 +562,7 @@ export const createPresses = ({
     landHeld,
     discardHeld,
     hold,
+    undefer,
     queue,
     replaceOrder,
     openCoordinator: () => coordinatorPress(() => adapter.openCoordinator()),

@@ -1,6 +1,7 @@
 import { grammar } from '../tracker/grammar.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { command, type Decision, type Stop } from '../workflow/workflow.ts';
+import type { ActKind } from './types.ts';
 
 export type Observed = Readonly<
   | { kind: 'observed'; reason: 'dirty'; path: string }
@@ -12,7 +13,12 @@ export type TreeStop = Extract<Observed, { reason: 'dirty' | 'unread-tree' }>;
 export type Next = Decision | Observed;
 type Described = {
   line: string;
-  row: { state: 'ready' | 'blocked' | 'held' | 'done'; reason: string | null; act: string | null } | null;
+  row: {
+    state: 'ready' | 'blocked' | 'held' | 'done';
+    reason: string | null;
+    act: string | null;
+    actKind: ActKind | null;
+  } | null;
 };
 
 function describeObserved(n: IssueKey, next: Observed): Described {
@@ -26,6 +32,7 @@ function describeObserved(n: IssueKey, next: Observed): Described {
           state: 'blocked',
           reason: 'cannot read the working tree',
           act: `Repair or remove the worktree ${next.path}: ${next.cause}`,
+          actKind: 'sentence',
         },
       };
     case 'landing':
@@ -46,24 +53,25 @@ const humanStepActs = {
 } as const;
 
 function describeStop(n: IssueKey, next: Stop): Described {
-  const blocked = (head: string, reason: string, act: string): Described => ({
+  const blocked = (head: string, reason: string, act: string, actKind: ActKind = 'sentence'): Described => ({
     line: `stop #${n} ${head}. ${act}`,
-    row: { state: 'blocked', reason, act },
+    row: { state: 'blocked', reason, act, actKind },
   });
   const kept = (head: string, reason: string, act: string): Described => ({
     line: `stop #${n} ${head}. ${act}`,
-    row: { state: 'held', reason, act },
+    row: { state: 'held', reason, act, actKind: 'sentence' },
   });
   switch (next.reason) {
     case 'wontfix':
       return { line: `stop #${n} is closed as wontfix.`, row: null };
     case 'finished':
-      return { line: `stop #${n} is finished.`, row: { state: 'done', reason: null, act: null } };
+      return { line: `stop #${n} is finished.`, row: { state: 'done', reason: null, act: null, actKind: null } };
     case 'deferred':
       return blocked(
         'is deferred',
         'deferred by you',
         `Run celetis --agent <host> issue ${n} undefer to bring it back.`,
+        'undefer',
       );
     case 'needs-info':
       return blocked('needs info', 'needs info', 'Answer the questions on the issue, then remove the label.');
@@ -82,6 +90,7 @@ function describeStop(n: IssueKey, next: Stop): Described {
         'waits for a landing by hand',
         'land by hand',
         `Run celetis --agent <host> land ${n} '<subject>' in your own shell, from the main checkout.`,
+        'land',
       );
     case 'held':
       return kept('is held', 'held', 'Land or discard it on the board.');
@@ -92,7 +101,7 @@ function describeStop(n: IssueKey, next: Stop): Described {
     case 'epic-waits':
       return {
         line: `stop #${n} waits for its acceptance: ${next.why}; run /celetis:accept-epic #${n}`,
-        row: { state: 'blocked', reason: 'waits for its acceptance', act: 'Accept' },
+        row: { state: 'blocked', reason: 'waits for its acceptance', act: 'Accept', actKind: 'accept' },
       };
     case 'several-lanes':
       return blocked(
@@ -108,7 +117,7 @@ export function describe(n: IssueKey, next: Next): Described {
     case 'run':
       return {
         line: `run /celetis:${command(next.step)} #${n}`,
-        row: { state: 'ready', reason: null, act: null },
+        row: { state: 'ready', reason: null, act: null, actKind: null },
       };
     case 'observed':
       return describeObserved(n, next);

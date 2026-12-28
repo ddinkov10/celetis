@@ -106,7 +106,7 @@ export function FilterMenu() {
                   onChange={() => toggle(name)}
                 />
                 <span className="min-w-0 flex-1 wrap-anywhere">{label(name)}</span>
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">{counts.get(name)}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{counts.get(name)}</span>
               </label>
             ))}
           </fieldset>

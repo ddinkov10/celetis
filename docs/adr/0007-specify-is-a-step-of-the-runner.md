@@ -59,9 +59,7 @@ started `claude` directly for a `specify` card (ADR-0003), with no script and no
 - **The resolver prints a `run` line.** An open `enhancement` whose body does not open with `Spec:`
   resolves to `run /feature #<n>`, at the same place in the order. The line
   `stop #<n> has no spec.` goes.
-- **The step of that line is `specify`.** `/feature` is the lane command, as `/bug` is. The board,
-  the lane track, the tab labels, and the session names use the name `specify`, so the script gives
-  that one command the step name `specify`, in one function (`step_of`).
+- **The step of that line is `specify`.** `/feature` is the lane command, as `/bug` is. The board, the step bar of the sheet, the tab labels, and the session names use the name `specify`. So the script gives that one command the step name `specify`, in one function (`step_of`).
 - **`specify` has a normal gate.** `.claude/agent-flow/gates.json` holds `"specify": "me"`, and the
   gate rule of ADR-0002 holds for it. With the default, only a Run press or a start with a number
   starts it.

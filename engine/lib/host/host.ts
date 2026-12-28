@@ -16,7 +16,10 @@ export function projectAvailability(
 ): HostAvailability {
   const availability = hostAvailability(host, env);
   return availability.available && !wired.includes(host)
-    ? { available: false, cause: unwiredCause(host) }
+    ? {
+        available: false,
+        cause: `the project is not wired for ${host}; to wire it, run /celetis:setup with ${host} in an agent session of the main checkout`,
+      }
     : availability;
 }
 

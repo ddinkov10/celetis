@@ -29,11 +29,11 @@ const change = async (git: (...args: string[]) => Promise<string>, lane: string,
 
 const agentArgs = (...args: string[]) => bunArgs(celetisEntry, ['--agent', 'claude', ...args]);
 
-const pressHold = (project: string) => `
+const press = (project: string, act: 'hold' | 'undefer') => `
   const { celetisAdapter } = await import(${JSON.stringify(boardAdapter)});
   const engine = async () => ({ command: 'celetis', entry: ${JSON.stringify(celetisEntry)} });
   const adapter = await celetisAdapter(${JSON.stringify(project)}, {}, engine);
-  await adapter.hold('1').catch((error) => {
+  await adapter.${act}('1').catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   });
@@ -223,42 +223,56 @@ test('a hook does not end', async () => {
   }
 }, 150_000);
 
-test('a hook that outlasts the limit of the push does not stop the press Hold landing', async () => {
-  const { project, celetis, git, store, exec } = await setup('ok', ['bug']);
-  await change(git, await celetis('worktree', '1'), 'change.txt');
-  mkdirSync(join(project, '.git/hooks'), { recursive: true });
-  writeFileSync(join(project, '.git/hooks/pre-push'), '#!/bin/sh\nexec sleep 70\n', { mode: 0o755 });
+test.each([
+  ['Hold landing', 'hold', ['bug'], ['bug', 'hold-landing']],
+  ['Bring back', 'undefer', ['bug', 'deferred'], ['bug']],
+] as const)(
+  'a hook that outlasts the limit of the push does not stop the press %s',
+  async (_, act, labels, after) => {
+    const { project, celetis, git, store, exec } = await setup('ok', [...labels]);
+    await change(git, await celetis('worktree', '1'), 'change.txt');
+    mkdirSync(join(project, '.git/hooks'), { recursive: true });
+    writeFileSync(join(project, '.git/hooks/pre-push'), '#!/bin/sh\nexec sleep 70\n', { mode: 0o755 });
 
-  const started = Date.now();
-  const done = await exec(project, process.execPath, '-e', pressHold(project));
-  expect(done.code, done.stderr).toBe(0);
-  expect((Date.now() - started) / 1000).toBeGreaterThan(55);
-  expect(JSON.parse(store()).labels).toContain('hold-landing');
-}, 150_000);
+    const started = Date.now();
+    const done = await exec(project, process.execPath, '-e', press(project, act));
+    expect(done.code, done.stderr).toBe(0);
+    expect((Date.now() - started) / 1000).toBeGreaterThan(55);
+    expect(JSON.parse(store()).labels).toEqual([...after]);
+  },
+  150_000,
+);
 
-test('a failed press Hold landing names the cause of the exit, not a warning of the lane', async () => {
-  const { project, celetis, git, store, exec } = await setup('refuse422', ['bug']);
-  const lane = await celetis('worktree', '1');
-  await change(git, lane, 'change.txt');
-  writeFileSync(join(lane, 'open.txt'), 'open\n');
-  mkdirSync(join(project, '.git/hooks'), { recursive: true });
-  const hookLines = ['issue: prerequisite: the hook refuses', 'issue: blocked: the hook refuses'];
-  writeFileSync(
-    join(project, '.git/hooks/pre-push'),
-    `#!/bin/sh\n${hookLines.map((line) => `echo '${line}' >&2\n`).join('')}exit 1\n`,
-    { mode: 0o755 },
-  );
+test.each([
+  ['Hold landing', 'hold', ['bug']],
+  ['Bring back', 'undefer', ['bug', 'deferred']],
+] as const)(
+  'a failed press %s names the cause of the exit, not a warning of the lane',
+  async (_, act, labels) => {
+    const { project, celetis, git, store, exec } = await setup('refuse422', [...labels]);
+    const lane = await celetis('worktree', '1');
+    await change(git, lane, 'change.txt');
+    writeFileSync(join(lane, 'open.txt'), 'open\n');
+    mkdirSync(join(project, '.git/hooks'), { recursive: true });
+    const hookLines = ['issue: prerequisite: the hook refuses', 'issue: blocked: the hook refuses'];
+    writeFileSync(
+      join(project, '.git/hooks/pre-push'),
+      `#!/bin/sh\n${hookLines.map((line) => `echo '${line}' >&2\n`).join('')}exit 1\n`,
+      { mode: 0o755 },
+    );
 
-  const act = await exec(project, process.execPath, ...agentArgs('issue', '1', 'hold'));
-  expect(act.code, act.stderr).toBe(exits.blocked);
-  expect(warnings(act.stderr)).toHaveLength(2);
-  for (const line of hookLines) expect(act.stderr.split('\n')).toContain(line);
+    const direct = await exec(project, process.execPath, ...agentArgs('issue', '1', act));
+    expect(direct.code, direct.stderr).toBe(exits.blocked);
+    expect(warnings(direct.stderr)).toHaveLength(2);
+    for (const line of hookLines) expect(direct.stderr.split('\n')).toContain(line);
 
-  const done = await exec(project, process.execPath, '-e', pressHold(project));
-  expect(done.code).toBe(1);
-  expect(done.stderr).toBe('issue: blocked: #1: the write failed; nothing changed\n');
-  expect(JSON.parse(store()).labels).not.toContain('hold-landing');
-}, 60_000);
+    const done = await exec(project, process.execPath, '-e', press(project, act));
+    expect(done.code).toBe(1);
+    expect(done.stderr).toBe('issue: blocked: #1: the write failed; nothing changed\n');
+    expect(JSON.parse(store()).labels).toEqual([...labels]);
+  },
+  60_000,
+);
 
 test.each([
   [

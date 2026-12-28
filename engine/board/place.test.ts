@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import type { RunRow } from '../lib/daemon/types.ts';
+import { type RunRow, unprovedStopAct } from '../lib/daemon/types.ts';
 import { bunArgs } from '../lib/process/process.ts';
 import type { Terminal } from '../lib/terminal/types.ts';
 import { useGrammar } from '../lib/tracker/grammar.ts';
 import type { IssueKey } from '../lib/tracker/key.ts';
 import { agentCause, place, sessionsOf } from './place.ts';
-import type { Session } from './types.ts';
+import type { Card, IssueRow, Session } from './types.ts';
 
 const sessionsOfForeground = (foreground: string[]) =>
   sessionsOf(
@@ -104,6 +104,44 @@ describe('a card of a session whose run row has a failure', () => {
   test('a stopping row stays stopping', () => {
     expect(cardOf({ status: 'error' }, { state: 'stopping' })).toMatchObject({ state: 'stopping', failure: undefined });
   });
+});
+
+test.each<[IssueRow['state'], Partial<IssueRow>, Card['actKind']]>([
+  ['stuck', { act: 'resume it', actKind: 'resume' }, 'resume'],
+  ['aside', { act: 'resume it', actKind: 'resume' }, 'resume'],
+  ['dirty', { path: '/w' }, 'path'],
+  ['ready', { act: null, actKind: null }, null],
+])('the card of a %s row has the act kind %s', (state, patch, actKind) => {
+  const issue = { number: '7' as IssueKey, title: 't', step: 'implement', failure: null, ...patch, state } as IssueRow;
+  const { columns } = place({
+    sessions: [],
+    board: { flow: { lanes: [], stages: [] } as never, issues: [issue] },
+    noRun: null,
+    launches: {},
+  });
+  expect(Object.values(columns).flat()[0]?.actKind).toBe(actKind);
+});
+
+test('the warning of an unproved stop says where to run its commands', () => {
+  const issue = {
+    number: '7' as IssueKey,
+    title: 't',
+    step: 'implement',
+    failure: null,
+    state: 'starting',
+  } as IssueRow;
+  const reason = `#7: stopped by the maintainer. ${unprovedStopAct}`;
+  const run = { issue: '7', state: 'ended', outcome: { kind: 'stopped', code: 0, reason } } as unknown as RunRow;
+  const { columns } = place({
+    sessions: [],
+    board: { flow: { lanes: [], stages: [] } as never, issues: [issue] },
+    noRun: null,
+    launches: {},
+    runs: [run],
+  });
+  expect(Object.values(columns).flat()[0]?.warning).toBe(
+    `${reason} Run both commands in a terminal, in the main checkout.`,
+  );
 });
 
 test('the board shows the Retry line of a daemon that could not be read', () => {

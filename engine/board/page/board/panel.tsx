@@ -1,69 +1,59 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
-import { Fragment, type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type { Registry } from '../../../lib/host/names.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { RowSource, StartPair } from '../../../lib/workflow/effort.ts';
+import { commandHost, landCommand } from '../../commands.ts';
+import { cardFacts, stepsForYou } from '../../facts.ts';
 import { withoutIntent } from '../../heading.ts';
-import { cardSign, type Tone, toneOf } from '../../tones.ts';
-import type { Action, Board, Card, CardFailure, DaemonView, Flow, HistoryRow } from '../../types.ts';
+import { cardSign } from '../../tones.ts';
+import type { Board, Card, CardFailure, HistoryRow } from '../../types.ts';
 import {
   agentOf,
   clock,
   clockAt,
   diffText,
-  gateOf,
   keyOf,
   LIVE,
   laneTrack,
-  levelSource,
-  modelSource,
   prFacts,
   retryLead,
   shortPath,
 } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
-import { InboxBar } from '../inbox/bar.tsx';
+import { handleRow, openRow, useInboxPlace } from '../inbox/rows.ts';
 import { issueKey, readIssue } from '../query.ts';
 import type { Opener } from '../shell.ts';
 import { useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
-import { buttonVariants } from '../ui/button.tsx';
+import { Button, buttonVariants } from '../ui/button.tsx';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
+import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
 import { Separator } from '../ui/separator.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { capital, copy, safeUrl } from '../ui.ts';
-import { detailActions, onTracker } from './actions.ts';
+import { detailActions, onTracker, pathOf, runEntries } from './actions.ts';
+import { Command } from './command.tsx';
 import { Conversation } from './conversation.tsx';
+import { MetaLine, StateText } from './meta.tsx';
 import {
   ActionButton,
-  GateLabel,
   IconButton,
   IssueState,
   Mark,
   Num,
   PrChips,
   SectionLabel,
-  StateLabel,
   Timed,
   useKeptFocus,
   WARNING,
 } from './parts.tsx';
+import { StepBar } from './row.tsx';
 import { closeDetails, numberOf, screen, setDetailsTab, useScreen } from './state.ts';
 
-const MONO_ASIDE = 'font-mono text-xs leading-none font-normal normal-nums';
-const NODE_TONES: Record<Tone, string> = {
-  needs: 'text-needs',
-  working: 'text-working',
-  danger: 'text-destructive',
-  caution: 'text-caution',
-  neutral: '',
-};
-const ASKS: Record<string, [string, string]> = {
-  dialog: ['question', 'waits for your answer'],
-  turn: ['message', 'ended its turn'],
-};
-const COPIES: Record<string, string> = { 'no-progress': 'command', 'set-aside': 'command', 'dirty-tree': 'path' };
-
+const MONO_ASIDE = 'text-xs leading-none font-normal tabular-nums';
 function Section({ title, aside = null, children }: { title: string; aside?: string | null; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
@@ -85,7 +75,7 @@ function Failure({ failure }: { failure: CardFailure }) {
         <p className={cn(TEXT, 'text-foreground')}>{failure.label}</p>
       </Section>
       <Section title="What happened">
-        <p className="m-0 max-h-48 max-w-[80ch] overflow-y-auto rounded-lg border border-border bg-secondary px-2.5 py-2 font-mono text-xs leading-[1.5] text-card-foreground [overflow-wrap:anywhere] whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
+        <p className="m-0 max-h-48 max-w-[80ch] overflow-y-auto rounded-lg border border-border bg-secondary px-2.5 py-2 text-xs leading-[1.5] text-card-foreground [overflow-wrap:anywhere] whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
           {failure.detail}
         </p>
       </Section>
@@ -106,149 +96,76 @@ function Failure({ failure }: { failure: CardFailure }) {
   );
 }
 
-const Screen = ({ card }: { card: Card }) =>
-  card.screen?.length ? (
-    <pre className="m-0 rounded-lg border border-border bg-secondary px-3 py-2.5 font-mono text-xs leading-[1.55] font-normal [overflow-wrap:anywhere] whitespace-pre-wrap text-foreground">
-      {card.screen.join('\n')}
-    </pre>
-  ) : null;
-
-function Ask({ card, actions, registry }: { card: Card; actions: Action[]; registry: Registry }) {
-  const [glyph, verb] = ASKS[card.waitFor as string] ?? ['target', 'waits for your answer'];
+function Ask({ card, registry, children }: { card: Card; registry: Registry; children?: ReactNode }) {
+  const name = agentOf(card, registry)?.name;
   return (
     <div className="flex flex-col gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--needs-tint)_34%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_6%,var(--card))] px-3.5 py-3">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground [&_.icon]:size-3.5 [&_.icon]:text-needs">
-        <Icon name={glyph} />
-        <b className="font-medium text-card-foreground">{agentOf(card, registry)?.name ?? 'The agent'}</b>
-        <span>{verb}</span>
-        <Timed
-          iso={card.since}
-          isFine={LIVE.has(card.state as string)}
-          suffix=" ago"
-          className={cn(MONO_ASIDE, 'ml-auto')}
-        />
-      </div>
-      <Screen card={card} />
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          Answer it in the terminal pane.
-        </span>
-        {actions.slice(0, 1).map((action) => (
-          <ActionButton key={action.id} card={card} action={action} className="phone:min-h-11" />
-        ))}
-      </div>
+      <p className={TEXT}>
+        {card.waitFor === 'dialog'
+          ? `${name ?? 'The agent'} waits for your answer. Go opens its terminal pane.`
+          : `The turn of ${name ?? 'the agent'} ended. Go opens its terminal pane.`}
+      </p>
+      {children}
     </div>
   );
 }
 
-function Steps({
-  card,
-  flow,
-  auto,
-  isWaiting,
+type Control = { open: boolean; setOpen: (open: boolean) => void };
+
+function Terminal({
+  lines,
+  what,
+  control,
 }: {
-  card: Card;
-  flow: Flow | null;
-  auto: DaemonView['auto'];
-  isWaiting: boolean;
+  lines: readonly string[];
+  what: 'the last terminal lines' | 'what it asks';
+  control: Control;
 }) {
-  const track = laneTrack(card, flow);
-  if (!track) return null;
   return (
-    <Section
-      title="Lane"
-      aside={`${card.type} · step ${track.findIndex((step) => step.state === 'now') + 1} of ${track.length}`}
-    >
-      <ol
-        className="m-0 grid list-none grid-cols-[16px_1fr_auto_auto] gap-x-2.5 py-0 pr-1 pl-0.5"
-        aria-label={`Steps of the lane ${card.type}`}
-      >
-        {track.map((step) => (
-          <li
-            key={step.name}
-            aria-current={step.state === 'now' ? 'step' : undefined}
-            className="relative col-span-full grid min-h-8 grid-cols-subgrid items-center gap-2.5 not-last:after:absolute not-last:after:top-[23px] not-last:after:left-[7.5px] not-last:after:h-[18px] not-last:after:w-px not-last:after:bg-border-strong not-last:after:content-['']"
-          >
-            <span
-              className={cn(
-                'grid size-4 place-items-center text-muted-foreground [&_.icon]:size-3.5',
-                step.state === 'done' &&
-                  'rounded-[50%] bg-accent text-card-foreground [&_.icon]:size-[11px] [&_.icon]:stroke-2',
-                step.state === 'now' && cn('text-foreground', !isWaiting && NODE_TONES[toneOf(card.state, false).tone]),
-              )}
-            >
-              <Icon
-                name={
-                  step.state === 'done' ? 'check' : step.state === 'now' ? toneOf(card.state, false).icon : 'pending'
-                }
-              />
-            </span>
-            <span
-              className={cn(
-                'font-mono text-sm leading-none font-normal text-card-foreground',
-                step.state === 'now' && 'font-medium text-foreground',
-                step.state === 'next' && 'text-muted-foreground',
-              )}
-            >
-              {step.name}
-            </span>
-            <span className="justify-self-end text-xs text-muted-foreground">
-              {step.state === 'done' ? 'Done' : step.state === 'now' ? (card.state ? cardSign(card).word : 'Next') : ''}
-              {step.state === 'next' && <span className="sr-only">not started</span>}
-            </span>
-            {gateOf(flow, card.type, step.name) === 'auto' ? (
-              <GateLabel mode={auto} className="cursor-default" />
-            ) : (
-              <span />
-            )}
-          </li>
-        ))}
-      </ol>
-    </Section>
+    <Collapsible open={control.open} onOpenChange={control.setOpen} className="flex flex-col items-start">
+      <CollapsibleTrigger data-control="lines" render={<Button variant="quiet" size="action" className="-ml-3" />}>
+        <span className="grid motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:rotate-90">
+          <Icon name="chevron" />
+        </span>
+        {`${control.open ? 'Hide' : 'Show'} ${what}`}
+      </CollapsibleTrigger>
+      <CollapsibleContent className="h-(--collapsible-panel-height) w-full overflow-hidden motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:h-0 data-ending-style:h-0 motion-safe:data-ending-style:duration-150">
+        <pre className="m-0 mt-2 rounded-lg border border-border bg-secondary px-3 py-2.5 font-mono text-xs leading-[1.55] font-normal [overflow-wrap:anywhere] whitespace-pre-wrap text-foreground">
+          {lines.join('\n')}
+        </pre>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
-type Fact = [string, string | ReactElement, [string, string]?];
+type Fact = [string, string, [string, string]?];
 
 function Facts({ rows }: { rows: (Fact | null | false | '' | undefined)[] }) {
+  const shown = rows.filter((row): row is Fact => Boolean(row));
+  if (!shown.length) return null;
   return (
-    <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5">
-      {rows
-        .filter((row): row is Fact => Boolean(row))
-        .map(([term, value, copyable]) => {
-          const isText = typeof value === 'string';
-          return (
-            <Fragment key={term}>
-              <dt className={cn('text-sm leading-[1.875rem] text-muted-foreground', !isText && '[align-self:start]')}>
-                {term}
-              </dt>
-              <dd
-                className={cn(
-                  'm-0 min-w-0 [overflow-wrap:anywhere] whitespace-normal text-foreground',
-                  isText
-                    ? 'py-1.5 font-mono text-xs leading-normal font-normal'
-                    : 'py-0 font-sans text-sm leading-normal font-normal',
-                )}
-              >
-                {value}
-              </dd>
-              {copyable ? (
-                <IconButton
-                  name="copy"
-                  label={`Copy the ${copyable[1]}`}
-                  press={() => copy(copyable[0], copyable[1])}
-                  className="size-6 [&_.icon]:size-[13px]"
-                />
-              ) : (
-                <span />
-              )}
-            </Fragment>
-          );
-        })}
+    <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5">
+      {shown.map(([term, value, copyable]) => (
+        <Fragment key={term}>
+          <dt className="py-1.5 text-sm leading-normal text-muted-foreground">{term}</dt>
+          <dd className="m-0 min-w-0 py-1.5 text-sm leading-normal [overflow-wrap:anywhere] whitespace-normal text-foreground tabular-nums">
+            {value}
+          </dd>
+          {copyable ? (
+            <IconButton
+              name="copy"
+              label={`Copy the ${copyable[1]}`}
+              press={() => copy(copyable[0], copyable[1])}
+              className="mt-1 size-6 [&_.icon]:size-[13px]"
+            />
+          ) : (
+            <span />
+          )}
+        </Fragment>
+      ))}
     </dl>
   );
 }
-
 const whyOf = (pair: StartPair<RowSource>) => {
   const pinned = (['model', 'level'] as const).filter((part) => pair.source[part] === 'pinned');
   const pin = pinned.length
@@ -262,20 +179,6 @@ const whyOf = (pair: StartPair<RowSource>) => {
   return [decision, pin].filter(Boolean).join(' ');
 };
 
-const effortFacts = (pair: StartPair<RowSource> | null | undefined): Fact[] =>
-  pair
-    ? [
-        ['Model', `${pair.model} · ${modelSource(pair)}`],
-        ['Effort', `${pair.level} · ${levelSource(pair)}`],
-        [
-          'Why',
-          <span className="block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal">
-            {whyOf(pair)}
-          </span>,
-        ],
-      ]
-    : [];
-
 type Parts = Readonly<{
   number: IssueKey | null;
   head: ReactNode;
@@ -284,107 +187,75 @@ type Parts = Readonly<{
   status: ReactNode;
 }>;
 
-function cardParts(card: Card, isWaiting: boolean): Parts {
-  const { flow, registry, daemon } = screen.read() as Board;
-  const actions = detailActions(card);
-  const hasHelp = actions.some((action) => action.help);
-  const firstGroup = actions.findIndex((action, at) => action.group && action.group !== actions[at - 1]?.group);
-  const { state } = card;
+function cardParts(card: Card, isWaiting: boolean, control: Control): Parts {
+  const board = screen.read() as Board;
+  const { flow, registry, daemon } = board;
+  const { state, effort, diff, rowHold } = card;
   const asks = state === 'waits' && (card.number !== null || card.waitFor === 'dialog');
+  const isMuted = isWaiting || (state === 'waits' && !asks);
   const isSession = Boolean(card.sessionId);
-  const facts: (Fact | null | false | '' | undefined)[] = isSession
-    ? [
-        [
-          'Agent',
-          <span className="block py-1.5 leading-[1.125rem]">{agentOf(card, registry)?.name ?? 'unknown'}</span>,
-        ],
-        card.cwd && ['Folder', card.cwd, [card.cwd, 'folder']],
-        card.diff && [
-          'Changes',
-          `${diffText(card.diff)} · ${card.diff.files} ${card.diff.files === 1 ? 'file' : 'files'}`,
-        ],
-      ]
-    : [
-        card.act &&
-          COPIES[card.state as string] && [
-            COPIES[card.state as string] === 'path' ? 'Worktree' : 'Command',
-            shortPath(card.act),
-            [card.act, COPIES[card.state as string] as string],
-          ],
-        card.epicWait && [
-          'Why',
-          <span className="block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal">
-            {capital(card.epicWait.why)}
-          </span>,
-        ],
-        card.act &&
-          !COPIES[card.state as string] && [
-            'Your act',
-            <span className="block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal">
-              {card.act}
-            </span>,
-          ],
-        card.rowHold?.reason && [
-          'Reason',
-          <span className="block py-1.5 leading-[1.125rem] [overflow-wrap:anywhere] whitespace-normal">
-            {card.rowHold.reason}
-          </span>,
-        ],
-        card.rowHold?.open.length
-          ? ['Waits for', card.rowHold.open.map((blocker) => blocker.ref).join(', ')]
-          : card.rowHold?.closed.length
-            ? ['Blockers closed', card.rowHold.closed.map((blocker) => blocker.ref).join(', ')]
-            : null,
-        ...effortFacts(card.effort),
-        ['Updated', clock(card.since)],
-      ];
+  const path = pathOf(card);
+  const track = laneTrack(card, flow);
+  const waitLines = daemon.auto === 'on' ? stepsForYou(card, flow).map((step) => `${step} waits for your Run.`) : [];
+  const { sign, note, step, hasAge } = cardFacts(card, { isGrouped: false, isAutoOn: daemon.auto === 'on' });
+  const line = [
+    ...(sign
+      ? [
+          {
+            key: 'state',
+            content: <StateText sign={isMuted ? { ...sign, tone: 'neutral' } : sign} note={note} isWhole />,
+          },
+        ]
+      : []),
+    ...(step && !track ? [{ key: 'step', content: <span>{step}</span> }] : []),
+    ...(hasAge
+      ? [{ key: 'age', content: <Timed iso={card.since} isFine={isSession && LIVE.has(state as string)} /> }]
+      : []),
+  ];
+  const facts: (Fact | null | false | '' | undefined)[] = [
+    card.type && ['Lane', card.type],
+    isSession && ['Agent', agentOf(card, registry)?.name ?? 'unknown'],
+    isSession && diff && ['Changes', `${diff.files} ${diff.files === 1 ? 'file' : 'files'}, ${diffText(diff)}`],
+    isSession && card.cwd && ['Folder', card.cwd, [card.cwd, 'folder']],
+    path && ['Worktree', shortPath(path), [path, 'path']],
+    card.epicWait && ['Why', capital(card.epicWait.why)],
+    rowHold?.open.length
+      ? ['Waits for', rowHold.open.map((blocker) => blocker.ref).join(', ')]
+      : rowHold?.closed.length
+        ? ['Blockers closed', rowHold.closed.map((blocker) => blocker.ref).join(', ')]
+        : null,
+    !isSession && effort && ['Starts with', `${effort.model}, ${effort.level} effort`],
+    !isSession && effort && ['Why', whyOf(effort)],
+  ];
+  const inAsk = asks && card.waitFor === 'dialog';
   const status = (
     <>
       {card.failure && <Failure failure={card.failure} />}
-      {asks ? (
-        <Ask card={card} actions={actions} registry={registry} />
-      ) : actions.length ? (
-        <div
-          className={cn(
-            'flex flex-wrap gap-2',
-            hasHelp &&
-              'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 phone:grid-cols-1 phone:justify-items-start phone:gap-y-1',
-          )}
-        >
-          {actions.map((action, index) => (
-            <Fragment key={action.id}>
-              {action.group && action.group !== actions[index - 1]?.group && (
-                <SectionLabel level="h3" className={cn('mt-1 basis-full', hasHelp && '[grid-column:1/-1]')}>
-                  {action.group}
-                </SectionLabel>
-              )}
-              <ActionButton
-                card={card}
-                action={action}
-                isQuiet={action !== actions.find((each) => !each.isGhost)}
-                className={cn(
-                  'phone:min-h-11',
-                  hasHelp && firstGroup !== -1 && index >= firstGroup && 'justify-self-start [grid-column:1/-1]',
-                )}
-              />
-              {action.help && <span className="self-center text-xs text-muted-foreground">{action.help}</span>}
-            </Fragment>
-          ))}
-        </div>
-      ) : null}
-      {prFacts(card.pr).length > 0 && (
-        <Section title="Pull request">
-          <PrChips pr={card.pr} />
-        </Section>
+      {asks && (
+        <Ask card={card} registry={registry}>
+          {inAsk && isSession && card.screen?.length ? (
+            <Terminal lines={card.screen} what="what it asks" control={control} />
+          ) : null}
+        </Ask>
       )}
-      <Steps card={card} flow={flow} auto={daemon.auto} isWaiting={isWaiting} />
-      <Section title={isSession ? 'Session' : 'Issue'}>
-        <Facts rows={facts} />
-      </Section>
-      {isSession && !asks && card.screen?.length ? (
-        <Section title="Screen" aside="the last lines of its pane">
-          <Screen card={card} />
-        </Section>
+      {card.actKind === 'land' && card.number !== null && (
+        <Command command={landCommand(commandHost(board), card.number, 'trunk')} />
+      )}
+      {card.actKind === 'undefer' && (
+        <p className={TEXT}>You deferred this issue. No step starts until you bring it back.</p>
+      )}
+      {card.actKind === 'sentence' && <p className={TEXT}>{card.act}</p>}
+      {rowHold?.reason && capital(rowHold.reason) !== sign?.word && <p className={TEXT}>{rowHold.reason}</p>}
+      {prFacts(card.pr).length > 0 && <PrChips pr={card.pr} />}
+      {track && (
+        <div>
+          <StepBar steps={track} tone={cardSign(card, isMuted).tone} />
+          {waitLines.length > 0 && <p className="mt-2 mb-0 text-xs text-muted-foreground">{waitLines.join(' ')}</p>}
+        </div>
+      )}
+      <Facts rows={facts} />
+      {isSession && card.screen?.length && !inAsk ? (
+        <Terminal lines={card.screen} what="the last terminal lines" control={control} />
       ) : null}
     </>
   );
@@ -392,20 +263,11 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
     number: card.number,
     head: (
       <>
-        <Mark card={card} registry={registry} identifiedByText />
+        {isSession && <Mark card={card} registry={registry} identifiedByText />}
         {card.number === null ? (
           <span className="font-sans whitespace-nowrap text-muted-foreground tabular-nums">human session</span>
         ) : (
           <Num url={card.url}>{`#${card.number}`}</Num>
-        )}
-        {[card.type, card.step === card.type ? null : card.step].map(
-          (part, at) =>
-            part && (
-              <Fragment key={at}>
-                <span>·</span>
-                <span>{part}</span>
-              </Fragment>
-            ),
         )}
       </>
     ),
@@ -413,24 +275,89 @@ function cardParts(card: Card, isWaiting: boolean): Parts {
     title: (
       <>
         <Title>{card.title || (card.number === null ? 'A session' : `Issue #${card.number}`)}</Title>
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted-foreground">
-          <StateLabel card={card} isMuted={isWaiting || (state === 'waits' && !asks)} />
-          {card.state !== 'starts' && (
-            <>
-              <span>since</span>
-              <Timed
-                iso={card.since}
-                isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)}
-                className="font-mono text-xs leading-none font-normal normal-nums"
-              />
-            </>
-          )}
-        </div>
+        <MetaLine parts={line} className="mt-2.5 block" />
         {card.warning && <p className={WARNING}>{card.warning}</p>}
       </>
     ),
     status,
   };
+}
+
+function Place({ number }: { number: IssueKey | null }) {
+  const place = useInboxPlace(number);
+  if (!place) return null;
+  const { next, at, count } = place;
+  return (
+    <Button
+      variant="quiet"
+      className="font-normal tabular-nums phone:min-h-11"
+      disabled={!next}
+      title={next ? 'Open the next one on Home' : 'The last one on Home'}
+      onClick={() => next && openRow(next.number)}
+    >
+      {`${at} of ${count} on Home`}
+      {next && <Icon name="chevron" />}
+    </Button>
+  );
+}
+
+function RunOptions({ card }: { card: Card }) {
+  const [isOpen, setOpen] = useState(false);
+  const name = `Run options of #${card.number}`;
+  return (
+    <DropdownMenu modal={false} open={isOpen} onOpenChange={setOpen}>
+      <DropdownMenuTrigger
+        className={buttonVariants({
+          variant: 'icon',
+          size: 'icon',
+          className: '[&_.i-chevron]:[transform:rotate(90deg)] phone:size-11',
+        })}
+        aria-label={name}
+        title={name}
+      >
+        <Icon name="chevron" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent aria-label={name}>
+        <FirstFocus />
+        <Entries list={() => runEntries(card)} close={() => setOpen(false)} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function ActionRow({ number, card }: { number: IssueKey | null; card: Card | null }) {
+  const place = useInboxPlace(number);
+  const actions = card ? detailActions(card) : [];
+  const hasRuns = card !== null && runEntries(card).length > 0;
+  if (!actions.length && !place) return null;
+  return (
+    <div data-slot="actions" className="flex flex-wrap items-center gap-2">
+      {card &&
+        actions.map((action) => (
+          <Fragment key={action.id}>
+            <ActionButton card={card} action={action} isQuiet={!action.isMain} className="phone:min-h-11" />
+            {hasRuns && (action.id === 'run' || action.id === 'blocked') && <RunOptions card={card} />}
+          </Fragment>
+        ))}
+      {place && (
+        <Button
+          variant="quiet"
+          size="action"
+          className="ml-auto phone:min-h-11"
+          title={place.next ? 'Mark it as handled and open the next one on Home' : 'Mark it as handled'}
+          onClick={(event) => {
+            if (!place.next && document.activeElement === event.currentTarget)
+              document.getElementById('details-close')?.focus();
+            handleRow(place.row);
+            if (place.next) openRow(place.next.number);
+          }}
+        >
+          <Icon name="check" />
+          {place.next ? 'Done, next' : 'Done'}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 const Title = ({ children }: { children: ReactNode }) => (
@@ -528,8 +455,10 @@ const closedParts = (source: Exclude<Source, { kind: 'card' }>): Parts =>
       };
 
 function Details({ source }: { source: Source }) {
+  const [linesOpen, setLinesOpen] = useState(false);
+  const control = { open: linesOpen, setOpen: setLinesOpen };
   const { number, head, open, title, status } =
-    source.kind === 'card' ? cardParts(source.card, source.isWaiting) : closedParts(source);
+    source.kind === 'card' ? cardParts(source.card, source.isWaiting, control) : closedParts(source);
   const tab = useShellStore((shell) => shell.shell.detailsTab);
   const revision = number === null ? null : (screen.read()?.revisions[number] ?? null);
   const [counted, setCounted] = useState<Readonly<{ revision: string | null; comments: number }> | null>(null);
@@ -539,9 +468,10 @@ function Details({ source }: { source: Source }) {
   return (
     <>
       <div className="relative flex min-h-12 flex-none items-center gap-1 pr-2.5 pb-px pl-4 phone:min-h-14">
-        <div className="flex min-w-0 flex-1 items-center gap-[7px] overflow-hidden font-mono text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-[7px] overflow-hidden text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center">
           {head}
         </div>
+        <Place number={number} />
         {open}
         <IconButton
           id="details-close"
@@ -552,9 +482,9 @@ function Details({ source }: { source: Source }) {
         />
         <Separator className="absolute inset-x-0 bottom-0" />
       </div>
-      <InboxBar />
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pt-4 pb-[22px] phone:scroll-pb-[calc(var(--dock)+8px)]">
         <div>{title}</div>
+        <ActionRow number={number} card={source.kind === 'card' ? source.card : null} />
         {number === null ? (
           status
         ) : (
@@ -610,6 +540,10 @@ export function Panel() {
       : null);
   const kept = useKeptFocus<HTMLElement>((box, lost) => {
     if (lost.id === 'panel-title') return box.querySelector<HTMLElement>('#panel-title');
+    if (lost.dataset.control === 'lines')
+      return (
+        box.querySelector<HTMLElement>('[data-control="lines"]') ?? box.querySelector<HTMLElement>('#details-close')
+      );
     const label = lost.getAttribute('aria-label');
     if (!label) return null;
     return (

@@ -34,6 +34,7 @@ export type RowFailure = Readonly<{
   work: SessionWork;
   error: FailureError | null;
 }>;
+export type ActKind = 'sentence' | 'accept' | 'land' | 'undefer' | 'resume';
 export type IssueRow = {
   number: IssueKey;
   title: string;
@@ -50,6 +51,7 @@ export type IssueRow = {
   path?: string;
   reason: string | null;
   act: string | null;
+  actKind: ActKind | null;
   effort: StartPair<RowSource> | null;
   epic: ParentEpic | null;
   epicWait: Readonly<{ why: string; closed: number; total: number }> | null;

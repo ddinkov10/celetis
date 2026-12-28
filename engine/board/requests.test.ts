@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { coordinatorKeys } from '../lib/coordinator/types.ts';
 import { hostChoices } from '../lib/host/names.ts';
+import type { IssueKey } from '../lib/tracker/key.ts';
 import { levels } from '../lib/workflow/effort.ts';
-import { POSTS, parseIssueQuery, parseRequest, Refusal } from './requests.ts';
+import { cleanCause, POSTS, parseIssueQuery, parseRequest, Refusal } from './requests.ts';
 
 const bodies: Readonly<Record<string, unknown>> = {
   '/api/intake': {},
@@ -21,6 +22,7 @@ const bodies: Readonly<Record<string, unknown>> = {
   '/api/held/land': { number: '490', head: 'a'.repeat(40), patch: 'b'.repeat(40) },
   '/api/held/discard': { number: '490' },
   '/api/hold': { number: '490' },
+  '/api/undefer': { number: '490' },
   '/api/refresh': {},
   '/api/agent': { order: ['claude'], expectedVersion: 'a'.repeat(64) },
   '/api/update/check': {},
@@ -119,6 +121,19 @@ describe('board requests', () => {
     );
   });
 
+  test('takes only the issue number for Bring back', () => {
+    expect(parseRequest('/api/undefer', { number: '490' })).toEqual({
+      path: '/api/undefer',
+      number: '490' as IssueKey,
+    });
+    expect(refused(() => parseRequest('/api/undefer', { number: '490', x: 1 })).message).toBe(
+      'Bring back takes only the issue number',
+    );
+    expect(refused(() => parseRequest('/api/undefer', { number: 'x' })).message).toBe(
+      'the number of the issue is not an issue key',
+    );
+  });
+
   test('refuses a queue action that is no action', () => {
     expect(refused(() => parseRequest('/api/queue', { action: 'x' })).message).toBe('queue: invalid action');
   });
@@ -168,4 +183,9 @@ describe('board requests', () => {
       `the order takes exactly a nonempty, unique list of ${hostChoices} and expectedVersion`,
     );
   });
+});
+
+test('a refusal keeps a command and its explanation past 200 characters', () => {
+  const line = `press: ${'a'.repeat(300)} in a terminal`;
+  expect(cleanCause(`${line}\nmore`)).toBe(line);
 });

@@ -54,9 +54,9 @@ From the documents and the source of herdr 0.9.3 (`herdrdev/herdr` at `2563803`,
 
 - **The terminal host gives the state of each session**, not a reporter of a mod. The time of a
   state is the time when the server first saw it.
-- **The pane shows what the agent asks.** At each request that is not local, the server reads the
-  screen of each session. The detail panel shows the last 16 lines with no empty line, rule, or box
-  border. A card shows the state only.
+- **The pane shows what the agent asks.** At each request that is not local, the server reads the screen of each
+  session. The detail panel shows the last 16 lines with no empty line, rule, or box border. The lines sit behind a
+  disclosure that starts closed (ADR-0222). A card shows the state only.
 - **The script ends each step**, not a mod. This is the step-end rule of ADR-0002 in a new home.
 - **The mod goes**, with the status files, `--plugin-dir`, `AGENT_FLOW_ISSUE`, `AGENT_FLOW_LINE`,
   and the setting `CLAUDE_CODE_PLUGIN_DIRS`. Resume runs `claude --resume '#<n> <step>'`.
@@ -89,7 +89,7 @@ From the documents and the source of herdr 0.9.3 (`herdrdev/herdr` at `2563803`,
 - About 530 lines of mod and tests and one user setting go. The board and the step end work for each
   agent that herdr knows.
 - A waiting card does not quote the ask, and the panel does not list the last tool calls. The panel
-  shows the last lines of the pane.
+  shows the last lines of the pane behind a disclosure that starts closed (ADR-0222).
 - The time of a state is near, not exact: the server sees a state only at a request, and a start of
   the server starts each time again.
 - The server reads the screen of each session at each request while the page is in view, each 5

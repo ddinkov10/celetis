@@ -201,11 +201,12 @@ export const causeLabels: Readonly<Record<Cause, string>> = {
 };
 
 const setupFixes: Readonly<Partial<Record<FailureError, string>>> = {
-  authentication_failed: 'Log in to Claude in a terminal: claude /login',
-  oauth_org_not_allowed: 'Log in with an account of the allowed organization: claude /login',
+  authentication_failed: 'Log in to Claude: run claude /login in a terminal, then use Resume',
+  oauth_org_not_allowed:
+    'Log in with an account of the allowed organization: run claude /login in a terminal, then use Resume',
   account_on_hold: 'Resolve the hold on the Claude account, then use Resume',
   billing_error: 'Fix the billing of the Claude account, then use Resume',
-  model_not_found: 'Select a model that the account can use: claude /model, then use Resume',
+  model_not_found: 'Select a model that the account can use: run claude /model in a terminal, then use Resume',
   cloud_credential_error: 'Renew the cloud credentials of the Claude host, then use Resume',
 };
 

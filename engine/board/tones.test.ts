@@ -48,6 +48,12 @@ const cards: [string, object, boolean, Sign][] = [
   ['a step', { state: null, step: 'plan' }, false, { tone: 'neutral', icon: 'pending', word: 'Next: plan' }],
   ['no step', { state: null, step: null }, false, { tone: 'neutral', icon: 'pending', word: 'No step' }],
   ['a muted card', { state: 'failed' }, true, { tone: 'neutral', icon: 'alert', word: 'Failed' }],
+  [
+    'a block landed by hand',
+    { state: 'blocked', reason: 'Land by hand' },
+    false,
+    { tone: 'needs', icon: 'person', word: 'Land by hand' },
+  ],
 ];
 test.each(cards)('cardSign of %s', (_name, card, isMuted, sign) =>
   expect(cardSign(card as Card, isMuted)).toEqual(sign),

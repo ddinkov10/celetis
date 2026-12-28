@@ -1,7 +1,8 @@
+import type { Action } from '../../types.ts';
 import { FIND_KEY, type Tab } from '../shell.ts';
 import { shellStore } from '../store.ts';
 import { copy, openUrl } from '../ui.ts';
-import { actionsOf, copyWhat } from './actions.ts';
+import { actionsOf, mainOf, pathOf } from './actions.ts';
 import { closeDetails, openDetails, screen, setTab } from './state.ts';
 
 export const STOPS = '.card[data-key], .epic-row';
@@ -44,10 +45,10 @@ export const showHints = (key: string | null) => {
   const entry = key === null ? undefined : screen.index().byKey.get(key);
   const pairs = entry
     ? [
-        ['Enter', actionsOf(entry.card)[0]?.label],
+        ['Enter', mainOf(entry.card)?.label ?? 'Details'],
         ['Space', 'Details'],
         ['o', entry.card.url ? 'Open' : null],
-        ['c', copyWhat(entry.card) ? 'Copy' : null],
+        ['c', pathOf(entry.card) ? 'Copy' : null],
         ['s', entry.card.aside ? 'Set aside' : entry.card.stop ? 'Stop' : null],
         ['m', 'Menu'],
       ]
@@ -88,21 +89,24 @@ const cardPress = (node: HTMLElement, key: string): (() => void) | undefined => 
   if (ARROWS[key]) return ARROWS[key];
   if (!entry) return undefined;
   const { card } = entry;
-  const act = (action = actionsOf(card)[0]) =>
-    action && (action.href ? openUrl(action.href) : void screen.press(card, action));
+  const act = (action: Action) => (action.href ? openUrl(action.href) : void screen.press(card, action));
   const presses: Record<string, () => void> = {
-    Enter: () => act(),
+    Enter: () => {
+      const main = mainOf(card);
+      if (main) act(main);
+      else openDetails(cardKey);
+    },
     ' ': () => openDetails(cardKey),
     o: () => openUrl(card.url),
     c: () => {
-      const what = copyWhat(card);
-      if (what) void copy(card.act as string, what);
+      const path = pathOf(card);
+      if (path) void copy(path, 'path');
     },
     s: () => {
       const head = actionsOf(card).find((action) => action.id === 'aside' || action.id === 'stop');
       if (head) act(head);
     },
-    m: () => screen.openMenu(cardKey, 'actions'),
+    m: () => screen.openMenu(cardKey),
   };
   return presses[key];
 };

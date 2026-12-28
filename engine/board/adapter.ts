@@ -53,6 +53,7 @@ export type Adapter = Readonly<{
   landHeld(number: IssueKey, head: string, patch: string): Promise<void>;
   discardHeld(number: IssueKey): Promise<void>;
   hold(number: IssueKey): Promise<void>;
+  undefer(number: IssueKey): Promise<void>;
   queue(action: QueueAction, choice: AgentChoice): Promise<QueueView>;
   replaceAgentOrder(order: readonly Host[], expectedVersion: string): Promise<AgentOrder>;
   retryQuota(number: IssueKey, waitId: string): Promise<void>;
@@ -124,6 +125,18 @@ export async function celetisAdapter(
     const { CELETIS_AGENT: _agent, CELETIS_SESSION_AGENT: _session, ...env } = process.env;
     return run(process.execPath, bunArgs((await engine()).entry, args), { cwd: main, timeout, env });
   };
+  const issueAct = async (number: IssueKey, act: 'hold' | 'undefer') => {
+    const result = await control(['issue', number, act], computerLimit + 30_000);
+    if (result.code === exits.done) return;
+    const lines = result.stderr.split('\n');
+    const exitLine = `issue: ${classOf(result.code)}: `;
+    throw new Error(
+      // The text of a pre-push hook comes before the exit line and can have its form.
+      lines.findLast((each) => each.startsWith(exitLine)) ??
+        lines.find((each) => each.trim() !== '') ??
+        `#${number}: the ${act} ended with code ${result.code}`,
+    );
+  };
   return {
     unattended: () => daemon.unattended(),
     intake: (choice) => argv([...agentFlag(choice), 'intake']),
@@ -191,18 +204,8 @@ export async function celetisAdapter(
       const answer = parseAnswer(await daemon.send({ kind: 'held-discard', number }));
       if (!answer.accepted) throw new Error(answer.line);
     },
-    hold: async (number) => {
-      const result = await control(['issue', number, 'hold'], computerLimit + 30_000);
-      if (result.code === exits.done) return;
-      const lines = result.stderr.split('\n');
-      const exitLine = `issue: ${classOf(result.code)}: `;
-      throw new Error(
-        // The text of a pre-push hook comes before the exit line and can have its form.
-        lines.findLast((each) => each.startsWith(exitLine)) ??
-          lines.find((each) => each.trim() !== '') ??
-          `#${number}: the hold ended with code ${result.code}`,
-      );
-    },
+    hold: (number) => issueAct(number, 'hold'),
+    undefer: (number) => issueAct(number, 'undefer'),
     retryQuota: async (number, waitId) => {
       const answer = parseAnswer(await daemon.send({ kind: 'retry', number: number, waitId }));
       if (!answer.accepted) throw new Error(answer.line);

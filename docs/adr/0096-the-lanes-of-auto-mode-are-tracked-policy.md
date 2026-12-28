@@ -127,8 +127,9 @@ The first one is pattern 2 of "Approaches". The others are the ways that "Approa
   field does.
 - After an edit to an empty list, a session that works goes on to its end. A run of auto mode then ends before its next step. The quota recovery of a
   started step goes on, because it has no list test (decision 3).
-- Two titles of the board become imprecise with a list: the title of the `auto` mark of a card, and the title of
-  the item `Daemon`. The page does not change with this record.
+- One title of the board becomes imprecise with a list: the title of the item `Daemon`. The card has no `auto` mark now
+  ([ADR-0222](0222-the-board-uses-one-text-font-and-types-each-act.md), decision 7). The page does not change with this
+  record.
 - An engine from before this record refuses the field as unknown. A project adds the line only when each engine
   that reads its file has the field. For this repository, the maintainer adds `autoLanes: [triage, bug]` after the
   update of the installed engine (rule 10; the plan, "Decisions of this plan", 1). An engine below config schema 11 refuses an empty list.

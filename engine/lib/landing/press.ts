@@ -50,7 +50,8 @@ async function laneBranches(n: IssueKey, main: string): Promise<string[]> {
   return listed.split('\n').filter(Boolean);
 }
 
-const entryLine = (n: IssueKey) => `run celetis --agent <host> worktree ${n} to take the lane from origin`;
+const entryLine = (n: IssueKey) =>
+  `run celetis --agent <host> worktree ${n} to take the lane from origin, in a terminal, in the main checkout (replace <host> with your agent, for example claude)`;
 
 function oneBranch(n: IssueKey, found: readonly string[]): string | Refusal {
   const [branch, ...others] = found;
@@ -92,7 +93,7 @@ async function locked<T>(n: IssueKey, io: PressIo, work: () => Promise<T | Refus
   return cause === null
     ? answer
     : refuse(
-        `press: cannot release the lock ${name}: ${cause}; restart the daemon: celetis daemon stop, then celetis daemon start`,
+        `press: cannot release the lock ${name}: ${cause}; to restart the daemon, run celetis daemon stop, then celetis daemon start, in a terminal, in the main checkout`,
         exits.blocked,
       );
 }
@@ -125,7 +126,7 @@ async function release({ number: n, head, patch }: HeldPress, io: PressIo): Prom
     if (current !== patch) return refuse(differs);
   } else if (current !== patch || (await carriesRelease(head, base, tip, main)) === 'other')
     return refuse(
-      `press: the content of ${branch} changed after the release of #${n}; run celetis --agent <host> land ${n} '<subject>' to hold the current content, then press Land again`,
+      `press: the content of ${branch} changed after the release of #${n}, so it did not land. To hold the current content, run celetis --agent <host> land ${n} '<subject>' in a terminal, in the main checkout. Replace <host> with your agent, for example claude, and <subject> with the subject line of the commit. Then press Land again`,
     );
   if (held === null || !landingSubject(n, held.subject))
     return refuse(`press: the latest ${headings.held} of #${n} has no valid landing subject`);
@@ -184,7 +185,7 @@ async function discard(n: IssueKey, io: PressIo): Promise<PressAnswer> {
     }
     await tracker.edit(n, { state: 'closed', state_reason: 'not_planned' });
   }
-  const again = `run celetis --agent <host> worktree --remove ${n}`;
+  const again = `run celetis --agent <host> worktree --remove ${n} in a terminal, in the main checkout`;
   try {
     const unpushed = await git(main, [
       'rev-list',

@@ -82,12 +82,11 @@ triage of an issue with no lane".
    The field `flow.gates.<lane>` holds a gate for each own step of the lane, with no `triage` key. The key `flow.gates.triage.triage`
    stays, and `flow.steps` keeps a row for each of the nine steps (ADR-0221). The function `stepsOf` of `engine/board/place.ts`
    reads `flow.steps`, so a session tab `#<n> triage` keeps its step.
-7. **The track.** The lane track of a card and the Lane section of the details panel show only the steps of the lane, and
-   they count "Step N of M" over those steps. A card at the step `triage` has no lane track, also a triage session tab
-   whose issue already has its lane label. The page `gateOf` follows the engine: `flow.gates.triage.triage` for the step
-   `triage` or a card with no lane, else `flow.gates.<lane>.<step>`. The Lane list has the accessible name
-   `Steps of the lane <lane>`, and a step after the current step carries the visually hidden text `not started`. The look of
-   the board does not change beyond the removal of the `triage` segment.
+7. **The track.** The card shows no lane track: ADR-0222, decision 7, removes it. The sheet shows a step bar, `StepBar`
+   of `engine/board/page/board/row.tsx`. It is an image named `Step N of M: <step>`, over the steps of the lane only.
+   The count `N of M` counts those steps. A card at the step `triage`, or with no lane, has no step bar. `laneTrack` of
+   `engine/board/view.ts` returns null for it. The page `gateOf` follows the engine: `flow.gates.triage.triage` for the
+   step `triage` or a card with no lane, else `flow.gates.<lane>.<step>`.
 8. **Unchanged.** `decide`, `gateOf` of the engine, `lands`, `autoLanes`, the labels, the config keys, the question rules, the
    default gates, and the persisted records. Intake stays out of the engine model: it is a board control and a skill, and
    only the documents name it as the first stage.

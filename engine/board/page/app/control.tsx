@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { type ReactNode, useEffect, useState } from 'react';
+import { daemonCommand } from '../../commands.ts';
 import type { Board, DaemonView } from '../../types.ts';
 import { age, clock } from '../../view.ts';
 import { AgentOrder } from '../agents/agents.tsx';
+import { Command } from '../board/command.tsx';
 import { terminalWord } from '../home.ts';
 import { viewOptions } from '../query.ts';
 import { openShortcuts } from '../shortcuts/shortcuts.tsx';
@@ -27,36 +29,22 @@ const AUTO: Record<DaemonView['auto'], { tone: Tone; title: string; words: strin
   stopping: { tone: 'off', title: 'Auto mode stops after its current work.', words: 'Auto mode is stopping.' },
 };
 
-function Code({ children }: { children: string }) {
-  return <code className="font-mono text-xs leading-none">{children}</code>;
-}
-
 function Automation({ daemon, isDown }: { daemon: DaemonView | null; isDown: boolean }) {
   const auto = isDown ? null : (daemon?.auto ?? null);
+  const command = isDown ? 'start' : auto && (auto === 'on' ? 'auto off' : 'auto on');
   return (
     <SettingsCard id="ctl-auto" title="Automation">
       <SettingsRow
         id="ctl-auto-mode"
         label="Auto mode"
         value={isDown ? 'No daemon answers' : auto ? capital(auto) : 'Not read yet'}
-        help={
-          isDown ? (
-            <>
-              Start the daemon in a terminal: <Code>celetis daemon start</Code>
-            </>
-          ) : (
-            <>
-              The daemon starts each auto step by itself.
-              {auto && (
-                <>
-                  {' '}
-                  Change it in a terminal: <Code>{`celetis daemon auto ${auto === 'on' ? 'off' : 'on'}`}</Code>
-                </>
-              )}
-            </>
-          )
-        }
+        help={isDown ? undefined : 'The daemon starts each auto step by itself.'}
       />
+      {command && (
+        <div className={cn(SETTINGS_ROW, 'border-t-0 pb-2.5')}>
+          <Command command={daemonCommand(command)} />
+        </div>
+      )}
     </SettingsCard>
   );
 }

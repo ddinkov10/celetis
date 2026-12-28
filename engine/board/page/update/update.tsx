@@ -61,7 +61,7 @@ function Content({ shown, title }: { shown: UpdateShown; title: RefObject<HTMLHe
           {shown.release && (
             <span
               id="update-release"
-              className="mt-2.5 block font-mono text-[0.6875rem] leading-[1.6] whitespace-pre-line wrap-anywhere text-muted-foreground"
+              className="mt-2.5 block text-[0.6875rem] leading-[1.6] whitespace-pre-line wrap-anywhere text-muted-foreground"
             >
               {shown.release}
             </span>

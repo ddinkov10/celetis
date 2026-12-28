@@ -137,7 +137,15 @@ test.each<[Cause, Host, Action[]]>([
 });
 
 test('the fix of a setup fault names the act, and a provider fault needs none', () => {
-  expect(fixOf('setup-fault', 'authentication_failed')).toContain('claude /login');
+  expect(fixOf('setup-fault', 'authentication_failed')).toBe(
+    'Log in to Claude: run claude /login in a terminal, then use Resume',
+  );
+  expect(fixOf('setup-fault', 'oauth_org_not_allowed')).toBe(
+    'Log in with an account of the allowed organization: run claude /login in a terminal, then use Resume',
+  );
+  expect(fixOf('setup-fault', 'model_not_found')).toBe(
+    'Select a model that the account can use: run claude /model in a terminal, then use Resume',
+  );
   expect(fixOf('provider-fault', 'server_error')).toBeNull();
 });
 

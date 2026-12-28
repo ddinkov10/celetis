@@ -13,7 +13,7 @@ const HEAD = 'flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-normal
 const NO_ITEMS: ReadonlySet<string> = new Set();
 
 const Time = ({ at }: { at: string }) => (
-  <time className="font-mono text-xs font-normal tabular-nums" dateTime={at}>
+  <time className="text-xs font-normal tabular-nums" dateTime={at}>
     {clock(at, true)}
   </time>
 );

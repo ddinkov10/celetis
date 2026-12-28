@@ -3,7 +3,7 @@ import type { QueueRecord } from '../../../lib/queue/types.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Level } from '../../../lib/workflow/effort.ts';
 import type { Action, Board, Card, HeldView, MenuEntry } from '../../types.ts';
-import { agentOf, cleanCause, keyOf, knownAgent, levelSource, runTitle, startTitle } from '../../view.ts';
+import { agentOf, cleanCause, isDeferred, keyOf, knownAgent, levelSource, runTitle, startTitle } from '../../view.ts';
 import { shellStore } from '../store.ts';
 import { toast } from '../toast/toast.ts';
 import { announce, copy, openUrl, post, send } from '../ui.ts';
@@ -15,7 +15,6 @@ const readAgain = () => shellStore.handlers().readAgain();
 const render = () => screen.handlers().render();
 const { seeTurn } = screen;
 
-const COPY: Record<string, string> = { 'no-progress': 'command', 'set-aside': 'command', 'dirty-tree': 'path' };
 const STOPPING = 'The daemon ends the session. The card moves to Idle when the session has ended.';
 const ON_ISSUE = new Set(['blocked']);
 const QUEUE_LEVEL = 'The queue starts this step at the start pair, with no override';
@@ -26,7 +25,7 @@ const canRunLater = (card: Card) =>
   card.sessionId === null &&
   card.step &&
   (card.state === null || card.state === 'no-progress' || card.state === 'failed' || card.state === 'set-aside');
-export const copyWhat = (card: Card) => (card.act ? COPY[card.state as string] : null);
+export const pathOf = (card: Card) => (card.actKind === 'path' ? card.act : null);
 export const onTracker = () => ((screen.read() as Board).tracker ? ` on ${(screen.read() as Board).tracker}` : '');
 
 export const act = async (path: string, value: unknown, failure: string, onDone?: () => void) => {
@@ -119,7 +118,7 @@ export const overrideActionsOf = (card: Card, isAgain: boolean): Action[] => {
   });
 };
 
-export const levelEntries = (card: Card): (MenuEntry | 'rule')[] => {
+const levelEntries = (card: Card): (MenuEntry | 'rule')[] => {
   const { effort } = card;
   if (!effort || !(card.run || screen.read()?.noRun)) return [];
   const record = screen.read()?.queue?.record;
@@ -191,7 +190,7 @@ const FAILURE_ACTS = {
     label: 'Start fresh',
     icon: 'run',
     busy: 'Starting',
-    title: 'Start this step again in a new session (Enter)',
+    title: 'Close the failed session and start this step again in a new one (Enter)',
   },
 } as const;
 
@@ -233,6 +232,21 @@ const refusedRun = (isError: boolean, reason: string) => async () => {
 export const actionsOf = (card: Card): Action[] => {
   const data = screen.read();
   const list: Action[] = (card.failure?.actions ?? []).map((action) => failureAction(card, action));
+  if (isDeferred(card)) {
+    list.push({
+      id: 'undefer',
+      label: 'Bring back',
+      icon: 'refresh',
+      busy: 'Bringing back',
+      name: `Bring back #${card.number}`,
+      title:
+        'Remove the deferral. The issue gets its former state, and in auto mode its next step can start by itself.',
+      run: () =>
+        act('/api/undefer', { number: card.number }, 'Bring back failed', () =>
+          toast(`Brought back #${card.number}`, { detail: 'The issue has its former state again.' }),
+        ),
+    });
+  }
   if (card.go) {
     list.push({
       id: 'go',
@@ -415,12 +429,15 @@ export const actionsOf = (card: Card): Action[] => {
       run: card.stop.reason ? refusedRun(card.state !== 'stopping', card.stop.reason) : () => screen.openStop(card),
     });
   }
+  const hasMain = card.state !== 'held' && !card.rowHold?.group?.startsWith('blockers:');
   list.forEach((action, index) => {
-    action.isMain = index === 0;
-    if (index > 0) action.title = action.title.replace(/ \(Enter\)$/, '');
+    action.isMain = hasMain && index === 0;
+    if (!action.isMain) action.title = action.title?.replace(/ \(Enter\)$/, '');
   });
   return list;
 };
+
+export const mainOf = (card: Card) => actionsOf(card).find((action) => action.isMain) ?? null;
 
 export const landHeld = async (card: Card, held: HeldView) => {
   if (isReconnecting()) return null;
@@ -470,15 +487,8 @@ export const menuOf = (card: Card, key: string): (MenuEntry | 'rule')[] => [
         },
       ]
     : []),
-  ...(copyWhat(card)
-    ? [
-        {
-          icon: 'copy',
-          label: `Copy the ${copyWhat(card)}`,
-          key: 'c',
-          run: () => copy(card.act as string, copyWhat(card) as string),
-        },
-      ]
+  ...(pathOf(card)
+    ? [{ icon: 'copy', label: 'Copy the path', key: 'c', run: () => copy(pathOf(card) as string, 'path') }]
     : []),
 ];
 
@@ -486,35 +496,31 @@ export const menuName = (card: Card, prefix: string) =>
   `${prefix} ${card.number === null ? card.title : `#${card.number}`}`;
 
 export const detailActions = (card: Card): Action[] => {
-  const list = actionsOf(card);
-  const isAgain = card.state === 'no-progress' || card.state === 'failed' || card.state === 'set-aside';
+  const all = actionsOf(card);
+  const list = all.filter((action) => !action.id.startsWith('run:'));
   const host = namedHost(card);
-  const mainId = list.find((action) => action.id === 'run' || action.id === 'blocked')?.id;
-  const matching = host ? list.find((action) => action.id === `run:${host}`) : undefined;
-  if (!mainId || !matching) return list;
-  return list
-    .filter((action) => action !== matching)
-    .map((action) => {
-      if (action.id === mainId)
-        return {
-          ...action,
-          label: matching.label,
-          name: matching.name,
-          ...(isAgain ? { help: 'Starts a new session of the step.' } : {}),
-        };
-      if (action.id.startsWith('run:')) return { ...action, isGhost: true, group: 'Other agents' };
-      if (action.id === 'resume') return { ...action, help: 'Opens the same session again.' };
-      if (action.id === 'continue') return { ...action, help: 'Continues the same session.' };
-      if (action.id === 'fresh') return { ...action, help: 'Closes the failed session and starts a new one.' };
-      return action;
-    });
+  const matching = host ? all.find((action) => action.id === `run:${host}`) : undefined;
+  if (!matching) return list;
+  const isAgain = card.state === 'no-progress' || card.state === 'failed' || card.state === 'set-aside';
+  return list.map((action) => {
+    if (action.id !== 'run' && action.id !== 'blocked') return action;
+    const title =
+      isAgain && !action.isDisabled
+        ? `${action.title.replace(/\.$/, '')}. Starts a new session of the step.`
+        : action.title;
+    return { ...action, label: matching.label, name: matching.name, title };
+  });
 };
 
 export const runEntries = (card: Card): (MenuEntry | 'rule')[] => {
-  const actions = actionsOf(card);
-  if (!['run', 'blocked'].includes(actions[0]?.id as string)) return [];
-  const entries = actions.filter((action) => action.id.startsWith('run:')).map((action) => toMenuEntry(action, card));
-  return entries.length === 0 ? [] : [...entries, ...levelEntries(card)];
+  const list = actionsOf(card);
+  if (!list.some((action) => action.id === 'run' || action.id === 'blocked')) return [];
+  const host = namedHost(card);
+  const agents = list
+    .filter((action) => action.id.startsWith('run:') && action.id !== `run:${host}`)
+    .map((action) => toMenuEntry(action, card));
+  const levels = levelEntries(card);
+  return agents.length ? [...agents, ...levels] : levels.slice(1);
 };
 
 const LAUNCH_FAILURES = {

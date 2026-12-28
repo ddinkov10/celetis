@@ -145,7 +145,7 @@ function Landed({
 function CommitLink({ entry }: { entry: HistoryRow }) {
   return (
     <Link
-      className={cn('relative font-mono text-xs text-muted-foreground', LINK)}
+      className={cn('relative text-xs text-muted-foreground', LINK)}
       url={entry.commitUrl}
       label={`Commit ${entry.sha}`}
       title={entry.sha}

@@ -33,13 +33,12 @@ export type ScreenState = Readonly<{
   refusals: ReadonlyMap<IssueKey | null, Refusal>;
   visualPresses: ReadonlySet<IssueKey>;
   pressing: ReadonlySet<string>;
-  menu: Readonly<{ key: string; kind: MenuKind }> | null;
+  menu: Readonly<{ key: string }> | null;
   columnStops: ReadonlyMap<string, string>;
   waitingOpen: boolean;
   holdOpen: boolean;
   now: number;
 }>;
-export type MenuKind = 'actions' | 'run';
 
 export type ScreenHandlers = {
   render(): void;
@@ -474,9 +473,9 @@ export const screen = {
     emitFor('quiet', { ...state, stopFor: { card, key: screen.index().keyOf.get(card) ?? keyOf(card) } });
   },
   closeStop: () => emitFor('quiet', { ...state, stopFor: null }),
-  openMenu: (key: string, kind: MenuKind) => emitFor('quiet', { ...state, menu: { key, kind } }),
-  closeMenu: (key: string, kind: MenuKind) => {
-    if (state.menu?.key === key && state.menu.kind === kind) emitFor('quiet', { ...state, menu: null });
+  openMenu: (key: string) => emitFor('quiet', { ...state, menu: { key } }),
+  closeMenu: (key: string) => {
+    if (state.menu?.key === key) emitFor('quiet', { ...state, menu: null });
   },
   setColumnStop: (column: string, key: string) => {
     if (state.columnStops.get(column) !== key)

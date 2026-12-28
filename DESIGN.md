@@ -150,12 +150,6 @@ components:
     rounded: "{rounded.sm}"
     padding: "0 8px 0 6px"
     height: "22px"
-  gate-auto:
-    backgroundColor: "color-mix(in srgb, #3dd68c 13%, transparent)"
-    textColor: "{colors.go-green}"
-    rounded: "{rounded.xs}"
-    padding: "0 6px"
-    height: "18px"
   column:
     backgroundColor: "{colors.console-grey}"
     rounded: "{rounded.surface}"
@@ -241,9 +235,9 @@ redefines every color token. It loads nothing from the network and carries its o
 - Five state colors, each with one meaning, used only for state.
 - Fixed vendor colors in Codex and Claude Code icons identify the agent, not its state.
 - Hairline borders and translucent fills instead of heavy shadows.
-- Geist for words and Geist Mono for numbers, paths, and identifiers.
+- Geist for all interface text. Geist Mono only for a preformatted block.
 - Small, dense, keyboard-first controls with a visible focus ring.
-- Motion shows state: the working flow, card moves, busy and starting spinners, the loading shimmer,
+- Motion shows state: card moves, busy and starting spinners, the loading shimmer,
   and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion.
   The slot explanation of the Agents panel opens in 0.2s and closes in 0.15s.
   A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98.
@@ -259,22 +253,20 @@ decoration.
 
 - **Beacon Orange** (`beacon-orange`): the color of "needs you". It marks the Needs you column glyph
   and the state label of a card that needs you. It marks the orange count of navigation and of the
-  Agents tab. It marks the current lane segment of a card that waits or is blocked, outside Waiting.
+  Agents tab. It marks the current step segment of a step bar that waits or is blocked, outside Waiting.
   It marks the dot and the words of a human session at an unseen ended turn. It also marks the
-  orange dot of the tab icon. `beacon-tint` is the lighter partner. It tints that state label and an
-  act line. It tints the ask block of the sheet and a dialog item of a human session. It tints the
+  orange dot of the tab icon. `beacon-tint` is the lighter partner. It tints the state Badge of the Coordinator, the ask block of the sheet, and a dialog item of a human session. It tints the
   hidden count of the domain filter and a dialog of the Coordinator. It tints the update control.
   Light theme: `beacon-orange-light` for text and marks, `beacon-tint-light` for tints.
 
 ### Secondary
 
-- **Current Blue** (`current-blue`): the color of work in progress and of focus. It marks a working
-  card's status, the moving flow in its lane segment, the spinner of a starting card, the blue tab
-  dot, the focus ring, the text caret, and the selection tint. Light theme: `current-blue-light`.
+- **Current Blue** (`current-blue`): the color of work in progress and of focus. It marks a working card's status and the spinner of a starting card.
+  It also marks the blue tab dot, the focus ring, the text caret, and the selection tint. Light theme: `current-blue-light`.
 
 ### Tertiary
 
-- **Go Green** (`go-green`): ready and passed. It marks the `auto` gate, passing checks, and approved
+- **Go Green** (`go-green`): ready and passed. It marks passing checks and approved
   reviews. Light theme: `go-green-light`.
 - **Fault Red** (`fault-red`): failure. It marks `no progress`, failing checks, and danger pills.
   Light theme: `fault-red-light`.
@@ -316,11 +308,11 @@ signal color.
 ## Typography
 
 **Body Font:** Geist (with Segoe UI, system-ui, sans-serif)
-**Label/Mono Font:** Geist Mono (with ui-monospace, SFMono-Regular, Menlo, monospace)
+**Mono Font:** Geist Mono (with ui-monospace, SFMono-Regular, Menlo, monospace), for a preformatted block (`pre`) only.
 
-**Character:** Geist is a neutral, engineered sans that stays legible at 12–14px. Geist Mono marks
-anything a machine wrote: issue numbers, PR numbers, SHAs, paths, commands, effort levels, and line
-deltas.
+**Character:** Geist is a neutral, engineered sans that stays legible at 12–14px. It sets all
+interface text: words, numbers, paths, step names, key caps, inline code, and commands. Numbers in a
+column use tabular digits.
 
 The sizes are set in `rem` on a 16px base, so the text follows the default font size of the browser.
 The `px` values in this section are the sizes at that default.
@@ -332,16 +324,17 @@ The `px` values in this section are the sizes at that default.
   History has the size and weight of Headline, with no letter spacing.
 - **Title** (600, 14px, 1.43, -0.012em): card titles, clamped to two lines. The brand name uses the
   same size and weight at line height 1.
-- **Body** (400, 13px, 1.5): the base text of the page, toasts, and act lines (12px).
+- **Body** (400, 13px, 1.5): the base text of the page, toasts, and act lines.
 - **Label** (500, 13px, 1): buttons, the pane tabs, and the search field.
 - **Small** (600, 12px, 1): section labels in sentence case, such as `Waiting`. The state label and the chips use 500.
 - **Queue headings:** each h3 of Queue (Started, Up next, and Add from the board) follows "Frame heading" in Shared parts. Queue does not follow the Section label of Shared parts, which is 12px in Ink Muted.
-- **Mono** (400, 12px, 1): the step of a card, its foot row (number, model, level, age, and line deltas), and code act lines.
+- **Mono** (400, 12px, 1.55): a preformatted block: terminal lines, code blocks, and tool input and result.
 
 ### Named Rules
 
-**The Machine Text Rule.** Text that a machine wrote, or that a person copies (a number, a path, a
-command), is set in Geist Mono. Text written for a person to read is set in Geist.
+**The One Font Rule.** Geist sets all interface text, including numbers, paths, step names, key caps,
+inline code, commands, and toasts. Geist Mono sets only a preformatted block (`pre`). Numbers in a
+column use tabular digits.
 
 **The Four Weights Rule.** Use 400 for reading, 500 for controls, and 600 for titles and labels.
 Do not add a weight above 600 for emphasis; use Ink color instead.
@@ -462,8 +455,8 @@ you keeps a line for the cards below the fold.
   link or from any other area close to Board.
 - **Placeholder screens:** none. Throughput shows the header `Throughput` and the two delivery tiles
   of "Trend tile", in one column, or in two from 720px, with a 16px gap.
-- **Rhythm:** gaps of 6, 8, 10, 14, 16, and 24px. Cards stack with an 8px gap, as the parts inside a
-  card do.
+- **Rhythm:** gaps of 6, 8, 10, 14, 16, and 24px. Cards stack with an 8px gap. The parts
+  inside a card have a 6px gap.
 
 Responsive steps:
 
@@ -476,7 +469,7 @@ Responsive steps:
 - Touch targets grow to 44px below 720px; each pointer target is at least 24px from 720px.
 - The tab list scrolls in its own box when its tabs do not fit. At 320px no region scrolls the page
   sideways: a region that needs more width scrolls in its own box.
-- Cards use container queries. Below 340px of card content the lane segments are 8px wide. Below 220px the Lane Track hides. The foot row wraps.
+- The columns use container queries, and a card does not. Its foot row wraps.
 
 ## Elevation & Depth
 
@@ -530,12 +523,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   The sidebar, the top bar, and the bottom bar have no Ink-filled button.
 - **Quiet:** no fill and no border, with Ink Muted text. Hover adds Veil Strong and Ink.
 - **Icon:** a 26px square with a 7px radius, transparent, Ink Faint; hover adds Veil Strong and Ink.
-- **Foot act:** Set aside or Stop, in the foot row before More, unless it is the main button. A failed
-  card keeps it in the menu. While an act of its menu waits, its status line shows the busy word of that act. The foot act is a
-  26px icon button with a 7px radius, Ink Faint, and a 13px icon. On hover and on keyboard focus it
-  takes a Veil Strong fill, a hairline, and Ink, and its label (12px, 500) slides open in 0.2s. With
-  no hover the label always shows, and with reduced motion it does not move. While the act waits, the
-  button shows its busy label (`Setting aside`, `Stopping`) at 0.7 opacity with `cursor: not-allowed`.
+- **Busy act:** a failed card shows the busy word of its waiting act, such as `Setting aside`, in its status line.
 - **States:** press scales to 0.97 in 0.1s. Busy shows a spinning icon and 0.7 opacity. Disabled
   is 0.42 opacity with `cursor: not-allowed`, and keeps its accessible reason.
 - **Domain filter:** a button `Domain` at the right end of the head of Board, with its checkbox list in a
@@ -546,11 +534,10 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 
 - **Tag:** a 22px chip with a Veil fill for PR, checks, and review state. Check and review tags take
   an 8% tint and a 28–30% border of their state color.
-- **State label:** a Badge with the state icon and the state word. It holds one line, and an ellipsis cuts the word; its full text is in `title`. The text is the state color mixed with Ink (30% Ink for blue and red, 20% for orange and amber) on the same tint, 4.5:1 in both themes. Set-aside, stopping, and the quota and slot waits use the neutral tone.
+- **State label:** the state icon and the state word, in the state color, with no Badge and no tint. It holds one line, and an ellipsis cuts the word; its full text is in `title`. With a note, such as `waits for your Run`, the state wraps instead. The details sheet wraps the whole state text. Set-aside, stopping, and the quota and slot waits use the neutral tone. The Coordinator state is a tinted Badge (`SignBadge`). Its text is the state color mixed with Ink on the same tint.
+  The mix is 30% Ink for blue and red, and 20% Ink for orange and amber, at 4.5:1 in both themes.
 - **Issue state:** `Open` or `Closed` in the same neutral form, with an icon.
 - **Count:** a neutral chip with the number. It follows the name of a column, group, fold, or Queue heading. It also shows in an epic row, on the Conversation and Queue tabs, and on the tabs of Home. A screen reader hears `issue` or `issues` after the number of a column, a stage, a group, a fold, or an epic row. A Queue heading follows the same rule. Navigation and the Agents tab use the orange Badge (see Navigation).
-- **Gate:** an 18px label in the state row of a card with no state. `auto` is Go Green on a 13% green tint. While auto mode is off or stopping, it reads `auto off` in Ink Muted text with a 1px dashed strong hairline and no fill. `manual` shows no gate label.
-- **Start label:** the model and the level of a ready card, as plain Geist Mono text in Ink Faint in the foot row. A pinned value has a small pin before it. The full name is in `title` and `aria-label`.
 
 ### Cards / Containers
 
@@ -558,27 +545,21 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 - **Background:** Card Slate; Card Slate Hover on hover.
 - **Shadow Strategy:** Raise (see Elevation & Depth).
 - **Border:** a 1px hairline; the strong hairline on hover.
-- **Internal Padding:** 12px 14px on an issue card, with an 8px gap between rows. A trend tile pads
+- **Internal Padding:** 12px 14px on an issue card, with a 6px gap between rows. A trend tile pads
   its top block by 20px. Its sides use the Frame padding of Shared parts (see "Trend tile").
-- **Anatomy:** one card form in each column. The state row holds the state label, then the step in
-  Geist Mono or the gate, and the Lane Track at the right. The title row holds the unread dot and the
-  title in Title type, at most two lines. The foot row starts with the agent icon, the number, the model,
-  and the level. The number is 12px Geist Mono. With no agent, it starts with the icon of the type. Then come the age, the line
-  deltas, the buttons, the run menu, the foot act, and More. A part shows only when it applies. Notes,
-  such as a failure, an act line, or a warning, sit between the title and the foot row. A failed card
-  has one plain sentence (13px), at most one button, and More. Its button is the first act, with no run menu
-  and no foot act.
+- **Anatomy:** one card form in each column. The title row holds the title in Title type, at most two lines. The unread dot sits in the left gutter (see "Unread dot"). Notes sit between the title and the foot row. A note is a failure, a start line, a PR, a path, an act sentence, a warning, and a held panel. The foot row holds the facts line: the state label, the step, the number, and the age, all in Geist. A part has a `·` separator on its left, except the first part of each line. It then holds the main button when the card has one, and More. A part shows only when it applies. The More menu of the card holds the run levels. A failed card shows its failure summary and its retry status, then its main button and More.
 - **More below:** a button in its own row under the list of Needs you, from a pane width of 780px, while
   cards lie below. It is full width and 34px high at least, with an 8px radius. It has a Card Slate fill, a 1px strong
   hairline, Raise, and Ink Muted text at 500, 13px. It reads `<n> more below` after a
   down chevron. Hover moves to Ink text and a 60% Ink Faint border. A press goes to the first card
   below and focuses it.
+- **Run note:** with auto mode on, a card that waits for your Run shows the note `waits for your Run` in its state line.
 - **Unread dot:** a 7px Ink dot with a soft ring (3px, 14% Ink), before the title. It
   shows while Home holds a change of the issue that you did not open. Hover, focus, and a blur
-  of the window do not remove it. A human session keeps its own turn mark. The same dot marks a changed card, a changed row on Home, and the Coordinator mark. On the item Coordinator, the dot shows an ended turn that the chat did not show.
+  of the window do not remove it. A human session keeps its own turn mark. The same dot marks a changed row in the Needs you and Done lists of Home. It also stands at the end of the head of a closed epic group with a changed card, and on the Coordinator mark. A card has its own unread dot. It is 6px, with no ring, in the left gutter, centred on the first line of the title. On the item Coordinator, the dot shows an ended turn that the chat did not show.
 - **Card that waits for your answer:** the state `waits`. It has the same surface as each other card.
-  It has no Beacon Orange surface, no orange border, and no pulse. The orange state label, the primary
-  button, and the first place in Needs you carry the signal.
+  It has no Beacon Orange surface, no orange border, and no pulse. The group heading, the primary
+  button, and the first place in Needs you carry the signal. Outside its group, the state label is orange.
 - **Waiting fold:** a native `details` at the end of Needs you, closed at each load, with no box, border,
   or radius of its own. Its summary is 36px high at least (44px on a phone), with an 8px radius. It holds a
   14px Ink Faint chevron that turns 90° when open, the section label `Waiting`, and the count. Hover
@@ -586,7 +567,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   count. With one blocker, the tooltip of that label gives its title. The cards are 8px apart, with no
   left line and no indent.
 - **Card of the Waiting column:** neutral in each state, also in Pipeline. Its state label keeps its
-  icon, its current lane segment is Ink, and its main button is secondary.
+  icon, and its main button is secondary.
 - **Start line:** one 12px line between the title and the foot row. A slow start shows the progress line in Ink Muted after 5s; a failed start shows
   `Last start failed:` and its cause in Fault Red.
 - **Human session item:** a 28px item (46px on a phone) in the Human sessions strip, a slim band.
@@ -597,7 +578,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   55% Beacon Orange border and its tint. The state words stay lowercase, because they stand in small text after the session name, not in a Badge.
 - **Epic group row:** a full-width button of one line, 40px high at least (44px on a phone). It has a
   Veil fill, a 1px hairline, and a 12px radius. Hover moves to Veil Strong and the strong hairline. It
-  holds a chevron (right closed, down open), the title with an ellipsis, the number in Geist Mono, and
+  holds a chevron (right closed, down open), the title with an ellipsis, the number in Geist, and
   the count. The number hides in a row narrower than 260px. A closed row with unread children shows
   the unread dot. Open children are indented 16px, with no left line. It uses no signal color.
 - **Issue row:** the row of Queue and of History (`engine/board/page/board/row.tsx`), and of Home
@@ -607,7 +588,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   phone). Started rows are `large`, and the other rows are `compact`. On Home, the Needs you rows
   are `large`, and the Done rows are `compact`. The line of facts is 12px in Ink Faint, and its
   state word takes the tone color at 500. It holds the state word of a started row, the issue number
-  in 12px Geist Mono, and the facts of the row. Such facts include the agent of a started row, the next
+  in 12px Geist, and the facts of the row. Such facts include the agent of a started row, the next
   step of a waiting row, and the commit and time of a History row. The agent shows its full name, in Geist. Each row after the first has a
   1px hairline above it. The hover fill is Veil. A row that its list did not hold rises in (see Key
   Characteristics).
@@ -636,15 +617,18 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
 
 The details of a card or of a landed issue open as a modal sheet over the right side of the tabs. It is a Console Grey
 region with a strong left hairline and radius 0, scrolling in its own box. The head is 48px high
-(56px on a phone). It holds the agent icon, the number, the type, and the step in Geist Mono, then
-the open control and the close control. A human session has the words `human session` for a number.
+(56px on a phone). It holds the agent mark of a session, the number, and the place of the row on Home when it applies. Then it holds the open control and the close control. A human session shows the words `human session` for a number.
 The head of a landed issue, or of an issue with no card, holds only the number and the controls. Under
-it come the Headline title, one line of state, and the tabs. The line of state of a card is its state
-label and the time since. A starting card shows no time. A landed issue has `Landed on <trunk> in <sha>, <time>`, and a key with no
+it come the Headline title, the state line, the action row, and the tabs. The state line of a card is its state
+label with its note, its step when no step bar shows, and the time since. A starting card shows no time. A landed issue has `Landed on <trunk> in <sha>, <time>`, and a key with no
 card has its issue state. The sheet opens with the focus on its title, and Tab moves to the first
-control after it. The sheet has one primary act: the first act that is not a ghost. Escape, the close
+control after it. The sheet has one primary act: the act that the board marks as main. Escape, the close
 control, or a press on the dim layer closes it, and the focus returns to the opener.
 
+- **Action row:** under the state line, the actions of the card. The action that the board marks as main is a Primary button, unless it is marked ghost. Each other action is a Secondary button. The run menu sits beside Run, also when Run is disabled. An issue of the inbox ends the row with a Quiet `Done`, or `Done, next` when a next issue exists.
+- **Facts:** the Status tab lists the facts in two columns. A label is 13px in Ink Faint, in a 96px column. A value is 13px in Ink, with tabular numbers. The rows are Lane, Agent, Changes, Folder, Worktree, Why, Waits for or Blockers closed, Starts with, and a second Why. The first Why gives the epic wait. The second gives the reason for the effort. Waits for lists the open blockers, and Blockers closed lists the closed ones. A row shows only when it applies. A folder or a path has a copy button, `Copy the folder` or `Copy the path`.
+- **Explained command:** a command in the details sheet, on a held card, and on the Control screen. It has a sentence that says what the command does, then a sentence that says where to run it, such as `Run it in a terminal, in the main checkout:`. The command line is in a bordered box in Geist, with a `Copy the command` icon button (44px on a phone). An optional sentence after the command says which part to replace.
+- **Terminal lines:** a quiet button with a chevron shows or hides a Geist Mono block (`pre`) of the terminal lines. Its label is `Show` or `Hide`, then `the last terminal lines` or `what it asks`. The first is on a session with a screen, unless a dialog asks. The second is in the Ask block of a session card with a screen that waits on a dialog. The block starts closed. It opens in 0.2 s and closes in 0.15 s. The chevron turns 90 degrees in 0.15 s. Reduced motion stops both motions.
 - **Tabs:** Status and Conversation, in the look of the Pane tabs (a Veil track, 26px tabs, 44px on a
   phone). Conversation carries the count of its comments as a neutral count chip. Only the selected tab is in
   the Tab order, and ArrowLeft and ArrowRight move between them. A card opens on Status. A key with no
@@ -655,7 +639,7 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
     labels are outline chips.
   - The timeline is an ordered list, oldest first, with 16px between items and a hairline between
     them. The first item is headed `Description` (12px, 500, Ink Muted). A comment shows its author (500,
-    Ink Muted) and its time (Geist Mono, 12px, Ink Faint) above its body. A label change is one line: `Added`
+    Ink Muted) and its time (12px, Ink Faint) above its body. A label change is one line: `Added`
     or `Removed`, the label as an outline chip, and the time.
   - A first heading that equals the title, also after a `Spec: <date>` line, does not show.
   - `New` is the one Ink-filled chip of the timeline. It marks each item that the last content did not
@@ -663,7 +647,7 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
   - The Markdown of a body is 13px on 1.5 in Ink, with 12px blocks of gap and no browser margin.
     Headings are 600 (17px, 14px, then 13px) with 4px more above. A list indents 18px. A quote has
     a 2px strong hairline and 18px of padding. A paragraph, an item, and a quote wrap as pretty text.
-    Code is Geist Mono, 12px, on Veil, and a block scrolls on its own row. A table has hairline cells;
+    A code block is Geist Mono, 12px, on Veil, and it scrolls on its own row. Inline code is Geist. A table has hairline cells;
     its words wrap at spaces, never inside a word, and its box scrolls when the table is still wider.
     The box is a region named from its first header cells (`Table: Tab, Shows`) with a tab stop.
   - A state text in Ink Faint takes the place of the timeline: `Loading the issue…` or
@@ -680,8 +664,7 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   or with too few landings. Two tiles sit in one row from 720px; they take one column below 720px.
 - **Parts, top to bottom:** the label (600, 13px, Ink Muted; it names a value, not a frame). Then the value, with its direction
   icon before it. Then one line of 13px Ink Faint, which states the change. Then a band of two
-  cells, `Last 7 days` and `7 days before`, at 13px: the labels in Ink Faint and the values in Geist
-  Mono in Ink. Then the bars. Then the foot line (12px, Ink Faint): the sample of a median, the
+  cells, `Last 7 days` and `7 days before`, at 13px: the labels in Ink Faint and the values in Geist in Ink. Then the bars. Then the foot line (12px, Ink Faint): the sample of a median, the
   window, and the source.
 - **Value:** 28px, 600, on a 36px line, Ink. It is the change itself: `3 more`, `0.5 d faster`, or
   `Same`. With no earlier median, it is the current median, such as `2.0 d`. When a value is
@@ -746,10 +729,7 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
 - **Foot of the sidebar:** the key hints, 12px Ink Faint text, below a top hairline, from 1100px.
   The controls of the board are on the Control screen. Below 720px the foot does not show, and the
   page keeps the banner of a failed read at the top of the work area.
-- **Menu rows:** the run menu shows the icon of each agent in place of the run icon. The agent
-  that the card details name has a `Default` tag after its label. The tag is Ink on Veil
-  Strong at 12px, outside the label that can be cut. Level rows keep the run icon, and the current level the check.
-  Each agent icon is 16px.
+- **Menu rows:** the run menu shows the icon of each agent in place of the run icon. In the More menu of a card, the agent that the card details name has a `Default` tag after its label. The tag is Ink on Veil Strong at 12px, outside the label that can be cut. The run menu of the details does not list that agent. Level rows keep the run icon, and the current level the check. Each agent icon is 16px.
 - **Menu:** on a phone it keeps 12px from each screen edge, wraps its labels, has rows of 44px or
   more, and shows no key hints. A coarse pointer shows no key hints at any width.
 - **Theme control:** a radio group of three icon segments at the end of the row `Theme` of Control. It uses the Segmented control.
@@ -780,33 +760,31 @@ A conversation column that fills the area Coordinator, with no frame and no radi
   It shows the agent name in 12px Geist in Ink Faint. An agent that the registry does not know shows its ID. With no agent, no name shows. It also shows the state with its age.
   Its acts are text-style acts (Interrupt, End session, Go) at the right. It has no Close.
   On a phone the agent name and the age hide. The state word stays, and Go is a 44px icon button.
-  The state uses the same Badge as a card, so `Starting` shows while the session starts. Its age takes the mix of the state label.
+  The state is a tinted Badge (`SignBadge`) with its icon and word, so `Starting` shows while the session starts. Its age has the text color of the Badge, and Ink Faint in a neutral state.
 - **Lines:** the line of a failed read or an ended session sits under the head on Veil at 12.5px
   (a failed read adds a 3px Fault Red edge), and the chat dims to 0.7.
 - **Chat:** Geist at 13px on 1.55, Ink, in a column of at most 72ch with at least 20px of side padding.
   Entries are 14px apart. Long words wrap. The chat has no horizontal scroll.
   `Go to the end` is a secondary button on Card Slate with Raise, centred 10px above the bottom edge.
 - **Message:** the message of the maintainer is a right bubble on Veil Strong with a 14px radius,
-  at most 80% wide, with its line breaks kept. The message of the coordinator has no bubble and
-  takes the full width: paragraphs, headings at 13.5px 600, lists, quotes, inline code on Veil in
-  12px Geist Mono, and code blocks.
+  at most 80% wide, with its line breaks kept. The message of the coordinator has no bubble. It takes the full width.
+  Its content is paragraphs, headings at 13.5px 600, lists, and quotes. Inline code is on Veil in 12px Geist, and code blocks are in Geist Mono.
 - **Note:** a note of the daemon is a small centred pill on Veil, 12px Ink Faint, with its time.
 - **Empty:** with no conversation, the shared Empty with an icon (see "Shared parts") stands in
   place of the chat. It does not show while the session works or a dialog is open.
 - **Steps:** a run of calls is one quiet trigger in Ink Faint: a state mark, `Ran 3 steps, 1 failed
   · 5s` or `Running 2 steps`, and a chevron at the right that turns 90° when open. The mark is a Go
-  Green check, a Fault Red alert, or a Current Blue spinning mark. Its calls are triggers offset
-  24px: a state icon, the verb (`Used`, `Failed` in Fault Red, `Running`, `Waiting`), the tool in
-  500 Ink Muted, and the summary in 11.5px Geist Mono with an ellipsis. An open call shows its
+  Green check, a Fault Red alert, or a Current Blue spinning mark. Its calls are triggers offset 24px.
+  Each call shows a state icon, the verb (`Used`, `Failed` in Fault Red, `Running`, `Waiting`), and the tool in 500 Ink Muted. The summary is in 11.5px Geist with an ellipsis. An open call shows its
   input, then `Result:` or `Error:` and the result, as 12px Geist Mono blocks on Veil with an 8px
   radius, offset 24px and wrapped. The chevron and the spinning marks stop under reduced motion.
-- **Dialog:** a 9% Beacon Tint group with a 10px radius at the end of the chat: the target mark and
-  `Waiting on you: <tool>` in 600 Beacon Orange mixed with Ink, the summary and the dialog lines in
-  12px Geist Mono, and the key caps. Each key is a key cap: 28px high, at least 32px wide, Veil,
-  the strong hairline with a 2px bottom edge, an 8px radius, and 12px Geist Mono. After the dialog
-  the group becomes a quiet line with a check or the target mark. `The coordinator works` with a
-  spinning mark ends the chat while the session works.
-- **Shell:** one raised shell at the foot, centred, at most 104ch of 12.5px Geist Mono wide: Card Slate, the strong
+- **Dialog:** a 9% Beacon Tint group with a 10px radius at the end of the chat.
+  It shows the target mark and `Waiting on you: <tool>` in 600 Beacon Orange mixed with Ink.
+  The summary is in 12px Geist. The dialog lines are a 12px Geist Mono block.
+  Each key is a key cap. It is 28px high, at least 32px wide, and on Veil.
+  It has the strong hairline, a 2px bottom edge, and an 8px radius. Its label is 12px Geist.
+  After the dialog the group becomes a quiet line with a check or the target mark. `The coordinator works` with a spinning mark ends the chat while the session works.
+- **Shell:** one raised shell at the foot, centred, at most 94ch of 12.5px Geist wide: Card Slate, the strong
   hairline, a 12px radius, and Raise. It holds the field (44px to 168px, no border, growing with
   its text), the hint (12px Ink Faint, Fault Red for an error), and Send (primary). The focus ring
   goes around the shell only while the field has the focus; an invalid field turns the border to
@@ -815,19 +793,17 @@ A conversation column that fills the area Coordinator, with no frame and no radi
   keeps its border and radius, each button, trigger, key, and icon button is 44px, the bubble is at most 90% wide, the summary of the dialog
   goes on its own line under `Waiting on you: <tool>`, and the keys fill four equal columns.
 
-### Lane Track (signature)
+### Step bar (signature)
 
-A row of 14px × 6px segments with a 3px radius at the right of the state row of each card. Done steps
-are solid Ink Faint; later steps are a 1px Ink Faint outline with no fill. The current step is 20px
-wide and takes the state color. It is Ink when idle or in Waiting. While the agent works, it is a
-moving Current Blue flow (1.6s). It is Beacon Orange when the card waits or is blocked. It is Fault Red
-for no progress or failed, and Caution Amber for a dirty tree. A run that starts shows the current step as a 1.5px Current Blue
-outline. Each mark is at least 3:1 against the card in both themes, and the track keeps its
-`Step n of m` name.
+A row of 4px segments, one for each step of a lane, with the step name in 12px under each segment. The bar is
+at most 440px wide. The details sheet and the rows of Queue and Home show it. A done step is an Ink Faint
+segment. The current step is a segment in the tone of the state.
+  When the tone is neutral, it is Ink. Its name is Ink at weight 500. A next step takes Veil Strong. The bar names the current step
+as `Step n of m: <step>`.
 
 ### Epic Track
 
-A row of 14px × 6px segments with a 3px radius and a 3px gap. It replaces the Lane Track in the card of an epic that waits for its acceptance. Each segment is a solid Go Green segment, because only an epic with each child closed waits. The count `<closed>/<total> closed` sits beside the track in Geist Mono, and the track keeps its `<closed> of <total> children closed` name. The segments have no minimum width. With about 49 children or more, each segment is narrower than 14px.
+A row of 14px × 6px segments with a 3px radius and a 3px gap. It sits in the card of an epic that waits for its acceptance, above the sentence that says so. Each segment is a solid Go Green segment, because only an epic with each child closed waits. The count `<closed>/<total> closed` sits beside the track in Geist, and the track keeps its `<closed> of <total> children closed` name. The segments have no minimum width. With about 49 children or more, each segment is narrower than 14px.
 
 ### Update dialog
 
@@ -872,7 +848,7 @@ Each row has a top hairline, the Frame padding of Shared parts, and 10px above a
 ### Key cap
 
 A key cap is at least 22px wide and 20px high, with a 6px radius, a Veil fill, and the strong hairline.
-The bottom edge is 2px. Its text is 12px Geist Mono at 500, Ink. In a menu row, a key cap
+The bottom edge is 2px. Its text is 12px Geist at 500, Ink. In a menu row, a key cap
 is at least 20px wide and has Ink Muted text.
 The key caps of the Coordinator dialog keep their own form.
 
@@ -886,7 +862,7 @@ action holds only the visible text of the toast and ends with `Actions available
 ### Shared parts
 
 - **Title:** no screen shows the `Intent: ` prefix, because each issue of the workflow has it. One function cuts it.
-- **Words:** the product name is Herdr on each screen. Each status value starts with a capital, except the state words of the strip of human sessions and the gate labels `auto` and `auto off`. The strip words stay in small letters, because they follow the session name in one line of text, not in a state Badge.
+- **Words:** the product name is Herdr on each screen. Each status value starts with a capital, except the state words of the strip of human sessions. The strip words stay in small letters, because they follow the session name in one line of text, not in a state Badge.
 - **Section label:** a heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name.
 - **Empty:** one 13px Ink Faint line with no box. Its title is Ink Muted at 500, and an optional
   second line stays Ink Faint. A `clear` icon in Go Green stands before the title when Needs you is
@@ -910,7 +886,7 @@ action holds only the visible text of the toast and ends with `Actions available
 - **Do** keep every surface neutral grey and reserve color for state and the selected agent icons,
   per the One Meaning Rule.
 - **Do** tint a state onto a surface with `color-mix` (6–13% fill, 22–55% border).
-- **Do** set numbers, SHAs, paths, commands, and effort levels in Geist Mono.
+- **Do** set all interface text in Geist, including numbers, paths, and commands. Set only a preformatted block in Geist Mono.
 - **Do** define every new color for both themes: the dark base and the light variant.
 - **Do** use the existing ease `cubic-bezier(0.2, 0.8, 0.2, 1)` for entrances and 0.15s for color
   and border transitions.

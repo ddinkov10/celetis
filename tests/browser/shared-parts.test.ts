@@ -178,6 +178,13 @@ const boxOf = async (locator: Locator) => {
   if (!box) throw new Error(`no box: ${locator}`);
   return box;
 };
+const sheetOf = async (page: Page, number: string) => {
+  await cardOf(page, number).focus();
+  await page.keyboard.press('Space');
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  return sheet;
+};
 const text = async (locator: Locator) => (await locator.innerText()).trim().replace(/\s+/g, ' ');
 const same = (values: Record<string, unknown>) =>
   expect(values).toEqual(Object.fromEntries(Object.keys(values).map((key) => [key, Object.values(values)[0]])));
@@ -189,16 +196,23 @@ test.afterEach(async ({ page }) => {
 test('1 the unread mark', async ({ page, board }) => {
   await open(page, board);
   const mark = (row: Locator) => row.locator('[title="Changed since you last looked"], [aria-label="Unread"]');
-  const look = async (dot: Locator) =>
-    [await css(dot, 'width'), await css(dot, 'background-color'), await css(dot, 'box-shadow')].join(' ');
+  const look = async (dot: Locator) => ({
+    width: await css(dot, 'width'),
+    height: await css(dot, 'height'),
+    color: await css(dot, 'background-color'),
+    ring: (await css(dot, 'box-shadow')).includes('0px 0px 0px 3px'),
+  });
   const home = await look(mark(homeRow(page, '901')));
   await view(page, 'agents');
-  same({ card: await look(mark(cardOf(page, '901'))), home });
+  expect({ home, card: await look(mark(cardOf(page, '901'))) }).toEqual({
+    home: { width: '7px', height: '7px', color: home.color, ring: true },
+    card: { width: '6px', height: '6px', color: home.color, ring: false },
+  });
 });
 
 test('2 the state words of one issue', async ({ page, board }) => {
   await open(page, board);
-  const badge = (number: string) => cardOf(page, number).locator('[data-slot="badge"], .truncate').first();
+  const word = (number: string) => cardOf(page, number).locator('[data-slot="meta"] .truncate');
   const sign = (row: Locator) => row.locator('.text-xs > span').first();
   const home = {
     901: await text(sign(homeRow(page, '901'))),
@@ -206,11 +220,15 @@ test('2 the state words of one issue', async ({ page, board }) => {
     904: await text(sign(homeRow(page, '904'))),
   };
   await view(page, 'agents');
+  await expect(word('901')).toHaveCount(0);
+  const group = page
+    .locator('#tp-board [role="group"]')
+    .filter({ has: page.locator('article').filter({ hasText: '#901' }) });
   const shown = {
-    901: await text(badge('901')),
-    902: await text(badge('902')),
-    904: await text(badge('904')),
-    911: await text(badge('911')),
+    901: await text(group.getByRole('heading', { level: 3 })),
+    902: await text(word('902')),
+    904: await text(word('904')),
+    911: await text(word('911')),
   };
   await view(page, 'queue');
   const queue = { 902: await text(sign(queueRow(page, '902'))), 911: await text(sign(queueRow(page, '911'))) };
@@ -246,12 +264,16 @@ test('4 the title of one issue', async ({ page, board }) => {
 test('5 the name and the font of an agent', async ({ page, board }) => {
   await open(page, board);
   await view(page, 'agents');
-  const card = await cardOf(page, '911').locator('img').first().getAttribute('alt');
+  await expect(cardOf(page, '911').locator('img')).toHaveCount(0);
+  const sheet = await sheetOf(page, '911');
+  const panel = await text(sheet.getByText('Agent', { exact: true }).locator('xpath=following-sibling::*[1]'));
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
   await view(page, 'queue');
   const queue = /claude( code)?/i.exec(await text(queueRow(page, '911')))?.[0];
   await area(page, 'Coordinator');
   const host = page.locator('#coordinator-host');
-  same({ card, queue, coordinator: (await host.textContent())?.trim() });
+  same({ panel, queue, coordinator: (await host.textContent())?.trim() });
   same({
     body: await css(page.locator('#coordinator-title'), 'font-family'),
     coordinator: await css(host, 'font-family'),
@@ -276,16 +298,13 @@ test('6 the words of auto mode and Herdr', async ({ page, board }) => {
 
 test('7 the state label of the coordinator', async ({ page, board }) => {
   await open(page, board);
-  await view(page, 'agents');
-  const card = cardOf(page, '901').locator('.truncate').first().locator('..');
   const look = async (label: Locator) => ({
     height: Math.round((await boxOf(label)).height),
     icons: await label.locator('.icon').count(),
     radius: await css(label, 'border-top-left-radius'),
   });
-  const badge = await look(card);
   await area(page, 'Coordinator');
-  expect(await look(page.locator('#coordinator-head-state'))).toEqual(badge);
+  expect(await look(page.locator('#coordinator-head-state'))).toEqual({ height: 20, icons: 1, radius: '6px' });
 });
 
 test('8 the size of a frame heading', async ({ page, board, viewport }) => {
@@ -470,19 +489,15 @@ test('19 the words of the Control mark', async ({ page, board }) => {
 
 test('20 the status words of the details sheet', async ({ page, board }) => {
   await open(page, board);
-  const step = (name: string) =>
-    page.getByRole('list', { name: 'Steps of the lane feature' }).getByRole('listitem').filter({ hasText: name });
   await homeRow(page, '901').getByRole('button').first().click();
-  await expect(step('specify').getByText('Done', { exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await homeRow(page, '904').getByRole('button').first().click();
-  await expect(step('plan').getByText('Next', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Step \d+ of \d+: plan$/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Waits for your answer', { exact: true }).first()).toBeVisible();
 });
 
 test('21 the name of Home in the bar of the details', async ({ page, board }) => {
   await open(page, board);
   await homeRow(page, '901').getByRole('button').first().click();
-  await expect(page.getByText('Home · 1 of 5', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 of 5 on Home', exact: true })).toBeVisible();
 });
 
 test('22 the time of a landing', async ({ page, board }) => {

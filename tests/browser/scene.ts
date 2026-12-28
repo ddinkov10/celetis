@@ -24,6 +24,7 @@ export const card = (number: IssueKey, patch: Partial<Card> = {}): Card => ({
   createdAt: '2026-12-20T00:00:00Z',
   comments: 0,
   act: null,
+  actKind: null,
   reason: null,
   urgent: false,
   assist: false,
@@ -126,6 +127,20 @@ export async function arrange(page: Page, shape: (board: Board) => Board): Promi
   });
   return { errors };
 }
+
+export const fontsOutsidePre = (page: Page): Promise<string[]> =>
+  page.evaluate(`(() => {
+    const out = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent.trim();
+      const element = node.parentElement;
+      if (!text || !element || element.closest('pre, script, style') || !element.getClientRects().length) continue;
+      const family = getComputedStyle(element).fontFamily;
+      if (!family.startsWith('Geist,')) out.push(family + ': ' + text);
+    }
+    return out;
+  })()`);
 
 export async function tabTo(page: Page, control: Locator) {
   await expect(control).toBeVisible();

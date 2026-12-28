@@ -13,7 +13,7 @@ import { curveOf, H, W } from './curve.ts';
 import { cardOf, iso } from './issues.tsx';
 import { agentSessions } from './slots.ts';
 
-const SMALL = 'text-xs text-muted-foreground';
+const SMALL = 'text-xs text-muted-foreground tabular-nums';
 const NAME = cn(FRAME_TITLE, 'mr-auto');
 const TITLE = 'line-clamp-2 text-sm leading-[1.35] wrap-anywhere';
 
@@ -59,7 +59,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                 <Button
                   variant="quiet"
                   className={cn(
-                    '-mr-2 h-7 gap-1 px-2 font-normal phone:h-11 phone:min-w-11',
+                    '-mr-2 h-7 gap-1 px-2 font-normal tabular-nums phone:h-11 phone:min-w-11',
                     over && 'text-needs hover:text-needs',
                   )}
                 />
@@ -72,8 +72,8 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
             </CollapsibleTrigger>
             <CollapsibleContent className="basis-full h-(--collapsible-panel-height) overflow-hidden motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:h-0 data-ending-style:h-0 motion-safe:data-ending-style:duration-150">
               <p className="m-0 pt-2 text-xs text-pretty text-muted-foreground">
-                {max} agents at the same time for this repository. Set by <code className="font-mono">maxAgents</code>{' '}
-                in <code className="font-mono">.celetis.yaml</code>. A session that waits for you holds no slot.
+                {max} agents at the same time for this repository. Set by <code>maxAgents</code> in{' '}
+                <code>.celetis.yaml</code>. A session that waits for you holds no slot.
               </p>
             </CollapsibleContent>
           </Collapsible>
@@ -103,7 +103,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                 <span className="grid min-w-0 gap-0.5">
                   <span className={cn(TITLE, 'font-medium text-foreground')}>{card.title}</span>
                   <span className={SMALL}>
-                    <span className="font-mono">#{card.number}</span> ·{' '}
+                    <span>#{card.number}</span> ·{' '}
                     {[
                       card.step ?? 'holds no slot',
                       card.diff ? diffText(card.diff) : 'no changes yet',
@@ -124,7 +124,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                   {cardOf(board, waiter.issue)?.title ?? `#${waiter.issue}`}
                 </span>
                 <span className={SMALL}>
-                  <span className="font-mono">#{waiter.issue}</span> ·{' '}
+                  <span>#{waiter.issue}</span> ·{' '}
                   {[
                     at === 0 ? 'Starts next' : 'Waits for a slot',
                     waiter.step,
@@ -195,7 +195,7 @@ export function EnginePanel({ board }: { board: Board }) {
         {facts(board).map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="text-muted-foreground">{name}</dt>
-            <dd className="m-0 text-right wrap-anywhere text-card-foreground">{value}</dd>
+            <dd className="m-0 text-right wrap-anywhere text-card-foreground tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

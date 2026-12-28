@@ -2,7 +2,7 @@ import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Action, Board, Card, Column, MenuEntry, PaletteItem } from '../../types.ts';
 import { keyOf, runTitle } from '../../view.ts';
 import { agentStore } from '../agents/state.ts';
-import { actionsOf, agentDisplay, launch, onTracker } from '../board/actions.ts';
+import { agentDisplay, launch, mainOf, onTracker } from '../board/actions.ts';
 import { isOpen, toggleHistory, toggleView } from '../board/keys.ts';
 import { openDetails, revealCard, screen, setArea, setTab } from '../board/state.ts';
 import { coordinator } from '../coordinator/coordinator.ts';
@@ -153,7 +153,7 @@ export const paletteItems = (): PaletteItem[] => {
             if (node?.checkVisibility()) node.focus();
           },
         });
-      const [main] = actionsOf(card);
+      const main = mainOf(card);
       if (main && !main.isDisabled) add(group, card, key, main);
       else if (card.number !== null || card.sessionId)
         items.push({

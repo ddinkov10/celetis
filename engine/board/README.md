@@ -241,10 +241,10 @@ the document, `IssueRow` of `engine/lib/resolver/types.ts` holds a row, and `Boa
   decision for each step. The field `agents` says that the executable of an agent is on the `PATH` of the board. It also
   says that `agents.order` of the main `.celetis.yaml` lists the agent. It checks no sign-in, trust, plugin discovery, or host file, and
   starts no Git process. An agent that the project is not wired for has `available: false` and the
-  cause `the project is not wired for <host>; run /celetis:setup with <host>`. `next` skips such
-  an agent when the project is wired for another agent of the order, and else names the first agent of the
-  order, so a press refuses with its cause and does not wait. `starts` skips it when another agent can run
-  the step and is wired, and else names the first agent of the effective order. It never skips a preferred
+  cause `the project is not wired for <host>; to wire it, run /celetis:setup with <host> in an agent session of the main checkout`.
+  The field `next` skips such an agent when the project is wired for another agent of the order. Else it names
+  the first agent of the order, so a press refuses with its cause and does not wait. The field `starts` skips it when
+  another agent can run the step and is wired. Else it names the first agent of the effective order. It never skips a preferred
   agent of `agents.steps.<step>` that the effective order includes, so the start of that step refuses.
 - **The domains.** `domains` of the main `.celetis.yaml` gives the names, in the order of the file.
   `Document.domains` and `Board.domains` hold the names only. Each is `[]` with no list.
@@ -352,7 +352,7 @@ request and the last review of each reviewer (`bucket` of `engine/lib/code-host/
 why, the count of closed children, and the count of all children. Each other row has a null
 `epicWait`. The card of such a row shows a track with one segment for each child, the count
 `<closed>/<total> closed`, and the sentence `Waits for its acceptance.` with the why. Its main act is
-Accept, and the details sheet shows the why and the act.
+Accept, and the details sheet shows the why and the Accept button.
 
 ## Landed history
 
@@ -535,16 +535,52 @@ sees a live session with no record during the takeover
   the tab shows that line as its warning. A `starting` card shows the same warning when a run row of
   its issue has the `outcome` `stopped` and its reason ends with the act of a Stop that the daemon
   cannot prove: the issue lock stays after that Stop, so the card stays in Running.
-- A `ready` card shows `auto` when `flow.gates` gives `auto` for its lane and its step and auto mode
-  is on, and `auto off` when auto mode is off or stopping. It shows the `effort` of its row, the
-  model and the level, each with its source (`decided` by the step before the started step in the
-  lane, or by `triage` for the first step; `pinned` by the config; or `default`).
+- The `effort` of a `ready` row is its model and its level, each with a source: `decided`,
+  `pinned` (by the config), or `default`. The step before the started step in the lane decides a
+  `decided` value. For the first step, `triage` decides it.
 - Open agent sends no agent choice. It is disabled with its cause when the agent that `next` names is
   not available (not on `PATH`, or the project is not wired for it), or every included agent that the project is
   wired for is limited. With a `noRun` text, the page shows that text above the columns and permits no Run,
   Resume, or Assist.
-- The lane track of a card is the list of `flow.lanes` for its `type`. A card whose step is not in
-  that list, for example at `triage`, has no track.
+- The step bar of the details sheet shows the list of `flow.lanes` for the `type` of the card. A card
+  whose step is not in that list, for example at `triage`, has none.
+
+**The card.** A card shows, from the top:
+
+- the title, on at most two lines, with a dot for an unread change;
+- the sentence of the cause and the retry time of a `failed` card;
+- the track of an epic with `Waits for its acceptance.`, a start note, and the PR chips;
+- the act line;
+- the warnings, and the panel of a `held` row;
+- one line with the facts at the left, and the buttons and `⋯` at the right.
+
+`cardFacts` of `engine/board/facts.ts` gives the facts, in this order:
+
+- The state with its mark. A card with no state shows `Next: <step>` or `No step`. A card in a group
+  whose heading says its state shows none: a wait for a dialog, and a blocked row of Waiting. A
+  Waiting card shows its state in the neutral tone.
+- The step, when the card has a state.
+- `#<n>`.
+- The age, except on a `Starting` card.
+
+One fact is an exception: a card with `Next: <step>` says `waits for your Run` when auto mode is on and the
+gate of that step is not `auto`.
+
+The act line follows the kind of the act (`actKind`):
+
+| Kind | The card shows |
+|---|---|
+| `path` | The path, with `Copy the path` |
+| `land` | `Its change waits for a landing by hand. Open the details for the command.`, with no command |
+| `sentence` | The text of the act, but not in Waiting and not on a `held` card |
+| Any other | Nothing |
+
+The buttons are the failure buttons, then the main button of a card that has one. Only the first
+button of a card of Needs you is filled. The button `⋯` (`m`) opens the card menu. The menu holds
+each act of the card, also Set aside, Stop, and a run with another agent. It also holds Hold
+landing, Show the details, Open the issue, and Copy the path. The details sheet shows the agent,
+the changes, and the folder of a session, and the step bar of the lane. With no session, it shows
+the model and the effort with the reason for them. The card shows none of these.
 
 **The order.** Needs you has the urgent cards first, then the dialogs, then the longest wait first.
 Waiting has the lowest issue number first, grouped by `rowHold.group`: the group of the lowest open
@@ -599,6 +635,7 @@ daemon opens any session tab.
 | Land | One `POST /held-land` with the issue number, the head, and the patch of the card. The daemon writes `## Released` and runs the landing ([The master daemon](../README.md#the-master-daemon), "The requests"). |
 | Discard | One `POST /held-discard` with the issue number. The daemon pushes the lane branch, closes the issue as `wontfix`, and removes the worktree. |
 | Hold landing | The fixed command `issue <n> hold` of the installed engine, in the main checkout, with no agent in its environment. |
+| Bring back | The fixed command `issue <n> undefer` of the installed engine, in the main checkout, with no agent in its environment. The server accepts it only for an issue in the group `deferred`. |
 | New intake | A focused tab `Intake` in the main checkout. The current default host asks for the request, then enters `celetis:intake` with the answer. The button creates no issue and starts no run. |
 | Assist | A focused tab `#<n> assist` in the main checkout, with the Assist argv. |
 | Accept | A focused tab `#<n> accept-epic` in the main checkout, with the Accept argv, for a blocked card that holds `epicWait`. The argv is the command of the engine, then `accept-epic` and the number. The session runs `/celetis:accept-epic #<n>`. |
@@ -626,7 +663,7 @@ One act of the coordinator runs at a time for one board. The server checks only 
 the daemon checks the text (rule 2 of the coordinator rules in "The trust boundary").
 
 **The argv of a press.** The adapter reads the installed `celetis` engine at each press of New intake, Assist,
-Accept, Make visual, or Hold landing. It also reads it at each replacement of the agent order. Its command
+Accept, Make visual, Hold landing, or Bring back. It also reads it at each replacement of the agent order. Its command
 is `<base>/.local/bin/celetis`, or `<base>\.local\bin\celetis.cmd` on Windows, where `<base>` is
 `CELETIS_HOME` or the home folder. The read refuses an entry that is not the file `engine/celetis`
 of a version folder, and a command path with a control character. After `celetis update`, the next
@@ -845,7 +882,7 @@ process. Twelve rules hold for the server and the page:
    patch of a Land. It never sends a command, an installation path, or a usage observation. For the
    coordinator session it sends what the coordinator rules below permit. New intake and
    **Restart** send only an empty object; the daemon reads the installed engine itself. Resume,
-   Assist, Accept, Make visual, Set aside, Discard, and Hold landing take only the issue key.
+   Assist, Accept, Make visual, Set aside, Discard, Hold landing, and Bring back take only the issue key.
 7. An id of an answer of `hc` or `herdr-app` (a terminal, a space, a tab) goes into a command only
    when it has only letters, digits, `_`, `:`, `.`, and `-`, and does not start with `-`. An absent id
    goes into no command.
@@ -905,7 +942,7 @@ process. Twelve rules hold for the server and the page:
 Five rules hold for the start, the argvs, and the data:
 
 1. **Each press that starts a command reads the engine.** Each press of New intake, Assist,
-   Make visual, or Hold landing reads the installed `celetis` engine. The read accepts only the
+   Make visual, Hold landing, or Bring back reads the installed `celetis` engine. The read accepts only the
    own entry of the engine in `<base>/.local/bin/`, which starts the engine in its version folder,
    and the command path holds no control character. The page, the data, and a lane cannot supply a
    command path.
@@ -913,7 +950,7 @@ Five rules hold for the start, the argvs, and the data:
    "The requests of Run and Resume". Retry sends `{number, waitId}`, Set aside sends `{number}`, Stop
    sends `{number, terminal}`, Land sends `{number, head, patch}`, Discard sends `{number}`, and a
    queue action sends `{action, selection}`. Land and Discard release content to the trunk or push
-   the lane branch, in the daemon. Hold landing starts the fixed argv `issue <n> hold`. New intake,
+   the lane branch, in the daemon. Hold landing starts the fixed argv `issue <n> hold`, and Bring back starts `issue <n> undefer`. New intake,
    Assist, and Make visual start their interactive commands ("The argv of a press") and the
    selected native host. On macOS and Linux, the login shell of the new terminal gets the argv as
    `"$@"` and reads no item as shell text; the engine starts the first `bun` on the `PATH` of that
@@ -997,7 +1034,7 @@ These files enforce the rules. They are the trust files of the board:
 | --- | --- |
 | 1 (listen on `127.0.0.1`) | `engine/board/start.ts` |
 | 2, 3, 4 (the `Host`, the POST `Origin` and content type, the `Sec-Fetch-Site` of the issue view, `Origin: null` first) | `engine/board/perimeter.ts` |
-| 5 (issue keys, a session of the repository, five levels, the head and the patch of a Land) | `engine/board/requests.ts`, `engine/lib/tracker/key.ts`, `engine/lib/tracker/grammar.ts`, `engine/board/presses.ts` (Go, Stop, Land, Discard, Hold landing), `engine/lib/workflow/effort.ts`, `engine/lib/state/fields.ts`, `engine/lib/landing/press.ts` (the comparison with the record and the branch) |
+| 5 (issue keys, a session of the repository, five levels, the head and the patch of a Land) | `engine/board/requests.ts`, `engine/lib/tracker/key.ts`, `engine/lib/tracker/grammar.ts`, `engine/board/presses.ts` (Go, Stop, Land, Discard, Hold landing, Bring back), `engine/lib/workflow/effort.ts`, `engine/lib/state/fields.ts`, `engine/lib/landing/press.ts` (the comparison with the record and the branch) |
 | 6 (what the page sends) | `engine/board/requests.ts`, the page modules of `engine/board/page/` |
 | 7 (safe ids) | `engine/lib/terminal/terminal.ts` |
 | 8 (no shell) | `engine/board/perimeter.ts`, `engine/lib/process/process.ts` (the issue and status reads), `engine/lib/host/codex/app-server.ts` |
@@ -1023,7 +1060,8 @@ A Run press types a run form in the repository of the board, and the daemon run 
 ## The layout, the keys, and the errors
 
 The page holds nothing of one repository. It uses neutral colours and follows the light or dark
-theme of the OS until the maintainer picks Light or Dark. It carries its fonts, Geist and Geist Mono,
+theme of the OS until the maintainer picks Light or Dark. Geist sets the interface text, and Geist Mono
+sets only preformatted blocks. It carries its fonts, Geist and Geist Mono,
 in `engine/board/fonts/` with their licence (`OFL.txt`, the SIL Open Font License 1.1), and it loads
 nothing from the network. The labels, the DOM order, the ARIA names, the focus rules, and the copy of
 each screen are in `engine/board/page/`, and the marks of the agents are the
@@ -1037,8 +1075,9 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   1100 px the side column is at the right. It holds Agents, the curve of the last 24 hours (how many
   issues waited for you), and the Engine facts. Needs you holds the rows that need you and the failed
   runs. Its header shows `You looked at <time>` and `Got it`. Done on a row, and Got it on all
-  rows, hand the rows over and give an Undo toast of 10 seconds. The details of an issue open with the
-  bar `Home · i of n`, with Next and Done, next. The sheet opens over Board. When a Home row opens
+  rows, hand the rows over and give an Undo toast of 10 seconds. In the details of an issue of
+  Home, the head has the button `<i> of <n> on Home`. It opens the next one. The action row has
+  `Done, next`, or `Done` on the last one. The sheet opens over Board. When a Home row opens
   it, its close returns to Home; a link or any other area closes to Board. The announcement of the
   Undo toast holds only its visible text and ends with `Actions available.`, and a separate polite
   status line announces each change of the count of Home.
@@ -1071,6 +1110,18 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   issue whose step is in no stage. The other tabs are Queue and History. The details of a card open as
   a modal sheet over the tabs. The sheet opens with the focus on its title, and the next Tab goes to
   the control after it.
+  Under the title stand the state and the age, and the step only for a card with no step bar.
+  One row above the tabs holds the actions, with one primary button. A menu beside Run holds a run
+  with each other agent and at each other level.
+  Status shows its parts in this order. First come the failure and the sentence of a waiting
+  session. A dialog that waits shows its terminal block in the question block. Then come the command
+  or the sentence of the act, and the reason of a hold. The reason of a hold does not show there when the
+  state under the title already is that reason. Then come the PR chips, the step bar, and the
+  facts. Then come the last terminal lines of each session, except a session that waits for your answer to a dialog. Each terminal block stays closed until a
+  press opens it. It opens in 0.2 s and closes in 0.15 s, and at once with reduced motion. With auto
+  mode on, a line under the step bar names each step that waits for your Run. A part with no content
+  does not show.
+  The details of an epic, of a landed issue, and of an issue with no card keep their own content.
   Conversation hides the first heading of the issue body when its text equals the issue title. It also
   accepts the title without `Intent: `, and a heading after the line `Spec: <date>`. The page cuts the
   prefix `Intent: ` from each title at its read of the board. The page holds one
@@ -1182,10 +1233,10 @@ no issue give no fragment.
 | `⌘K` (`Ctrl K` off macOS), `/` | Opens the search: issue work that needs you, running cards, the steps that can start, human sessions, landed issues, and the commands of the board. A word query shows one row for each issue, with its main action at the right. Another action shows only for a word that the main action lacks. A query with a letter and no `#` can also be a key of the local tracker, such as `add`. Its key rows come first, then the word rows. `#<n>` lists a group `#<n> <title>`. It holds `Go to #<n>` first and highlighted, then the other actions of the card. Each issue whose number only starts with `<n>` follows with one row, its `Go to`. A landed issue has no `Go to`, so its row opens the issue. `Enter` on a full or a partial number starts no act. Type the full number to get the actions of a card. With no hover, the foot of key hints is gone. |
 | `j`, `k`, `↓`, `↑` | The next or the previous card. |
 | `h`, `l`, `←`, `→` | The column on the left or on the right. |
-| `Enter` | The main button of the card (Go, Run, Resume, Start fresh, Open agent, Open shell, or Open issue). On a `failed` card, a failure act comes before Go. |
+| `Enter` | The main button of the card (Bring back, Go, Run, Resume, Start fresh, Open agent, Open shell, or Open issue). On a `failed` card, a failure act comes before Go. A card with no main button opens its details. |
 | `Space` | The details of the card. |
 | `m` | All actions of the card, with the `Run at <level>` entries of a `ready` card. |
-| `o`, `c` | Opens the issue; copies the command or the path. |
+| `o`, `c` | Opens the issue; copies the path. |
 | `s` | Sets a stuck card aside, or opens the stop question of a session card. |
 | `v`, `d` | Switches between the tabs Agents and Pipeline; opens or closes the tab History. |
 | `r`, `?` | Reads the issues again; shows the list of keys. |
@@ -1259,9 +1310,9 @@ Of the sessions, herdr-core, and the Herdr app:
 - The state comes only from the status that the host reports (OSC 7501). A host that reports no
   status, for example Claude Code before 2.1.295, has no card. The card does not show the kind of a
   `blocked` status (`permission`, `question`, or `auth`).
-- The card of a waiting session does not say what the agent asks: the details show the lines of its
-  terminal screen. Of the private files of an agent, the board reads only the session record of the
-  coordinator session.
+- The card of a waiting session does not say what the agent asks. The details show the lines of its
+  terminal screen in a block that a press opens. Of the private files of an agent, the board reads only
+  the session record of the coordinator session.
 - The time of a session state starts when the server first sees that state. The server sees nothing
   while no page asks, and each start of the server starts the times again. The same holds for the
   state of the coordinator session.
@@ -1324,8 +1375,8 @@ Of the coordinator session (each case needs the Herdr tab `Coordinator`, which G
 
 Of the cards and the page:
 
-- The board does not show the `step` of a `blocked` row: such a card is in Not in a step of Pipeline
-  and has no lane track.
+- The board does not show the `step` of a `blocked` row. Such a card is in Not in a step of
+  Pipeline, and its details sheet shows no step bar.
 - Before the first good read, Pipeline has no stage column: the fold Not in a step holds each
   session of an issue.
 - A start of the server forgets the times of the Run, Resume, and Assist presses.

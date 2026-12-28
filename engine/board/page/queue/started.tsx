@@ -1,4 +1,5 @@
 import type { IssueKey } from '../../../lib/tracker/key.ts';
+import { queueNote } from '../../commands.ts';
 import { isShown } from '../../domains.ts';
 import { startedSign } from '../../tones.ts';
 import { laneTrack } from '../../view.ts';
@@ -17,6 +18,9 @@ function StartedRow({ number, view, queue }: { number: IssueKey; view: EntryView
   const steps = card && step ? laneTrack({ type: card.type, step }, board?.flow) : null;
   const host = entry.activeHost ? board?.registry[entry.activeHost].name : null;
   const sign = startedSign(card, entry.state, Boolean(item?.error));
+  // The error of these two stops is the resolver line, which names a command with a placeholder.
+  const isCommandLine = next?.kind === 'stop' && (next.reason === 'deferred' || next.reason === 'land-by-hand');
+  const error = isCommandLine ? null : item?.error;
   const isLocked = isBusy || !isAuthoritative;
   const facts = [];
   if (card?.failure) facts.push({ key: 'failure', content: card.failure.label });
@@ -31,7 +35,7 @@ function StartedRow({ number, view, queue }: { number: IssueKey; view: EntryView
       state={entry.state}
       sign={sign}
       facts={facts}
-      notes={[item?.error, entry.act].filter((note) => typeof note === 'string')}
+      notes={[error, queueNote(entry, next)].filter((note) => typeof note === 'string')}
       steps={steps && <StepBar steps={steps} tone={sign.tone} />}
       acts={
         item?.actions.continue && next?.kind === 'run' ? (

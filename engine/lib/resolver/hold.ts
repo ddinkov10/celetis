@@ -3,7 +3,7 @@ import { compareKeys, type IssueKey } from '../tracker/key.ts';
 import type { Blocker } from '../tracker/tracker.ts';
 import { type Entry, headed, isDeferral, removedAfter } from '../workflow/workflow.ts';
 import type { Next } from './lines.ts';
-import type { HoldBlocker, RowHold } from './types.ts';
+import type { ActKind, HoldBlocker, RowHold } from './types.ts';
 
 export type BlockerRead =
   | Readonly<{ kind: 'none' }>
@@ -83,17 +83,19 @@ export function rowHoldOf(
   decision: Next,
   history: readonly Entry[],
   read: BlockerRead,
-): Readonly<{ rowHold: RowHold; act: string }> | null {
+): Readonly<{ rowHold: RowHold; act: string; actKind: ActKind }> | null {
   if (decision.kind === 'stop' && decision.reason === 'deferred')
     return {
       rowHold: { place: 'waiting', group: 'deferred', text: 'deferred by you', reason: null, open: [], closed: [] },
       act: `Run celetis --agent <host> issue ${n} undefer to bring it back.`,
+      actKind: 'undefer',
     };
   if (!readsBlockers(decision)) return null;
   const reason = holdReason(history);
   const inAct = (text: string, act: string, open: readonly HoldBlocker[], closed: readonly HoldBlocker[]) => ({
     rowHold: { place: 'act', group: null, text, reason, open, closed } as const,
     act,
+    actKind: 'sentence' as const,
   });
   if (read.kind === 'failed')
     return inAct(
@@ -116,6 +118,7 @@ export function rowHoldOf(
         closed,
       },
       act: `No act from you now. The card moves to Act now when ${refs(open)} close. The hold stays until you remove ready-for-human.`,
+      actKind: 'sentence',
     };
   if (closed.length > 0)
     return inAct(

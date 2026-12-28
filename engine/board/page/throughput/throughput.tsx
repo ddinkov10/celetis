@@ -73,7 +73,7 @@ function TileCard({ tile }: { tile: Tile }) {
             )}
           >
             <dt className="text-muted-foreground">{name}</dt>
-            <dd className="m-0 font-mono font-medium text-foreground">{tile.weeks[at]}</dd>
+            <dd className="m-0 font-medium tabular-nums text-foreground">{tile.weeks[at]}</dd>
           </div>
         ))}
       </dl>

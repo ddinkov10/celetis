@@ -54,7 +54,8 @@ fetch tool that returns a summary of the page.
    `engine/lib/run/activities.ts`, `interactiveHost` of `engine/lib/host/interactive.ts`, `readAgentState` of
    `engine/lib/board-read/board-read.ts`, the agent availability of the board document, the board press choice, and the checks of
    a pinned host of the queue. A host that is not wired has `available: false` with the cause `the project is not wired for <host>;
-   run /celetis:setup with <host>`, and the board press of an explicit unwired host and a pinned unwired host of the queue are refused at once with that cause.
+   to wire it, run /celetis:setup with <host> in an agent session of the main checkout`. The board press of an explicit unwired host is refused at once with that cause.
+   A pinned unwired host of the queue is refused at once with `the project is not wired for <host>; run /celetis:setup with <host>`.
 3. **The start check goes where ADR-0104 refuses a start.** `requireStart` of `engine/lib/run/activities.ts` (a step, a Resume,
    the next step of a run, and an assist session of the daemon), `interactiveHost` (`assist`, `intake`, `visual`, and the
    coordinator session), and the clients of `visual` and `coordinator` before their request when the host is explicit. It reads the

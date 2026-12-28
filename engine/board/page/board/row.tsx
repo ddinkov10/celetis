@@ -154,7 +154,7 @@ export function IssueRow({
   );
   const line = [
     ...(sign ? [{ key: 'sign', content: <span className={cn('font-medium', INK[sign.tone])}>{sign.word}</span> }] : []),
-    { key: 'number', content: <span className="font-mono">{`#${number}`}</span> },
+    { key: 'number', content: <span className="tabular-nums">{`#${number}`}</span> },
     ...facts,
   ];
   return (

@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { Card, HeldView } from '../../types.ts';
+import { commandHost, diffCommand, landCommand } from '../../commands.ts';
+import type { Board, Card, HeldView } from '../../types.ts';
 import { Button, TAP } from '../ui/button.tsx';
 import { Dialog, DialogBody, DialogFoot, DialogText } from '../ui/dialog.tsx';
 import { announce, copy } from '../ui.ts';
 import { discardHeld, landHeld } from './actions.ts';
+import { Command } from './command.tsx';
 import { WARNING } from './parts.tsx';
+import { screen } from './state.ts';
 
 const short = (sha: string) => sha.slice(0, 7);
 
@@ -16,13 +19,15 @@ function Moved({ card, held, id }: { card: Card; held: HeldView; id: string }) {
         {`The board cannot read the branch tip of #${card.number}, so Land is off. Check the lane branch.`}
       </p>
     );
+  const host = commandHost(screen.read() as Board);
   return (
-    <p id={id} className={WARNING}>
-      {`The lane branch moved from head ${short(held.head)} to ${short(held.tip)}. Land takes it only while it still carries the held change. Review it:`}
-      <code className="mt-1 mb-2 block font-mono [overflow-wrap:anywhere]">{`git diff ${held.head}..${held.tip}`}</code>
-      {'To hold the current content of the branch instead:'}
-      <code className="mt-1 block font-mono [overflow-wrap:anywhere]">{`celetis --agent <host> land ${card.number} '<subject>'`}</code>
-    </p>
+    <div className="flex flex-col gap-2.5">
+      <p id={id} className={WARNING}>
+        {`The lane branch moved from head ${short(held.head)} to ${short(held.tip)}. Land takes it only while it still carries the held change.`}
+      </p>
+      <Command command={diffCommand(held.head, held.tip)} />
+      {card.number !== null && <Command command={landCommand(host, card.number, 'new state')} />}
+    </div>
   );
 }
 
@@ -70,7 +75,7 @@ export function HeldPanel({ card }: { card: Card }) {
     <>
       <div data-held="" className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
         {held && (
-          <span className="inline-flex min-w-0 flex-wrap items-baseline gap-[5px] font-mono text-xs leading-none text-muted-foreground tabular-nums">
+          <span className="inline-flex min-w-0 flex-wrap items-baseline gap-[5px] text-xs leading-none text-muted-foreground tabular-nums">
             <span title="Head commit" className="whitespace-nowrap">
               {'head '}
               <button

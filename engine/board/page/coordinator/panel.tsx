@@ -125,7 +125,7 @@ export function CoordinatorPanel() {
                 <Timed
                   iso={age}
                   isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'}
-                  className={`font-mono text-xs font-normal normal-nums ${SIGNS[shown].tone === 'neutral' ? 'text-muted-foreground' : ''}`}
+                  className={`text-xs font-normal tabular-nums ${SIGNS[shown].tone === 'neutral' ? 'text-muted-foreground' : ''}`}
                 />
               )}
             </SignBadge>
@@ -214,7 +214,7 @@ export function CoordinatorPanel() {
           <CoordinatorLog />
         </div>
       </div>
-      <div className="flex flex-none flex-col gap-2 px-[max(14px,calc((100%-104ch)/2-14px))] pb-3.5 font-mono text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5">
+      <div className="flex flex-none flex-col gap-2 px-[max(14px,calc((100%-94ch)/2-14px))] pb-3.5 text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5">
         <form
           className="flex flex-col overflow-hidden rounded-xl border border-border-strong bg-card font-sans text-[0.8125rem] leading-[1.5] shadow-raise has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-ring has-[textarea[aria-invalid=true]]:border-[color-mix(in_srgb,var(--danger)_55%,transparent)]"
           id="coordinator-form"

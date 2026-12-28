@@ -12,12 +12,12 @@ import { IN_FLIGHT, KEYS, type LogItem } from './rules.ts';
 
 const VERBS: Record<ChatCall['state'], string> = { runs: 'Running', done: 'Used', failed: 'Failed', waits: 'Waiting' };
 const MARKS: Record<ChatCall['state'], string> = { runs: 'works', done: 'check', failed: 'xcircle', waits: 'target' };
-const INLINE_CODE = 'rounded-[4px] bg-secondary px-1 py-px font-mono text-[0.75rem] leading-none font-normal';
+const INLINE_CODE = 'rounded-[4px] bg-secondary px-1 py-px text-[0.75rem] leading-none font-normal';
 const TEXT =
   'm-0 rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre-wrap [overflow-wrap:anywhere]';
 const TRIGGER =
   'flex min-h-7 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-1 text-left text-muted-foreground [font:inherit] [&:hover]:text-foreground phone:min-h-11 aria-expanded:[&_.i-chevron]:[transform:rotate(90deg)] [&_.i-chevron]:ml-auto [&_.i-chevron]:[transition:transform_0.2s_ease-out] [&_.i-works]:animate-turn-slow [&_.i-works]:text-working';
-const SUMMARY = 'min-w-0 truncate font-mono text-[0.71875rem] leading-[1.4] font-normal';
+const SUMMARY = 'min-w-0 truncate text-[0.71875rem] leading-[1.4] font-normal tabular-nums';
 const STACK = '[&_:is(li,blockquote)>*+*]:mt-[7px]';
 const HEADINGS = ['h3', 'h4', 'h5', 'h6'] as const;
 
@@ -234,7 +234,7 @@ function KeyButton({ name }: { name: CoordinatorKey }) {
       onClick={() => void coordinator.pressKey(name)}
     >
       <Kbd
-        className="h-auto min-w-0 border-0 bg-transparent p-0 font-mono text-[0.75rem] leading-none font-medium"
+        className="h-auto min-w-0 border-0 bg-transparent p-0 text-[0.75rem] leading-none font-medium"
         aria-hidden={differs ? true : undefined}
       >
         {cap}
@@ -258,7 +258,7 @@ function Ask({ item }: { item: Extract<LogItem, { kind: 'ask' }> }) {
           {item.call && (
             <>
               {' '}
-              <span className="min-w-0 truncate font-mono text-[0.75rem] leading-[1.4] font-normal text-card-foreground phone:flex-[1_0_100%] phone:pl-6">
+              <span className="min-w-0 truncate text-[0.75rem] leading-[1.4] font-normal text-card-foreground phone:flex-[1_0_100%] phone:pl-6">
                 {item.call.summary}
               </span>
             </>

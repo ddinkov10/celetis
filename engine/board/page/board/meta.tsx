@@ -1,0 +1,54 @@
+import { cn } from 'cn';
+import type { ReactNode } from 'react';
+import type { Sign } from '../../tones.ts';
+import { Icon } from '../app/icon.tsx';
+import { INK } from './row.tsx';
+
+export function StateText({ sign, note, isWhole }: { sign: Sign; note: string | null; isWhole?: boolean }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex min-w-0 items-start gap-1.5 text-xs leading-5 font-medium',
+        INK[sign.tone],
+        sign.tone === 'neutral' && 'text-card-foreground',
+      )}
+    >
+      <span
+        className={cn(
+          'inline-flex h-5 items-center [&_.icon]:size-[13px]',
+          sign.icon === 'works' && 'motion-safe:[&>.icon]:animate-turn-slow',
+        )}
+        aria-hidden="true"
+      >
+        <Icon name={sign.icon} />
+      </span>
+      <span
+        className={cn(note || isWhole ? 'text-pretty' : 'truncate', isWhole && 'wrap-anywhere')}
+        title={note ? `${sign.word}, ${note}` : sign.word}
+      >
+        {sign.word}
+        {note && <span className="font-normal text-muted-foreground">{`, ${note}`}</span>}
+      </span>
+    </span>
+  );
+}
+
+export function MetaLine({ parts, className }: { parts: { key: string; content: ReactNode }[]; className?: string }) {
+  return (
+    <span
+      data-slot="meta"
+      className={cn('min-w-0 overflow-hidden text-xs text-muted-foreground tabular-nums', className)}
+    >
+      <span className="-ml-3 flex flex-wrap items-center">
+        {parts.map(({ key, content }) => (
+          <span
+            key={key}
+            className="relative inline-flex min-w-0 items-center pl-3 whitespace-nowrap before:absolute before:left-[5px] before:content-['·'/'']"
+          >
+            {content}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}

@@ -399,6 +399,7 @@ export function shownRow(
       updatedAt: issue.updatedAt,
       reason: shown.reason,
       act: shown.act,
+      actKind: shown.actKind,
       effort: decision.kind === 'run' ? startPair(decisionOf(data, decision), config?.sessions?.[decision.step]) : null,
       epic,
       epicWait:
@@ -431,18 +432,18 @@ async function boardRow(operation: Operation, { row, line }: Shown, aside: Reado
   if (await lockHolder(checkout, issueLock(row.number))) return { ...row, state: 'starting' };
   if (row.state === 'held')
     return { ...row, held: row.held && { ...row.held, tip: await laneTip(checkout, row.number) } };
-  const act = `celetis --agent <host> run resume ${row.number}`;
-  if (aside.has(row.number)) return { ...row, state: 'aside', act };
+  const resume = { act: `celetis --agent <host> run resume ${row.number}`, actKind: 'resume' as const };
+  if (aside.has(row.number)) return { ...row, state: 'aside', ...resume };
   if (row.state === 'dirty') return row;
   const common = operation.checkout.common as string;
   const failed = row.step === null ? null : await readFailedAttempt(common, row.number).catch(() => null);
   if (failed?.attempt.work === row.step) {
     const { cause, detail, error, attempt } = failed;
     const failure = { cause, detail, host: attempt.host, work: attempt.work, error };
-    return { ...row, state: 'stuck', act, failure };
+    return { ...row, state: 'stuck', ...resume, failure };
   }
   if (!(await isRecorded(common, row.number, line))) return row;
-  return { ...row, state: 'stuck', act };
+  return { ...row, state: 'stuck', ...resume };
 }
 
 async function blockerRead(tracker: Tracker, { row, decision, blockerCount }: Shown): Promise<BlockerRead> {
@@ -457,7 +458,9 @@ async function blockerRead(tracker: Tracker, { row, decision, blockerCount }: Sh
 async function heldRow(tracker: Tracker, shown: Shown, row: IssueRow): Promise<IssueRow> {
   if (row.state !== 'blocked') return row;
   const found = rowHoldOf(row.number, shown.decision, shown.history, await blockerRead(tracker, shown));
-  return found === null ? row : { ...row, rowHold: found.rowHold, reason: found.rowHold.text, act: found.act };
+  return found === null
+    ? row
+    : { ...row, rowHold: found.rowHold, reason: found.rowHold.text, act: found.act, actKind: found.actKind };
 }
 
 export async function selectedIssues(

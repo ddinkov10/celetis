@@ -342,7 +342,7 @@ function HumanPill({
       <Timed
         iso={card.since}
         isFine={LIVE.has(card.state as string)}
-        className="mr-1.5 flex-none font-mono text-xs leading-none font-normal text-muted-foreground normal-nums"
+        className="mr-1.5 flex-none text-xs leading-none font-normal text-muted-foreground tabular-nums"
       />
       {go && (
         <IconButton
@@ -454,7 +454,7 @@ const useColumnEvents = (columns: RefObject<HTMLDivElement | null>) =>
       const key = node?.dataset.key;
       if (key === undefined || !screen.index().byKey.has(key)) return;
       event.preventDefault();
-      screen.openMenu(key, 'actions');
+      screen.openMenu(key);
     };
     const focus = (event: FocusEvent) => {
       const stop = (event.target as Element).closest<HTMLElement>(STOPS);
@@ -657,7 +657,7 @@ export function Board() {
         >
           <Icon name="chevron" />
           <span className="min-w-0 flex-1 truncate">{epic.title}</span>
-          <span className="flex-none font-mono text-xs leading-[1.125rem] font-normal text-card-foreground @max-[260px]:hidden">{`#${epic.number}`}</span>
+          <span className="flex-none text-xs leading-[1.125rem] font-normal text-card-foreground tabular-nums @max-[260px]:hidden">{`#${epic.number}`}</span>
           <IssueCount count={cards.length} />
           <UnreadDot className={hasHiddenUnread ? undefined : 'hidden'} />
         </button>

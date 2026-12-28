@@ -223,7 +223,7 @@ export const openUrl = (url?: string | null) => {
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const SERVER_DOWN = 'The board server does not answer';
-const RESTART = 'Start the daemon again in a terminal: celetis daemon start.';
+const RESTART = 'To start the daemon again, run celetis daemon start in a terminal, in the main checkout.';
 
 export type PostOutcome =
   | { status: 'accepted'; body: unknown }
