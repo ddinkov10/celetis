@@ -1189,7 +1189,7 @@ function TodayModule() {
       // coordinator.ts:474 (each pass derives the attention states again)
       DAEMON_RESTARTS: {},
       // coordinator.ts:299 (the end of the session removes its record and its note items)
-      COORDINATOR_SESSION_ENDS: { guard: 'sessionOpen', actions: assign({ open: false }) },
+      SESSION_ENDS: { guard: 'sessionOpen', actions: assign({ open: false }) },
     },
     states: {
       calm: {
@@ -1215,17 +1215,17 @@ function TodayModule() {
             meta: { stage: 'The run waits on the board only', kind: 'you' },
             entry: assign({ place: 'the board only' }),
             // coordinator.ts:447 (a person opens the session), SKILL.md:38 (coordinate, part 3: it reads the status of each run)
-            on: { COORDINATOR_SESSION_OPENS: { target: 'reads', actions: assign({ open: true }) } },
+            on: { SESSION_OPENS: { target: 'reads', actions: assign({ open: true }) } },
           },
           reads: {
             meta: { stage: 'The coordinator reads the question', kind: 'run' },
             on: {
               // SKILL.md:83 (coordinate, part 5: the two cases of an answer alone)
-              COORDINATOR_ANSWERS: { target: 'sends', actions: assign({ words: 'the coordinator' }) },
+              FACTORY_ANSWERS: { target: 'sends', actions: assign({ words: 'the factory' }) },
               // SKILL.md:87 (coordinate, part 5: ask the maintainer)
-              COORDINATOR_ASKS_YOU: 'waits',
+              QUESTION_NEEDS_YOU: 'waits',
               // coordinator.ts:299
-              COORDINATOR_SESSION_ENDS: { target: 'unseen', actions: assign({ open: false }) },
+              SESSION_ENDS: { target: 'unseen', actions: assign({ open: false }) },
             },
           },
           waits: {
@@ -1235,7 +1235,7 @@ function TodayModule() {
               // SKILL.md:89 (coordinate, part 5: send the answer of the maintainer)
               YOU_ANSWER_IN_SESSION: { target: 'sends', actions: assign({ words: 'you', place: 'nowhere' }) },
               // coordinator.ts:299
-              COORDINATOR_SESSION_ENDS: { target: 'unseen', actions: assign({ open: false }) },
+              SESSION_ENDS: { target: 'unseen', actions: assign({ open: false }) },
             },
           },
           sends: {
@@ -1262,15 +1262,15 @@ function TodayModule() {
   const isWaiting = (s) => s.matches({ question: 'waits' }) || s.matches({ question: 'unseen' });
   const events = [
     ['RUN_ASKS', 'A run asks a question'],
-    ['COORDINATOR_ANSWERS', 'The coordinator answers alone'],
-    ['COORDINATOR_ASKS_YOU', 'The coordinator needs your answer'],
-    ['YOU_ANSWER_IN_SESSION', 'You answer in the coordinator session'],
+    ['FACTORY_ANSWERS', 'The factory answers without you'],
+    ['QUESTION_NEEDS_YOU', 'The question needs your answer'],
+    ['YOU_ANSWER_IN_SESSION', 'You answer in the session'],
     ['YOU_ANSWER_IN_RUN', 'You answer in the tab of the run'],
     ['ANSWER_REACHES_RUN', 'The answer is sent to the run'],
     ['RUN_SHOWS_ANSWER', 'The screen of the run shows the answer'],
     ['RUN_STILL_WAITS', 'The screen of the run shows no answer'],
-    ['COORDINATOR_SESSION_ENDS', 'The coordinator session ends'],
-    ['COORDINATOR_SESSION_OPENS', 'A coordinator session opens'],
+    ['SESSION_ENDS', 'The session that you talk to ends'],
+    ['SESSION_OPENS', 'The session that you talk to opens'],
     ['RUN_ENDS', 'The run ends'],
     ['DAEMON_RESTARTS', 'The daemon restarts'],
   ];
@@ -1284,11 +1284,11 @@ function TodayModule() {
     { id: 'reply', label: 'Last reply in the channel', value: (s) => s.context.reply },
   ];
   const rules = [
-    { id: 'reach', text: 'A question that waits for you shows in the channel, or the coordinator session says that the call failed.',
+    { id: 'reach', text: 'A question that waits for you shows in the channel, or the session that you talk to says that the call failed.',
       check: (s) => (isWaiting(s) && !/channel|failed/.test(s.context.place) ? 'the question shows only in: ' + s.context.place : null) },
     { id: 'one-answer', text: 'A run gets at most one answer to a question.',
       check: (s) => (s.context.answers > 1 ? 'the run got ' + s.context.answers + ' answers' : null) },
-    { id: 'whose-words', text: 'Only you or the coordinator make a decision for a run.',
+    { id: 'whose-words', text: 'Only you, the chief, or the coordinator make a decision for a run.',
       check: (s) => (s.context.words === 'another person' ? 'the run got the words of another person' : null) },
     { id: 'one-comment', text: 'A question has at most one comment in the channel.',
       check: (s) => (s.context.comments > 1 ? 'the question has ' + s.context.comments + ' comments' : null) },
@@ -1302,8 +1302,8 @@ function ProposedModule() {
   const { setup, assign } = XState;
   const fresh = assign({ place: 'nowhere', answers: 0, words: 'none', comments: 0, had: true, reply: 'none', tries: 0, from: 'none' });
   const got = ({ context }) => context.answers + 1;
-  const posted = assign({ comments: ({ context }) => context.comments + 1, place: ({ context }) => (context.open ? 'the coordinator session and the channel' : 'the channel') });
-  const told = assign({ place: 'the coordinator session, which says that the call failed', tries: 0 });
+  const posted = assign({ comments: ({ context }) => context.comments + 1, place: ({ context }) => (context.open ? 'the chief session and the channel' : 'the channel') });
+  const told = assign({ place: 'the chief session, which says that the call failed', tries: 0 });
   const closes = assign({ open: false, place: ({ context }) => (/channel/.test(context.place) ? 'the channel' : /failed/.test(context.place) ? 'the board only, after the session said that the call failed' : context.place) });
   const late = assign({ reply: 'This question is closed. The run already went on.' });
   const machine = setup({ guards: {
@@ -1332,7 +1332,7 @@ function ProposedModule() {
             { guard: 'sessionOpen', target: 'question.reads', actions: fresh },
             { guard: 'sessionClosed', target: 'question.opens', actions: fresh },
           ],
-          COORDINATOR_SESSION_ENDS: { guard: 'sessionOpen', actions: assign({ open: false }) },
+          SESSION_ENDS: { guard: 'sessionOpen', actions: assign({ open: false }) },
         },
       },
       question: {
@@ -1340,7 +1340,7 @@ function ProposedModule() {
         on: {
           YOU_ANSWER_IN_RUN: { target: 'calm', actions: assign({ answers: got, words: 'you', place: 'nowhere' }) },
           YOU_ANSWER_IN_SESSION: { guard: 'openNoAnswer', target: '.sends', actions: assign({ words: 'you', from: 'session', place: 'nowhere' }) },
-          COORDINATOR_SESSION_ENDS: [
+          SESSION_ENDS: [
             { guard: 'openFromChannel', target: '.returns', actions: closes },
             { guard: 'sessionOpen', actions: closes },
           ],
@@ -1348,15 +1348,15 @@ function ProposedModule() {
         },
         states: {
           opens: {
-            meta: { stage: 'The daemon opens a coordinator session', kind: 'run' },
-            on: { COORDINATOR_SESSION_OPENS: { target: 'reads', actions: assign({ open: true }) } },
+            meta: { stage: 'The daemon opens a chief session', kind: 'run' },
+            on: { SESSION_OPENS: { target: 'reads', actions: assign({ open: true }) } },
           },
           reads: {
-            meta: { stage: 'The coordinator reads the question', kind: 'run' },
+            meta: { stage: 'The coordinator and the chief read the question', kind: 'run' },
             on: {
-              COORDINATOR_ANSWERS: { target: 'sends', actions: assign({ words: 'the coordinator', from: 'session' }) },
-              COORDINATOR_ASKS_YOU: 'posts',
-              COORDINATOR_SESSION_ENDS: { target: 'opens', actions: assign({ open: false }) },
+              FACTORY_ANSWERS: { target: 'sends', actions: assign({ words: 'the factory', from: 'session' }) },
+              QUESTION_NEEDS_YOU: 'posts',
+              SESSION_ENDS: { target: 'opens', actions: assign({ open: false }) },
             },
           },
           posts: {
@@ -1389,13 +1389,13 @@ function ProposedModule() {
                 { guard: 'channelAndOpen', target: 'sends', actions: assign({ words: 'you', from: 'channel', place: 'nowhere' }) },
                 { guard: 'channelAndClosed', target: 'returns', actions: assign({ words: 'you', from: 'channel', place: 'nowhere' }) },
               ],
-              COORDINATOR_ASKS_YOU: { guard: 'failedAndOpen', target: 'posts' },
+              QUESTION_NEEDS_YOU: { guard: 'failedAndOpen', target: 'posts' },
               OTHER_PERSON_ANSWERS: { guard: 'inChannel', actions: assign({ reply: 'Only the maintainer can answer this question.' }) },
             },
           },
           returns: {
-            meta: { stage: 'The daemon opens a coordinator session for your reply', kind: 'run' },
-            on: { COORDINATOR_SESSION_OPENS: { target: 'sends', actions: assign({ open: true }) } },
+            meta: { stage: 'The daemon opens a chief session for your reply', kind: 'run' },
+            on: { SESSION_OPENS: { target: 'sends', actions: assign({ open: true }) } },
           },
           sends: {
             meta: { stage: 'The answer goes to the run', kind: 'run' },
@@ -1418,15 +1418,15 @@ function ProposedModule() {
   const isWaiting = (s) => s.matches({ question: 'waits' });
   const events = [
     ['RUN_ASKS', 'A run asks a question'],
-    ['COORDINATOR_ANSWERS', 'The coordinator answers alone'],
-    ['COORDINATOR_ASKS_YOU', 'The coordinator needs your answer'],
-    ['YOU_ANSWER_IN_SESSION', 'You answer in the coordinator session'],
+    ['FACTORY_ANSWERS', 'The factory answers without you'],
+    ['QUESTION_NEEDS_YOU', 'The question needs your answer'],
+    ['YOU_ANSWER_IN_SESSION', 'You answer in the session'],
     ['YOU_ANSWER_IN_RUN', 'You answer in the tab of the run'],
     ['ANSWER_REACHES_RUN', 'The answer is sent to the run'],
     ['RUN_SHOWS_ANSWER', 'The screen of the run shows the answer'],
     ['RUN_STILL_WAITS', 'The screen of the run shows no answer'],
-    ['COORDINATOR_SESSION_ENDS', 'The coordinator session ends'],
-    ['COORDINATOR_SESSION_OPENS', 'A coordinator session opens'],
+    ['SESSION_ENDS', 'The session that you talk to ends'],
+    ['SESSION_OPENS', 'The session that you talk to opens'],
     ['DAEMON_RESTARTS', 'The daemon restarts'],
     ['COMMENT_APPEARS', 'The question appears in the channel'],
     ['COMMENT_REFUSED', 'The channel refuses the question'],
@@ -1440,8 +1440,8 @@ function ProposedModule() {
     ['RUN_ENDS', 'The run ends'],
 
   ];
-  const guardText = { sessionOpen: 'if a coordinator session is open', sessionClosed: 'if no coordinator session is open', inChannel: 'if the question is in the channel', channelAndOpen: 'if the question is in the channel and a coordinator session is open', channelAndClosed: 'if the question is in the channel and no coordinator session is open', hasAnswer: 'if the question has an answer', openNoAnswer: 'if a coordinator session is open and there is no answer yet', openFromChannel: 'if the answer came from the channel', failedAndOpen: 'if the question is not in the channel', firstTry: 'if this is the first try', triedAndOpen: 'if this is the second try and a coordinator session is open', triedAndClosed: 'if this is the second try and no coordinator session is open' };
-  const guardReasons = { sessionOpen: 'no coordinator session is open', sessionClosed: 'a coordinator session is open', inChannel: 'the question is not in the channel', channelAndOpen: 'the question is not in the channel, or no coordinator session is open', channelAndClosed: 'the question is not in the channel, or a coordinator session is open', hasAnswer: 'no question has an answer yet', openNoAnswer: 'no coordinator session is open, or the question has an answer', openFromChannel: 'the answer did not come from the channel', failedAndOpen: 'the question is already in the channel', firstTry: 'this is the second try', triedAndOpen: 'this is the first try', triedAndClosed: 'this is the first try' };
+  const guardText = { sessionOpen: 'if a chief session is open', sessionClosed: 'if no chief session is open', inChannel: 'if the question is in the channel', channelAndOpen: 'if the question is in the channel and a chief session is open', channelAndClosed: 'if the question is in the channel and no chief session is open', hasAnswer: 'if the question has an answer', openNoAnswer: 'if a chief session is open and there is no answer yet', openFromChannel: 'if the answer came from the channel', failedAndOpen: 'if the question is not in the channel', firstTry: 'if this is the first try', triedAndOpen: 'if this is the second try and a chief session is open', triedAndClosed: 'if this is the second try and no chief session is open' };
+  const guardReasons = { sessionOpen: 'no chief session is open', sessionClosed: 'a chief session is open', inChannel: 'the question is not in the channel', channelAndOpen: 'the question is not in the channel, or no chief session is open', channelAndClosed: 'the question is not in the channel, or a chief session is open', hasAnswer: 'no question has an answer yet', openNoAnswer: 'no chief session is open, or the question has an answer', openFromChannel: 'the answer did not come from the channel', failedAndOpen: 'the question is already in the channel', firstTry: 'this is the second try', triedAndOpen: 'this is the first try', triedAndClosed: 'this is the first try' };
   const fields = [
     { id: 'place', label: 'Your question shows in', value: (s) => s.context.place, check: true },
     { id: 'answers', label: 'Answers that the run got', value: (s) => s.context.answers, check: true },
@@ -1450,11 +1450,11 @@ function ProposedModule() {
     { id: 'reply', label: 'Last reply in the channel', value: (s) => s.context.reply },
   ];
   const rules = [
-    { id: 'reach', text: 'A question that waits for you shows in the channel, or the coordinator session says that the call failed.',
+    { id: 'reach', text: 'A question that waits for you shows in the channel, or the session that you talk to says that the call failed.',
       check: (s) => (isWaiting(s) && !/channel|failed/.test(s.context.place) ? 'the question shows only in: ' + s.context.place : null) },
     { id: 'one-answer', text: 'A run gets at most one answer to a question.',
       check: (s) => (s.context.answers > 1 ? 'the run got ' + s.context.answers + ' answers' : null) },
-    { id: 'whose-words', text: 'Only you or the coordinator make a decision for a run.',
+    { id: 'whose-words', text: 'Only you, the chief, or the coordinator make a decision for a run.',
       check: (s) => (s.context.words === 'another person' ? 'the run got the words of another person' : null) },
     { id: 'one-comment', text: 'A question has at most one comment in the channel.',
       check: (s) => (s.context.comments > 1 ? 'the question has ' + s.context.comments + ' comments' : null) },
@@ -1470,7 +1470,7 @@ function ProposedModule() {
 const FLOWS = [{ key: 'today', name: 'Today', module: TodayModule }, { key: 'proposed', name: 'Proposed', module: ProposedModule }];
 const DEMO = {
   "title": "How a question of a run reaches you",
-  "subtitle": "A run needs a person. The question goes to the coordinator, then to you in the channel, and your answer goes back to the run.",
+  "subtitle": "A run needs a person. The factory settles what it can. A question that needs you goes to you in the channel, and your answer goes back to the run.",
   "freeStory": "Start with nothing that waits, and click any step that is allowed now.",
   "groups": {
     "question": [
@@ -1486,7 +1486,7 @@ const DEMO = {
       "story": "You are away. A run needs your answer. The question appears in the channel. Another factory writes a comment under your name, then you answer, and the run goes on.",
       "actions": [
         "run-asks",
-        "coordinator-asks-you",
+        "question-needs-you",
         "comment-appears",
         "factory-comment-comes",
         "you-answer-in-channel",
@@ -1495,14 +1495,14 @@ const DEMO = {
     },
     {
       "key": "nobody-there",
-      "tab": "No coordinator, refused post",
+      "tab": "No session, refused post",
       "kind": "edge",
-      "story": "No coordinator session is open when a run asks, and then the channel refuses the question, for example because the key is not valid any more.",
+      "story": "No session that you talk to is open when a run asks, and then the channel refuses the question, for example because the key is not valid any more.",
       "actions": [
-        "coordinator-session-ends",
+        "session-ends",
         "run-asks",
-        "coordinator-session-opens",
-        "coordinator-asks-you",
+        "session-opens",
+        "question-needs-you",
         "comment-refused",
         "you-answer-in-session"
       ]
@@ -1511,14 +1511,14 @@ const DEMO = {
       "key": "session-closes",
       "tab": "Session closes, you reply",
       "kind": "lifecycle",
-      "story": "The question is in the channel, and then the coordinator session closes. You answer in the channel, and the daemon opens a new coordinator session for your reply.",
+      "story": "The question is in the channel, and then the session that you talk to closes. You answer in the channel, and the daemon opens a new chief session for your reply.",
       "actions": [
         "run-asks",
-        "coordinator-asks-you",
+        "question-needs-you",
         "comment-appears",
-        "coordinator-session-ends",
+        "session-ends",
         "you-answer-in-channel",
-        "coordinator-session-opens",
+        "session-opens",
         "answer-reaches-run"
       ]
     },
@@ -1526,15 +1526,15 @@ const DEMO = {
       "key": "fails-twice",
       "tab": "Post fails, then a new try",
       "kind": "edge",
-      "story": "The connection drops two times and the question is not on the work item. The coordinator says so, and posts again later. Then the run ends.",
+      "story": "The connection drops two times and the question is not on the work item. The chief says so, and posts again later. Then the run ends.",
       "actions": [
         "run-asks",
-        "coordinator-asks-you",
+        "question-needs-you",
         "connection-drops",
         "comment-not-found",
         "connection-drops",
         "comment-not-found",
-        "coordinator-asks-you",
+        "question-needs-you",
         "comment-appears",
         "run-ends"
       ]
@@ -1546,7 +1546,7 @@ const DEMO = {
       "story": "The daemon restarts while it posts the question. Then a colleague answers the question before you do.",
       "actions": [
         "run-asks",
-        "coordinator-asks-you",
+        "question-needs-you",
         "daemon-restarts",
         "comment-found",
         "other-person-answers",
@@ -1557,10 +1557,10 @@ const DEMO = {
       "key": "answer-in-the-run",
       "tab": "Answer in the run tab",
       "kind": "staleness",
-      "story": "You answer in the coordinator session, and then you also answer in the tab of the run before the first answer is sent.",
+      "story": "You answer in the session that you talk to, and then you also answer in the tab of the run before the first answer is sent.",
       "actions": [
         "run-asks",
-        "coordinator-asks-you",
+        "question-needs-you",
         "comment-appears",
         "you-answer-in-session",
         "you-answer-in-run",
@@ -1571,10 +1571,10 @@ const DEMO = {
       "key": "late-answer",
       "tab": "A late second answer",
       "kind": "repeat",
-      "story": "You answer in the coordinator session. Later you also answer the old question in the channel.",
+      "story": "You answer in the session that you talk to. Later you also answer the old question in the channel.",
       "actions": [
         "run-asks",
-        "coordinator-asks-you",
+        "question-needs-you",
         "comment-appears",
         "you-answer-in-session",
         "answer-reaches-run",
@@ -1588,7 +1588,7 @@ const DEMO = {
       "story": "The daemon restarts while your answer goes to the run. The run can have the answer already.",
       "actions": [
         "run-asks",
-        "coordinator-asks-you",
+        "question-needs-you",
         "comment-appears",
         "you-answer-in-session",
         "daemon-restarts",
@@ -1602,7 +1602,7 @@ const DEMO = {
       "story": "The channel gives your answer to the factory two times.",
       "actions": [
         "run-asks",
-        "coordinator-asks-you",
+        "question-needs-you",
         "comment-appears",
         "you-answer-in-channel",
         "same-comment-comes-again",
@@ -1617,12 +1617,12 @@ const DEMO = {
       "actions": [
         "you-answer-in-channel",
         "run-asks",
-        "coordinator-answers",
+        "factory-answers",
         "answer-reaches-run"
       ]
     }
   ],
-  "about": "The question: does each question that needs you reach you one time, also away from the screen, and does the run get one answer? This is a compare demo. Today is the flow from a waiting run to the coordinator session. One thread shows; two questions at the same time do not touch each other. A permission dialog of the host is outside the demo: you answer it in the tab of the run. Each waiting run also shows on the board in both flows; the demo names the board only when no other place shows the question. No state is an end state: each flow returns to Nothing waits. A detail that a colleague can give about the own request is in the other demo."
+  "about": "The question: does each question that needs you reach you one time, also away from the screen, and does the run get one answer? This is a compare demo. Today is the flow of the trunk, where you talk to the coordinator session. The new flow is the flow after issue 668, where you talk to the chief session above the coordinator. How a question goes from the coordinator to the chief is in the demo of issue 668. One thread shows; two questions at the same time do not touch each other. A permission dialog of the host is outside the demo: you answer it in the tab of the run. Each waiting run also shows on the board in both flows; the demo names the board only when no other place shows the question. No state is an end state: each flow returns to Nothing waits. A detail that a colleague can give about the own request is in the other demo."
 };
 </script>
 <!-- end of slot: config -->
