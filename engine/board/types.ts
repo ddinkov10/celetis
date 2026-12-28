@@ -22,6 +22,7 @@ import type { TrackerKind } from '../lib/tracker/grammar.ts';
 import type { IssueKey } from '../lib/tracker/key.ts';
 import type { UpdateStage } from '../lib/update/types.ts';
 import type { Level, RowSource, StartPair } from '../lib/workflow/effort.ts';
+import type { Tone } from './tones.ts';
 
 export type {
   Diff,
@@ -276,7 +277,7 @@ export type PaletteItem = MenuEntry & {
   number: IssueKey | null;
   group: string;
   context?: string;
-  tone?: string | null;
+  tone?: Tone | null;
   isGoTo?: boolean;
   isAlternate?: boolean;
 };

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { SectionLabel } from '../board/parts.tsx';
 import { FIND_KEY } from '../shell.ts';
 import { shellStore, useShellStore } from '../store.ts';
 import { Dialog, DialogBody } from '../ui/dialog.tsx';
@@ -73,7 +74,9 @@ export function Shortcuts() {
         >
           {GROUPS.map(([name, rows]) => (
             <section key={name} className="px-4">
-              <h3 className="m-0 pt-3.5 pb-1 text-xs font-semibold text-foreground">{name}</h3>
+              <SectionLabel level="h3" className="pt-3.5 pb-1">
+                {name}
+              </SectionLabel>
               <dl className="m-0">
                 {rows.map(([caps, text]) => (
                   <div key={text} className="flex min-h-[30px] flex-row-reverse items-center gap-4 py-1">
@@ -94,7 +97,7 @@ export function Shortcuts() {
             id="keys-dialog"
             label="Single-key shortcuts"
             help="The keys of a focused card always work."
-            className="m-0 w-full border-0 p-0"
+            className="w-full border-0 p-0"
           >
             <Switch id="keys-dialog" checked={keys} onCheckedChange={(next) => shellStore.setKeys(next)} />
           </SettingsRow>

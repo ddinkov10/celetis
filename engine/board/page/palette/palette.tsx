@@ -5,34 +5,38 @@ import { grammar } from '../../../lib/tracker/grammar.ts';
 import type { PaletteItem } from '../../types.ts';
 import { exactNumber, filterItems } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { Empty } from '../board/parts.tsx';
+import { INK } from '../board/row.tsx';
 import { Dialog, DialogCloseButton } from '../ui/dialog.tsx';
 import { Kbd } from '../ui/kbd.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { paletteStore, usePalette } from './state.ts';
 
 const ROW =
-  'group/item flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-[0.8125rem] text-card-foreground phone:min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 data-highlighted:bg-accent data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-ring [&_.icon]:size-[15px] [&_.icon]:flex-none';
+  'group/item flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1 text-[0.8125rem] text-card-foreground phone:min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.42] data-highlighted:bg-accent data-highlighted:outline-2 data-highlighted:-outline-offset-2 data-highlighted:outline-ring [&_.icon]:size-[15px] [&_.icon]:flex-none';
 
 const option = (item: PaletteItem, index: number, isKeyed: boolean) => {
   const isIssue = item.number !== null && !isKeyed;
+  const tone = item.tone === 'neutral' ? null : item.tone;
   return (
     <Autocomplete.Item
       key={index}
       value={item}
       index={index}
-      className={cn(
-        ROW,
-        item.tone === 'needs'
-          ? '[&_.icon]:text-needs'
-          : '[&_.icon]:text-muted-foreground data-highlighted:[&_.icon]:text-foreground',
-      )}
+      className={cn(ROW, !tone && '[&_.icon]:text-muted-foreground data-highlighted:[&_.icon]:text-foreground')}
       aria-disabled={item.isDisabled ? 'true' : undefined}
       aria-label={isIssue ? `${item.label}, #${item.number}, ${item.context}` : undefined}
       title={item.title || undefined}
       render={(props, state) => <div {...{ ...props, 'aria-selected': state.highlighted }} />}
       onClick={() => paletteStore.pick(item)}
     >
-      <Icon name={item.icon} />
+      {tone ? (
+        <span className={cn('flex flex-none', INK[tone])}>
+          <Icon name={item.icon} />
+        </span>
+      ) : (
+        <Icon name={item.icon} />
+      )}
       {isIssue ? (
         <span className="flex min-w-0 flex-1 items-center gap-x-2.5 phone:flex-col phone:items-start phone:gap-y-0.5">
           <span className="min-w-0 flex-1 truncate text-foreground phone:w-full">
@@ -53,7 +57,11 @@ const option = (item: PaletteItem, index: number, isKeyed: boolean) => {
 
 const sections = (shown: PaletteItem[], query: string) => {
   if (shown.length === 0)
-    return <p className="mx-2.5 my-[18px] text-[0.8125rem] text-muted-foreground">No card or command matches.</p>;
+    return (
+      <div className="mx-2.5 my-[18px]">
+        <Empty title="No card or command matches" isFlush />
+      </div>
+    );
   const exact = exactNumber(query);
   const keyed = exact === undefined ? undefined : shown.find((item) => item.number === exact);
   const keyedHeading = `#${exact} ${keyed?.context ?? ''}`;
@@ -70,7 +78,7 @@ const sections = (shown: PaletteItem[], query: string) => {
   });
   return parts.map((part) => (
     <Autocomplete.Group key={part.id}>
-      <Autocomplete.GroupLabel className="px-2.5 pt-2.5 pb-1.5 font-sans text-xs leading-none font-semibold text-muted-foreground">
+      <Autocomplete.GroupLabel className="px-2.5 pt-2.5 pb-1.5 font-sans text-xs leading-none font-semibold text-card-foreground">
         {part.heading}
       </Autocomplete.GroupLabel>
       {part.options}

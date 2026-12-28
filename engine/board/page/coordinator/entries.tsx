@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import { memo } from 'react';
 import type { CoordinatorKey } from '../../../lib/coordinator/types.ts';
 import type { ChatBlock, ChatCall, ChatEntry, ChatInline, ChatText } from '../../types.ts';
-import { clock } from '../../view.ts';
+import { age, clock } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { Link } from '../board/parts.tsx';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx';
@@ -21,11 +21,11 @@ const SUMMARY = 'min-w-0 truncate text-[0.71875rem] leading-[1.4] font-normal ta
 const STACK = '[&_:is(li,blockquote)>*+*]:mt-[7px]';
 const HEADINGS = ['h3', 'h4', 'h5', 'h6'] as const;
 
-const seconds = (calls: readonly ChatCall[]) => {
+const duration = (calls: readonly ChatCall[]) => {
   const starts = calls.map((call) => Date.parse(call.startedAt ?? ''));
   const ends = calls.map((call) => Date.parse(call.endedAt ?? ''));
   if ([...starts, ...ends].some(Number.isNaN)) return null;
-  return Math.round((Math.max(...ends) - Math.min(...starts)) / 1000);
+  return age(new Date(Math.min(...starts)).toISOString(), Math.max(...ends));
 };
 
 const steps = (count: number) => `${count} step${count === 1 ? '' : 's'}`;
@@ -154,10 +154,10 @@ function Call({ call, onToggle }: { call: ChatCall; onToggle: OnToggle }) {
 function Run({ entry, onToggle }: { entry: Extract<ChatEntry, { kind: 'steps' }>; onToggle: OnToggle }) {
   const isLive = entry.calls.some((call) => call.state === 'runs' || call.state === 'waits');
   const failed = entry.calls.filter((call) => call.state === 'failed').length;
-  const time = isLive ? null : seconds(entry.calls);
+  const time = isLive ? null : duration(entry.calls);
   const words = isLive
     ? `Running ${steps(entry.calls.length)}`
-    : `Ran ${steps(entry.calls.length)}${failed ? `, ${failed} failed` : ''}${time === null ? '' : ` · ${time}s`}`;
+    : `Ran ${steps(entry.calls.length)}${failed ? `, ${failed} failed` : ''}${time === null ? '' : ` · ${time}`}`;
   const row = `s:${entry.id}`;
   const isOpen = useCoordinator((state) => state.openRows.get(row) ?? isLive);
   return (

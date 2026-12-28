@@ -7,7 +7,8 @@ import { clock } from '../../view.ts';
 import { issueKey, readIssue } from '../query.ts';
 import { Badge } from '../ui/badge.tsx';
 import { IssueMarkdown } from './markdown.tsx';
-import { IssueState, WARNING } from './parts.tsx';
+import { IssueState } from './meta.tsx';
+import { Empty, WARNING } from './parts.tsx';
 
 const HEAD = 'flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-normal text-muted-foreground';
 const NO_ITEMS: ReadonlySet<string> = new Set();
@@ -99,11 +100,7 @@ export function Conversation({
           <ol className="m-0 flex list-none flex-col gap-4 p-0 [&>li+li]:border-t [&>li+li]:border-border [&>li+li]:pt-4">
             <li className="flex flex-col gap-2">
               <h3 className="m-0 text-xs leading-normal font-medium text-card-foreground">Description</h3>
-              {body ? (
-                <IssueMarkdown text={body} images={view.images} />
-              ) : (
-                <p className="m-0 text-sm text-muted-foreground">No description.</p>
-              )}
+              {body ? <IssueMarkdown text={body} images={view.images} /> : <Empty title="No description" isFlush />}
             </li>
             {view.items.map((item) => (
               <Item key={item.id} item={item} images={view.images} isNew={fresh.has(item.id)} />

@@ -203,9 +203,6 @@
   .my-\[18px\] {
     margin-block: 18px;
   }
-  .ms-4 {
-    margin-inline-start: calc(var(--spacing) * 4);
-  }
   .-me-1\.5 {
     margin-inline-end: calc(var(--spacing) * -1.5);
   }
@@ -352,10 +349,6 @@
   .size-\[26px\] {
     width: 26px;
     height: 26px;
-  }
-  .size-\[30px\] {
-    width: 30px;
-    height: 30px;
   }
   .h-\(--collapsible-panel-height\) {
     height: var(--collapsible-panel-height);
@@ -521,9 +514,6 @@
   }
   .w-\[18px\] {
     width: 18px;
-  }
-  .w-\[calc\(100\%-16px\)\] {
-    width: calc(100% - 16px);
   }
   .w-\[clamp\(360px\,30vw\,452px\)\] {
     width: clamp(360px, 30vw, 452px);
@@ -1076,22 +1066,10 @@
       background-color: color-mix(in srgb,var(--amber) 9%,transparent);
     }
   }
-  .bg-\[color-mix\(in_srgb\,var\(--amber\)_13\%\,transparent\)\] {
-    background-color: var(--amber);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in srgb,var(--amber) 13%,transparent);
-    }
-  }
   .bg-\[color-mix\(in_srgb\,var\(--danger\)_8\%\,transparent\)\] {
     background-color: var(--danger);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in srgb,var(--danger) 8%,transparent);
-    }
-  }
-  .bg-\[color-mix\(in_srgb\,var\(--danger\)_13\%\,transparent\)\] {
-    background-color: var(--danger);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in srgb,var(--danger) 13%,transparent);
     }
   }
   .bg-\[color-mix\(in_srgb\,var\(--danger\)_14\%\,transparent\)\] {
@@ -1130,12 +1108,6 @@
       background-color: color-mix(in srgb,var(--needs-tint) 10%,transparent);
     }
   }
-  .bg-\[color-mix\(in_srgb\,var\(--needs-tint\)_13\%\,transparent\)\] {
-    background-color: var(--needs-tint);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in srgb,var(--needs-tint) 13%,transparent);
-    }
-  }
   .bg-\[color-mix\(in_srgb\,var\(--ready\)_8\%\,transparent\)\] {
     background-color: var(--ready);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1146,12 +1118,6 @@
     background-color: var(--ready);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in srgb,var(--ready) 14%,transparent);
-    }
-  }
-  .bg-\[color-mix\(in_srgb\,var\(--working\)_13\%\,transparent\)\] {
-    background-color: var(--working);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in srgb,var(--working) 13%,transparent);
     }
   }
   .bg-accent {
@@ -1304,9 +1270,6 @@
   .px-\[5px\] {
     padding-inline: 5px;
   }
-  .px-\[7px\] {
-    padding-inline: 7px;
-  }
   .px-\[9px\] {
     padding-inline: 9px;
   }
@@ -1366,12 +1329,6 @@
   }
   .py-px {
     padding-block: 1px;
-  }
-  .ps-0 {
-    padding-inline-start: 0px;
-  }
-  .pe-4 {
-    padding-inline-end: calc(var(--spacing) * 4);
   }
   .pt-0 {
     padding-top: 0px;
@@ -1466,9 +1423,6 @@
   .pb-px {
     padding-bottom: 1px;
   }
-  .pl-1 {
-    padding-left: var(--spacing);
-  }
   .pl-1\.5 {
     padding-left: calc(var(--spacing) * 1.5);
   }
@@ -1556,10 +1510,6 @@
   }
   .text-\[1\.75rem\] {
     font-size: 1.75rem;
-  }
-  .leading-4 {
-    --tw-leading: calc(var(--spacing) * 4);
-    line-height: calc(var(--spacing) * 4);
   }
   .leading-5 {
     --tw-leading: calc(var(--spacing) * 5);
@@ -1682,12 +1632,6 @@
   .whitespace-pre-wrap {
     white-space: pre-wrap;
   }
-  .text-\[color-mix\(in_srgb\,var\(--fg\)_20\%\,var\(--amber\)\)\] {
-    color: var(--fg);
-    @supports (color: color-mix(in lab, red, red)) {
-      color: color-mix(in srgb,var(--fg) 20%,var(--amber));
-    }
-  }
   .text-\[color-mix\(in_srgb\,var\(--fg\)_20\%\,var\(--needs\)\)\] {
     color: var(--fg);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1698,12 +1642,6 @@
     color: var(--fg);
     @supports (color: color-mix(in lab, red, red)) {
       color: color-mix(in srgb,var(--fg) 30%,var(--danger));
-    }
-  }
-  .text-\[color-mix\(in_srgb\,var\(--fg\)_30\%\,var\(--working\)\)\] {
-    color: var(--fg);
-    @supports (color: color-mix(in lab, red, red)) {
-      color: color-mix(in srgb,var(--fg) 30%,var(--working));
     }
   }
   .text-\[color\:var\(--danger\)\] {
@@ -1747,9 +1685,6 @@
   }
   .text-working {
     color: var(--working);
-  }
-  .not-italic {
-    font-style: normal;
   }
   .tabular-nums {
     --tw-numeric-spacing: tabular-nums;
@@ -1802,10 +1737,6 @@
   }
   .shadow-float {
     --tw-shadow: var(--float);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-  .shadow-none {
-    --tw-shadow: 0 0 #0000;
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   .shadow-raise {
@@ -2308,12 +2239,6 @@
   .aria-disabled\:cursor-wait[aria-disabled="true"] {
     cursor: wait;
   }
-  .aria-disabled\:opacity-45[aria-disabled="true"] {
-    opacity: 45%;
-  }
-  .aria-disabled\:opacity-50[aria-disabled="true"] {
-    opacity: 50%;
-  }
   .aria-disabled\:opacity-70[aria-disabled="true"] {
     opacity: 70%;
   }
@@ -2717,9 +2642,6 @@
     .phone\:my-0\.5 {
       margin-block: calc(var(--spacing) * 0.5);
     }
-    .phone\:ms-3 {
-      margin-inline-start: calc(var(--spacing) * 3);
-    }
     .phone\:mr-0 {
       margin-right: 0px;
     }
@@ -2763,9 +2685,6 @@
     .phone\:min-h-11 {
       min-height: calc(var(--spacing) * 11);
     }
-    .phone\:min-h-12 {
-      min-height: calc(var(--spacing) * 12);
-    }
     .phone\:min-h-14 {
       min-height: calc(var(--spacing) * 14);
     }
@@ -2774,9 +2693,6 @@
     }
     .phone\:w-11 {
       width: calc(var(--spacing) * 11);
-    }
-    .phone\:w-\[calc\(100\%-12px\)\] {
-      width: calc(100% - 12px);
     }
     .phone\:w-\[calc\(100vw-24px\)\] {
       width: calc(100vw - 24px);
@@ -2945,9 +2861,6 @@
     .phone\:py-6 {
       padding-block: calc(var(--spacing) * 6);
     }
-    .phone\:pe-3 {
-      padding-inline-end: calc(var(--spacing) * 3);
-    }
     .phone\:pt-3 {
       padding-top: calc(var(--spacing) * 3);
     }
@@ -3100,9 +3013,6 @@
     .rail\:text-xs {
       font-size: var(--text-xs);
       line-height: var(--tw-leading, var(--text-xs--line-height));
-    }
-    .rail\:text-\[0\.6875rem\] {
-      font-size: 0.6875rem;
     }
     .rail\:leading-\[1\.1\] {
       --tw-leading: 1.1;
@@ -3262,9 +3172,6 @@
   .\[\&_\.icon\]\:text-muted-foreground .icon {
     color: var(--fg3);
   }
-  .\[\&_\.icon\]\:text-needs .icon {
-    color: var(--needs);
-  }
   .\[\&_\.icon\]\:text-ready .icon {
     color: var(--ready);
   }
@@ -3350,13 +3257,7 @@
   .\[\&_\:where\(p\,ul\,ol\,blockquote\,pre\,h1\,h2\,h3\,h4\,h5\,h6\,hr\)\]\:m-0 :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6, hr) {
     margin: 0px;
   }
-  .\[\&_\[data-handle\]\]\:-ms-\[7px\] [data-handle] {
-    margin-inline-start: calc(7px * -1);
-  }
   @media (max-width: 719px) {
-    .phone\:\[\&_\[data-handle\]\]\:-ms-3 [data-handle] {
-      margin-inline-start: calc(var(--spacing) * -3);
-    }
     .phone\:\[\&_a\]\:inline-flex a {
       display: inline-flex;
     }
@@ -3541,13 +3442,6 @@
     width: calc(var(--spacing) * 4);
     height: calc(var(--spacing) * 4);
   }
-  .\[\&\>\.icon\]\:size-\[13px\] > .icon {
-    width: 13px;
-    height: 13px;
-  }
-  .\[\&\>\.icon\]\:flex-none > .icon {
-    flex: none;
-  }
   .\[\&\>\.icon\]\:text-muted-foreground > .icon {
     color: var(--fg3);
   }
@@ -3557,6 +3451,14 @@
     }
     .motion-safe\:\[\&\>\.icon\]\:animate-turn-slow > .icon {
       animation: var(--animate-turn-slow);
+    }
+  }
+  .\[\&\>\:first-child\]\:-ms-\[7px\] > :first-child {
+    margin-inline-start: calc(7px * -1);
+  }
+  @media (max-width: 719px) {
+    .phone\:\[\&\>\:first-child\]\:-ms-3 > :first-child {
+      margin-inline-start: calc(var(--spacing) * -3);
     }
   }
   .\[\&\>li\+li\]\:border-t > li + li {

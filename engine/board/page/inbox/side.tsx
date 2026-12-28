@@ -1,9 +1,10 @@
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
+import { cardFacts } from '../../facts.ts';
 import type { Board } from '../../types.ts';
 import { age, clock, diffText, keyOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
-import { Mark } from '../board/parts.tsx';
+import { Empty, Mark, StateAge } from '../board/parts.tsx';
 import { openDetails } from '../board/state.ts';
 import { facts } from '../home.ts';
 import { Button } from '../ui/button.tsx';
@@ -89,7 +90,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
         </div>
       )}
       {listed.length + line.length === 0 ? (
-        <p className="m-0 text-sm text-muted-foreground">No agent works now.</p>
+        <Empty title="No agent runs" isFlush />
       ) : (
         <ol className="m-0 -mx-2 grid list-none p-0" data-list="agents">
           {listed.map((card) => (
@@ -103,12 +104,17 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                 <span className="grid min-w-0 gap-0.5">
                   <span className={cn(TITLE, 'font-medium text-foreground')}>{card.title}</span>
                   <span className={SMALL}>
-                    <span>#{card.number}</span> ·{' '}
                     {[
                       card.step ?? 'holds no slot',
+                      `#${card.number}`,
                       card.diff ? diffText(card.diff) : 'no changes yet',
-                      age(card.since, now),
                     ].join(' · ')}
+                    {cardFacts(card, { isGrouped: false, isAutoOn: false }).hasAge && (
+                      <>
+                        {' · '}
+                        <StateAge card={card} />
+                      </>
+                    )}
                   </span>
                 </span>
               </button>
@@ -124,13 +130,11 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                   {cardOf(board, waiter.issue)?.title ?? `#${waiter.issue}`}
                 </span>
                 <span className={SMALL}>
-                  <span>#{waiter.issue}</span> ·{' '}
-                  {[
-                    at === 0 ? 'Starts next' : 'Waits for a slot',
-                    waiter.step,
-                    waiter.reason,
-                    age(iso(waiter.at), now),
-                  ].join(' · ')}
+                  <span className="font-medium text-card-foreground">
+                    {at === 0 ? 'Starts next' : 'Waits for a slot'}
+                  </span>
+                  {' · '}
+                  {[waiter.step, `#${waiter.issue}`, waiter.reason, age(iso(waiter.at), now)].join(' · ')}
                 </span>
               </span>
             </li>
@@ -182,7 +186,7 @@ export function CurvePanel({ board, now, looked }: { board: Board; now: number; 
           </p>
         </>
       ) : (
-        <p className={cn('m-0', SMALL)}>Too few samples yet for the last 24 hours.</p>
+        <Empty title="Too few samples yet for the last 24 hours" isFlush />
       )}
     </Panel>
   );

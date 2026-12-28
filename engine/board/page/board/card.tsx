@@ -4,7 +4,7 @@ import type { Registry } from '../../../lib/host/names.ts';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { cardFacts } from '../../facts.ts';
 import type { Board, Card as CardData, Column } from '../../types.ts';
-import { age, clockAt, LIVE, retryLead, shortPath } from '../../view.ts';
+import { age, clockAt, retryLead, shortPath } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { buttonVariants } from '../ui/button.tsx';
 import { Card as CardSurface } from '../ui/card.tsx';
@@ -16,7 +16,7 @@ import { type Launch, SLOW_START, SLOW_START_TEXT } from './cards.ts';
 import { HeldPanel } from './held.tsx';
 import { columnId, columnStop, reachable } from './keys.ts';
 import { MetaLine, StateText } from './meta.tsx';
-import { ActionButton, IconButton, Link, PrChips, Timed, UnreadDot, WARNING } from './parts.tsx';
+import { ActionButton, IconButton, Link, PrChips, StateAge, UnreadDot, WARNING } from './parts.tsx';
 import { pressId, type ScreenState, screen, useScreen } from './state.ts';
 
 export type Env = Readonly<{
@@ -203,14 +203,7 @@ export const Card = memo(function Card({
       : []),
     ...(step ? [{ key: 'step', content: <span>{step}</span> }] : []),
     { key: 'number', content: <span>{`#${card.number}`}</span> },
-    ...(hasAge
-      ? [
-          {
-            key: 'age',
-            content: <Timed iso={card.since} isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)} />,
-          },
-        ]
-      : []),
+    ...(hasAge ? [{ key: 'age', content: <StateAge card={card} /> }] : []),
   ];
   const path = pathOf(card);
   const sentence =
@@ -241,7 +234,7 @@ export const Card = memo(function Card({
         aria-labelledby={`t-${cardKey}`}
       >
         <div className="relative">
-          {isUnread && <UnreadDot className="absolute top-[7px] -left-[11px] size-1.5 shadow-none" />}
+          {isUnread && <UnreadDot className="absolute top-[7px] -left-[11px]" />}
           <Heading
             className="m-0 line-clamp-2 min-w-0 font-sans text-base leading-5 font-semibold tracking-[-0.012em] text-pretty text-foreground [overflow-wrap:anywhere] [&_a:hover]:underline [&_a:hover]:decoration-border-strong [&_a:hover]:underline-offset-3"
             id={`t-${cardKey}`}

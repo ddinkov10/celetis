@@ -4,19 +4,25 @@ import type { Sign } from '../../tones.ts';
 import { Icon } from '../app/icon.tsx';
 import { INK } from './row.tsx';
 
-export function StateText({ sign, note, isWhole }: { sign: Sign; note: string | null; isWhole?: boolean }) {
+export function StateText({
+  sign,
+  note,
+  isWhole,
+  isTurning = false,
+}: {
+  sign: Sign;
+  note: string | null;
+  isWhole?: boolean;
+  isTurning?: boolean;
+}) {
   return (
-    <span
-      className={cn(
-        'inline-flex min-w-0 items-start gap-1.5 text-xs leading-5 font-medium',
-        INK[sign.tone],
-        sign.tone === 'neutral' && 'text-card-foreground',
-      )}
-    >
+    <span className={cn('inline-flex min-w-0 items-start gap-1.5 text-xs leading-5 font-medium', INK[sign.tone])}>
       <span
         className={cn(
           'inline-flex h-5 items-center [&_.icon]:size-[13px]',
-          sign.icon === 'works' && 'motion-safe:[&>.icon]:animate-turn-slow',
+          isTurning
+            ? 'motion-safe:[&>.icon]:animate-turn'
+            : sign.icon === 'works' && 'motion-safe:[&>.icon]:animate-turn-slow',
         )}
         aria-hidden="true"
       >
@@ -32,6 +38,13 @@ export function StateText({ sign, note, isWhole }: { sign: Sign; note: string | 
     </span>
   );
 }
+
+export const IssueState = ({ state }: { state: string }) => (
+  <StateText
+    sign={{ tone: 'neutral', icon: state === 'open' ? 'pending' : 'clear', word: state === 'open' ? 'Open' : 'Closed' }}
+    note={null}
+  />
+);
 
 export function MetaLine({ parts, className }: { parts: { key: string; content: ReactNode }[]; className?: string }) {
   return (

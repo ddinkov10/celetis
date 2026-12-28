@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { MenuEntry } from '../../types.ts';
 import { Icon } from '../app/icon.tsx';
 import { AGENT_ICONS } from '../ui.ts';
+import { Badge } from './badge.tsx';
 import { DropdownMenuItem, DropdownMenuSeparator } from './dropdown-menu.tsx';
 import { Kbd } from './kbd.tsx';
 
@@ -31,9 +32,9 @@ export function Entries({ list, close }: { list: () => (MenuEntry | 'rule')[]; c
         <div className="flex min-w-0 items-center gap-2">
           <span>{entry.label}</span>
           {entry.tag && (
-            <em className="flex-none rounded-full bg-accent px-[7px] py-px text-xs text-foreground not-italic">
+            <Badge variant="number" className="flex-none">
               {entry.tag}
-            </em>
+            </Badge>
           )}
         </div>
         {entry.key ? <Kbd>{entry.key}</Kbd> : <span />}

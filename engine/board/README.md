@@ -112,7 +112,7 @@ starts `git`, `gh`, `hc`, and `herdr-app` with no such item.
 **Open work during updates.** The section `Updates` of Control has one update control. The states,
 the labels, and the dialog are in `engine/board/page/update/state.ts` and `engine/board/update/`.
 
-- **Check for updates** starts discovery. **Up to date** says that the installed engine, the
+- **Check for updates** starts discovery. **Up to date** is the text of the row beside the button. It says that the installed engine, the
   registered plugins, and the Claude marketplace clone are at the configured target of each part.
   That target is the head of its branch for a part on a branch. For a plugin that follows a release,
   it is the newest release of the installed major. For the engine, it is `dist-tags.latest` of npm

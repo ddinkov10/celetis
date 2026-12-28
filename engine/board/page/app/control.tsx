@@ -17,7 +17,7 @@ import { Segments } from '../ui/segments.tsx';
 import { SETTINGS_ROW, SettingsCard, SettingsRow } from '../ui/settings.tsx';
 import { Switch } from '../ui/switch.tsx';
 import { capital, SERVER_DOWN } from '../ui.ts';
-import { UpdateControl } from '../update/update.tsx';
+import { UpdateControl, useUpdate } from '../update/update.tsx';
 import { Icon } from './icon.tsx';
 import { SCREEN, ScreenBody, ScreenHeader } from './screen.tsx';
 
@@ -181,6 +181,20 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
   );
 }
 
+function Updates() {
+  const { value } = useUpdate();
+  return (
+    <SettingsRow
+      id="ctl-updates-celetis"
+      label="Engine and plugins"
+      help="An update starts only after your click. The daemon restarts after it."
+      value={value === null ? undefined : <span id="update-value">{value}</span>}
+    >
+      <UpdateControl />
+    </SettingsRow>
+  );
+}
+
 function Preferences() {
   const { theme, notify, keys } = useShellStore((state) => state.settings);
   const isNotifying = useShellStore((state) => state.control.isNotifying);
@@ -215,7 +229,7 @@ function Preferences() {
         type="button"
         onClick={openShortcuts}
         className={cn(
-          'flex min-h-12 w-[calc(100%-16px)] phone:w-[calc(100%-12px)] items-center gap-2 border-0 border-solid bg-transparent py-2.5 ps-0 text-start text-[0.8125rem] text-foreground focus-visible:-outline-offset-2 no-hover:hidden [&:hover_.icon]:text-foreground',
+          'flex min-h-12 w-full items-center gap-2 border-0 border-solid bg-transparent py-2.5 text-start text-[0.8125rem] text-foreground focus-visible:-outline-offset-2 no-hover:hidden [&:hover_.icon]:text-foreground',
           SETTINGS_ROW,
         )}
       >
@@ -253,13 +267,7 @@ export function Control() {
         </SettingsCard>
         <Automation daemon={data?.daemon ?? null} isDown={isError} />
         <SettingsCard id="ctl-updates" title="Updates">
-          <SettingsRow
-            id="ctl-updates-celetis"
-            label="Engine and plugins"
-            help="An update starts only after your click. The daemon restarts after it."
-          >
-            <UpdateControl />
-          </SettingsRow>
+          <Updates />
         </SettingsCard>
         <Preferences />
         <Status data={data} isDown={isError} />

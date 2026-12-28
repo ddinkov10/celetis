@@ -64,12 +64,14 @@ test('a good status read ends a failed status read', async ({ page, board }) => 
   await go(page, 'Control');
   const label = page.locator('#update-open .label');
   await expect(label).toHaveText('Checking…');
+  await expect(page.locator('#update-value')).toHaveCount(0);
   answer = null;
   await nextPoll(page);
   await expect(label).toHaveText('Update check failed');
   answer = status('current');
   await nextPoll(page);
-  await expect(label).toHaveText('Up to date');
+  await expect(label).toHaveText('Check for updates');
+  await expect(page.locator('#update-value')).toHaveText('Up to date');
 });
 
 test('a load after the update deadline reads the new daemon', async ({ page, board }) => {
@@ -114,7 +116,8 @@ test('a load before the update deadline still waits for the new daemon', async (
   );
   await page.goto(board);
   await go(page, 'Control');
-  await expect(page.locator('#update-open .label')).not.toHaveText('Up to date');
+  await expect(page.locator('#update-open .label')).toHaveText('Update in progress');
+  await expect(page.locator('#update-value')).toHaveCount(0);
 });
 
 test('one issue left in the queue is singular', async ({ page, board }) => {

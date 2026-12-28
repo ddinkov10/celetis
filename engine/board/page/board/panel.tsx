@@ -37,19 +37,8 @@ import { capital, copy, safeUrl } from '../ui.ts';
 import { detailActions, onTracker, pathOf, runEntries } from './actions.ts';
 import { Command } from './command.tsx';
 import { Conversation } from './conversation.tsx';
-import { MetaLine, StateText } from './meta.tsx';
-import {
-  ActionButton,
-  IconButton,
-  IssueState,
-  Mark,
-  Num,
-  PrChips,
-  SectionLabel,
-  Timed,
-  useKeptFocus,
-  WARNING,
-} from './parts.tsx';
+import { IssueState, MetaLine, StateText } from './meta.tsx';
+import { ActionButton, IconButton, Mark, Num, PrChips, SectionLabel, Timed, useKeptFocus, WARNING } from './parts.tsx';
 import { StepBar } from './row.tsx';
 import { closeDetails, numberOf, screen, setDetailsTab, useScreen } from './state.ts';
 

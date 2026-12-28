@@ -41,7 +41,7 @@ export function AddList({ queue }: { queue: QueueState }) {
         <CollapsibleTrigger
           className={cn(
             FRAME_INSET,
-            'flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent py-3.5 text-left transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
+            'flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent py-3 text-left transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
           )}
         >
           <span
@@ -84,13 +84,10 @@ export function AddList({ queue }: { queue: QueueState }) {
         <IssueItems
           name="Add from the board"
           empty={shown.length ? null : picked.length ? MISSES : 'No runnable issues are available'}
-          className="border-t border-border"
+          hasTopBorder
         >
           {shown.map((card) => {
             const { number } = card;
-            const facts = [];
-            if (card.step) facts.push({ key: 'next', content: `Next: ${card.step}` });
-            if (card.state) facts.push({ key: 'state', content: cardSign(card).word });
             return (
               <IssueRow
                 key={number}
@@ -98,7 +95,8 @@ export function AddList({ queue }: { queue: QueueState }) {
                 lead={<StateSign sign={READY} isNamed />}
                 number={number}
                 title={card.title ?? `Issue #${number}`}
-                facts={facts}
+                sign={cardSign(card)}
+                step={card.state ? card.step : null}
                 acts={
                   <TextButton
                     text="Add"

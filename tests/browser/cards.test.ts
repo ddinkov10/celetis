@@ -117,7 +117,7 @@ test('no Go to epic without an epic row', async ({ page, board }) => {
   await expect(page.locator(`#tp-board [data-key="k-${A}"]`)).toBeAttached();
   await page.keyboard.press('/');
   await page.getByRole('combobox').fill(`#${EPIC}`);
-  await expect(page.getByText('No card or command matches.')).toBeVisible();
+  await expect(page.getByText('No card or command matches', { exact: true })).toBeVisible();
 });
 
 test('a failure of a card whose press is open shows no session actions', async ({ page, board }) => {

@@ -2,9 +2,8 @@ import { cn } from 'cn';
 import { type FocusEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import type { Registry } from '../../../lib/host/names.ts';
 import type { Pull } from '../../../lib/resolver/types.ts';
-import type { Sign, Tone } from '../../tones.ts';
 import type { Action, Card } from '../../types.ts';
-import { age, agentOf, clock, knownAgent, prFacts } from '../../view.ts';
+import { age, agentOf, clock, knownAgent, LIVE, prFacts } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { Badge } from '../ui/badge.tsx';
 import { Button, buttonVariants, TAP } from '../ui/button.tsx';
@@ -37,18 +36,7 @@ const CHIP_TONES: Record<string, string> = {
     'border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_8%,transparent)] text-caution',
   'review-required': WAITING,
 };
-const TONES: Record<Tone, string> = {
-  needs:
-    'bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--needs))]',
-  working:
-    'bg-[color-mix(in_srgb,var(--working)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--working))]',
-  danger: 'bg-[color-mix(in_srgb,var(--danger)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))]',
-  caution: 'bg-[color-mix(in_srgb,var(--amber)_13%,transparent)] text-[color-mix(in_srgb,var(--fg)_20%,var(--amber))]',
-  neutral: 'bg-accent text-card-foreground',
-};
-
-export const UNREAD =
-  'size-[7px] flex-none rounded-[50%] bg-foreground shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]';
+export const UNREAD = 'size-1.5 flex-none rounded-[50%] bg-foreground';
 
 export function UnreadDot({ className }: { className?: string }) {
   return (
@@ -57,40 +45,6 @@ export function UnreadDot({ className }: { className?: string }) {
     </i>
   );
 }
-
-export function SignBadge({
-  sign,
-  isTurning = false,
-  id,
-  className,
-  children,
-}: {
-  sign: Sign;
-  isTurning?: boolean;
-  id?: string;
-  className?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <Badge
-      id={id}
-      variant="state"
-      className={cn(TONES[sign.tone], isTurning && 'motion-safe:[&>.icon]:animate-turn', className)}
-      title={sign.word}
-    >
-      <Icon name={sign.icon} />
-      <span className="block truncate">{sign.word}</span>
-      {children}
-    </Badge>
-  );
-}
-
-export const IssueState = ({ state }: { state: string }) => (
-  <Badge variant="state" className={TONES.neutral}>
-    <Icon name={state === 'open' ? 'pending' : 'clear'} />
-    <span>{state === 'open' ? 'Open' : 'Closed'}</span>
-  </Badge>
-);
 
 export function SectionLabel({
   level: Level,
@@ -121,6 +75,7 @@ export function Empty({
   icon,
   action,
   id,
+  isFlush = false,
 }: {
   title: string;
   text?: string;
@@ -128,6 +83,7 @@ export function Empty({
   icon?: string;
   action?: ReactNode;
   id?: string;
+  isFlush?: boolean;
 }) {
   if (icon)
     return (
@@ -143,7 +99,7 @@ export function Empty({
       </div>
     );
   return (
-    <p className="empty m-0 px-1 py-2 text-sm text-muted-foreground" tabIndex={-1}>
+    <p className={cn('empty m-0 text-sm text-muted-foreground', isFlush ? 'p-0' : 'px-1 py-2')} tabIndex={-1}>
       <span className="inline-flex items-center gap-1.5 align-top font-medium text-card-foreground [&_.icon]:size-3.5 [&_.icon]:text-ready">
         {isClear && <Icon name="clear" />}
         {title}
@@ -224,6 +180,10 @@ export function Timed({
     </time>
   );
 }
+
+export const StateAge = ({ card }: { card: Card }) => (
+  <Timed iso={card.since} isFine={Boolean(card.sessionId) && LIVE.has(card.state as string)} />
+);
 
 export function Mark({
   card,

@@ -2,7 +2,7 @@ import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { isShown } from '../../domains.ts';
 import { useDomains } from '../board/domain.tsx';
 import { MISSES } from '../board/parts.tsx';
-import { IssueList, IssueRow } from '../board/row.tsx';
+import { IssueItems, IssueRow } from '../board/row.tsx';
 import { IconControl, QueueSection } from './controls.tsx';
 import { type QueueState, queueStore } from './state.ts';
 
@@ -27,7 +27,7 @@ function WaitingRow({
       lead={<span className="text-xs font-medium text-card-foreground tabular-nums">{index + 1}</span>}
       number={number}
       title={card?.title ?? `Issue #${number}`}
-      facts={card?.step ? [{ key: 'next', content: `Next: ${card.step}` }] : []}
+      sign={card?.step ? { tone: 'neutral', icon: 'pending', word: `Next: ${card.step}` } : undefined}
       acts={
         <span className="flex gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 no-hover:opacity-100">
           {(['up', 'down'] as const).map((direction) => (
@@ -61,11 +61,11 @@ export function WaitingList({ queue }: { queue: QueueState }) {
   const empty = shown.length ? null : picked.length ? MISSES : 'No issue waits';
   return (
     <QueueSection title="Up next" count={shown.length}>
-      <IssueList name="Up next" empty={empty}>
+      <IssueItems name="Up next" empty={empty} hasTopBorder>
         {shown.map((number) => (
           <WaitingRow key={number} number={number} waiting={waiting} isFiltered={picked.length > 0} queue={queue} />
         ))}
-      </IssueList>
+      </IssueItems>
     </QueueSection>
   );
 }

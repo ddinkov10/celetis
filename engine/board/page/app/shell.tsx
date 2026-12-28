@@ -43,6 +43,7 @@ const BADGES: Partial<Record<Area, { id: string; count: 'home' | 'board' }>> = {
 
 const needLabel = (name: string, count: number) => (count === 0 ? name : `${name}, ${count} need you`);
 const current = (isCurrent: boolean) => (isCurrent ? ('page' as const) : undefined);
+const COORDINATOR_UNREAD = cn(UNREAD, 'size-[7px] shadow-[0_0_0_3px_color-mix(in_srgb,var(--fg)_14%,transparent)]');
 
 const failedItems = (data: Board | undefined, isDown: boolean): string[] => {
   const name = capital(data?.tracker ?? 'Issues');
@@ -84,13 +85,13 @@ function Intake() {
         aria-busy={pending}
         title={reason ?? 'Open a fresh intake session'}
         onClick={() => shellStore.handlers().intake()}
-        className="h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1] phone:h-11 phone:justify-center phone:px-3"
+        className="h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] phone:h-11 phone:justify-center phone:px-3"
       >
         <Icon name="spark" />
         <span className="label">{pending ? 'Opening…' : 'New intake'}</span>
       </Button>
       {isPhone ? null : (
-        <IntakeReason className="px-2.5 text-xs text-card-foreground [overflow-wrap:anywhere] rail:p-0 rail:text-center rail:text-[0.6875rem]" />
+        <IntakeReason className="px-2.5 text-xs text-card-foreground [overflow-wrap:anywhere] rail:p-0 rail:text-center" />
       )}
     </div>
   );
@@ -180,7 +181,10 @@ function CoordinatorDestination() {
         className="rail:absolute rail:top-1.5 rail:left-[calc(50%+7px)]"
       />
       {mirror.unseen && (
-        <i className={cn(UNREAD, 'rail:absolute rail:top-1.5 rail:left-[calc(50%+18px)]')} aria-hidden="true" />
+        <i
+          className={cn(COORDINATOR_UNREAD, 'rail:absolute rail:top-1.5 rail:left-[calc(50%+18px)]')}
+          aria-hidden="true"
+        />
       )}
     </Destination>
   );
@@ -200,7 +204,7 @@ function Sidebar() {
         </span>
         <h1 className="sr-only">Agent board</h1>
         <span
-          className="min-w-0 truncate text-base leading-none font-semibold tracking-[-0.012em] text-foreground rail:max-w-full rail:text-[0.6875rem] rail:font-medium rail:text-card-foreground"
+          className="min-w-0 truncate text-base leading-none font-semibold tracking-[-0.012em] text-foreground rail:max-w-full rail:text-xs rail:font-medium rail:text-card-foreground"
           id="repo"
           title={data?.repo}
         >
@@ -214,7 +218,7 @@ function Sidebar() {
         onClick={openPalette}
         aria-label="Search or run a step: the cards, history, and commands"
         aria-keyshortcuts="Control+K Meta+K /"
-        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-[0.6875rem] rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
+        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
       >
         <Icon name="search" />
         <span className="min-w-0 flex-1 truncate rail:flex-none rail:text-card-foreground phone:hidden">Search</span>
@@ -361,7 +365,9 @@ function CoordinatorDockItem() {
   return (
     <DockDestination area="coordinator" mark={mirror.mark}>
       <ChatMark state={mirror.state} stale={mirror.stale} className="absolute top-1.5 left-[calc(50%+9px)]" />
-      {mirror.unseen && <i className={cn(UNREAD, 'absolute top-1.5 left-[calc(50%+20px)]')} aria-hidden="true" />}
+      {mirror.unseen && (
+        <i className={cn(COORDINATOR_UNREAD, 'absolute top-1.5 left-[calc(50%+20px)]')} aria-hidden="true" />
+      )}
     </DockDestination>
   );
 }

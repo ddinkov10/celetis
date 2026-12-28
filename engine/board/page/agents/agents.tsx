@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import type { Host } from '../../../lib/config/core.ts';
 import type { QuotaWait } from '../../types.ts';
 import { areaStop } from '../board/state.ts';
+import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
 import { DropdownMenu, DropdownMenuContent } from '../ui/dropdown-menu.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
@@ -18,10 +19,9 @@ const ROOT =
   'group/order relative font-sans text-[0.8125rem] leading-[1.4] font-normal whitespace-normal text-foreground data-[dragging]:cursor-grabbing';
 const HANDLE =
   'grid h-7 w-6 flex-none cursor-grab touch-none place-items-center rounded-sm border-0 bg-transparent text-muted-foreground group-data-[dragging]/order:cursor-grabbing aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring phone:min-h-11 phone:min-w-11 [&:hover]:bg-accent [&:hover]:text-foreground';
-const ROW = 'flex min-h-10 items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 select-none phone:min-h-12';
 const LIST_ROW = cn(
   SETTINGS_ROW,
-  'flex min-h-12 items-center gap-2.5 py-1.5 select-none [&_[data-handle]]:-ms-[7px] phone:[&_[data-handle]]:-ms-3',
+  'flex min-h-12 items-center gap-2.5 py-1.5 select-none [&>:first-child]:-ms-[7px] phone:[&>:first-child]:-ms-3',
 );
 const NOTICE = 'mx-4 phone:mx-3 my-1.5 text-[0.75rem] wrap-anywhere text-card-foreground';
 
@@ -62,9 +62,9 @@ function RowBody({ host, rank, name, detail }: { host: Host; rank: number | null
         </small>
       </span>
       {rank === 1 && (
-        <span className="flex-none rounded-[999px] bg-accent px-[7px] py-px text-[0.6875rem] text-card-foreground">
+        <Badge variant="number" className="flex-none">
           First
-        </span>
+        </Badge>
       )}
     </>
   );
@@ -287,7 +287,10 @@ function AgentOrderBody() {
         {ghost && (
           <div
             ref={preview}
-            className={`fixed z-50 ${ROW} bg-card opacity-95 pointer-events-none [box-shadow:var(--float)]`}
+            className={cn(
+              LIST_ROW,
+              'fixed z-50 rounded-lg border-transparent bg-card opacity-95 pointer-events-none [box-shadow:var(--float)]',
+            )}
             aria-hidden="true"
           >
             <span className={`${HANDLE} px-1.5 py-px text-center`}>

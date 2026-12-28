@@ -1,10 +1,11 @@
+import { cn } from 'cn';
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
 import { Icon } from '../app/icon.tsx';
 import { IssueCount } from '../board/parts.tsx';
+import { FRAME } from '../board/row.tsx';
 import { Button } from '../ui/button.tsx';
-import { FRAME_TITLE } from '../ui/card.tsx';
+import { FRAME_INSET, FRAME_TITLE } from '../ui/card.tsx';
 
-const DISABLED = 'aria-disabled:cursor-default aria-disabled:opacity-50';
 const PHONE_TAP = 'phone:min-h-11 phone:min-w-11';
 const PRESS =
   'active:scale-none active:[transform:scale(0.97)] aria-disabled:active:scale-none aria-disabled:active:[transform:none]';
@@ -34,7 +35,7 @@ export function TextButton({
     <Button
       variant={variant}
       size="action"
-      className={`${PHONE_TAP} ${DISABLED} ${PRESS}`}
+      className={`${PHONE_TAP} ${PRESS}`}
       data-control={control}
       aria-label={label}
       aria-disabled={isDisabled}
@@ -64,7 +65,7 @@ export function IconControl({
     <Button
       variant="icon"
       size="icon"
-      className={`size-[30px] p-1.5 ${PHONE_TAP} ${DISABLED} ${ICON_PRESS}`}
+      className={`${PHONE_TAP} ${ICON_PRESS}`}
       aria-label={label}
       title={title}
       data-control={control}
@@ -81,8 +82,8 @@ export function IconControl({
 
 export function QueueSection({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <div className="flex items-center gap-2 px-1">
+    <section className={FRAME}>
+      <div className={cn(FRAME_INSET, 'flex items-center gap-2 py-3')}>
         <h3 className={FRAME_TITLE}>{title}</h3>
         <IssueCount count={count} />
       </div>

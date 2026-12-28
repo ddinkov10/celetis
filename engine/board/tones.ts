@@ -45,8 +45,12 @@ export function entrySign(state: QueueEntry['state'], hasError: boolean): Sign {
   return state === 'starting' ? sign('starts', 'Starting') : sign('works', 'Works');
 }
 
-export const startedSign = (card: Card | undefined, state: QueueEntry['state'], hasError: boolean): Sign =>
-  card?.state ? cardSign(card) : entrySign(state, hasError);
+export const startedSign = (
+  card: Card | undefined,
+  state: QueueEntry['state'],
+  hasError: boolean,
+  isWaiting = false,
+): Sign => (card?.state ? cardSign(card, isWaiting) : entrySign(state, hasError));
 
 export function queueSign(state: 'empty' | 'running' | 'me-gate' | 'error', isBusy: boolean): Sign {
   if (isBusy) return { ...PENDING, word: 'Saving the queue' };

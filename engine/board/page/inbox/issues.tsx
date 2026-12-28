@@ -5,8 +5,7 @@ import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { homeSign } from '../../tones.ts';
 import type { Board, Card } from '../../types.ts';
 import { age, clock, keyOf, laneTrack } from '../../view.ts';
-import { Icon } from '../app/icon.tsx';
-import { UnreadDot } from '../board/parts.tsx';
+import { StateAge, UnreadDot } from '../board/parts.tsx';
 import { EmptyLine, FRAME, IssueRow, StateSign, StepBar } from '../board/row.tsx';
 import { Button } from '../ui/button.tsx';
 import { FRAME_INSET, FRAME_TITLE } from '../ui/card.tsx';
@@ -31,30 +30,29 @@ function RowItem({ row, board, now }: { row: Row; board: Board; now: number }) {
   const sign = homeSign(row, card);
   const isDone = row.kind === 'done';
   const steps = !isDone && card ? laneTrack(card, board.flow) : null;
-  const when = (
-    <time className="tabular-nums" dateTime={iso(row.at)}>
-      {isDone ? clock(iso(row.at), true) : age(iso(row.at), now)}
-    </time>
-  );
+  const when =
+    !isDone && card ? (
+      <StateAge card={card} />
+    ) : (
+      <time className="tabular-nums" dateTime={iso(row.at)}>
+        {isDone ? clock(iso(row.at), true) : age(iso(row.at), now)}
+      </time>
+    );
   const facts = isDone
     ? [
-        { key: 'word', content: sign.word },
         ...(row.ended?.next ? [{ key: 'next', content: `next ${row.ended.next}` }] : []),
         ...(landed && !row.ended ? [{ key: 'sha', content: landed.sha.slice(0, 7) }] : []),
         { key: 'at', content: when },
       ]
-    : [
-        ...(card?.failure ? [{ key: 'failure', content: card.failure.label }] : []),
-        ...(card?.step && !steps ? [{ key: 'step', content: card.step }] : []),
-        { key: 'age', content: when },
-      ];
+    : [...(card?.failure ? [{ key: 'failure', content: card.failure.label }] : []), { key: 'age', content: when }];
   const open = () => openRow(row.number);
   return (
     <IssueRow
       size={isDone ? 'compact' : 'large'}
       itemKey={keyOf({ number: row.number, sessionId: null })}
       lead={<StateSign sign={sign} />}
-      sign={isDone ? undefined : sign}
+      sign={sign}
+      step={isDone || steps || !card?.state ? null : card.step}
       number={row.number}
       title={title}
       mark={row.isUnread && <UnreadDot />}
@@ -134,19 +132,15 @@ export function NeedsFrame({ board, rows, looked, now, kind }: FrameProps & { ki
       ) : waiting.length > 0 ? (
         <EmptyLine title={kind === 'failed' ? 'No run failed' : 'No issue needs you'} />
       ) : (
-        <div className={cn(FRAME_INSET, 'flex items-start gap-3 py-5')}>
-          <span className="grid size-5 flex-none place-items-center text-ready">
-            <Icon name="clear" />
-          </span>
-          <div className="grid gap-1">
-            <p className="m-0 text-base leading-5 font-medium text-foreground">Nothing waits for you</p>
-            <p className="m-0 text-sm text-muted-foreground">
-              {working === 0
-                ? 'No agent works now.'
-                : `${working} ${working === 1 ? 'agent works' : 'agents work'}. A session shows here when it needs you.`}
-            </p>
-          </div>
-        </div>
+        <EmptyLine
+          title="Nothing waits for you"
+          text={
+            working === 0
+              ? 'No agent runs'
+              : `${working} ${working === 1 ? 'agent works' : 'agents work'}. A session shows here when it needs you.`
+          }
+          isClear
+        />
       )}
     </section>
   );

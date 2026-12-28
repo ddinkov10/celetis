@@ -193,7 +193,7 @@ test('nothing waits', async ({ page, board }) => {
   await expect(needs).toContainText('2 agents work. A session shows here when it needs you.');
   running = 0;
   await page.reload();
-  await expect(needs).toContainText('No agent works now.');
+  await expect(needs).toContainText('No agent runs');
   await clean();
 });
 

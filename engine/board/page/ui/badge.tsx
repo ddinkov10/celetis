@@ -15,8 +15,6 @@ const badgeVariants = cva(
           'h-auto min-h-5 min-w-6 items-center justify-center overflow-visible border-0 bg-accent px-1.5 font-sans leading-none font-medium text-card-foreground',
         needs:
           'h-[18px] min-w-[18px] items-center justify-center border-0 rounded-[9px] bg-needs px-[5px] leading-[18px] text-primary-foreground',
-        state:
-          'h-auto max-w-full min-w-0 items-center gap-1.5 overflow-hidden border-0 px-1.5 py-0.5 leading-4 font-medium [&>.icon]:size-[13px] [&>.icon]:flex-none',
       },
     },
     defaultVariants: { variant: 'default' },

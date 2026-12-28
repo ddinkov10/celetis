@@ -206,7 +206,7 @@ test('1 the unread mark', async ({ page, board }) => {
   const home = await look(mark(homeRow(page, '901')));
   await view(page, 'agents');
   expect({ home, card: await look(mark(cardOf(page, '901'))) }).toEqual({
-    home: { width: '7px', height: '7px', color: home.color, ring: true },
+    home: { width: '6px', height: '6px', color: home.color, ring: false },
     card: { width: '6px', height: '6px', color: home.color, ring: false },
   });
 });
@@ -302,10 +302,14 @@ test('7 the state label of the coordinator', async ({ page, board }) => {
   const look = async (label: Locator) => ({
     height: Math.round((await boxOf(label)).height),
     icons: await label.locator('.icon').count(),
-    radius: await css(label, 'border-top-left-radius'),
+    fill: await css(label, 'background-color'),
   });
   await area(page, 'Coordinator');
-  expect(await look(page.locator('#coordinator-head-state'))).toEqual({ height: 20, icons: 1, radius: '6px' });
+  expect(await look(page.locator('#coordinator-head-state'))).toEqual({
+    height: 20,
+    icons: 1,
+    fill: 'rgba(0, 0, 0, 0)',
+  });
 });
 
 test('8 the size of a frame heading', async ({ page, board, viewport }) => {
@@ -350,6 +354,9 @@ test('10 the unseen mark of the coordinator', async ({ page, board }) => {
   const item = page.locator('button[data-new]').filter({ visible: true });
   await expect(item).toHaveCount(1);
   await expect(item.locator('i')).toHaveCount(2);
+  const dot = item.locator('i').last();
+  await expect(dot).toHaveCSS('width', '7px');
+  await expect(dot).toHaveCSS('box-shadow', /0px 0px 0px 3px/);
 });
 
 test('11 the font of the issue number', async ({ page, board }) => {

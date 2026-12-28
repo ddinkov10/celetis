@@ -5,7 +5,7 @@ import { startedSign } from '../../tones.ts';
 import { laneTrack } from '../../view.ts';
 import { useDomains } from '../board/domain.tsx';
 import { MISSES } from '../board/parts.tsx';
-import { IssueList, IssueRow, StateSign, StepBar } from '../board/row.tsx';
+import { IssueItems, IssueRow, StateSign, StepBar } from '../board/row.tsx';
 import { QueueSection, TextButton } from './controls.tsx';
 import { type EntryView, type QueueState, queueStore } from './state.ts';
 
@@ -13,11 +13,12 @@ function StartedRow({ number, view, queue }: { number: IssueKey; view: EntryView
   const { board, isBusy, isAuthoritative } = queue;
   const { entry, item } = view;
   const next = item?.next;
-  const step = next?.kind === 'run' ? next.step : entry.current?.step;
   const card = queueStore.find(number);
+  const step = (next?.kind === 'run' ? next.step : entry.current?.step) ?? card?.step;
   const steps = card && step ? laneTrack({ type: card.type, step }, board?.flow) : null;
   const host = entry.activeHost ? board?.registry[entry.activeHost].name : null;
-  const sign = startedSign(card, entry.state, Boolean(item?.error));
+  const isWaiting = board?.columns.waiting.some((each) => each.number === number);
+  const sign = startedSign(card, entry.state, Boolean(item?.error), isWaiting);
   // The error of these two stops is the resolver line, which names a command with a placeholder.
   const isCommandLine = next?.kind === 'stop' && (next.reason === 'deferred' || next.reason === 'land-by-hand');
   const error = isCommandLine ? null : item?.error;
@@ -25,7 +26,6 @@ function StartedRow({ number, view, queue }: { number: IssueKey; view: EntryView
   const facts = [];
   if (card?.failure) facts.push({ key: 'failure', content: card.failure.label });
   if (host) facts.push({ key: 'agent', content: host });
-  if (!steps && step) facts.push({ key: 'step', content: step });
   return (
     <IssueRow
       size="large"
@@ -34,6 +34,7 @@ function StartedRow({ number, view, queue }: { number: IssueKey; view: EntryView
       title={card?.title ?? `Issue #${number}`}
       state={entry.state}
       sign={sign}
+      step={steps ? null : step}
       facts={facts}
       notes={[error, queueNote(entry, next)].filter((note) => typeof note === 'string')}
       steps={steps && <StepBar steps={steps} tone={sign.tone} />}
@@ -79,11 +80,11 @@ export function StartedList({ queue }: { queue: QueueState }) {
   const empty = shown.length ? null : picked.length ? MISSES : 'No issue is running';
   return (
     <QueueSection title="Started" count={shown.length}>
-      <IssueList name="Started" empty={empty}>
+      <IssueItems name="Started" empty={empty} hasTopBorder>
         {shown.map(({ number, view }) => (
           <StartedRow key={number} number={number} view={view} queue={queue} />
         ))}
-      </IssueList>
+      </IssueItems>
     </QueueSection>
   );
 }

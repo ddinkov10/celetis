@@ -2,7 +2,8 @@ import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef } from 'rea
 import { agentOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { ScreenHeader } from '../app/screen.tsx';
-import { Empty, SignBadge, Timed } from '../board/parts.tsx';
+import { StateText } from '../board/meta.tsx';
+import { Empty, Timed } from '../board/parts.tsx';
 import { useScreen } from '../board/state.ts';
 import { Button } from '../ui/button.tsx';
 import { Textarea } from '../ui/textarea.tsx';
@@ -115,20 +116,19 @@ export function CoordinatorPanel() {
             <span className="text-xs leading-none font-normal text-muted-foreground phone:hidden" id="coordinator-host">
               {agent?.name ?? host}
             </span>
-            <SignBadge
+            <span
               id="coordinator-head-state"
-              sign={SIGNS[shown]}
-              isTurning={shown === 'starting'}
-              className="phone:[&_.time]:hidden"
+              className="inline-flex min-w-0 items-center gap-1.5 phone:[&_.time]:hidden"
             >
+              <StateText sign={SIGNS[shown]} note={null} isTurning={shown === 'starting'} />
               {age && (
                 <Timed
                   iso={age}
                   isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'}
-                  className={`text-xs font-normal tabular-nums ${SIGNS[shown].tone === 'neutral' ? 'text-muted-foreground' : ''}`}
+                  className="text-xs font-normal text-muted-foreground"
                 />
               )}
-            </SignBadge>
+            </span>
           </>
         }
         acts={

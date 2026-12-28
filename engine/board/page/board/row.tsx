@@ -13,7 +13,7 @@ export const INK: Record<Tone, string> = {
   working: 'text-working',
   danger: 'text-destructive',
   caution: 'text-caution',
-  neutral: 'text-muted-foreground',
+  neutral: 'text-card-foreground',
 };
 
 export const FRAME = 'overflow-hidden rounded-xl border border-border bg-card shadow-raise';
@@ -75,8 +75,9 @@ type ListProps = { name: string; empty: string | null; children: ReactNode };
 
 const listed = new Map<string, Set<string | undefined>>();
 
-export function IssueItems({ name, empty, children, className }: ListProps & { className?: string }) {
+export function IssueItems({ name, empty, children, hasTopBorder = false }: ListProps & { hasTopBorder?: boolean }) {
   const list = useRef<HTMLOListElement>(null);
+  const border = hasTopBorder ? 'border-t border-border' : undefined;
   // A CSS animation restarts when React moves a row or a hidden view shows again, so only a new row gets the rise.
   useLayoutEffect(() => {
     const before = listed.get(name);
@@ -87,7 +88,7 @@ export function IssueItems({ name, empty, children, className }: ListProps & { c
   return empty === null ? (
     <ol
       ref={list}
-      className={cn('m-0 list-none p-0', className)}
+      className={cn('m-0 list-none p-0', border)}
       aria-label={name}
       onAnimationEnd={(event) => {
         if (event.animationName === 'rise-in') delete (event.target as HTMLElement).dataset.new;
@@ -96,14 +97,24 @@ export function IssueItems({ name, empty, children, className }: ListProps & { c
       {children}
     </ol>
   ) : (
-    <EmptyLine title={empty} className={className} />
+    <EmptyLine title={empty} className={border} />
   );
 }
 
-export function EmptyLine({ title, className }: { title: string; className?: string }) {
+export function EmptyLine({
+  title,
+  text,
+  isClear,
+  className,
+}: {
+  title: string;
+  text?: string;
+  isClear?: boolean;
+  className?: string;
+}) {
   return (
     <div className={cn('px-3 py-3 [overflow-wrap:anywhere] phone:px-2', className)}>
-      <Empty title={title} />
+      <Empty title={title} text={text} isClear={isClear} />
     </div>
   );
 }
@@ -123,6 +134,7 @@ export function IssueRow({
   title,
   state,
   sign,
+  step,
   facts = [],
   notes = [],
   steps,
@@ -138,6 +150,7 @@ export function IssueRow({
   title: string;
   state?: string;
   sign?: Sign;
+  step?: string | null;
   facts?: readonly { key: string; content: ReactNode }[];
   notes?: readonly string[];
   steps?: ReactNode;
@@ -154,6 +167,7 @@ export function IssueRow({
   );
   const line = [
     ...(sign ? [{ key: 'sign', content: <span className={cn('font-medium', INK[sign.tone])}>{sign.word}</span> }] : []),
+    ...(step ? [{ key: 'step', content: step }] : []),
     { key: 'number', content: <span className="tabular-nums">{`#${number}`}</span> },
     ...facts,
   ];
@@ -171,8 +185,10 @@ export function IssueRow({
       <span className="grid size-5 flex-none place-items-center">{lead}</span>
       <div className="flex min-w-0 flex-1 items-center gap-x-4 gap-y-2 phone:flex-col phone:items-start">
         <div className="grid min-w-0 flex-1 justify-items-start gap-1 phone:w-full">
-          <div className="flex min-w-0 max-w-full items-start gap-2">
-            {mark && <span className={cn('flex h-[1lh] flex-none items-center', SIZE[size].title)}>{mark}</span>}
+          <div className="relative flex min-w-0 max-w-full items-start">
+            {mark && (
+              <span className={cn('absolute -left-[11px] flex h-[1lh] items-center', SIZE[size].title)}>{mark}</span>
+            )}
             {onOpen ? (
               <button
                 type="button"

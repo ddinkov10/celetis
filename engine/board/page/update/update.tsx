@@ -8,7 +8,7 @@ import { type UpdateShown, updateStore } from './state.ts';
 
 const NOTE = 'm-0 mt-2.5 text-xs whitespace-pre-wrap wrap-anywhere';
 
-const useUpdate = () => useSyncExternalStore(updateStore.subscribe, updateStore.get);
+export const useUpdate = () => useSyncExternalStore(updateStore.subscribe, updateStore.get);
 const control = () => document.getElementById('update-open');
 const whileOpen = (act: () => unknown) => () => void (updateStore.get().isOpen && act());
 
@@ -27,6 +27,7 @@ function ControlBody({ shown }: { shown: UpdateShown }) {
       aria-expanded={shown.isOpen}
       aria-disabled={shown.isChecking}
       aria-label={name}
+      aria-describedby={shown.value === null ? undefined : 'update-value'}
       title={name}
       onClick={updateStore.press}
     >

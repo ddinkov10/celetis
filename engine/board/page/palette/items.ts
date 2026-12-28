@@ -1,6 +1,7 @@
 import type { IssueKey } from '../../../lib/tracker/key.ts';
+import { cardSign, type Tone } from '../../tones.ts';
 import type { Action, Board, Card, Column, MenuEntry, PaletteItem } from '../../types.ts';
-import { keyOf, runTitle } from '../../view.ts';
+import { COLUMNS, keyOf, runTitle } from '../../view.ts';
 import { agentStore } from '../agents/state.ts';
 import { agentDisplay, launch, mainOf, onTracker } from '../board/actions.ts';
 import { isOpen, toggleHistory, toggleView } from '../board/keys.ts';
@@ -24,6 +25,7 @@ const onCard = (key: string, act: () => unknown) => {
   return done;
 };
 
+const columnName = (key: Column) => COLUMNS.find((column) => column.key === key)?.name as string;
 const shell = (): Shell => shellStore.get().shell;
 const settings = () => shellStore.get().settings;
 const { setEpicOpen } = screen;
@@ -113,7 +115,7 @@ export const paletteItems = (): PaletteItem[] => {
   const shown = screen.board();
   if (!data || !shown) return [];
   const items: PaletteItem[] = [];
-  const add = (group: string, card: Card, key: string, action: Action) => {
+  const add = (group: string, card: Card, key: string, action: Action, tone: Tone) => {
     const act = action.href ? () => openUrl(action.href) : (action.run as () => unknown);
     items.push({
       group,
@@ -121,17 +123,17 @@ export const paletteItems = (): PaletteItem[] => {
       label: unnamed(action.name, card.number),
       context: card.title,
       icon: action.icon,
-      tone: group === 'Needs you' ? 'needs' : null,
+      tone,
       key: '',
       run: () => onCard(key, act),
     });
   };
   const goTo: PaletteItem[] = [];
   for (const [column, group] of [
-    ['needs', 'Needs you'],
+    ['needs', columnName('needs')],
     ['waiting', 'Waiting'],
-    ['running', 'Running'],
-    ['idle', 'Run the next step'],
+    ['running', columnName('running')],
+    ['idle', columnName('idle')],
     ['human', 'Human sessions'],
   ] as [Column, string][]) {
     for (const card of shown.columns[column]) {
@@ -153,8 +155,9 @@ export const paletteItems = (): PaletteItem[] => {
             if (node?.checkVisibility()) node.focus();
           },
         });
+      const { tone } = cardSign(card, column === 'waiting');
       const main = mainOf(card);
-      if (main && !main.isDisabled) add(group, card, key, main);
+      if (main && !main.isDisabled) add(group, card, key, main, tone);
       else if (card.number !== null || card.sessionId)
         items.push({
           group,
@@ -162,7 +165,7 @@ export const paletteItems = (): PaletteItem[] => {
           label: 'Show the details',
           context: card.title,
           icon: 'panel',
-          tone: null,
+          tone,
           key: '',
           run: () => openDetails(key),
         });
@@ -177,7 +180,7 @@ export const paletteItems = (): PaletteItem[] => {
             isAlternate: true,
             context: card.title,
             icon: 'run',
-            tone: group === 'Needs you' ? 'needs' : null,
+            tone,
             key: '',
             title: runTitle(card.step, (data as Board).flow, card.effort),
             run: () =>

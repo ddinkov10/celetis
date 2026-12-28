@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import type { ComponentProps, ReactNode } from 'react';
 import { Card, CardTitle, FRAME_INSET } from './card.tsx';
 
-export const SETTINGS_ROW = 'ms-4 border-t border-border pe-4 phone:ms-3 phone:pe-3';
+export const SETTINGS_ROW = `border-t border-border ${FRAME_INSET}`;
 
 export function SettingsCard({
   id,

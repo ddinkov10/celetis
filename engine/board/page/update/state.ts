@@ -11,6 +11,7 @@ import { post } from '../ui.ts';
 export type UpdateShown = Readonly<{
   isOpen: boolean;
   label: string;
+  value: string | null;
   isAccent: boolean;
   isChecking: boolean;
   title: string;
@@ -97,6 +98,7 @@ let isStarted = false;
 let shown: UpdateShown = {
   isOpen: false,
   label: 'Check for updates',
+  value: null,
   isAccent: false,
   isChecking: false,
   title: '',
@@ -206,12 +208,11 @@ const paint = () => {
               ? 'Update available'
               : phase === 'updated'
                 ? 'Update completed'
-                : phase === 'current'
-                  ? 'Up to date'
-                  : 'Check for updates';
+                : 'Check for updates';
   const isAccent = phase === 'available' || phase === 'restart-needed';
   shellStore.setInputs({ updateAccent: isAccent });
-  write({ isOpen, label, isAccent, isChecking: phase === 'checking' });
+  const value = phase === 'current' ? 'Up to date' : null;
+  write({ isOpen, label, value, isAccent, isChecking: phase === 'checking' });
   const isRestart = kind === 'restart' || phase === 'restart-needed';
   const target = pending?.target ?? (isRestart ? null : offered?.target) ?? update?.target ?? null;
   if (phase === 'current') announce(JSON.stringify([phase, target]), 'Up to date');
