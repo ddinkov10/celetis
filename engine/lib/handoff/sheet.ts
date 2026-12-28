@@ -1,4 +1,4 @@
-import { headingForm, lineForms } from './findings.ts';
+import { closesByOutput, headingForm, lineForms } from './findings.ts';
 import type { Cause } from './state.ts';
 
 export type SheetKind = 'implementer' | 'reviewer' | 're-review';
@@ -184,6 +184,9 @@ function fixLines({ findings, report, start }: NonNullable<PromptInput['fix']>):
     `The report ${report} needs one line for each heading \`${headingForm}\` of ${findings}. The gate refuses the task without them.`,
     'Write the lines after your last commit, each in one of these two forms:',
     ...lineForms,
+    `A finding with \`${closesByOutput}\` below its heading takes only the second form, also when the act changed files.`,
+    'Run the act, and put its output into the report, or quote its stop.',
+    'The reason says which of the two the report holds, and whether the finding is closed or stays open.',
     `Take each place from \`git diff ${start}..HEAD\`. The line is a line of the file at HEAD, inside a hunk.`,
     'The path starts at the Git top level, with no `a/` or `b/`.',
     'For a removed text, take a line next to the removal. For a deleted file, take a line of the old file.',

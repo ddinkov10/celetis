@@ -9,6 +9,7 @@
 - [Issue #497](https://github.com/ddinkov10/celetis/issues/497): the spec (the body of the issue). In this record, "Approaches", "The acts", and "The plan" name parts of it.
 - [Issue #644](https://github.com/ddinkov10/celetis/issues/644): the refusal for a lesson with no answer.
 - [Issue #646](https://github.com/ddinkov10/celetis/issues/646): the refusal for a finding with no hunk.
+- [Issue #664](https://github.com/ddinkov10/celetis/issues/664): the mark of a finding that closes by output.
 - [Issue #650](https://github.com/ddinkov10/celetis/issues/650): the refusal for a plan task that does not name its child agents.
 - [Issue #652](https://github.com/ddinkov10/celetis/issues/652): the refusal for a changed decision with no line.
 - [ADR-0040](0040-the-planner-chooses-the-build-flow.md): this record edits its rule in place. A plan of 1 or 2 tasks is `inline`.
@@ -42,8 +43,9 @@ The engine writes the prompt of a plan task, and the controller sends it as the 
 - `dispatch next` for the implementer of a plan task exits 3 when a lesson asks for an answer that the ledger does not hold. Only the active lessons that the plan names for the task count. A lesson asks when its rule holds the text `For Task <N>: `. The answer is the line `For Task <N>: <lesson name>: <text>` of `progress.md`. The refusal comes before the engine changes the dispatch record. The engine does not judge the text of the answer. The trigger is the text of the rule, because the engine knows no lesson by name. The text that asks a session for the line also starts the check.
 - `dispatch next` for the implementer of a plan task exits 3 when the task does not name a required child agent. A line of the task that holds the `<plugin>/` path of `design/review.md` or of `design/motion-pass.md` starts the check. The task names the children in its `**Child agents:**` line, or writes `none, because <reason>` there. The refusal comes before the engine changes the dispatch record. The `next` act for the reviewer, `gate`, `review`, and `close` make no such check.
 - The findings file of a plan task gives each accepted finding a heading `## Finding <id>: <title>`. The act `review` with `findings` exits 3 for a file with no such heading or with a heading in another form. It also exits 3 for two equal IDs, or for an ID with a line in the report of the task. It then changes no record and no state.
-- In a fix round, the report of the task needs one line for each ID: `Finding <id>: fixed at <path>:<line>` or `Finding <id>: no hunk, because <reason>`. The prompt of the implementer gives both forms.
-- In a fix round, `gate` exits 3 before the gate command when an ID has no valid line. A place that is in no hunk is not valid. The diff goes from the start of the review to `HEAD`. The `gate` act also exits 3 for a lost, empty, or unreadable findings file, and for a failed `git diff`. The hunks have 3 lines of context, whatever the Git config says.
+- A finding that only the output or the stop of an act closes has the mark `Closes by: output`. The mark is alone on the first line with text below the heading. The controller sets it. The act `review` with `findings` also exits 3 for a line outside a fenced block that starts with `Closes by` and is no valid mark. It does the same for a line outside a fenced block that holds the mark at another place. Letter case changes nothing.
+- In a fix round, the report of the task needs one line for each ID: `Finding <id>: fixed at <path>:<line>` or `Finding <id>: no hunk, because <reason>`. A marked finding takes only the second form, also when the act changed files. The prompt of the implementer gives both forms and this rule.
+- In a fix round, `gate` exits 3 before the gate command when an ID has no valid line. For a finding with no mark, a place that is in no hunk is not valid. For a marked finding, no place is valid. The diff goes from the start of the review to `HEAD`. The `gate` act also exits 3 for a lost, empty, or unreadable findings file, and for a failed `git diff`. The hunks have 3 lines of context, whatever the Git config says.
 - The engine does not judge that a hunk fixes its finding, and it does not judge the reason. The re-reviewer judges each finding and reads the reason.
 - When a `land-<k>` task merged a branch, `gate` checks its report before the gate command. It exits 3 when a changed decision item has no valid line. The report needs `Decision <record> <i>: searched <words>; <result>` or `Decision <record> <i>: no search, because <reason>`. The engine finds the items from Git, and it judges no search and no reason. A failed Git read of this check also gives exit 3. [capability.md](../../plugins/celetis/docs/capability.md), "Dispatch records", gives the rule.
 - The prompt has the issued line, the `CAP reason:` line of the task, and the instruction to read the sheet whole. The sheet points to the upstream template and to the build rules of the role. A repair prompt also names its cause. In a fix round, the prompt of the implementer gives the line forms.
@@ -89,6 +91,13 @@ For the check of the finding lines, the spec of #646 names these rejected approa
 - **The refusal at `next` for the reviewer, or after the gate command.** The gate pass issues the reviewer itself. So a later refusal comes after a full gate run, and the pass is already recorded.
 - **The engine finds the hunk for each finding from the places in the findings file.** A correct fix is often in another file, so the engine refuses correct fixes.
 
+For the mark of a finding, the spec of #664 names these rejected approaches:
+
+- **A mark on each finding, refused when absent.** A forgotten mark then cannot pass. But each finding in each project pays one more line and one more way to get a refusal. The mistake is on record one time. This approach can come later as an addition to the optional mark, when marks are forgotten.
+- **A third report form.** The rule of `.celetis/lessons/read-the-diff-of-each-edit-before-the-commit-and-the-report.md` names `no hunk, because` for this case. The engine cannot judge an output, so the form rejects nothing more.
+- **The engine reads the kind of the finding from its words.** The words are no reliable sign, so the engine refuses correct fixes and misses others.
+- **No check, and the rule stays text.** This is the smallest change, but a check can reject the mistake.
+
 For the check of the child agents, the spec of #650 rejects these approaches:
 
 - **The engine writes the exception into the sheet.** The engine does not know the platform of the task. A mobile review starts no child, so a fixed text names children that do not run. The engine then refuses no input.
@@ -117,6 +126,10 @@ For the check of the changed decisions, the spec of #652 names these rejected ap
 - A wrong line in the report costs one more turn of the implementer, but no attempt and no gate run.
 - A session that is open during the update can get one refusal at `review` for findings with no headings. The reason names the heading form.
 - A findings file from before the update with no finding heading has no ID, so `gate` does not check it.
+- When the controller forgets the mark of a finding, a place in a hunk satisfies that finding, with no message.
+- A wrong mark can cost one more turn of the implementer, but no attempt and no gate run.
+- A line that only quotes the mark outside a fenced block gets one refusal at `review`. A fenced block clears it.
+- After a lost state file and `next --base`, `gate` checks no finding until the next `review` with `findings`.
 - A plan from before the update can get one refusal for a task that runs the design review or the motion pass. The reason names the line.
 - A merge report needs one line for each changed item. The measured conflicts changed 10 to 32 items.
 - A lane that is weeks behind its base can need about 100 lines.

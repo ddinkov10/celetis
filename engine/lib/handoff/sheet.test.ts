@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { lineForms } from './findings.ts';
+import { closesByOutput, lineForms } from './findings.ts';
 import {
   decisionsOf,
   lessonPathsOf,
@@ -279,13 +279,21 @@ describe('promptText', () => {
       { kind: 'blocked' },
     ] as const) {
       const text = promptText({ ...base, action: 'resume', cause, fix });
-      for (const part of [...lineForms, fix.findings, fix.report, 'git diff abc123..HEAD', 'Git top level'])
+      for (const part of [
+        ...lineForms,
+        closesByOutput,
+        fix.findings,
+        fix.report,
+        'git diff abc123..HEAD',
+        'Git top level',
+      ])
         expect(text).toContain(part);
     }
   });
 
   test('gives no line form with no findings file', () => {
     for (const form of lineForms) expect(promptText(base)).not.toContain(form);
+    expect(promptText(base)).not.toContain(closesByOutput);
   });
 
   test('lists no withdrawn path when none is withdrawn', () => {

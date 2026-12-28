@@ -2,17 +2,41 @@
 {
   "schema": 1,
   "name": "match-hand-written-markup-lines-after-trailing-whitespace",
-  "description": "Code that parsed hand-written Markdown dropped a heading with trailing spaces or with an HTML comment, and read a fenced copy of a heading line as structure",
+  "description": "Code that parsed hand-written Markdown dropped a heading with trailing spaces or with an HTML comment, read a fenced copy of a heading line as structure, and refused a misplaced mark by a list of the text before it, so other prefixes passed and prose got a refusal",
   "tags": [
     "build",
     "false-negative",
     "false-positive",
-    "recurring"
+    "recurring",
+    "refix"
   ],
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "status": "active",
-  "source": "Issue #652, implement session on Claude Code, Task 1 and the final review\n\nimplement session of #647\n\nFinal review of ddinkov10/celetis#259",
+  "source": "The implement session of #664 on Claude Code, Task 3 (security review), its task review and two re-reviews, 2026-12-28\n\nIssue #652, implement session on Claude Code, Task 1 and the final review\n\nimplement session of #647\n\nFinal review of ddinkov10/celetis#259",
   "incidents": [
+    {
+      "id": "571b469c-244e-4e66-8bdb-501a853b9320",
+      "date": "2026-12-28",
+      "action": "Commit d62b1d43 made review refuse a mark behind other text: it dropped comments, tags, and each sign before the first letter, and then compared the first words. The controller then ordered a match of the mark text at any place, with or without its colon (bd08b1f5).",
+      "expected": "Each line that holds the mark at a wrong place gets a refusal, and no line without the mark gets one.",
+      "observed": "At d62b1d43, a mark behind \"- [x]\", behind the end of a two-line comment, and behind a label gave no fault, and \"186 Closes by hand\" gave one. At bd08b1f5, \"The log discloses by output the failed file.\" and \"This finding closes by output.\" each gave one fault. 7fd14b2c needs a word start and the colon.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Controller probe at d62b1d43: \"- [x] Closes by: output\" 0 false 0; \"186 Closes by hand\" 1 false 0. Re-review probe at bd08b1f5: \"The log discloses by output the failed file.\" faults=1.",
+        "reference": "https://github.com/ddinkov10/celetis/issues/664 (commits d62b1d43, bd08b1f5, 7fd14b2c)"
+      },
+      "inference": "Inferred, not proven: the rule of the related lesson asks for a list of variants, and the implementer listed prefixes, which have no end. The fix text of the controller had no control for prose. Alternative: a probe with more prefixes and prose lines before the first fix shows both errors.",
+      "diagnosis": [
+        "wrong-or-incomplete-rule"
+      ],
+      "revision": "d62b1d439b82400e0927759d357de53b3573852e",
+      "brief": "The sheet of Task 3 of #664 carried the rule of match-hand-written-markup-lines-after-trailing-whitespace with this digest.",
+      "lesson": {
+        "name": "match-hand-written-markup-lines-after-trailing-whitespace",
+        "revision": "6d002c6791ebe47f6244274516d8d65ed5f9239d",
+        "digest": "eef26395a8387546d8237049780548da978f742d270a862fc96d07e02867c6f5"
+      }
+    },
     {
       "id": "09f2e157-217f-4e23-8c25-262e5eb6c7d6",
       "date": "2026-12-28",
@@ -69,7 +93,7 @@
       "revision": "3f02c0417082cd28fbaeb6a255faa55cf00d327e"
     }
   ],
-  "recurrences": 2,
+  "recurrences": 3,
   "reviews": [
     {
       "id": "ec14f688-26e4-43bc-b9e7-39832070ef78",
@@ -114,6 +138,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: a check in code cannot know which comparison of a program reads the structure of a markup file, and the variants depend on the format. The fix 26c1cefc covers only decisionTexts of engine/lib/handoff/decisions.ts."
       }
+    },
+    {
+      "id": "5c119954-bf60-4c39-9c66-8be93bd1b132",
+      "requestDigest": "07c32010d1caf899ef6f6530ebb30913fb0eb5dcc30b548208b6a076cb43add4",
+      "date": "2026-12-28",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #664; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). Both rules say how a program treats a variant of a hand-written token: accept it, or refuse it by name, and never drop it silently. The incident names this active lesson as the examined lesson, with the diagnosis wrong-or-incomplete-rule. Two active lessons would give two answers for one case: list the variants, and do not list the prefixes. The survivor therefore keeps the list for the variants of the token itself, and refuses a misplaced token by its complete text. This review ran findings.ts of d62b1d43, bd08b1f5, 7fd14b2c, and the lane tip on the lines of the incident, and the results agree with it. Addendum of this review: 7fd14b2c passes a mark inside a comment, and 8c1b13e1 refuses it, so the rule also asks for a match of the line with no removal. The cause stays labeled as inference. The rule widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "refuse-a-near-miss-by-the-text-it-holds-not-by-a-list-of-prefixes",
+        "match-hand-written-markup-lines-after-trailing-whitespace"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: a check in code cannot know which strings of a new format are its tokens, or which match of a program refuses one, and earlier reviews of this lesson record the same for the variants and the look-alikes. The commits 7fd14b2c and 8c1b13e1 with engine/lib/handoff/findings.test.ts cover only the mark of the findings file."
+      }
     }
   ]
 }
@@ -128,6 +167,8 @@ In #647, `unnamedSections` of `scripts/verify.ts` removed the `## Contents` sect
 
 In #652, `decisionTexts` of `engine/lib/handoff/decisions.ts` took each heading from `Bun.markdown.render` and compared its text with `Decision` and `Decision Outcome`. A heading `## Decision <!-- c -->` gave no items, so the gate check passed a merge report that left out the decision of such a record, with no message. The brief of the task carried this lesson. The task review and the final review showed the error. No record of the repository had such a heading. Commit `26c1cefc` of the lane reads the heading with the comment as the plain heading.
 
+In #664, a check of the findings file had to refuse the hand-written mark `Closes by: output` at a wrong place (`engine/lib/handoff/findings.ts`). The brief of the task carried this lesson. Commit `d62b1d43` removed comments, tags, and each sign before the first letter, and then compared the first words. A mark behind `- [x]`, behind a label, or behind text and the end of a comment still passed with no message, and `186 Closes by hand` got a refusal. Commit `bd08b1f5` matched the words at any place, with or without the colon. It then refused prose, such as "The log discloses by output the failed file." Commit `7fd14b2c` needs a word start and the colon. The curation review ran each commit: `7fd14b2c` still removed the comments before the match, so it passed a mark inside a comment, and `8c1b13e1` also reads the line with no removal.
+
 ## Root cause
 
 Inferred, not proven: the parse rules came from the bytes of the current store, which has no trailing spaces and no anchor links, so the probe set had no case for a variant that a Markdown reader sees as the same heading or link. An alternative: the plan stated the narrow rule, and the implementer did not challenge it.
@@ -135,6 +176,8 @@ Inferred, not proven: the parse rules came from the bytes of the current store, 
 In #647, inferred: the plan stated the section bounds as line patterns, and no probe case put a structural line inside a fence. Alternative: the lesson `guard-a-parsed-input-with-the-parser-of-its-consumer` was not in the plan, but its rule names a guard before another tool, so it may not cover this case.
 
 In #652, inferred: the plan and the implementer took the variants from the examples in this rule, and the rule named no inline comment. Alternative: the Markdown parser keeps the raw comment in the text that it gives for a heading, and nobody read its output for this input.
+
+In #664, inferred: this rule asked for a list of variants, and the implementer listed the text that can stand before the mark. That list has no end. The fix text of the controller for `bd08b1f5` had no control for prose. Alternative: a wider probe set with prose lines before the first fix shows both errors.
 
 ## Fix
 
@@ -144,13 +187,15 @@ Proposed prevention after #647, not enforced: also list the lines that look like
 
 Proposed prevention after #652, not enforced: a Markdown parser finds the heading, but the text that it gives can still hold markup that a reader does not see. List an HTML comment in the line as a variant also when a parser gives the text. This part stays text too, because the set of variants depends on the format.
 
+Proposed prevention after #664, not enforced in general: refuse a misplaced token by its complete text at any place of the line, and probe the refusal with prose that shares words with the token. The unit tests of `engine/lib/handoff/findings.test.ts` cover only the mark of #664. This part stays text too, because a check in code cannot know which strings of a new format are its tokens.
+
 ## Detection signature
 
-A generated output with a missing entry and exit 0 after an edit that a human reader cannot see, or a refusal that says a reference is missing while the reference is present. Also a result that changes when a fenced example of a structural line is added. Also an empty result with no error for a section whose heading line holds `<!--`.
+A generated output with a missing entry and exit 0 after an edit that a human reader cannot see, or a refusal that says a reference is missing while the reference is present. Also a result that changes when a fenced example of a structural line is added. Also an empty result with no error for a section whose heading line holds `<!--`. Also a second review of one check that finds one more prefix that passes with no message, or an ordinary sentence that gets the refusal.
 
 ## Rule
 
-Applies when a program, or the plan of one, parses, cuts, removes, or counts parts of hand-written markup (Markdown, YAML front matter, a text table) and a structural line or reference decides its output. Action: take the structure from the parser that the project has for the format; with no such parser, skip fenced text before the match. Before the probe set is final, list the variants of each structural token that the readers of the format treat as equal (trailing whitespace, `\r\n`, an HTML comment in the line, a fragment or a query on a link), also when a parser gives the text of the token; accept each variant, or refuse it with a line that names it; never drop the token silently. List also each look-alike that the readers treat as text (a heading, a list, or a table line inside a fence), and give it no effect as structure. Check: one probe case for each listed variant gives the same output as the plain form, or the named refusal; one probe case for each structural line inside a fence gives the same output as the input without that line.
+Applies when a program, or the plan of one, parses, cuts, removes, counts, or refuses parts of hand-written markup (Markdown, YAML front matter, a text table) and a structural line or reference decides its output. Action: take the structure from the parser that the project has for the format; with no such parser, skip fenced text before the match. Before the probe set is final, list the variants of each structural token that the readers of the format treat as equal (trailing whitespace, `\r\n`, an HTML comment in the line, a fragment or a query on a link), also when a parser gives the text of the token; accept each variant, or refuse it with a line that names it; never drop the token silently. To refuse a token at a wrong place, match its complete text, with its punctuation and at a word start, at any place of a line outside a fence; do not list the text that can stand before it. Match the line as it is written, and also without its comments and tags, because a removal can delete the token. List also each look-alike that the readers treat as text (a heading, a list, or a table line inside a fence), and give it no effect as structure. Check: one probe case for each listed variant gives the same output as the plain form, or the named refusal; one probe case for each structural line inside a fence gives the same output as the input without that line; and for a check that refuses a token at a wrong place, the token behind a task box, behind a label, behind the end of a comment, in a heading, and inside a comment each gets the refusal, and two prose lines that share words with the token get none.
 
 ## Related lessons
 

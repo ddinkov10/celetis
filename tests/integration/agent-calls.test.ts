@@ -265,7 +265,12 @@ test.skipIf(!sdd)(
 
     writeFileSync(findings, 'Fix the first line.\n');
     expect(await refused(review)).toContain('## Finding <id>: <title>');
-    writeFileSync(findings, '## Finding 1.1: line 75\n\n## Finding 1.2: line 1217\n');
+    writeFileSync(findings, '## Finding 1.1: line 75\n\nCloses by: outputs\n');
+    expect(await refused(review)).toContain('Closes by: outputs');
+    writeFileSync(
+      findings,
+      '## Finding 1.1: line 75\n\n## Finding 1.2: line 1217\n\n## Finding 1.3: line 75 by output\n\nCloses by: output\n',
+    );
     const answered = await review();
     expect({ code: answered.code, stderr: answered.stderr }).toEqual({ code: 0, stderr: '' });
     const fix = JSON.parse(answered.stdout);
@@ -276,17 +281,30 @@ test.skipIf(!sdd)(
 
     lines[74] = 'a fixed line';
     await commit();
-    const claimed = [`Finding 1.1: fixed at ${readme}:75`, `Finding 1.2: fixed at ${readme}:1217`].join('\n');
+    const claimed = [
+      `Finding 1.1: fixed at ${readme}:75`,
+      `Finding 1.2: fixed at ${readme}:1217`,
+      `Finding 1.3: fixed at ${readme}:75`,
+    ].join('\n');
     const gated = () => gate('1', 'touch', marker);
     writeFileSync(report, claimed);
     const missed = await refused(gated);
-    for (const part of ['1.2', `${readme}:1217`, 'dispatch next']) expect(missed).toContain(part);
+    for (const part of ['1.2', '1.3', `${readme}:1217`, 'dispatch next']) expect(missed).toContain(part);
     expect(missed).not.toContain('1.1 ');
+    expect(missed).toContain('For each finding with no mark');
+
+    const mixed = readFileSync(findings, 'utf8');
+    writeFileSync(findings, '## Finding 1.3: line 75 by output\n\nCloses by: output\n');
+    const marked = await refused(gated);
+    expect(marked).toContain('1.3 closes by output');
+    expect(marked).not.toContain(forms[0]);
+    writeFileSync(findings, mixed);
 
     rmSync(report);
     const unreported = await refused(gated);
     expect(unreported).toContain('1.1 ');
     expect(unreported).toContain('1.2 ');
+    expect(unreported).toContain('1.3 ');
     writeFileSync(report, claimed);
     renameSync(findings, `${findings}.away`);
     expect(await refused(gated)).toContain('findings.md');
@@ -297,7 +315,12 @@ test.skipIf(!sdd)(
     expect(JSON.parse(again.stdout)).toMatchObject({ attempt: fix.attempt, round: fix.round });
     for (const form of forms) expect(JSON.parse(again.stdout).prompt).toContain(form);
     await send(again.stdout);
-    writeFileSync(report, claimed.replace(`fixed at ${readme}:1217`, 'no hunk, because the text is right'));
+    writeFileSync(
+      report,
+      claimed
+        .replace(`fixed at ${readme}:1217`, 'no hunk, because the text is right')
+        .replace(`Finding 1.3: fixed at ${readme}:75`, 'Finding 1.3: no hunk, because the command stopped'),
+    );
     const passed = await gated();
     expect({ code: passed.code, stderr: passed.stderr }).toEqual({ code: 0, stderr: '' });
     expect(JSON.parse(passed.stdout)).toMatchObject({ status: 'ready', role: 'reviewer' });

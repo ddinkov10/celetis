@@ -13,7 +13,7 @@ import { childEnv, run } from '../process/process.ts';
 import { writeAtomic } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { changedItems, decisionForms, mergeParents, openDecisions } from './decisions.ts';
-import { findingIds, headingForm, lineFaults, lineForms, roundFaults } from './findings.ts';
+import { findingsOf, headingForm, lineFaults, lineForms, roundFaults } from './findings.ts';
 import { type ChildGap, lessonCure, PlanError, type PlanTask, parseBrief } from './plan.ts';
 import {
   decisionsOf,
@@ -283,10 +283,10 @@ export async function requireFindingLines(handoff: Handoff, state: TaskState): P
   const text = await readFile(findings, 'utf8').catch(() => '');
   if (!text.trim())
     throw refuse(
-      `the findings file ${findings} is lost, empty, or not readable. Write it again at the same path with the same IDs, then run the gate again.`,
+      `the findings file ${findings} is lost, empty, or not readable. Write it again at the same path with the same IDs and the same marks, then run the gate again.`,
     );
-  const ids = findingIds(text);
-  if (!ids.length) return;
+  const found = findingsOf(text);
+  if (!found.length) return;
   const range = `${state.start}..HEAD`;
   // The flags keep the hunks and the paths the same whatever the Git config of the person or the project says.
   const diff = await runGit(
@@ -308,10 +308,14 @@ export async function requireFindingLines(handoff: Handoff, state: TaskState): P
     { cwd: handoff.checkout },
   );
   if (diff.code !== 0) throw refuse(`git diff ${range} failed: ${diff.stderr.trim()}`);
-  const faults = lineFaults(ids, (await textOf(handoff.report)) ?? '', diff.stdout);
+  const faults = lineFaults(found, (await textOf(handoff.report)) ?? '', diff.stdout);
+  const marked = found.filter((finding) => finding.byOutput).length;
+  const whom = marked ? 'For each finding with no mark' : 'For each';
+  const offer =
+    marked === found.length ? '' : `${whom}, the report needs the line \`${lineForms[0]}\` or \`${lineForms[1]}\`. `;
   if (faults.length)
     throw refuse(
-      `the report ${handoff.report} does not cover the findings of the fix diff ${range}: ${faults.join('; ')}. For each, the report needs the line \`${lineForms[0]}\` or \`${lineForms[1]}\`. Run \`dispatch next ${handoff.issue} ${handoff.task} implementer\`, then the gate again.`,
+      `the report ${handoff.report} does not cover the findings of the fix diff ${range}: ${faults.join('; ')}. ${offer}Run \`dispatch next ${handoff.issue} ${handoff.task} implementer\`, then the gate again.`,
     );
 }
 

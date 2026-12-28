@@ -186,6 +186,22 @@
         "state": "proposed",
         "detail": "Gap: lineFaults in engine/lib/handoff/findings.ts, the verified check of #646, accepts `Finding 8.3: fixed at DESIGN.md:186`, because the line is in a hunk of the fix diff. The hunk is another correction. Proposed check, in the same function: the findings file can mark a finding that only the output of an act closes, for example with a line `Closes by: output` below its heading. lineFaults then refuses `fixed at` for that finding and accepts only `no hunk, because <reason>`. This rejects the recorded mistake when the coordinator sets the mark. These parts stay text: the choice of the mark, whether the reason is true, and whether a hunk does what each other finding asks."
       }
+    },
+    {
+      "id": "a0d933f6-ea97-4e5f-97b2-ba9050730ee2",
+      "requestDigest": "dd8fadd44618cd51706c383f4e003fe6d0b6156e0edbcb0c173900e405fc26d9",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #664; claude child opus/high\n\nRecord of the check issue #664 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the recorded mistake of incident 85da7163, a finding about an act that did not run and that the report marked as fixed at the hunk of another correction, when the findings file marks the finding. This is the check that review 544ad8cd proposed, with the limit that it named. Correction of the Fix section only: it now says which part is enforced and which parts stay text. The Rule section stays as it is, because the spec of #664 excludes a change of the rule. The incidents and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "read-the-diff-of-each-edit-before-the-commit-and-the-report"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: lineFaults with findingsOf in engine/lib/handoff/findings.ts. requireFindingLines in engine/lib/handoff/handoff.ts calls it, and gate of engine/dispatch.ts calls that before the gate command. For a finding whose first line with text below the heading is `Closes by: output`, dispatch gate <n> <N> of a plan task accepts only `Finding <id>: no hunk, because <reason>`, and exits 3 for each other line and for no line. roundFaults in the same file makes dispatch review refuse a mark that it recognizes in another form or place. The check of #646 stays. Parts that stay text: the choice of the mark, because with no mark the recorded line passes as before, and the findings file of #658 had no mark; a mark that the check does not recognize and that counts as a forgotten mark (for example `Closed by: output`, a misspelling behind other text, a comment on two lines inside the words, a tag with attributes inside the words, and a tag inside the words of a mark that is joined to the word before it); whether the reason is true and whether the act ran; whether a hunk does what a finding with no mark asks; a fix round whose task state was lost, until the next review with findings; and each part that review 4f90108c-cc2e-4f03-94b6-7b9df22e04e2 names, except the marked finding of this issue.",
+        "reference": "#664",
+        "evidence": "The curation child ran these checks at 3f752377. (1) bun test ./engine/lib/handoff/findings.test.ts: 25 pass, 0 fail; the case \"refuses a hunk for a finding that closes by output, as in 85da7163\" holds the recorded mistake. (2) lineFaults on the heading of finding 8.3 with the mark, the recorded line `Finding 8.3: fixed at DESIGN.md:186`, and the real diff of DESIGN.md in d16d3a93: \"8.3 closes by output and needs the line `Finding 8.3: no hunk, because <reason>`\". With no mark: []. With the mark and a `no hunk, because` reason: []. (3) roundFaults on forms of a misplaced mark: a task box, a label, a heading, and a comment each get a refusal; the unrecognized forms of the detail get none. Not run by the child: the integration test \"a fix round needs a line for each finding\" of tests/integration/agent-calls.test.ts, which the lane reports as passed at 3f752377 (6 pass, 0 fail, 0 skip)."
+      }
     }
   ]
 }
@@ -233,7 +249,9 @@ After #546, proposed as text: the repair report gives, for each item, the comman
 
 Enforced since #646 for one part: in a fix round of a plan task, `dispatch gate` exits 3 before the gate command when a finding has no valid line in the report. It refuses also a line whose place is in no hunk of the fix diff. This check replaces the coordinator check that the paragraphs above propose. These parts stay text: whether the hunk fixes the finding (#546), whether a reason after `no hunk, because` is true, which removed lines are intended (#262, and Task 6 of #265), and whether a description of committed text is right (Task 4 of #265). The inline flow and the tasks `final`, `verify-<k>`, and `land-<k>` also have no such check.
 
-After #658: the finding check accepts a line in a hunk of another correction. Proposed, not enforced: the findings file marks a finding that only the output of an act can close, and the check refuses `fixed at` for that finding. The mark is a judgment of the coordinator. In each other finding, whether the hunk does what the finding asks stays text.
+After #658: the finding check accepted a line in a hunk of another correction. That landing proposed this check: the findings file marks a finding that only the output of an act can close, and the check refuses `fixed at` for that finding. The mark is a judgment of the coordinator. In each other finding, whether the hunk does what the finding asks stays text.
+
+Enforced since #664 for a marked finding: in a fix round of a plan task, `dispatch gate` exits 3 before the gate command when a finding with the line `Closes by: output` below its heading has a `fixed at` line. It accepts only `Finding <id>: no hunk, because <reason>` for that finding. `dispatch review` exits 3 for a mark in another form or at another place that it recognizes. These parts stay text: the choice of the mark, because with no mark the line of #658 still passes; whether the reason is true and whether the act ran; and whether a hunk does what a finding with no mark asks.
 
 ## Detection signature
 

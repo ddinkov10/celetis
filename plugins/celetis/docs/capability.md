@@ -208,6 +208,8 @@ For a plan task, `review` with `findings` also exits 3 for a findings file with 
 - It has a finding heading in another form.
 - Two of its headings have the same ID.
 - The report of the task has a line for one of its IDs.
+- A line outside a fenced block starts with `Closes by`, in any letter case, and is not a valid mark.
+- A line outside a fenced block holds the mark at another place.
 
 The `reason` names each fault and the path of the file. An ID holds letters, digits, `.`, `_`, and `-`. Its first
 character is a letter or a digit.
@@ -216,10 +218,17 @@ The act `gate` first checks that the record admits a gate. For a plan task, it t
 start of the review.
 
 In a fix round, the state file names a findings file. `gate` then checks the report of the task for each ID of that
-file. The report needs the line `Finding <id>: fixed at <path>:<line>` or
+file. For a finding with no mark, the report needs the line `Finding <id>: fixed at <path>:<line>` or
 `Finding <id>: no hunk, because <reason>`. The last line of an ID counts. The place must be in a hunk of the diff from
 the start of the review to `HEAD`, with 3 lines of context. The new range of the hunk counts. For a deleted file, the
 old range counts. A findings file with no ID gets no check.
+
+A finding has a mark when the first line with text below its heading is `Closes by: output`, alone on its line. Empty
+lines between them change nothing. A list mark, bold marks, backticks, letter case, spaces at the end, and `\r\n`
+change nothing. A line inside a fenced block is no mark. For a marked finding, `gate` accepts only
+`Finding <id>: no hunk, because <reason>`, whatever the diff holds. After a lost state file and
+`next --base`, the new state names no findings file. `gate` then checks no finding until the next `review` with
+`findings`.
 
 For a `land-<k>` task, `gate` looks for a merge of the task. It is a merge commit on the first-parent line of
 `HEAD`. Its committer time is not before the first dispatch of the task, in whole seconds. The check compares `HEAD`
