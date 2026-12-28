@@ -1208,6 +1208,7 @@ function TodayModule() {
         on: {
           // workflow.md:305 (a live question waits in the tab of the session)
           YOU_ANSWER_IN_RUN: { target: 'calm', actions: assign({ answers: got, words: 'you', place: 'nowhere' }) },
+          RUN_ENDS: { target: 'calm', actions: assign({ place: 'nowhere' }) },
         },
         states: {
           unseen: {
@@ -1270,6 +1271,7 @@ function TodayModule() {
     ['RUN_STILL_WAITS', 'The screen of the run shows no answer'],
     ['COORDINATOR_SESSION_ENDS', 'The coordinator session ends'],
     ['COORDINATOR_SESSION_OPENS', 'A coordinator session opens'],
+    ['RUN_ENDS', 'The run ends'],
     ['DAEMON_RESTARTS', 'The daemon restarts'],
   ];
   const guardText = { sessionOpen: 'if a coordinator session is open', sessionClosed: 'if no coordinator session is open' };
@@ -1298,10 +1300,12 @@ function TodayModule() {
 <script data-part="module">
 function ProposedModule() {
   const { setup, assign } = XState;
-  const fresh = assign({ place: 'nowhere', answers: 0, words: 'none', comments: 0, had: true, reply: 'none' });
+  const fresh = assign({ place: 'nowhere', answers: 0, words: 'none', comments: 0, had: true, reply: 'none', tries: 0, from: 'none' });
   const got = ({ context }) => context.answers + 1;
-  const posted = assign({ comments: ({ context }) => context.comments + 1, place: 'the coordinator session and the channel' });
-  const late = assign({ reply: 'This question already has an answer.' });
+  const posted = assign({ comments: ({ context }) => context.comments + 1, place: ({ context }) => (context.open ? 'the coordinator session and the channel' : 'the channel') });
+  const told = assign({ place: 'the coordinator session, which says that the call failed', tries: 0 });
+  const closes = assign({ open: false, place: ({ context }) => (/channel/.test(context.place) ? 'the channel' : /failed/.test(context.place) ? 'the board only, after the session said that the call failed' : context.place) });
+  const late = assign({ reply: 'This question is closed. The run already went on.' });
   const machine = setup({ guards: {
     sessionOpen: ({ context }) => context.open,
     sessionClosed: ({ context }) => !context.open,
@@ -1309,10 +1313,16 @@ function ProposedModule() {
     channelAndOpen: ({ context }) => /channel/.test(context.place) && context.open,
     channelAndClosed: ({ context }) => /channel/.test(context.place) && !context.open,
     hasAnswer: ({ context }) => context.words !== 'none',
+    openNoAnswer: ({ context }) => context.open && context.words === 'none',
+    openFromChannel: ({ context }) => context.open && context.from === 'channel',
+    failedAndOpen: ({ context }) => context.open && !/channel/.test(context.place),
+    firstTry: ({ context }) => context.tries < 1,
+    triedAndOpen: ({ context }) => context.tries > 0 && context.open,
+    triedAndClosed: ({ context }) => context.tries > 0 && !context.open,
   } }).createMachine({
     id: 'proposed',
     initial: 'calm',
-    context: { open: true, place: 'nowhere', answers: 0, words: 'none', comments: 0, reply: 'none', had: false },
+    context: { open: true, place: 'nowhere', answers: 0, words: 'none', comments: 0, reply: 'none', had: false, tries: 0, from: 'none' },
     on: { YOU_ANSWER_IN_CHANNEL: { guard: 'hasAnswer', actions: late }, DAEMON_RESTARTS: {}, FACTORY_COMMENT_COMES: {}, SAME_COMMENT_COMES_AGAIN: {} },
     states: {
       calm: {
@@ -1327,7 +1337,15 @@ function ProposedModule() {
       },
       question: {
         initial: 'reads',
-        on: { YOU_ANSWER_IN_RUN: { target: 'calm', actions: assign({ answers: got, words: 'you', place: 'nowhere' }) } },
+        on: {
+          YOU_ANSWER_IN_RUN: { target: 'calm', actions: assign({ answers: got, words: 'you', place: 'nowhere' }) },
+          YOU_ANSWER_IN_SESSION: { guard: 'openNoAnswer', target: '.sends', actions: assign({ words: 'you', from: 'session', place: 'nowhere' }) },
+          COORDINATOR_SESSION_ENDS: [
+            { guard: 'openFromChannel', target: '.returns', actions: closes },
+            { guard: 'sessionOpen', actions: closes },
+          ],
+          RUN_ENDS: { target: 'calm', actions: assign({ place: 'nowhere' }) },
+        },
         states: {
           opens: {
             meta: { stage: 'The daemon opens a coordinator session', kind: 'run' },
@@ -1336,7 +1354,7 @@ function ProposedModule() {
           reads: {
             meta: { stage: 'The coordinator reads the question', kind: 'run' },
             on: {
-              COORDINATOR_ANSWERS: { target: 'sends', actions: assign({ words: 'the coordinator' }) },
+              COORDINATOR_ANSWERS: { target: 'sends', actions: assign({ words: 'the coordinator', from: 'session' }) },
               COORDINATOR_ASKS_YOU: 'posts',
               COORDINATOR_SESSION_ENDS: { target: 'opens', actions: assign({ open: false }) },
             },
@@ -1345,24 +1363,33 @@ function ProposedModule() {
             meta: { stage: 'The question goes to the channel', kind: 'run' },
             on: {
               COMMENT_APPEARS: { target: 'waits', actions: posted },
-              COMMENT_REFUSED: { target: 'waits', actions: assign({ place: 'the coordinator session, which says that the call failed' }) },
+              COMMENT_REFUSED: [
+                { guard: 'sessionOpen', target: 'waits', actions: told },
+                { guard: 'sessionClosed', target: 'opens', actions: assign({ tries: 0 }) },
+              ],
               CONNECTION_DROPS: 'checks',
               DAEMON_RESTARTS: 'checks',
             },
           },
           checks: {
             meta: { stage: 'The daemon looks for the question in the channel', kind: 'run' },
-            on: { COMMENT_FOUND: { target: 'waits', actions: posted }, COMMENT_NOT_FOUND: 'posts' },
+            on: {
+              COMMENT_FOUND: { target: 'waits', actions: posted },
+              COMMENT_NOT_FOUND: [
+                { guard: 'firstTry', target: 'posts', actions: assign({ tries: 1 }) },
+                { guard: 'triedAndOpen', target: 'waits', actions: told },
+                { guard: 'triedAndClosed', target: 'opens', actions: assign({ tries: 0 }) },
+              ],
+            },
           },
           waits: {
             meta: { stage: 'The question waits for you', kind: 'you' },
             on: {
               YOU_ANSWER_IN_CHANNEL: [
-                { guard: 'channelAndOpen', target: 'sends', actions: assign({ words: 'you', place: 'nowhere' }) },
-                { guard: 'channelAndClosed', target: 'returns', actions: assign({ words: 'you', place: 'nowhere' }) },
+                { guard: 'channelAndOpen', target: 'sends', actions: assign({ words: 'you', from: 'channel', place: 'nowhere' }) },
+                { guard: 'channelAndClosed', target: 'returns', actions: assign({ words: 'you', from: 'channel', place: 'nowhere' }) },
               ],
-              YOU_ANSWER_IN_SESSION: { guard: 'sessionOpen', target: 'sends', actions: assign({ words: 'you', place: 'nowhere' }) },
-              COORDINATOR_SESSION_ENDS: { guard: 'sessionOpen', actions: assign({ open: false, place: ({ context }) => (/channel/.test(context.place) ? 'the channel' : 'the board only, after the session said that the call failed') }) },
+              COORDINATOR_ASKS_YOU: { guard: 'failedAndOpen', target: 'posts' },
               OTHER_PERSON_ANSWERS: { guard: 'inChannel', actions: assign({ reply: 'Only the maintainer can answer this question.' }) },
             },
           },
@@ -1410,10 +1437,11 @@ function ProposedModule() {
     ['OTHER_PERSON_ANSWERS', 'Another person answers in the channel'],
     ['FACTORY_COMMENT_COMES', 'A comment of a factory arrives under your name'],
     ['SAME_COMMENT_COMES_AGAIN', 'The same comment arrives a second time'],
+    ['RUN_ENDS', 'The run ends'],
 
   ];
-  const guardText = { sessionOpen: 'if a coordinator session is open', sessionClosed: 'if no coordinator session is open', inChannel: 'if the question is in the channel', channelAndOpen: 'if the question is in the channel and a coordinator session is open', channelAndClosed: 'if the question is in the channel and no coordinator session is open', hasAnswer: 'if the question has an answer' };
-  const guardReasons = { sessionOpen: 'no coordinator session is open', sessionClosed: 'a coordinator session is open', inChannel: 'the question is not in the channel', channelAndOpen: 'the question is not in the channel, or no coordinator session is open', channelAndClosed: 'the question is not in the channel, or a coordinator session is open', hasAnswer: 'no question has an answer yet' };
+  const guardText = { sessionOpen: 'if a coordinator session is open', sessionClosed: 'if no coordinator session is open', inChannel: 'if the question is in the channel', channelAndOpen: 'if the question is in the channel and a coordinator session is open', channelAndClosed: 'if the question is in the channel and no coordinator session is open', hasAnswer: 'if the question has an answer', openNoAnswer: 'if a coordinator session is open and there is no answer yet', openFromChannel: 'if the answer came from the channel', failedAndOpen: 'if the question is not in the channel', firstTry: 'if this is the first try', triedAndOpen: 'if this is the second try and a coordinator session is open', triedAndClosed: 'if this is the second try and no coordinator session is open' };
+  const guardReasons = { sessionOpen: 'no coordinator session is open', sessionClosed: 'a coordinator session is open', inChannel: 'the question is not in the channel', channelAndOpen: 'the question is not in the channel, or no coordinator session is open', channelAndClosed: 'the question is not in the channel, or a coordinator session is open', hasAnswer: 'no question has an answer yet', openNoAnswer: 'no coordinator session is open, or the question has an answer', openFromChannel: 'the answer did not come from the channel', failedAndOpen: 'the question is already in the channel', firstTry: 'this is the second try', triedAndOpen: 'this is the first try', triedAndClosed: 'this is the first try' };
   const fields = [
     { id: 'place', label: 'Your question shows in', value: (s) => s.context.place, check: true },
     { id: 'answers', label: 'Answers that the run got', value: (s) => s.context.answers, check: true },
@@ -1431,7 +1459,7 @@ function ProposedModule() {
     { id: 'one-comment', text: 'A question has at most one comment in the channel.',
       check: (s) => (s.context.comments > 1 ? 'the question has ' + s.context.comments + ' comments' : null) },
   ];
-  const pathKey = (s) => JSON.stringify([s.value, { ...s.context, answers: Math.min(s.context.answers, 2), comments: Math.min(s.context.comments, 2) }]);
+  const pathKey = (s) => JSON.stringify([s.value, s.context.open, /channel/.test(s.context.place), s.context.answers > 1, Math.min(s.context.comments, 2), s.context.words !== 'none', s.context.from, s.context.tries]);
   return { machine, events, guardText, guardReasons, rules, fields, pathKey };
 }
 </script>
@@ -1492,6 +1520,23 @@ const DEMO = {
         "you-answer-in-channel",
         "coordinator-session-opens",
         "answer-reaches-run"
+      ]
+    },
+    {
+      "key": "fails-twice",
+      "tab": "Post fails, then a new try",
+      "kind": "edge",
+      "story": "The connection drops two times and the question is not on the work item. The coordinator says so, and posts again later. Then the run ends.",
+      "actions": [
+        "run-asks",
+        "coordinator-asks-you",
+        "connection-drops",
+        "comment-not-found",
+        "connection-drops",
+        "comment-not-found",
+        "coordinator-asks-you",
+        "comment-appears",
+        "run-ends"
       ]
     },
     {
