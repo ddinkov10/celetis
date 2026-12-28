@@ -1286,7 +1286,7 @@ function TodayModule() {
       check: (s) => (isWaiting(s) && !/channel|failed/.test(s.context.place) ? 'the question shows only in: ' + s.context.place : null) },
     { id: 'one-answer', text: 'A run gets at most one answer to a question.',
       check: (s) => (s.context.answers > 1 ? 'the run got ' + s.context.answers + ' answers' : null) },
-    { id: 'whose-words', text: 'Only you or the coordinator answer a run.',
+    { id: 'whose-words', text: 'Only you or the coordinator make a decision for a run.',
       check: (s) => (s.context.words === 'another person' ? 'the run got the words of another person' : null) },
     { id: 'one-comment', text: 'A question has at most one comment in the channel.',
       check: (s) => (s.context.comments > 1 ? 'the question has ' + s.context.comments + ' comments' : null) },
@@ -1306,12 +1306,12 @@ function ProposedModule() {
     sessionOpen: ({ context }) => context.open,
     sessionClosed: ({ context }) => !context.open,
     inChannel: ({ context }) => /channel/.test(context.place),
-    hadQuestion: ({ context }) => context.had,
+    hasAnswer: ({ context }) => context.words !== 'none',
   } }).createMachine({
     id: 'proposed',
     initial: 'calm',
     context: { open: true, place: 'nowhere', answers: 0, words: 'none', comments: 0, reply: 'none', had: false },
-    on: { DAEMON_RESTARTS: {}, FACTORY_COMMENT_COMES: {}, SAME_COMMENT_COMES_AGAIN: {} },
+    on: { YOU_ANSWER_IN_CHANNEL: { guard: 'hasAnswer', actions: late }, DAEMON_RESTARTS: {}, FACTORY_COMMENT_COMES: {}, SAME_COMMENT_COMES_AGAIN: {} },
     states: {
       calm: {
         meta: { stage: 'Nothing waits', kind: 'idle' },
@@ -1321,7 +1321,6 @@ function ProposedModule() {
             { guard: 'sessionClosed', target: 'question.opens', actions: fresh },
           ],
           COORDINATOR_SESSION_ENDS: { guard: 'sessionOpen', actions: assign({ open: false }) },
-          YOU_ANSWER_IN_CHANNEL: { guard: 'hadQuestion', actions: late },
         },
       },
       question: {
@@ -1365,7 +1364,6 @@ function ProposedModule() {
             meta: { stage: 'The answer goes to the run', kind: 'run' },
             on: {
               ANSWER_REACHES_RUN: { target: '#proposed.calm', actions: assign({ answers: got }) },
-              YOU_ANSWER_IN_CHANNEL: { actions: late },
               DAEMON_RESTARTS: 'looks',
             },
           },
@@ -1404,8 +1402,8 @@ function ProposedModule() {
     ['SAME_COMMENT_COMES_AGAIN', 'The same comment arrives a second time'],
 
   ];
-  const guardText = { sessionOpen: 'if a coordinator session is open', sessionClosed: 'if no coordinator session is open', inChannel: 'if the question is in the channel', hadQuestion: 'if there was a question' };
-  const guardReasons = { sessionOpen: 'no coordinator session is open', sessionClosed: 'a coordinator session is open', inChannel: 'the question is not in the channel', hadQuestion: 'there was no question' };
+  const guardText = { sessionOpen: 'if a coordinator session is open', sessionClosed: 'if no coordinator session is open', inChannel: 'if the question is in the channel', hasAnswer: 'if the question has an answer' };
+  const guardReasons = { sessionOpen: 'no coordinator session is open', sessionClosed: 'a coordinator session is open', inChannel: 'the question is not in the channel', hasAnswer: 'no question has an answer yet' };
   const fields = [
     { id: 'place', label: 'Your question shows in', value: (s) => s.context.place, check: true },
     { id: 'answers', label: 'Answers that the run got', value: (s) => s.context.answers, check: true },
@@ -1418,7 +1416,7 @@ function ProposedModule() {
       check: (s) => (isWaiting(s) && !/channel|failed/.test(s.context.place) ? 'the question shows only in: ' + s.context.place : null) },
     { id: 'one-answer', text: 'A run gets at most one answer to a question.',
       check: (s) => (s.context.answers > 1 ? 'the run got ' + s.context.answers + ' answers' : null) },
-    { id: 'whose-words', text: 'Only you or the coordinator answer a run.',
+    { id: 'whose-words', text: 'Only you or the coordinator make a decision for a run.',
       check: (s) => (s.context.words === 'another person' ? 'the run got the words of another person' : null) },
     { id: 'one-comment', text: 'A question has at most one comment in the channel.',
       check: (s) => (s.context.comments > 1 ? 'the question has ' + s.context.comments + ' comments' : null) },
@@ -1554,7 +1552,7 @@ const DEMO = {
       ]
     }
   ],
-  "about": "The question: does each question that needs you reach you one time, also away from the screen, and does the run get one answer? This is a compare demo. Today is the flow from a waiting run to the coordinator session. One thread shows; two questions at the same time do not touch each other. A permission dialog of the host is outside the demo: you answer it in the tab of the run. Each waiting run also shows on the board in both flows; the demo names the board only when no other place shows the question. No state is an end state: each flow returns to Nothing waits."
+  "about": "The question: does each question that needs you reach you one time, also away from the screen, and does the run get one answer? This is a compare demo. Today is the flow from a waiting run to the coordinator session. One thread shows; two questions at the same time do not touch each other. A permission dialog of the host is outside the demo: you answer it in the tab of the run. Each waiting run also shows on the board in both flows; the demo names the board only when no other place shows the question. No state is an end state: each flow returns to Nothing waits. A detail that a colleague can give about the own request is in the other demo."
 };
 </script>
 <!-- end of slot: config -->

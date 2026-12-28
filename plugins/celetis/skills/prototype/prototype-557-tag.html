@@ -1176,21 +1176,30 @@ td.mono {
 <script data-part="module">
 function TagModule() {
   const { setup, assign } = XState;
-  const newTag = (asker) => assign({ asker, work: 'none', yes: false, reply: 'none', starts: 0, asked: 'nowhere' });
-  const start = assign({ starts: ({ context }) => context.starts + 1 });
+  const newTag = (asker) => assign({ asker, work: 'none', yes: false, startedIn: 'none', answerFrom: 'none', decidedBy: 'none', reply: 'none', starts: 0, had: false, open: false });
+  const start = assign({ starts: ({ context }) => context.starts + 1, work: 'started', startedIn: ({ context }) => context.regime, reply: 'The work starts.' });
+  const say = (reply) => assign({ reply });
+  const late = { guard: 'hadQuestion', actions: say('This question already has an answer.') };
   const machine = setup({ guards: {
-    youAsked: ({ context }) => context.asker === 'you',
-    otherAsked: ({ context }) => context.asker !== 'you',
+    startsAtOnce: ({ context }) => context.asker === 'you' || context.regime === 'Direct',
+    needsYes: ({ context }) => context.asker !== 'you' && context.regime !== 'Direct',
+    hadQuestion: ({ context }) => context.had,
+    questionOpen: ({ context }) => context.open,
   } }).createMachine({
     id: 'tag',
     initial: 'calm',
-    context: { asker: 'none', work: 'none', yes: false, reply: 'none', starts: 0, asked: 'nowhere' },
-    on: { SAME_COMMENT_COMES_AGAIN: {}, FACTORY_COMMENT_COMES: {}, DAEMON_RESTARTS: {} },
+    context: { regime: 'Ask me first', asker: 'none', work: 'none', yes: false, startedIn: 'none', answerFrom: 'none', decidedBy: 'none', reply: 'none', starts: 0, had: false, open: false },
+    on: {
+      YOU_SET_DIRECT: { actions: assign({ regime: 'Direct' }) },
+      SAME_COMMENT_COMES_AGAIN: {},
+      DAEMON_RESTARTS: {},
+      OTHER_PERSON_ANSWERS: { guard: 'questionOpen', actions: say('This question is not for you.') },
+    },
     states: {
       calm: {
-        meta: { stage: 'No tag is open', kind: 'idle' },
+        meta: { stage: 'No request is open', kind: 'idle' },
         on: {
-          NAMED_PERSON_TAGS_YOU: { target: 'sorts', actions: newTag('a person that you named') },
+          COLLEAGUE_TAGS_YOU: { target: 'sorts', actions: newTag('a colleague that you named') },
           YOU_WRITE_A_TAG: { target: 'sorts', actions: newTag('you') },
           UNNAMED_PERSON_TAGS_YOU: { actions: newTag('a person that you did not name') },
         },
@@ -1199,8 +1208,8 @@ function TagModule() {
         meta: { stage: 'The coordinator sorts the tag', kind: 'run' },
         on: {
           TAG_IS_REQUEST: [
-            { guard: 'youAsked', target: 'queued', actions: start },
-            { guard: 'otherAsked', target: 'asksYes' },
+            { guard: 'startsAtOnce', target: 'job.works', actions: start },
+            { guard: 'needsYes', target: 'asksYes' },
           ],
           TAG_IS_FOR_YOU: 'calm',
           TAG_IS_UNCLEAR: 'asksYes',
@@ -1208,55 +1217,93 @@ function TagModule() {
       },
       asksYes: {
         meta: { stage: 'The request waits for your yes', kind: 'you' },
-        entry: assign({ asked: 'the coordinator session and the channel' }),
-        exit: assign({ asked: 'nowhere' }),
+        entry: assign({ open: true, reply: 'The question to start the work' }),
+        exit: assign({ open: false }),
         on: {
-          YOU_SAY_YES: { target: 'queued', actions: [start, assign({ yes: true })] },
-          YOU_SAY_NO: { target: 'calm', actions: assign({ reply: 'No work starts for this.' }) },
-          OTHER_PERSON_SAYS_YES: { actions: assign({ reply: 'Only the maintainer can say yes to this.' }) },
+          YOU_SAY_YES: { target: 'job.works', actions: [start, assign({ yes: true })] },
+          YOU_SAY_NO: { target: 'calm', actions: say('No work starts for this request.') },
           TAG_IS_EDITED: 'sorts',
         },
       },
-      queued: {
-        meta: { stage: 'The request is in the queue', kind: 'run' },
-        entry: assign({ work: 'started', reply: 'The request is in the queue.' }),
-        on: { CHANGE_LANDS: { target: 'calm', actions: assign({ work: 'landed', reply: 'Landed on main.' }) } },
+      job: {
+        initial: 'works',
+        on: { COLLEAGUE_ANSWERS: late, YOU_ANSWER: late, TAG_IS_EDITED: { actions: say('The work uses the first text. Write a new request for the change.') } },
+        states: {
+          works: {
+            meta: { stage: 'The factory works on the request', kind: 'run' },
+            on: {
+              RUN_NEEDS_DETAIL: { target: 'detail', actions: assign({ had: true, reply: 'The question of the factory' }) },
+              RUN_NEEDS_DECISION: { target: 'decision', actions: say('The step that needs a decision') },
+              CHANGE_LANDS: { target: '#tag.calm', actions: assign({ work: 'complete', reply: 'The change is complete. It is not released yet.' }) },
+              WORK_STOPS: { target: '#tag.calm', actions: assign({ work: 'stopped', reply: 'The factory could not complete this request, with the reason.' }) },
+            },
+          },
+          detail: {
+            meta: { stage: 'The factory waits for a detail', kind: 'wait' },
+            entry: assign({ open: true }),
+            exit: assign({ open: false }),
+            on: {
+              COLLEAGUE_ANSWERS: { target: 'works', actions: assign({ answerFrom: 'the colleague who asked', reply: 'The work continues.' }) },
+              YOU_ANSWER: { target: 'works', actions: assign({ answerFrom: 'you', reply: 'The work continues.' }) },
+              COLLEAGUE_ASKS_FOR_MORE: { actions: say('This is more work. Write a new request for it.') },
+            },
+          },
+          decision: {
+            meta: { stage: 'A step waits for your decision', kind: 'you' },
+            entry: assign({ open: true }),
+            exit: assign({ open: false }),
+            on: {
+              YOU_SAY_YES: { target: 'works', actions: assign({ decidedBy: 'you', reply: 'The work continues.' }) },
+              YOU_SAY_NO: { target: 'works', actions: assign({ decidedBy: 'you', reply: 'The factory changes this step.' }) },
+            },
+          },
+        },
       },
     },
   });
   const events = [
-    ['NAMED_PERSON_TAGS_YOU', 'A person that you named tags you'],
+    ['YOU_SET_DIRECT', 'You set the regime Direct'],
+    ['COLLEAGUE_TAGS_YOU', 'A colleague tags you'],
     ['UNNAMED_PERSON_TAGS_YOU', 'A person that you did not name tags you'],
     ['YOU_WRITE_A_TAG', 'You write a tag yourself'],
     ['TAG_IS_REQUEST', 'The coordinator reads the tag as a request'],
-    ['TAG_IS_FOR_YOU', 'The coordinator reads the tag as a message for you'],
+    ['TAG_IS_FOR_YOU', 'The tag is a message for you'],
     ['TAG_IS_UNCLEAR', 'The coordinator cannot sort the tag'],
-    ['TAG_IS_EDITED', 'The person changes the text of the tag'],
-    ['YOU_SAY_YES', 'You say yes to the request'],
-    ['YOU_SAY_NO', 'You say no to the request'],
-    ['OTHER_PERSON_SAYS_YES', 'Another person says yes'],
+    ['TAG_IS_EDITED', 'The colleague changes the request'],
+    ['YOU_SAY_YES', 'You say yes'],
+    ['YOU_SAY_NO', 'You say no'],
+    ['RUN_NEEDS_DETAIL', 'The factory needs a detail'],
+    ['COLLEAGUE_ANSWERS', 'The colleague who asked answers'],
+    ['YOU_ANSWER', 'You answer'],
+    ['OTHER_PERSON_ANSWERS', 'Another person answers'],
+    ['COLLEAGUE_ASKS_FOR_MORE', 'The colleague asks for more work'],
+    ['RUN_NEEDS_DECISION', 'A step needs a decision, for example the spec'],
     ['CHANGE_LANDS', 'The change lands'],
+    ['WORK_STOPS', 'The factory cannot complete the request'],
     ['SAME_COMMENT_COMES_AGAIN', 'The same comment arrives a second time'],
-    ['FACTORY_COMMENT_COMES', 'A comment of a factory arrives under your name'],
     ['DAEMON_RESTARTS', 'The daemon restarts'],
   ];
-  const guardText = { youAsked: 'if you wrote the tag', otherAsked: 'if another person wrote the tag' };
-  const guardReasons = { youAsked: 'another person wrote the tag', otherAsked: 'you wrote the tag' };
+  const guardText = { startsAtOnce: 'if Direct, or your own tag', needsYes: 'if Ask me first', hadQuestion: 'if there was a question', questionOpen: 'if a question is open' };
+  const guardReasons = { startsAtOnce: 'the request needs your yes', needsYes: 'the request needs no yes', hadQuestion: 'there was no question', questionOpen: 'no question is open' };
   const fields = [
-    { id: 'asker', label: 'Who wrote the tag', value: (s) => s.context.asker },
-    { id: 'asked', label: 'Where you are asked for a yes', value: (s) => s.context.asked },
-    { id: 'yes', label: 'Your yes', value: (s) => s.context.yes, check: true },
-    { id: 'work', label: 'Work from this tag', value: (s) => s.context.work },
+    { id: 'regime', label: 'Regime', value: (s) => s.context.regime },
+    { id: 'asker', label: 'Who asked', value: (s) => s.context.asker },
+    { id: 'yes', label: 'Your yes to the start', value: (s) => s.context.yes, check: true },
+    { id: 'work', label: 'Work', value: (s) => s.context.work },
     { id: 'starts', label: 'Starts from this tag', value: (s) => s.context.starts, check: true },
-    { id: 'reply', label: 'Last reply in the channel', value: (s) => s.context.reply },
+    { id: 'answer-from', label: 'The detail came from', value: (s) => s.context.answerFrom, check: true },
+    { id: 'decided-by', label: 'The step was decided by', value: (s) => s.context.decidedBy, check: true },
+    { id: 'reply', label: 'Last comment on the item', value: (s) => s.context.reply },
   ];
   const rules = [
-    { id: 'your-yes', text: 'Work that another person asked for starts only after your yes.',
-      check: (s) => (s.context.work !== 'none' && s.context.asker !== 'you' && !s.context.yes ? 'the work started with no yes' : null) },
+    { id: 'your-yes', text: 'With Ask me first, the work of a colleague starts only after your yes.',
+      check: (s) => (s.context.starts > 0 && s.context.asker !== 'you' && s.context.startedIn !== 'Direct' && !s.context.yes ? 'the work started with no yes' : null) },
     { id: 'one-start', text: 'One tag starts work at most one time.',
       check: (s) => (s.context.starts > 1 ? 'the tag started work ' + s.context.starts + ' times' : null) },
-    { id: 'no-stranger', text: 'A person that you did not name gets no reply and starts nothing.',
-      check: (s) => (s.context.asker === 'a person that you did not name' && (s.context.reply !== 'none' || s.context.starts > 0) ? 'the factory acted on this person' : null) },
+    { id: 'no-stranger', text: 'A person that you did not name starts nothing.',
+      check: (s) => (s.context.asker === 'a person that you did not name' && s.context.starts > 0 ? 'the factory worked for this person' : null) },
+    { id: 'result', text: 'The person who asked gets the result, also when the work stops.',
+      check: (s) => (/complete|stopped/.test(s.context.work) && s.context.reply === 'none' ? 'the item has no result' : null) },
   ];
   const pathKey = (s) => JSON.stringify([s.value, { ...s.context, starts: Math.min(s.context.starts, 2) }]);
   return { machine, events, guardText, guardReasons, rules, fields, pathKey };
@@ -1268,45 +1315,106 @@ function TagModule() {
 <script data-part="config">
 const FLOWS = [{ key: 'tag', name: 'Tag', module: TagModule }];
 const DEMO = {
-  "title": "What the factory does with a tag of your account",
-  "subtitle": "A person tags you on the board or in the chat. The coordinator sorts the tag, and work starts only when you want it.",
-  "freeStory": "Start with no open tag, and click any step that is allowed now.",
-  "groups": {},
+  "title": "A colleague asks the factory for work",
+  "subtitle": "A colleague tags you on the board. The factory does the work and writes the result on the same item. You choose between two regimes.",
+  "freeStory": "The regime is Ask me first until you set Direct. Click any step that is allowed now.",
+  "groups": {
+    "job": [
+      "The work on a request",
+      "Work"
+    ]
+  },
   "scenarios": [
     {
-      "key": "request",
-      "tab": "A colleague asks for work",
+      "key": "ask-me-first",
+      "tab": "Ask me first",
       "kind": "happy",
-      "story": "A person that you did not name tags you, then a person that you named tags you with a request. The landing is told on the same item.",
+      "story": "A colleague asks for work. The factory asks you, then it asks the colleague for a detail, and the colleague gets the result.",
       "actions": [
-        "unnamed-person-tags-you",
-        "named-person-tags-you",
+        "colleague-tags-you",
         "tag-is-request",
         "you-say-yes",
+        "run-needs-detail",
+        "colleague-answers",
         "change-lands"
       ]
     },
     {
-      "key": "own-and-unclear",
-      "tab": "Your request, unclear tag",
-      "kind": "edge",
-      "story": "You write a request yourself. Later a colleague writes a tag that the coordinator cannot sort.",
+      "key": "direct",
+      "tab": "Direct",
+      "kind": "happy",
+      "story": "You set Direct. A colleague asks for work, gives a detail, and gets the result. The factory does not ask you.",
       "actions": [
-        "you-write-a-tag",
+        "you-set-direct",
+        "colleague-tags-you",
         "tag-is-request",
-        "change-lands",
-        "named-person-tags-you",
+        "run-needs-detail",
+        "colleague-answers",
+        "change-lands"
+      ]
+    },
+    {
+      "key": "decision-in-direct",
+      "tab": "A decision in Direct",
+      "kind": "edge",
+      "story": "The regime is Direct, but a step of the work needs the decision of the maintainer, for example the approval of a spec.",
+      "actions": [
+        "you-set-direct",
+        "colleague-tags-you",
+        "tag-is-request",
+        "run-needs-decision",
+        "other-person-answers",
+        "you-say-yes"
+      ]
+    },
+    {
+      "key": "not-a-request",
+      "tab": "Unnamed person, unclear tag",
+      "kind": "edge",
+      "story": "The regime is Direct. A person that you did not name tags you, and then a colleague writes a tag that is not clear.",
+      "actions": [
+        "you-set-direct",
+        "unnamed-person-tags-you",
+        "colleague-tags-you",
         "tag-is-unclear",
         "you-say-no"
       ]
     },
     {
-      "key": "edited-tag",
-      "tab": "A changed request",
-      "kind": "staleness",
-      "story": "A colleague changes the text of the request after you were asked for a yes, and before you answer.",
+      "key": "more-work",
+      "tab": "More work, then a stop",
+      "kind": "edge",
+      "story": "The factory asks for a detail, and the colleague asks for more work. Later the factory cannot complete the request.",
       "actions": [
-        "named-person-tags-you",
+        "colleague-tags-you",
+        "tag-is-request",
+        "you-say-yes",
+        "run-needs-detail",
+        "colleague-asks-for-more",
+        "colleague-answers",
+        "work-stops"
+      ]
+    },
+    {
+      "key": "changed-request",
+      "tab": "A change after the start",
+      "kind": "staleness",
+      "story": "The colleague changes the text of the request when the work has already started.",
+      "actions": [
+        "you-set-direct",
+        "colleague-tags-you",
+        "tag-is-request",
+        "tag-is-edited",
+        "change-lands"
+      ]
+    },
+    {
+      "key": "change-before-yes",
+      "tab": "A change before your yes",
+      "kind": "staleness",
+      "story": "The colleague changes the text of the request after the factory asked you, and before you answer.",
+      "actions": [
+        "colleague-tags-you",
         "tag-is-request",
         "tag-is-edited",
         "tag-is-request",
@@ -1314,57 +1422,86 @@ const DEMO = {
       ]
     },
     {
-      "key": "message-for-you",
-      "tab": "A message for you",
-      "kind": "edge",
-      "story": "A colleague tags you, but the message is for you and not for the factory.",
+      "key": "regime-changes",
+      "tab": "The regime changes",
+      "kind": "staleness",
+      "story": "A request waits for your yes, and then you set Direct. The waiting request does not start by itself.",
       "actions": [
-        "named-person-tags-you",
-        "tag-is-for-you"
+        "colleague-tags-you",
+        "tag-is-request",
+        "you-set-direct",
+        "you-say-yes"
+      ]
+    },
+    {
+      "key": "two-answers",
+      "tab": "Two answers",
+      "kind": "concurrency",
+      "story": "The colleague and you both answer the same question. The first answer counts.",
+      "actions": [
+        "you-set-direct",
+        "colleague-tags-you",
+        "tag-is-request",
+        "run-needs-detail",
+        "colleague-answers",
+        "you-answer"
       ]
     },
     {
       "key": "no-yes",
       "tab": "Work with no yes",
       "kind": "illegal",
-      "story": "A request of a colleague waits for your yes. Another person says yes, and nothing can land before your own yes.",
+      "story": "With Ask me first, another person answers for you. Nothing can land before your own yes.",
       "actions": [
-        "named-person-tags-you",
+        "colleague-tags-you",
         "tag-is-request",
-        "other-person-says-yes",
+        "other-person-answers",
         "change-lands",
         "you-say-yes"
       ]
     },
     {
-      "key": "same-tag-twice",
-      "tab": "The same tag twice",
-      "kind": "repeat",
-      "story": "The channel gives the same comment to the factory again and again.",
+      "key": "your-own",
+      "tab": "Your message, your request",
+      "kind": "edge",
+      "story": "A colleague writes a message that is only for you. Then you write a request yourself.",
       "actions": [
-        "named-person-tags-you",
+        "colleague-tags-you",
+        "tag-is-for-you",
+        "you-write-a-tag",
+        "tag-is-request",
+        "change-lands"
+      ]
+    },
+    {
+      "key": "same-comment",
+      "tab": "The same comment again",
+      "kind": "repeat",
+      "story": "The board gives the same comment to the factory again and again.",
+      "actions": [
+        "you-set-direct",
+        "colleague-tags-you",
         "same-comment-comes-again",
         "tag-is-request",
-        "same-comment-comes-again",
-        "you-say-yes",
         "same-comment-comes-again"
       ]
     },
     {
-      "key": "restart-and-reply",
-      "tab": "Restart, factory comment",
+      "key": "restart",
+      "tab": "Restart during a question",
       "kind": "lifecycle",
-      "story": "The daemon restarts while a request waits for your yes, and then a comment of a factory arrives under your name.",
+      "story": "The daemon restarts while the factory waits for a detail from the colleague.",
       "actions": [
-        "named-person-tags-you",
+        "you-set-direct",
+        "colleague-tags-you",
         "tag-is-request",
+        "run-needs-detail",
         "daemon-restarts",
-        "factory-comment-comes",
-        "you-say-yes"
+        "colleague-answers"
       ]
     }
   ],
-  "about": "The question: does each tag of your account reach the right place, and does no work start without your yes? This is a single-module demo, because Celetis reads no outside channel today. Each factory listens only on its own boards, so a second factory under your name does not read the tag. Concurrency has no scenario: one thread has one open request, and the case of a second writer is the illegal attempt and the changed request. No state is an end state: the flow returns to No tag is open."
+  "about": "The question: can a colleague ask for work and get the result on the same item, in both regimes, with no work that you did not permit? This is a single-module demo, because Celetis reads no outside channel today. A colleague is a person that you named. The demo shows one request. Two requests at the same time do not touch each other. The other demo shows how a decision travels between a run and the channel. No state is an end state: the flow returns to No request is open."
 };
 </script>
 <!-- end of slot: config -->
