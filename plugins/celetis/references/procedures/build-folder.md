@@ -18,6 +18,7 @@ The files of a build go in `.celetis/scratch/` at the project root of the checko
 - Run `task-brief` and `review-package` only with an explicit output file in the workspace. This holds also for the final review and for each fix.
 - The argument order is `task-brief PLAN N OUTFILE` and `review-package PLAN BASE HEAD OUTFILE`.
 - Name the file `task-<N>-brief.md` for a brief, and `review-<base>..<head>.diff` for a review package.
+- The report of a `land-<k>` task is `task-land-<k>-report.md` in the workspace, because `gate` reads this name.
 - For a fix, `<N>` is the ID of the fix task, for example `verify-1`. After the final review, write the brief of a fix by hand, because the plan has no task for it.
 - Make the workspace first. Both scripts stop when the folder of the output file does not exist.
 - Confirm that the plan file exists before each run. Without it, both scripts call `sdd-workspace`, also with an output file.

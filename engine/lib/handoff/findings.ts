@@ -19,14 +19,14 @@ export function findingIds(findings: string): string[] {
   return headingLines(findings).flatMap((line) => findingHeading.exec(line)?.[1] ?? []);
 }
 
-function reportLines(report: string): Map<string, string> {
+export function reportLines(report: string, form: RegExp): Map<string, string> {
   const lines = new Map<string, string>();
   for (const line of linesOf(report)) {
     const bare = line
       .replaceAll('`', '')
       .trim()
       .replace(/^(?:[-*+]|\d+[.)])\s+/, '');
-    const match = reportLine.exec(bare);
+    const match = form.exec(bare);
     if (match) lines.set(match[1] as string, (match[2] as string).trim());
   }
   return lines;
@@ -34,7 +34,7 @@ function reportLines(report: string): Map<string, string> {
 
 export function roundFaults(findings: string, report: string): string[] {
   const ids = findingIds(findings);
-  const used = reportLines(report);
+  const used = reportLines(report, reportLine);
   const faults = headingLines(findings)
     .filter((line) => !findingHeading.test(line))
     .map((line) => `the heading "${line}" has another form`);
@@ -78,7 +78,7 @@ function hunkRanges(diff: string): Map<string, Range[]> {
 }
 
 export function lineFaults(ids: readonly string[], report: string, diff: string): string[] {
-  const lines = reportLines(report);
+  const lines = reportLines(report, reportLine);
   const ranges = hunkRanges(diff);
   return ids.flatMap((name) => {
     const text = lines.get(name);

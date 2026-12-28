@@ -1,9 +1,17 @@
 # The lane worktree
 
 Each step that works on the branch of an issue runs the entry first (`bug`, `chore`, `feature`,
-`hotfix`, `quick`, `specify`, `plan`, `implement`, `verify`). This module gives the entry, the lane base, and
-a conflict with it. It also gives a lane that diverged from `origin`. The last sections give the return to
-the main checkout, and the removal after no landing by the script.
+`hotfix`, `quick`, `specify`, `plan`, `implement`, `verify`).
+
+## Contents
+
+- The entry
+- The lane base
+- A conflict with the lane base
+- The decisions of both sides
+- A lane that diverged from origin
+- Before a landing or a removal
+- The removal
 
 ## The entry
 
@@ -66,13 +74,53 @@ conflict after its final review. In order:
 3. Merge `origin/<lane base>` with the subject `Merge origin/<lane base> into <branch> (#<n>)`. Resolve
    each conflict, and keep the behavior of both sides. Resolve a conflict on a path of
    `.celetis/lessons/` by `<plugin>/references/procedures/lesson-curation/lesson-curation.md`, "Lesson conflicts".
-4. Commit the merge.
+4. Apply "The decisions of both sides" below. Then commit the merge.
 5. Run `celetis --agent <host> worktree <n>` again: it completes the entry and the worktree setup.
    Another exit 4 starts again at step 2.
 6. Run the verify gate of the project, and renew the affected runtime evidence
    (`<plugin>/references/procedures/runtime-verification.md`, "Evidence lifetime").
 
 When the two sides change one behavior in mutually exclusive ways, check the spec, the plan, and the other issue. If none of them settles the choice, apply `<plugin>/references/procedures/stop/decide.md`, "The rule", in `implement` or `verify`. In each other step, ask a live question with the two behaviors (`<plugin>/references/procedures/stop/check.md`, class 2). With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces this question.
+
+## The decisions of both sides
+
+A merge can leave a sentence of one side false with no conflict, because a decision of the other side changed
+its fact. Do these acts in order while the merge is in progress. The other side is `MERGE_HEAD`.
+
+`gate` reads the report after the commit, when `MERGE_HEAD` is gone. After a refusal that names decision items, do
+not run act 1. The list is then the items that the refusal names. The merge base is the commit before `..HEAD` in
+the refusal. The other side is the second parent of each merge commit of the task. Do acts 2 to 4 for this list,
+and then commit each correction.
+
+1. **The list.** Stage the resolution. Then run this command at the project root:
+
+   ```sh
+   git diff --name-only --no-renames $(git merge-base HEAD MERGE_HEAD) -- docs/adr/
+   ```
+
+   It names the changed records of both sides. Read each `.md` file directly in `docs/adr/` that it names and
+   that still exists. Leave out `README.md` and `template.md`. An item is a top-level list item with its nested
+   lines, or a top-level paragraph, in a section `Decision` or `Decision Outcome`. Its number is its position
+   among all items of these sections in the record, from 1. Paragraphs count too. List each item whose text no
+   changed record had at the merge base. With no such item, go on to the commit.
+2. **An item of the other side.** Search the merged tree for its subject word in each form: a value, a list
+   item, a recipe. Historical records are records of past work, such as lessons, changelogs, and replaced
+   decisions. Leave them out of the search. Correct each sentence that the item makes false.
+3. **An item of the lane.** Search the records and the text that the merge brings in, also the decision of a new
+   record. Correct each sentence that the item makes false. When a correction changes the text of a decision item,
+   add that item to the list.
+4. **The lines.** Only the implementer of a `land-<k>` task does this act. Each other session goes on to the
+   commit. Write one line for each item to the report that the brief names, in one of these forms:
+
+   ```text
+   Decision <record> <i>: searched <words>; <result>
+   Decision <record> <i>: no search, because <reason>
+   ```
+
+   `<record>` is the file name in the merged tree without `.md`, and `<i>` is the number of the item. The second
+   form is for an item that no sentence of the other side can contradict, for example an introduction to the list.
+   One line for a group of items is not valid. Keep the lines in the report in each repair, because each later
+   `gate` reads them again.
 
 ## A lane that diverged from origin
 

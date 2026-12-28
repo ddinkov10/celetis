@@ -6,12 +6,13 @@ import type { Host } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { lessonRules, type RuleEntry } from '../lesson/lookup.ts';
 import { LessonError, type LessonSnapshot } from '../lesson/record.ts';
-import { resolveCommit } from '../lesson/revision.ts';
+import { readBlobs, resolveCommit } from '../lesson/revision.ts';
 import { readLessonIndex } from '../lesson/store.ts';
-import { runGit } from '../process/git.ts';
+import { git, runGit } from '../process/git.ts';
 import { childEnv, run } from '../process/process.ts';
 import { writeAtomic } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import { changedItems, decisionForms, mergeParents, openDecisions } from './decisions.ts';
 import { findingIds, headingForm, lineFaults, lineForms, roundFaults } from './findings.ts';
 import { type ChildGap, lessonCure, PlanError, type PlanTask, parseBrief } from './plan.ts';
 import {
@@ -311,6 +312,61 @@ export async function requireFindingLines(handoff: Handoff, state: TaskState): P
   if (faults.length)
     throw refuse(
       `the report ${handoff.report} does not cover the findings of the fix diff ${range}: ${faults.join('; ')}. For each, the report needs the line \`${lineForms[0]}\` or \`${lineForms[1]}\`. Run \`dispatch next ${handoff.issue} ${handoff.task} implementer\`, then the gate again.`,
+    );
+}
+
+const records = 'docs/adr/';
+
+async function recordsAt(checkout: string, commit: string): Promise<Map<string, string>> {
+  const listed = await git(['ls-tree', '-z', commit, '--', records], checkout);
+  const blobs = new Map<string, string>();
+  for (const line of listed.split('\0')) {
+    const [entry = '', path = ''] = line.split('\t');
+    const [mode = '', , id = ''] = entry.split(' ');
+    const name = path.slice(records.length);
+    if (mode.startsWith('100') && name.endsWith('.md') && name !== 'README.md' && name !== 'template.md')
+      blobs.set(name.slice(0, -3), id);
+  }
+  return blobs;
+}
+
+async function changedDecisions(checkout: string, issued: string) {
+  const head = await resolveCommit(checkout, 'HEAD');
+  if (head === null) return null;
+  const merges = await git(['rev-list', '--first-parent', '--merges', '--timestamp', '--parents', head], checkout);
+  const parents = mergeParents(merges, issued);
+  if (parents === null) return null;
+  const base = await runGit(['merge-base', ...parents], { cwd: checkout });
+  if (base.code === 1 && !base.stdout) return null;
+  if (base.code !== 0) throw refuse(`git merge-base failed (exit ${base.code}): ${base.stderr.trim()}`);
+  const old = base.stdout.trim();
+  const [then, now] = [await recordsAt(checkout, old), await recordsAt(checkout, head)];
+  const before = [...then].filter(([name, id]) => now.get(name) !== id).map(([, id]) => id);
+  const after = [...now].filter(([name, id]) => then.get(name) !== id);
+  const ids = [...before, ...after.map(([, id]) => id)];
+  const texts = (await readBlobs(checkout, ids)).map((blob) => blob.toString('utf8'));
+  const changed = changedItems(
+    texts.slice(0, before.length),
+    new Map(after.map(([name], index) => [name, texts[before.length + index] as string])),
+  );
+  return { changed, old };
+}
+
+export async function requireDecisionLines(
+  checkout: string,
+  issue: IssueKey,
+  task: string,
+  issued: string,
+): Promise<void> {
+  const found = await changedDecisions(checkout, issued).catch((error) => {
+    throw error instanceof HostError ? refuse(error.message) : error;
+  });
+  if (!found?.changed.size) return;
+  const report = `${workspaceOf(checkout, issue)}/task-${task}-report.md`;
+  const open = openDecisions(found.changed, (await textOf(report)) ?? '');
+  if (open.length)
+    throw refuse(
+      `the report ${report} leaves out changed decisions of ${found.old.slice(0, 12)}..HEAD: ${open.join('; ')}. The number of an item counts each top-level list item and paragraph of the decision section, from 1. Each item needs the line \`${decisionForms[0]}\` or \`${decisionForms[1]}\`. Run \`dispatch next ${issue} ${task} implementer\`, then the gate again.`,
     );
 }
 

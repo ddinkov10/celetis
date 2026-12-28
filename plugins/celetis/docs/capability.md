@@ -221,6 +221,22 @@ file. The report needs the line `Finding <id>: fixed at <path>:<line>` or
 the start of the review to `HEAD`, with 3 lines of context. The new range of the hunk counts. For a deleted file, the
 old range counts. A findings file with no ID gets no check.
 
+For a `land-<k>` task, `gate` looks for a merge of the task. It is a merge commit on the first-parent line of
+`HEAD`. Its committer time is not before the first dispatch of the task, in whole seconds. The check compares `HEAD`
+with the merge base of the two parents of the earliest such merge.
+
+The check reads the `.md` files directly in `docs/adr/` of the project that differ, except `README.md` and `template.md`.
+A decision section starts at a heading `Decision` or `Decision Outcome`. An item is a top-level list item or paragraph
+of that section. An item is changed when no such record had its text at the merge base.
+
+The report `.celetis/scratch/build/<n>/task-land-<k>-report.md` needs one line for each changed item. The line forms are
+`Decision <record> <i>: searched <words>; <result>` and `Decision <record> <i>: no search, because <reason>`. `<record>`
+is the file name without `.md`, and `<i>` is the position of the item, from 1. The last line of an item counts. The
+engine judges no search and no reason.
+
+A task with no such merge gets no check, and two parents with no common commit give none. The tasks `final`,
+`verify-<k>`, and plan tasks get none.
+
 A refusal runs nothing. Then `gate` runs the words after `--`
 in the checkout with no shell and with no input. It holds no record lock during the run. The file
 `.celetis/scratch/build/<n>/gate-<task>-<k>.log` gets the command, its stdout and stderr, and its exit status. Each run
@@ -234,6 +250,7 @@ In these cases `gate` records nothing, and the same act can run again:
 - The commit range of a plan task is empty: exit 3 before the command runs.
 - In a fix round, a finding has no valid line: exit 3 before the command runs.
 - The findings file of a fix round is lost, empty, or not readable: exit 3 before the command runs.
+- A changed decision has no valid line, or a Git read of this check fails: exit 3 before the command runs.
 - The review package fails: exit 3 with the line of the script.
 - A signal ends the command on macOS or Linux: exit 6 with the signal and the log.
 

@@ -105,6 +105,22 @@
         "state": "proposed",
         "detail": "A step of the trunk-merge procedure that lists each decision of the trunk records and of the lane records, with the search for each subject, so that the merge report shows them. This structural work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "7d55406a-f54f-4ea5-9372-6f485ed796ac",
+      "requestDigest": "fc85347cfe07c488a9af32436f2add9c1a6b7826b864d7361f9db12ac9b7ec4a",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #652; claude child opus/high\n\nRecord of the check issue #652 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the recorded mistakes 7465994f (#472) and b09904b3 (#315), and it does not cover 4f855c94 (#315). The record names one more gap than the claim: a merge with no conflict makes no land-<k> task, so it gets no check. Correction of the Fix section only: its sentence \"No structural check enforces it\" is no longer true, and the section now says which part is enforced and which parts stay text. The Rule section, the incidents, and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "search-the-lane-text-for-each-fact-that-a-trunk-merge-changes"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: `dispatch gate <n> land-<k> -- <gate command>` refuses with exit 3, before the gate command runs, when the task made a merge and its report has no valid `Decision` line for a changed decision item. Its files: engine/lib/handoff/decisions.ts (decisionTexts, changedItems, openDecisions) and engine/lib/handoff/handoff.ts (requireDecisionLines), called by gate of engine/dispatch.ts. The engine takes the items of both sides from Git, not from the report. A reviewer dispatch needs a gate pass, so the task review cannot start before the lines exist. The check covers the list of the decisions, in both directions. Parts that stay text: a search that is too narrow (incident 4f855c94 of #315), and a false reason after \"no search, because\"; the sentence that a decision makes false, which the task review judges; a merge with no land-<k> task, which is a conflict that a session resolves itself or a merge with no conflict; a merge from before the first dispatch of the task; and a decision that is only in an issue, that a side removed, or that is not a top-level list item or paragraph of a decision section of docs/adr/.",
+        "reference": "#652",
+        "evidence": "The curation child ran these checks on Windows at cb65c34f. (1) `bun test ./engine/lib/handoff/decisions.test.ts`: 15 pass, 0 fail. The case \"refuses a report with a line for only the setup decision, as in #315\" holds incident b09904b3, and the case \"refuses a merge report that names no decision, as in #472\" holds incident 7465994f. Both use constructed records. (2) The same functions on the landed records of the trunk. For #318 and #319 (c9dc4a3a^ to 9c6314c6), a report with a line for only item 1 of ADR-0160 leaves open \"0160-setup-wires-opencode-through-owned-items-of-opencode-json: 2-11\" and items 1-6 of ADR-0161. Item 2 is \"Setup owns two items of the project opencode.json\", the decision that the README contradicted. For #473 (4ecadea8^ to 4ecadea8), a report with no line leaves open \"0190-the-component-research-reads-the-components-of-the-product-first: 1-16\". Item 10 is the sentence that the lane decision of #472 made false. With the landed records of #472 (39ed1e1c), items 1-9 of ADR-0191 are open too. (3) The real command in a lab, tests/integration/land-decisions.test.ts: 3 pass, 0 fail. `gate` exits 3 with \"leaves out changed decisions of\", names the items of the trunk record and of the renumbered lane record, and does not run the gate command. With one line for each item it passes. Not run: the original merge commits of #315 and #472, because the repository no longer has them."
+      }
     }
   ]
 }
@@ -123,7 +139,9 @@ Inference: in #315, the brief and the search took the changed facts from the con
 
 ## Fix
 
-Proposed prevention, a text rule: list the decisions of each trunk record and issue that the merge brings in, and each decision of the lane records. Search the merged tree for each claim of the other side on those subjects. No structural check enforces it: the gate cannot judge which sentence a decision makes false, so the task review is its check.
+Proposed prevention, a text rule: list the decisions of each trunk record and issue that the merge brings in, and each decision of the lane records. Search the merged tree for each claim of the other side on those subjects. No check judges which sentence a decision makes false, so the task review is the check of that part.
+
+Enforced since #652 for a merge that a `land-<k>` task makes: `dispatch gate <n> land-<k> -- <gate command>` exits 3 when the report has no valid `Decision` line for a changed decision item of `docs/adr/`. The engine takes the items of both sides from Git (`changedItems` in `engine/lib/handoff/decisions.ts`), not from the report. These parts stay text: a search that is too narrow (the first #315 incident); a false reason after `no search, because`; the sentence that a decision makes false; a merge with no `land-<k>` task, also a merge with no conflict; a merge from before the first dispatch of the task; and a decision that is only in an issue, that a side removed, or that is not a list item or paragraph of a decision section of `docs/adr/`.
 
 ## Rule
 

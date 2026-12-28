@@ -45,6 +45,7 @@ import {
   prepare,
   readState,
   requireAnswers,
+  requireDecisionLines,
   requireFindingLines,
   reviewedOf,
   reviewPackage,
@@ -380,13 +381,16 @@ async function gate(
   const name = command.join(' ');
   const admitted = await withRecord(session.host, session.id, async (saved) => {
     const record = saved ?? emptyRecord(session.host, session.id);
-    return { value: reportGate(record, { issue, task, result: 'pass', name, report: folder }, context).result };
+    const { result } = reportGate(record, { issue, task, result: 'pass', name, report: folder }, context);
+    const first = record.dispatches.find((dispatch) => dispatch.issue === issue && dispatch.task === task);
+    return { value: { result, issued: first?.issued } };
   });
-  if (admitted.status !== 'ready') return { result: admitted };
+  if (admitted.result.status !== 'ready') return { result: admitted.result };
 
   if (handoff && state && (await resolveCommit(checkout, 'HEAD')) === state.start)
     throw new HandoffError(`empty commit range: no commit after ${state.start}`, exits.prerequisite);
   if (handoff && state) await requireFindingLines(handoff, state);
+  if (task.startsWith('land-') && admitted.issued) await requireDecisionLines(checkout, issue, task, admitted.issued);
   const { end, log } = await runGate({ checkout, folder, task, command });
   if (end.kind === 'unstarted') throw new HandoffError(`the gate command cannot start: ${end.reason}`, exits.usage);
   if (end.kind === 'signal')

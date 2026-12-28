@@ -10,6 +10,7 @@
 - [Issue #644](https://github.com/ddinkov10/celetis/issues/644): the refusal for a lesson with no answer.
 - [Issue #646](https://github.com/ddinkov10/celetis/issues/646): the refusal for a finding with no hunk.
 - [Issue #650](https://github.com/ddinkov10/celetis/issues/650): the refusal for a plan task that does not name its child agents.
+- [Issue #652](https://github.com/ddinkov10/celetis/issues/652): the refusal for a changed decision with no line.
 - [ADR-0040](0040-the-planner-chooses-the-build-flow.md): this record edits its rule in place. A plan of 1 or 2 tasks is `inline`.
 - [ADR-0041](0041-the-engine-owns-the-attempts-and-checks-each-dispatch.md) and [ADR-0176](0176-one-mismatched-dispatch-gets-one-recorded-repair.md): the attempts, the rounds, the pairs, and the stops stay as they are.
 - [ADR-0185](0185-the-engine-observes-each-task-loop-call-on-claude-code-and-opencode.md): the first line of a prompt stays the issued CAP line, because the host hook compares it.
@@ -44,6 +45,7 @@ The engine writes the prompt of a plan task, and the controller sends it as the 
 - In a fix round, the report of the task needs one line for each ID: `Finding <id>: fixed at <path>:<line>` or `Finding <id>: no hunk, because <reason>`. The prompt of the implementer gives both forms.
 - In a fix round, `gate` exits 3 before the gate command when an ID has no valid line. A place that is in no hunk is not valid. The diff goes from the start of the review to `HEAD`. The `gate` act also exits 3 for a lost, empty, or unreadable findings file, and for a failed `git diff`. The hunks have 3 lines of context, whatever the Git config says.
 - The engine does not judge that a hunk fixes its finding, and it does not judge the reason. The re-reviewer judges each finding and reads the reason.
+- When a `land-<k>` task merged a branch, `gate` checks its report before the gate command. It exits 3 when a changed decision item has no valid line. The report needs `Decision <record> <i>: searched <words>; <result>` or `Decision <record> <i>: no search, because <reason>`. The engine finds the items from Git, and it judges no search and no reason. A failed Git read of this check also gives exit 3. [capability.md](../../plugins/celetis/docs/capability.md), "Dispatch records", gives the rule.
 - The prompt has the issued line, the `CAP reason:` line of the task, and the instruction to read the sheet whole. The sheet points to the upstream template and to the build rules of the role. A repair prompt also names its cause. In a fix round, the prompt of the implementer gives the line forms.
 - The workspace of the plan is `.celetis/scratch/build/<n>/` ([#507](https://github.com/ddinkov10/celetis/issues/507)). The engine makes this folder, and gives `task-brief` and `review-package` their output files in it. It first checks that the plan file exists, because with no plan file these scripts use the default workspace of Superpowers.
 - The state of a task is the file `task-<N>.json` in the workspace of the plan. It holds four values: `base`, `start`, `reviewed`, and `findings`.
@@ -61,6 +63,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - Serves: 2 Autonomous steps: the session clears the refusal for a lesson answer with one line for each such lesson, and no person acts.
 - Serves: 2 Autonomous steps: a correction of the report or of the findings file clears the refusal for a finding, and no person acts.
 - Serves: 2 Autonomous steps: the session clears the refusal for the child agents with one line, and no person acts.
+- Serves: 2 Autonomous steps: the session clears the refusal for a changed decision with lines in the report, and no person acts.
 - Serves: 4 Product neutrality: the session gives the gate command, and the engine knows no product and no lesson by name.
 - Tension: 2 Autonomous steps. A recorded gate fail uses an attempt also when the environment caused it. The engine already stops at attempt 4, and one act that runs and records the gate serves goal 1.
 - Hard limits and non-goals: none touched.
@@ -94,6 +97,14 @@ For the check of the child agents, the spec of #650 rejects these approaches:
 - **Only the text of `build-briefs.md` changes.** The picked approach includes this change. Alone, it gives no check in code.
 - **The finish review starts the check too.** Each task of a UI plan names `design/build.md`, so the path does not show which task runs the finish review.
 
+For the check of the changed decisions, the spec of #652 names these rejected approaches:
+
+- **One line for each record.** A line for a record passes while its other decisions stay unlisted, as in the second #315 incident.
+- **Only the new section in `worktree/worktree.md`.** It is only text, so no code rejects the mistake. The picked approach includes this section.
+- **The check at the second `worktree <n>` run of a conflict.** No report exists there. The engine then needs a new file and a state for an open merge.
+- **The engine writes the list into the prompt of the implementer.** The merge does not exist at the first dispatch. The controller also writes this prompt, not the engine.
+- **A check in the verify gate of this repository.** The gate reads tracked files only, and the report is not tracked. It also protects only this repository.
+
 ## Consequences
 
 - The controller reads fewer templates and runs fewer fixed turns. The saving has a ceiling of 9.2% for the turns.
@@ -107,6 +118,9 @@ For the check of the child agents, the spec of #650 rejects these approaches:
 - A session that is open during the update can get one refusal at `review` for findings with no headings. The reason names the heading form.
 - A findings file from before the update with no finding heading has no ID, so `gate` does not check it.
 - A plan from before the update can get one refusal for a task that runs the design review or the motion pass. The reason names the line.
+- A merge report needs one line for each changed item. The measured conflicts changed 10 to 32 items.
+- A lane that is weeks behind its base can need about 100 lines.
+- A session that is open during the update can get one refusal at `gate` of a `land-<k>` task. The reason names the line forms.
 - A renamed procedure file makes the table of the engine wrong. The check then does not start, with no message.
 
 ## Reconsider when
