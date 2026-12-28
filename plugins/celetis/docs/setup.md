@@ -1001,11 +1001,14 @@ paths that their first record needs:
 - A recurrence retains the examined rule digest and available task evidence. Its diagnosis
   separates missing retrieval, a violated rule, incomplete guidance, failed enforcement, and
   unknown cause. Conflicts remain proposals for review. A proposed check names one check in code. It
-  needs no separate authorization: a landing opens its issue when the lesson recurs, and the lane of
-  that issue authorizes and checks the work. A rule that needs judgment states why it stays text.
-- After an update, a project with a lesson store can get check issues. A landing on the trunk opens at
-  most one, and it opens none while three are open
-  ([The check of a lesson that recurs](workflow.md#a-landing)).
+  needs no separate authorization. A landing opens its issue only when the newest review names three
+  or more incidents of the lesson. The lane of that issue authorizes and checks the work. A rule that
+  needs judgment states why it stays text.
+- After an update, a project with a lesson store can get check issues when later reviews add a list. A
+  landing on the trunk opens at most one, and it opens none while three are open
+  ([The check of a repeated mistake](workflow.md#a-landing)). A lesson from before the update has no
+  list `incidents`, so no landing opens its issue until a review adds the list. An older engine refuses
+  a lesson with the list. So each computer of a project needs the update.
 - `references/procedures/lesson-format.md` gives the lesson files, the pending folder and its ignore
   file, the lock of `lesson-store`, and its recovery.
 - Each agent landing curates the queue first, in the lane. One fresh reviewer child decides at most the five oldest proposals by the reviewer rules of `references/procedures/lesson-curation/lesson-curation.md`. The lesson commits of that child land with the lane. No human approves these decisions. A curation

@@ -1301,8 +1301,9 @@ lesson that the title names and that is retired with no current replacement need
 landing makes this check before it holds a change, and again before the change goes to the lane
 base.
 
-After the close of its issue, a landing on the trunk opens at most one issue for a lesson that recurs. The
-code is `openLessonCheck` in `engine/lib/landing/lesson-check.ts`. [A
+After the close of its issue, a landing on the trunk opens at most one issue, for a due lesson. A due
+lesson is active, and its newest review proposes a check for three or more of its incidents. No issue
+covers a due lesson. The code is `openLessonCheck` in `engine/lib/landing/lesson-check.ts`. [A
 landing](../plugins/celetis/docs/workflow.md#a-landing) gives the rules and the lines. The landing
 reads the check issues and creates the issue under the file lock
 `<git common dir>/celetis/lesson-check.lock`. So two landings of one clone do not create at the same time. The lock

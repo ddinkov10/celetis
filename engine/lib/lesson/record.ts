@@ -153,8 +153,10 @@ const followUp = z
     owner: prose(16_384, true).optional(),
     reference: prose(16_384, true).optional(),
     evidence: prose(16_384, true).optional(),
+    incidents: distinct(nonempty(prose())).optional(),
   })
-  .refine((row) => row.state !== 'verified' || !!row.evidence, 'verified follow-up requires evidence');
+  .refine((row) => row.state !== 'verified' || !!row.evidence, 'verified follow-up requires evidence')
+  .refine((row) => !row.incidents || row.state === 'proposed', 'only a proposed follow-up can name incidents');
 const review = z.strictObject({
   id: prose(),
   requestDigest: digest,
@@ -555,6 +557,14 @@ export function reviewChanges(files: ReadonlyMap<string, string>, input: ReviewR
     case 'reject':
       if (!pending.length || targets.length) fail('review', 'reject needs pending proposals and no live changes');
       break;
+  }
+  const named = input.followUp.incidents;
+  if (named) {
+    const survivor = active[0];
+    if (!survivor) fail('review', 'no active lesson can hold the named incidents');
+    const held = new Set(survivor.incidents.map((item) => item.id));
+    const missing = named.find((id) => !held.has(id));
+    if (missing !== undefined) fail('review', `the active lesson does not hold incident ${missing}`);
   }
   for (const target of targets) {
     const path = `${lessonsPath}/${target.name}.md`;

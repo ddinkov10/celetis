@@ -26,11 +26,13 @@ export type PlaneProxy = {
   requests(): string[];
 };
 type State = 'open' | 'closed';
+type Recurrence = { mistake?: string; check?: string };
 export type LessonLab = {
   lab: ReturnType<typeof openLab>;
   proxy: PlaneProxy;
   project: string;
-  recur(name: string): Promise<void>;
+  recur(name: string, recurrence?: Recurrence): Promise<void>;
+  unlist(name: string): Promise<void>;
   retire(name: string): Promise<void>;
   issue(title: string, labels?: string[]): Promise<string>;
   label(key: string, name: string): Promise<void>;
@@ -42,7 +44,10 @@ export type LessonLab = {
   issues(): Promise<
     { key: string; title: string; state: State; labels: string[]; html: string; blockedBy: string[] }[]
   >;
-  lesson(where: string, name: string): Promise<{ incidents: number; followUp: string; reference: string | null }>;
+  lesson(
+    where: string,
+    name: string,
+  ): Promise<{ incidents: number; actions: string[]; followUp: string; reference: string | null }>;
   close(): Promise<void>;
 };
 type FakeState = {
@@ -169,7 +174,11 @@ function current(files: ReadonlyMap<string, string>, name: string): Lesson {
   return parseLesson(text, pathOf(name));
 }
 
-function withIncident(files: ReadonlyMap<string, string>, name: string): Map<string, string> {
+function withIncident(
+  files: ReadonlyMap<string, string>,
+  name: string,
+  { mistake = 'the action', check = mistake }: Recurrence = {},
+): Map<string, string> {
   const candidate = randomUUID();
   const evidence = { kind: 'tool-output' as const, excerpt: 'the test saw the mistake' };
   const captured = captureChanges(files, {
@@ -185,7 +194,7 @@ function withIncident(files: ReadonlyMap<string, string>, name: string): Map<str
       {
         id: randomUUID(),
         date,
-        action: 'the action',
+        action: mistake,
         expected: 'the expected result',
         observed: 'the observed result',
         source: evidence,
@@ -216,7 +225,11 @@ function withIncident(files: ReadonlyMap<string, string>, name: string): Map<str
       body,
       status: 'active',
     },
-    { state: 'proposed', detail: `a check that enforces ${name}` },
+    {
+      state: 'proposed',
+      detail: `a check that enforces ${name}`,
+      incidents: incidents.filter(({ action }) => action === check).map(({ id }) => id),
+    },
     [candidate],
   );
 }
@@ -326,7 +339,14 @@ export async function openLessonLab({ folder = '' }: { folder?: string } = {}): 
       proxy,
       project,
       close,
-      recur: (name) => changeMain(`test: ${name} recurs`, (files) => withIncident(files, name)),
+      recur: (name, recurrence) => changeMain(`test: ${name} recurs`, (files) => withIncident(files, name, recurrence)),
+      unlist: (name) =>
+        changeMain(`test: ${name} names no incident`, (files) =>
+          reviewed(files, 'edit', current(files, name), {
+            state: 'proposed',
+            detail: `a check that enforces ${name}`,
+          }),
+        ),
       retire: (name) =>
         changeMain(`test: retire ${name}`, (files) => {
           const old = { ...current(files, name), status: 'superseded' as const, reason: 'the rule has no use' };
@@ -397,6 +417,7 @@ export async function openLessonLab({ folder = '' }: { folder?: string } = {}): 
         const followUp = reviews.at(-1)?.followUp;
         return {
           incidents: incidents.length,
+          actions: incidents.map(({ action }) => action),
           followUp: followUp?.state ?? '',
           reference: followUp?.reference ?? null,
         };

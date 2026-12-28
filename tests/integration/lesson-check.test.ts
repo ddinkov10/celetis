@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import {
   appendFileSync,
   chmodSync,
@@ -11,8 +11,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { checkBody, checkLabel, checkTitle, readCheckTitle } from '../../engine/lib/lesson/check.ts';
-import { lessonsPath } from '../../engine/lib/lesson/record.ts';
+import { checkBody, checkLabel, checkTitle, readCheckTitle, sameMistakeLimit } from '../../engine/lib/lesson/check.ts';
+import { lessonsPath, parseLesson } from '../../engine/lib/lesson/record.ts';
 import { toHtml } from '../../engine/lib/plane/text.ts';
 import { bunArgs } from '../../engine/lib/process/process.ts';
 import { type IssueKey, parseKey } from '../../engine/lib/tracker/key.ts';
@@ -28,19 +28,20 @@ afterEach(async () => {
   opened = undefined;
 }, 120_000);
 
-const title = (lesson: string) => checkTitle({ lesson, incidents: 2 });
+const title = (lesson: string) => checkTitle({ lesson, incidents: sameMistakeLimit });
 const main = (lab: LessonLab) => lab.lab.git(lab.lab.origin, 'rev-parse', 'main');
 const stateOf = async (lab: LessonLab, key: string) => (await lab.issues()).find((issue) => issue.key === key)?.state;
 const missingRecord = (key: string, branch: string) =>
   `#${key} has the label lesson-check, and no lesson at the tip of ${branch} records its result`;
 
+async function recurToLimit(lab: LessonLab, name: string) {
+  for (let seen = 0; seen < sameMistakeLimit; seen++) await lab.recur(name);
+}
+
 async function openWith(...lessons: string[]) {
   const lab = await openLessonLab();
   opened = lab;
-  for (const name of lessons) {
-    await lab.recur(name);
-    await lab.recur(name);
-  }
+  for (const name of lessons) await recurToLimit(lab, name);
   return lab;
 }
 
@@ -131,7 +132,8 @@ for (const state of ['verified', 'not-needed'] as const)
       `${lessonsPath}/quote-the-path.md\nchange.txt`,
     );
     expect(await lab.lesson('origin', 'quote-the-path')).toEqual({
-      incidents: 2,
+      incidents: sameMistakeLimit,
+      actions: Array(sameMistakeLimit).fill('the action'),
       followUp: state,
       reference: `#${key}`,
     });
@@ -167,8 +169,7 @@ test('a second run after the landing is not refused', async () => {
 test('a project in a subfolder reads its own lessons', async () => {
   const lab = await openLessonLab({ folder: 'app' });
   opened = lab;
-  await lab.recur('quote-the-path');
-  await lab.recur('quote-the-path');
+  await recurToLimit(lab, 'quote-the-path');
   const key = await lab.issue(title('quote-the-path'), [checkLabel]);
   const lane = await lab.lane(key);
   const branch = await change(lab, lane);
@@ -324,7 +325,7 @@ class Replay {
       }
       if (trunk.followUp !== 'proposed') return 'Result on the trunk';
       if (read.incidents <= covered) return 'Closed as not planned';
-      return read.incidents < 2 ? 'Seen one time' : 'Recurs, check proposed';
+      return read.incidents < sameMistakeLimit ? 'Seen fewer than three times' : 'Recurs, check proposed';
     };
     const rules: [string, boolean, string][] = [
       ['no-wait', this.missed, 'a landing ended, a place was free, and no issue came'],
@@ -349,7 +350,7 @@ class Replay {
 
   async at(stage: string, facts: Partial<Facts> = {}) {
     expect(await this.facts()).toEqual({
-      incidents: 2,
+      incidents: sameMistakeLimit,
       says: 'check proposed',
       open: 0,
       other: 0,
@@ -376,7 +377,7 @@ class Replay {
       return read?.lesson === lesson && (state === 'open' || read.incidents >= trunk.incidents);
     });
     const taken = issues.filter(({ state, labels }) => state === 'open' && labels.includes(checkLabel)).length;
-    const due = trunk.incidents >= 2 && trunk.followUp === 'proposed' && !covered;
+    const due = trunk.incidents >= sameMistakeLimit && trunk.followUp === 'proposed' && !covered;
     this.missed = due && taken < 3 && this.hold === undefined && lines.length === 0;
     return output;
   }
@@ -384,8 +385,10 @@ class Replay {
   recur = () => this.lab.recur(lesson);
 
   async start() {
-    await this.recur();
-    await this.at('Seen one time', { incidents: 1 });
+    for (let incidents = 1; incidents < sameMistakeLimit; incidents++) {
+      await this.recur();
+      await this.at('Seen fewer than three times', { incidents });
+    }
     await this.recur();
     await this.at('Recurs, check proposed');
   }
@@ -489,7 +492,9 @@ test('Full cycle', async () => {
   const { lab } = run;
   const { key, landed } = await run.openCheck();
   const issue = (await lab.issues()).find((each) => each.key === key);
-  const due = { lesson, incidents: 2, detail: `a check that enforces ${lesson}` };
+  const stored = await lab.lab.git(lab.lab.origin, 'show', `main:${lessonsPath}/${lesson}.md`);
+  const ids = parseLesson(`${stored}\n`, lesson).incidents.map(({ id }) => id);
+  const due = { lesson, incidents: sameMistakeLimit, detail: `a check that enforces ${lesson}`, ids };
   expect(issue?.labels.toSorted()).toEqual([checkLabel, 'needs-triage']);
   expect(issue?.title).toBe(title(lesson));
   expect(issue?.html).toBe(toHtml(checkBody(due, parseKey(landed) as IssueKey)));
@@ -540,9 +545,9 @@ test('Closed issue', async () => {
   await run.landsQuietly();
   await run.at('Closed as not planned');
   await run.recur();
-  await run.at('Recurs, check proposed', { incidents: 3 });
+  await run.at('Recurs, check proposed', { incidents: sameMistakeLimit + 1 });
   await run.files();
-  await run.at('The landing files the issue', { incidents: 3 });
+  await run.at('The landing files the issue', { incidents: sameMistakeLimit + 1 });
 });
 
 test('No record', async () => {
@@ -647,9 +652,9 @@ test('Recurs before landing', async () => {
   await run.at('Result recorded in the lane', { open: 1, says: 'check recorded' });
   await run.recur();
   await run.lab.mergeMain(lane, lesson);
-  await run.at('Check built, no record', { incidents: 3, open: 1 });
+  await run.at('Check built, no record', { incidents: sameMistakeLimit + 1, open: 1 });
   await refusedAsNoRecord(run.lab, key, lane);
-  await run.at('Check built, no record', { incidents: 3, open: 1 });
+  await run.at('Check built, no record', { incidents: sameMistakeLimit + 1, open: 1 });
 });
 
 test('Two landings', async () => {
@@ -678,6 +683,242 @@ test('create refused', async () => {
   await run.at('Recurs, check proposed');
 });
 
+describe('One mistake of a lesson', () => {
+  const stepPattern = /^Step \d+: action ([a-z-]+);/;
+
+  async function follows(text: string) {
+    const expected = text.trim().split('\n');
+    const lab = await openLessonLab();
+    opened = lab;
+    let made = 1;
+    let mistake = 'mistake 1';
+    let answered = 0;
+    let sameAtOpening = 0;
+    let closedAt: number | null = null;
+    let tooEarly = false;
+    let repeated = false;
+    let missed = false;
+
+    const issuesOfLesson = async () =>
+      (await lab.issues()).filter((issue) => readCheckTitle(issue.title)?.lesson === lesson);
+    const read = async () => {
+      const issues = await issuesOfLesson();
+      const { incidents: total, actions, followUp } = await lab.lesson('origin', lesson);
+      const same = actions.filter((action) => action === mistake).length;
+      return { issues, open: issues.find(({ state }) => state === 'open'), total, same, followUp };
+    };
+    type Read = Awaited<ReturnType<typeof read>>;
+    const stageOf = ({ open, total, followUp }: Read) => {
+      if (open) return 'Check issue open';
+      if (followUp === 'verified') return 'Check on the trunk';
+      if (followUp === 'not-needed') return 'Stays text, with the reason';
+      return closedAt === total ? 'Closed as not planned' : 'No check issue open';
+    };
+    const openKey = async () => {
+      const { open } = await read();
+      if (!open) throw new Error('no check issue is open');
+      return open.key;
+    };
+    const again = (check?: string) => {
+      const seen = check === undefined ? mistake : `mistake ${++made}`;
+      return lab.recur(lesson, { mistake: seen, check });
+    };
+
+    const acts: Record<string, () => Promise<unknown>> = {
+      none: () => again(),
+      'same-mistake-again': () => again(),
+      'other-mistake': () => again(mistake),
+      'review-named-none': () => lab.unlist(lesson),
+      async 'landing-ended'() {
+        const before = await read();
+        await lands(lab, await small(lab));
+        const { issues, open, same, followUp } = await read();
+        if (issues.length > before.issues.length) {
+          expect(issues.at(-1)?.title).toBe(checkTitle({ lesson, incidents: same }));
+          tooEarly = same < sameMistakeLimit;
+          repeated = answered > 0 && same <= answered;
+          missed = false;
+          sameAtOpening = same;
+        } else if (!open) missed = followUp === 'proposed' && same >= sameMistakeLimit && same > answered;
+      },
+      async 'check-landed'() {
+        const key = await openKey();
+        const lane = await lab.lane(key);
+        await change(lab, lane, checkFile);
+        await lab.record(lane, lesson, key, 'verified');
+        await lands(lab, key);
+        mistake = `mistake ${++made}`;
+        answered = 0;
+      },
+      async 'reason-landed'() {
+        const key = await openKey();
+        await lab.record(await lab.lane(key), lesson, key, 'not-needed');
+        await lands(lab, key);
+        answered = sameAtOpening;
+      },
+      async 'issue-closed-by-person'() {
+        const now = await read();
+        if (!now.open) return `refused: the flow is at “${stageOf(now)}”`;
+        await closeByPerson(lab, now.open.key);
+        answered = sameAtOpening;
+        closedAt = now.total;
+      },
+    };
+
+    const seen: string[] = [];
+    for (const [step, line] of expected.entries()) {
+      const action = stepPattern.exec(line)?.[1] ?? '';
+      const act = acts[action];
+      if (!act) throw new Error(`no act for the line: ${line}`);
+      const result = (await act()) ?? 'not refused';
+      const now = await read();
+      const rules: [boolean, string][] = [
+        [tooEarly, `three-same: the issue opened with ${sameAtOpening} such incident(s)`],
+        [repeated, 'new-evidence: a second issue opened with no new incident of the mistake'],
+        [missed, 'no-miss: a landing passed, and no issue opened'],
+      ];
+      const broken = rules.filter(([isBroken]) => isBroken).map(([, rule]) => rule);
+      const facts = [
+        `total = ${now.total}`,
+        `same = ${now.same}`,
+        `lesson-says = ${says[now.followUp]}`,
+        `issue-open = ${now.open !== undefined}`,
+        `opened = ${now.issues.length}`,
+        `too-early = ${tooEarly}`,
+        `repeated = ${repeated}`,
+        `missed = ${missed}`,
+      ].join(', ');
+      seen.push(
+        `Step ${step}: action ${action}; ${result}; stage: ${stageOf(now)}; facts: ${facts}; rules broken: ${broken.join(', ') || 'none'}`,
+      );
+    }
+    expect(seen).toEqual(expected);
+  }
+
+  test('Third time', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action landing-ended; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('Broad lesson', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action other-mistake; not refused; stage: No check issue open; facts: total = 2, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action other-mistake; not refused; stage: No check issue open; facts: total = 3, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: No check issue open; facts: total = 3, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('Closed, other mistake', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action issue-closed-by-person; not refused; stage: Closed as not planned; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 5: action other-mistake; not refused; stage: No check issue open; facts: total = 4, same = 3, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 6: action landing-ended; not refused; stage: No check issue open; facts: total = 4, same = 3, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('Closed, same mistake', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action issue-closed-by-person; not refused; stage: Closed as not planned; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 5: action same-mistake-again; not refused; stage: No check issue open; facts: total = 4, same = 4, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 6: action landing-ended; not refused; stage: Check issue open; facts: total = 4, same = 4, lesson-says = check proposed, issue-open = true, opened = 2, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('Stays text', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action reason-landed; not refused; stage: Stays text, with the reason; facts: total = 3, same = 3, lesson-says = stays text, with the reason, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 5: action other-mistake; not refused; stage: No check issue open; facts: total = 4, same = 3, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 6: action landing-ended; not refused; stage: No check issue open; facts: total = 4, same = 3, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('Gap after a check', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action check-landed; not refused; stage: Check on the trunk; facts: total = 3, same = 0, lesson-says = check recorded, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 5: action same-mistake-again; not refused; stage: No check issue open; facts: total = 4, same = 1, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 6: action landing-ended; not refused; stage: No check issue open; facts: total = 4, same = 1, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('Gap three times', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action check-landed; not refused; stage: Check on the trunk; facts: total = 3, same = 0, lesson-says = check recorded, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 5: action same-mistake-again; not refused; stage: No check issue open; facts: total = 4, same = 1, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 6: action same-mistake-again; not refused; stage: No check issue open; facts: total = 5, same = 2, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 7: action same-mistake-again; not refused; stage: No check issue open; facts: total = 6, same = 3, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 8: action landing-ended; not refused; stage: Check issue open; facts: total = 6, same = 3, lesson-says = check proposed, issue-open = true, opened = 2, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('No incident named', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action review-named-none; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action landing-ended; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = true; rules broken: no-miss: a landing passed, and no issue opened
+Step 5: action same-mistake-again; not refused; stage: No check issue open; facts: total = 4, same = 4, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = true; rules broken: no-miss: a landing passed, and no issue opened
+Step 6: action landing-ended; not refused; stage: Check issue open; facts: total = 4, same = 4, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('No issue to close', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action issue-closed-by-person; refused: the flow is at “No check issue open”; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('Recurs while open', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action same-mistake-again; not refused; stage: Check issue open; facts: total = 4, same = 4, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 5: action issue-closed-by-person; not refused; stage: Closed as not planned; facts: total = 4, same = 4, lesson-says = check proposed, issue-open = false, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 6: action landing-ended; not refused; stage: Check issue open; facts: total = 4, same = 4, lesson-says = check proposed, issue-open = true, opened = 2, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('Two landings in a row', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 5: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+
+  test('lesson.filed OTHER_MISTAKE -> lesson.filed', () =>
+    follows(`
+Step 0: action none; not refused; stage: No check issue open; facts: total = 1, same = 1, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 1: action same-mistake-again; not refused; stage: No check issue open; facts: total = 2, same = 2, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 2: action same-mistake-again; not refused; stage: No check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = false, opened = 0, too-early = false, repeated = false, missed = false; rules broken: none
+Step 3: action landing-ended; not refused; stage: Check issue open; facts: total = 3, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+Step 4: action other-mistake; not refused; stage: Check issue open; facts: total = 4, same = 3, lesson-says = check proposed, issue-open = true, opened = 1, too-early = false, repeated = false, missed = false; rules broken: none
+`));
+});
+
 const lines = (output: string, start = 'land: warning:') => output.split('\n').filter((line) => line.startsWith(start));
 const list = /^GET .*\/work-items\/$/;
 const lastWrite = /^PATCH .*\/work-items\//;
@@ -698,8 +939,7 @@ async function localProject() {
   const { project, git } = lab;
   await lab.createProject('');
   writeFileSync(join(project, '.gitignore'), '**/.celetis/scratch/\n.claude/\n');
-  addIncident(project, lesson);
-  addIncident(project, lesson);
+  for (let seen = 0; seen < sameMistakeLimit; seen++) addIncident(project, lesson);
   await git(project, 'add', '.');
   await git(project, 'commit', '-m', 'test: the lesson recurs');
   await git(project, 'push', 'origin', 'HEAD:main');

@@ -524,3 +524,70 @@ test.each([
 test('stable sorts the keys at each level', () => {
   expect(stable({ b: [{ d: 1, c: null }], a: 'x' })).toBe('{"a":"x","b":[{"c":null,"d":1}]}');
 });
+
+const proposed = (...incidents: string[]): ReviewRequest['followUp'] => ({
+  state: 'proposed',
+  detail: 'a check',
+  ...(incidents.length ? { incidents } : {}),
+});
+
+test('a proposed follow-up keeps the incidents that it names', () => {
+  const files = captured(twoIncidents);
+  const input = { ...approval(files), followUp: proposed('i1', 'i2') };
+  const after = reviewChanges(files, input);
+  expect(read(after, live).reviews.at(-1)?.followUp).toEqual(proposed('i1', 'i2'));
+  const snapshot = reviewSnapshot('/repo', files, input);
+  expect(validateReviewSnapshot(snapshot, 'snapshot')).toEqual(snapshot);
+});
+
+test('a proposed follow-up with no list stays valid', () => {
+  const files = captured();
+  const input = { ...approval(files), followUp: proposed() };
+  expect(validateReviewRequest(input, 'request')).toEqual(input);
+  expect(read(reviewChanges(files, input), live).reviews.at(-1)?.followUp).toEqual(proposed());
+});
+
+test('a merge writes the list into each document, and the store validates', () => {
+  const files = twoLive();
+  const after = reviewChanges(files, { ...merge(files), followUp: proposed('i1', 'i2') });
+  for (const path of [live, secondLive])
+    expect(read(after, path).reviews.at(-1)?.followUp).toEqual(proposed('i1', 'i2'));
+  expect(read(after, secondLive).incidents.map((item) => item.id)).toEqual(['i2']);
+  expect(() => validateStore(after)).not.toThrow();
+});
+
+test('a review that names an incident outside its active result is refused', () => {
+  const files = captured();
+  const input = { ...approval(files), followUp: proposed('i1', 'i9') };
+  refusal(() => reviewChanges(files, input), 'review', 'i9');
+});
+
+test('a decision with no active result refuses a list', () => {
+  const pendingFiles = captured();
+  const reject = request({ decision: 'reject', candidates: [candidate], followUp: proposed('i1') });
+  refusal(() => reviewChanges(pendingFiles, reject), 'review', 'no active lesson');
+  const files = approved();
+  const lessons = [{ name: capture.name, document: retirement(read(files, live)) }];
+  const retire = request({ id: 'r2', decision: 'retire', lessons, followUp: proposed('i1') });
+  refusal(() => reviewChanges(files, retire), 'review', 'no active lesson');
+});
+
+const badLists = [
+  ['an empty list', { ...proposed(), incidents: [] }, 'need a nonempty array'],
+  ['an ID two times', proposed('i1', 'i1'), 'duplicate identity'],
+  [
+    'a verified follow-up with a list',
+    { ...proposed('i1'), state: 'verified', evidence: 'x' },
+    'only a proposed follow-up',
+  ],
+  ['a not-needed follow-up with a list', { ...proposed('i1'), state: 'not-needed' }, 'only a proposed follow-up'],
+] as const;
+
+test.each(badLists)('a review request refuses %s', (_name, followUp, part) => {
+  refusal(() => validateReviewRequest({ ...approval(), followUp }, 'request'), 'request.followUp', part);
+});
+
+test.each(badLists)('a stored lesson refuses %s', (_name, followUp, part) => {
+  const review = { ...read(approved(), live).reviews[0], followUp };
+  refusal(() => parseLesson(written({ ...fields, reviews: [review] }), live), live, part);
+});

@@ -1,6 +1,6 @@
 import { printable } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
-import { checkBody, checkLabel, checkTitle, proposals, recordState, selectCheck } from '../lesson/check.ts';
+import { checkBody, checkLabel, checkTitle, recordState, repeatedMistakes, selectCheck } from '../lesson/check.ts';
 import { LessonError } from '../lesson/record.ts';
 import { readLessonsAt } from '../lesson/store.ts';
 import { ensureLabels, sameLabel } from '../setup/labels.ts';
@@ -52,7 +52,7 @@ export async function openLessonCheck(
   try {
     await git(['fetch', '-q', 'origin', baseRefspec(trunk)]);
     const lessons = await readLessonsAt(main, await git(['rev-parse', `refs/remotes/origin/${trunk}`]));
-    if (proposals(lessons).length === 0) return;
+    if (repeatedMistakes(lessons).length === 0) return;
     await withLock(repositoryLayout(common).lessonCheckLock, async () => {
       const issues = (await tracker.issues('all', checkLabel)).filter(({ pull }) => !pull);
       const due = selectCheck(lessons, issues);

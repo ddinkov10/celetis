@@ -148,9 +148,11 @@ skill `lesson-review` is that optional human review.
 ### How a lesson becomes a check
 
 A lesson is a rule in text, and a session can read it and still break it. So a review of a lesson
-can propose a check in code. That proposal needs no separate authorization. When the lesson recurs,
-a landing on the trunk opens an issue for the check, unless an earlier issue covers it. One landing
-opens one issue at most, and it opens none while three such issues are open. The lane of the issue
+can propose a check in code. That proposal needs no separate authorization. A proposal can name the
+incidents whose mistake the check would reject. A landing on the trunk opens an issue for the check
+when the newest review names three or more incidents of the lesson. No issue opens for the lesson
+while an earlier issue covers it. One landing opens one issue at most, and it opens none while three
+such issues are open. The lane of the issue
 builds the check, finds it on the trunk, or finds that no check can reject the mistake. In each
 case, its landing records the result in the lesson. While the issue has no record, `land` refuses
 it. A retired lesson with no active replacement needs no record. When the lesson no longer asks for

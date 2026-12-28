@@ -117,10 +117,18 @@ the evidence cannot distinguish causes. A missing transcript does not prove fail
 `date`, `decision`, `source`, `related` (lesson names), and `followUp`. Decision is `approve`,
 `edit`, `merge`, `supersede`, `retire`, or `reject`; source identifies the actual decision record.
 Follow-up has `state: proposed | verified | not-needed`, `detail`, and optional `owner`,
-`reference`, and `evidence`. Verified requires evidence. A proposed follow-up needs
-no separate authorization. A landing opens an issue for its check when the lesson recurs, and the
-lane of that issue authorizes and checks the work. Preserve earlier evidence, uncertainty, origins, and review entries;
-correct a prior claim with an attributed addendum in a new review.
+`reference`, `evidence`, and `incidents`. Verified requires evidence. `incidents` holds the IDs of the
+incidents whose mistake the proposed check would reject. It is a nonempty list of unique IDs, and
+only `proposed` can have it. A proposed follow-up needs no separate authorization.
+A lesson proposes a check when it is active and the follow-up of its newest review is `proposed`.
+A lesson is due when three conditions hold. It proposes a check. Its newest review names, in
+`incidents`, three or more incidents that the lesson holds. No check issue covers it.
+An open check issue covers its lesson. A closed check issue covers its lesson until the newest review
+names more incidents than the title of the issue says. Exception: a closed check issue covers nothing when
+the follow-up of any review of the lesson is `verified` with the reference of that issue.
+A landing opens an issue only for a due lesson. The lane of that issue authorizes and checks the work.
+Preserve earlier evidence, uncertainty, origins, and review entries; correct a prior claim with an
+attributed addendum in a new review.
 
 Identity strings are bounded and nonempty. Dates, scalar types, unique IDs, allowed keys, and
 state-specific fields are checked. The parser rejects controls, invalid UTF-8, extra YAML
@@ -217,6 +225,13 @@ only identical whole-string duplicates. A format limit requires a refusal, never
 The new review retains the request digest and affected lesson names. Its source joins the
 request source and rationale with a blank line. Evidence corrections belong in this attributed
 decision record; earlier evidence stays unchanged.
+
+`lesson-store preview FILE` and `lesson-store apply SNAPSHOT DIGEST` refuse
+`followUp.incidents` with exit 2 in two cases. The result has no
+active lesson, as with `retire` or `reject`. Or the list holds an ID that the active lesson of the
+result does not hold. A merge or a supersede writes the new review into each document of its
+result. So a superseded document can hold an ID that is not one of its own incidents. A read accepts
+such an ID, and that lesson does not count it.
 
 Preview returns `schema`, `root`, `request`, `requestDigest`, exact `before` and `after` path maps,
 `watched` digests, and `digest`. Null means expected absence. It changes no lesson bytes. The

@@ -595,17 +595,21 @@ nothing, and no card shows the lane worktree and the branch that stay.
 `celetis --agent <host> worktree --remove <n>` also removes them after the merge of the PR; it does
 not close the epic.
 
-**The check of a lesson that recurs.** A landing on the trunk reads the lessons at the tip of the trunk on
+**The check of a repeated mistake.** A landing on the trunk reads the lessons at the tip of the trunk on
 `origin`. It does so after it closes the issue and before it removes the worktree. A lesson proposes a check when
-it is active, has two or more incidents, and has the follow-up `proposed` in its newest review. The lesson is
-due when no issue covers it. For a due lesson, the landing opens one issue with the labels `needs-triage` and
-`lesson-check`. A proposed check needs no separate authorization, because this step opens its issue.
+it is active and has the follow-up `proposed` in its newest review. The list `incidents` of that follow-up
+names the incidents whose mistake the check would reject. A lesson is due when three conditions hold. It
+proposes a check. That review names three or more incidents that the lesson holds. No issue covers it. For a
+due lesson, the landing opens one issue with the labels `needs-triage` and `lesson-check`. A proposed check
+needs no separate authorization. This step opens its issue when the lesson is due.
 
 - **The limits.** One landing opens one issue at most. It opens none while three issues with the label
   `lesson-check` are open.
-- **The order.** The lesson with the most incidents is first.
+- **The order.** The lesson with the most named incidents that it holds is first.
 - **The issue that covers a lesson.** It has the label `lesson-check`, and its title names the lesson. An open issue
-  covers it. A closed issue covers it until the lesson has more incidents than the title says.
+  covers it. A closed issue covers it until the newest review names more incidents of the lesson than the title
+  says. A closed issue covers nothing when a review of the lesson has the follow-up `verified` with the
+  reference of that issue.
 - **Two landings.** In one Git repository folder, one landing at a time opens an issue. Another landing that
   finds it busy goes on and prints nothing.
 - **No step.** These landings do not do this step: a landing on another lane base, `land --branch`, and
