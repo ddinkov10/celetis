@@ -9,7 +9,7 @@ domains:
   install: "The install, the update, and the release of the engine and the plugin"
 agents:
   order: [claude, opencode]
-schema: 9
+schema: 10
 tracker: github
 landing: merge
 suite: scripts/verify.ts
