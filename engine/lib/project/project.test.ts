@@ -54,16 +54,19 @@ describe('the other project roots', () => {
   });
 });
 
+const [top, android, ios] =
+  process.platform === 'win32' ? ['C:\\r', 'C:\\r\\android', 'C:\\r\\ios'] : ['/r', '/r/android', '/r/ios'];
+
 describe('the stop line', () => {
   test('names the project root', () => {
-    expect(elsewhereLine('/r', ['android'])).toBe(
-      'celetis: this folder is outside the project root /r/android; start there',
+    expect(elsewhereLine(top, ['android'])).toBe(
+      `celetis: this folder is outside the project root ${android}; start there`,
     );
   });
 
   test('names each project root', () => {
-    expect(elsewhereLine('/r', ['android', 'ios'])).toBe(
-      'celetis: this folder is outside the project root /r/android /r/ios; start there',
+    expect(elsewhereLine(top, ['android', 'ios'])).toBe(
+      `celetis: this folder is outside the project root ${android} ${ios}; start there`,
     );
   });
 });
