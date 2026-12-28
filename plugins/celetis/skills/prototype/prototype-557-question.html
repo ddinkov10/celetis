@@ -1306,6 +1306,8 @@ function ProposedModule() {
     sessionOpen: ({ context }) => context.open,
     sessionClosed: ({ context }) => !context.open,
     inChannel: ({ context }) => /channel/.test(context.place),
+    channelAndOpen: ({ context }) => /channel/.test(context.place) && context.open,
+    channelAndClosed: ({ context }) => /channel/.test(context.place) && !context.open,
     hasAnswer: ({ context }) => context.words !== 'none',
   } }).createMachine({
     id: 'proposed',
@@ -1355,10 +1357,18 @@ function ProposedModule() {
           waits: {
             meta: { stage: 'The question waits for you', kind: 'you' },
             on: {
-              YOU_ANSWER_IN_CHANNEL: { guard: 'inChannel', target: 'sends', actions: assign({ words: 'you', place: 'nowhere' }) },
-              YOU_ANSWER_IN_SESSION: { target: 'sends', actions: assign({ words: 'you', place: 'nowhere' }) },
+              YOU_ANSWER_IN_CHANNEL: [
+                { guard: 'channelAndOpen', target: 'sends', actions: assign({ words: 'you', place: 'nowhere' }) },
+                { guard: 'channelAndClosed', target: 'returns', actions: assign({ words: 'you', place: 'nowhere' }) },
+              ],
+              YOU_ANSWER_IN_SESSION: { guard: 'sessionOpen', target: 'sends', actions: assign({ words: 'you', place: 'nowhere' }) },
+              COORDINATOR_SESSION_ENDS: { guard: 'sessionOpen', actions: assign({ open: false, place: ({ context }) => (/channel/.test(context.place) ? 'the channel' : 'the board only, after the session said that the call failed') }) },
               OTHER_PERSON_ANSWERS: { guard: 'inChannel', actions: assign({ reply: 'Only the maintainer can answer this question.' }) },
             },
+          },
+          returns: {
+            meta: { stage: 'The daemon opens a coordinator session for your reply', kind: 'run' },
+            on: { COORDINATOR_SESSION_OPENS: { target: 'sends', actions: assign({ open: true }) } },
           },
           sends: {
             meta: { stage: 'The answer goes to the run', kind: 'run' },
@@ -1402,8 +1412,8 @@ function ProposedModule() {
     ['SAME_COMMENT_COMES_AGAIN', 'The same comment arrives a second time'],
 
   ];
-  const guardText = { sessionOpen: 'if a coordinator session is open', sessionClosed: 'if no coordinator session is open', inChannel: 'if the question is in the channel', hasAnswer: 'if the question has an answer' };
-  const guardReasons = { sessionOpen: 'no coordinator session is open', sessionClosed: 'a coordinator session is open', inChannel: 'the question is not in the channel', hasAnswer: 'no question has an answer yet' };
+  const guardText = { sessionOpen: 'if a coordinator session is open', sessionClosed: 'if no coordinator session is open', inChannel: 'if the question is in the channel', channelAndOpen: 'if the question is in the channel and a coordinator session is open', channelAndClosed: 'if the question is in the channel and no coordinator session is open', hasAnswer: 'if the question has an answer' };
+  const guardReasons = { sessionOpen: 'no coordinator session is open', sessionClosed: 'a coordinator session is open', inChannel: 'the question is not in the channel', channelAndOpen: 'the question is not in the channel, or no coordinator session is open', channelAndClosed: 'the question is not in the channel, or a coordinator session is open', hasAnswer: 'no question has an answer yet' };
   const fields = [
     { id: 'place', label: 'Your question shows in', value: (s) => s.context.place, check: true },
     { id: 'answers', label: 'Answers that the run got', value: (s) => s.context.answers, check: true },
@@ -1467,6 +1477,21 @@ const DEMO = {
         "coordinator-asks-you",
         "comment-refused",
         "you-answer-in-session"
+      ]
+    },
+    {
+      "key": "session-closes",
+      "tab": "Session closes, you reply",
+      "kind": "lifecycle",
+      "story": "The question is in the channel, and then the coordinator session closes. You answer in the channel, and the daemon opens a new coordinator session for your reply.",
+      "actions": [
+        "run-asks",
+        "coordinator-asks-you",
+        "comment-appears",
+        "coordinator-session-ends",
+        "you-answer-in-channel",
+        "coordinator-session-opens",
+        "answer-reaches-run"
       ]
     },
     {
