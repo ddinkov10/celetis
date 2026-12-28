@@ -1178,59 +1178,70 @@ function TodayModule() {
   const { setup, assign } = XState;
   const machine = setup({
     guards: {
-      chiefMayAnswer: ({ context }) => context.kind === 'routine', // coordinate/SKILL.md:83, stop/check.md:64
-      needsYou: ({ context }) => context.kind !== 'routine', // coordinate/SKILL.md:68
-      wasAsked: ({ context }) => context.kind !== 'none',
-      chiefDecided: ({ context }) => context.decider === 'chief',
-      timeOff: ({ context }) => !context.timeOn,
+      routine: ({ context }) => context.kind === 'routine', // coordinate/SKILL.md:83
+      notRoutine: ({ context }) => context.kind !== 'routine', // coordinate/SKILL.md:68
+      onTheWay: ({ context }) => context.pending,
+      withoutYou: ({ context }) => ['chief', 'coordinator'].includes(context.decider),
       timeOn: ({ context }) => context.timeOn,
     },
   }).createMachine({
     id: 'today',
     initial: 'working',
-    context: { kind: 'none', decider: 'none', late: false, unreported: false, lost: false, timeOn: false, ordered: false, command: false },
+    context: { kind: 'none', decider: 'none', asker: 'none', starter: 'none', pending: false, late: false, unreported: false, lost: false, timeOn: false, ordered: false, command: false },
     on: {
-      YOU_ORDERED_UNATTENDED: { guard: 'timeOff', actions: assign({ command: true, unreported: false }) }, // coordinate/SKILL.md:159
-      YOU_RAN_COMMAND: { guard: 'timeOff', actions: assign({ timeOn: true, ordered: true, command: false }) }, // engine/daemon.ts:342
+      YOU_ORDERED_UNATTENDED: { actions: assign({ command: true, unreported: false }) }, // coordinate/SKILL.md:159
       UNATTENDED_ENDED: { guard: 'timeOn', actions: assign({ timeOn: false, ordered: false }) }, // engine/README.md:483
-      CHIEF_RESTARTED: { actions: assign({ lost: ({ context }) => context.lost || context.unreported, unreported: false }) }, // coordinate/SKILL.md:36, coordinate/SKILL.md:175
+      COORDINATOR_RESTARTED: { actions: assign({ lost: ({ context }) => context.lost || context.unreported, unreported: false, pending: false }) }, // coordinate/SKILL.md:36, coordinate/SKILL.md:175
     },
     states: {
       working: {
         meta: { stage: 'The run works', kind: 'run' },
         on: {
-          RUN_ASKED_ROUTINE: { target: 'asked', actions: assign({ kind: 'routine', decider: 'none', late: false }) }, // stop/check.md:9
-          RUN_ASKED_APPROVAL: { target: 'asked', actions: assign({ kind: 'approval', decider: 'none', late: false }) }, // stop/check.md:9
-          RUN_ASKED_BLOCK: { target: 'asked', actions: assign({ kind: 'block', decider: 'none', late: false }) }, // stop/check.md:9
+          RUN_ASKED_ROUTINE: { target: 'asked', actions: assign({ kind: 'routine', decider: 'none', asker: 'none', late: false }) }, // stop/check.md:9
+          RUN_ASKED_APPROVAL: { target: 'asked', actions: assign({ kind: 'approval', decider: 'none', asker: 'none', late: false }) }, // stop/check.md:9
+          RUN_ASKED_BLOCK: { target: 'asked', actions: assign({ kind: 'block', decider: 'none', asker: 'none', late: false }) }, // stop/check.md:9
           HOST_SHOWED_DIALOG: 'dialog', // engine/lib/coordinator/coordinator.ts:762
-          CHIEF_ANSWERED: { guard: 'wasAsked', actions: assign({ late: true }) }, // engine/lib/coordinator/coordinator.ts:768; the act of the run is not confirmed in the code
-          YOU_REJECTED_DECISION: { guard: 'chiefDecided', actions: assign({ decider: 'you', unreported: false }) }, // coordinate/SKILL.md:113
+          ANSWER_REACHED_RUN: { guard: 'onTheWay', actions: assign({ late: true, pending: false }) }, // engine/lib/coordinator/coordinator.ts:768; the act of the run is not confirmed in the code
+          YOU_REJECTED_DECISION: { guard: 'withoutYou', actions: assign({ decider: 'you', unreported: false }) }, // coordinate/SKILL.md:113
+          RUN_STOPPED: 'stopped', // coordinate/SKILL.md:54
           RUN_LANDED: 'landed', // engine/land.ts:1
         },
       },
       asked: {
-        meta: { stage: 'The question waits for the chief', kind: 'wait' },
+        meta: { stage: 'The coordinator has the question', kind: 'wait' },
         on: {
-          CHIEF_ANSWERED: { guard: 'chiefMayAnswer', target: 'working', actions: assign({ decider: 'chief', unreported: true }) }, // coordinate/SKILL.md:83
-          CHIEF_ASKED_YOU: { guard: 'needsYou', target: 'withYou' }, // coordinate/SKILL.md:87
+          COORDINATOR_ANSWERED: { guard: 'routine', target: 'working', actions: assign({ decider: 'coordinator', unreported: true }) }, // coordinate/SKILL.md:83
+          QUESTION_REACHED_YOU: { guard: 'notRoutine', target: 'withYou', actions: assign({ asker: 'coordinator' }) }, // coordinate/SKILL.md:87
           YOU_ANSWERED_IN_TAB: { target: 'working', actions: assign({ decider: 'you' }) }, // stop/check.md:45
         },
       },
       withYou: {
         meta: { stage: 'The question waits for you', kind: 'you' },
         on: {
-          YOU_ANSWERED_CHIEF: { target: 'working', actions: assign({ decider: 'you', unreported: false }) }, // coordinate/SKILL.md:89
+          YOU_ANSWERED: { target: 'returning', actions: assign({ decider: 'you', pending: true, unreported: false }) }, // coordinate/SKILL.md:89
           YOU_ANSWERED_IN_TAB: { target: 'working', actions: assign({ decider: 'you' }) }, // stop/check.md:45
-          CHIEF_RESTARTED: { target: 'asked', actions: assign({ lost: ({ context }) => context.lost || context.unreported, unreported: false }) }, // coordinate/SKILL.md:36
+          COORDINATOR_RESTARTED: { target: 'asked', actions: assign({ lost: ({ context }) => context.lost || context.unreported, unreported: false }) }, // coordinate/SKILL.md:36
+        },
+      },
+      returning: {
+        meta: { stage: 'The answer goes to the run', kind: 'wait' },
+        on: {
+          ANSWER_REACHED_RUN: { target: 'working', actions: assign({ pending: false }) }, // coordinate/SKILL.md:89
+          YOU_ANSWERED_IN_TAB: { target: 'working', actions: assign({ decider: 'you' }) }, // stop/check.md:45
+          COORDINATOR_RESTARTED: { target: 'asked', actions: assign({ lost: ({ context }) => context.lost || context.unreported, unreported: false, pending: false, decider: 'none' }) }, // coordinate/SKILL.md:36
         },
       },
       dialog: {
         meta: { stage: 'A host dialog waits in the tab', kind: 'you' },
         on: { YOU_ANSWERED_IN_TAB: 'working' }, // coordinate/SKILL.md:96
       },
+      stopped: {
+        meta: { stage: 'The run stopped', kind: 'fail' },
+        on: { YOU_ORDERED_START: { target: 'working', actions: assign({ starter: 'you', unreported: false }) } }, // coordinate/SKILL.md:141
+      },
       landed: {
         meta: { stage: 'The change landed', kind: 'ok', meaning: 'The change is on the trunk.' },
-        on: { YOU_REJECTED_DECISION: { guard: 'chiefDecided', target: 'undo', actions: assign({ unreported: false }) } }, // coordinate/SKILL.md:162
+        on: { YOU_REJECTED_DECISION: { guard: 'withoutYou', target: 'undo', actions: assign({ unreported: false }) } }, // coordinate/SKILL.md:162
       },
       undo: {
         meta: { stage: 'A new issue undoes the decision', kind: 'fail', meaning: 'The decision that you rejected is on the trunk. A new issue undoes it.' },
@@ -1242,44 +1253,35 @@ function TodayModule() {
     ['RUN_ASKED_APPROVAL', 'The run asks for the approval of its spec'],
     ['RUN_ASKED_BLOCK', 'The run asks a question from the list of six'],
     ['HOST_SHOWED_DIALOG', 'The host shows a permission dialog'],
-    ['CHIEF_ANSWERED', 'The chief sends its own answer'],
-    ['CHIEF_ASKED_YOU', 'The chief brings the question to you'],
-    ['YOU_ANSWERED_CHIEF', 'You answer the chief'],
+    ['COORDINATOR_ANSWERED', 'The coordinator answers the run by itself'],
+    ['QUESTION_REACHED_YOU', 'The question comes to you'],
+    ['YOU_ANSWERED', 'You answer the session that asked you'],
+    ['ANSWER_REACHED_RUN', 'The coordinator gives the answer to the run'],
     ['YOU_ANSWERED_IN_TAB', 'You answer in the tab of the run'],
-    ['YOU_REJECTED_DECISION', 'You reject the decision of the chief'],
+    ['YOU_REJECTED_DECISION', 'You reject the decision that was made without you'],
+    ['RUN_STOPPED', 'The run stops after a failure'],
+    ['YOU_ORDERED_START', 'You order the start of the run'],
     ['RUN_LANDED', 'The run lands the change'],
-    ['YOU_ORDERED_UNATTENDED', 'You order the chief to start the unattended time'],
-    ['YOU_RAN_COMMAND', 'You run the unattended command yourself'],
+    ['YOU_ORDERED_UNATTENDED', 'You order the start of the unattended time'],
     ['UNATTENDED_ENDED', 'The unattended time ends'],
-    ['CHIEF_RESTARTED', 'The chief session ends and a new one opens'],
+    ['COORDINATOR_RESTARTED', 'The coordinator session ends and a new one opens'],
   ];
-  const guardText = {
-    chiefMayAnswer: 'only a routine question',
-    needsYou: 'when the question is not routine',
-    wasAsked: 'after a question',
-    chiefDecided: 'when the chief made the decision',
-    timeOff: 'when no unattended time is on',
-    timeOn: 'when an unattended time is on',
-  };
-  const guardReasons = {
-    chiefMayAnswer: 'the run takes no approval from the chief',
-    needsYou: 'the question is routine, so the chief answers it',
-    wasAsked: 'no question was asked',
-    chiefDecided: 'the chief did not make the decision',
-    timeOff: 'an unattended time is on already',
-    timeOn: 'no unattended time is on',
-  };
+  const guardText = { routine: 'only a routine question', notRoutine: 'when the question is not routine', onTheWay: 'when an answer is on its way', withoutYou: 'when a session made the decision', timeOn: 'when an unattended time is on' };
+  const guardReasons = { routine: 'the run takes no approval from the coordinator', notRoutine: 'the question is routine, so the coordinator answers it', onTheWay: 'no answer is on its way', withoutYou: 'you made the decision, or there is none', timeOn: 'no unattended time is on' };
   const rules = [
-    { id: 'six-are-yours', text: 'You decide each question from the list of six.', check: (s) => (s.context.kind === 'block' && s.context.decider === 'chief' ? 'the chief decided a question from the list of six' : null) },
+    { id: 'six-are-yours', text: 'You decide each question from the list of six.', check: (s) => (s.context.kind === 'block' && ['chief', 'coordinator'].includes(s.context.decider) ? 'an agent decided a question from the list of six' : null) },
     { id: 'time-on-your-word', text: 'The unattended time starts only on your word.', check: (s) => (s.context.timeOn && !s.context.ordered ? 'the unattended time is on with no order' : null) },
-    { id: 'you-hear-each', text: 'The chief tells you each decision that it made alone.', check: (s) => (s.context.lost ? 'the old chief session ended before it told you a decision' : null) },
+    { id: 'one-agent', text: 'Only the chief brings a question to you.', check: (s) => (s.context.asker === 'coordinator' ? 'the coordinator brought the question to you' : null) },
+    { id: 'you-hear-each', text: 'You hear of each decision that was made without you.', check: (s) => (s.context.lost ? 'a session ended before it told you a decision' : null) },
   ];
-  const deciders = { none: 'Nobody yet', chief: 'The chief', you: 'You' };
+  const names = { none: 'Nobody yet', coordinator: 'The coordinator', chief: 'The chief', you: 'You' };
   const fields = [
-    { id: 'decider', label: 'Who decided the last question', value: (s) => deciders[s.context.decider] },
-    { id: 'late', label: 'A second answer of the chief', value: (s) => (s.context.late ? 'Arrives, and no rule tells the run what to do' : 'None') },
-    { id: 'report', label: 'Report of the decisions of the chief', value: (s) => (s.context.lost ? 'Lost with the old session' : s.context.unreported ? 'Comes at your next message' : 'Nothing open') },
-    { id: 'time', label: 'Unattended time', value: (s) => (s.context.timeOn ? 'On' : s.context.command ? 'Off: the chief gave you the command' : 'Off') },
+    { id: 'decider', label: 'Who decided the last question', value: (s) => names[s.context.decider] },
+    { id: 'asker', label: 'Who brought the question to you', value: (s) => names[s.context.asker] },
+    { id: 'late', label: 'A second answer to the same question', value: (s) => (s.context.late ? 'Arrives, and no rule tells the run what to do' : 'None') },
+    { id: 'start', label: 'Who started the stopped run again', value: (s) => names[s.context.starter] },
+    { id: 'report', label: 'Report of the decisions without you', value: (s) => (s.context.lost ? 'Lost with the old session' : s.context.unreported ? 'The coordinator tells you at your next message' : 'Nothing open') },
+    { id: 'time', label: 'Unattended time', value: (s) => (s.context.timeOn ? 'On' : s.context.command ? 'Off: you must run the command' : 'Off') },
   ];
   return { machine, events, guardText, guardReasons, rules, fields };
 }
@@ -1288,59 +1290,85 @@ function ProposedModule() {
   const { setup, assign } = XState;
   const machine = setup({
     guards: {
-      chiefMayAnswer: ({ context }) => context.kind !== 'block',
-      needsYou: ({ context }) => context.kind === 'block',
-      wasAsked: ({ context }) => context.kind !== 'none',
-      chiefDecided: ({ context }) => context.decider === 'chief',
-      timeOff: ({ context }) => !context.timeOn,
+      routine: ({ context }) => context.kind === 'routine',
+      notRoutine: ({ context }) => context.kind !== 'routine',
+      onTheWay: ({ context }) => context.pending,
+      withoutYou: ({ context }) => ['chief', 'coordinator'].includes(context.decider),
       timeOn: ({ context }) => context.timeOn,
+      noBlock: ({ context }) => context.kind !== 'block',
+      block: ({ context }) => context.kind === 'block',
     },
   }).createMachine({
     id: 'proposed',
     initial: 'working',
-    context: { kind: 'none', decider: 'none', late: false, unreported: false, lost: false, timeOn: false, ordered: false, command: false },
+    context: { kind: 'none', decider: 'none', asker: 'none', starter: 'none', pending: false, late: false, unreported: false, lost: false, timeOn: false, ordered: false, command: false },
     on: {
-      YOU_ORDERED_UNATTENDED: { guard: 'timeOff', actions: assign({ timeOn: true, ordered: true, unreported: false }) },
-      YOU_RAN_COMMAND: { guard: 'timeOff', actions: assign({ timeOn: true, ordered: true, command: false }) },
+      YOU_ORDERED_UNATTENDED: { actions: assign({ timeOn: true, ordered: true, unreported: false }) },
       UNATTENDED_ENDED: { guard: 'timeOn', actions: assign({ timeOn: false, ordered: false }) },
       CHIEF_RESTARTED: { actions: assign({ lost: ({ context }) => context.lost || context.unreported, unreported: false }) },
+      COORDINATOR_RESTARTED: { actions: assign({ pending: false }) },
     },
     states: {
       working: {
         meta: { stage: 'The run works', kind: 'run' },
         on: {
-          RUN_ASKED_ROUTINE: { target: 'asked', actions: assign({ kind: 'routine', decider: 'none', late: false }) },
-          RUN_ASKED_APPROVAL: { target: 'asked', actions: assign({ kind: 'approval', decider: 'none', late: false }) },
-          RUN_ASKED_BLOCK: { target: 'asked', actions: assign({ kind: 'block', decider: 'none', late: false }) },
+          RUN_ASKED_ROUTINE: { target: 'asked', actions: assign({ kind: 'routine', decider: 'none', asker: 'none', late: false }) },
+          RUN_ASKED_APPROVAL: { target: 'asked', actions: assign({ kind: 'approval', decider: 'none', asker: 'none', late: false }) },
+          RUN_ASKED_BLOCK: { target: 'asked', actions: assign({ kind: 'block', decider: 'none', asker: 'none', late: false }) },
           HOST_SHOWED_DIALOG: 'dialog',
-          CHIEF_ANSWERED: { guard: 'wasAsked', actions: assign({ late: true }) },
-          YOU_REJECTED_DECISION: { guard: 'chiefDecided', actions: assign({ decider: 'you', unreported: false }) },
+          ANSWER_REACHED_RUN: { guard: 'onTheWay', actions: assign({ late: true, pending: false }) },
+          YOU_REJECTED_DECISION: { guard: 'withoutYou', actions: assign({ decider: 'you', unreported: false }) },
+          RUN_STOPPED: 'stopped',
           RUN_LANDED: 'landed',
         },
       },
       asked: {
-        meta: { stage: 'The question waits for the chief', kind: 'wait' },
+        meta: { stage: 'The coordinator has the question', kind: 'wait' },
         on: {
-          CHIEF_ANSWERED: { guard: 'chiefMayAnswer', target: 'working', actions: assign({ decider: 'chief', unreported: true }) },
-          CHIEF_ASKED_YOU: { guard: 'needsYou', target: 'withYou' },
+          COORDINATOR_ANSWERED: { guard: 'routine', target: 'working', actions: assign({ decider: 'coordinator', unreported: true }) },
+          COORDINATOR_PASSED_UP: { guard: 'notRoutine', target: 'withChief' },
           YOU_ANSWERED_IN_TAB: { target: 'working', actions: assign({ decider: 'you' }) },
+        },
+      },
+      withChief: {
+        meta: { stage: 'The chief has the question', kind: 'wait' },
+        on: {
+          CHIEF_DECIDED: { guard: 'noBlock', target: 'returning', actions: assign({ decider: 'chief', pending: true, unreported: true }) },
+          QUESTION_REACHED_YOU: { guard: 'block', target: 'withYou', actions: assign({ asker: 'chief' }) },
+          YOU_ANSWERED_IN_TAB: { target: 'working', actions: assign({ decider: 'you' }) },
+          CHIEF_RESTARTED: { target: 'asked', actions: assign({ lost: ({ context }) => context.lost || context.unreported, unreported: false }) },
         },
       },
       withYou: {
         meta: { stage: 'The question waits for you', kind: 'you' },
         on: {
-          YOU_ANSWERED_CHIEF: { target: 'working', actions: assign({ decider: 'you', unreported: false }) },
+          YOU_ANSWERED: { target: 'returning', actions: assign({ decider: 'you', pending: true, unreported: false }) },
           YOU_ANSWERED_IN_TAB: { target: 'working', actions: assign({ decider: 'you' }) },
           CHIEF_RESTARTED: { target: 'asked', actions: assign({ lost: ({ context }) => context.lost || context.unreported, unreported: false }) },
+        },
+      },
+      returning: {
+        meta: { stage: 'The answer goes to the run', kind: 'wait' },
+        on: {
+          ANSWER_REACHED_RUN: { target: 'working', actions: assign({ pending: false }) },
+          YOU_ANSWERED_IN_TAB: { target: 'working', actions: assign({ decider: 'you' }) },
+          COORDINATOR_RESTARTED: { target: 'asked', actions: assign({ pending: false, decider: 'none' }) },
         },
       },
       dialog: {
         meta: { stage: 'A host dialog waits in the tab', kind: 'you' },
         on: { YOU_ANSWERED_IN_TAB: 'working' },
       },
+      stopped: {
+        meta: { stage: 'The run stopped', kind: 'fail' },
+        on: {
+          CHIEF_ORDERED_START: { target: 'working', actions: assign({ starter: 'chief', unreported: true }) },
+          YOU_ORDERED_START: { target: 'working', actions: assign({ starter: 'you', unreported: false }) },
+        },
+      },
       landed: {
         meta: { stage: 'The change landed', kind: 'ok', meaning: 'The change is on the trunk.' },
-        on: { YOU_REJECTED_DECISION: { guard: 'chiefDecided', target: 'undo', actions: assign({ unreported: false }) } },
+        on: { YOU_REJECTED_DECISION: { guard: 'withoutYou', target: 'undo', actions: assign({ unreported: false }) } },
       },
       undo: {
         meta: { stage: 'A new issue undoes the decision', kind: 'fail', meaning: 'The decision that you rejected is on the trunk. A new issue undoes it.' },
@@ -1352,47 +1380,43 @@ function ProposedModule() {
     ['RUN_ASKED_APPROVAL', 'The run asks for the approval of its spec'],
     ['RUN_ASKED_BLOCK', 'The run asks a question from the list of six'],
     ['HOST_SHOWED_DIALOG', 'The host shows a permission dialog'],
-    ['CHIEF_ANSWERED', 'The chief sends its own answer'],
-    ['CHIEF_ASKED_YOU', 'The chief brings the question to you'],
-    ['YOU_ANSWERED_CHIEF', 'You answer the chief'],
+    ['COORDINATOR_ANSWERED', 'The coordinator answers the run by itself'],
+    ['COORDINATOR_PASSED_UP', 'The coordinator passes the question to the chief'],
+    ['CHIEF_DECIDED', 'The chief decides the question'],
+    ['QUESTION_REACHED_YOU', 'The question comes to you'],
+    ['YOU_ANSWERED', 'You answer the session that asked you'],
+    ['ANSWER_REACHED_RUN', 'The coordinator gives the answer to the run'],
     ['YOU_ANSWERED_IN_TAB', 'You answer in the tab of the run'],
-    ['YOU_REJECTED_DECISION', 'You reject the decision of the chief'],
+    ['YOU_REJECTED_DECISION', 'You reject the decision that was made without you'],
+    ['RUN_STOPPED', 'The run stops after a failure'],
+    ['CHIEF_ORDERED_START', 'The chief orders the coordinator to start the run again'],
+    ['YOU_ORDERED_START', 'You order the start of the run'],
     ['RUN_LANDED', 'The run lands the change'],
-    ['YOU_ORDERED_UNATTENDED', 'You order the chief to start the unattended time'],
-    ['YOU_RAN_COMMAND', 'You run the unattended command yourself'],
+    ['YOU_ORDERED_UNATTENDED', 'You order the start of the unattended time'],
     ['UNATTENDED_ENDED', 'The unattended time ends'],
     ['CHIEF_RESTARTED', 'The chief session ends and a new one opens'],
+    ['COORDINATOR_RESTARTED', 'The coordinator session ends and a new one opens'],
   ];
-  const guardText = {
-    chiefMayAnswer: 'only when none of the six blocks holds',
-    needsYou: 'only when one of the six blocks holds',
-    wasAsked: 'after a question',
-    chiefDecided: 'when the chief made the decision',
-    timeOff: 'when no unattended time is on',
-    timeOn: 'when an unattended time is on',
-  };
-  const guardReasons = {
-    chiefMayAnswer: 'one of the six blocks holds, and the run takes only your words for it',
-    needsYou: 'none of the six blocks holds, so the chief decides it',
-    wasAsked: 'no question was asked',
-    chiefDecided: 'the chief did not make the decision',
-    timeOff: 'an unattended time is on already',
-    timeOn: 'no unattended time is on',
-  };
+  const guardText = { routine: 'only a routine question', notRoutine: 'when the question is not routine', noBlock: 'only when none of the six blocks holds', block: 'only when one of the six blocks holds', onTheWay: 'when an answer is on its way', withoutYou: 'when a session made the decision', timeOn: 'when an unattended time is on' };
+  const guardReasons = { routine: 'the question is not routine, so the coordinator passes it to the chief', notRoutine: 'the question is routine, so the coordinator answers it', noBlock: 'one of the six blocks holds, and the run takes only your words for it', block: 'none of the six blocks holds, so the chief decides it', onTheWay: 'no answer is on its way', withoutYou: 'you made the decision, or there is none', timeOn: 'no unattended time is on' };
   const rules = [
-    { id: 'six-are-yours', text: 'You decide each question from the list of six.', check: (s) => (s.context.kind === 'block' && s.context.decider === 'chief' ? 'the chief decided a question from the list of six' : null) },
+    { id: 'six-are-yours', text: 'You decide each question from the list of six.', check: (s) => (s.context.kind === 'block' && ['chief', 'coordinator'].includes(s.context.decider) ? 'an agent decided a question from the list of six' : null) },
     { id: 'time-on-your-word', text: 'The unattended time starts only on your word.', check: (s) => (s.context.timeOn && !s.context.ordered ? 'the unattended time is on with no order' : null) },
-    { id: 'you-hear-each', text: 'The chief tells you each decision that it made alone.', check: (s) => (s.context.lost ? 'the old chief session ended before it told you a decision' : null) },
+    { id: 'one-agent', text: 'Only the chief brings a question to you.', check: (s) => (s.context.asker === 'coordinator' ? 'the coordinator brought the question to you' : null) },
+    { id: 'you-hear-each', text: 'You hear of each decision that was made without you.', check: (s) => (s.context.lost ? 'a session ended before it told you a decision' : null) },
   ];
-  const deciders = { none: 'Nobody yet', chief: 'The chief', you: 'You' };
+  const names = { none: 'Nobody yet', coordinator: 'The coordinator', chief: 'The chief', you: 'You' };
   const fields = [
-    { id: 'decider', label: 'Who decided the last question', value: (s) => deciders[s.context.decider] },
-    { id: 'late', label: 'A second answer of the chief', value: (s) => (s.context.late ? 'Arrives, and the run does not use it' : 'None') },
-    { id: 'report', label: 'Report of the decisions of the chief', value: (s) => (s.context.lost ? 'Lost with the old session' : s.context.unreported ? 'Comes at your next message' : 'Nothing open') },
-    { id: 'time', label: 'Unattended time', value: (s) => (s.context.timeOn ? 'On' : s.context.command ? 'Off: the chief gave you the command' : 'Off') },
+    { id: 'decider', label: 'Who decided the last question', value: (s) => names[s.context.decider] },
+    { id: 'asker', label: 'Who brought the question to you', value: (s) => names[s.context.asker] },
+    { id: 'late', label: 'A second answer to the same question', value: (s) => (s.context.late ? 'Arrives, and the run does not use it' : 'None') },
+    { id: 'start', label: 'Who started the stopped run again', value: (s) => names[s.context.starter] },
+    { id: 'report', label: 'Report of the decisions without you', value: (s) => (s.context.lost ? 'Lost with the old session' : s.context.unreported ? 'The chief tells you at your next message' : 'Nothing open') },
+    { id: 'time', label: 'Unattended time', value: (s) => (s.context.timeOn ? 'On' : s.context.command ? 'Off: you must run the command' : 'Off') },
   ];
   return { machine, events, guardText, guardReasons, rules, fields };
 }
+
 </script>
 <!-- end of slot: modules -->
 
@@ -1404,23 +1428,27 @@ const FLOWS = [
 ];
 const DEMO = {
   title: 'PROTOTYPE: who answers a question of a run',
-  subtitle: 'The chief decides each question of a run except the ones from the list of six, and it starts the unattended time on your order.',
+  subtitle: 'You talk only to the chief. The coordinator operates the runs, and it passes each question that is not routine to the chief.',
   freeStory: 'Start with a run that works, and click any step that can happen now.',
   groups: {},
   scenarios: [
-    { key: 'spec-approval', tab: 'Spec approval', kind: 'happy', story: 'A run asks for the approval of its spec. The chief decides, and the change lands.', actions: ['run-asked-approval', 'chief-answered', 'run-landed'] },
-    { key: 'your-decision', tab: 'Your decision', kind: 'happy', story: 'A run asks a question from the list of six. The chief brings it to you.', actions: ['run-asked-block', 'chief-asked-you', 'you-answered-chief', 'run-landed'] },
-    { key: 'chief-misjudges', tab: 'Chief misjudges', kind: 'illegal', story: 'The chief tries to answer a question from the list of six. The run refuses the answer.', actions: ['run-asked-block', 'chief-answered', 'chief-asked-you', 'you-answered-chief'] },
-    { key: 'you-first', tab: 'You are first', kind: 'concurrency', story: 'You answer in the tab while the chief prepares its answer. The answer of the chief arrives second.', actions: ['run-asked-approval', 'you-answered-in-tab', 'chief-answered'] },
-    { key: 'early-no', tab: 'Early no', kind: 'edge', story: 'You reject a decision of the chief before the change lands.', actions: ['run-asked-approval', 'chief-answered', 'you-rejected-decision', 'run-landed'] },
-    { key: 'late-no', tab: 'Late no', kind: 'staleness', story: 'You read of a decision only after its change landed, and you reject it.', actions: ['run-asked-approval', 'chief-answered', 'run-landed', 'you-rejected-decision'] },
-    { key: 'order-with-question', tab: 'Order, open question', kind: 'concurrency', story: 'A question waits for you when you order the unattended time. You answer it later.', actions: ['run-asked-block', 'chief-asked-you', 'you-ordered-unattended', 'you-answered-chief'] },
-    { key: 'time-ends', tab: 'Time ends', kind: 'edge', story: 'You order the unattended time. It ends, for example after a failed run. Then a run asks a question.', actions: ['you-ordered-unattended', 'unattended-ended', 'run-asked-approval', 'chief-answered'] },
-    { key: 'double-order', tab: 'Double order', kind: 'repeat', story: 'You give the order for the unattended time twice.', actions: ['you-ordered-unattended', 'you-ordered-unattended', 'unattended-ended'] },
-    { key: 'chief-restarts', tab: 'Chief restarts', kind: 'lifecycle', story: 'The chief answers a routine question. Its session ends before it tells you.', actions: ['run-asked-routine', 'chief-answered', 'chief-restarted'] },
-    { key: 'host-dialog', tab: 'Host dialog', kind: 'illegal', story: 'The host shows a permission dialog in the tab of the run. The chief cannot answer it.', actions: ['host-showed-dialog', 'chief-answered', 'you-answered-in-tab'] },
+    { key: 'routine', tab: 'Routine question', kind: 'happy', story: "A run asks a routine question. The coordinator answers it, and the chief is not needed.", actions: ["run-asked-routine","coordinator-answered","run-landed"] },
+    { key: 'spec-approval', tab: 'Spec approval', kind: 'happy', story: "A run asks for the approval of its spec. The coordinator passes it up, and the chief decides.", actions: ["run-asked-approval","coordinator-passed-up","chief-decided","answer-reached-run","run-landed"] },
+    { key: 'your-decision', tab: 'Your decision', kind: 'happy', story: "A run asks a question from the list of six. The chief brings it to you.", actions: ["run-asked-block","coordinator-passed-up","question-reached-you","you-answered","answer-reached-run"] },
+    { key: 'chief-misjudges', tab: 'Chief misjudges', kind: 'illegal', story: "The chief tries to decide a question from the list of six. The run refuses the answer.", actions: ["run-asked-block","coordinator-passed-up","chief-decided","question-reached-you","you-answered","answer-reached-run"] },
+    { key: 'you-first', tab: 'You are first', kind: 'concurrency', story: "The chief decided, and its answer is on its way. You answer in the tab of the run before it arrives.", actions: ["run-asked-approval","coordinator-passed-up","chief-decided","you-answered-in-tab","answer-reached-run"] },
+    { key: 'early-no', tab: 'Early no', kind: 'edge', story: "You reject a decision of the chief before the change lands.", actions: ["run-asked-approval","coordinator-passed-up","chief-decided","answer-reached-run","you-rejected-decision","run-landed"] },
+    { key: 'late-no', tab: 'Late no', kind: 'staleness', story: "You read of a decision only after its change landed, and you reject it.", actions: ["run-asked-approval","coordinator-passed-up","chief-decided","answer-reached-run","run-landed","you-rejected-decision"] },
+    { key: 'stopped-run', tab: 'Stopped run', kind: 'edge', story: "A run stops after a failure. The chief orders the coordinator to start it again.", actions: ["run-stopped","chief-ordered-start","run-landed"] },
+    { key: 'order-with-question', tab: 'Order, open question', kind: 'concurrency', story: "A question waits for you when you order the unattended time. You answer it later.", actions: ["run-asked-block","coordinator-passed-up","question-reached-you","you-ordered-unattended","you-answered","answer-reached-run"] },
+    { key: 'time-ends', tab: 'Time ends', kind: 'edge', story: "You order the unattended time. It ends, and then a run asks for an approval.", actions: ["you-ordered-unattended","unattended-ended","run-asked-approval","coordinator-passed-up","chief-decided"] },
+    { key: 'double-order', tab: 'Double order', kind: 'repeat', story: "You give the order for the unattended time twice.", actions: ["you-ordered-unattended","you-ordered-unattended","unattended-ended"] },
+    { key: 'chief-restarts', tab: 'Chief restarts', kind: 'lifecycle', story: "The chief session ends while it has a question. A new chief opens.", actions: ["run-asked-approval","coordinator-passed-up","chief-restarted","coordinator-passed-up","chief-decided","answer-reached-run"] },
+    { key: 'coordinator-restarts', tab: 'Coordinator restarts', kind: 'lifecycle', story: "The coordinator session ends while the answer of the chief is on its way. A new coordinator opens.", actions: ["run-asked-approval","coordinator-passed-up","chief-decided","coordinator-restarted","coordinator-passed-up","chief-decided"] },
+    { key: 'report-lost', tab: 'Report lost', kind: 'lifecycle', story: "A decision is made without you. The chief session ends before it tells you.", actions: ["run-asked-routine","coordinator-answered","chief-restarted"] },
+    { key: 'host-dialog', tab: 'Host dialog', kind: 'illegal', story: "The host shows a permission dialog in the tab of the run. No session can answer it for you.", actions: ["host-showed-dialog","chief-decided","you-answered-in-tab"] },
   ],
-  about: 'PROTOTYPE, throwaway. Question: who answers a question of a run, and does the result stay right when you, the chief, and the unattended time act in another order? It is a compare demo with the coordinator session of the trunk at f9ed6b2a. The approval of a spec stands also for a look pick and for a consent to an act that can be undone. The list of six is: no way back, only a person can do it, a security risk or a failed check, a spending limit, a rule that names a person, and no outcome. Not confirmed in the code: what a run does today with an answer of the chief that arrives when no question is open. The end state "A new issue undoes the decision" is on purpose: the landed change stays on the trunk until that issue lands.',
+  about: 'PROTOTYPE, throwaway, round 2. Question: who answers a question of a run when the chief is a session above the coordinator, and does the result stay right when a session ends or two answers cross? It is a compare demo with the coordinator session of the trunk at f9ed6b2a. The approval of a spec stands also for a look pick and for a consent to an act that can be undone. The start of a stopped run stands also for the start of a ready issue and for a change of the queue. With no chief session, the coordinator asks you as today. The list of six is: no way back, only a person can do it, a security risk or a failed check, a spending limit, a rule that names a person, and no outcome. Not confirmed in the code: what a run does today with an answer that arrives when no question is open. The end state "A new issue undoes the decision" is on purpose: the landed change stays on the trunk until that issue lands.',
 };
 </script>
 <!-- end of slot: config -->
