@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { bunArgs } from '../../engine/lib/process/process.ts';
 import { removeFixtures, setup } from '../fake-github.ts';
@@ -172,7 +172,26 @@ test('a landing after a stop of the cleanup ends the branch', async () => {
 });
 
 test('newer commits on origin survive a landing from an old lane', async () => {
-  const { git, second, onComputer, remote, branch, kept, gone, state, lane } = await openLane();
+  const { git, second, onComputer, remote, branch, state, lane } = await openLane();
+  const { second: clone, newer } = await second();
+  await git(clone, 'push', 'origin', branch);
+  const base = await remote('main');
+
+  const refused = await onComputer();
+  expect(refused.code, refused.stderr).toBe(6);
+  expect(refused.stderr).toContain(newer);
+  expect(await remote()).toBe(newer);
+  expect(await remote('main')).toBe(base);
+  expect(await state()).toBe('open');
+  expect(existsSync(lane)).toBe(true);
+});
+
+test('with pushLanes: false newer commits on origin survive a landing from an old lane', async () => {
+  const { project, git, celetis, key, second, onComputer, remote, branch, kept, gone, state, lane } = await openLane();
+  appendFileSync(join(project, '.celetis.yaml'), 'pushLanes: false\n');
+  await git(project, 'commit', '-am', 'keep the lanes');
+  await git(project, 'push', 'origin', 'main');
+  await celetis(project, 'worktree', key);
   const { second: clone, newer } = await second();
   await git(clone, 'push', 'origin', branch);
 
@@ -244,6 +263,30 @@ test('a landing on a computer', async () => {
   expect(landed.stdout.split('\n')).toContain(gone);
 });
 
+test('a rewritten lane whose push failed leaves no branch', async () => {
+  const { project, git, lane, branch, tip, onComputer, remote, gone, state } = await openLane();
+  await git(lane, 'push', 'origin', branch);
+  await git(lane, 'commit', '--amend', '-m', 'test: amend');
+  writeFileSync(
+    join(project, '.git/hooks/pre-push'),
+    `#!/bin/sh
+while read -r source _ target _; do
+  [ "$target" = 'refs/heads/${branch}' ] && [ "$source" != '(delete)' ] && exit 1
+done
+exit 0
+`,
+    { mode: 0o755 },
+  );
+  expect(await remote()).toBe(tip);
+
+  const landed = await onComputer();
+  expect(landed.code, landed.stderr).toBe(0);
+  expect(landed.stdout).toContain(`land: warning: cannot push ${branch} to origin`);
+  expect(await remote()).toBe('');
+  expect(landed.stdout.split('\n')).toContain(gone);
+  expect(await state()).toBe('closed');
+});
+
 const openHeld = async () => {
   lab = openLab();
   const opened = lab;
@@ -289,8 +332,8 @@ const openHeld = async () => {
         ({ source } = await readBoard());
       }
       if (source.readAt === null) throw new Error(`the board read did not finish in 30 s: ${source.error}`);
-      return async (card: object) => {
-        const answer = await fetch(`${url}/api/held/land`, {
+      return async (card: object, act: 'land' | 'discard' = 'land') => {
+        const answer = await fetch(`${url}/api/held/${act}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Origin: url },
           body: JSON.stringify(card),
@@ -300,6 +343,51 @@ const openHeld = async () => {
     },
   };
 };
+
+const openRewritten = async () => {
+  const opened = await openHeld();
+  const { git, celetis, origin, second, key, hold } = opened;
+  await hold();
+  const lane = await celetis(second, 'worktree', key);
+  const branch = await git(lane, 'branch', '--show-current');
+  await change(git, lane, 'mine.txt');
+  await git(lane, 'push', 'origin', branch);
+  await git(lane, 'commit', '--amend', '-m', 'test: amend');
+  return {
+    ...opened,
+    lane,
+    branch,
+    remote: () => git(origin, 'rev-parse', `refs/heads/${branch}`),
+    state: async () => (JSON.parse(await celetis(second, 'issue', key, 'view')) as { state: string }).state,
+  };
+};
+
+test('a Discard after an own rewrite', async () => {
+  const { git, celetis, second, key, lane, remote, state, board } = await openRewritten();
+  const tip = await git(lane, 'rev-parse', 'HEAD');
+  expect(await remote()).not.toBe(tip);
+
+  expect(await (await board())({ number: key }, 'discard')).toEqual({ status: 200, body: { ok: true } });
+  expect(await remote()).toBe(tip);
+  expect(await state()).toBe('closed');
+  expect(existsSync(lane)).toBe(false);
+  await celetis(second, 'daemon', 'stop');
+});
+
+test('a Discard with other work on origin', async () => {
+  const { git, celetis, project, second, key, lane, branch, remote, state, board } = await openRewritten();
+  const other = await celetis(project, 'worktree', key);
+  const newer = await change(git, other, 'other.txt');
+  await git(other, 'push', 'origin', branch);
+
+  const refused = await (await board())({ number: key }, 'discard');
+  expect(refused.status).toBe(409);
+  expect(refused.body.error).toContain('press: To ');
+  expect(await remote()).toBe(newer);
+  expect(await state()).toBe('open');
+  expect(existsSync(lane)).toBe(true);
+  await celetis(second, 'daemon', 'stop');
+});
 
 test('a computer releases a lane that the cloud held', async () => {
   const { git, celetis, origin, second, key, hold, board } = await openHeld();

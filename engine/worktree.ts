@@ -84,7 +84,6 @@ async function recovered(main: string, n: IssueKey, path: string): Promise<boole
 async function joinOrigin(
   lane: Readonly<{ n: IssueKey; branch: string; base: string; checkout: string }>,
   codeHost: CodeHost,
-  cloud: boolean,
   cwd: string,
 ): Promise<void> {
   const { n, branch, checkout } = lane;
@@ -101,14 +100,9 @@ async function joinOrigin(
     console.error(printable(`worktree: #${n}: ${branch} moves forward to ${found.tip} of origin`));
     return;
   }
-  const line = `${branch} is at ${from}, and origin has it at ${found.tip} with work that the lane lacks`;
-  if (!cloud) {
-    console.error(printable(`worktree: #${n}: warning: ${line}`));
-    return;
-  }
   throw new HostError(
     printable(
-      `${line}; in ${checkout || `a worktree of ${branch}`}, run git merge -m 'Merge the lane of origin (#${n})' ${found.tip}`,
+      `${branch} is at ${from}, and origin has it at ${found.tip} with work that the lane lacks; in ${checkout || `a worktree of ${branch}`}, run git merge -m 'Merge the lane of origin (#${n})' ${found.tip}`,
     ),
     exits.prerequisite,
   );
@@ -127,8 +121,7 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   );
   const main = operation.checkout.main as string;
   const top = operation.checkout.mainTop as string;
-  const adapter = hostAdapter(operation.host);
-  await adapter.checkHome();
+  await hostAdapter(operation.host).checkHome();
   const git = async (args: string[], output = false) => {
     const result = await runGit(args, { cwd });
     if (result.code !== 0) throw new HostError(result.stderr.trimEnd(), exits.blocked);
@@ -275,13 +268,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
   }
   const root = join(path, operation.checkout.folder as string);
   if (hasBranch && available && !recovery)
-    await joinOrigin(
-      { n, branch, base: named.branch, checkout: current },
-      codeHost,
-      adapter.cloudSession(process.env),
-      cwd,
-    );
-  if (fromPr) await git(['fetch', '-q', 'origin', baseRefspec(branch)], true);
+    await joinOrigin({ n, branch, base: named.branch, checkout: current }, codeHost, cwd);
+  if (fromPr) await fetchBranches([branch, ...(available && !recovery ? [named.branch] : [])], cwd);
   const lane = fromPr ? fromPr.base.ref : hasBranch ? ((await readBase(branch, cwd)) ?? defaultBranch) : null;
   const ownCommits = async () => {
     if (lane === null || lane === named.branch) return false;

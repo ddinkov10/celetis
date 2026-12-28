@@ -12754,7 +12754,7 @@ var reviewerLevels = levels.filter((level) => level !== "max");
 var models = ["haiku", "sonnet", "opus", "fable"];
 
 // engine/lib/config/core.ts
-var configSchema = 11;
+var configSchema = 12;
 
 class ConfigError extends Error {
   ioCode;
@@ -13004,6 +13004,7 @@ var configShape = strictObject({
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: boolean2().optional(),
   unattended: boolean2().optional(),
+  pushLanes: boolean2().optional(),
   trunk: string3().refine(trunkName).optional(),
   domains: domains.optional(),
   suite: nulFree.optional(),
@@ -13035,6 +13036,7 @@ var leaves = [
   ["worktreeSetup", (value) => typeof value === "string" ? pathLine : "need a string"],
   ["holdLanding", () => "need a boolean"],
   ["unattended", () => "need a boolean"],
+  ["pushLanes", () => "need a boolean"],
   ["trunk", () => trunkLine],
   ["suite", textLine],
   ["custom.*", textLine],

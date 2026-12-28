@@ -16,10 +16,12 @@ replaces" of `impeccable`). It follows the overlay rule of
    the task report names such a directive.
 2. **The input of the thesis.** The input is the motion of the pick of the `## Prototype` record,
    the motion that the spec names, and the motion tokens of `DESIGN.md`. Read the motion of the pick
-   from the code of the picked variant on the prototype branch, at the commit of the record: that
-   branch stays on `origin` after the landing (ADR-0158 of the plugin `celetis`). When the spec has
-   no pick, or the prototype branch is gone, the input is the motion that the spec names and the
-   code of the build tasks.
+   from the code of the picked variant on the prototype branch, at the commit of the record.
+   That branch stays on `origin` while the issue is open (ADR-0158 of the plugin `celetis`). After the
+   close, a landing can archive it. When `origin` does not have the branch, take the commit by
+   `<plugin>/references/procedures/prototype-archive.md`. When the spec has no pick, the input is
+   the motion that the spec names and the code of the build tasks. The input is the same when neither
+   the branch nor its archive holds the commit.
 3. **`animate`.** Run `animate` on the elements of the change, in the lane checkout, by these
    rules:
    - "Set the motion thesis" of `animate` takes the input of step 2. The task report holds the

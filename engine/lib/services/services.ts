@@ -79,3 +79,9 @@ export function services(choice: Choice, cwd: string, signal?: AbortSignal, env?
     codeHost: choice.landing === 'merge' ? gitCodeHost(cwd, signal) : githubCodeHost(github()),
   };
 }
+
+export function pullHost(choice: Choice, cwd: string, signal?: AbortSignal, env?: NodeJS.ProcessEnv): CodeHost {
+  return choice.tracker === 'github'
+    ? githubCodeHost(client(cwd, signal, env))
+    : services(choice, cwd, signal, env).codeHost;
+}

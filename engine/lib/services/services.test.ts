@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { type Choice, missingKey } from './services.ts';
+import { type Choice, missingKey, pullHost } from './services.ts';
 
 const planeChoice: Choice = {
   tracker: 'plane',
@@ -18,3 +18,12 @@ test('a key, and the other trackers', () => {
   expect(missingKey({ tracker: 'github', landing: 'pr' }, {})).toBeNull();
   expect(missingKey({ tracker: 'local', landing: 'merge' }, {})).toBeNull();
 });
+
+test.each([
+  [{ tracker: 'github', landing: 'merge' }, 'GitHub'],
+  [{ tracker: 'github', landing: 'pr' }, 'GitHub'],
+  [{ tracker: 'local', landing: 'merge' }, 'git'],
+  [{ tracker: 'local', landing: 'pr' }, 'GitHub'],
+] as const)('the pull requests of %j are on %s', (choice, name) =>
+  expect(pullHost(choice, '/project', undefined, {}).name).toBe(name),
+);

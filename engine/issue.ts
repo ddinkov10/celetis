@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { type CodeHost, CodeHostError } from './lib/code-host/code-host.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import type { Config, Host } from './lib/config/core.ts';
@@ -49,7 +48,7 @@ import { type BaseLabel, baseLabel, branchOfLabel, moving, readBase, validBranch
 import { chosenDomains, type DomainLabel, domainChange, domainNames } from './lib/workflow/domain.ts';
 import { decidable, effortMarker, isLevel, isModel } from './lib/workflow/effort.ts';
 import { holdApplies, holdOf } from './lib/workflow/hold.ts';
-import { type Push, pushLane } from './lib/workflow/origin.ts';
+import { computerLimit, sendLane, staysHere } from './lib/workflow/origin.ts';
 import {
   branchGlobs,
   type Decision,
@@ -64,7 +63,7 @@ import {
   lanes,
   specified,
 } from './lib/workflow/workflow.ts';
-import { checkoutOf } from './lib/workflow/worktree.ts';
+import { checkoutOf, printableLines } from './lib/workflow/worktree.ts';
 
 type Context = Readonly<{
   host: Host;
@@ -303,35 +302,51 @@ async function enter(explicit: string | undefined) {
   return { operation, main, config };
 }
 
-async function pushOwnLane(n: IssueKey, main: string, codeHost: CodeHost): Promise<void> {
+async function pushOwnLane(n: IssueKey, main: string, config: Config, cloud: boolean): Promise<void> {
+  let shown = `the lane of #${n}`;
+  const warn = (cause: string) => console.error(`issue: warning: ${staysHere(shown)}\n${printableLines(cause)}`);
+  const stop = (outcome: ExitClass, cause: string, ending = '', detail = ''): never => {
+    if (cloud) die(outcome, `${cause}${ending}`, detail);
+    throw new HostError([cause, detail.trimEnd()].filter(Boolean).join('\n'), exits[outcome]);
+  };
   const git = async (args: string[], cwd = main) => {
     const result = await runGit(args, { cwd });
-    if (result.code !== 0) die('blocked', `#${n}: cannot read the lane; the issue did not change`, result.stderr);
+    if (result.code !== 0)
+      stop('blocked', `#${n}: cannot read the lane`, '; the issue did not change', printableLines(result.stderr));
     return result.stdout.trimEnd();
   };
-  const branch = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
-  if (!branch) return;
-  const shown = printable(branch.replaceAll('\n', ' '));
-  if (branch.includes('\n')) die('prerequisite', `several branches match #${n}: ${shown}; keep one`);
-  const recorded = await readBase(branch, main);
-  if (recorded === moving)
-    die('prerequisite', `the move of ${shown} to its base stopped; run celetis --agent <host> worktree ${n}`);
-  const checkout = await checkoutOf(branch, main);
-  if (checkout && existsSync(checkout) && (await git(['status', '--porcelain'], checkout)))
-    console.error(`issue: warning: ${printable(checkout)} has uncommitted changes; they stay in this container`);
-  const pushed = async () =>
-    pushLane({ branch, base: recorded ?? (await codeHost.repository()).defaultBranch }, codeHost, main);
-  const push = await pushed().catch((error: unknown): Push => {
-    if (error instanceof CodeHostError) return { kind: 'failed', text: error.text };
-    if (error instanceof HostError) return { kind: 'failed', text: error.message };
-    throw error;
+  const readLane = async () => {
+    const branch = await git(['branch', '--list', '--format=%(refname:lstrip=2)', ...branchGlobs(n)]);
+    if (!branch) return null;
+    shown = printable(branch.replaceAll('\n', ' '));
+    if (branch.includes('\n')) stop('prerequisite', `several branches match #${n}: ${shown}; keep one`);
+    const base = await readBase(branch, main);
+    if (base === moving)
+      stop('prerequisite', `the move of ${shown} to its base stopped; run celetis --agent <host> worktree ${n}`);
+    const checkout = await checkoutOf(branch, main);
+    if (checkout && existsSync(checkout) && (await git(['status', '--porcelain'], checkout)))
+      console.error(
+        `issue: warning: ${printable(checkout)} has uncommitted changes; they stay ${cloud ? 'in this container' : 'on this computer'}`,
+      );
+    return { branch, base };
+  };
+  const lane = await readLane().catch((error: unknown) => {
+    if (cloud || !(error instanceof HostError)) throw error;
+    warn(error.message);
+    return null;
+  });
+  if (lane === null) return;
+  const push = await sendLane(lane, (signal) => services(config, main, signal).codeHost, main, {
+    limit: cloud ? null : computerLimit,
   });
   if (push.kind === 'behind')
     die(
       'blocked',
       `${shown} on origin has the commit ${push.tip}, which this lane lacks; nothing was written; run celetis --agent <host> worktree ${n}, then run the act again`,
     );
-  if (push.kind === 'failed') die('blocked', `cannot push ${shown} to origin; nothing was written`, push.text);
+  if (push.kind === 'safe') return;
+  if (cloud) die('blocked', `cannot push ${shown} to origin; nothing was written`, push.text);
+  warn(push.text);
 }
 
 async function createIssue(argv: string[], explicit: string | undefined): Promise<ExitCode> {
@@ -815,8 +830,8 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
         if (refusal !== null) die('prerequisite', refusal);
       }
     }
-    if (hostAdapter(operation.host).cloudSession(process.env))
-      await pushOwnLane(n, main, services(config, main).codeHost);
+    const cloud = hostAdapter(operation.host).cloudSession(process.env);
+    if (cloud || config.pushLanes !== false) await pushOwnLane(n, main, config, cloud);
     const { comment, add = [], remove = [], body, ...close } = act.writes(context);
     const adding = add.filter((label) => !data.labels.includes(label));
     const removing = remove.filter((label) => data.labels.includes(label));

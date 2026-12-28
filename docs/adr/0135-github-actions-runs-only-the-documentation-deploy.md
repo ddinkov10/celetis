@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-27
+2026-12-28
 
 ## Related
 
@@ -21,6 +21,9 @@
 - [Issue #630](https://github.com/ddinkov10/celetis/issues/630): the spec of the workflow `parked-lanes` (the body of the
   issue, `Spec: 2026-12-26`). [ADR-0218](0218-the-lane-branch-moves-between-machines-through-origin.md) gives the reason
   for a parked branch.
+- [Issue #633](https://github.com/ddinkov10/celetis/issues/633): the spec of the workflow `archive-prototypes` (the body
+  of the issue, `Spec: 2026-12-27`). [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md) gives the
+  reason for the archive.
 - [ADR-0144](0144-the-github-tracker-reads-only-the-text-of-trusted-authors.md): Celetis reads no issue of an author
   that it does not trust.
 - [ADR-0037](0037-one-bun-version.md): its role "CI" names `test.yml`. The file keeps its Bun pin, so that role stays
@@ -66,7 +69,7 @@ The facts of this list are from 2026-12-23, and the spec of #549 holds them.
 
 ## Decision
 
-The maintainer chose the items 1 to 4 on 2026-11-23 (option 1, "Docs only", in the bug session of #385). Items 5 and 6
+The maintainer chose the items 1 to 4 on 2026-11-23 (option 1, "Docs only", in the bug session of #385). Items 5 to 7
 name the source of their choices.
 
 1. **GitHub Actions is on, with an allowlist.** `allowed_actions` is `selected`, `github_owned_allowed` is `true`,
@@ -102,6 +105,17 @@ name the source of their choices.
      action and no code of the repository. The script reads the pushed ref only as a quoted variable.
    - **The source.** On 2026-12-26 the maintainer agreed to a workflow that can write contents and deletes a finished
      lane branch (the plan of #630, "Your steps"). The agent made the other choices.
+7. **`archive-prototypes.yml` archives the prototype branches of an issue when it closes.** It makes the archive of
+   ADR-0158 also after a landing in a cloud session, and after a close with no landing. It is no check of a landing.
+   - **The condition.** The job takes only the branches `prototype/<n>-*` of the closed issue. A branch that is the head or
+     the base of an open pull request stays. When the read of the pull requests fails, each branch stays.
+   - **The push.** One atomic push creates `refs/celetis/<branch>/<commit>` and deletes the branch. It has a lease on the
+     commit that the job read, so a newer push keeps the branch.
+   - **The permissions.** The workflow has `contents: read`. Only its one job has `contents: write` and
+     `pull-requests: read`. The job runs no action and no code of the repository. The script gets only the number of the
+     issue, and no text of it.
+   - **The source.** The maintainer asked in #633 that "the prototype branch must be cleaned up too". The agent decided this
+     workflow and each of its rules, unattended. The maintainer did not approve them.
 
 ## Constitution
 
@@ -139,6 +153,12 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - The board and auto mode do not show the issue of a failed daily run.
 - Each push to a lane branch starts one short run of `parked-lanes`, also when the branch has commits of its own.
 - A push during a run of `parked-lanes` makes that run fail with `(stale info)`. The branch stays, and nothing is lost.
+- Each close of an issue starts one short run of `archive-prototypes`, also when the issue has no prototype branch.
+- A failed run of `archive-prototypes` needs no act. The branch stays, and the next landing on a computer
+  archives it by the rules of ADR-0158.
+- One premise of `archive-prototypes` is open: GitHub can refuse the push of the token of the workflow for two causes.
+  The new ref is under `refs/celetis/`, or its tree has other workflow files. No check before the landing covers these
+  causes. The run then fails, and the branch stays.
 - A person with write access can push a changed workflow file to a lane branch. Its run can then get `contents: write`. That
   person can already push to the repository.
 - No check before the landing covers the first real report with the token of the workflow. When GitHub refuses a report,

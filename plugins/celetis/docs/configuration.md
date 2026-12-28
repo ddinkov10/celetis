@@ -26,6 +26,7 @@ root. Comments are allowed. Put nothing after a `---` marker on its line.
 | `domains` | Optional: a mapping from a domain name to its text. `/celetis:setup` proposes the list, and the maintainer approves it. An empty mapping means no domains. A name matches `[a-z][a-z0-9-]*`, has at most 30 characters, and is not `none`. A text is one nonempty line. The file order is the board order. The engine reads it from the main checkout | No domains |
 | `holdLanding` | A boolean. `true` holds each built `feature` and `bug` issue on its branch until the maintainer lands or discards it on the board (`docs/workflow.md`, "A held change"). `true` with `landing: pr` is refused | `false`: no issue is held; one issue can still be held by `celetis --agent <host> issue <n> hold` or the board |
 | `unattended` | A boolean. `true` makes the gate of each step `auto`, whatever `gates` says, but not of the lane `quick`. An issue with an intent then goes from triage to the landing with no act of a person. A named block can still hold it. `true` with `holdLanding: true` is refused. `true` needs `autoLanes`. The engine reads it from the main checkout. For one time with no edit of the file, see [A project that runs unattended](#a-project-that-runs-unattended) | `false`: each step, gate, and daemon start is as before |
+| `pushLanes` | A boolean. `true`: each computer pushes the lane branch to `origin` at each record of a step. In a public repository, unfinished work then becomes public. Set `false` before the first lane of a project that must keep such work off `origin`. The value `false` stops no push of a cloud session, of the Discard press, or of the landing `pr`. The engine reads it from the main checkout | `true`: each computer pushes the lane |
 | `custom` | Mapping from a skill name of the plugin to an instruction string: an addition to the procedure of that skill | No addition for an omitted skill |
 | `codexProfiles` | Mapping from a runtime identity to its profile: four ordered model slots and the reviewer minimum for that dispatch surface | Each Codex child keeps the parent's model |
 | `opencodeProfiles` | Mapping from a runtime identity to its profile, as for `codexProfiles` | No OpenCode dispatch: an OpenCode scoring call refuses |
@@ -33,7 +34,7 @@ root. Comments are allowed. Put nothing after a `---` marker on its line.
 The engine reads `tracker`, `landing`, `suite`, `holdLanding`, `unattended`, `gates`, `agents`, `sessions`, `autoLanes`,
 `board`, `domains`, `codexProfiles`, and `opencodeProfiles` from the project root of the main checkout. It reads them
 there also when a command starts in a lane or in a folder below the project root.
-The engine also reads `maxAgents` from the project root of the main checkout.
+The engine also reads `maxAgents` and `pushLanes` from the project root of the main checkout.
 The worktree command reads `worktreeSetup` from the lane checkout. At a skill entry, the active
 checkout supplies only the selected `custom.<skill>`
 ([ADR-0032](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0032-shared-configuration-operation-snapshots.md)).
@@ -291,11 +292,11 @@ and full validation.
 Source reads require safe file access, strict UTF-8, one mapping document, string keys, unique keys,
 supported tags, finite scalars, and no aliases or merge keys. Full validation reads the root
 `schema` first. A missing `schema` gives
-`schema: required field; run /celetis:setup to convert the file to schema 11`.
+`schema: required field; run /celetis:setup to convert the file to schema 12`.
 The value must be a plain decimal integer: a quoted, float, `-0`, leading-zero, hexadecimal, or
 empty value gives `schema: need an integer`, and a value below 1 or above 2^53−1 gives
 `schema: integer is out of range`. The reader then compares the number N of the file with the
-number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 11):
+number M that it reads (`configSchema` of `engine/lib/config/core.ts`, now 12):
 
 - N equal to M: the other checks run, and an error gives the line `<field>: <message>`.
 - N above M: no other check runs. The line is
@@ -456,6 +457,7 @@ its reader. ADR-0196 records the rule.
 | 9 | Adds the optional field `unattended` (#537) | Set `schema: 9`; no other field changes |
 | 10 | Adds the step name `quick` to `agents.steps` and `sessions` (#513) | Set `schema: 10`; no other field changes |
 | 11 | Accepts an empty `autoLanes`, and needs `autoLanes` with `unattended: true` (#559) | Set `schema: 11`; no other field changes. For a file with `unattended: true` and no `autoLanes`, add the list by hand before the update. The daemon does not start without it. Add `[]` only after each engine that reads the file has schema 11 |
+| 12 | Adds the optional field `pushLanes` (#633) | Set `schema: 12`; no other field changes |
 
 ## Start the board
 

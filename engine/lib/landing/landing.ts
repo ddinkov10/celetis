@@ -5,7 +5,7 @@ import { type Config, printable } from '../config/core.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { completeEpic } from '../epic/epic.ts';
 import { lineOf } from '../resolver/lines.ts';
-import { services } from '../services/services.ts';
+import { pullHost, services } from '../services/services.ts';
 import type { LockOwner } from '../state/locks.ts';
 import { laneFolder } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -16,7 +16,8 @@ import { markedBranches } from '../workflow/also.ts';
 import { baseRefspec, differsLine, landingBase, missingLine, namedBase, onOrigin } from '../workflow/base.ts';
 import { holdApplies, holdOf } from '../workflow/hold.ts';
 import { landedCommit, readMarks } from '../workflow/landed.ts';
-import { endRemoteLane, pushLane, type RemoteEnd } from '../workflow/origin.ts';
+import { computerLimit, endRemoteLane, type RemoteEnd, sendLane, staysHere } from '../workflow/origin.ts';
+import { archivePrototypes } from '../workflow/prototype.ts';
 import { branchGlobs, decide, type IssueData, landable, laneOf } from '../workflow/workflow.ts';
 import { checkoutOf, prototypeInMain, pullLine, refusedDeletion, removeLane } from '../workflow/worktree.ts';
 import { backMerge, runUpdateLanding } from './backmerge/backmerge.ts';
@@ -305,6 +306,30 @@ export async function runLanding(
           await openCheck();
           return removeAll();
         };
+        const archiveClosed = async () => {
+          const stop = AbortSignal.any([signal, AbortSignal.timeout(computerLimit)]);
+          const { tracker } = services(config, main, stop);
+          const standing = async (key: IssueKey) => {
+            try {
+              const issue = await tracker.issue(key);
+              return issue.pull ? 'none' : issue.state;
+            } catch (error) {
+              if (error instanceof TrackerError && error.notFound) return 'none';
+              throw error;
+            }
+          };
+          await archivePrototypes(
+            n,
+            {
+              standing,
+              openPulls: () => pullHost(config, main, stop).pulls({ state: 'open' }),
+              log: (line) => console.log(`land: ${line}`),
+              warn: (line) => console.log(`land: warning: ${line}`),
+            },
+            main,
+            stop,
+          );
+        };
         const removeAll = async (): Promise<LandingEnd> => {
           interrupted();
           const end = await endRemoteLane({ branch, base: laneBase }, main, signal);
@@ -313,6 +338,7 @@ export async function runLanding(
           interrupted();
           console.log(`land: ${endLine(printable(branch), end)}`);
           await writeRefreshHint(main, n);
+          if (!tools.cloud) await archiveClosed();
           return { status: exits.done, defect: null, landed };
         };
         const mergeAll = async (
@@ -372,14 +398,20 @@ export async function runLanding(
             ) === true;
           return resume(left, landedAt as string, marks, false, commented);
         }
-        if (tools.cloud && !merged) {
-          const push = await tracked(({ codeHost }) => pushLane({ branch, base: laneBase }, codeHost, main, signal));
+        if ((tools.cloud || config.pushLanes !== false) && !merged) {
+          const push = await sendLane(
+            { branch, base: laneBase },
+            (stop) => services(config, main, stop).codeHost,
+            main,
+            { limit: tools.cloud ? null : computerLimit, signal },
+          );
           if (push.kind === 'behind')
             die(
               'blocked',
               `${printable(branch)} on origin has the commit ${push.tip}, which this lane lacks; run celetis --agent <host> worktree ${n}, then land again`,
             );
-          if (push.kind === 'failed') {
+          if (push.kind === 'failed' && !tools.cloud) console.log(`land: warning: ${staysHere(branch)}\n${push.text}`);
+          else if (push.kind === 'failed') {
             emitError(push.text);
             die('blocked', `cannot push ${printable(branch)} to origin`);
           }

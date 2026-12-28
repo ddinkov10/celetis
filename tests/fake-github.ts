@@ -14,11 +14,10 @@ const store = JSON.parse(fs.readFileSync(storePath, 'utf8'));
 const mode = fs.readFileSync(path.join(dir, 'mode'), 'utf8').trim();
 const args = process.argv.slice(2);
 fs.appendFileSync(path.join(dir, 'calls.log'), JSON.stringify(args) + '\n');
-const issuePath = 'repos/{owner}/{repo}/issues/1';
 const reply = (value) => { process.stdout.write(JSON.stringify(value)); process.exit(0); };
 const fail = (text) => { process.stderr.write(text + '\n'); process.exit(1); };
 if (args[0] === 'auth') process.exit(0);
-if (args[0] === 'issue' && args[1] === 'comment') { process.stdout.write('https://github.com/example/project/issues/1#issuecomment-1\n'); process.exit(0); }
+if (args[0] === 'issue' && args[1] === 'comment') { process.stdout.write('https://github.com/example/project/issues/' + args[2] + '#issuecomment-1\n'); process.exit(0); }
 let method = 'GET';
 let input = {};
 let target = '';
@@ -28,30 +27,37 @@ for (let i = 1; i < args.length; i++) {
   else if (arg === '--input') input = JSON.parse(fs.readFileSync(args[++i], 'utf8'));
   else if (!arg.startsWith('--')) target = arg;
 }
+const number = Number(/^repos\/\{owner\}\/\{repo\}\/issues\/(\d+)(?=\/|$)/.exec(target)?.[1]);
+const issue = number === 1 ? store : store.issues?.[number];
+const issuePath = issue ? 'repos/{owner}/{repo}/issues/' + number : null;
+if (issue?.answer) fail(issue.answer);
 if (method === 'GET') {
   if (target === 'user') reply({ login: 'owner' });
   if (target === 'repos/{owner}/{repo}') reply({ id: 1, full_name: 'example/project', html_url: 'https://github.com/example/project', default_branch: 'main' });
-  if (target === issuePath) reply({ number: 1, title: store.title, html_url: 'https://github.com/example/project/issues/1', url: 'https://api.github.com/repos/example/project/issues/1', state: store.state, labels: store.labels.map((name) => ({ name })), body: store.body, comments: store.comments.length, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', closed_at: null, author_association: 'OWNER', user: { login: 'owner' } });
-  if (target.startsWith(issuePath + '/timeline') || target.startsWith('repos/{owner}/{repo}/labels')) reply([[]]);
+  if (target === issuePath) reply({ number, title: issue.title, html_url: 'https://github.com/example/project/issues/' + number, url: 'https://api.github.com/repos/example/project/issues/' + number, state: issue.state, labels: issue.labels.map((name) => ({ name })), body: issue.body, comments: issue.comments.length, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', closed_at: null, author_association: 'OWNER', user: { login: 'owner' }, ...(issue.pull ? { pull_request: {} } : {}) });
+  if ((issue && target.startsWith(issuePath + '/timeline')) || target.startsWith('repos/{owner}/{repo}/labels')) reply([[]]);
   if (target.startsWith('repos/{owner}/{repo}/pulls?')) {
+    if (store.pullsAnswer) fail(store.pullsAnswer);
     const query = new URLSearchParams(target.slice(target.indexOf('?') + 1));
     const head = query.get('head');
     reply([(store.pulls || []).filter((pull) => pull.state === query.get('state') && (!head || head === '{owner}:' + pull.head.ref))]);
   }
   fail('gh: the fake has no GET ' + target);
 }
-if (mode === 'refuse422' && target.startsWith(issuePath)) fail('gh: Validation Failed (HTTP 422)');
-if (method === 'POST' && target === issuePath + '/comments') store.comments.push(input.body);
-else if (method === 'POST' && target === issuePath + '/labels') { for (const name of input.labels) if (!store.labels.includes(name)) store.labels.push(name); }
-else if (method === 'DELETE' && target.startsWith(issuePath + '/labels/')) store.labels = store.labels.filter((name) => name !== decodeURIComponent(target.slice((issuePath + '/labels/').length)));
-else if (method === 'PATCH' && target === issuePath) { if ('body' in input) store.body = input.body; if ('state' in input) store.state = input.state; }
+if (mode === 'refuse422' && issue && target.startsWith(issuePath)) fail('gh: Validation Failed (HTTP 422)');
+if (method === 'POST' && target === issuePath + '/comments') issue.comments.push(input.body);
+else if (method === 'POST' && target === issuePath + '/labels') { for (const name of input.labels) if (!issue.labels.includes(name)) issue.labels.push(name); }
+else if (method === 'DELETE' && issue && target.startsWith(issuePath + '/labels/')) issue.labels = issue.labels.filter((name) => name !== decodeURIComponent(target.slice((issuePath + '/labels/').length)));
+else if (method === 'PATCH' && target === issuePath) { if ('body' in input) issue.body = input.body; if ('state' in input) issue.state = input.state; }
 else if (method === 'POST' && target === 'repos/{owner}/{repo}/labels') {}
 else fail('gh: the fake has no ' + method + ' ' + target);
 fs.writeFileSync(storePath, JSON.stringify(store, null, 2) + '\n');
-if (mode === 'store502' && target.startsWith(issuePath)) fail('gh: HTTP 502');
-reply(target === issuePath + '/comments' ? { html_url: 'https://github.com/example/project/issues/1#issuecomment-' + store.comments.length } : {});
+if (mode === 'store502' && issue && target.startsWith(issuePath)) fail('gh: HTTP 502');
+reply(target === issuePath + '/comments' ? { html_url: 'https://github.com/example/project/issues/' + number + '#issuecomment-' + issue.comments.length } : {});
 `;
 const fixtures: string[] = [];
+
+type FakeIssue = { state?: 'open' | 'closed'; labels?: string[]; pull?: boolean; answer?: string };
 
 export function removeFixtures() {
   for (const fixture of fixtures.splice(0)) rmSync(fixture, { recursive: true, force: true });
@@ -61,7 +67,11 @@ export async function setup(
   mode: 'ok' | 'store502' | 'refuse422',
   labels: string[],
   body = 'A change.',
-  { cloud = false, landing = 'merge' }: { cloud?: boolean; landing?: 'merge' | 'pr' } = {},
+  {
+    cloud = false,
+    landing = 'merge',
+    issues = {},
+  }: { cloud?: boolean; landing?: 'merge' | 'pr'; issues?: Record<number, FakeIssue> } = {},
 ) {
   const fixture = realpathSync(mkdtempSync(join(tmpdir(), 'celetis-issue-write-')));
   fixtures.push(fixture);
@@ -81,7 +91,23 @@ export async function setup(
   );
   writeFileSync(
     join(dir, 'store.json'),
-    `${JSON.stringify({ title: 'change', body, state: 'open', labels, comments: [] }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        title: 'change',
+        body,
+        state: 'open',
+        labels,
+        comments: [],
+        issues: Object.fromEntries(
+          Object.entries(issues).map(([key, issue]) => [
+            key,
+            { title: 'change', body: '', state: 'open', labels: [], comments: [], ...issue },
+          ]),
+        ),
+      },
+      null,
+      2,
+    )}\n`,
   );
   writeFileSync(join(dir, 'mode'), mode);
   writeFileSync(
@@ -129,7 +155,7 @@ export async function setup(
   const update = (fields: object) =>
     writeFileSync(join(dir, 'store.json'), JSON.stringify({ ...JSON.parse(store()), ...fields }));
   const reopen = () => update({ state: 'open' });
-  const mergedPull = (branch: string, sha: string) =>
+  const pull = (branch: string, sha: string, fields: object) =>
     update({
       pulls: [
         {
@@ -137,10 +163,37 @@ export async function setup(
           html_url: 'https://github.com/example/project/pull/2',
           head: { ref: branch, sha },
           base: { ref: 'main', sha },
-          state: 'closed',
-          merged_at: '2026-01-01T00:00:00Z',
+          ...fields,
         },
       ],
     });
-  return { project, act, celetis, git, run: inProject, note, reopen, mergedPull, store };
+  const mergedPull = (branch: string, sha: string) =>
+    pull(branch, sha, { state: 'closed', merged_at: '2026-01-01T00:00:00Z' });
+  const openPull = (branch: string, sha: string) => pull(branch, sha, { state: 'open', merged_at: null });
+  const exec = (cwd: string, command: string, ...args: string[]) => run(command, args, { cwd, env });
+  const secondClone = async () => {
+    const second = join(fixture, 'second');
+    await git('clone', '-q', origin, second);
+    await git('-C', second, 'config', 'user.name', 'test');
+    await git('-C', second, 'config', 'user.email', 'test@example.com');
+    await git('-C', second, 'config', 'commit.gpgsign', 'false');
+    await git('-C', second, 'config', `url.${origin}.insteadOf`, 'https://github.com/example/project.git');
+    await git('-C', second, 'remote', 'set-url', 'origin', 'https://github.com/example/project.git');
+    return second;
+  };
+  return {
+    project,
+    act,
+    celetis,
+    git,
+    run: inProject,
+    exec,
+    secondClone,
+    note,
+    reopen,
+    mergedPull,
+    openPull,
+    store,
+    update,
+  };
 }

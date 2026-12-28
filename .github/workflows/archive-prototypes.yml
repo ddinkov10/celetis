@@ -1,0 +1,35 @@
+name: archive-prototypes
+on:
+  issues:
+    types: [closed]
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Archive the prototype branches of the closed issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          origin="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          gh auth setup-git
+          git init -q .
+          git ls-remote "$origin" "refs/heads/prototype/$NUMBER-*" > branches
+          if [ ! -s branches ]; then exit 0; fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | .head.ref, .base.ref' > held
+          failed=0
+          while read -r tip ref; do
+            branch="${ref#refs/heads/}"
+            if [[ "$branch" != "prototype/$NUMBER-"* ]] || grep -Fxq -- "$branch" held; then continue; fi
+            if git fetch -q "$origin" "$ref" &&
+              git push -q --atomic "--force-with-lease=$ref:$tip" "$origin" "$tip:refs/celetis/$branch/$tip" ":$ref"; then continue; fi
+            if ! left="$(git ls-remote "$origin" "$ref")" || [ -n "$left" ]; then failed=1; fi
+          done < branches
+          exit "$failed"

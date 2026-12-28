@@ -7,7 +7,7 @@ import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 11;
+export const configSchema = 12;
 
 type Path = (string | number)[];
 
@@ -356,6 +356,7 @@ export const configShape = z.strictObject({
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: z.boolean().optional(),
   unattended: z.boolean().optional(),
+  pushLanes: z.boolean().optional(),
   trunk: z.string().refine(trunkName).optional(),
   domains: domains.optional(),
   suite: nulFree.optional(),
@@ -397,6 +398,7 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['worktreeSetup', (value) => (typeof value === 'string' ? pathLine : 'need a string')],
   ['holdLanding', () => 'need a boolean'],
   ['unattended', () => 'need a boolean'],
+  ['pushLanes', () => 'need a boolean'],
   ['trunk', () => trunkLine],
   ['suite', textLine],
   ['custom.*', textLine],

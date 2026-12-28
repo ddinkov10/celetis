@@ -124,12 +124,12 @@ and then commit each correction.
 
 ## A lane that diverged from origin
 
-In a cloud session, `worktree <n>` also exits 3 when the lane and its branch on `origin` each have commits that the
+On each machine, `worktree <n>` also exits 3 when the lane and its branch on `origin` each have commits that the
 other lacks. Its last line names both commits and ends with a `git merge` command. The script changed nothing.
-On a computer, the entry prints a warning with both commits and goes on. After the exit 3, in order:
+A branch with no own work, or a rewritten tip that the reflog proves as an own push, gives no stop. After the exit 3, in order:
 
 1. When the lane has no worktree, make one with `git worktree add <path> <branch>`. Then run the printed command in the lane worktree that the line names.
-2. On a conflict, follow steps 2 to 4 of "A conflict with the lane base". The other side is the printed commit, not `origin/<lane base>`.
+2. On a conflict, follow steps 2 to 4 of "A conflict with the lane base". The other side is the printed commit, not `origin/<lane base>`. The printed command is the merge that step 3 of that section names.
 3. Run `celetis --agent <host> worktree <n>` again.
 
 Delete no branch, and force no push: each side can hold the only copy of its work.
@@ -143,6 +143,6 @@ checkout before `land` or `worktree --remove`.
 
 When the issue ends with no landing by the script (`specify` closes it as `wontfix`, or makes it
 an epic), run `celetis --agent <host> worktree --remove <n>`. Run it from the project root of the main checkout. It deletes the
-worktree, the lane branch, and the issue's local `prototype/<n>-*` branches; their pushed copies
-stay on `origin`. The script refuses → show
+worktree, the lane branch, and the issue's local `prototype/<n>-*` branches. Their pushed copies
+stay on `origin` until a landing after the close of the issue archives them (`<plugin>/docs/issue-tracker.md`, "Branches, PRs, merge"). The script refuses → show
 the user its message and keep the worktree.

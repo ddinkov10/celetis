@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-28
 
 ## Related
 
@@ -10,7 +10,7 @@
 - [ADR-0080](0080-a-look-decision-bypasses-the-page-csp-on-its-own-browser-tab.md): the CSP bypass stays for `generate` and Assessment B. The picker needs no bypass, because its styles go into a stylesheet of the prototype ([issue #406](https://github.com/ddinkov10/celetis/issues/406), part 4). Its rule "no hand-built variants because of the CSP" stays. Its decision "The captures hide the bar through the `style` property of its element" stays true for the picker: each capture hides the picker as `plugins/celetis/references/procedures/ui.md`, "Captures", says.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - [ADR-0192](0192-without-impeccable-the-look-decision-takes-the-hand-built-path-with-the-quality-bar.md): with no `impeccable`, each variant meets the quality bar of the plugin, and no look decision stops for it.
-- [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the prototype branch stays on `origin`, so Verify can render the pick again from it.
+- [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the prototype branch stays on `origin` while the issue is open, so Verify can render the pick again from it.
 - `plugins/celetis/references/procedures/ui.md`, `plugins/celetis/references/procedures/design.md`, `plugins/celetis/skills/prototype/PICKER.md`, `plugins/celetis/THIRD-PARTY-NOTICES.md`
 - [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session asks nothing and picks the variant itself.
 

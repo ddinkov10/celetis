@@ -2,13 +2,14 @@
 
 ## Date
 
-2026-12-26
+2026-12-28
 
 ## Related
 
 - Issue: https://github.com/ddinkov10/celetis/issues/40
 - The observed refusal: https://github.com/ddinkov10/celetis/issues/40#issuecomment-7110705599
 - Issue: https://github.com/ddinkov10/celetis/issues/630 (the tip of the deletion, and the parking)
+- Issue: https://github.com/ddinkov10/celetis/issues/633 (the tip that this clone pushed and then rewrote)
 - [ADR-0218](0218-the-lane-branch-moves-between-machines-through-origin.md): why a lane branch is on `origin`, and why
   `land` parks it
 - `engine/lib/workflow/origin.ts` (`endRemoteLane`), `engine/lib/workflow/worktree.ts` (`deleteBranchAt`),
@@ -37,11 +38,13 @@ branch had the same failure, in `land` and in `worktree --remove`.
 
 The maintainer decided on 2026-11-23 that a landed change with a leftover remote branch is complete.
 The function `endRemoteLane` ends the remote lane branch for `land`. The form `worktree --remove` deletes no remote branch. A pushed
-prototype branch stays on `origin` (ADR-0158).
+prototype branch has its own end (ADR-0158).
 
 `land` first reads the tip of the branch on `origin`. A failed read is a stop. With no branch, the end is finished. The
-tip is safe to lose when the local lane or the lane base on `origin` contains it. Any other tip has commits that the
-landing did not see. `land` then keeps the branch, prints a warning that names the tip, and finishes.
+tip is safe to lose when the local lane or the lane base on `origin` contains it. It is also safe when the reflog of
+this clone proves that the clone pushed it itself (ADR-0218, "An own pushed tip"). The agent decided this second case
+unattended, and the maintainer did not approve it. Any other tip has commits that the landing did not see. `land` then
+keeps the branch, prints a warning that names the tip, and finishes.
 
 The deletion of a safe tip has a lease on that tip:
 
@@ -81,6 +84,8 @@ This decision serves "Autonomous steps": a refusal that no retry can clear no lo
 - **Delete through the REST API.** The proxy refuses that write with HTTP 403 too.
 - **Only the warning after a refusal.** An earlier version of this decision did this. The maintainer then deleted each
   branch by hand, and a reopened issue could take the old commits.
+- **Keep each tip that the lane or its base lacks.** An earlier version of this decision did this. After an amend and a
+  failed push, the old commits of the lane then stayed on `origin` for a person to delete.
 - **Delete without a look at the tip.** An earlier version of this decision did this. A computer with an old lane could
   then delete newer commits of a cloud session.
 

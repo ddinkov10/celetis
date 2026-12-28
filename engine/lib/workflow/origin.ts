@@ -1,9 +1,13 @@
-import type { CodeHost } from '../code-host/code-host.ts';
+import { readFile } from 'node:fs/promises';
+import { type CodeHost, CodeHostError } from '../code-host/code-host.ts';
 import { HostError } from '../command/errors.ts';
+import { printable } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import { TrackerError } from '../tracker/tracker.ts';
 import { baseRefspec } from './base.ts';
+import { foreignTips } from './pushes.ts';
 import { branchGlobs, branchPattern } from './workflow.ts';
 import { deleteBranchAt, printableLines } from './worktree.ts';
 
@@ -54,7 +58,7 @@ export async function mergedTree(
   throw new HostError(merge.stderr.trimEnd() || `git merge-tree failed (exit ${merge.code})`, exits.blocked);
 }
 
-async function heads(patterns: readonly string[], cwd: string, signal?: AbortSignal): Promise<LaneTip[]> {
+export async function heads(patterns: readonly string[], cwd: string, signal?: AbortSignal): Promise<LaneTip[]> {
   const refs = patterns.map((pattern) => `refs/heads/${pattern}`);
   const listed = await read(['ls-remote', '--heads', 'origin', ...refs], cwd, signal);
   return listed
@@ -100,6 +104,50 @@ export async function ownWork(
   return !pulls.some((pull) => pull.mergedAt !== null && pull.head.sha === lane.tip);
 }
 
+export async function ownPushedTip(
+  lane: Readonly<{ branch: string; tip: string }>,
+  cwd: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const { branch, tip } = lane;
+  const answer = async (...args: string[]) => {
+    const result = await runGit(args, { cwd, signal });
+    signal?.throwIfAborted();
+    return result.code === 0 ? result.stdout.trimEnd() : null;
+  };
+  if ((await answer('rev-parse', '--is-shallow-repository')) !== 'false') return false;
+  const path = await answer('rev-parse', '--path-format=absolute', '--git-path', `logs/refs/remotes/origin/${branch}`);
+  const log = path && (await readFile(path, 'utf8').catch(() => null));
+  const foreign = log ? foreignTips(log, tip) : null;
+  if (foreign === null) return false;
+  const dropped = ['rev-list', '--count', tip, `^refs/heads/${branch}`];
+  const all = await answer(...dropped);
+  return all !== null && all === (await answer(...dropped, ...foreign.map((commit) => `^${commit}`)));
+}
+
+async function recordHeldTip(lane: LaneTip, cwd: string, signal?: AbortSignal): Promise<boolean> {
+  const { branch, tip } = lane;
+  if (!(await contains(`refs/heads/${branch}`, tip, cwd, signal))) return false;
+  // A push over a tip that no fetch recorded leaves no trace of that tip in the reflog that `ownPushedTip` reads.
+  await read(['update-ref', '-m', 'tip on origin', `refs/remotes/origin/${branch}`, tip], cwd, signal);
+  return true;
+}
+
+export const leaseOf = ({ branch, tip }: LaneTip): string => `--force-with-lease=refs/heads/${branch}:${tip}`;
+
+export async function ownTipLease(branch: string, cwd: string, signal?: AbortSignal): Promise<readonly string[]> {
+  try {
+    const tip = await originTip(branch, cwd, signal);
+    if (tip === null) return [];
+    const lane = { branch, tip };
+    if (await recordHeldTip(lane, cwd, signal)) return [];
+    return (await ownPushedTip(lane, cwd, signal)) ? [leaseOf(lane)] : [];
+  } catch (error) {
+    if (error instanceof HostError) return [];
+    throw error;
+  }
+}
+
 export async function compareLane(
   lane: Readonly<{ branch: string; base: string }>,
   codeHost: CodeHost,
@@ -108,11 +156,12 @@ export async function compareLane(
   const { branch, base } = lane;
   const ref = `refs/heads/${branch}`;
   const tip = await originTip(branch, cwd);
-  if (tip === null || (await contains(ref, tip, cwd))) return { kind: 'current' };
+  if (tip === null) return { kind: 'current' };
+  const isCurrent = async () => (await contains(ref, tip, cwd)) || (await ownPushedTip({ branch, tip }, cwd));
+  if (await isCurrent()) return { kind: 'current' };
   await fetchBranches([branch, base], cwd);
   // A shallow history can hide that the lane contains the tip.
-  if ((await contains(ref, tip, cwd)) || !(await ownWork({ branch, tip, base }, codeHost, cwd)))
-    return { kind: 'current' };
+  if ((await isCurrent()) || !(await ownWork({ branch, tip, base }, codeHost, cwd))) return { kind: 'current' };
   return { kind: (await contains(tip, ref, cwd)) ? 'ahead' : 'diverged', tip };
 }
 
@@ -134,16 +183,60 @@ export async function pushLane(
     if (result.code === 0) return { kind: 'safe' };
     return { kind: 'failed', text: printableLines(result.stderr.trimEnd()) || `git push failed (exit ${result.code})` };
   };
-  const first = await push();
-  if (first.kind === 'safe') return first;
-  const tip = await originTip(branch, cwd, signal).catch((error: unknown) => {
-    if (error instanceof HostError) return null;
-    throw error;
-  });
-  if (tip === null || (await contains(ref, tip, cwd, signal))) return first;
+  const readTip = () =>
+    originTip(branch, cwd, signal).catch((error: unknown) => {
+      if (error instanceof HostError) return error;
+      throw error;
+    });
+  let tip = await readTip();
+  if (tip instanceof HostError) return { kind: 'failed', text: tip.message };
+  if (tip === (await read(['rev-parse', '--verify', ref], cwd, signal))) return { kind: 'safe' };
+  if (tip === null || (await recordHeldTip({ branch, tip }, cwd, signal))) {
+    const first = await push();
+    if (first.kind === 'safe') return first;
+    tip = await readTip();
+    if (tip === null || tip instanceof HostError || (await contains(ref, tip, cwd, signal))) return first;
+  }
+  const lease = leaseOf({ branch, tip });
+  if (await ownPushedTip({ branch, tip }, cwd, signal)) return push(lease);
   await fetchBranches([branch, base], cwd, signal);
-  if (await ownWork({ branch, tip, base }, codeHost, cwd, signal)) return { kind: 'behind', tip };
-  return push(`--force-with-lease=${ref}:${tip}`);
+  const isReplaceable =
+    (await contains(ref, tip, cwd, signal)) ||
+    (await ownPushedTip({ branch, tip }, cwd, signal)) ||
+    !(await ownWork({ branch, tip, base }, codeHost, cwd, signal));
+  return isReplaceable ? push(lease) : { kind: 'behind', tip };
+}
+
+export const computerLimit = 60_000;
+
+export const staysHere = (branch: string): string =>
+  `cannot push ${printable(branch)} to origin; another machine cannot continue this work until a later act pushes it`;
+
+export function failureText(error: unknown): string | null {
+  if (error instanceof HostError) return error.message;
+  if (!(error instanceof CodeHostError || error instanceof TrackerError)) return null;
+  const { text, stderr } = error;
+  return stderr === null || text.includes(stderr.trimEnd()) ? text : `${text}\n${stderr}`;
+}
+
+export async function sendLane(
+  { branch, base }: Readonly<{ branch: string; base: string | null }>,
+  codeHostOf: (signal?: AbortSignal) => CodeHost,
+  cwd: string,
+  { limit, signal }: Readonly<{ limit: number | null; signal?: AbortSignal }>,
+): Promise<Push> {
+  const end = limit === null ? undefined : AbortSignal.timeout(limit);
+  const stop = signal && end ? AbortSignal.any([signal, end]) : (signal ?? end);
+  try {
+    const codeHost = codeHostOf(stop);
+    return await pushLane({ branch, base: base ?? (await codeHost.repository()).defaultBranch }, codeHost, cwd, stop);
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (limit !== null && end?.aborted) return { kind: 'failed', text: `the push did not end in ${limit / 1000} s` };
+    const text = failureText(error);
+    if (text === null) throw error;
+    return { kind: 'failed', text: printableLines(text) };
+  }
 }
 
 async function endAsRead(branch: string, cwd: string, signal?: AbortSignal): Promise<RemoteEnd> {
@@ -185,7 +278,8 @@ export async function endRemoteLane(
   if (tip === null) return { kind: 'gone' };
   const isHeld = async () =>
     (await contains(`refs/heads/${branch}`, tip, cwd, signal)) ||
-    (await contains(`refs/remotes/origin/${base}`, tip, cwd, signal));
+    (await contains(`refs/remotes/origin/${base}`, tip, cwd, signal)) ||
+    (await ownPushedTip({ branch, tip }, cwd, signal));
   if (!(await isHeld())) {
     await fetchBranches([branch, base], cwd, signal);
     if (!(await isHeld())) return { kind: 'kept', tip };

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-27
+2026-12-28
 
 ## Related
 
@@ -14,8 +14,8 @@
 - [The build step lands the change, by the mechanism that the repository names](0008-the-build-step-lands-the-change.md):
   `land` stays the one landing path. The Land press runs that landing, so no path to the lane base misses the hold.
 - [The engine enforces the lifecycle and the landing](0036-the-engine-enforces-the-lifecycle-and-the-landing.md):
-  `decide()` stays the one resolver and `land` still reads the issue again before each push. The hold adds the
-  stops `held` and `released` and one gate at the start of `land`.
+  `decide()` stays the one resolver. `land` still reads the issue again before it changes the lane base.
+  The hold adds the stops `held` and `released` and one gate at the start of `land`.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the build of this change added no tracked test.
 - [ADR-0221](0221-a-person-starts-the-lane-quick.md): the lane `quick`, which only a person starts.
 
@@ -82,10 +82,11 @@ The landing is the one enforcement point of the hold.
    `## Held` and exit 9. A conflict with the lane base after a release, or a clean merge that changes the released
    patch, is exit 4 (`repair`) with no record. A held branch with no net change is `repair`, unless a commit on the
    lane base has the key of the issue in its subject. The landing `merge` uses the same rule for each issue.
-4. **The landing.** `land` starts with the gate. With no valid release it writes the label and `## Held`, prints
+4. **The landing.** After the push of the lane branch, `land` starts with the gate.
+   With no valid release it writes the label and `## Held`, prints
    `land: #<n> is held; nothing landed`, and exits 9. It writes no second record for the same head and patch. With
    a valid release and a moved lane base, it merges the lane base into the lane worktree. The suite runs on the merged tip.
-   Before each push it reads the issue again and refuses a landing with no release for the content.
+   Before each later push of the change, it reads the issue again and refuses a landing with no release for the content.
 5. **The Land press.** The press sends the head and the patch of the card. The daemon takes the lock `land-<n>`.
    It refuses a card that differs from the latest record. It also refuses a branch that does not carry the content of
    that record by the rule of item 3. Then it writes `## Released` and runs the normal landing with the subject of

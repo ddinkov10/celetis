@@ -282,8 +282,10 @@ start with an older engine in that time.
 A cloud session runs the commands of a lane. The board and the auto mode of the daemon are not part
 of a cloud session.
 
-The GitHub proxy of a cloud session refuses branch deletions, so `land` prints a `land: warning:`
-line that names each branch that stays on GitHub. Delete that branch from a local session.
+The GitHub proxy of a cloud session refuses branch deletions, so `land` moves the lane branch to the
+lane base. A `land:` line names the branch that stays on GitHub. When the line says that the branch
+has no own work, delete the branch from a local session. A landing in a cloud session archives no
+prototype branch. The next landing on a computer archives the prototype branches of closed issues.
 
 ### Each machine: Codex only
 

@@ -138,9 +138,9 @@ describe('config', () => {
   });
 
   test('refuses a schema above the reader', () => {
-    const error = refuse('schema: 12\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
-    expect(error.message).toBe('the file has schema 12, a newer one');
-    expect(error.schema).toBe(12);
+    const error = refuse('schema: 13\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
+    expect(error.message).toBe('the file has schema 13, a newer one');
+    expect(error.schema).toBe(13);
   });
 });
 
@@ -250,7 +250,7 @@ describe('the tracker plane', () => {
   test('a schema 5 file converts with no other change', () => {
     expect(
       convertConfig('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 11']);
+    ).toEqual(['sets schema: 12']);
   });
 
   test('accepts a trunk', () => {
@@ -268,17 +268,23 @@ describe('the tracker plane', () => {
     },
   );
 
-  test('the schema is 11 and a schema 9 file converts with no other change', () => {
-    expect(configSchema).toBe(11);
+  test('the schema is 12 and a schema 9 file converts with no other change', () => {
+    expect(configSchema).toBe(12);
     expect(
       convertConfig('schema: 9\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 11']);
+    ).toEqual(['sets schema: 12']);
+  });
+
+  test('a schema 11 file converts with no other change', () => {
+    expect(
+      convertConfig('schema: 11\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
+    ).toEqual(['sets schema: 12']);
   });
 
   test('a schema 10 file converts with no other change', () => {
     expect(
       convertConfig('schema: 10\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 11']);
+    ).toEqual(['sets schema: 12']);
   });
 
   test('a schema 7 file validates without domains and unattended and converts with no other change', () => {
@@ -286,7 +292,7 @@ describe('the tracker plane', () => {
     expect(validateConfig(parseConfigText(valid)).unattended).toBeUndefined();
     expect(
       convertConfig('schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 11']);
+    ).toEqual(['sets schema: 12']);
   });
 });
 
@@ -391,5 +397,18 @@ describe('the field unattended', () => {
     const error = refuse(`${valid}unattended: true\nautoLanes: ${value}\n`);
     expect(error.field).toBe('autoLanes');
     expect(error.message).toBe(`need a sequence of ${lanes}, or [] for none`);
+  });
+});
+
+describe('the field pushLanes', () => {
+  test.each(['true', 'false'])('accepts pushLanes: %s', (value) => {
+    expect(validateConfig(parseConfigText(`${valid}pushLanes: ${value}\n`)).pushLanes).toBe(value === 'true');
+    expect(validateConfig(parseConfigText(valid)).pushLanes).toBeUndefined();
+  });
+
+  test.each(['"yes"', 'null', '1', '[true]'])('refuses pushLanes: %s', (value) => {
+    const error = refuse(`${valid}pushLanes: ${value}\n`);
+    expect(error.field).toBe('pushLanes');
+    expect(error.message).toBe('need a boolean');
   });
 });

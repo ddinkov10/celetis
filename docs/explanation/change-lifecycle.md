@@ -193,6 +193,7 @@ the plan, so the skip rule measures from the position of `plan` for a `bug` sess
 
 **The landing.** The script decides the landing, not the session. Before each push, pull request,
 check re-run, and merge, `land` reads the issue again and refuses unless the issue is ready to land.
+The push of the lane branch before the hold check comes before this read.
 With the landing `merge`, `land` runs the `suite` file of the project at the exact tip that it
 lands
 ([ADR-0036](../adr/0036-the-engine-enforces-the-lifecycle-and-the-landing.md)). The last step of a lane calls `land` itself. For `feature` and `bug`, that step is `verify`. For `chore`, `hotfix`, and `quick`, it is the one step of the lane.

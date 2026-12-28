@@ -17,6 +17,7 @@ import {
   landable,
   linkedKeys,
   linkLine,
+  prototypeKey,
   referenceLine,
   relinkedBody,
   type Stop,
@@ -27,6 +28,16 @@ import {
 } from './workflow.ts';
 
 const key = (value: string) => value as IssueKey;
+
+test.each([
+  ['prototype/7-x', '7'],
+  ['prototype/7-x/y', '7'],
+  ['prototype/look', null],
+  ['prototype/07-x', null],
+  ['feat/7-x', null],
+])('the prototype key of %j is %j', (ref, expected) =>
+  expect(prototypeKey(ref)).toBe(expected === null ? null : key(expected)),
+);
 
 test.each([
   ['Closes #8', ['8']],

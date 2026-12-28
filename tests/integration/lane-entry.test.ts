@@ -307,10 +307,9 @@ test('a diverged lane', async () => {
   expect(await tip(lane)).toBe(mine);
   expect(await remote(branch)).toBe(newer);
 
-  const warned = await onComputer(project);
-  expect(done(warned)).toBe(lane);
-  expect(warned.stderr).toContain(mine);
-  expect(warned.stderr).toContain(newer);
+  const again = await onComputer(project);
+  expect(again.code, again.stderr).toBe(3);
+  expect(again.stderr.trimEnd().split('\n').at(-1)).toBe(refused.stderr.trimEnd().split('\n').at(-1));
   expect(await tip(lane)).toBe(mine);
   expect(await remote(branch)).toBe(newer);
 
@@ -318,6 +317,66 @@ test('a diverged lane', async () => {
   const joined = await tip(lane);
   expect(done(await inCloud(project))).toBe(lane);
   expect(await tip(lane)).toBe(joined);
+});
+
+test('an own rewrite enters with no line', async () => {
+  const { project, git, lane, branch, change, push, tip, remote, onComputer } = await openPushedLane();
+  const pushed = await change(lane, 'more.txt');
+  await push(project);
+  const enters = async () => {
+    const own = await tip(lane);
+    const entry = await onComputer(project);
+    expect(done(entry)).toBe(lane);
+    expect(entry.stderr).not.toContain('origin');
+    expect(await tip(lane)).toBe(own);
+    expect(await remote(branch)).toBe(pushed);
+  };
+
+  await git(lane, 'commit', '--amend', '-m', 'test: amend');
+  await enters();
+  await git(lane, 'reset', '--hard', 'HEAD~1');
+  await enters();
+});
+
+test('a dropped commit of another machine comes back', async () => {
+  const { project, git, lane, branch, newer, pushed, tip, onComputer } = await openOldCopy();
+  done(await onComputer(project));
+  expect(await tip(lane)).toBe(newer);
+  await git(lane, 'reset', '--hard', pushed);
+
+  const entry = await onComputer(project);
+  expect(done(entry)).toBe(lane);
+  expect(await tip(lane)).toBe(newer);
+  expect(entry.stderr).toContain(`${branch} moves forward to ${newer} of origin`);
+});
+
+test('an open PR in a shallow clone continues', async () => {
+  const { project, git, run, openPull } = await setup('ok', ['chore'], 'A change.', { landing: 'pr' });
+  const commit = async (file: string) => {
+    writeFileSync(join(project, file), 'change\n');
+    await git('add', file);
+    await git('commit', '-m', `test: add ${file}`);
+    return git('rev-parse', 'HEAD');
+  };
+  const branch = 'chore/1-change';
+  await git('checkout', '-b', branch);
+  await commit('change.txt');
+  const pushed = await commit('more.txt');
+  await git('push', 'origin', branch);
+  await git('checkout', 'main');
+  const base = await commit('base.txt');
+  await git('push', 'origin', 'main');
+  openPull(branch, pushed);
+  const second = join(project, '../second');
+  await git('clone', '--depth', '1', `file://${join(project, '../origin.git')}`, second);
+  await git('-C', second, 'config', 'user.name', 'second');
+  await git('-C', second, 'config', 'user.email', 'second@example.com');
+  expect(await git('-C', second, 'rev-parse', '--is-shallow-repository')).toBe('true');
+
+  const entry = [process.execPath, ...bunArgs(celetisEntry, ['--agent', 'claude', 'worktree', '1'])];
+  const lane = await run('env', '-C', second, ...entry);
+  expect(await git('-C', lane, 'branch', '--show-current')).toBe(branch);
+  expect(await git('-C', lane, 'log', '-1', '--format=%P')).toBe(`${pushed} ${base}`);
 });
 
 test('a shallow lane that contains its branch of origin stays', async () => {

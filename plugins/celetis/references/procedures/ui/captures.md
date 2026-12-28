@@ -88,7 +88,9 @@ hand-over and the record.
 It runs after the build, and renders the pick again from the prototype branch:
 
 1. Read the branch and the commit of the round of the pick from the `## Prototype` record. When the
-   commit is missing from the local repository, run `git fetch origin <branch>` first. Then run
+   commit is missing from the local repository, run `git fetch origin <branch>` first. When `origin` does
+   not have that branch, take the commit by `<plugin>/references/procedures/prototype-archive.md`.
+   When the archive does not hold it, the scenario has no PASS, and the report says why. Then run
    `git worktree add --detach <scratch>/pick <commit>`, with a scratch folder outside the lane
    worktree. Install there what the UI command of the product needs
    (`<plugin>/references/procedures/ui/platform-rows.md`, "The UI command").

@@ -531,6 +531,22 @@ The job deletes the branch only when `main` contains the pushed commit. The dele
 commit. A newer push thus keeps the branch, and the run fails with `(stale info)`. That failure needs
 no act. The workflow is no check of a change.
 
+The workflow `archive-prototypes.yml` starts when an issue closes (ADR-0135, ADR-0158). It moves each
+branch `prototype/<n>-<slug>` of that issue to `refs/celetis/<branch>/<commit>` on `origin`. A landing
+on a computer makes the same move, but a landing in a cloud session does not. One atomic push creates
+the ref and deletes the branch. These cases keep a branch:
+
+- The branch is the head or the base of an open pull request. The run passes.
+- The read of the open pull requests fails. The run fails.
+- A commit reaches the branch after the run read it and before the push. The run fails.
+- GitHub refuses the push. The run fails.
+
+A failed run needs no act, because the next landing on a computer archives the branch by the rules of
+ADR-0158. One premise is open: GitHub can refuse the push of the token of the workflow for two causes.
+The new ref is under `refs/celetis/`, or its tree has other workflow files. An accepted push settles
+only the first cause, because one accepted tree does not prove each other tree. The workflow is no
+check of a change.
+
 ## The integration tests
 
 A file `tests/integration/<name>.test.ts` can start processes, use Git, write files, and use the lab
@@ -545,7 +561,8 @@ In a cloud session, `tests/lab.ts` gives `up` the flag `--host claude`, because 
 
 The tests need the packages of `engine/node_modules` and a full lab. On Linux, put the `hc` of
 `scripts/install-tools.ts --herdr-core` on `PATH`. On a Mac, the lab needs the Herdr app. Do not change
-the checkout of the caller during a run, because `down` then exits 1.
+the checkout of the caller during a run, because `down` then exits 1. The test
+`archive-workflow.test.ts` also needs `jq` on `PATH`.
 
 ## The browser tests
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-27
+2026-12-28
 
 ## Related
 
@@ -108,7 +108,8 @@ session wrote, gets the strict rule.
 
 **The landing guards.** After it detects an already-landed change, and before each push, PR, check
 re-run, and merge, `land` reads the issue again and refuses unless `landable(decide())` holds. The
-refusal quotes the resolver line. An already-landed change skips the guards and completes its
+refusal quotes the resolver line. The push of the lane branch at the start of `land` comes before this read
+([ADR-0218](0218-the-lane-branch-moves-between-machines-through-origin.md)). An already-landed change skips the guards and completes its
 cleanup.
 
 **The result classes.** Each outcome of `land` has its own exit status and its own word after

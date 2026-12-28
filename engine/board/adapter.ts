@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { AgentOrderConflict, validateAgentOrder } from '../lib/agent/order.ts';
 import { type AgentChoice, type AgentOrder, agentOrderRecord, type Host } from '../lib/config/core.ts';
-import { exits } from '../lib/contract/contract.ts';
+import { classOf, exits } from '../lib/contract/contract.ts';
 import { unknownOutcome } from '../lib/coordinator/coordinator.ts';
 import type { CoordinatorAct, CoordinatorFacts } from '../lib/coordinator/types.ts';
 import {
@@ -21,6 +21,7 @@ import { isCommit, orderVersion } from '../lib/state/fields.ts';
 import { fromChild, repositoryLayout } from '../lib/state/state.ts';
 import type { IssueKey } from '../lib/tracker/key.ts';
 import type { Level } from '../lib/workflow/effort.ts';
+import { computerLimit } from '../lib/workflow/origin.ts';
 
 export type BoardDaemon = Readonly<{
   send(
@@ -119,9 +120,9 @@ export async function celetisAdapter(
     if (process.platform === 'win32') return [process.execPath, ...bunArgs(found.entry, args)];
     return [found.command, ...args];
   };
-  const control = async (args: string[]) => {
+  const control = async (args: string[], timeout: number) => {
     const { CELETIS_AGENT: _agent, CELETIS_SESSION_AGENT: _session, ...env } = process.env;
-    return run(process.execPath, bunArgs((await engine()).entry, args), { cwd: main, timeout: 30_000, env });
+    return run(process.execPath, bunArgs((await engine()).entry, args), { cwd: main, timeout, env });
   };
   return {
     unattended: () => daemon.unattended(),
@@ -145,7 +146,7 @@ export async function celetisAdapter(
     replaceAgentOrder: async (order, expectedVersion) => {
       const replacement = { order: validateAgentOrder(order), expectedVersion };
       if (!orderVersion.test(expectedVersion)) throw new Error('agents: expectedVersion must be an order version');
-      const result = await control(['agents', 'replace', JSON.stringify(replacement)]);
+      const result = await control(['agents', 'replace', JSON.stringify(replacement)], 30_000);
       let value: unknown;
       try {
         value = JSON.parse(result.stdout);
@@ -191,12 +192,16 @@ export async function celetisAdapter(
       if (!answer.accepted) throw new Error(answer.line);
     },
     hold: async (number) => {
-      const result = await control(['issue', number, 'hold']);
-      if (result.code !== exits.done)
-        throw new Error(
-          result.stderr.split('\n').find((each) => each.trim() !== '') ??
-            `#${number}: the hold ended with code ${result.code}`,
-        );
+      const result = await control(['issue', number, 'hold'], computerLimit + 30_000);
+      if (result.code === exits.done) return;
+      const lines = result.stderr.split('\n');
+      const exitLine = `issue: ${classOf(result.code)}: `;
+      throw new Error(
+        // The text of a pre-push hook comes before the exit line and can have its form.
+        lines.findLast((each) => each.startsWith(exitLine)) ??
+          lines.find((each) => each.trim() !== '') ??
+          `#${number}: the hold ended with code ${result.code}`,
+      );
     },
     retryQuota: async (number, waitId) => {
       const answer = parseAnswer(await daemon.send({ kind: 'retry', number: number, waitId }));

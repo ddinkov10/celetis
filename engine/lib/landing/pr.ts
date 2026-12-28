@@ -3,6 +3,7 @@ import { HostError } from '../command/errors.ts';
 import { printable } from '../config/core.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
 import { markedBranches } from '../workflow/also.ts';
+import { ownTipLease } from '../workflow/origin.ts';
 import { branchPattern, keyedSubject, linkLine, relinkedBody } from '../workflow/workflow.ts';
 import { moveMain } from './checkout.ts';
 import { type CheckedPull, printFlaky, pullNumber, waitForGreen } from './checks.ts';
@@ -22,7 +23,7 @@ export async function mergedPull({
 }
 
 export function prMechanism(context: LandingContext): Mechanism {
-  const { n, subject, main, laneBase, trunk, defaultBranch, branch, tip, base, stale, marked } = context;
+  const { n, subject, main, laneBase, trunk, defaultBranch, branch, tip, base, stale, marked, signal } = context;
   const { git, gitRaw, tracked, checked, die, interrupted, emitError, preflight, closeIssue, setCleanup } = context;
   const shown = printable(laneBase);
   const matches = (pull: Pull) =>
@@ -76,7 +77,7 @@ export function prMechanism(context: LandingContext): Mechanism {
         );
       await preflight();
       await git(
-        ['push', '-q', 'origin', `${tip}:refs/heads/${branch}`],
+        ['push', '-q', ...(await ownTipLease(branch, main, signal)), 'origin', `${tip}:refs/heads/${branch}`],
         ['blocked', `cannot push ${branch} to origin`],
       );
       let pr: number;

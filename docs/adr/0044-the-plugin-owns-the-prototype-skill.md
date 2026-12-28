@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-28
 
 ## Related
 
@@ -23,15 +23,16 @@ states came after the prototypes, and the approval-dialog state showed only afte
 `specify` and `bug` built `celetis:prototype` variants only when the issue and the answers left the
 look open. The `prototype` skill was vendored from `mattpocock/skills`. It knew only web pages. It
 had no list of states, no screen sizes, no research, and no record that stays after the landing.
-The screenshots went on the `prototype/<n>-<slug>` branch, and the landing deletes that branch.
+The screenshots went on the `prototype/<n>-<slug>` branch, and the landing deleted that branch at that time.
 
 ## Constraints and evidence
 
 - The vendored status was only a convention: a trap of `AGENTS.md`. No script synced the skill.
 - The skill already held the host-entry line of celetis, so it was no longer a plain copy.
 - The upstream skill knows only web pages: one route, a `?variant=` parameter, and a floating bar.
-- `celetis --agent <host> land` deletes the prototype branches of the issue, so a screenshot on
-  that branch does not stay.
+- At the time of this decision, `celetis --agent <host> land` deleted the prototype branches of the
+  issue, so a screenshot on that branch did not stay. [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md)
+  holds the rule of today.
 - Storybook has one story for each state of a component. Chromatic captures one snapshot of each
   story at each configured viewport for review. Jetpack Compose and SwiftUI previews vary one view
   over its inputs and its device sizes. VHS records a terminal at a fixed size.

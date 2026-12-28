@@ -110,6 +110,10 @@ export function prototypeGlob(key: IssueKey): string {
   return `prototype/${key}-*`;
 }
 
+export function prototypeKey(ref: string): IssueKey | null {
+  return captured(new RegExp(`^prototype/(${keySource()})-`).exec(ref));
+}
+
 export function holdsKey(ref: string, key: IssueKey): boolean {
   return ref.includes(`/${key}-`);
 }

@@ -11,6 +11,7 @@ import type { IssueKey } from '../tracker/key.ts';
 import { type Tracker, TrackerError } from '../tracker/tracker.ts';
 import { baseRefspec, landingBase } from '../workflow/base.ts';
 import { holdOf, releasedComment } from '../workflow/hold.ts';
+import { ownTipLease } from '../workflow/origin.ts';
 import { branchGlobs, decide, prototypeGlob } from '../workflow/workflow.ts';
 import { checkoutOf, prototypeInMain, removeLane } from '../workflow/worktree.ts';
 import { carriesRelease, patchId } from './hold.ts';
@@ -172,7 +173,8 @@ async function discard(n: IssueKey, io: PressIo): Promise<PressAnswer> {
     return refuse(`press: the lane worktree is dirty: ${checkout}; commit first`);
   if (data.state === 'open') {
     const head = await git(main, ['rev-parse', `refs/heads/${branch}`]);
-    await git(main, ['push', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
+    const lease = await ownTipLease(branch, main);
+    await git(main, ['push', ...lease, 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
     const text = `Discarded. The commits stay on the origin branch ${branch} at ${head}.`;
     if (!data.history.some((entry) => entry.kind === 'comment' && entry.body === text))
       await record(tracker, n, text, 'the discard comment');

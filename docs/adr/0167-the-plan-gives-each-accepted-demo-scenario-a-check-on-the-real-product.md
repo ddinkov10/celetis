@@ -2,13 +2,13 @@
 
 ## Date
 
-2026-12-13
+2026-12-28
 
 ## Related
 
 - [Issue #411](https://github.com/ddinkov10/celetis/issues/411): the intent and the spec (the body of the issue, `Spec: 2026-11-30`), with its prior art, its approaches A to D, and its calls of the session. The plan is the comment [Plan](https://github.com/ddinkov10/celetis/issues/411#issuecomment-7276938158). "D1" to "D11" in this record name the points of the addition in that plan.
 - [ADR-0165](0165-a-logic-decision-of-specify-gets-its-logic-demo-with-no-request.md): `specify` builds the logic demo of each logic decision and records it in the spec as `## Logic demo`.
-- [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the prototype branch of a demo stays on `origin`, so a later plan can read the demo at the commit of its round.
+- [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the prototype branch of a demo stays on `origin` while its issue is open. So the plan can read the demo at the commit of its round.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - `plugins/celetis/skills/plan/DEMO.md`, the rule "Check the accepted demo scenarios", and `plugins/celetis/skills/plan/SKILL.md`, the line that names its trigger.
 - `plugins/celetis/skills/prototype/LOGIC.md`, "The record"; `plugins/celetis/references/procedures/acceptance-coverage.md`, "Mapping" and "Review"; `plugins/celetis/docs/issue-tracker.md`, "What lives on the issue", "Logic demo".
@@ -56,7 +56,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 - Each accepted scenario of a logic demo reaches the build with a named check and expected values from the accepted machine (ADR-0172), and `implement` reports its outcome through the existing acceptance-coverage report.
 - A hard-case check can add acts of "During the build" or checks by hand after the landing.
 - A plan session runs code of the prototype branch of its own project, with the trust of the lane code.
-- When the prototype branch is gone from `origin`, the plan stops; only the maintainer deletes it (ADR-0158).
+- When the prototype branch is gone from `origin`, the plan stops. A landing moves the branch to the archive only after the issue closes (ADR-0158).
 - The plan rule for the steps after the first breaking step of a closed gap is a call of the plan of #411, not of the spec.
 - The text is unchecked on Codex. No Codex work was done and no Codex check ran (ADR-0146).
 

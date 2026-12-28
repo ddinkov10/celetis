@@ -2,13 +2,13 @@
 
 ## Date
 
-2026-12-13
+2026-12-28
 
 ## Related
 
 - [Issue #428](https://github.com/ddinkov10/celetis/issues/428): the intent and the spec (the body of the issue).
 - [ADR-0044](0044-the-plugin-owns-the-prototype-skill.md): the plugin owns the prototype skill and its logic path. It stays.
-- [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the demo file stays on `prototype/<n>-<slug>` on `origin`. It stays, and the file is now a copy of the shell.
+- [ADR-0158](0158-a-prototype-branch-stays-on-origin-after-the-landing.md): the demo file goes on `prototype/<n>-<slug>` on `origin`, and to the archive after the issue closes. The file is now a copy of the shell.
 - [ADR-0103](0103-a-run-of-the-daemon-is-an-explicit-state-machine.md): its alternative "XState 5" rejected the library for the daemon, because the engine had no package dependency then. This record uses it as a devDependency for the demo only, and the daemon stays as it is.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - `plugins/celetis/skills/prototype/LOGIC.md`, steps 2 and 3 and "The record"; `plugins/celetis/skills/plan/DEMO.md`, the rule "Check the accepted demo scenarios"; `plugins/celetis/docs/issue-tracker.md`, "What lives on the issue", "Logic demo".
