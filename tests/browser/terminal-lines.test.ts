@@ -54,6 +54,9 @@ test('the last terminal lines of a working card stay closed until Enter opens th
   });
   await expect(sheet.locator('pre')).toHaveCount(0);
   await expect(showLines(sheet)).toHaveAttribute('aria-expanded', 'false');
+  await expect
+    .poll(() => page.evaluate("document.getAnimations().filter((a) => a.animationName === 'panel-in').length"))
+    .toBe(0);
   const chevron = await showLines(sheet).locator('svg').boundingBox();
   const facts = await sheet.locator('dt').first().boundingBox();
   expect(Math.abs((chevron?.x ?? 0) - (facts?.x ?? 0))).toBeLessThan(3);

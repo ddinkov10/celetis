@@ -28,6 +28,7 @@ import {
 } from '../state/state.ts';
 import { type IssueKey, isKey } from '../tracker/key.ts';
 import { folderPrefix, type Step, steps } from '../workflow/workflow.ts';
+import type { RunView } from './engine.ts';
 import { readSession, serializeSession } from './session.ts';
 
 const host = z.enum(hosts);
@@ -237,6 +238,11 @@ export async function updateRecovery(
       return record;
     });
   });
+}
+
+export function retryOwner(issue: IssueKey, views: readonly Pick<RunView, 'issue' | 'state'>[]): 'runs' | 'gone' {
+  const live = views.some((view) => view.issue === issue && view.state !== 'ending' && view.state !== 'finished');
+  return live ? 'runs' : 'gone';
 }
 
 export async function retryQuota(

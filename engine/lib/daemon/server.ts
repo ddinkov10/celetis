@@ -44,7 +44,7 @@ import {
   staleLine,
   unwatched,
 } from '../run/engine.ts';
-import { archiveSession, type QuotaRecovery, retryQuota } from '../run/quota-recovery.ts';
+import { archiveSession, type QuotaRecovery, retryOwner, retryQuota } from '../run/quota-recovery.ts';
 import {
   type ReadRecord,
   type RunRecord,
@@ -1127,11 +1127,10 @@ async function serve(
         const waiting = async (record: QuotaRecovery): Promise<ProcessState> => {
           if (record.daemon.pid !== identity.pid || !sameStart(record.daemon.start, identity.start))
             return daemonState(record.daemon);
-          const live = [...entries.values()].some(({ handle }) => {
-            const view = handle.view();
-            return view.issue === number && view.state !== 'ending' && view.state !== 'finished';
-          });
-          return live ? 'runs' : 'gone';
+          return retryOwner(
+            number,
+            [...entries.values()].map(({ handle }) => handle.view()),
+          );
         };
         try {
           await retryQuota(main, number, waitId, waiting);

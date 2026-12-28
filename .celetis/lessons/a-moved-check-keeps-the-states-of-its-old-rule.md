@@ -68,6 +68,22 @@
         "state": "proposed",
         "detail": "Structural follow-up named in the Fix, which needs separate authorization: the acceptance coverage review of the plan step compares each moved check with the accept set of its old rule."
       }
+    },
+    {
+      "id": "b51638d8-1b83-4b62-a6bc-2dc6f29a5084",
+      "requestDigest": "5472ca436be1c09f6cdcd2ef24d7e02f7082bb7c17972cdb63d3c8299f0093f8",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #656; claude child opus/high\n\nRecord of the check issue #656 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the recorded mistake of both incidents. The record names one more gap than the claim: liveEntry holds a separate copy of the predicate. Correction of the Fix section only: it now says which part is enforced and which parts stay text. The Rule section, the incidents, and the prior review are unchanged. The check covers only a part of the rule, so the lesson stays active. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "a-moved-check-keeps-the-states-of-its-old-rule"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: the unit test engine/lib/run/quota-recovery.test.ts of retryOwner (engine/lib/run/quota-recovery.ts), which the unit job of scripts/verify.ts runs. The retry request of engine/lib/daemon/server.ts calls retryOwner for a record of its own daemon. The test states the answer for each RunState: 'gone' for ending and finished, 'runs' for each other state. Its table is a Record<RunState, ...>, so a new state with no answer fails the type check of the gate. Parts that stay text: each other liveness or owner check that a change moves into a long-lived process, for example liveEntry in engine/lib/daemon/server.ts, which holds its own copy of the predicate; a change that stops the daemon closure from calling retryOwner; and the choice of the answer for each state, which needs a read of each call site that sets the state.",
+        "reference": "#656",
+        "evidence": "The curation child ran the test command of the gate on this one file, in a scratch copy of 0f443e50. (1) No edit: 14 pass, 0 fail. (2) Incident 1147cca4 (only 'quota-wait' accepted): 5 pass, 9 fail, with \"(fail) a Retry of a run in starting answers runs\" and \"(fail) a Retry of a run in running answers runs\", the states after the first Retry. (3) Incident d8bae566 ('taken-over' also refused): 13 pass, 1 fail, \"(fail) a Retry of a run in taken-over answers runs\". (4) A new member of RunState: tsc -p tsconfig.runtime.json gives error TS2741 at engine/lib/run/quota-recovery.test.ts(7,7); with no edit it gives no error. (5) Source read: the only mark('taken-over') is at the start of adopting in engine/lib/run/activities.ts, a live run. The predicates of (2) and (3) are reconstructions from this lesson in the current function, not the original commits 141080f and ee51b79. Not run by the child: the whole verify gate, and a Retry against a real daemon."
+      }
     }
   ]
 }
@@ -100,6 +116,16 @@ into a long-lived one, list each state in which the old check accepted, and keep
 accepted unless the spec excludes it. A proposed follow-up, which needs separate authorization: the
 acceptance coverage review of the plan step compares each moved check with its old accept set. The
 choice of the states needs judgment about the old process lifetime, so the rule stays text.
+
+Enforced since #656 for the check of these incidents: `retryOwner` in
+`engine/lib/run/quota-recovery.ts` holds the state part of the Retry owner check, and its unit test
+`engine/lib/run/quota-recovery.test.ts`, in the `unit` job of the verify gate, states the answer for
+each `RunState`. A predicate that accepts only `quota-wait`, or that refuses `taken-over`, fails the
+test. A new `RunState` with no answer in the test fails the type check. These parts stay text: each
+other liveness or owner check that a change moves into a long-lived process, for example the separate
+predicate of `liveEntry` in `engine/lib/daemon/server.ts`; a change that stops the daemon from calling
+`retryOwner`; and the choice of the answer for each state. The acceptance coverage review that the
+paragraph above proposes was not built.
 
 ## Detection signature
 
