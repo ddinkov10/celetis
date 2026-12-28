@@ -32,6 +32,7 @@ import { runGit, spawnGit } from './lib/process/git.ts';
 import { elsewhereLine } from './lib/project/project.ts';
 import { engineRelease } from './lib/release/release.ts';
 import { type Choice, missingKey, services } from './lib/services/services.ts';
+import { decodeWiring, encodeWiring } from './lib/setup/bytes.ts';
 import { domainsUpdate } from './lib/setup/domains.ts';
 import {
   exposedFiles,
@@ -132,7 +133,7 @@ type Command =
   | { command: 'remove' }
   | { command: 'lane'; path: string }
   | { command: 'write' | 'try'; options: Options };
-type WiringChange = { kind: 'write'; contents: string | Buffer } | { kind: 'delete' };
+type WiringChange = { kind: 'write'; contents: Buffer } | { kind: 'delete' };
 const shown = (value: unknown) => (typeof value === 'object' ? JSON.stringify(value) : value);
 const appendLine = (text: string, line: string) =>
   hasLine(text, line) ? text : `${text}${text && !text.endsWith('\n') ? '\n' : ''}${line}\n`;
@@ -490,18 +491,14 @@ class Setup {
       for (const above of parentFolders([`${this.folder}/`]).filter((folder) => folder !== this.folder)) {
         await mkdir(join(mirror, above), { recursive: true });
         const file = posix.join(posix.relative(this.folder, above), '.gitignore');
-        await writeFile(
-          join(mirror, above, '.gitignore'),
-          await this.get(file),
-          this.byteFile(file) ? 'latin1' : 'utf8',
-        );
+        await writeFile(join(mirror, above, '.gitignore'), encodeWiring(file, this.folder, await this.get(file)));
       }
       for (const folder of parentFolders(paths)) {
         await mkdir(join(mirror, this.folder, folder), { recursive: true });
         const file = folder ? `${folder}/.gitignore` : '.gitignore';
         const rules = await this.get(file);
         const kept = folder ? rules : withoutLines(rules, retired);
-        await writeFile(join(mirror, this.folder, file), kept, this.byteFile(file) ? 'latin1' : 'utf8');
+        await writeFile(join(mirror, this.folder, file), encodeWiring(file, this.folder, kept));
       }
       for (const path of paths.filter((item) => item.endsWith('/')))
         await mkdir(join(mirror, this.folder, path), { recursive: true });
@@ -519,14 +516,9 @@ class Setup {
   async get(path: string): Promise<string> {
     await this.checkDestination(path);
     const planned = this.files.get(path);
-    if (planned)
-      return planned.kind === 'delete'
-        ? ''
-        : Buffer.isBuffer(planned.contents)
-          ? planned.contents.toString(this.byteFile(path) ? 'latin1' : 'utf8')
-          : planned.contents;
+    if (planned) return planned.kind === 'delete' ? '' : decodeWiring(path, this.folder, planned.contents);
     try {
-      return await readFile(join(this.cwd, path), this.byteFile(path) ? 'latin1' : 'utf8');
+      return decodeWiring(path, this.folder, await readFile(join(this.cwd, path)));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
       fail(`cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`, exits.blocked);
@@ -569,19 +561,13 @@ class Setup {
       })) !== null
     );
   }
-  byteFile(path: string): boolean {
-    return (
-      ['AGENTS.md', 'CLAUDE.md', '.claude/CLAUDE.md', '.gitignore', '.gitattributes'].includes(path) ||
-      (this.folder !== '' && path === topPath(this.folder))
-    );
-  }
   claimed(path: string, entry: SetupEntry): boolean {
     return (this.previous.entries[path] ?? []).some((old) => isDeepStrictEqual(old, entry));
   }
   put(path: string, contents: string | Buffer): void {
     this.files.set(path, {
       kind: 'write',
-      contents: typeof contents === 'string' && this.byteFile(path) ? Buffer.from(contents, 'latin1') : contents,
+      contents: typeof contents === 'string' ? encodeWiring(path, this.folder, contents) : contents,
     });
   }
   own(path: string, entry: SetupEntry): void {
@@ -592,7 +578,7 @@ class Setup {
     let text = await this.get(path);
     for (const value of values) {
       if (owned) this.own(path, value);
-      text = appendLine(text, Buffer.from(value).toString('latin1'));
+      text = appendLine(text, decodeWiring(path, this.folder, Buffer.from(value)));
     }
     this.put(path, text);
   }
@@ -1038,8 +1024,7 @@ class Setup {
       }
     }
     await this.retireLines(agentsPath, opts.hosts);
-    const source = Buffer.from(await this.get(agentsPath), 'latin1');
-    const agents = Buffer.from(managedInstructions(agentsPath, source.toString('latin1')), 'latin1');
+    const agents = encodeWiring(agentsPath, this.folder, managedInstructions(agentsPath, await this.get(agentsPath)));
     this.put(agentsPath, agents);
     this.own(agentsPath, { start: '<!-- CELETIS:START -->', end: '<!-- CELETIS:END -->' });
     if (opts.hosts.includes('claude') || (await this.there(settings)))
@@ -1138,8 +1123,7 @@ class Setup {
             });
           continue;
         }
-        const contents = typeof file.contents === 'string' ? Buffer.from(file.contents) : file.contents;
-        if (!(await this.there(path)) || !(await this.getUnplanned(path)).equals(contents)) {
+        if (!(await this.there(path)) || !(await this.getUnplanned(path)).equals(file.contents)) {
           await this.checkDestination(path);
           await mkdir(dirname(absolute), { recursive: true });
           await this.checkDestination(path);

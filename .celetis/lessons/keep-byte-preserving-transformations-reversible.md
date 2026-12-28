@@ -84,6 +84,22 @@
         "state": "proposed",
         "detail": "Structural follow-up named in the proposal, which needs separate authorization: the plan review of celetis:plan lists, for each carried lesson rule, the interface values of the task that the rule constrains, with the probe case that would reject the mistake."
       }
+    },
+    {
+      "id": "9b48d2cc-3da2-4d66-9546-07b9e64d9e94",
+      "requestDigest": "765ad10eacc2f85650c05e4bd874d5f620eea679834f4562bc6ec5170ee7fca4",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #660; claude child opus/high\n\nRecord of the check issue #660 (\"The record of a check issue\"). The claim of the lane is true: the unit tests refuse both recorded mistakes, and they pass the lane code. Correction of the Fix section only: it now says which part is enforced and which parts stay text, because its earlier statements that no enforcement is added or proven are no longer true. The Rule section, the incidents, and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "keep-byte-preserving-transformations-reversible"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Checks: the unit tests engine/lib/setup/bytes.test.ts (the conversion of setup in engine/lib/setup/bytes.ts) and engine/lib/process/process.test.ts (streamBun in engine/lib/process/process.ts). The unit job of scripts/verify.ts runs both. The Buffer argument of decodeWiring also makes tsc refuse a read that is already text. Parts that stay text: a change of engine/setup.ts that skips the module or converts the string again with another encoding (tsc and both tests pass a read in get that skips decodeWiring); a caller that prints the suite output by a path other than streamBun; the later hops of a landing, which are the output sink of the daemon, its frames, and the client in engine/land.ts; each new byte path; and a plan that fixes a wrong interface value for one. This includes the earlier proposal for the plan review, which is agent text and is not built.",
+        "reference": "#660",
+        "evidence": "The curation child ran the two test files with bun test and scripts/unit-guard.ts in the lane at 46e22728: 5 pass, 0 fail. It then put each recorded mistake into a copy outside the checkout. (1) #230, utf8 in place of latin1 for the byte files in bytes.ts: 3 fail. The cases \"an appended block keeps the bytes before it\" (prefix 2320436166e90a) and \"a refreshed block keeps the bytes after it\" (suffix 53756666697820ff0a) hold the recorded bytes, and \"each byte file keeps all 256 byte values\" fails too. (2) #276, setEncoding('utf8') on both pipes in streamBun: the case \"the output of the suite keeps its bytes\" fails with Expected \"66ff0a\", Received \"66efbfbd0a\". The same change on stderr only fails with Expected \"e90a\", Received \"efbfbd0a\". A write of Buffer.from(chunk.toString()) fails with Received \"66efbfbd0a\". (3) The restored copy: 5 pass. (4) tsc -p tsconfig.runtime.json passes the lane code and refuses readFile(..., 'utf8') as the argument of decodeWiring: \"engine/setup.ts(521,46): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Buffer<ArrayBufferLike>'.\" Not run by the child: the whole verify gate, a real setup, and a real landing."
+      }
     }
   ]
 }
@@ -107,6 +123,8 @@ In #276, inferred: the plan fixed an interface value (the encoding of the pipes)
 The repair retains instruction bytes in a Buffer, uses a reversible one-byte representation for ASCII marker matching, and compares bytes before writing. Temporary cases cover append, refresh, baseline addition, a supported link, and stable repeats. Proposed prevention remains a text rule because the ownership contract determines which bytes must survive; no repository-wide enforcement is added.
 
 In #276, the ruling of the build forwards the raw chunks, carries the bytes reversibly through the daemon stream, and adds a probe suite with invalid UTF-8 on each stream. A structural follow-up, proposed in #276, needs separate authorization: the plan review of `celetis:plan` lists, for each carried lesson rule, the interface values of the task that the rule constrains, with the probe case that would reject the mistake. No enforcement is proven.
+
+Enforced since #660 for the two recorded paths, by unit tests that the verify gate runs. `engine/lib/setup/bytes.test.ts` checks the conversion of setup in `engine/lib/setup/bytes.ts`, and `engine/lib/process/process.test.ts` checks `streamBun`. Both use bytes that a UTF-8 decoder cannot reproduce. The `Buffer` argument of `decodeWiring` also makes `tsc` refuse a read that is already text. This replaces the two statements above that no enforcement is added or proven. These parts stay text: a change of `engine/setup.ts` that skips the module or converts the string again with another encoding; a caller that prints the suite output by a path other than `streamBun`; the later hops of a landing (the output sink of the daemon, its frames, and the client in `engine/land.ts`); each new byte path; and a plan that fixes a wrong interface value for one.
 
 ## Rule
 

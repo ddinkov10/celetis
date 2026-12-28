@@ -1,7 +1,14 @@
-import { type ChildProcess, type ExecFileOptions, execFile, spawn } from 'node:child_process';
+import {
+  type ChildProcess,
+  type ExecFileOptions,
+  execFile,
+  type SpawnOptionsWithStdioTuple,
+  spawn,
+} from 'node:child_process';
 import { fstatSync } from 'node:fs';
 import { constants, devNull } from 'node:os';
 import { delimiter } from 'node:path';
+import type { Readable } from 'node:stream';
 
 export const bunShebang = `#!/usr/bin/env -S CELETIS_PERSON_DO_NOT_TRACK==\${DO_NOT_TRACK} BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros`;
 
@@ -190,10 +197,30 @@ export function bunArgs(entry: string, args: string[]): string[] {
   return [...bunFlags(devNull), entry, ...args];
 }
 
-export function streamBun(file: string, args: string[], cwd: string, signal: AbortSignal): Promise<number> {
+type SuiteChild = {
+  stdout: Readable;
+  stderr: Readable;
+  kill(signal: NodeJS.Signals): unknown;
+  once(event: 'error', listener: (error: Error) => void): unknown;
+  once(event: 'exit' | 'close', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
+};
+type SuiteTarget = { write(chunk: Buffer, done: () => void): unknown };
+type SuiteIo = {
+  start: (file: string, args: string[], options: SpawnOptionsWithStdioTuple<'ignore', 'pipe', 'pipe'>) => SuiteChild;
+  stdout: SuiteTarget;
+  stderr: SuiteTarget;
+};
+
+export function streamBun(
+  file: string,
+  args: string[],
+  cwd: string,
+  signal: AbortSignal,
+  io: SuiteIo = { start: spawn, stdout: process.stdout, stderr: process.stderr },
+): Promise<number> {
   if (signal.aborted) return Promise.resolve(143);
   return new Promise<number>((resolveCode) => {
-    const child = spawn(process.execPath, bunArgs(file, args), {
+    const child = io.start(process.execPath, bunArgs(file, args), {
       cwd,
       env: childEnv(),
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -223,15 +250,15 @@ export function streamBun(file: string, args: string[], cwd: string, signal: Abo
       resolveCode(signal.aborted ? 143 : failed ? 1 : (status ?? (name ? 128 + constants.signals[name] : 1)));
     };
     // On Bun, console.log and console.error do not wait behind a queued write, so the end waits for each callback.
-    const forward = (target: NodeJS.WriteStream) => (chunk: Buffer) => {
+    const forward = (target: SuiteTarget) => (chunk: Buffer) => {
       pending++;
       target.write(chunk, () => {
         pending--;
         settle();
       });
     };
-    child.stdout.on('data', forward(process.stdout));
-    child.stderr.on('data', forward(process.stderr));
+    child.stdout.on('data', forward(io.stdout));
+    child.stderr.on('data', forward(io.stderr));
     child.once('error', (error) => {
       failed = true;
       console.error(error.message);
