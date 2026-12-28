@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-28
 
 ## Related
 
@@ -75,7 +75,7 @@ independent epic open.
 
 The accepted limits are:
 
-- **A1:** The maintainer starts parent acceptance. In a project with `unattended: true`, or in an unattended time, auto mode starts it as a run of the kind `accept` (ADR-0213). No other scheduler, event watcher, or runner stage
+- **A1:** The maintainer starts parent acceptance. In a project with `unattended: true`, or in an unattended time, auto mode starts it as a run of the kind `accept` (ADR-0213). With an empty `autoLanes`, auto mode does not start it (ADR-0096). No other scheduler, event watcher, or runner stage
   is added. The board shows the waiting epic in Needs you, and its Accept act starts the session.
   A last child closed by hand uses the same explicit entry.
 - **A2:** The host usage-limit exception can permit child landing, but cannot complete a

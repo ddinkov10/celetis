@@ -78,6 +78,7 @@ export const rules: Readonly<Record<number, readonly Rule[]>> = {
   7: [],
   8: [],
   9: [],
+  10: [],
 };
 
 export function convertConfig(text: string, hosts: readonly Host[] | null): Conversion | null {

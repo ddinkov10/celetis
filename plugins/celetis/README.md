@@ -533,8 +533,9 @@ so read `celetis daemon status` before the next start. With a gate `auto`, a sta
 that step by itself. `celetis --agent <host> daemon auto on` turns on auto mode of the daemon: it
 runs each `auto` step of each open issue whose lane `autoLanes` of `.celetis.yaml` names, where the
 name `triage` stands for an issue with no lane, or of each open issue when the file has no
-`autoLanes` (`docs/workflow.md`, "Gates"). With `unattended: true`, each start of the daemon turns
-it on by itself. For one unattended time with no edit of the file, see
+`autoLanes` (`docs/workflow.md`, "Gates"). With `autoLanes: []`, it starts nothing. With `unattended: true`,
+each start of the daemon turns it on by itself, and the file must have `autoLanes`. For one
+unattended time with no edit of the file, see
 [A project that runs unattended](docs/configuration.md#a-project-that-runs-unattended). A Run press
 on the agent board sends the same request to the daemon. The daemon
 opens each session tab of a run in the background, also for a start from a terminal.

@@ -415,6 +415,7 @@ export function autoWork(
   config: Pick<Config, 'gates' | 'unattended' | 'autoLanes'>,
   next: Decision | Readonly<{ kind: 'observed' }>,
 ): 'step' | 'acceptance' | null {
+  if (config.autoLanes?.length === 0) return null;
   if (next.kind === 'run') return gateOf(config, next) === 'auto' && autoTakes(config.autoLanes, next) ? 'step' : null;
   return next.kind === 'stop' && next.reason === 'epic-waits' && config.unattended === true ? 'acceptance' : null;
 }

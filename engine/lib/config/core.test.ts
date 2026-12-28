@@ -70,7 +70,7 @@ describe('config', () => {
     expect(gate.message).toBe('need one of triage, feature, bug, chore, hotfix');
     const auto = refuse(`${valid}autoLanes: [quick]\n`);
     expect(auto.field).toBe('autoLanes');
-    expect(auto.message).toBe('need a sequence with one or more of triage, feature, bug, chore, hotfix');
+    expect(auto.message).toBe('need a sequence of triage, feature, bug, chore, hotfix, or [] for none');
   });
 
   test.each([9, 10])('schema %d takes quick as a step and a skill', (schema) => {
@@ -138,9 +138,9 @@ describe('config', () => {
   });
 
   test('refuses a schema above the reader', () => {
-    const error = refuse('schema: 11\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
-    expect(error.message).toBe('the file has schema 11, a newer one');
-    expect(error.schema).toBe(11);
+    const error = refuse('schema: 12\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
+    expect(error.message).toBe('the file has schema 12, a newer one');
+    expect(error.schema).toBe(12);
   });
 });
 
@@ -250,7 +250,7 @@ describe('the tracker plane', () => {
   test('a schema 5 file converts with no other change', () => {
     expect(
       convertConfig('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 10']);
+    ).toEqual(['sets schema: 11']);
   });
 
   test('accepts a trunk', () => {
@@ -268,11 +268,17 @@ describe('the tracker plane', () => {
     },
   );
 
-  test('the schema is 10 and a schema 9 file converts with no other change', () => {
-    expect(configSchema).toBe(10);
+  test('the schema is 11 and a schema 9 file converts with no other change', () => {
+    expect(configSchema).toBe(11);
     expect(
       convertConfig('schema: 9\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 10']);
+    ).toEqual(['sets schema: 11']);
+  });
+
+  test('a schema 10 file converts with no other change', () => {
+    expect(
+      convertConfig('schema: 10\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
+    ).toEqual(['sets schema: 11']);
   });
 
   test('a schema 7 file validates without domains and unattended and converts with no other change', () => {
@@ -280,7 +286,7 @@ describe('the tracker plane', () => {
     expect(validateConfig(parseConfigText(valid)).unattended).toBeUndefined();
     expect(
       convertConfig('schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 10']);
+    ).toEqual(['sets schema: 11']);
   });
 });
 
@@ -343,7 +349,8 @@ describe('the field domains', () => {
 
 describe('the field unattended', () => {
   test.each(['true', 'false'])('accepts unattended: %s', (value) => {
-    expect(validateConfig(parseConfigText(`${valid}unattended: ${value}\n`)).unattended).toBe(value === 'true');
+    const config = validateConfig(parseConfigText(`${valid}unattended: ${value}\nautoLanes: [bug]\n`));
+    expect(config.unattended).toBe(value === 'true');
     expect(validateConfig(parseConfigText(valid)).unattended).toBeUndefined();
   });
 
@@ -360,6 +367,29 @@ describe('the field unattended', () => {
     expect(error.field).toBe('unattended');
     expect(error.message).toBe('holdLanding: true asks for a person at each landing');
     expect(validateConfig(parseConfigText(`${merge}holdLanding: true\nunattended: false\n`)).holdLanding).toBe(true);
-    expect(validateConfig(parseConfigText(`${merge}holdLanding: false\nunattended: true\n`)).unattended).toBe(true);
+    const accepted = `${merge}holdLanding: false\nunattended: true\nautoLanes: [bug]\n`;
+    expect(validateConfig(parseConfigText(accepted)).unattended).toBe(true);
+  });
+
+  test.each(['', 'unattended: false\n', 'unattended: true\n'])('accepts an empty autoLanes with %p', (line) => {
+    expect(validateConfig(parseConfigText(`${valid}${line}autoLanes: []\n`)).autoLanes).toEqual([]);
+  });
+
+  const lanes = 'triage, feature, bug, chore, hotfix';
+
+  test('unattended: true needs autoLanes', () => {
+    const error = refuse(`${valid}unattended: true\n`);
+    expect(error.field).toBe('autoLanes');
+    expect(error.message).toBe(
+      `unattended: true needs this list of the lanes that auto mode takes: ${lanes}, or [] for none`,
+    );
+    const listed = validateConfig(parseConfigText(`${valid}unattended: true\nautoLanes: [triage, bug]\n`));
+    expect(listed.autoLanes).toEqual(['triage', 'bug']);
+  });
+
+  test.each(['null', 'bug', '[docs]', '[quick]'])('refuses autoLanes: %s', (value) => {
+    const error = refuse(`${valid}unattended: true\nautoLanes: ${value}\n`);
+    expect(error.field).toBe('autoLanes');
+    expect(error.message).toBe(`need a sequence of ${lanes}, or [] for none`);
   });
 });

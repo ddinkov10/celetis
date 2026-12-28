@@ -74,6 +74,27 @@ for (const [label, descriptor] of [
       expect(result.code).toBe(1);
       expect(result.stderr).not.toBe('');
     }));
+
+  test(`${label}: a failed child keeps the stderr of many children that end at once`, () =>
+    withDescriptor(descriptor, async (inheritedFd) => {
+      for (let round = 0; round < 30; round++) {
+        const results = await Promise.all(
+          Array.from({ length: 100 }, () => run('sh', ['-c', 'echo kept-line >&2; exit 2'], { inheritedFd })),
+        );
+        for (const result of results) {
+          expect(result.code).toBe(2);
+          expect(result.stderr).toContain('kept-line');
+        }
+      }
+    }));
+
+  test(`${label}: a failed child with a descendant on its pipes ends within the bound`, () =>
+    withDescriptor(descriptor, async (inheritedFd) => {
+      const started = Date.now();
+      const result = await run('sh', ['-c', 'sleep 4 & exit 3'], { inheritedFd });
+      expect(Date.now() - started).toBeLessThan(2500);
+      expect(result.code).toBe(3);
+    }));
 }
 
 test('installedRoot stops a claude that hangs', async () => {

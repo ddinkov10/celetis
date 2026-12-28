@@ -12754,7 +12754,7 @@ var reviewerLevels = levels.filter((level) => level !== "max");
 var models = ["haiku", "sonnet", "opus", "fable"];
 
 // engine/lib/config/core.ts
-var configSchema = 10;
+var configSchema = 11;
 
 class ConfigError extends Error {
   ioCode;
@@ -12939,7 +12939,9 @@ var trunkLine = "not a valid branch name of the trunk; name a long-lived branch,
 var pathLine = "need a relative path of a .ts file in the checkout";
 var skillLine = "need a skill name: a lowercase letter, then lowercase letters, digits, or -";
 var laneGateLine = "need manual, auto, or a mapping from a step of the lane to manual or auto";
-var autoLanesLine = `need a sequence with one or more of ${autoLaneNames.join(", ")}`;
+var autoLaneChoice = `${autoLaneNames.join(", ")}, or [] for none`;
+var autoLanesLine = `need a sequence of ${autoLaneChoice}`;
+var missingAutoLanesLine = `unattended: true needs this list of the lanes that auto mode takes: ${autoLaneChoice}`;
 var agentOrderLine = "need a nonempty list of distinct hosts";
 var nulFree = string3().refine((value) => !value.includes("\x00"));
 var worktreeSetup = string3().refine((value) => value === "" || value.endsWith(".ts") && !/[\\:]/.test(value) && ![...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127) && !value.split("/").some((part) => ["", ".", "..", ".git"].includes(part)));
@@ -12996,7 +12998,7 @@ var configShape = strictObject({
   gates: gates.optional(),
   agents: strictObject({ order: agentOrderList, steps: stepMap(_enum(hosts)).optional() }),
   sessions: stepMap(pin).optional(),
-  autoLanes: array(_enum(autoLaneNames)).min(1).optional(),
+  autoLanes: array(_enum(autoLaneNames)).optional(),
   maxAgents: int3().min(1).max(16).optional(),
   board: strictObject({ port: int3().min(1024).max(65535).optional() }).optional(),
   worktreeSetup: worktreeSetup.optional(),
@@ -13091,6 +13093,8 @@ function crossFieldError(config) {
     return new ConfigError(["holdLanding"], "the landing pr has no hold");
   if (config.unattended && config.holdLanding)
     return new ConfigError(["unattended"], "holdLanding: true asks for a person at each landing");
+  if (config.unattended && config.autoLanes === undefined)
+    return new ConfigError(["autoLanes"], missingAutoLanesLine);
   if (config.landing === "merge" && config.suite === undefined)
     return new ConfigError(["suite"], "required field");
   if (config.suite !== undefined) {

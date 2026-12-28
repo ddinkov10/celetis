@@ -175,7 +175,7 @@ test('the unattended time acts as the field for a gate and a pick', () => {
   expect(asUnattended({ unattended: true }, false).unattended).toBe(true);
 });
 
-test('auto mode of an unattended project accepts a waiting epic, whatever autoLanes says', () => {
+test('auto mode of an unattended project accepts a waiting epic, whatever names autoLanes has', () => {
   const next = waits('a', 1, 1);
   expect(autoWork({ unattended: true }, next)).toBe('acceptance');
   expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBe('acceptance');
@@ -191,6 +191,25 @@ test('auto mode takes a step with an auto gate in a lane of the list', () => {
   expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBeNull();
   expect(autoWork(asUnattended({ gates: {}, autoLanes: ['bug'] }, true), next)).toBeNull();
   expect(autoWork({}, next)).toBeNull();
+});
+
+test('an empty autoLanes gives auto mode no work', () => {
+  const plan = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;
+  const triage = { kind: 'run', step: 'triage', lane: null, state: 'unrouted' } as const;
+  const configs = [
+    { unattended: true, autoLanes: [] },
+    asUnattended({ gates: {}, autoLanes: [] }, true),
+    { gates: { triage: 'auto', feature: 'auto' }, autoLanes: [] },
+  ] as const;
+  for (const config of configs)
+    for (const next of [plan, triage, waits('a', 1, 1)]) expect(autoWork(config, next)).toBeNull();
+});
+
+test('a list with names gives an unattended project only these lanes', () => {
+  const config = { unattended: true, autoLanes: ['triage', 'bug'] } as const;
+  expect(autoWork(config, { kind: 'run', step: 'triage', lane: null, state: 'unrouted' })).toBe('step');
+  expect(autoWork(config, { kind: 'run', step: 'bug', lane: 'bug', state: 'undiagnosed' })).toBe('step');
+  expect(autoWork(config, { kind: 'run', step: 'specify', lane: 'feature', state: 'unspecified' })).toBeNull();
 });
 
 const quick = { kind: 'run', step: 'quick', lane: 'quick', state: 'quick' } as const;

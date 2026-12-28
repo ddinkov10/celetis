@@ -186,9 +186,10 @@ seconds. The loop takes each free slot and holds the lock `auto`
 The gates decide how far an issue goes. With the default gates, and with no unattended
 project or time, no step is `auto`, so auto mode starts nothing. A project sets `gates` and
 `autoLanes` in the `.celetis.yaml` of the main checkout.
-`gates` holds the gates of each lane apart, so the bug lane can run with no stop while the feature
-lane stops before `plan`.
-`autoLanes` limits only auto mode. A numbered start, a Run press, a queue run, and a resume work in
+The field `gates` holds the gates of each lane apart. So the bug lane can run with no stop while the
+feature lane stops before `plan`. An unattended project must set `autoLanes`, so its file always says
+which lanes auto mode takes. With an empty list, auto mode stays on but picks no issue and no epic. The
+list limits only auto mode. A numbered start, a Run press, a queue run, and a resume work in
 each lane ([Gates](../../plugins/celetis/docs/workflow.md#gates)).
 
 Auto mode also has these rules:

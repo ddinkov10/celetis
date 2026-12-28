@@ -7,7 +7,10 @@ const BOLT = 'path[d="M8.75 2 3 9.1h4.6L7.25 14 13 6.9H8.4Z"]';
 const GATE = /^auto( off)?$/;
 
 const test = boardTest(async (lab, numbers) => {
-  appendFileSync(join(lab.project, '.celetis.yaml'), 'unattended: true\n');
+  appendFileSync(
+    join(lab.project, '.celetis.yaml'),
+    'unattended: true\nautoLanes: [triage, feature, bug, chore, hotfix]\n',
+  );
   const [quick, chore] = numbers as [string, string];
   await lab.celetis(lab.project, 'issue', quick, 'route', 'quick');
   await lab.celetis(lab.project, 'issue', chore, 'route', 'chore');

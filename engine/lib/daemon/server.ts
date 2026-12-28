@@ -1253,7 +1253,7 @@ async function serve(
     console.log(`daemon: PID ${process.pid} serves ${paths.socket}`);
     if (unattended)
       console.log(
-        'daemon: .celetis.yaml sets unattended: auto mode starts each step, and no person approves a decision',
+        'daemon: .celetis.yaml sets unattended: auto mode takes the lanes of autoLanes, and no person approves a decision',
       );
     if (handover.after) await endHandover(layout);
     const poll = setInterval(() => {

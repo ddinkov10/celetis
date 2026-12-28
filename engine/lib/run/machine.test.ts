@@ -118,6 +118,27 @@ describe('run machine', () => {
     expect(state).toMatchObject({ kind: 'closing', cause: { kind: 'outcome', outcome: { kind: 'gate', reason } } });
   });
 
+  test('an emptied list ends an auto run before its next step', () => {
+    const autoFacts: RunFacts = { input: { kind: 'auto', number: issue, selection }, shared: false };
+    const { issue: facts } = on.starting.started({ kind: 'starting' }, started, autoFacts).state as IssueAdmission;
+    const next = { kind: 'run', step: 'plan', lane: 'bug', state: 'defined' } as const;
+    const event = {
+      kind: 'resolved',
+      next,
+      authority: {},
+      line: 'run plan',
+      config: { autoLanes: [] },
+      recovery: null,
+    };
+    const { state } = on.resolving.resolved(
+      { kind: 'resolving', issue: facts },
+      event as unknown as Extract<Event, { kind: 'resolved' }>,
+      autoFacts,
+    );
+    const reason = `#${issue}: autoLanes does not name bug: celetis --agent <host> run ${issue} starts /celetis:plan #${issue}`;
+    expect(state).toMatchObject({ kind: 'closing', cause: { kind: 'outcome', outcome: { kind: 'gate', reason } } });
+  });
+
   const slotTaken = (run: RunFacts, unattended: boolean, retrying = false) => {
     const { issue: facts } = on.starting.started({ kind: 'starting' }, started, run).state as IssueAdmission;
     const next = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;

@@ -117,7 +117,10 @@ test('auto mode starts no quick issue', async () => {
   const wiring = ['--tracker', 'local', '--hosts', 'claude', '--landing', 'merge', '--suite', 'suite.ts'];
   await celetis(project, 'setup', 'write', ...wiring);
   const config = join(project, '.celetis.yaml');
-  writeFileSync(config, `${readFileSync(config, 'utf8')}unattended: true\n`);
+  writeFileSync(
+    config,
+    `${readFileSync(config, 'utf8')}unattended: true\nautoLanes: [triage, feature, bug, chore, hotfix]\n`,
+  );
   await git(project, 'add', '-A');
   await git(project, 'commit', '-m', 'unattended');
   await git(project, 'push', 'origin', 'main');

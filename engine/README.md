@@ -133,7 +133,8 @@ that auto mode takes, have no skip check, so a start with the number overrides a
 tests:
 
 - Its decision is a Run with the gate `auto`.
-- Its lane is in `autoLanes` of the main `.celetis.yaml`. With no `autoLanes`, each lane but `quick` passes. `quick` never passes. A
+- Its lane is in `autoLanes` of the main `.celetis.yaml`. With no `autoLanes`, each lane but `quick`
+  passes. With an empty list, no lane passes. `quick` never passes. A
   Run with no lane counts as `triage`.
 - Its step has no row in the `no-progress` file.
 - Its number is not in the `set-aside` file.
@@ -141,7 +142,8 @@ tests:
 - It passes the blocker test.
 
 In an unattended project or time, a waiting epic takes the place of the first two tests
-("The acceptance of an epic").
+("The acceptance of an epic"). With an empty `autoLanes`, no epic passes either. Auto mode then stays on
+and asks again each 60 seconds, so a later edit of the list applies.
 
 Auto mode runs that issue as a start with one number, but starts no `manual` step. It does not wait
 for that run: it picks again at once, as long as the keeper has a free slot ("The maximum of
@@ -167,8 +169,8 @@ also takes an open epic with the stop
 `epic-waits`. The run has the kind `accept` and opens one `accept-epic` session in the main checkout, in
 a new background tab.
 
-- **The tests.** `autoLanes` does not limit it. Each other test of auto mode applies. The session takes a
-  slot and counts as an agent that works.
+- **The tests.** An `autoLanes` with one or more names does not limit it. An empty list stops it. Each other
+  test of auto mode applies. The session takes a slot and counts as an agent that works.
 - **One attempt for each state.** A state is the reason of the wait with the closed and total count of the
   children. At the end of the session, the run reads the state again. With no change, or with a failed read, it
   adds a row to the `no-progress` file. `acceptanceLine` gives the row. Auto mode then does not take that
@@ -218,8 +220,9 @@ no-progress check and the skip check. The quota recovery of a started step has n
 successor daemon keeps the test of a run that it takes over.
 Each other start (a number, a Run press, a queue run, `run resume`, `run assist`) works in each
 lane. The engine reads `autoLanes` at each pick and before each step, so an edit applies with no
-restart. An invalid list refuses the next operation of auto mode and ends auto mode, as each other
-invalid field does.
+restart. With an empty list, a run of auto mode ends before its next step. An unattended project
+needs the list, and an unattended time does not. An invalid list refuses the next operation of auto
+mode and ends auto mode, as each other invalid field does.
 
 **The form `run resume <n>`** reopens the exact session of the saved session record
 ([Sessions](#sessions)) in a new background tab, with its saved host and checkout. A Resume press of

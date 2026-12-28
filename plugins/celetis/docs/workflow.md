@@ -94,7 +94,8 @@ Auto mode of the daemon starts the steps whose gate is `auto`, in the lanes that
 where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on with
 `celetis --agent <host> daemon auto on` and off with `celetis daemon auto off`, at any time. A project
 with `unattended: true` needs no such command: each start of the daemon turns auto mode on, and
-`daemon auto off` holds until the next start. For one unattended time with no edit of the file, see
+`daemon auto off` holds until the next start. With `autoLanes: []`, auto mode starts nothing. For one
+unattended time with no edit of the file, see
 [A project that runs unattended](configuration.md#a-project-that-runs-unattended). With the default
 gates, and with no unattended project or time, no step is `auto`, so auto mode starts nothing. Auto
 mode starts the hotfixes first, then the other issues. Each of the two groups
@@ -797,22 +798,25 @@ At a `manual` gate, a run prints
 `the gate of <step> in the lane <lane> is manual: celetis --agent <host> run <n> starts <command>`,
 or `the gate of triage is manual: …` for an issue with no lane, and ends.
 
-`autoLanes` in the same file names the lanes that auto mode takes: a sequence with one or more of
+`autoLanes` in the same file names the lanes that auto mode takes: a sequence with any of
 `triage`, `feature`, `bug`, `chore`, and `hotfix`. The four last names are the lane names, not the
 label names. `triage` stands for each issue with no lane, whose next step is `triage`. With a list,
 auto mode starts a step only for an issue whose lane is in the list, and it starts a `triage` step
 only when the list names `triage`. A run of auto mode continues only into a lane of the list: when
 a triage routes its issue to another lane, the run ends before the next step, and a Run press or
-`celetis --agent <host> run <n>` starts that step. With no `autoLanes`, auto mode takes each issue with no lane
-and each lane but `quick`. With a list that does not name `hotfix`, auto mode starts no
+`celetis --agent <host> run <n>` starts that step. With `[]`,
+auto mode starts nothing: no step of a lane, no triage, and no acceptance of an epic. It stays on, so a
+later edit of the list applies. With `unattended: true`, the config must have the list. In each other
+project, auto mode with no list takes each issue with no lane and each lane but `quick`. With a list that does not name `hotfix`, auto mode starts no
 hotfix. The gates stay in force inside a listed lane. The list changes only auto mode: a start with
 an issue key, a Run press, a queue run, `run resume`, and `run retry` work in each lane. An edit of
 the list applies at the next read of auto mode and before the next step of its run, with no restart
 of the daemon.
 
 With `unattended: true`, or in an unattended time, auto mode also starts the acceptance of an epic
-that waits for it, whatever `autoLanes` says. It makes one attempt for each state of the epic: the reason of the wait and the count
-of the closed children. For a second attempt, run `/celetis:accept-epic #<n>`. On Codex and OpenCode,
+that waits for it. A list with one or more names does not limit the acceptance, and an empty list stops
+it. Auto mode makes one attempt for each state of the epic: the reason of the wait and the count of the
+closed children. For a second attempt, run `/celetis:accept-epic #<n>`. On Codex and OpenCode,
 that session gets no unattended text, so it can wait for your answer.
 
 ```yaml
@@ -861,7 +865,7 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | The issue has an open human step | do what the printed line says: the latest `## Before landing` comment names the act. The line names the evidence that is missing: a `## Human steps done` report and the removal of `ready-for-human` after the comment, the report, or the removal (`docs/issue-tracker.md`, "Completing a human precondition") | as the first row |
 | The issue waits for a landing by hand | run `land` in your own shell, from the main checkout, as the line says | none: the landing finishes the issue |
 | The issue is an epic with an open child, or with no child | none: each child is an open issue with its own flow | — |
-| The epic waits for its acceptance: each child is closed | press Accept on its card in Needs you, or run `/celetis:accept-epic #<n>`, as the line says. With `unattended: true` or in an unattended time, auto mode starts the acceptance one time for each state of the epic | the acceptance closes the epic |
+| The epic waits for its acceptance: each child is closed | press Accept on its card in Needs you, or run `/celetis:accept-epic #<n>`, as the line says. With `unattended: true` or in an unattended time, auto mode starts the acceptance one time for each state of the epic, except with an empty `autoLanes` | the acceptance closes the epic |
 | The issue is finished, or closed as `wontfix` | none | — |
 | The working tree is dirty | commit or stash | as the first row |
 | Git cannot read a working tree (`cannot read the working tree`) | repair or remove the worktree that the line names | as the first row |

@@ -1,4 +1,4 @@
-import { type ExecFileOptions, execFile, spawn } from 'node:child_process';
+import { type ChildProcess, type ExecFileOptions, execFile, spawn } from 'node:child_process';
 import { fstatSync } from 'node:fs';
 import { constants, devNull } from 'node:os';
 import { delimiter } from 'node:path';
@@ -87,6 +87,19 @@ function decode(output: Buffer, bytes: number, latin1: boolean): string {
     : new TextDecoder('utf-8', { ignoreBOM: true }).decode(kept, { stream: true });
 }
 
+// A descendant that inherits a pipe of a failed child holds its close, so the pipes end a bounded time after the exit.
+function endPipesAfterExit(child: ChildProcess): void {
+  let drain: ReturnType<typeof setTimeout> | undefined;
+  child.once('exit', (code, signal) => {
+    if (code === 0 && !signal) return;
+    drain = setTimeout(() => {
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+    }, 1_000);
+  });
+  child.once('close', () => clearTimeout(drain));
+}
+
 export function run(
   file: string,
   args: string[],
@@ -147,12 +160,7 @@ export function run(
             (failure && (failure as NodeJS.ErrnoException).code !== 'ABORT_ERR' ? failure.message : ''),
         }),
       );
-      child.once('exit', (code, signal) => {
-        if (code !== 0 || signal) {
-          child.stdout?.destroy();
-          child.stderr?.destroy();
-        }
-      });
+      endPipesAfterExit(child);
     });
   }
   return new Promise((resolve) => {
@@ -174,12 +182,7 @@ export function run(
       },
     );
     child.stdin?.end(options.input);
-    child.once('exit', (code, signal) => {
-      if (code !== 0 || signal) {
-        child.stdout?.destroy();
-        child.stderr?.destroy();
-      }
-    });
+    endPipesAfterExit(child);
   });
 }
 
