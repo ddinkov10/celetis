@@ -443,7 +443,7 @@ shows it. The first row that matches gives the column of a session of an issue:
 | Any status: the run row of the session has the state `stopping` | Running | `stopping` |
 | `working` | Running | `works` |
 | `blocked`: the host waits for an approval or an answer | Needs you | `waits for your answer` |
-| `idle`, `done`, or `error`: a live daemon checks or closes this turn | Running | `checks step` |
+| `idle`, `done`, or `error`: the daemon checks or closes this turn | Running | `checks step` |
 | `idle`, `done`, or `error`: the agent is ready for the next prompt | Needs you | `turn ended` |
 
 A run row can have a `failure`, in a state other than `stopping`. Its session then makes a `failed`
@@ -461,10 +461,10 @@ stays. The first row that matches decides:
 | `idle` or `done` for 15 seconds or more, or with no known time | Stops the session |
 
 Each board request, also a local one, reads the private step-end record of the daemon from the
-common Git directory, with no GitHub request. The record counts only for a live daemon, and only for
-the recorded terminal and its hc `turn`; a later turn starts with no verdict, even when the board
-missed its working state. Missing, invalid, unreadable, or stale evidence keeps the ordinary wait.
-A dialog always wins. A resume session has no completion watcher.
+common Git directory, with no GitHub request. The record does not count after a definite end of its
+daemon. It counts only for the recorded terminal and its hc `turn`. A later turn starts with no
+verdict, even when the board missed its working state. Missing, invalid, unreadable, or stale
+evidence keeps the ordinary wait. A dialog always wins. A resume session has no completion watcher.
 
 The state of a session wins over the state of its issue, and an issue with a session has no card of
 its own. Two sessions of one issue make two cards.
@@ -509,8 +509,8 @@ sees a live session with no record during the takeover
 
 - A row whose live run waits because every included agent is limited makes a card in Needs you, in
   the group `Paused by usage limits`. Its main button opens the agent order, which has its Retry. A
-  recovery record whose run no longer runs adds a warning to the card of its row, and Run starts
-  the step again.
+  recovery record whose daemon definitely ended adds a warning to the card of its row. Run then
+  starts the step again. A failed read of the daemon keeps the wait.
 - Land of a `held` card sends the head and the patch that the card shows, and the daemon refuses a
   mismatch. Land is disabled when the `tip` of a `held` row is `null`, because the board cannot read
   the tip. A `tip` that differs from the `head` gives a warning and keeps Land enabled, because the
@@ -762,7 +762,8 @@ schemas of `engine/board/requests.ts` check. The body limits and the status of e
 `engine/board/perimeter.ts` and `engine/board/presses.ts`. The server refuses a press, sends no
 request, and starts no terminal, unless the card of its issue allows the press and no press of that
 issue is active. A Retry of a usage-limit wait carries the wait ID: the server checks only its shape,
-and the daemon refuses a stale or finished wait or a run that no longer runs.
+and the daemon refuses a stale or finished wait or a run that no longer runs. It also refuses a
+Retry when it cannot read the daemon of the wait.
 
 A queue action goes through the fixed adapter to the daemon, and the daemon validates it. The HTTP
 response is the persisted `QueueView`, and it does not wait for History or a session. The board

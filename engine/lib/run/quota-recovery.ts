@@ -8,7 +8,7 @@ import type { Host } from '../config/core.ts';
 import { exits } from '../contract/contract.ts';
 import { hosts } from '../host/names.ts';
 import { commonDir, mainCheckout, runGit } from '../process/git.ts';
-import { daemonScript, processRunsScript, processState } from '../process/identity.ts';
+import { daemonState, type ProcessState } from '../process/identity.ts';
 import { isSessionId, uuid } from '../state/fields.ts';
 import { issueLock, type LockOwner, lockHolder } from '../state/locks.ts';
 import { commitMigration, readLocalRecord } from '../state/migration.ts';
@@ -239,16 +239,11 @@ export async function updateRecovery(
   });
 }
 
-export async function recoveryOwner(record: QuotaRecovery): Promise<boolean> {
-  const { pid, start } = record.daemon;
-  return (await processState(pid, start)) === 'runs' && (await processRunsScript(pid, daemonScript));
-}
-
 export async function retryQuota(
   main: string,
   issue: IssueKey,
   expectedWaitId: string,
-  waiting: (record: QuotaRecovery) => Promise<boolean>,
+  waiting: (record: QuotaRecovery) => Promise<ProcessState>,
 ): Promise<void> {
   if (!uuid.test(expectedWaitId)) throw new RecoveryError('recovery: invalid wait ID', exits.usage);
   const seen = await readRecovery(main, issue);
@@ -265,8 +260,14 @@ export async function retryQuota(
         `recovery: #${issue} waits with another wait ID; refresh, then use its Retry`,
         exits.prerequisite,
       );
-    if (!(await waiting(current)))
+    const state = await waiting(current);
+    if (state === 'gone')
       throw new RecoveryError(`recovery: the run of #${issue} no longer runs; start the run again`, exits.prerequisite);
+    if (state === 'unknown')
+      throw new RecoveryError(
+        `recovery: the daemon of the run of #${issue} could not be read; press Retry again`,
+        exits.blocked,
+      );
     if (current.wake === expectedWaitId) return current;
     if (current.state !== 'waiting')
       throw new RecoveryError(
@@ -345,7 +346,9 @@ export async function validateRecovery(main: string, issue: IssueKey, attemptId:
   const common = await realpath(await commonDir(canonical));
   if (record.main !== canonical || record.common !== common) refuse('the record names another checkout');
   if (record.attempt?.id !== attemptId) refuse('the record names another attempt');
-  if (!(await recoveryOwner(record))) refuse('its daemon no longer runs');
+  const daemon = await daemonState(record.daemon);
+  if (daemon === 'gone') refuse('its daemon no longer runs');
+  if (daemon === 'unknown') refuse('its daemon could not be read');
   if ((await lockHolder(canonical, record.lock)) !== String(record.daemon.pid))
     refuse('its daemon does not hold the issue lock');
   const lane = record.lane ?? refuse('no dirty lane is bound');

@@ -18,7 +18,7 @@ import { type Engine, engineBranch, enginePaths } from '../install/installation.
 import { versionFolderGone } from '../install/version-folder.ts';
 import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand } from '../landing/press.ts';
 import { shownTarget, targetOf, targetTag } from '../landing/target.ts';
-import { type ProcessState, processStart, processState } from '../process/identity.ts';
+import { daemonState, type ProcessState, processStart, processState } from '../process/identity.ts';
 import { childEnv } from '../process/process.ts';
 import { sameStart } from '../process/start.ts';
 import { holdFolder, makePrivateFolder, privateFolderProblem } from '../process/windows.ts';
@@ -44,7 +44,7 @@ import {
   staleLine,
   unwatched,
 } from '../run/engine.ts';
-import { archiveSession, type QuotaRecovery, recoveryOwner, retryQuota } from '../run/quota-recovery.ts';
+import { archiveSession, type QuotaRecovery, retryQuota } from '../run/quota-recovery.ts';
 import {
   type ReadRecord,
   type RunRecord,
@@ -1124,13 +1124,15 @@ async function serve(
         return pressOnce(parsed.number, () => freshRun(parsed.number, parsed.terminal));
       case 'retry': {
         const { number, waitId } = parsed;
-        const waiting = async (record: QuotaRecovery) =>
-          record.daemon.pid === identity.pid && sameStart(record.daemon.start, identity.start)
-            ? [...entries.values()].some(({ handle }) => {
-                const view = handle.view();
-                return view.issue === number && view.state !== 'ending' && view.state !== 'finished';
-              })
-            : recoveryOwner(record);
+        const waiting = async (record: QuotaRecovery): Promise<ProcessState> => {
+          if (record.daemon.pid !== identity.pid || !sameStart(record.daemon.start, identity.start))
+            return daemonState(record.daemon);
+          const live = [...entries.values()].some(({ handle }) => {
+            const view = handle.view();
+            return view.issue === number && view.state !== 'ending' && view.state !== 'finished';
+          });
+          return live ? 'runs' : 'gone';
+        };
         try {
           await retryQuota(main, number, waitId, waiting);
         } catch (error) {

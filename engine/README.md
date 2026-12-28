@@ -355,10 +355,10 @@ It runs each landing of `celetis --agent <host> land` in its process, one at a t
 `land` runs the landing in its own process ([A
 landing](../plugins/celetis/docs/workflow.md#a-landing)). It serves requests over HTTP on a Unix
 socket, and the board on a loopback port ([The board](board/README.md#start)). Its process is
-`engine/daemon.ts --daemon` (a successor adds `--after <pid> <start>`, "The restart"); the lock,
-step-end, and recovery checks accept only such a process as the daemon. Nothing starts a daemon by
-itself. The shared locks keep one owner for each issue and for auto mode, also across a second
-daemon.
+`engine/daemon.ts --daemon` (a successor adds `--after <pid> <start>`, "The restart"). The lock,
+step-end, and recovery checks see an ended daemon only after the definite read of
+[The start of a step](#the-start-of-a-step). Nothing starts a daemon by itself. The shared locks
+keep one owner for each issue and for auto mode, also across a second daemon.
 
 **The commands.** The row of `daemon` in [The commands](../plugins/celetis/docs/commands.md) gives
 each form, its lines, and its exit codes. A daemon is running only when the identity file
@@ -1266,7 +1266,8 @@ retry <n> <wait id>`. Only a supplied future reset sets a wake, at the earliest 
 starts one new cycle at the deadline, after Retry, or after a newer accepted observation of an
 included host has no block. A clock change can move the wake, but it cannot make a loop. `run retry`
 writes one wake request for the live waiter of the issue; a repeated request with the same ID is one
-cycle. Another wait ID, no wait, or a run that stopped refuses; Retry never starts a run. Retry lets
+cycle. Another wait ID, no wait, or a run that stopped refuses; Retry never starts a run. When the
+daemon cannot read the daemon of the wait, Retry refuses with exit 6. Retry lets
 that cycle attempt blocked hosts once each in the effective order of the step, and keeps their
 records. A stop of the daemon ends the wait loop and its wake. The record stays and authorizes
 nothing until the next daemon takes the wait over ("A quota recovery"). A new start of the issue

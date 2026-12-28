@@ -69,6 +69,33 @@ pin installer.
   `.match` of a `^` pattern. It passes a searched word in a template literal with an interpolation.
   It passes exclusions that brackets group inside the chain. It does not read `tests/`, `evals/`,
   `website/`, shell scripts, or agent text.
+- `checkProcessReads`: the check reads each tracked `.ts` and `.tsx` file of `engine/`, but no
+  `*.test.ts` file. It refuses a function that hides a failed read of a process or a terminal
+  (`.celetis/lessons/a-failed-process-read-is-not-an-exit.md`). It looks at each `function`
+  declaration with a body and each arrow function. Each one must declare its return type.
+  A state read declares a return type with `'unknown'`, `'gone'` or `'ended'`, and `'runs'` or
+  `'live'`. A type alias counts by the strings of its own declaration, one level deep. A raw call
+  has the program `ps` and a further argument, or `hc` and an array that starts with `get`, `ls`,
+  or `wait`. A `function` declaration or a `const` arrow function with a raw call is a raw read. A state read
+  and a `boolean` function are no raw read.
+  The check reads the return type after one outer `Promise<>`. It refuses a `boolean` result
+  when the body holds a raw call or calls a read. It refuses a `null` or `undefined` result when
+  the body calls a state read. It passes a state read, and a body with `'gone'`, `'ended'`, or
+  `'unknown'`.
+  A call binds to a read of the same file, or to a static import of that read in braces, also with
+  `as`. A call through a member is no read. A nested function with a declared return type counts
+  alone. To correct a refusal, return the state with `'unknown'`. Or name `'gone'` or
+  `'unknown'` in the body. The check has no exception list.
+  It passes a function with no declared return type, a method of an object, and a `function`
+  expression. It passes a call of an arrow function that is an object property, and a call with
+  type arguments, such as `peek<P>(p)`. It passes `s !== 'gone' && s === 'runs'`,
+  `(await terminalState(id)) !== 'ended'`, and a `'live' | 'dead'` result. It passes a
+  `Promise<string | null>` that returns `readTerminal(id)`. It passes a caller of a refused
+  `boolean` helper. It passes a wrapper of `barrierRow` that returns
+  `Promise<ProcessRow | undefined>`. It passes a read from `await import(...)`, through a
+  re-export, or from a parameter in a file that does not import or declare that name. It passes
+  `process.kill(pid, 0)`, `tmux`, and a program name in a variable. It does not read
+  `scripts/`, `tests/`, `evals/`, `website/`, or a Markdown file.
 - `checkBoardTransitions`: a view transition of the board page runs only in
   `engine/board/page/board/move.ts`, scoped to the board, never on the document (ADR-0131, decision 4).
 - `checkContractVersion`: the contract version of the plugin against the served versions, and

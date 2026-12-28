@@ -66,6 +66,13 @@ async function readState(pid: number, start: string): Promise<ProcessState> {
   return /[ZX]/.test(row[1] as string) || !sameStart(startText(row[2] as string), start) ? 'gone' : 'runs';
 }
 
+export async function daemonState(daemon: Readonly<{ pid: number; start: string }>): Promise<ProcessState> {
+  const state = await processState(daemon.pid, daemon.start);
+  if (state === 'gone') return 'gone';
+  const script = await processScript(daemon.pid, daemonScript);
+  return script === 'runs' ? state : script;
+}
+
 export type ProcessRow = Readonly<{ pid: number; ppid: number; tty: string; start: string }>;
 
 export async function processTable(): Promise<ProcessRow[] | null> {
@@ -99,8 +106,9 @@ export async function terminateChild(
   const rows = await processTable();
   if (!rows || typeof (await barrierRow(rows, parent)) === 'string') return null;
   const [child, ...others] = rows.filter((row) => row.ppid === parent.pid);
-  if (!child || others.length || (await processState(child.pid, child.start)) !== 'runs' || signal?.aborted)
-    return null;
+  if (!child || others.length) return null;
+  const state = await processState(child.pid, child.start);
+  if (state === 'gone' || state === 'unknown' || signal?.aborted) return null;
   try {
     process.kill(child.pid, 'SIGTERM');
     return child.pid;
@@ -203,8 +211,4 @@ async function readScript(pid: number, script: string): Promise<ProcessState> {
   const command = await field(pid, 'command=');
   if (!command) return 'unknown';
   return command.includes(script) ? 'runs' : 'gone';
-}
-
-export async function processRunsScript(pid: number, script: string): Promise<boolean> {
-  return (await processScript(pid, script)) === 'runs';
 }

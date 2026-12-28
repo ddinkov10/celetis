@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Host } from '../config/core.ts';
 import { isHost } from '../host/names.ts';
 import { commonDir } from '../process/git.ts';
-import { daemonScript, processRunsScript, processState } from '../process/identity.ts';
+import { daemonState } from '../process/identity.ts';
 import type { Next } from '../resolver/lines.ts';
 import { isSessionId } from '../state/fields.ts';
 import { code, filled, identity } from '../state/schemas.ts';
@@ -65,9 +65,7 @@ export async function readStepEnd(main: string, issue: IssueKey): Promise<StepEn
       return null;
     }
     if (!valid(record)) return null;
-    const { pid, start } = record.daemon;
-    if (!(await processRunsScript(pid, daemonScript)) || (await processState(pid, start)) !== 'runs') return null;
-    return record;
+    return (await daemonState(record.daemon)) === 'gone' ? null : record;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
       console.error(

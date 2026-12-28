@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "match-hand-written-markup-lines-after-trailing-whitespace",
-  "description": "Code that parsed hand-written Markdown by line dropped a heading with trailing spaces, and read a fenced copy of a heading line as structure",
+  "description": "Code that parsed hand-written Markdown dropped a heading with trailing spaces or with an HTML comment, and read a fenced copy of a heading line as structure",
   "tags": [
     "build",
     "false-negative",
@@ -11,8 +11,31 @@
   ],
   "date": "2026-12-27",
   "status": "active",
-  "source": "implement session of #647\n\nFinal review of ddinkov10/celetis#259",
+  "source": "Issue #652, implement session on Claude Code, Task 1 and the final review\n\nimplement session of #647\n\nFinal review of ddinkov10/celetis#259",
   "incidents": [
+    {
+      "id": "09f2e157-217f-4e23-8c25-262e5eb6c7d6",
+      "date": "2026-12-28",
+      "action": "Task 1 wrote decisionTexts, which compares the rendered heading text with /^decision( outcome)?$/i. The plan and the tests listed the variants letter case, level, closing marks, spaces, and \\r\\n, but no HTML comment in the heading.",
+      "expected": "Each heading that a Markdown reader sees as \"Decision\" or \"Decision Outcome\" starts the section, or the engine refuses it with a line that names the variant.",
+      "observed": "decisionTexts(\"## Decision <!-- c -->\\n\\n- x\\n\") gave []. requireDecisionLines passed a merge that brought in such a record, with no report and no message.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Coordinator at 50eeff6f: [[],[\"x\"]] for the heading with the comment and for the plain heading. Final reviewer at 60844d93: \"heading with a comment => PASS\".",
+        "reference": "https://github.com/ddinkov10/celetis/issues/652"
+      },
+      "inference": "Inferred, not proven: the list of variants came from the examples in the rule, which name no inline comment. Alternative: Bun.markdown keeps the raw comment in the heading text, and nobody read its output for this input.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "885549e9",
+      "brief": "The sheet of Task 1 carried the rule of match-hand-written-markup-lines-after-trailing-whitespace: \"accept each variant, or refuse it with a line that names it; never drop the token silently\".",
+      "lesson": {
+        "name": "match-hand-written-markup-lines-after-trailing-whitespace",
+        "revision": "2f2a426e987b9618c03387818bb46e6fb1645805",
+        "digest": "2617e12149da851880f16fbd9e0a213967616e1cd0bad0722d92fa7d442b9474"
+      }
+    },
     {
       "id": "41d065c8-ef5f-4acc-9956-f66ca448a2b1",
       "date": "2026-12-27",
@@ -46,7 +69,7 @@
       "revision": "3f02c0417082cd28fbaeb6a255faa55cf00d327e"
     }
   ],
-  "recurrences": 1,
+  "recurrences": 2,
   "reviews": [
     {
       "id": "ec14f688-26e4-43bc-b9e7-39832070ef78",
@@ -76,6 +99,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: a check in code cannot know which line pattern of a program reads the structure of a markup file, and the variants and look-alikes depend on the format. The fix 735b2e48 and probe case C25 cover only unnamedSections."
       }
+    },
+    {
+      "id": "bfde2dfd-4552-4f2c-aeec-d01f7528a3e9",
+      "requestDigest": "4111dea4fb3743faa500d838cd30f12c257963a6beb9a91a8202d6d29091de80",
+      "date": "2026-12-28",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #653; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The incident names match-hand-written-markup-lines-after-trailing-whitespace as the lesson that the brief of Task 1 of #652 carried: accept each variant of a structural token, or refuse it with a line that names it. The proposal adds one variant, an HTML comment in a heading, and itself asks for this merge. This review confirmed the evidence: decisionTexts of 50eeff6f gives [] for the heading with the comment and [\"x\"] for the plain heading, and 26c1cefc of the lane of #652 gives [\"x\"] for both. No live or historical lesson holds the incident. The survivor keeps every incident, source, and prior review, and the cause stays labeled as inference. The rule widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "list-an-html-comment-as-a-variant-of-a-markdown-heading",
+        "match-hand-written-markup-lines-after-trailing-whitespace"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: a check in code cannot know which comparison of a program reads the structure of a markup file, and the variants depend on the format. The fix 26c1cefc covers only decisionTexts of engine/lib/handoff/decisions.ts."
+      }
     }
   ]
 }
@@ -88,11 +126,15 @@ In #259, `adrIndex` of `scripts/build.ts` found the `## Supersedes` section of e
 
 In #647, `unnamedSections` of `scripts/verify.ts` removed the `## Contents` section of a module by a split at each line that starts with `## `. A `## Contents` line inside a fence also removed the text after it. The gate check then refused two sections that their own file names (probe case C25, tool output). The headings of the same check came from the Markdown parser. The final review found the error, and commit `735b2e48` makes the pattern match a fence first, so C25 passes.
 
+In #652, `decisionTexts` of `engine/lib/handoff/decisions.ts` took each heading from `Bun.markdown.render` and compared its text with `Decision` and `Decision Outcome`. A heading `## Decision <!-- c -->` gave no items, so the gate check passed a merge report that left out the decision of such a record, with no message. The brief of the task carried this lesson. The task review and the final review showed the error. No record of the repository had such a heading. Commit `26c1cefc` of the lane reads the heading with the comment as the plain heading.
+
 ## Root cause
 
 Inferred, not proven: the parse rules came from the bytes of the current store, which has no trailing spaces and no anchor links, so the probe set had no case for a variant that a Markdown reader sees as the same heading or link. An alternative: the plan stated the narrow rule, and the implementer did not challenge it.
 
 In #647, inferred: the plan stated the section bounds as line patterns, and no probe case put a structural line inside a fence. Alternative: the lesson `guard-a-parsed-input-with-the-parser-of-its-consumer` was not in the plan, but its rule names a guard before another tool, so it may not cover this case.
+
+In #652, inferred: the plan and the implementer took the variants from the examples in this rule, and the rule named no inline comment. Alternative: the Markdown parser keeps the raw comment in the text that it gives for a heading, and nobody read its output for this input.
 
 ## Fix
 
@@ -100,13 +142,15 @@ Proposed prevention, not enforced: for each structural token of a hand-written t
 
 Proposed prevention after #647, not enforced: also list the lines that look like a structural token but that the readers treat as text, such as a heading line inside a fence, and probe each one. This part stays text too, because a check in code cannot know which pattern reads structure.
 
+Proposed prevention after #652, not enforced: a Markdown parser finds the heading, but the text that it gives can still hold markup that a reader does not see. List an HTML comment in the line as a variant also when a parser gives the text. This part stays text too, because the set of variants depends on the format.
+
 ## Detection signature
 
-A generated output with a missing entry and exit 0 after an edit that a human reader cannot see, or a refusal that says a reference is missing while the reference is present. Also a result that changes when a fenced example of a structural line is added.
+A generated output with a missing entry and exit 0 after an edit that a human reader cannot see, or a refusal that says a reference is missing while the reference is present. Also a result that changes when a fenced example of a structural line is added. Also an empty result with no error for a section whose heading line holds `<!--`.
 
 ## Rule
 
-Applies when a program, or the plan of one, parses, cuts, removes, or counts parts of hand-written markup (Markdown, YAML front matter, a text table) and a structural line or reference decides its output. Action: take the structure from the parser that the project has for the format; with no such parser, skip fenced text before the match. Before the probe set is final, list the variants of each structural token that the readers of the format treat as equal (trailing whitespace, `\r\n`, a fragment or a query on a link); accept each variant, or refuse it with a line that names it; never drop the token silently. List also each look-alike that the readers treat as text (a heading, a list, or a table line inside a fence), and give it no effect as structure. Check: one probe case for each listed variant gives the same output as the plain form, or the named refusal; one probe case for each structural line inside a fence gives the same output as the input without that line.
+Applies when a program, or the plan of one, parses, cuts, removes, or counts parts of hand-written markup (Markdown, YAML front matter, a text table) and a structural line or reference decides its output. Action: take the structure from the parser that the project has for the format; with no such parser, skip fenced text before the match. Before the probe set is final, list the variants of each structural token that the readers of the format treat as equal (trailing whitespace, `\r\n`, an HTML comment in the line, a fragment or a query on a link), also when a parser gives the text of the token; accept each variant, or refuse it with a line that names it; never drop the token silently. List also each look-alike that the readers treat as text (a heading, a list, or a table line inside a fence), and give it no effect as structure. Check: one probe case for each listed variant gives the same output as the plain form, or the named refusal; one probe case for each structural line inside a fence gives the same output as the input without that line.
 
 ## Related lessons
 

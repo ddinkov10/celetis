@@ -2,8 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import type { RunRow } from '../lib/daemon/types.ts';
 import { bunArgs } from '../lib/process/process.ts';
 import type { Terminal } from '../lib/terminal/types.ts';
+import { useGrammar } from '../lib/tracker/grammar.ts';
 import type { IssueKey } from '../lib/tracker/key.ts';
-import { place, sessionsOf } from './place.ts';
+import { agentCause, place, sessionsOf } from './place.ts';
 import type { Session } from './types.ts';
 
 const sessionsOfForeground = (foreground: string[]) =>
@@ -103,4 +104,13 @@ describe('a card of a session whose run row has a failure', () => {
   test('a stopping row stays stopping', () => {
     expect(cardOf({ status: 'error' }, { state: 'stopping' })).toMatchObject({ state: 'stopping', failure: undefined });
   });
+});
+
+test('the board shows the Retry line of a daemon that could not be read', () => {
+  useGrammar('github');
+  const line = 'recovery: the daemon of the run of #7 could not be read; press Retry again';
+  expect(agentCause(new Error(line))).toBe(line);
+  expect(agentCause(new Error(`${line} now`))).toBe(
+    'local agent state could not be read or changed; check it in a terminal',
+  );
 });

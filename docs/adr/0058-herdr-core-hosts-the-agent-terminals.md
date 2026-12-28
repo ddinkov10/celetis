@@ -63,8 +63,8 @@ The design probes of #182 ran on macOS on 2026-11-01 with herdr-core 0.1.16 and 
   The newest threads of the main checkout had the exact runner prompts as `preview` (probe 5).
 - The API of herdr-core is a preview (protocol generation 1, version 0.x) that only grows: a break
   needs a new protocol generation. The commands of the Herdr app are also 0.x.
-- The issue locks, `registerSession`, and `processRunsScript` need the host as a child process of
-  the runner, and the runner script keeps its name (`AGENTS.md`, "Traps").
+- The issue locks and `registerSession` need the host as a child process of the runner.
+  For `daemonState`, the runner script keeps its name (`AGENTS.md`, "Traps").
 - A program that `hc run` starts directly, with no shell, had no `foreground` in `hc get` at the probe of this record; on Windows with hc 0.1.19 it has one (ADR-0107).
 - `hc` prints its error JSON on stderr, and `herdr-app` prints it on stdout.
 - A hung `herdr-app` call held the `openTab` lock of the board when the board injected its own

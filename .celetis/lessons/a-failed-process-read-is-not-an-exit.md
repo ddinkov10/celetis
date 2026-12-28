@@ -123,6 +123,22 @@
         "state": "proposed",
         "detail": "Search the engine for other helpers that turn a process or terminal read into a boolean, null, or undefined, and give each one a separate unknown result where a caller decides an end. This work needs separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "1901349c-a490-498b-9842-1c7ba7d52ee1",
+      "requestDigest": "f2b1c6dbeabd096103a1fc543711d847bf60b41dc0e75fa2ea6862979a480722",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #653; claude child opus/high\n\nRecord of the check issue #653 (\"The record of a check issue\"). The claim of the lane is true: the check refuses the helper of each recorded incident, and it gives no refusal on the lane. The record names two more gaps than the claim: a void or number function that polls a read itself, and a raw read through a program other than ps or hc. Correction of the Fix section only: it now says which part is enforced and which parts stay text, because its earlier statement that no check can tell which boolean or undefined hides a failed read is no longer true. The Rule section stays unchanged, as the non-goal of the approved spec requires. The incidents and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "a-failed-process-read-is-not-an-exit"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: checkProcessReads in scripts/verify.ts, which the verify gate calls; scripts/README.md holds its entry with its limits. It refuses a function of engine/ that reads a process or a terminal, declares a boolean, null, or undefined result, and names no 'gone', 'ended', or 'unknown' in its body. A null or undefined result counts only when the body calls a read with an 'unknown' result. Parts that stay text: to list the results of a read before a plan names it, and to choose the correct act of each caller. The check also passes these forms: a function with no declared return type; a body that names a definite result and still joins a failed read with an end; a comparison such as !== 'ended'; a nullable result of a raw read; a function that polls a read itself and declares void or number; a raw read through a program other than ps or hc; a caller of a refused boolean helper, because the helper itself gets the refusal; and a plan and agent text, which the check does not read.",
+        "reference": "#653",
+        "evidence": "The curation child ran these checks on Windows at a5197a57. (1) bun test ./tests/integration/process-reads.test.ts: 5 pass, 0 fail; the case \"the recorded mistakes are refused\" holds the helpers of #232 (processRuns), #252 (terminalLive), and #609 (barrierRow, and the boolean helper under it). (2) checkProcessReads over the engine files of the trunk history that still held the helpers: at 23dcca7f^, \"engine/lib/process-identity.ts:14: processRuns reads a process or a terminal and returns boolean, so a failed read looks like an end.\" (#232); at ffeaf83d^, \"engine/lib/terminal.ts:132: terminalLive reads a process or a terminal and returns boolean\" (#252); at 54660038^, \"engine/lib/process/identity.ts:192: processRunsScript reads a process or a terminal and returns boolean\" (#609). (3) The tree of a5197a57 gives no line. The same tree with processRunsScript put back in memory gives \"engine/lib/process/identity.ts:216: processRunsScript reads a process or a terminal and returns boolean, so a failed read looks like an end.\" (4) Probes in that tree: a Promise<void> function that polls processState or ps, and a Promise<number> function that reads processState, pass. Not run by the child: the whole verify gate. The commits of the three incidents are not in the repository, so barrierRow of #609 is a reconstruction from this lesson."
+      }
     }
   ]
 }
@@ -152,6 +168,8 @@ Proposed prevention, not enforced: a process identity check returns runs, gone, 
 Before a plan names a liveness read, list its results for a failed call, a definite end, and a live target. A boolean read that combines failed and ended results cannot support this decision. The #252 proposal reports a three-state terminal read for the new wait; moving the older `startSession` wait and removing the boolean function remain proposed structural work, with no enforcement claim from this review.
 
 A helper that wraps such a read needs the same separation. Its return type gives `gone` and `unknown` as two results, so each caller must select one. This part of the rule stays text, because a check cannot tell which boolean or `undefined` hides a failed read.
+
+Enforced since #653 for the declared form of a helper: `checkProcessReads` in `scripts/verify.ts`, which the verify gate calls. It reads the `.ts` and `.tsx` files of `engine/` that are no `*.test.ts` file. It refuses a function that reads a process or a terminal, that declares a `boolean`, `null`, or `undefined` result, and that names no `gone`, `ended`, or `unknown` in its body. A `null` or `undefined` result counts only when the body calls a read with an `unknown` result. This replaces the statement above that no check can tell which boolean or `undefined` hides a failed read. These parts stay text: the list of the results of a read before a plan names it; the act of each caller on `unknown`; and each form that the check passes, for example a function with no declared return type, a `void` or `number` function that polls a read itself, a body that names a definite result and still joins a failed read with an end, `!== 'ended'`, and a nullable result of a raw read. The entry of the check in `scripts/README.md` gives more of its limits.
 
 ## Detection signature
 

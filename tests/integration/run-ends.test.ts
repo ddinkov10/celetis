@@ -2,9 +2,10 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { configSchema } from '../../engine/lib/config/core.ts';
+import { bunArgs } from '../../engine/lib/process/process.ts';
 
 const engine = resolve(import.meta.dir, '../../engine');
-const flags = ['--no-env-file', '--no-install', '--config=/dev/null', '--no-macros'];
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 let dir: string;
@@ -31,7 +32,7 @@ ${body}
 process.exit(0);
 `,
   );
-  const result = Bun.spawnSync([...command, process.execPath, ...flags, path], {
+  const result = Bun.spawnSync([...command, process.execPath, ...bunArgs(path, [])], {
     cwd: dir,
     env: { ...process.env, CELETIS_HOME: join(dir, 'home') },
   });
@@ -131,7 +132,7 @@ const { chmodSync } = await import('node:fs');
 const record = { ...${record(path)}, session_id: null };
 const claim = { kind: 'one', id: '${uuid(9)}' };
 const saved = await observeSession(record, claim, 1);
-chmodSync('${path}/.git/celetis/sessions', 0o770);
+chmodSync(${JSON.stringify(join(path, '.git/celetis/sessions'))}, 0o770);
 const failed = await observeSession(record, claim, 1);
 const many = await observeSession(record, { kind: 'many' }, 1);
 console.log(JSON.stringify([saved, failed, many]));`);
@@ -162,12 +163,12 @@ test('an interrupted archive is completed', () => {
   const archive = (n: number, command: string[] = []) =>
     script(
       `const { archiveSession } = await lib('run/quota-recovery.ts');
-console.log(JSON.stringify(await archiveSession('${path}', '7', '${uuid(n)}').then(() => 'archived', (e) => e.message)));`,
+console.log(JSON.stringify(await archiveSession(${JSON.stringify(path)}, '7', '${uuid(n)}').then(() => 'archived', (e) => e.message)));`,
       command,
     );
   const file = (n: number) => join(folder, `${uuid(n)}.json`);
   script(`const { writeSession } = await lib('run/session.ts');
-await writeSession('${path}', ${record(path)});
+await writeSession(${JSON.stringify(path)}, ${record(path)});
 console.log(1);`);
   expect(archive(1)).toBe('archived');
   const whole = readFileSync(file(1), 'utf8');
@@ -202,4 +203,186 @@ console.log(JSON.stringify([quotaRecovery.safeParse(record).success, prior.lengt
   expect(result.slice(0, 2)).toEqual([true, 64]);
   expect(result[2]).toEqual(result[4]);
   expect(result[3]).toEqual(result[5]);
+});
+
+const failedRead = `{ code: 1, stdout: '', stderr: 'x' }`;
+const psStart = 'Mon Dec 28 00:00:00 2026';
+
+test('a daemon read gives a failed read its own result', () => {
+  const result = script(`let answers;
+await mockLib('process/process.ts', { run: async (_file, args) => answers(args.at(-1)) });
+const { daemonState } = await lib('process/identity.ts');
+Object.defineProperty(process, 'platform', { value: 'linux' });
+const failed = ${failedRead};
+const state = { code: 0, stdout: 'S ${psStart}\\n', stderr: '' };
+const command = (text) => ({ code: 0, stdout: text + '\\n', stderr: '' });
+const daemon = command('bun /x/daemon.ts');
+const results = [];
+for (const [name, stateRead, commandRead, second] of [
+  ['both reads succeed', state, daemon, '00'],
+  ['the state read fails', failed, daemon, '00'],
+  ['the command read fails', state, failed, '00'],
+  ['another program has the PID', state, command('bash'), '00'],
+  ['the start differs', state, daemon, '01'],
+  ['the state read fails and another program has the PID', failed, command('bash'), '00'],
+]) {
+  answers = (last) => (last === 'command=' ? commandRead : stateRead);
+  results.push([name, await daemonState({ pid: process.ppid, start: 'Mon Dec 28 00:00:' + second + ' 2026 UTC' })]);
+}
+console.log(JSON.stringify(results));`);
+  expect(result).toEqual([
+    ['both reads succeed', 'runs'],
+    ['the state read fails', 'unknown'],
+    ['the command read fails', 'unknown'],
+    ['another program has the PID', 'gone'],
+    ['the start differs', 'gone'],
+    ['the state read fails and another program has the PID', 'gone'],
+  ]);
+});
+
+function recoveries(path: string): string {
+  writeFileSync(
+    join(path, '.celetis.yaml'),
+    `schema: ${configSchema}\nagents: {order: [claude]}\ntracker: local\nlanding: merge\nsuite: verify.ts\n`,
+  );
+  return `let state;
+await mockLib('process/identity.ts', { daemonState: async () => state });
+const { realpath } = await import('node:fs/promises');
+const main = await realpath(${JSON.stringify(path)});
+const common = await realpath(main + '/.git');
+const { updateRecovery } = await lib('run/quota-recovery.ts');
+const write = (change = {}, issue = '7') => updateRecovery(main, issue, () => ({ schema: 4, id: '${uuid(2)}',
+  revision: 1, issue, authority: { step: 'plan', spec: null, plan: null }, main, common, lane: null,
+  choice: { kind: 'default' }, attempt: { id: '${uuid(3)}', host: 'claude', startedAt: 1, sessionId: null }, prior: [],
+  daemon: { pid: 1, start: 's' }, lock: 'issue-' + issue, attempted: [], state: 'waiting', waitId: '${uuid(4)}',
+  wake: null, blocked: [], nextResetAt: null, ...change }));
+`;
+}
+
+test('only a definite end shows a waiting recovery as orphaned', () => {
+  const result = script(`${recoveries(repository())}
+const { readAgentState } = await lib('board-read/board-read.ts');
+await write();
+await write({ state: 'recovering', waitId: null }, '8');
+const waiting = [];
+const recovering = [];
+for (state of ['runs', 'gone', 'unknown']) {
+  const { quota } = await readAgentState(main, 0, {});
+  waiting.push([state, quota.get('7')?.kind ?? null]);
+  recovering.push([state, quota.get('8')?.kind ?? null]);
+}
+console.log(JSON.stringify([waiting, recovering]));`);
+  expect(result).toEqual([
+    [
+      ['runs', 'waiting'],
+      ['gone', 'orphaned'],
+      ['unknown', 'waiting'],
+    ],
+    [
+      ['runs', null],
+      ['gone', 'orphaned'],
+      ['unknown', null],
+    ],
+  ]);
+});
+
+test('a Retry of a daemon that cannot be read is refused and writes nothing', () => {
+  const result = script(`${recoveries(repository())}
+const { readRecovery, retryQuota } = await lib('run/quota-recovery.ts');
+const { daemonState } = await lib('process/identity.ts');
+const results = [];
+for (state of ['runs', 'gone', 'unknown']) {
+  await write();
+  const [end, code] = await retryQuota(main, '7', '${uuid(4)}', (record) => daemonState(record.daemon))
+    .then(() => ['accepted', null], (e) => [e.message, e.code]);
+  results.push([state, end, code, (await readRecovery(main, '7')).wake]);
+}
+console.log(JSON.stringify(results));`);
+  expect(result).toEqual([
+    ['runs', 'accepted', null, uuid(4)],
+    ['gone', 'recovery: the run of #7 no longer runs; start the run again', 3, null],
+    ['unknown', 'recovery: the daemon of the run of #7 could not be read; press Retry again', 6, null],
+  ]);
+});
+
+test('a recovery entry names a failed read of its daemon', () => {
+  const result = script(`${recoveries(repository())}
+const { validateRecovery } = await lib('run/quota-recovery.ts');
+await write();
+const results = [];
+for (state of ['runs', 'gone', 'unknown']) {
+  results.push([state, ...(await validateRecovery(main, '7', '${uuid(3)}')
+    .then(() => ['permitted', null], (e) => [e.message, e.code]))]);
+}
+console.log(JSON.stringify(results));`);
+  expect(result).toEqual([
+    ['runs', 'recovery: #7: its daemon does not hold the issue lock', 3],
+    ['gone', 'recovery: #7: its daemon no longer runs', 3],
+    ['unknown', 'recovery: #7: its daemon could not be read', 3],
+  ]);
+});
+
+test('a step end goes only with a definite end of its daemon', () => {
+  const result = script(`let state;
+await mockLib('process/identity.ts', { daemonState: async () => state });
+const { readStepEnd, writeStepEnd } = await lib('run/step-end.ts');
+const main = ${JSON.stringify(repository())};
+await writeStepEnd(main, '7', { daemon: { pid: 7, start: 's' }, terminal: 't1', host: 'claude', state: 'checking', turn: null });
+const results = [];
+for (state of ['runs', 'gone', 'unknown']) results.push([state, (await readStepEnd(main, '7'))?.state ?? null]);
+console.log(JSON.stringify(results));`);
+  expect(result).toEqual([
+    ['runs', 'checking'],
+    ['gone', null],
+    ['unknown', 'checking'],
+  ]);
+});
+
+test('only a proven child gets SIGTERM', () => {
+  const result = script(`let childRead;
+const table = '100 1 ?? ${psStart}\\n101 100 ?? ${psStart}\\n';
+await mockLib('process/process.ts', { run: async (_file, args) =>
+  args.includes('-A') ? { code: 0, stdout: table, stderr: '' } : childRead });
+const { terminateChild } = await lib('process/identity.ts');
+Object.defineProperty(process, 'platform', { value: 'linux' });
+let signals = [];
+process.kill = (pid, signal) => { if (signal !== 0) signals.push([pid, signal]); return true; };
+const results = [];
+for (const [state, read] of [
+  ['runs', { code: 0, stdout: 'S ${psStart}\\n', stderr: '' }],
+  ['gone', { code: 0, stdout: 'Z ${psStart}\\n', stderr: '' }],
+  ['unknown', ${failedRead}],
+]) {
+  childRead = read;
+  signals = [];
+  results.push([state, await terminateChild({ pid: 100, start: '${psStart} UTC' }), signals]);
+}
+console.log(JSON.stringify(results));`);
+  expect(result).toEqual([
+    ['runs', 101, [[101, 'SIGTERM']]],
+    ['gone', null, []],
+    ['unknown', null, []],
+  ]);
+});
+
+test('only a proven starter leaves the member list of its job', () => {
+  const result = script(`let state;
+await mockLib('process/identity.ts', { processState: async () => state });
+await mockLib('terminal/terminal.ts', { requestExit: async () => true });
+Object.defineProperty(process, 'platform', { value: 'win32' });
+const { endOwnedAttempt } = await lib('run/attempt-end.ts');
+const results = [];
+for (state of ['runs', 'gone', 'unknown']) {
+  let reads = 0;
+  const job = { members: () => (++reads > 1 ? [] : [7]), terminate: () => true, terminateOthers: () => [], close() {} };
+  const end = await endOwnedAttempt({ host: 'claude', id: 'a' },
+    { pid: 7, start: 's', terminal: 't', shell: null, tty: null, folder: null }, null, () => job);
+  results.push([state, reads, end.kind]);
+}
+console.log(JSON.stringify(results));`);
+  expect(result).toEqual([
+    ['runs', 1, 'quiescent'],
+    ['gone', 2, 'quiescent'],
+    ['unknown', 2, 'quiescent'],
+  ]);
 });

@@ -91,8 +91,8 @@ config. It reads `host` and `gates` of the main YAML through the engine at each 
 owner blob, the liveness check of an owner, the take, the release, and the session registration of
 a lock, and the path, the read, and the write of the no-progress record. The runner and the board
 use it. The write side moved too, so one module owns the lock format. The liveness check and the
-owner start use `processRunsScript`, `processRuns`, and `processStart` of
-`engine/lib/process-identity.ts` (ADR-0034). The landing PID file stays in the resolver.
+owner start use `daemonState`, `processState`, and `processStart` of
+`engine/lib/process/identity.ts` (ADR-0034). The landing PID file stays in the resolver.
 
 **Static imports.** Each module of the data path is a static import. A refresh loads no plugin file,
 takes no plugin read lock, and checks no update policy. Each Run and Resume starts a new

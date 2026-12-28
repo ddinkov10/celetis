@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "check-removed-terms-in-owned-document-sections",
-  "description": "Documentation passes kept removed claims: removed host, queue schema, and selection terms in the named files, a removed privacy claim outside the path list of the plan, and citations that quote or paraphrase clauses that a record migration removed, and a record citation that described a path that a later edit of the cited record changed",
+  "description": "Documentation passes kept removed claims: removed host, queue schema, and selection terms in the named files, a removed privacy claim outside the path list of the plan, citations that quote or paraphrase clauses that a record migration removed, a record citation that described a path that a later edit of the cited record changed, and a sentence that stated the old condition of a changed function in other words",
   "tags": [
     "process",
     "regression",
@@ -11,8 +11,31 @@
   ],
   "date": "2026-11-05",
   "status": "active",
-  "source": "Final whole-branch review of the build of #449, 2026-12-06\n\nThe implement session of #439 on Claude Code (subagent flow), task reviews of Tasks 2-7, 2026-12-02\n\nThe implement session of #40 on Claude Code 2.1.330, final whole-branch review.\n\nTask 5 recovery of ddinkov10/celetis#236",
+  "source": "The implement session of #653 on Claude Code, Task 1 and its review, 2026-12-28\n\nFinal whole-branch review of the build of #449, 2026-12-06\n\nThe implement session of #439 on Claude Code (subagent flow), task reviews of Tasks 2-7, 2026-12-02\n\nThe implement session of #40 on Claude Code 2.1.330, final whole-branch review.\n\nTask 5 recovery of ddinkov10/celetis#236",
   "incidents": [
+    {
+      "id": "0ba28776-7214-4327-80df-96877207056c",
+      "date": "2026-12-28",
+      "action": "The implementer of Task 1 changed readStepEnd so that a failed read of the daemon keeps the record. It then searched the documents only for the removed helper names, the old file path, and the texts \"no longer runs\" and \"has no quota wait\".",
+      "expected": "The search covers each statement of the old condition in the current documents, also a statement that uses none of the removed names, and corrects it in the same commit.",
+      "observed": "engine/board/README.md:464 still said \"The record counts only for a live daemon\". The task review found it (Important). The repair d1c8bf79 found the same claim in two more places: engine/board/README.md:446 and engine/README.md:358.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Task 1 review: \"engine/board/README.md:464 says 'The record counts only for a live daemon'. This is now false. [...] The report's two greps did not cover this claim.\"",
+        "reference": "https://github.com/ddinkov10/celetis/issues/653 (commits 594f5d2f and d1c8bf79)"
+      },
+      "inference": "Inferred, not proven: the search terms came from the removed identifiers and the changed messages, not from the condition that the changed function applies. The plan step that named two sections of the board README can also have narrowed the search.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "594f5d2f",
+      "brief": "The sheet of Task 1 carried the rule of check-removed-terms-in-owned-document-sections, which says to search all tracked text files for the removed statement.",
+      "lesson": {
+        "name": "check-removed-terms-in-owned-document-sections",
+        "revision": "72b8b8039beccec72a5448eb11d6523ca8fd7e91",
+        "digest": "07faed5cd96ec76015805b5ab11be914ce17757c9a960842ea74f06599213a2b"
+      }
+    },
     {
       "id": "199d3f6b-026f-4d11-849a-b574fff903e5",
       "date": "2026-12-06",
@@ -117,7 +140,7 @@
       "revision": "4d51551e42d7729327630c5c8511e68a4027f374"
     }
   ],
-  "recurrences": 4,
+  "recurrences": 5,
   "reviews": [
     {
       "id": "7ff30b6e-8ae0-41bf-ba47-de5eab06b45b",
@@ -177,6 +200,21 @@
         "state": "not-needed",
         "detail": "The rule stays text inside the documentation assessment; this review changes lesson data only. The proposed gate check of the earlier merge review stays proposed there."
       }
+    },
+    {
+      "id": "8ebd916d-4edf-4544-b641-b48ca9e8db94",
+      "requestDigest": "585111ffbc11581a06d0ede3d0c3b63b18595798d33c432e9c07d63a206d1fc8",
+      "date": "2026-12-28",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #653; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The incident names check-removed-terms-in-owned-document-sections as the lesson that the brief of Task 1 carried, with the diagnosis not-followed. The proposal itself asks for this merge. This review confirmed the evidence in the lane: at 594f5d2f, engine/board/README.md:464 says \"The record counts only for a live daemon\", and d1c8bf79 corrects that sentence, the row \"checks step\" at line 446, and a sentence of engine/README.md. No live or historical lesson holds the incident. The survivor keeps every incident, source, and prior review. Its rule now names a changed condition of a function as a removed statement, with the words of the old condition as search terms. The cause stays labeled as inference. The rule widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "search-the-claim-of-a-changed-condition-not-only-its-removed-names",
+        "check-removed-terms-in-owned-document-sections"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: the incident of #653 is a sentence of prose that states the old condition of a function in other words, and a check in code cannot tell which sentence states the condition of a function. The gate check for the quoted citations of records, proposed in the review 13d9cd71-0d20-4e29-9008-bc44304101c9, would not reject this mistake, and this review does not change that proposal."
+      }
     }
   ]
 }
@@ -193,6 +231,8 @@ In #439, the migration of `docs/adr/` removed about 450 replaced clauses from re
 
 In #449, Task 3 changed an old module path in the Consequences of ADR-0094 to the current path. ADR-0095 said that those Consequences name one module by its old path, so that sentence became false; the final review found it, and fix commit 3c34b0a corrected it. The brief of Task 3 did not carry this lesson; the brief of Task 2 did.
 
+In #653, Task 1 changed `readStepEnd`: a failed read of the daemon now keeps the step-end record. The brief of the task carried this lesson. The implementer searched the documents for the two removed helper names, the old file path, and two message texts. The sentence "The record counts only for a live daemon" of `engine/board/README.md` stayed, and it was false. The task review found it. The repair, commit d1c8bf79, found the same claim in two more places: the row `checks step` of `engine/board/README.md` and a sentence of `engine/README.md`.
+
 ## Root cause
 
 The evidence establishes incomplete coverage of the owned sections. Why the #236 pass missed the sentences is unknown. A list of edited files did not establish that all affected claims in those files were corrected.
@@ -203,15 +243,19 @@ Inference for #439: a search by the identity of a record finds each citation of 
 
 Inference for #449: the rule set of Task 3 did not carry this lesson, so no citation search ran for the path edit. Alternative: the edit came from a late audit item, after the scan of the lessons at the start of the task.
 
+Inference for #653: the search terms came from the removed identifiers and the changed messages, not from the old condition of the function. The plan step named two sections of the board README, and that can have narrowed the search. The evidence does not tell these causes apart.
+
 ## Fix
 
 The applied corrections change only current claims against the approved spec and current source. Proposed prevention: search all tracked text files for the removed field names, schema names, old selection terms, or the removed statement, with no include list from a plan or a report; exclude only historical records by name; compare each match with the new contract. No new test or document store is proposed. This remains a contextual check because an identical term can be correct in historical records or in a different role, and a reader decides whether a match is the same claim.
 
 For a clause that a change removes from a document that stays, the search also covers the quoted words of the clause, its section name, and its distinctive phrases, and each citation that quotes the document or says that its clause "stays", "holds", or "still" applies is compared with the cited document at HEAD. In #439, a script that compared the quoted spans and section names of each citation with the cited record at HEAD found all ten quote misses of the fix round. Such a check in the gate for records is a proposed follow-up that needs separate authorization; the rule stays text until then.
 
+For a changed condition of a function, no name or field goes away, so a search for removed names finds nothing. The old condition is the removed statement: write it as a sentence and search for its nouns and verbs. This part stays text, because a check in code cannot tell which sentence of a document states the condition of a function.
+
 ## Rule
 
-Applies when a change removes a field, changes a state schema or a selection contract, removes a statement of fact that current documents describe, or removes or rewrites a clause, a section, or an alternative of a document that stays (a decision record, a module, a spec) that other text can quote or name, also when a plan or a report names the paths or the search to use. Action: search all tracked text files for the old field, schema, and selection terms or the removed statement, and for a removed clause also for its quoted words, its section name, and its distinctive phrases, with no include list and no narrower search taken from the plan; exclude only historical records by name; read each match and compare it with the approved behavior and the implementation. For each citation that quotes or describes the changed document or says that its clause "stays", "holds", or "still" applies, confirm that the quoted text or section is in the cited document at HEAD; point a miss to the document that now holds the clause, or remove it. Keep valid historical text intact. Check: the search command names no include list, the report names the search commands and the count of citations checked, each remaining match is a valid historical or different-role use, a quote check of the citations against HEAD finds no quoted span or section name that the cited document lacks, and the task report names each unresolved claim apart from the completed corrections.
+Applies when a change removes a field, changes a state schema or a selection contract, removes a statement of fact that current documents describe, changes the condition under which a function accepts, returns, keeps, or drops something, or removes or rewrites a clause, a section, or an alternative of a document that stays (a decision record, a module, a spec) that other text can quote or name, also when a plan or a report names the paths or the search to use. Action: search all tracked text files for the old field, schema, and selection terms or the removed statement, and for a removed clause also for its quoted words, its section name, and its distinctive phrases, with no include list and no narrower search taken from the plan; for a changed condition, write the old condition as a sentence and search also for its nouns and verbs (for example "live daemon", "counts only", "accept only"), not only for the removed names; exclude only historical records by name; read each match and compare it with the approved behavior and the implementation. For each citation that quotes or describes the changed document or says that its clause "stays", "holds", or "still" applies, confirm that the quoted text or section is in the cited document at HEAD; point a miss to the document that now holds the clause, or remove it. Keep valid historical text intact. Check: the search command names no include list, the report names the search commands, the terms of each old condition, and the count of citations checked, each remaining match is a valid historical or different-role use, a quote check of the citations against HEAD finds no quoted span or section name that the cited document lacks, and the task report names each unresolved claim apart from the completed corrections.
 
 ## Related lessons
 

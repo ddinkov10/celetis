@@ -441,9 +441,9 @@ const daemonView = (status: DaemonStatus): DaemonView => ({ pid: status.daemon.p
 const isRecoveryLine = (message: string) => {
   const key = `#(${keySource()})`;
   const match = new RegExp(
-    `^recovery: (?:${key} (?:has no quota wait|waits with another wait ID; refresh, then use its Retry)|the run of ${key} no longer runs; start the run again)$`,
+    `^recovery: (?:${key} (?:has no quota wait|waits with another wait ID; refresh, then use its Retry)|the run of ${key} no longer runs; start the run again|the daemon of the run of ${key} could not be read; press Retry again)$`,
   ).exec(message);
-  return match !== null && parseKey((match[1] ?? match[2]) as string) !== null;
+  return match !== null && parseKey((match[1] ?? match[2] ?? match[3]) as string) !== null;
 };
 export const agentCause = (cause: unknown) => {
   const message = cause instanceof Error ? cause.message : String(cause);

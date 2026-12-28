@@ -11,11 +11,12 @@ import { projectAvailability } from '../host/host.ts';
 import { capableOrder, startChoice } from '../host/hosts.ts';
 import { hosts } from '../host/names.ts';
 import { commonDir, runGit } from '../process/git.ts';
+import { daemonState } from '../process/identity.ts';
 import { entryOf, queueItem, queueOwner, readQueue, readQueueView } from '../queue/queue.ts';
 import type { QueueItem, QueueRecord, QueueView } from '../queue/types.ts';
 import { nextBoard } from '../resolver/resolver.ts';
 import type { IssueRow } from '../resolver/types.ts';
-import { listRecoveries, recoveryOwner } from '../run/quota-recovery.ts';
+import { listRecoveries } from '../run/quota-recovery.ts';
 import { readStepEnd, type StepEndRecord } from '../run/step-end.ts';
 import { services } from '../services/services.ts';
 import { ignoresLabelCase } from '../setup/labels.ts';
@@ -765,7 +766,7 @@ export async function readAgentState(
   const first = order.order[0];
   const quota = new Map<IssueKey, QuotaState>();
   for (const record of await listRecoveries(main)) {
-    if (!(await recoveryOwner(record))) quota.set(record.issue, { kind: 'orphaned' });
+    if ((await daemonState(record.daemon)) === 'gone') quota.set(record.issue, { kind: 'orphaned' });
     else if (record.state === 'waiting' && record.waitId)
       quota.set(record.issue, {
         kind: 'waiting',

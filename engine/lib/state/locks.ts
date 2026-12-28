@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { HostError } from '../command/errors.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { runGit } from '../process/git.ts';
-import { daemonScript, type ProcessState, processScript, processStart, processState } from '../process/identity.ts';
+import { daemonState, processStart, processState } from '../process/identity.ts';
 import { run } from '../process/process.ts';
 import { sameStart } from '../process/start.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -56,13 +56,6 @@ function dieUnread(): never {
 async function ownerRecord(main: string, owner: string): Promise<OwnerRecord | null | 'unread'> {
   const read = await git(main, ['cat-file', 'blob', owner]);
   return read.code === 0 ? ownerRecordOf(read.stdout) : 'unread';
-}
-
-async function daemonState(daemon: Identity): Promise<ProcessState> {
-  const state = await processState(daemon.pid, daemon.start);
-  if (state === 'gone') return 'gone';
-  const script = await processScript(daemon.pid, daemonScript);
-  return script === 'runs' ? state : script;
 }
 
 const same = (a: Identity | null, b: Identity | null) => !!a && !!b && a.pid === b.pid && sameStart(a.start, b.start);

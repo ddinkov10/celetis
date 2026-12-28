@@ -242,7 +242,8 @@ async function endedJob(
       const members = job.members();
       if (!members) return null;
       // A member with the PID of an ended starter is another process.
-      const starter = members.includes(owned.pid) && (await processState(owned.pid, owned.start)) === 'runs';
+      const read = members.includes(owned.pid) ? await processState(owned.pid, owned.start) : 'gone';
+      const starter = read !== 'gone' && read !== 'unknown';
       return members.filter((pid) => !(starter && pid === owned.pid));
     };
     const first = await others();

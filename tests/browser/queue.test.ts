@@ -133,6 +133,7 @@ class Scene {
     return {
       ...board,
       noRun: null,
+      agents: { ...board.agents, claude: { available: true, cause: null } } as Board['agents'],
       queue: this.view(),
       history: this.historyRows && board.history ? { ...board.history, entries: this.historyRows } : board.history,
     };
