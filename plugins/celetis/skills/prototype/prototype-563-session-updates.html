@@ -1178,6 +1178,7 @@ function TodayModule() {
   const { setup, assign } = XState;
   const lands = assign({ behind: true, news: true, important: ({ context }) => context.important + 1 });
   const other = assign({ behind: true });
+  const related = assign({ behind: true, important: ({ context }) => context.important + 1 });
   const fresh = assign({ behind: false, news: false });
   const oldDecision = assign({ oldDecisions: ({ context }) => context.oldDecisions + 1 });
   const ask = assign({ notesAtQuestion: ({ context }) => context.notes });
@@ -1200,7 +1201,8 @@ function TodayModule() {
           current: {
             meta: { stage: 'Works, and its picture is right', kind: 'run' },
             on: {
-              USED_PART_CHANGED: { target: 'outdated', actions: lands }, // coordinator.ts:530 (a note goes only to the coordinator)
+              SEEN_TEXT_REPLACED: { target: 'outdated', actions: lands }, // coordinator.ts:530 (a note goes only to the coordinator)
+              USED_FILE_CHANGED: { target: 'current', actions: related }, // coordinator.ts:530
               OTHER_PART_CHANGED: { target: 'current', actions: other }, // coordinator.ts:530
               ACTION_ENDED: 'current', // hooks.json:42 (no hook reads the trunk)
               NEXT_ACT_DECIDED: 'current', // hooks.json:42
@@ -1214,7 +1216,7 @@ function TodayModule() {
           outdated: {
             meta: { stage: 'Works on an old picture, and does not know it', kind: 'fail' },
             on: {
-              USED_PART_CHANGED: { target: 'outdated', actions: lands }, // coordinator.ts:530
+              SEEN_TEXT_REPLACED: { target: 'outdated', actions: lands }, // coordinator.ts:530
               DAEMON_RESTARTED: 'outdated', // engine/README.md:91
               ACTION_ENDED: 'outdated', // hooks.json:42
               NEXT_ACT_DECIDED: { target: 'outdated', actions: oldDecision }, // hooks.json:42
@@ -1227,7 +1229,7 @@ function TodayModule() {
       asking: {
         meta: { stage: 'Waits for the person', kind: 'you' },
         on: {
-          USED_PART_CHANGED: { target: 'asking', actions: lands }, // coordinator.ts:530
+          SEEN_TEXT_REPLACED: { target: 'asking', actions: lands }, // coordinator.ts:530
           PERSON_ANSWERED: [
             { guard: 'noNews', target: 'working.current' }, // coordinator.ts:223
             { guard: 'hasNews', target: 'working.outdated' }, // coordinator.ts:223
@@ -1251,8 +1253,9 @@ function TodayModule() {
   return {
     machine,
     events: [
-      ['USED_PART_CHANGED', 'Another session changes a used part'],
-      ['OTHER_PART_CHANGED', 'Another session changes another part'],
+      ['SEEN_TEXT_REPLACED', 'A landing replaces read text'],
+      ['USED_FILE_CHANGED', 'A landing changes a used file'],
+      ['OTHER_PART_CHANGED', 'A landing changes other files'],
       ['ACTION_ENDED', 'The current action ends'],
       ['NEXT_ACT_DECIDED', 'The session decides its next act'],
       ['CHANGE_TAKEN_IN', 'The session takes the change in'],
@@ -1263,30 +1266,39 @@ function TodayModule() {
       ['SESSION_ENDED', 'The session ends'],
       ['NEXT_SESSION_STARTED', 'The next session of the lane starts'],
     ],
-    guardText: { laneHasTrunk: 'if the lane has each landed change', laneLacksTrunk: 'if the lane lacks a landed change', noNews: 'if no used part changed', hasNews: 'if a used part changed' },
-    guardReasons: { laneHasTrunk: 'the lane lacks a landed change', laneLacksTrunk: 'the lane has each landed change', noNews: 'a used part changed', hasNews: 'no used part changed' },
+    guardText: { laneHasTrunk: 'if the lane has each landed change', laneLacksTrunk: 'if the lane lacks a landed change', noNews: 'if no news waits', hasNews: 'if news waits' },
+    guardReasons: { laneHasTrunk: 'the lane lacks a landed change', laneLacksTrunk: 'the lane has each landed change', noNews: 'news waits', hasNews: 'no news waits' },
     rules: [
       { id: 'no-old-decision', text: 'After its current action ends, a session makes no decision on an old picture that nobody told it about.', check: (s) => (s.context.oldDecisions > 0 ? 'the session decided on an old picture' : null) },
       { id: 'no-extra-note', text: 'A session gets no more notes than there are landed changes that matter to it.', check: (s) => (s.context.notes > s.context.important ? 'the session got a note with no change behind it' : null) },
       { id: 'no-note-in-a-question', text: 'No note reaches a session while it waits for the person.', check: (s) => (s.matches('asking') && s.context.notes !== s.context.notesAtQuestion ? 'a note came before the answer of the person' : null) },
     ],
     fields: [
-      { id: 'old-picture', label: 'The session has an old picture and does not know it', value: (s) => s.matches({ working: 'outdated' }) || (s.matches('asking') && s.context.news) },
-      { id: 'lane-behind', label: 'The lane lacks a landed change', value: (s) => s.context.behind },
-      { id: 'notes', label: 'Notes that the session got', value: (s) => s.context.notes },
+      { id: 'old-picture', label: 'Old picture', value: (s) => s.matches({ working: 'outdated' }) || (s.matches('asking') && s.context.news) },
+      { id: 'lane-behind', label: 'Lane behind the trunk', value: (s) => s.context.behind },
+      { id: 'notes', label: 'Notes', value: (s) => s.context.notes },
+      { id: 'told-full', label: 'Told in full', value: (s) => s.context.toldFull ?? 0 },
+      { id: 'told-line', label: 'Told in one line', value: (s) => s.context.toldLine ?? 0 },
       { id: 'old-decisions', label: 'Decisions on an old picture', value: (s) => s.context.oldDecisions, check: true },
     ],
-    pathKey: (s) => JSON.stringify([s.value, s.context.behind, s.context.news, s.context.waiting, cap(s.context.important), cap(s.context.notes), cap(s.context.notesAtQuestion), cap(s.context.oldDecisions)]),
+    pathKey: (s) => JSON.stringify([s.value, s.context.behind, s.context.news, cap(s.context.waitingFull ?? 0), cap(s.context.waitingLine ?? 0), cap(s.context.toldFull ?? 0), cap(s.context.toldLine ?? 0), cap(s.context.important), cap(s.context.notes), cap(s.context.notesAtQuestion), cap(s.context.oldDecisions)]),
   };
 }
 </script>
 <script data-part="module">
 function ProposedModule() {
   const { setup, assign } = XState;
-  const lands = assign({ behind: true, news: true, important: ({ context }) => context.important + 1, waiting: true });
+  const lands = assign({ behind: true, news: true, important: ({ context }) => context.important + 1, waitingFull: ({ context }) => context.waitingFull + 1 });
+  const related = assign({ behind: true, news: true, important: ({ context }) => context.important + 1, waitingLine: ({ context }) => context.waitingLine + 1 });
   const other = assign({ behind: true });
-  const fresh = assign({ behind: false, news: false, waiting: false });
-  const note = assign({ notes: ({ context }) => context.notes + (context.waiting ? 1 : 0), waiting: false });
+  const fresh = assign({ behind: false, news: false, waitingFull: 0, waitingLine: 0 });
+  const note = assign({
+    notes: ({ context }) => context.notes + (context.waitingFull + context.waitingLine > 0 ? 1 : 0),
+    toldFull: ({ context }) => context.toldFull + context.waitingFull,
+    toldLine: ({ context }) => context.toldLine + context.waitingLine,
+    waitingFull: 0,
+    waitingLine: 0,
+  });
   const ask = assign({ notesAtQuestion: ({ context }) => context.notes });
   const machine = setup({
     guards: {
@@ -1298,7 +1310,7 @@ function ProposedModule() {
   }).createMachine({
     id: 'session',
     initial: 'working',
-    context: { behind: false, news: false, waiting: false, important: 0, notes: 0, notesAtQuestion: 0, oldDecisions: 0 },
+    context: { behind: false, news: false, waitingFull: 0, waitingLine: 0, important: 0, notes: 0, toldFull: 0, toldLine: 0, notesAtQuestion: 0, oldDecisions: 0 },
     states: {
       working: {
         initial: 'current',
@@ -1307,7 +1319,8 @@ function ProposedModule() {
           current: {
             meta: { stage: 'Works, and its picture is right', kind: 'run' },
             on: {
-              USED_PART_CHANGED: { target: 'noteWaits', actions: lands },
+              SEEN_TEXT_REPLACED: { target: 'noteWaits', actions: lands },
+              USED_FILE_CHANGED: { target: 'noteWaits', actions: related },
               OTHER_PART_CHANGED: { target: 'current', actions: other },
               ACTION_ENDED: 'current',
               NEXT_ACT_DECIDED: 'current',
@@ -1321,7 +1334,8 @@ function ProposedModule() {
           noteWaits: {
             meta: { stage: 'Ends its current action, and a note waits', kind: 'wait' },
             on: {
-              USED_PART_CHANGED: { target: 'noteWaits', actions: lands },
+              SEEN_TEXT_REPLACED: { target: 'noteWaits', actions: lands },
+              USED_FILE_CHANGED: { target: 'noteWaits', actions: related },
               DAEMON_RESTARTED: 'noteWaits',
               ACTION_ENDED: { target: 'told', actions: note },
               PERSON_ASKED: { target: '#session.asking', actions: ask },
@@ -1331,7 +1345,8 @@ function ProposedModule() {
           told: {
             meta: { stage: 'Works, and knows what changed', kind: 'run' },
             on: {
-              USED_PART_CHANGED: { target: 'noteWaits', actions: lands },
+              SEEN_TEXT_REPLACED: { target: 'noteWaits', actions: lands },
+              USED_FILE_CHANGED: { target: 'noteWaits', actions: related },
               ACTION_ENDED: 'told',
               NEXT_ACT_DECIDED: 'told',
               CHANGE_TAKEN_IN: { target: 'current', actions: fresh },
@@ -1344,7 +1359,8 @@ function ProposedModule() {
       asking: {
         meta: { stage: 'Waits for the person', kind: 'you' },
         on: {
-          USED_PART_CHANGED: { target: 'asking', actions: lands },
+          SEEN_TEXT_REPLACED: { target: 'asking', actions: lands },
+          USED_FILE_CHANGED: { target: 'asking', actions: related },
           PERSON_ANSWERED: [
             { guard: 'noNews', target: 'working.current' },
             { guard: 'hasNews', target: 'working.told', actions: note },
@@ -1368,8 +1384,9 @@ function ProposedModule() {
   return {
     machine,
     events: [
-      ['USED_PART_CHANGED', 'Another session changes a used part'],
-      ['OTHER_PART_CHANGED', 'Another session changes another part'],
+      ['SEEN_TEXT_REPLACED', 'A landing replaces read text'],
+      ['USED_FILE_CHANGED', 'A landing changes a used file'],
+      ['OTHER_PART_CHANGED', 'A landing changes other files'],
       ['ACTION_ENDED', 'The current action ends'],
       ['NEXT_ACT_DECIDED', 'The session decides its next act'],
       ['CHANGE_TAKEN_IN', 'The session takes the change in'],
@@ -1380,20 +1397,22 @@ function ProposedModule() {
       ['SESSION_ENDED', 'The session ends'],
       ['NEXT_SESSION_STARTED', 'The next session of the lane starts'],
     ],
-    guardText: { laneHasTrunk: 'if the lane has each landed change', laneLacksTrunk: 'if the lane lacks a landed change', noNews: 'if no used part changed', hasNews: 'if a used part changed' },
-    guardReasons: { laneHasTrunk: 'the lane lacks a landed change', laneLacksTrunk: 'the lane has each landed change', noNews: 'a used part changed', hasNews: 'no used part changed' },
+    guardText: { laneHasTrunk: 'if the lane has each landed change', laneLacksTrunk: 'if the lane lacks a landed change', noNews: 'if no news waits', hasNews: 'if news waits' },
+    guardReasons: { laneHasTrunk: 'the lane lacks a landed change', laneLacksTrunk: 'the lane has each landed change', noNews: 'news waits', hasNews: 'no news waits' },
     rules: [
       { id: 'no-old-decision', text: 'After its current action ends, a session makes no decision on an old picture that nobody told it about.', check: (s) => (s.context.oldDecisions > 0 ? 'the session decided on an old picture' : null) },
       { id: 'no-extra-note', text: 'A session gets no more notes than there are landed changes that matter to it.', check: (s) => (s.context.notes > s.context.important ? 'the session got a note with no change behind it' : null) },
       { id: 'no-note-in-a-question', text: 'No note reaches a session while it waits for the person.', check: (s) => (s.matches('asking') && s.context.notes !== s.context.notesAtQuestion ? 'a note came before the answer of the person' : null) },
     ],
     fields: [
-      { id: 'old-picture', label: 'The session has an old picture and does not know it', value: (s) => s.context.waiting && !s.matches('ended') },
-      { id: 'lane-behind', label: 'The lane lacks a landed change', value: (s) => s.context.behind },
-      { id: 'notes', label: 'Notes that the session got', value: (s) => s.context.notes },
+      { id: 'old-picture', label: 'Old picture', value: (s) => s.context.waitingFull > 0 && !s.matches('ended') },
+      { id: 'lane-behind', label: 'Lane behind the trunk', value: (s) => s.context.behind },
+      { id: 'notes', label: 'Notes', value: (s) => s.context.notes },
+      { id: 'told-full', label: 'Told in full', value: (s) => s.context.toldFull ?? 0 },
+      { id: 'told-line', label: 'Told in one line', value: (s) => s.context.toldLine ?? 0 },
       { id: 'old-decisions', label: 'Decisions on an old picture', value: (s) => s.context.oldDecisions, check: true },
     ],
-    pathKey: (s) => JSON.stringify([s.value, s.context.behind, s.context.news, s.context.waiting, cap(s.context.important), cap(s.context.notes), cap(s.context.notesAtQuestion), cap(s.context.oldDecisions)]),
+    pathKey: (s) => JSON.stringify([s.value, s.context.behind, s.context.news, cap(s.context.waitingFull ?? 0), cap(s.context.waitingLine ?? 0), cap(s.context.toldFull ?? 0), cap(s.context.toldLine ?? 0), cap(s.context.important), cap(s.context.notes), cap(s.context.notesAtQuestion), cap(s.context.oldDecisions)]),
   };
 }
 </script>
@@ -1417,12 +1436,12 @@ const DEMO = {
   },
   "scenarios": [
     {
-      "key": "used-part",
-      "tab": "Change to a used part",
+      "key": "text-replaced",
+      "tab": "Text it read is replaced",
       "kind": "happy",
-      "story": "The session read a file. Another session lands a change to that file while this session is in the middle of an action.",
+      "story": "The session read a line. Another session lands a change that replaces that line, while this session is in the middle of an action.",
       "actions": [
-        "used-part-changed",
+        "seen-text-replaced",
         "action-ended",
         "next-act-decided",
         "change-taken-in",
@@ -1430,10 +1449,24 @@ const DEMO = {
       ]
     },
     {
-      "key": "other-part",
-      "tab": "Change to another part",
+      "key": "same-file",
+      "tab": "Same file, other part",
       "kind": "edge",
-      "story": "Another session lands a change to files that this session did not use. This session gets no note, and it meets the change at its own landing.",
+      "story": "Another session changes a part of a used file that this session did not read. The session gets one line, and it goes on with its work.",
+      "actions": [
+        "used-file-changed",
+        "action-ended",
+        "next-act-decided",
+        "next-act-decided",
+        "landing-started",
+        "change-taken-in"
+      ]
+    },
+    {
+      "key": "no-link",
+      "tab": "No link",
+      "kind": "edge",
+      "story": "Another session changes something that this session did not use. The session gets no note, and it meets the change at its own landing.",
       "actions": [
         "other-part-changed",
         "action-ended",
@@ -1447,10 +1480,9 @@ const DEMO = {
       "key": "takes-in-later",
       "tab": "Takes it in later",
       "kind": "staleness",
-      "story": "The session gets the note in the middle of a task. It goes on with the news in mind, and brings the change into its lane at the end of the task.",
+      "story": "The session gets the full note in the middle of a task. It goes on with the news in mind, and brings the change into its lane at the end of the task.",
       "actions": [
-        "action-ended",
-        "used-part-changed",
+        "seen-text-replaced",
         "action-ended",
         "next-act-decided",
         "next-act-decided",
@@ -1461,10 +1493,10 @@ const DEMO = {
       "key": "two-changes",
       "tab": "Two changes at once",
       "kind": "repeat",
-      "story": "Two changes land before the current action ends. The session gets one note that names both, and no second note.",
+      "story": "Two changes land before the current action ends. The session gets one note with both, and no second note.",
       "actions": [
-        "used-part-changed",
-        "used-part-changed",
+        "used-file-changed",
+        "seen-text-replaced",
         "action-ended",
         "action-ended",
         "next-act-decided"
@@ -1477,7 +1509,7 @@ const DEMO = {
       "story": "The session waits for an answer when the change lands. It must not act before the person answers.",
       "actions": [
         "person-asked",
-        "used-part-changed",
+        "seen-text-replaced",
         "next-act-decided",
         "person-answered",
         "next-act-decided"
@@ -1489,7 +1521,7 @@ const DEMO = {
       "kind": "lifecycle",
       "story": "The daemon restarts after the change lands and before the session gets the note.",
       "actions": [
-        "used-part-changed",
+        "seen-text-replaced",
         "daemon-restarted",
         "action-ended",
         "next-act-decided"
@@ -1501,7 +1533,7 @@ const DEMO = {
       "kind": "lifecycle",
       "story": "The session ends before it gets the note. The next session of the lane starts from the newest trunk.",
       "actions": [
-        "used-part-changed",
+        "seen-text-replaced",
         "session-ended",
         "next-session-started",
         "action-ended",
@@ -1514,14 +1546,14 @@ const DEMO = {
       "kind": "concurrency",
       "story": "This session starts its own landing directly after the other session landed.",
       "actions": [
-        "used-part-changed",
+        "seen-text-replaced",
         "landing-started",
         "change-taken-in",
         "landing-started"
       ]
     }
   ],
-  "about": "Question: when a change of another session lands, what does a running session learn, and when? This is a compare demo. Today is the trunk at f9ed6b2a: no part tells a session in the middle of a step that the trunk moved. \"Another session changes a part\" means that its landing puts the change on the trunk. \"Used\" means: the session read or changed a file that the landing changes, or it read an issue that the landing closes. The state \"The lane landed\" is an end state on purpose. Not modeled: a change that reaches the trunk from another computer, and the read of new lessons at each task boundary, which exists today. Not confirmed in the code: that a session today never fetches the trunk by its own choice in the middle of a step. Left out to keep the diagram readable: a daemon restart, a change of another part, and an end of the session in the states where they change nothing."
+  "about": "Question: when a change of another session lands, what does a running session learn, and when? This is a compare demo. Today is the trunk at f9ed6b2a: no part tells a session in the middle of a step that the trunk moved. The router has two levels. \"Read text\" is text that the session saw. \"A used file\" is a file that the session used, and the change is in a part that it did not read. A full note shows the old and the new text, with a size limit, when a landing replaces text that the session read. One line tells that another part of a used file changed, or that a landing closed an issue that the session read; the demo shows both of these as one event. All other landings give no note. Generated files give no note. The state \"The lane landed\" is an end state on purpose. Not modeled: a change that reaches the trunk from another computer, and the read of new lessons at each task boundary, which exists today. Left out to keep the diagram readable: some events in the states where they change nothing. Not confirmed in the code: that a session today never fetches the trunk by its own choice in the middle of a step."
 };
 </script>
 <!-- end of slot: config -->
