@@ -1057,10 +1057,14 @@ test('the landing pr opens the issue on GitHub', async () => {
     `land: opened #${made?.number} for a check of the lesson ${lesson}: https://github.com/lab/project/issues/${made?.number}\\u2028`,
   ]);
   expect(github().labels.filter((name) => name.toLowerCase() === checkLabel)).toEqual(['Lesson-Check']);
-  const calls = readFileSync(join(fixture, 'gh.log'), 'utf8').split('\n');
-  const merged = calls.findIndex((line) => /^PUT .*\/merge$/.test(line));
+  const calls = readFileSync(join(fixture, 'gh.log'), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => (JSON.parse(line) as { args: string[] }).args);
+  const merged = calls.findIndex((args) => args.includes('PUT') && args.some((arg) => arg.endsWith('/merge')));
   expect(merged).toBeGreaterThan(-1);
-  expect(calls.slice(merged)).not.toContain('POST repos/{owner}/{repo}/labels');
+  const labelPost = (args: string[]) => args.includes('POST') && args.includes('repos/{owner}/{repo}/labels');
+  expect(calls.slice(merged).filter(labelPost)).toEqual([]);
 
   const now = github();
   now.items.find(({ number }) => number === 5)?.labels.push('Lesson-Check');

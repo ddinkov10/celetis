@@ -85,6 +85,22 @@
         "state": "proposed",
         "detail": "A fake tool of a check logs each target input of each call, and its pair runner compares those inputs by default. This needs separate authorization."
       }
+    },
+    {
+      "id": "58d2183e-5edf-43b7-a034-76643cb4f259",
+      "requestDigest": "2a42021ea69ab5774ad7b7b62be120f8a69692e431aa33b4a46e188ea90969fb",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #662; claude child opus/high\n\nRecord of the check issue #662 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the recorded mistake of #256 in both shared fakes, and it rejects the mistake of #44 in setup status. The record names two more gaps than the claim: a tracked fake that does not use the shared function, and the compare between two sides, which has no tracked pair runner. Correction of the Fix section only: it now says which part is enforced and which parts stay text, in place of the proposal that the check replaces. The Rule section, the incidents, and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "probe-real-tool-semantics-behind-fakes"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: ghTarget and guardGh of tests/gh-target.ts, which tests/fake-gh.ts and tests/fake-github.ts call before each answer; the cases are in tests/integration/gh-target.test.ts. Each of the two fakes resolves the host and the repository of a call by the probed rules of gh 2.103.3, logs args, GH_HOST, GH_REPO, and the resolved target, and exits 1 for a call whose target is not its fixture repository. Parts that stay text: a fake that does not use tests/gh-target.ts, temporary or tracked, because no gate job looks for one (both incidents were in temporary fakes; scripts/README.md, \"The use of the lab\", only tells such a fake to use the function); the mistake of #44 in a caller other than setup status, because the fake answers GH_REPO=<foreign host>/<fixture> as the real gh does, so only a test that states the expected result of that caller can fail; a compare of the target inputs between two sides of a check, because no pair runner is tracked; which inputs choose the target for a tool other than gh; a later gh that changes the rules; a refusal that the code under test swallows, which only the log shows; and the time of the check, because the verify gate and the landing run no integration test, so the daily run or a run by hand finds a fault.",
+        "reference": "#662",
+        "evidence": "The curation child ran these checks on macOS at 9178a672. (1) The lane checkout: `bun --no-env-file --no-install --config=/dev/null --no-macros test --timeout=120000 ./tests/integration/gh-target.test.ts`: 16 pass, 0 fail. (2) Incident a44a3490 (#256): the call `api repos/{owner}/{repo}` with GH_REPO=other/repo on tests/fake-gh.ts gives exit 1 and \"gh: the fake serves github.com/lab/project; the call targets github.com/other/repo\". In a scratch copy where guardGh logs GH_REPO but does not use it for the target, which is the recorded mistake, the cases \"tests/fake-gh.ts answers only a call on its repository\" and \"tests/fake-github.ts answers only a call on its repository\" fail: 14 pass, 2 fail. (3) Incident 5d0e6b2a (#44): in a scratch copy where engine/lib/setup/status.ts sends GH_REPO=<host>/<owner>/<repo> with no GH_HOST and no login check, only the case \"setup status refuses a GitHub origin on a host with no login\" fails: 15 pass, 1 fail; stdout reads the labels and has no \"setup: invalid: origin:\" line. The same case also fails on the current engine with the two fakes of the base commit df0d92e7, so the old fakes could not show the difference. With all files of the copy restored: 16 pass. Not run: the original temporary fakes of #44 and #256, and a new probe of the real gh; the probes are the record of the lane in the spec of #662."
+      }
     }
   ]
 }
@@ -133,10 +149,18 @@ target input of each call between the two sides of the check.
 
 The repair of Task 1 of #256 added a compare part with the ordered tuples (method, endpoint,
 `GH_HOST`, `GH_REPO`) of each call of a non-daemon scenario, and a control that showed a
-difference for a changed `GH_REPO`. Proposed structural follow-up, which needs separate
-authorization: a fake tool of a check logs each target input of each call, and its pair runner
-compares them by default. This remains partly a text rule: which inputs choose a target is a
-judgment about each tool.
+difference for a changed `GH_REPO`.
+
+Enforced for the two shared fakes of `gh` since #662: `tests/fake-gh.ts` and `tests/fake-github.ts`
+take the target of each call from `tests/gh-target.ts`, which holds the probed rules of `gh` 2.103.3.
+They log each target input and the resolved target, and they refuse a call on another repository or
+host. `tests/integration/gh-target.test.ts` holds both recorded mistakes. The daily run runs that test,
+and the verify gate does not. A `GH_REPO` with a foreign host gets an answer, as from the real tool,
+so only a test that states the expected result of the caller finds the mistake of #44.
+
+The rest stays a text rule. A fake that does not use `tests/gh-target.ts` has no check, and both
+incidents were in temporary fakes. No tracked pair runner compares the logs. Which inputs choose a
+target is a judgment about each tool.
 
 ## Detection signature
 

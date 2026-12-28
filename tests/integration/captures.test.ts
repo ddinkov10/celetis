@@ -24,7 +24,7 @@ async function open(options: Parameters<typeof setup>[3] = { cloud: true }, mode
     readFileSync(join(fixture, 'gh', 'calls.log'), 'utf8')
       .trim()
       .split('\n')
-      .map((line) => JSON.parse(line));
+      .map((line) => JSON.parse(line).args);
   const otherWriter = (guard: string) => {
     const marker = join(fixture, 'pushes');
     writeFileSync(

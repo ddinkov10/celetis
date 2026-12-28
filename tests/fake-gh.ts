@@ -1,5 +1,6 @@
-import { appendFileSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { guardGh } from './gh-target.ts';
 
 type Entry = { event: string; [field: string]: unknown };
 type Item = {
@@ -127,7 +128,7 @@ function read(endpoint: string, query: URLSearchParams): unknown {
     return state.items.filter((each) => inState(each) && labelled(each)).map(issueRow);
   }
   if (endpoint === 'pulls') {
-    const head = query.get('head')?.replace('{owner}:', '');
+    const head = query.get('head')?.replace('lab:', '');
     const wanted = (each: Item) => each.state === query.get('state') && (!head || each.pull?.head === head);
     return state.items.filter((each) => each.pull && wanted(each)).map(pullRow);
   }
@@ -195,19 +196,17 @@ function change(method: string, endpoint: string, input: Record<string, unknown>
   return fail(`the fake has no ${method} ${endpoint}`);
 }
 
+const target = guardGh(args, 'lab/project', join(folder, 'gh.log')).endpoint ?? '';
 if (args[0] === 'auth') process.exit(0);
 let method = 'GET';
-let target = '';
 let input: Record<string, unknown> = {};
 for (let index = 1; index < args.length; index++) {
   const arg = args[index] ?? '';
   if (arg === '-X') method = args[++index] ?? '';
   else if (arg === '--input') input = JSON.parse(readFileSync(args[++index] ?? '', 'utf8'));
-  else if (!arg.startsWith('-')) target = arg;
 }
-appendFileSync(join(folder, 'gh.log'), `${method} ${target}\n`);
 if (target === 'user') reply(user);
-const [route = '', search = ''] = target.replace(/^repos\/\{owner\}\/\{repo\}\/?/, '').split('?');
+const [route = '', search = ''] = target.replace(/^\/?repos\/lab\/project\/?/i, '').split('?');
 if (method === 'GET') {
   const answer = read(route, new URLSearchParams(search));
   reply(args.includes('--paginate') ? [answer] : answer);

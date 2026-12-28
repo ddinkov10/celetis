@@ -371,6 +371,9 @@ test('an open PR in a shallow clone continues', async () => {
   await git('clone', '--depth', '1', `file://${join(project, '../origin.git')}`, second);
   await git('-C', second, 'config', 'user.name', 'second');
   await git('-C', second, 'config', 'user.email', 'second@example.com');
+  const github = 'https://github.com/example/project.git';
+  await git('-C', second, 'config', `url.${join(project, '../origin.git')}.insteadOf`, github);
+  await git('-C', second, 'remote', 'set-url', 'origin', github);
   expect(await git('-C', second, 'rev-parse', '--is-shallow-repository')).toBe('true');
 
   const entry = [process.execPath, ...bunArgs(celetisEntry, ['--agent', 'claude', 'worktree', '1'])];

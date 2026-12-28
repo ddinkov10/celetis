@@ -878,7 +878,9 @@ checks", gives the rule for a check with a fixture.
 - A check of the daemon, a run, or the board takes its issues from a fake `gh` first on `PATH`.
   That `gh` answers `gh api` from local files, for a local fixture repository with no remote, so
   the check needs no GitHub repository, no real issue, and no human step. A check can also set
-  `tracker: local` in the fixture, which needs no `gh`.
+  `tracker: local` in the fixture, which needs no `gh`. A fake `gh` that a check writes takes its
+  target from `tests/gh-target.ts`. In a fixture with no remote, give `up` the flag
+  `--env GH_REPO=<owner>/<repo>`, because the real `gh` has no target there.
 - A check of a Plane project takes its records from the fake Plane server. Run
   `bun scripts/fake-plane.ts <state file> [<port>]` in the lab. It listens on 127.0.0.1 and prints
   `fake-plane: http://127.0.0.1:<port>`. The workspace is `lab`, the project is `ABC`, and the key is
