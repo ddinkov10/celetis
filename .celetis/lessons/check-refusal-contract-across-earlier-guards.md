@@ -83,6 +83,21 @@
         "state": "proposed",
         "detail": "A temporary setup fixture builder could validate current configuration before probes of a later guard. This review adds no tracked test or helper; that work needs separate authorization."
       }
+    },
+    {
+      "id": "b9bdde1a-122e-419e-b737-66bac2fb8d81",
+      "requestDigest": "1c8d0f8299695e1061d0cca42e72317ebdb12ed36a7f09e306e413f41edbe800",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #655; claude child opus/high\n\nRecord of the check issue #655, under the reviewer rule for `not-needed`: say why the rule stays text. The earlier follow-up proposed a fixture builder that validates the configuration; this review replaces that proposal. This review read the guards in engine/setup.ts and engine/lib/config/core.ts, the file list of scripts/verify.ts, and the invalid fixtures of tests/integration/skill-entry.test.ts. It also ran readConfig of the lane on scratch fixtures: suite: product was refused with `need a relative path of a .ts file in the checkout`, and suite: product.ts was accepted. The rule text, the incidents, and the status do not change.",
+      "related": [
+        "check-refusal-contract-across-earlier-guards"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No check in code can reject the recorded mistake, so the rule stays text. Both mistakes were in temporary drivers, and scripts/verify.ts reads only tracked files. For #46, the configuration reader (engine/lib/config/core.ts, also behind engine/config.ts) refuses the fixture value suite: product. That refusal is the earlier guard of the incident, and it did not stop the wrong expectation. A driver can validate its fixture with that reader before it tests a later guard, but nothing makes a temporary driver do so. The proposed fixture builder has the same limit. A general refusal of invalid fixture configurations would reject correct fixtures: tests/integration/skill-entry.test.ts writes invalid ones on purpose. For #230, the refusal by the Git guard was correct, and only the expected diagnostic was wrong. Whether a check can require one diagnostic depends on the approved contract of the command, which no check can read from the driver.",
+        "reference": "#655"
+      }
     }
   ]
 }
