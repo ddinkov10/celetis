@@ -212,6 +212,7 @@ export const dispatchStatuses = ['ready', 'reported', 'closed', 'refused', 'stop
 export type DispatchStatus = (typeof dispatchStatuses)[number];
 export const capPrefix = 'CAP:';
 export const setupStatusClosing = (main: string) => `Run /celetis:setup in the main checkout: ${main}`;
+export const setupSuggestion = 'setup: suggestion: ';
 export const worktreePathLine = (path: string) => path;
 
 export type IssueArgument =
@@ -1101,7 +1102,7 @@ export const commands: readonly Entry[] = [
         ...reads,
       }),
     ],
-    `Reports the required wiring at the project root of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. With \`tracker: plane\`, it also checks the key, the server, the project, the role of the account, the states, and the labels of Plane. It reports a Plane server before v1.5.0 as a stop. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). When \`.celetis.yaml\` has the field \`trunk\`, it prints \`setup: trunk: <trunk>\`, which is no finding. For each deprecated field that \`.celetis.yaml\` has, it also prints \`setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\`, which is no finding. It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
+    `Reports the required wiring at the project root of the active checkout for the selected host, also from a subfolder or a lane worktree. The shared parts are \`origin\`, \`.celetis.yaml\` and its configured files, the Celetis block, the ignore and attribute lines, the setup record, and the workflow labels. With \`tracker: plane\`, it also checks the key, the server, the project, the role of the account, the states, and the labels of Plane. It reports a Plane server before v1.5.0 as a stop. For that host, it also reads the Claude imports and settings, the Codex restriction, or the OpenCode items of \`opencode.json\` and the plugin file \`.opencode/plugins/celetis.ts\`. Each finding is a stop or a suggestion (\`docs/setup.md\`, "\`setup status\`"). A valid \`.celetis.yaml\` with no field \`domains\` is a suggestion. When \`.celetis.yaml\` has the field \`trunk\`, it prints \`setup: trunk: <trunk>\`, which is no finding. For each deprecated field that \`.celetis.yaml\` has, it also prints \`setup: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\`, which is no finding. It writes nothing, runs no product file, and fetches nothing. In a checkout, a report with a finding ends with \`Run /celetis:setup in the main checkout: <path>\`. It exits ${exits.done} with no stop, ${exits.prerequisite} when missing or invalid wiring stops the work, and ${exits.blocked} when an observation is blocked`,
   ),
   entry(
     'agents',
@@ -1128,7 +1129,7 @@ export const commands: readonly Entry[] = [
         helped(2, 'Moves each part to a branch or a release tag; asks once.'),
       ),
     ],
-    `Updates the engine and the plugin of each host, and asks once in an interactive terminal. \`check\` is read-only: it prints one JSON array of the parts. \`--to <ref>\` moves each part to the head of the branch \`<ref>\` or to the release tag \`<ref>\` (\`vX.Y.Z\`). After an update or an up-to-date result, it runs \`celetis setup status\` in a project with \`.celetis.yaml\`. It prints what the project needs. This changes no exit code. \`plugins/celetis/README.md\`, "Updates", gives the steps. Any other form, and a \`<ref>\` that is no release tag and no valid branch name, exits ${exits.usage} with the usage line`,
+    `Updates the engine and the plugin of each host, and asks once in an interactive terminal. \`check\` is read-only: it prints one JSON array of the parts. \`--to <ref>\` moves each part to the head of the branch \`<ref>\` or to the release tag \`<ref>\` (\`vX.Y.Z\`). After an update or an up-to-date result, it runs \`celetis setup status\` in the main checkout of a project with \`.celetis.yaml\`. It prints what the project needs. For exit ${exits.done} or ${exits.prerequisite} of that command, it also prints each setup suggestion. This changes no exit code. \`plugins/celetis/README.md\`, "Updates", gives the steps. Any other form, and a \`<ref>\` that is no release tag and no valid branch name, exits ${exits.usage} with the usage line`,
   ),
   entry(
     'root',

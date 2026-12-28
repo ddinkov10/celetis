@@ -19,7 +19,8 @@ import { runGit } from '../process/git.ts';
 import { run } from '../process/process.ts';
 import { type Choice, planeConnection, services } from '../services/services.ts';
 import { fits } from '../state/schemas.ts';
-import { type Finding, findingLine, importTarget, isStop, statusReport, type Target } from './finding.ts';
+import { domainsFinding } from './domains.ts';
+import { checkoutLine, type Finding, findingLine, importTarget, isStop, statusReport, type Target } from './finding.ts';
 import { planeFindings, planePlace, readPlane } from './plane.ts';
 import { missingOptions, noField, unreadFields } from './priority-field.ts';
 import { parseSetupLock, placedRecord, type SetupRecord } from './record.ts';
@@ -693,7 +694,7 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
     out('Enter the main checkout of the project, then run /celetis:setup there');
     return exits.prerequisite;
   }
-  out(`setup: checkout ${checkout.active}`);
+  out(checkoutLine(checkout.active));
   out(`setup: host ${host}`);
   const status = new Status(checkout.active, host, true, checkout.folder ?? '');
   const config = await status.config();
@@ -705,6 +706,8 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   if (config?.worktreeSetup) await status.configured('worktreeSetup', config.worktreeSetup);
   await status.record();
   status.recordedHosts(checkout.main);
+  const domainless = config === null ? null : domainsFinding(config.domains);
+  if (domainless !== null) status.add(domainless);
   await status.instructions();
   await status.hostPart();
   const ignored = ignoreLines(status.folder);

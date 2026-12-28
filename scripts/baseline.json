@@ -156,6 +156,7 @@
 "launcher help":{"shape":{"additionalProperties":false,"properties":{},"type":"object"}},
 "line cap":{"shape":{"const":"CAP:"}},
 "line setup-status":{"shape":{"const":"Run /celetis:setup in the main checkout: <main>"}},
+"line setup-suggestion":{"shape":{"const":"setup: suggestion: "}},
 "line step-header Celetis step session":{"shape":{"const":"Celetis step session"}},
 "line step-header host":{"shape":{"const":"- host: <host>"}},
 "line step-header issue":{"shape":{"const":"- issue: #1"}},

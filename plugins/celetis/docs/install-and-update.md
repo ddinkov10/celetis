@@ -535,14 +535,25 @@ and the board shows none.
 
 After `✓ Celetis is up to date: <label>.` or the `Updated` line, the update checks the project. The main checkout of
 the current folder must hold a `.celetis.yaml` file. The update then runs `celetis setup status` of the
-installed engine, and it waits at most 60 seconds. The host is `--agent`, then `CELETIS_AGENT`. With
-neither, it is `claude` when installed, else the first installed plugin host. With no installed plugin
-host, no check runs. Exit 3 prints `update: this project needs /celetis:setup: open a fresh session in
-<main checkout>, run /celetis:setup, then run celetis daemon start`. Then it prints the report of
-`setup status` unchanged. Each other end prints `update: the check of this project did not complete; run celetis setup status in
-<main checkout>`. No end in 60 seconds prints the same line. Exit 0 prints nothing. These
-lines come after the lines above and change no exit code. `Nothing changed.`, a failure, and
-`update check` run no check.
+installed engine in that main checkout, and it waits at most 60 seconds. The host is `--agent`, then
+`CELETIS_AGENT`. With neither, it is `claude` when installed, else the first installed plugin host. With no
+installed plugin host, no check runs.
+
+Exit 3 prints `update: this project needs /celetis:setup: open a fresh session in <main checkout>, run
+/celetis:setup, then run celetis daemon start`. Then it prints the report of `setup status` unchanged.
+Each other end prints `update: the check of this project did not complete; run celetis setup status in
+<main checkout>`. No end in 60 seconds prints the same line.
+
+Exit 0 with suggestions prints the first line below, then one `•` line for each suggestion:
+
+```text
+update: a setup run is suggested for this project: open a fresh session in <main checkout> and run /celetis:setup
+  • <subject>: <cause>
+```
+
+A `•` line holds the text after `setup: suggestion: ` of one report line, unchanged. Exit 0 with no
+suggestion prints nothing. These lines come after the lines above and change no exit code.
+`Nothing changed.`, a failure, and `update check` run no check.
 
 `celetis update check` is read-only. It prints one JSON array of the parts. An installed part gives
 its folder, source, full ref (`ref`), target ref (`to`), installed revision, and target. The Claude

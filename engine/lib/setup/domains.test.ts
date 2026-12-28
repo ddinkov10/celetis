@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { configSchema, parseConfigText, validateConfig } from '../config/core.ts';
 import { editConfig } from '../config/edit.ts';
-import { domainsUpdate } from './domains.ts';
+import { domainsFinding, domainsUpdate } from './domains.ts';
 
 const base = `schema: ${configSchema}\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n`;
 const apply = (text: string, current: unknown, requested: Record<string, string>) => {
@@ -40,4 +40,14 @@ test('a list that is there is left, and a warning says so', () => {
     warning: '.celetis.yaml: domains is there; setup leaves it',
   });
   expect(domainsUpdate({}, {})).toEqual({ warning: '.celetis.yaml: domains is there; setup leaves it' });
+});
+
+test('a missing field is an optional finding, and an empty mapping is none', () => {
+  expect(domainsFinding(undefined)).toEqual({
+    kind: 'optional',
+    subject: '.celetis.yaml',
+    cause: 'no domains field; setup proposes the product areas',
+  });
+  expect(domainsFinding({})).toBeNull();
+  expect(domainsFinding({ profile: 'x' })).toBeNull();
 });

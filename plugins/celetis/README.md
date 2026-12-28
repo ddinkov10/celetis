@@ -736,11 +736,19 @@ last 100 majors get a guide line. The line asks nothing and changes no exit code
 `Nothing changed.`, a failure, `--to`, and `update check` print no such line.
 
 After `✓ Celetis is up to date` or the `Updated` line, the update checks the project, when the main checkout of
-the current folder holds a `.celetis.yaml` file. It runs `celetis setup status` of the installed engine.
-Exit 3 prints `update: this project needs /celetis:setup: open a fresh session in <main checkout>, run
+the current folder holds a `.celetis.yaml` file. It runs `celetis setup status` of the installed engine in
+that main checkout. Exit 3 prints `update: this project needs /celetis:setup: open a fresh session in <main checkout>, run
 /celetis:setup, then run celetis daemon start`, and then the report. Another end, or no end in 60
 seconds, prints `update: the check of this project did not complete; run celetis setup status in <main
 checkout>`. The check changes no exit code.
+
+Exit 0 with suggestions prints the first line below, then one `•` line for each suggestion. A `•` line holds
+the text after `setup: suggestion: `, unchanged. Exit 0 with no suggestion prints nothing.
+
+```text
+update: a setup run is suggested for this project: open a fresh session in <main checkout> and run /celetis:setup
+  • <subject>: <cause>
+```
 
 `celetis update check` is read-only. It prints one JSON array of the parts, and exits 0, or 6 when
 a part has an error.

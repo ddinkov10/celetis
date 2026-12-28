@@ -2,13 +2,15 @@
 
 ## Date
 
-2026-12-27
+2026-12-28
 
 ## Related
 
 - [Issue #484](https://github.com/ddinkov10/celetis/issues/484): the spec (the body of the issue, `Spec: 2026-12-13`).
   In this record, "The two classes", "Approaches", "Risks and limits", and "Assumptions of the session" name parts of
   it. [Issue #481](https://github.com/ddinkov10/celetis/issues/481) is its parent.
+- [Issue #551](https://github.com/ddinkov10/celetis/issues/551): the missing field `domains`, and the rule for a
+  new part that setup proposes, and where a suggestion shows.
 - [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): a start outside the project root, and the import of a subfolder project.
 - [Issue #483](https://github.com/ddinkov10/celetis/issues/483): the spec of the compatibility promise.
   [ADR-0199](0199-a-major-version-from-v4-keeps-what-its-releases-left-working.md) records its decision. The
@@ -83,6 +85,7 @@ maintainer does no act.
    | An invalid file, of which the record lists the file or a part | Stop |
    | An invalid file, of which the record lists nothing | Suggestion |
    | A missing label | Suggestion |
+   | A valid `.celetis.yaml` with no field `domains` | Suggestion |
 
    With no checkout, `setup status` ends at once with exit 3 and sorts nothing. A start outside the project root ends the same way, before the table applies ([ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md)).
 
@@ -130,16 +133,23 @@ maintainer does no act.
     - A feature that needs a new wiring item works as in the older release while the item is missing.
     - A release of the major that changes the form of an item still reads each record that an older release of the
       major wrote. The record reader accepts only known parts, so the old form stays a known part.
+    - A release that makes setup propose a new part gives `setup status` a finding for the missing part. The
+      finding ends when the person accepts or declines the part. The issue field `Priority` is the known
+      exception, because nothing records a no.
 
-    No wiring item is newer than the baseline v4.0.0, so no feature needs a fallback now. The gate sees no wiring
+    No feature needs a wiring item that is newer than the baseline v4.0.0, so no feature needs a fallback now. The gate sees no wiring
     ([ADR-0201](0201-the-verify-gate-refuses-a-break-of-the-declared-major.md)), so no check refuses a break of it.
 
 The maintainer picked approach A of the spec. In the specify session of 2026-12-13 on Claude Code, the session
 explained the three approaches. The maintainer answered: "A" (the spec, "Decisions of the maintainer", 2). The
 classes of the table that the maintainer did not pick are calls of the session (the spec, "Assumptions of the
 session"). These are the calls. `different` and a missing label are suggestions. A case variant of a label stays a
-stop. An unreadable file stays a stop. A suggestion shows only in the lane. The exception for `hold-landing` goes. The
+stop. An unreadable file stays a stop. A suggestion shows in the text of the lane and at the end of `celetis update`, and no
+place on the board shows it. The exception for `hold-landing` goes. The
 report text is a call too.
+
+The unattended specify session of #551 replaced one call: that a suggestion shows only in the lane. It also decided
+the row of the missing field `domains` and the rule of decision 10 for a new part.
 
 ## Constitution
 
@@ -175,7 +185,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 - **A shared project with two engine versions can stop.** The record reader refuses an unknown part. When one person
   runs setup with a newer release, an older engine on another machine reads the record as invalid and stops until its
   update. The promise of #483 does not cover an older release that reads what a newer one wrote.
-- A suggestion shows only in the text of the lane. No place on the board shows it.
+- A suggestion shows in the text of the lane and at the end of `celetis update`. No place on the board shows it.
 - Each act that adds a label costs one more read of the labels of the repository.
 - A project that setup wired for OpenCode before decision 12 of ADR-0160 starts its session. It gets a suggestion for
   the plugin file.

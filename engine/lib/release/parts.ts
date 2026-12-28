@@ -15,6 +15,7 @@ import {
   launcherForms,
   marker,
   setupStatusClosing,
+  setupSuggestion,
   stepHeader,
   unattendedHeader,
   worktreePathLine,
@@ -145,6 +146,7 @@ export function baselineOf(skills: readonly string[], markedSkills: readonly str
   parts['marker deferred'] = value(deferredMarker);
   parts['line cap'] = value(capPrefix);
   parts['line setup-status'] = value(setupStatusClosing('<main>'));
+  parts['line setup-suggestion'] = value(setupSuggestion);
   parts['line worktree'] = value(worktreePathLine('<path>'));
   const header = {
     issue: parseKey('1') as IssueKey,

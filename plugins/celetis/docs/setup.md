@@ -97,6 +97,7 @@ row that matches decides the class. "The record" is
 | A missing issue field `Priority` (GitHub only) | Suggestion |
 | An issue field `Priority` that lacks an option (GitHub only) | Suggestion |
 | Issue fields that `gh` cannot read (GitHub only) | Suggestion |
+| A valid `.celetis.yaml` with no field `domains` | Suggestion |
 
 These rules complete the table:
 
@@ -138,6 +139,9 @@ A later release of the same major obeys these rules:
 - A feature that needs a new wiring item works as in the older release while the item is missing.
 - A release that changes the form of an item still reads each record of an older release of the major.
   The record reader accepts only known parts, so the old form stays a known part.
+- A release that makes setup propose a new part gives `setup status` a finding for the missing part.
+  The finding ends when the person accepts or declines the part. The issue field `Priority` is the known
+  exception, because nothing records a no.
 
 ## `setup check`
 
@@ -236,9 +240,11 @@ runner](#the-e2e-runner).
 
 When `.celetis.yaml` has no `domains`, the session proposes a list of the product areas of the
 project, each with a short text. It asks one question: approve the list, change it, or skip. After
-a change, it shows the new list and asks again. With no areas found, it asks nothing and writes no
-field. The approval writes the list to a temporary file, and `setup write --domains-file <file>` writes it as
-`domains`. A skip writes `domains: {}`, so the question does not return. An unreadable or
+a change, it shows the new list and asks again. With no areas found, setup asks nothing and writes
+`domains: {}`. Its report says that the maintainer can fill the field by hand. The approval writes the
+list to a temporary file, and `setup write --domains-file <file>` writes it as
+`domains`. A skip writes `domains: {}`, so the question does not return. `setup status` names a missing
+field as a suggestion ([The two classes](#the-two-classes)). An unreadable or
 invalid file exits 2 before any write, with `--domains-file <file>: <the error line>`. When
 `domains` is there, setup warns `.celetis.yaml: domains is there; setup leaves it`. Setup does
 not own the field: the maintainer edits it by hand. `setup try` takes the option `--domains-file` and reads no file.

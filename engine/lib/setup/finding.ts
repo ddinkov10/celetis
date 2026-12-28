@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { printable } from '../config/core.ts';
-import { type ExitCode, exits, setupStatusClosing } from '../contract/contract.ts';
+import { type ExitCode, exits, setupStatusClosing, setupSuggestion } from '../contract/contract.ts';
 import type { SetupEntry, SetupRecord } from './record.ts';
 import { claimedSuperpowers, codexRules, opencodeConfig, opencodePlugin, settings } from './wiring.ts';
 
@@ -47,6 +47,8 @@ export function isStop(finding: Finding, record: SetupRecord | null, rulesThere:
 
 const shown = (text: string) => printable(text.replace(/[\t\r\n]+/g, ' '));
 
+export const checkoutLine = (path: string) => `setup: checkout ${printable(path)}`;
+
 export const findingLine = ({ kind, subject, cause }: Finding) => `setup: ${kind}: ${shown(subject)}: ${shown(cause)}`;
 
 export function statusReport(
@@ -60,8 +62,8 @@ export function statusReport(
   const lines = [
     ...(stopping.length ? stopping.map(findingLine) : ['setup: the required wiring is complete']),
     ...deprecated.map((notice) => `setup: deprecated: ${notice}`),
-    ...suggestions.map(({ subject, cause }) => `setup: suggestion: ${shown(subject)}: ${shown(cause)}`),
-    ...(findings.length ? [setupStatusClosing(main)] : []),
+    ...suggestions.map(({ subject, cause }) => `${setupSuggestion}${shown(subject)}: ${shown(cause)}`),
+    ...(findings.length ? [setupStatusClosing(printable(main))] : []),
   ];
   if (!stopping.length) return { lines, code: exits.done };
   return { lines, code: stopping.some(({ kind }) => kind === 'blocked') ? exits.blocked : exits.prerequisite };

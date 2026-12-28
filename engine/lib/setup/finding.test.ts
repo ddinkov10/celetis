@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { type Finding, importTarget, isStop, statusReport, type Target } from './finding.ts';
+import { checkoutLine, type Finding, importTarget, isStop, statusReport, type Target } from './finding.ts';
 import type { SetupEntry, SetupRecord } from './record.ts';
 import { codexRules, opencodeConfig, opencodePlugin, opencodePolicy, settings, superpowersPin } from './wiring.ts';
 
@@ -92,6 +92,16 @@ const closing = 'Run /celetis:setup in the main checkout: /p';
 
 test('statusReport says that the wiring is complete with no finding', () => {
   expect(report([])).toEqual({ lines: [complete], code: 0 });
+});
+
+test('a checkout path with control characters stays on one line', () => {
+  const path = '/p\nsetup: suggestion: x\x1b';
+  const escaped = '/p\\u000asetup: suggestion: x\\u001b';
+  expect(checkoutLine(path)).toBe(`setup: checkout ${escaped}`);
+  const optional: Finding = { kind: 'optional', subject: 's', cause: 'c' };
+  expect(statusReport([optional], () => false, path, []).lines.at(-1)).toBe(
+    `Run /celetis:setup in the main checkout: ${escaped}`,
+  );
 });
 
 test('statusReport keeps exit 0 with a suggestion', () => {

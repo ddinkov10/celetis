@@ -36,6 +36,7 @@ test('names each kind of part', () => {
     'status ready',
     'marker deferred',
     'line cap',
+    'line setup-suggestion',
     'line step-header issue',
     'line step-header recovery',
     'form issue <n> route <lane>',

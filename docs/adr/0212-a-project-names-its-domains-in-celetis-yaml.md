@@ -2,11 +2,13 @@
 
 ## Date
 
-2026-12-27
+2026-12-28
 
 ## Related
 
 - [Issue #540](https://github.com/ddinkov10/celetis/issues/540) holds the intent and the spec (`Spec: 2026-12-19`). Its sections "Approaches" and "Design" hold the pick that this record names.
+- [Issue #551](https://github.com/ddinkov10/celetis/issues/551) holds the spec of the write with no areas and of the suggestion.
+- [ADR-0200](0200-new-wiring-is-a-suggestion-and-only-broken-wiring-stops.md): a missing field is a suggestion of `setup status`.
 - [ADR-0006](0006-domain-routing-and-the-domain-skills-go.md): domain routing went. A domain label routes nothing, and no step reads it to decide its work.
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): each Celetis choice lives in `.celetis.yaml`. The list is such a choice.
 - [ADR-0196](0196-setup-keeps-the-config-schema-readable-by-the-plugin-of-the-session.md): the config schema goes from 7 to 8 with an empty conversion step.
@@ -30,7 +32,7 @@ A product has areas, for example authorization and profile. No issue says which 
 2. **The label.** The label `domain:<name>` marks a product area of an issue. It is not one of the fourteen labels ([ADR-0220](0220-a-landing-opens-an-issue-for-the-check-of-a-recurring-lesson.md), [ADR-0221](0221-a-person-starts-the-lane-quick.md)).
 3. **The command.** `issue <n> domain <name>[,<name>...]` sets the full set of the domains of an issue. It adds the labels of the names and removes each other `domain:` label. The name `none` removes each domain.
 4. **The agent rule.** The module `domain-label.md` tells a session to run the command before the route. Four sites cite it: the lane start, `triage`, the children of an epic, and "The move" of `bug`. It asks no question. A failure of a command of the step never stops a lane.
-5. **The proposal.** `/celetis:setup` proposes the list when the field is missing. One question: approve, change, or skip. A skip writes `domains: {}`.
+5. **The proposal.** `/celetis:setup` proposes the list when the field is missing. One question: approve, change, or skip. A skip writes `domains: {}`. With no areas found, setup asks nothing and also writes `domains: {}`. `setup status` names a missing field as a suggestion ([ADR-0200](0200-new-wiring-is-a-suggestion-and-only-broken-wiring-stops.md)).
 6. **No reader.** No step, lane, gate, or type label reads the domain to decide its work.
 
 ## Constitution
@@ -49,7 +51,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 ## Consequences
 
-- A project with no list sees no change in its lanes. Setup asks it one question.
+- A project with an empty list sees no change in its lanes. A project with no field sees one suggestion at each lane start until setup runs. Setup asks it one question when it finds areas.
 - A new domain needs a change that lands. A renamed domain leaves old labels on issues.
 - Issues classified before the list have no label until the maintainer sets one with the command.
 
