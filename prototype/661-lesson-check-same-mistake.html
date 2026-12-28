@@ -1184,11 +1184,6 @@ function TodayModule() {
     { guard: 'due', target: 'filed', actions: opened }, // check.ts:42 check.ts:65 lesson-check.ts:64
     { target: 'watching', actions: passed }, // check.ts:67
   ];
-  const settled = (stay) => ({
-    SAME_MISTAKE_AGAIN: { target: 'watching', actions: same }, // lesson-curation.md:50
-    OTHER_MISTAKE: { target: 'watching', actions: other }, // lesson-curation.md:50
-    LANDING_ENDED: { target: stay }, // check.ts:42 check.ts:65
-  });
   const machine = setup({
     guards: { due: ({ context }) => context.says === 'proposed' && context.total >= 2 && context.total > context.title },
   }).createMachine({
@@ -1210,22 +1205,25 @@ function TodayModule() {
           SAME_MISTAKE_AGAIN: { target: 'filed', actions: same }, // lesson-curation.md:50
           OTHER_MISTAKE: { target: 'filed', actions: other }, // lesson-curation.md:50
           LANDING_ENDED: { target: 'filed' }, // check.ts:65
-          CHECK_LANDED: { target: 'checked', actions: assign({ says: 'check', same: 0, answered: 0 }) }, // check.ts:101
-          REASON_LANDED: { target: 'text', actions: assign({ says: 'text', answered: ({ context }) => context.openedSame }) }, // check.ts:101
-          ISSUE_CLOSED_BY_PERSON: { target: 'declined', actions: assign({ answered: ({ context }) => context.openedSame }) }, // check.ts:65
+          CHECK_LANDED: { target: 'settled.checked', actions: assign({ says: 'check', same: 0, answered: 0 }) }, // check.ts:101
+          REASON_LANDED: { target: 'settled.text', actions: assign({ says: 'text', answered: ({ context }) => context.openedSame }) }, // check.ts:101
+          ISSUE_CLOSED_BY_PERSON: { target: 'settled.declined', actions: assign({ answered: ({ context }) => context.openedSame }) }, // check.ts:65
         },
       },
-      checked: {
-        meta: { stage: 'Check on the trunk', kind: 'ok', meaning: 'A check in code rejects the mistake, and the lesson names the check.' },
-        on: settled('checked'),
-      },
-      text: {
-        meta: { stage: 'Stays text, with the reason', kind: 'ok', meaning: 'No check can reject the mistake, and the lesson says why.' },
-        on: settled('text'),
-      },
-      declined: {
-        meta: { stage: 'Closed as not planned', kind: 'ok', meaning: 'A person closed the issue with no result.' },
-        on: { ...settled('declined'), LANDING_ENDED: [{ guard: 'due', target: 'filed', actions: opened }, { target: 'declined' }] }, // check.ts:65
+      settled: {
+        initial: 'checked',
+        on: {
+          SAME_MISTAKE_AGAIN: { target: 'watching', actions: same }, // lesson-curation.md:50
+          OTHER_MISTAKE: { target: 'watching', actions: other }, // lesson-curation.md:50
+        },
+        states: {
+          checked: { meta: { stage: 'Check on the trunk', kind: 'ok', meaning: 'A check in code rejects the mistake, and the lesson names the check.' } },
+          text: { meta: { stage: 'Stays text, with the reason', kind: 'ok', meaning: 'No check can reject the mistake, and the lesson says why.' } },
+          declined: {
+            meta: { stage: 'Closed as not planned', kind: 'ok', meaning: 'A person closed the issue with no result.' },
+            on: { LANDING_ENDED: { guard: 'due', target: '#lesson.filed', actions: opened } }, // check.ts:42 check.ts:65
+          },
+        },
       },
     },
   });
@@ -1293,12 +1291,6 @@ function ProposedModule() {
   const none = assign({ says: 'proposed', named: false });
   const opened = assign(openedNow((context) => context.same));
   const passed = assign({ missed: ({ context }) => missedNow(context) });
-  const settled = (stay) => ({
-    SAME_MISTAKE_AGAIN: { target: 'watching', actions: same },
-    OTHER_MISTAKE: { target: 'watching', actions: other },
-    REVIEW_NAMED_NONE: { target: 'watching', actions: none },
-    LANDING_ENDED: { target: stay },
-  });
   const machine = setup({
     guards: {
       due: ({ context }) => context.says === 'proposed' && context.named && context.same >= 3 && context.same > context.title,
@@ -1322,24 +1314,26 @@ function ProposedModule() {
         on: {
           SAME_MISTAKE_AGAIN: { target: 'filed', actions: same },
           OTHER_MISTAKE: { target: 'filed', actions: other },
-          REVIEW_NAMED_NONE: { target: 'filed', actions: none },
           LANDING_ENDED: { target: 'filed' },
-          CHECK_LANDED: { target: 'checked', actions: assign({ says: 'check', same: 0, title: 0, answered: 0 }) },
-          REASON_LANDED: { target: 'text', actions: assign({ says: 'text', answered: ({ context }) => context.openedSame }) },
-          ISSUE_CLOSED_BY_PERSON: { target: 'declined', actions: assign({ answered: ({ context }) => context.openedSame }) },
+          CHECK_LANDED: { target: 'settled.checked', actions: assign({ says: 'check', same: 0, title: 0, answered: 0 }) },
+          REASON_LANDED: { target: 'settled.text', actions: assign({ says: 'text', answered: ({ context }) => context.openedSame }) },
+          ISSUE_CLOSED_BY_PERSON: { target: 'settled.declined', actions: assign({ answered: ({ context }) => context.openedSame }) },
         },
       },
-      checked: {
-        meta: { stage: 'Check on the trunk', kind: 'ok', meaning: 'A check in code rejects the mistake, and the lesson names the check.' },
-        on: settled('checked'),
-      },
-      text: {
-        meta: { stage: 'Stays text, with the reason', kind: 'ok', meaning: 'No check can reject the mistake, and the lesson says why.' },
-        on: settled('text'),
-      },
-      declined: {
-        meta: { stage: 'Closed as not planned', kind: 'ok', meaning: 'A person closed the issue with no result.' },
-        on: { ...settled('declined'), LANDING_ENDED: [{ guard: 'due', target: 'filed', actions: opened }, { target: 'declined' }] },
+      settled: {
+        initial: 'checked',
+        on: {
+          SAME_MISTAKE_AGAIN: { target: 'watching', actions: same },
+          OTHER_MISTAKE: { target: 'watching', actions: other },
+        },
+        states: {
+          checked: { meta: { stage: 'Check on the trunk', kind: 'ok', meaning: 'A check in code rejects the mistake, and the lesson names the check.' } },
+          text: { meta: { stage: 'Stays text, with the reason', kind: 'ok', meaning: 'No check can reject the mistake, and the lesson says why.' } },
+          declined: {
+            meta: { stage: 'Closed as not planned', kind: 'ok', meaning: 'A person closed the issue with no result.' },
+            on: { LANDING_ENDED: { guard: 'due', target: '#lesson.filed', actions: opened } },
+          },
+        },
       },
     },
   });
@@ -1364,7 +1358,7 @@ const DEMO = {
   "title": "When a repeated mistake gets a check issue",
   "subtitle": "One lesson and the landings that read it. Pick a scenario, or click a step.",
   "freeStory": "Start with a lesson that has one incident, and click any step that the flow allows now.",
-  "groups": {},
+  "groups": {"settled": ["Settled until a new incident", "Settled"]},
   "scenarios": [
     {
       "key": "third-time",
@@ -1514,7 +1508,7 @@ const DEMO = {
       ]
     }
   ],
-  "about": "A throwaway model of issue 661. Question: does a landing open a check issue only when three or more incidents are the same mistake, and does a closed issue come back only for new evidence? Today models the trunk at 4f764416. Not confirmed in the code: none. In both flows, each new incident comes with a review that proposes a check, because a merge decides the follow-up again. After a check lands, the mistake of the proposed check is a new mistake: one that the landed check accepts. Its count starts at zero. No scenario shows a lifecycle case or a concurrency case: a landing keeps no state of its own, and the lock, a stopped landing, and a lost answer stay as the demo of issue 564 shows them. The limit of three open issues also stays and is not in the model. The states Check on the trunk, Stays text, and Closed as not planned are ends on purpose. A new incident opens each one again."
+  "about": "A throwaway model of issue 661. Question: does a landing open a check issue only when three or more incidents are the same mistake, and does a closed issue come back only for new evidence? Today models the trunk at 4f764416. Not confirmed in the code: none. In both flows, each new incident comes with a review that proposes a check, because a merge decides the follow-up again. After a check lands, the mistake of the proposed check is a new mistake: one that the landed check accepts. Its count starts at zero. No scenario shows a lifecycle case or a concurrency case: a landing keeps no state of its own, and the lock, a stopped landing, and a lost answer stay as the demo of issue 564 shows them. The limit of three open issues also stays and is not in the model. The event of a review that names no incident is only in the state with no issue, because only there it changes a result. A landing after a landed check or a landed reason changes nothing, so those states do not take that event. The states Check on the trunk, Stays text, and Closed as not planned are ends on purpose. A new incident opens each one again."
 };
 </script>
 <!-- end of slot: config -->
