@@ -1,4 +1,4 @@
-import type { Board, Card } from '../../engine/board/types.ts';
+import type { Board, CardPatch } from '../../engine/board/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import type { Locator, Page } from '../../engine/node_modules/@playwright/test/index.js';
 import { test } from './fixture.ts';
@@ -8,7 +8,9 @@ const key = (number: string) => number as IssueKey;
 const url = 'http://127.0.0.1/issue';
 const lines = ['first line', 'second line'];
 
-const session = (number: string, patch: Partial<Card> = {}) =>
+type SessionPatch = Partial<Extract<CardPatch, { state: 'works' | 'waits' | 'checks-step' | 'stopping' }>>;
+
+const session = (number: string, patch: SessionPatch = {}) =>
   card(key(number), {
     type: 'feature',
     step: 'implement',
@@ -24,7 +26,7 @@ const session = (number: string, patch: Partial<Card> = {}) =>
     ...patch,
   });
 
-const waits = (number: string, waitFor: 'dialog' | 'turn', patch: Partial<Card> = {}) =>
+const waits = (number: string, waitFor: 'dialog' | 'turn', patch: SessionPatch = {}) =>
   session(number, { state: 'waits', waitFor, ...patch });
 
 async function open(page: Page, board: string, number: string, shape: (next: Board) => void) {

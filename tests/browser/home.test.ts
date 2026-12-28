@@ -1,8 +1,8 @@
-import type { Board, Card } from '../../engine/board/types.ts';
+import type { Board, Card, CardPatch } from '../../engine/board/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import { expect, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
 import { test } from './fixture.ts';
-import { arrange, tabTo } from './scene.ts';
+import { arrange, card as sceneCard, tabTo } from './scene.ts';
 
 type Scene = {
   needs?: boolean;
@@ -37,17 +37,18 @@ const shape =
       samples = [0, 1, 2, 1, 3, 2],
     } = scene();
     const lab = Object.values(board.columns).flat()[0] as Card;
-    const card = (number: string, patch: Partial<Card>): Card => ({
-      ...lab,
-      number: number as IssueKey,
-      type: 'feature',
-      sessionId: null,
-      step: null,
-      state: null,
-      agent: null,
-      diff: null,
-      ...patch,
-    });
+    const { state, run, resume, assist, go, aside, ...fields } = lab;
+    const card = (number: string, patch: CardPatch): Card =>
+      sceneCard(number as IssueKey, {
+        ...fields,
+        number: number as IssueKey,
+        type: 'feature',
+        sessionId: null,
+        step: null,
+        agent: null,
+        diff: null,
+        ...patch,
+      });
     const ids = [...Array.from({ length: running }, (_, at) => `${911 + at}`), ...agents];
     const working = ids.map((number, at) =>
       card(number, {

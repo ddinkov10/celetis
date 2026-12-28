@@ -13,6 +13,7 @@ import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import type { APIRequestContext, Page } from '../../engine/node_modules/@playwright/test/index.js';
 import { expect } from '../../engine/node_modules/@playwright/test/index.js';
 import { test, titles } from './fixture.ts';
+import { card } from './scene.ts';
 
 useGrammar('local');
 
@@ -122,12 +123,12 @@ class Scene {
   }
 
   shape(board: Board): Board {
-    for (const card of Object.values(board.columns).flat()) {
-      const key = card.number;
-      if (!key || !this.tracked.includes(key)) continue;
-      card.run = true;
-      card.step = 'triage';
-      card.title = this.renames.get(key) ?? card.title;
+    for (const column of Object.values(board.columns)) {
+      for (const [at, one] of column.entries()) {
+        const key = one.number;
+        if (!key || !this.tracked.includes(key)) continue;
+        column[at] = card(key, { step: 'triage', title: this.renames.get(key) ?? one.title });
+      }
     }
     if (this.historyRows && !board.history) throw new Error('the lab read has no history');
     return {

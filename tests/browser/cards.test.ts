@@ -1,4 +1,4 @@
-import type { Card } from '../../engine/board/types.ts';
+import type { Card, CardPatch } from '../../engine/board/types.ts';
 import { rowHoldOf } from '../../engine/lib/resolver/hold.ts';
 import type { Next } from '../../engine/lib/resolver/lines.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
@@ -251,7 +251,7 @@ test('Go on a failed card is primary with no failure act or retry, secondary wit
     retry: null,
     actions: [],
   } as unknown as NonNullable<Card['failure']>;
-  const session = { state: 'failed' as const, sessionId: 's-1', agent: 'claude', go: true, run: false };
+  const session = { state: 'failed', sessionId: 's-1', agent: 'claude', go: true, run: false } satisfies CardPatch;
   await emptyScene(page, board, (next) => {
     next.columns.needs.push(card(A, { ...session, failure }));
     next.columns.needs.push(card(B, { ...session, failure: { ...failure, retry: { index: 1, at: Date.now() } } }));
@@ -298,9 +298,9 @@ const held = (decision: Next, blockers: Blocker[] = []) => {
 };
 const deferred = () => held({ kind: 'stop', reason: 'deferred' });
 const url = 'http://127.0.0.1/issue';
-const resume = { act: `celetis --agent <host> run resume ${A}`, actKind: 'resume', resume: true, aside: true } as const;
+const resume = { act: `celetis --agent <host> run resume ${A}`, actKind: 'resume' } as const;
 
-const withCard = async (page: Page, board: string, patch: Partial<Card>, column: 'needs' | 'waiting' = 'needs') => {
+const withCard = async (page: Page, board: string, patch: CardPatch, column: 'needs' | 'waiting' = 'needs') => {
   await page.addInitScript(`
     window.copied = [];
     Object.defineProperty(navigator, 'clipboard', {
@@ -358,7 +358,7 @@ test('a refused Bring back shows the line of the server', async ({ page, board }
 test('Bring back stays enabled when no run can start', async ({ page, board }) => {
   await emptyScene(page, board, (next) => {
     next.noRun = 'No run can start.';
-    next.columns.waiting.push(card(A, deferred()));
+    next.columns.waiting.push(card(A, { ...deferred(), assist: false }));
   });
   await page.goto(board);
   await go(page, 'Board');
@@ -732,6 +732,7 @@ test('a failed card with no run possible shows the disabled Run', async ({ page,
         state: 'failed',
         step: 'implement',
         run: false,
+        aside: false,
         failure: { ...unknownFailure, actions: [] } as unknown as NonNullable<Card['failure']>,
       }),
     );

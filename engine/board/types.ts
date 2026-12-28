@@ -157,7 +157,7 @@ export type CardFailure = Readonly<{
   retry: Readonly<{ index: 1 | 2; at: number }> | null;
   actions: readonly FailureAction[];
 }>;
-export type Card = {
+type CardFields = {
   sessionId: string | null;
   number: IssueKey | null;
   title: string;
@@ -167,7 +167,6 @@ export type Card = {
   agent: string | null;
   step: string | null;
   gate: string | null;
-  state: string | null;
   since: string;
   createdAt: string | null;
   comments: number | null;
@@ -175,12 +174,7 @@ export type Card = {
   actKind: ActKind | 'path' | null;
   reason: string | null;
   urgent: boolean;
-  assist: boolean;
   epicWait: Readonly<{ why: string; closed: number; total: number }> | null;
-  run: boolean;
-  resume: boolean;
-  go: boolean;
-  aside: boolean;
   stop?: { reason: string | null };
   epic: ParentEpic | null;
   pr: Pull | null;
@@ -198,6 +192,32 @@ export type Card = {
   landing?: 'runs' | 'waits' | null;
   failure?: CardFailure;
 };
+type CardActions<Run, Resume, Assist, Go, Aside> = Readonly<{
+  run: Run;
+  resume: Resume;
+  assist: Assist;
+  go: Go;
+  aside: Aside;
+}>;
+export type CardState =
+  | (Readonly<{ state: null }> & CardActions<boolean, false, false, false, false>)
+  | (Readonly<{ state: 'set-aside' }> & CardActions<boolean, boolean, false, false, false>)
+  | (Readonly<{ state: 'dirty-tree' }> & CardActions<false, false, false, false, boolean>)
+  | (Readonly<{ state: 'no-progress' }> & CardActions<boolean, boolean, false, false, boolean>)
+  | (Readonly<{ state: 'blocked' }> & CardActions<false, false, boolean, false, false>)
+  | (Readonly<{ state: 'failed' }> & CardActions<boolean, false, false, false, boolean>)
+  | (Readonly<{ state: 'failed' }> & CardActions<false, false, false, true, false>)
+  | (Readonly<{ state: 'held' | 'quota-wait' | 'slot-wait' | 'starts' }> &
+      CardActions<false, false, false, false, false>)
+  | (Readonly<{ state: 'works' | 'waits' | 'checks-step' | 'stopping' }> &
+      CardActions<false, false, false, true, false>);
+type StatePatch<S> = S extends CardState
+  ? S['state'] extends null
+    ? Partial<S>
+    : Partial<S> & Pick<S, 'state'>
+  : never;
+export type CardPatch = Partial<CardFields> & StatePatch<CardState>;
+export type Card = CardFields & CardState;
 export type Column = 'needs' | 'waiting' | 'running' | 'idle' | 'human';
 export type Columns = Record<Column, Card[]>;
 export type Placement = { noRun: string | null; columns: Columns };

@@ -545,6 +545,15 @@ sees a live session with no record during the takeover
 - The step bar of the details sheet shows the list of `flow.lanes` for the `type` of the card. A card
   whose step is not in that list, for example at `triage`, has none.
 
+The type `Card` ties `run`, `resume`, `assist`, `go`, and `aside` to `state`, so the compiler refuses
+another combination in typed code and in typed tests. It does not check:
+
+- raw JSON, a value with a cast, `Object.assign`, or a probe outside the compile;
+- `undefined` in a patch, or a write through a type with no `readonly`;
+- the other fields of a card, and its column;
+- the relation between two permitted fields;
+- the mock answers and the views other than `Card` and `CoordinatorView`.
+
 **The card.** A card shows, from the top:
 
 - the title, on at most two lines, with a dot for an unread change;

@@ -1,4 +1,4 @@
-import type { Board, Card } from '../../engine/board/types.ts';
+import type { Board, Card, CardPatch } from '../../engine/board/types.ts';
 import { rowHoldOf } from '../../engine/lib/resolver/hold.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import type { Page } from '../../engine/node_modules/@playwright/test/index.js';
@@ -9,10 +9,15 @@ const key = (number: string) => number as IssueKey;
 const url = 'http://127.0.0.1/issue';
 const primary = /(^| )bg-primary( |$)/;
 
-const waiting = (number: string, patch: Partial<Card> = {}) =>
+type WaitingPatch = Partial<Extract<CardPatch, { state: 'blocked' }>>;
+type SessionPatch = Partial<
+  Extract<CardPatch, { state: 'works' | 'waits' | 'checks-step' | 'stopping' } | { state: 'failed'; go?: true }>
+>;
+
+const waiting = (number: string, patch: WaitingPatch = {}) =>
   card(key(number), { state: 'blocked', reason: 'a decision', url, run: false, assist: true, ...patch });
 
-const session = (number: string, patch: Partial<Card> = {}) =>
+const session = (number: string, patch: SessionPatch = {}) =>
   card(key(number), {
     type: 'feature',
     step: 'plan',
@@ -227,7 +232,7 @@ test('the parts of Status stand in one order', async ({ page, board }) => {
     'a000901',
     needs(
       session('a000901', {
-        state: 'blocked',
+        state: 'failed',
         reason: 'a decision',
         actKind: 'sentence',
         act: 'Answer on the issue.',

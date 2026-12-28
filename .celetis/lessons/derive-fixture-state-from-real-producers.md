@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "derive-fixture-state-from-real-producers",
-  "description": "Runtime and browser fixtures expected or held derived state without the real state producer: a shared test helper kept a default that the producer does not give, and a review finding with a shaped view that no producer gives was accepted after a rerun",
+  "description": "Runtime and browser fixtures expected or held derived state without the real state producer: a shared test helper kept a default that the producer does not give for the state or for a no-run board, and a review finding with a shaped view that no producer gives was accepted after a rerun",
   "tags": [
     "e2e",
     "config",
@@ -12,10 +12,32 @@
     "false-positive",
     "ui"
   ],
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "status": "active",
-  "source": "The implement session of #577 on Claude Code, review of Task 8, 2026-12-27\n\nTask 2 of ddinkov10/celetis#631, implement step session\n\nVerify V4 of #325 (implement session, 2026-11-15): the capture script of the board diagnosis.\n\nThe implement session of ddinkov10/celetis#312 on Claude Code, Verify phase, 2026-11-14\n\nimplement session of #310 (Verify phase), 2026-11-13\n\nImplementation verification of ddinkov10/celetis#287\n\nTask 2 of ddinkov10/celetis#250, implement step session (child report to the coordinator)\n\nTask 3 of ddinkov10/celetis#141 (implement session, child t3-impl); recorded by the coordinator\n\nImplementation of ddinkov10/celetis#245, temporary verification correction",
+  "source": "capture in implement of #659\n\nThe implement session of #577 on Claude Code, review of Task 8, 2026-12-27\n\nTask 2 of ddinkov10/celetis#631, implement step session\n\nVerify V4 of #325 (implement session, 2026-11-15): the capture script of the board diagnosis.\n\nThe implement session of ddinkov10/celetis#312 on Claude Code, Verify phase, 2026-11-14\n\nimplement session of #310 (Verify phase), 2026-11-13\n\nImplementation verification of ddinkov10/celetis#287\n\nTask 2 of ddinkov10/celetis#250, implement step session (child report to the coordinator)\n\nTask 3 of ddinkov10/celetis#141 (implement session, child t3-impl); recorded by the coordinator\n\nImplementation of ddinkov10/celetis#245, temporary verification correction",
   "incidents": [
+    {
+      "id": "final-review-659-finding-2",
+      "date": "2026-12-28",
+      "action": "In #659 Task 1 the fixture of \"a failed card with no run possible shows the disabled Run\" set noRun and run: false, and kept the new default aside: true of card().",
+      "expected": "With noRun set, place.ts gives run: false and aside: false, so the fixture sets both.",
+      "observed": "The final reviewer probed card(A,{state:'failed',run:false}) and got run false, aside true. The card type and the browser tests passed.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "card(A,{state:'failed',step:'implement',run:false}) printed false true for run aside"
+      },
+      "inference": "The session corrected only the fixtures that the compiler or a test refused, and did not search the noRun fixtures.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "c4f30d2a",
+      "brief": ".celetis/scratch/plans/659.md Task 1 lesson rules name derive-fixture-state-from-real-producers",
+      "lesson": {
+        "name": "derive-fixture-state-from-real-producers",
+        "revision": "4f764416",
+        "digest": "07185f6e6594f172919f10d9fc6d8dc106061c34919e899eaae228cf5327e90e"
+      }
+    },
     {
       "id": "25e61e6a-84b2-4463-9040-14416c09deb1",
       "date": "2026-12-27",
@@ -214,7 +236,7 @@
       "revision": "40a31cb92ecce73591fc4c75321489240c5392fa plus the Idle scroll fix"
     }
   ],
-  "recurrences": 8,
+  "recurrences": 9,
   "reviews": [
     {
       "id": "6b06a4d9-8913-44c4-9181-015b1c981f26",
@@ -365,6 +387,37 @@
         "state": "proposed",
         "detail": "Gap of #645: the type CoordinatorView refuses only a coordinator view, so the verify gate accepted the new mistake. Proposed check: the type Card of engine/board/types.ts ties run, resume, assist, go, and aside to state, as PLACERS and the other placers of engine/board/place.ts give them, and card() of tests/browser/scene.ts takes its defaults from the state. The job 'tsc runtime' of scripts/verify.ts then refuses a fixture card with state 'blocked' and run: true. It needs separate authorization."
       }
+    },
+    {
+      "id": "a327ca97-60ce-4845-9e17-c8af41a855cb",
+      "requestDigest": "47fec3808bdea49f9b28b3d3da7894b7a5a268e95aefb7ac818c61019f8ce27a",
+      "date": "2026-12-28",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #659; claude child opus/high\n\nMerge (reviewer rule: merge a proposal into an active lesson that states the same rule, and keep every incident). The rule of the proposal is the shaped-card case of the active lesson: override each default of the helper that the producer does not give. The incident names that lesson as the examined lesson, with the diagnosis not-followed. This review read engine/board/place.ts (isOpen needs noRun === null, and it gives run, resume, assist, and aside), ran card(A,{state:'failed',step:'implement',run:false}) at c4f30d2a (run false, aside true), and read the fix of the lane, which corrects the two noRun fixtures of tests/browser/cards.test.ts. No live or historical lesson holds the incident. The survivor adds the other inputs of the producer, with noRun as the example, and the search after a new default. The cause stays labeled as inference. The rule widens no permission, weakens no check, and adds no network or credential act; it agrees with the principle test-behavior-not-implementation.",
+      "related": [
+        "override-action-defaults-in-each-no-run-fixture",
+        "derive-fixture-state-from-real-producers"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "Gap of the check of #659: the type Card ties the action fields to state and cannot see noRun, a field of the board, so the verify gate accepts card(A, { state: 'failed', run: false }) with aside: true in a fixture that sets noRun. Proposed check: emptyScene of tests/browser/scene.ts refuses a card with a true run, resume, assist, or aside while noRun is set. The verify gate does not run the browser tests, so the step verify gives its result."
+      }
+    },
+    {
+      "id": "a7c9ea9a-18f0-425a-91b6-ee9d1704b136",
+      "requestDigest": "2a5b833434d20fe447bd6fc6910288325f45308b04e5d49f5e1009535fa59132",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #659; claude child opus/high\n\nRecord of the check issue #659 (\"The record of a check issue\"). The claim of the lane is true: the check rejects the recorded mistake of #577, and the base accepted it. Correction of the Fix section only: its text on #577 said that the type Card still accepts state 'blocked' with run: true, and #659 now refuses it. The Rule section, the incidents, and the prior reviews are unchanged. This landing also merged the noRun incident of #659, which the check does not reject; the detail names that gap. The enforced part covers five fields of one type, so the lesson stays active.",
+      "related": [
+        "derive-fixture-state-from-real-producers"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: the type Card of engine/board/types.ts is a union on state that ties run, resume, assist, go, and aside to the state, and CardPatch gives the same rule to issueCard of engine/board/place.ts and to card() of tests/browser/scene.ts. The job 'tsc runtime' of scripts/verify.ts (tsconfig.runtime.json) compiles the tracked tests with it, so the verify gate refuses a typed card with another combination. Part that stays text: raw JSON, a cast, Object.assign, and a probe outside the compile (for example in .celetis/scratch/); undefined in a patch, and a write through a type with no readonly; the other fields of a card and its column (for example sessionId, failure, act, held, waitFor); the relation between two permitted fields (run and aside of a failed issue); the mock answers and the views other than Card and CoordinatorView; the acceptance of a finding by a rerun of the same shaped input; the incidents with a state that a producer gives at run time (#245, #141, #250, #287, #310, #312, #325); and the incident of #659 (final-review-659-finding-2): the type cannot see noRun, a field of the board. Still proposed for that last gap, not built: emptyScene of tests/browser/scene.ts refuses a card with a true run, resume, assist, or aside while noRun is set.",
+        "reference": "#659",
+        "evidence": "The curation child ran tsc -p tsconfig.runtime.json on copies outside the checkout. Recorded mistake of #577, card(A, { state: 'blocked', run: true }), with the lane code at e41d39dc: exit 1, tests/browser/zz-proof.ts(3,52): error TS2322: Type 'true' is not assignable to type 'false'. A typed Card with state 'blocked' and run: true: TS2322, Types of property 'run' are incompatible. card(A, { assist: true }) with no state: TS2345. A write to run of a card: TS2540. The same file at the base 45f1158d: exit 0. card(A, { state: 'blocked' }) at e41d39dc: exit 0, and it gives assist true and run false. The tests/browser/sheet.test.ts of e4e2452f (#577), which holds the recorded fixtures, with the lane code: exit 1, at the type of its wrapper parameters. Limits confirmed with exit 0: run: undefined in a patch, a write through { run: boolean }, a cast, and card(A, { state: 'failed', run: false }), which keeps aside: true."
+      }
     }
   ]
 }
@@ -391,6 +444,8 @@ In Task 2 of #631 on 2026-12-26, a reviewer reported that the Coordinator header
 
 In Task 8 of #577 on 2026-12-27, the browser tests of the details sheet built their cards with the shared helper `card()` of `tests/browser/scene.ts`, which sets `run: true`. The tests kept that default for blocked, session, and dirty cards. The producer `engine/board/place.ts` gives a blocked card `assist` and no `run`. The task review found the difference, and 0fb06c71 corrected the three fixtures. This lesson was not in the lines of the task.
 
+In Task 1 of #659 on 2026-12-28, `card()` got defaults from the state, and a failed card then had `aside: true`. The fixture of the test "a failed card with no run possible shows the disabled Run" set `noRun` and only `run: false`, so it kept `aside: true`. With `noRun` set, `engine/board/place.ts` gives `run: false` and `aside: false`. The card type and the browser tests passed. The final review found the difference, and the lane of #659 corrected that fixture and a second `noRun` fixture that kept `assist`. The lines of the task named this lesson.
+
 ## Root cause
 
 The source and retained output establish the #245 mismatch. Inferred: the fixture author assumed a boundary without reading its actual producer. No wider product defect is established.
@@ -411,6 +466,8 @@ For #631, inferred: a rerun with the same input proves the measurement, not the 
 
 For #577, observed: the brief of the task did not hold this lesson. Inferred: the plan selected it only for the task with the end-to-end test. Uncertain: whether the default of the helper would have hidden the difference also with the lesson.
 
+For #659, inferred: the session corrected only the fixtures that the compiler or a test refused, and did not search the fixtures with `noRun`. Observed: `noRun` is a field of the board and not of the card, so the type of a card cannot see it.
+
 ## Fix
 
 The temporary checks were corrected against the existing source. Proposed prevention remains text because derived state producers vary by project and by state. No new enforcement is claimed.
@@ -429,15 +486,17 @@ Proposed in #325, not enforced: a capture script reads and logs the stored view 
 
 Proposed in #631, not enforced: before a session accepts a finding that rests on a shaped view, it reads the producer of each shaped field and reruns the probe with a combination that the producer gives. Enforced since #645 for one part: the type `CoordinatorView` ties `actions` to `state`, so the `tsc` job of the verify gate refuses a typed view with another combination. Each other view and field has its own producer, so the rest of the rule stays text.
 
-Proposed in #577, not enforced: a test that shapes a card names the producer of each shaped field and overrides each default of the helper that the producer does not give for that state. The type of #645 covers only `CoordinatorView`. The type `Card` of `engine/board/types.ts` still accepts `state: 'blocked'` with `run: true`. A type that ties the action fields of a card to its state remains proposed work that needs separate authorization.
+Proposed in #577, not enforced: a test that shapes a card names the producer of each shaped field and overrides each default of the helper that the producer does not give for that state. The type of #645 covers only `CoordinatorView`. Enforced since #659 for the action fields of a card: the type `Card` of `engine/board/types.ts` ties `run`, `resume`, `assist`, `go`, and `aside` to `state`, and `card()` of `tests/browser/scene.ts` takes its defaults from the state, so the `tsc runtime` job of the verify gate refuses a typed card with `state: 'blocked'` and `run: true`. The other fields of a card, and an input that the type cannot see, stay text.
+
+Proposed in #659, not enforced: a check in `emptyScene` of `tests/browser/scene.ts` that refuses a card with a true `run`, `resume`, `assist`, or `aside` while `noRun` is set.
 
 ## Detection signature
 
-The board prints `celetis: <host> is not on PATH`; Run and Open agent controls are disabled; a Search for an Idle card lists no Run rows. A fixture card sets `state` and leaves `run`, `resume`, `assist`, `go`, or `aside` at the default of the helper. Two captures of different states show the same screen, or a capture of a toggle state shows the opposite state.
+The board prints `celetis: <host> is not on PATH`; Run and Open agent controls are disabled; a Search for an Idle card lists no Run rows. A fixture card sets `state` and leaves `run`, `resume`, `assist`, `go`, or `aside` at the default of the helper. A fixture sets `noRun`, and one of its cards has a true `run`, `resume`, `assist`, or `aside`. Two captures of different states show the same screen, or a capture of a toggle state shows the opposite state.
 
 ## Rule
 
-Applies when a runtime fixture must produce a derived state for a check, including a cached read model after its inputs change, a request that must still be unanswered at a later event (a stop, a restart, a timeout), the enabled state of a control that a case uses or a capture shows, each case of several cases that share one fixture (a board, a server, a lab, or one page whose state browser storage keeps over a fresh load), a shaped card, view, or mock answer that a test writes, also through a shared helper with default values, for the author of the test and for the plan or the coordinator that selects the lessons of the task, and a shaped view, a mock, or a patched answer that a review finding rests on, for the reviewer that reports the finding and for the session that reruns it before it accepts it. Action: trace that state to its real input producer, and choose inputs that satisfy the existing derivation. For a cached model, trace and use the supported refresh producer and its completion boundary before asserting the new model; a successful cached read alone is no evidence of refresh. When a shared helper starts the producer, read the input that the producer stored (for example the selection of a run record) before the case waits, and stop the case when it differs from the input that the derivation needs. For a request in flight, find the point where its producer answers, put the block before that point, and observe the unanswered request directly when the event begins. For a control of a page, list each external command and service that the page reads to enable it (for the Celetis board, the host commands `claude` and `codex` on PATH), and give the probe process a fake of each that answers its read and starts nothing. When several cases share one fixture, read the state that each case needs from the target before its first measurement, and stop the case on another state; a fresh page load does not reset the state that the page keeps in browser storage (for the Celetis board, the view and the open epic groups), so read that state too and restore it through the page's own control; restore a state that a case changed through its producer and its refresh, confirm the restored state, and run state-changing cases in sequence, not in a parallel batch. For a shaped card, view, or mock answer of a test, name the producer file of each shaped field, and override each default of the helper that the producer does not give for that state; a plan or a coordinator carries this lesson to each task that writes one. For a finding that rests on a shaped view, find the producer of each shaped field that the finding needs, and rerun the probe with a combination that the producer gives; a rerun of the same shaped input proves only the measurement. Check: for a cached model, retain the old snapshot, refresh completion, and new independently expected values, and do not accept a no-refresh control as fresh evidence. The case output shows the stored input next to the expected input before the wait, and shows a request in flight still unanswered when the event begins; a control with the block after the answer point fails that observation; before the first probe, the page shows no unavailable-host message, and each control that a case uses or a capture shows is enabled as on the real board; the evidence shows the state read before each case of a shared fixture (for captures of one page, the read view and open regions, equal to the state that the key of the capture names), and a control that leaves a changed state makes the next case refuse to start instead of measuring it; each shaped fixture of a test has only a combination that its producer gives; an accepted finding names the producer and the file line that gives its combination; and the fixture reaches the required state before the check accepts the scenario result.
+Applies when a runtime fixture must produce a derived state for a check, including a cached read model after its inputs change, a request that must still be unanswered at a later event (a stop, a restart, a timeout), the enabled state of a control that a case uses or a capture shows, each case of several cases that share one fixture (a board, a server, a lab, or one page whose state browser storage keeps over a fresh load), a shaped card, view, or mock answer that a test writes, also through a shared helper with default values, for the author of the test and for the plan or the coordinator that selects the lessons of the task, and a shaped view, a mock, or a patched answer that a review finding rests on, for the reviewer that reports the finding and for the session that reruns it before it accepts it. Action: trace that state to its real input producer, and choose inputs that satisfy the existing derivation. For a cached model, trace and use the supported refresh producer and its completion boundary before asserting the new model; a successful cached read alone is no evidence of refresh. When a shared helper starts the producer, read the input that the producer stored (for example the selection of a run record) before the case waits, and stop the case when it differs from the input that the derivation needs. For a request in flight, find the point where its producer answers, put the block before that point, and observe the unanswered request directly when the event begins. For a control of a page, list each external command and service that the page reads to enable it (for the Celetis board, the host commands `claude` and `codex` on PATH), and give the probe process a fake of each that answers its read and starts nothing. When several cases share one fixture, read the state that each case needs from the target before its first measurement, and stop the case on another state; a fresh page load does not reset the state that the page keeps in browser storage (for the Celetis board, the view and the open epic groups), so read that state too and restore it through the page's own control; restore a state that a case changed through its producer and its refresh, confirm the restored state, and run state-changing cases in sequence, not in a parallel batch. For a shaped card, view, or mock answer of a test, name the producer file of each shaped field, and override each default of the helper that the producer does not give for that state and for each other input of the fixture that the producer reads (for the Celetis board, a `noRun` that is not null makes `run`, `resume`, `assist`, and `aside` false); when a change gives a shared helper a new default, search each fixture that sets such an input, because a compiler or a test that passes does not show the difference; a plan or a coordinator carries this lesson to each task that writes one. For a finding that rests on a shaped view, find the producer of each shaped field that the finding needs, and rerun the probe with a combination that the producer gives; a rerun of the same shaped input proves only the measurement. Check: for a cached model, retain the old snapshot, refresh completion, and new independently expected values, and do not accept a no-refresh control as fresh evidence. The case output shows the stored input next to the expected input before the wait, and shows a request in flight still unanswered when the event begins; a control with the block after the answer point fails that observation; before the first probe, the page shows no unavailable-host message, and each control that a case uses or a capture shows is enabled as on the real board; the evidence shows the state read before each case of a shared fixture (for captures of one page, the read view and open regions, equal to the state that the key of the capture names), and a control that leaves a changed state makes the next case refuse to start instead of measuring it; each shaped fixture of a test has only a combination that its producer gives; an accepted finding names the producer and the file line that gives its combination; and the fixture reaches the required state before the check accepts the scenario result.
 
 ## Related lessons
 

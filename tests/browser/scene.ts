@@ -1,4 +1,4 @@
-import type { Board, Card, CoordinatorView, HistoryRow } from '../../engine/board/types.ts';
+import type { Board, Card, CardPatch, CardState, CoordinatorView, HistoryRow } from '../../engine/board/types.ts';
 import { permittedOf } from '../../engine/lib/coordinator/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import { expect as base, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
@@ -9,35 +9,59 @@ export const A = 'a000001' as IssueKey;
 export const B = 'b000002' as IssueKey;
 export const EPIC = 'e000009' as IssueKey;
 
-export const card = (number: IssueKey, patch: Partial<Card> = {}): Card => ({
-  sessionId: null,
-  number,
-  title: `title of ${number}`,
-  url: null,
-  domains: [],
-  type: 'bug',
-  agent: null,
-  step: 'triage',
-  gate: 'me',
-  state: null,
-  since: '2026-12-20T00:00:00Z',
-  createdAt: '2026-12-20T00:00:00Z',
-  comments: 0,
-  act: null,
-  actKind: null,
-  reason: null,
-  urgent: false,
-  assist: false,
-  epicWait: null,
-  run: true,
-  resume: false,
-  go: false,
-  aside: false,
-  epic: null,
-  pr: null,
-  rowHold: null,
-  ...patch,
-});
+export const cardDefaults = ({ state = null, go }: Pick<CardPatch, 'state' | 'go'>): CardState => {
+  const off = { run: false, resume: false, assist: false, go: false, aside: false } as const;
+  switch (state) {
+    case null:
+      return { ...off, state, run: true };
+    case 'set-aside':
+      return { ...off, state, run: true, resume: true };
+    case 'dirty-tree':
+      return { ...off, state, aside: true };
+    case 'no-progress':
+      return { ...off, state, run: true, resume: true, aside: true };
+    case 'blocked':
+      return { ...off, state, assist: true };
+    case 'failed':
+      return go ? { ...off, state, go } : { ...off, state, run: true, aside: true };
+    case 'held':
+    case 'quota-wait':
+    case 'slot-wait':
+    case 'starts':
+      return { ...off, state };
+    case 'works':
+    case 'waits':
+    case 'checks-step':
+    case 'stopping':
+      return { ...off, state, go: true };
+  }
+};
+
+export const card = (number: IssueKey, patch: CardPatch = {}): Card =>
+  ({
+    sessionId: null,
+    number,
+    title: `title of ${number}`,
+    url: null,
+    domains: [],
+    type: 'bug',
+    agent: null,
+    step: 'triage',
+    gate: 'me',
+    since: '2026-12-20T00:00:00Z',
+    createdAt: '2026-12-20T00:00:00Z',
+    comments: 0,
+    act: null,
+    actKind: null,
+    reason: null,
+    urgent: false,
+    epicWait: null,
+    epic: null,
+    pr: null,
+    rowHold: null,
+    ...cardDefaults(patch),
+    ...patch,
+  }) satisfies Omit<Card, 'state'> & { state: unknown } as Card;
 
 export const landed = (number: IssueKey, committedAt: string): HistoryRow => ({
   number,

@@ -1,9 +1,9 @@
-import type { Board, Card, CoordinatorView, UpdateResponse } from '../../engine/board/types.ts';
+import type { Board, Card, CardPatch, CoordinatorView, UpdateResponse } from '../../engine/board/types.ts';
 import { permittedOf } from '../../engine/lib/coordinator/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import { expect, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
 import { test } from './fixture.ts';
-import { arrange } from './scene.ts';
+import { arrange, card as sceneCard } from './scene.ts';
 
 const minutes = (count: number) => new Date(Date.now() - count * 60_000).toISOString();
 
@@ -21,18 +21,19 @@ const coordinator = (): CoordinatorView => ({
 
 const shape = (board: Board): Board => {
   const lab = Object.values(board.columns).flat()[0] as Card;
-  const card = (number: string, patch: Partial<Card>): Card => ({
-    ...lab,
-    number: number as IssueKey,
-    type: 'feature',
-    sessionId: null,
-    step: null,
-    state: null,
-    agent: null,
-    diff: null,
-    domains: [],
-    ...patch,
-  });
+  const { state, run, resume, assist, go, aside, ...fields } = lab;
+  const card = (number: string, patch: CardPatch): Card =>
+    sceneCard(number as IssueKey, {
+      ...fields,
+      number: number as IssueKey,
+      type: 'feature',
+      sessionId: null,
+      step: null,
+      agent: null,
+      diff: null,
+      domains: [],
+      ...patch,
+    });
   const entry = (number: string, state: 'running' | 'error' | 'me-gate', activeHost: 'claude' | null) => ({
     number: number as IssueKey,
     state,

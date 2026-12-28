@@ -77,13 +77,13 @@ const everything = (next: Board) => {
     }),
   );
   next.columns.running.push(
-    card(B, { state: 'runs' }),
+    card(B, { state: 'works' }),
     card(I, { state: 'starts' }),
     card(K, { state: 'stopping', stop: { reason: null } }),
     card(L, { state: 'checks-step', sessionId: 'l-1' }),
     card(M, { state: 'slot-wait', reason: SLOT_WAIT }),
   );
-  next.columns.idle.push(card(D, { state: 'done' }), card(J), card(O, { state: 'set-aside', run: true, resume: true }));
+  next.columns.idle.push(card(D), card(J), card(O, { state: 'set-aside', run: true, resume: true }));
   next.columns.human.push(card(E, { gate: 'human' }), {
     ...card(V, { state: 'works', sessionId: 'v-1' }),
     number: null,
@@ -199,7 +199,7 @@ test('the numbers of the other areas set tabular digits', async ({ page, board }
   await emptyScene(page, board, (next) => {
     everything(next);
     next.domains = ['x', 'y'];
-    next.columns.running = [card(B, { state: 'runs', domains: ['x'] })];
+    next.columns.running = [card(B, { state: 'works', domains: ['x'] })];
     next.slots = { ...next.slots, max: 2, working: 1 };
   });
   await page.goto(board);
