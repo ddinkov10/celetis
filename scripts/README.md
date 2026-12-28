@@ -773,6 +773,81 @@ days before the next tag push. When the step `Stage` fails with an auth error (`
 `ENEEDAUTH`), read `npm trust list celetis`. When it lists no connection for `release.yml`, add the
 publisher again by step 2, and rerun the failed job.
 
+## The move probe
+
+`scripts/move-probe.ts <list>` compares each listed moved body of a base commit with its target file.
+Run it in a checkout of this repository, before the commit of a move. It writes nothing:
+
+```sh
+BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-install --config=/dev/null --no-macros scripts/move-probe.ts /absolute/list.json
+```
+
+`<list>` is a JSON file, normally in the scratch folder of the session. This example shows the fields.
+Its paths and numbers are not of a real move:
+
+```json
+{
+  "base": "<commit>",
+  "moves": [
+    {
+      "from": "engine/lib/old/old.ts",
+      "lines": [40, 58],
+      "to": "engine/lib/new/new.ts",
+      "indent": -4,
+      "uses": 2,
+      "edits": [{ "old": "read(path)", "new": "io.read(path)" }]
+    }
+  ]
+}
+```
+
+- `base`: the source revision. The script resolves it to a commit one time.
+- `from` and `lines`: the file at the base, and the first and the last line of the body, counted from 1,
+  both included.
+- `to`: the file in the working tree, relative to the checkout.
+- `indent`: optional, 0 without it. The number of spaces that each nonempty line gains, or loses with a
+  minus sign.
+- `uses`: optional, 1 without it. The number of places in the target file that hold this body. When a
+  short body also stands elsewhere, add neighbor lines to the range.
+- `edits`: optional. The listed wiring edits. Each `old` text occurs exactly one time in the source body,
+  can span lines, and no two overlap. `new` replaces it. Both have the indentation of the source.
+
+The cases of `engine/lib/code-move/code-move.test.ts` show what the comparison passes and refuses:
+
+- A match uses whole lines, so a changed copy is no match, also when the old text stands inside a
+  longer line.
+- A body passes only when the number of its matches equals `uses`. A missing copy fails, and a copy too
+  many fails too.
+- Nothing is trimmed, no white space is ignored, and both files are compared as bytes.
+- A template literal over several lines keeps its text when the code around it moves to another depth.
+  So `indent` does not fit its inner lines. List that body as neighbor ranges: the lines around the
+  literal with `indent`, and the inner lines without it.
+
+For each body, one line starts with `ok`, `MISSING`, or `EXTRA`. It gives the source path, the range,
+the number of edits, the target path, the count, the expected count, and the line of each match. The
+last line is `move: <n> bodies, <m> failed`.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Each body passed. |
+| 5 | One or more bodies failed. The script checks each body first. |
+| 2 | The list or the command line is not valid. Examples are bad JSON, an unknown field, and an empty `moves`. Other examples are a range outside the file, and an `old` text that is not in the body one time. |
+| 3 | The base is no commit of the checkout, the base has no such file, or the target file does not exist. |
+| 6 | Git or a file read failed for another reason, for example a list file that does not exist. |
+
+With exit 2, 3, or 6 the script prints no `move:` line.
+
+The probe does not check these parts:
+
+- That a session runs it.
+- That the list is complete. A moved body that the list does not name is not compared.
+- That each listed edit is a wiring edit. An edit can hold a changed body, and the probe passes it.
+- That the range and `uses` are right. When an unlisted identical line stands elsewhere in the target and
+  the real copy is wrong, the count can still agree. The line of each match shows the place.
+- That the neighbor ranges of one body stand together in the target. The probe compares each range by
+  itself.
+- That the session copies with a program.
+
 ## The Herdr lab
 
 `scripts/herdr-lab.ts` runs a runtime check that uses the Herdr app or the hc core, away from the

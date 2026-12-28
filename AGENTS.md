@@ -125,6 +125,12 @@ BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-instal
   shell.
 - The gate reads `git ls-files -z`: stage a new file before the gate. Give each new file type a
   check or an explicit role in `scripts/verify.ts`.
+- A change that moves code between files with no behavior change (a move, a split, an extraction)
+  runs `scripts/move-probe.ts` before the commit. Each listed body passes, and the report gives the
+  last line of the script. Read `scripts/README.md`, "The move probe", for the list and the command.
+  The lesson `.celetis/lessons/move-code-by-byte-copy-and-compare-each-moved-body.md` asks for a
+  probe that fails on a changed byte. Show no such control by hand. Unit tests of the gate show that
+  the comparison of this probe fails one changed byte in a listed body.
 - Author each first-party program in TypeScript. Bun 1.4.4 or later runs commands. After an edit of
   the source of a generated file, run `scripts/build.ts` (`--check` compares without writes). It
   uses exactly Bun 1.4.4 (`scripts/README.md`, "The build").

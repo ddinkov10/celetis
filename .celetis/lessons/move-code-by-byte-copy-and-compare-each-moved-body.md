@@ -85,6 +85,22 @@
         "state": "proposed",
         "detail": "A shared move-probe helper that counts the matches of each moved body at line bounds, so that each build does not write its own probe. It needs separate authorization."
       }
+    },
+    {
+      "id": "a41e8a79-2d4e-480e-a631-94ce34e04c57",
+      "requestDigest": "a9e7ac27c85ebea416ba7b480aa05390674e38aba3a21fd7a85973818c35e7bd",
+      "date": "2026-12-28",
+      "decision": "edit",
+      "source": "agent review: lesson curation in the landing of #663; claude child opus/high\n\nRecord of the check issue #663 (\"The record of a check issue\"). The claim of the lane is true: the move probe rejects the recorded mistakes of #269 and #289. The record names one more gap than the claim: two equal entries of a list can each pass on one copy. Correction of the Fix section only: it now names the check and the parts that stay text, in place of the proposal of a shared helper and the reason that the project keeps no tracked tests, which ADR-0029 no longer says. The Rule section, the incidents, and the prior reviews are unchanged. The decision widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "move-code-by-byte-copy-and-compare-each-moved-body"
+      ],
+      "followUp": {
+        "state": "verified",
+        "detail": "Check: the move probe, scripts/move-probe.ts with the pure module engine/lib/code-move/code-move.ts. Its unit tests in engine/lib/code-move/code-move.test.ts run in the unit job of the verify gate. The probe matches each listed body of the base commit in its target file at line bounds, after only the listed edits, and exits 5 when the number of matches is not the stated number of uses. Parts that stay text: that a session runs the probe, which a rule in AGENTS.md orders and no gate job checks; that the list is complete; that each listed edit is a wiring edit, because the probe passes an edit that holds a changed body; that the range and uses are right, because an unlisted identical line, or two equal entries of the list, can hide a wrong copy; that the neighbor ranges of one body stand together; and that the session copies with a program.",
+        "reference": "#663",
+        "evidence": "The curation child ran these checks on macOS at 1c232fb4. (1) The unit tests of code-move.test.ts: 30 pass, 0 fail. The cases \"a moved regex line with a dropped escape (#269)\", \"one changed byte in the second copy\" and \"one changed byte in the copy\" hold the recorded mistakes, and each finds fewer matches than the stated uses. (2) The real script on the recorded code, with the target files in a scratch folder. For #269, line 41 of engine/board/history.ts at 526043f5^ without the escape of the space: \"MISSING ... 0 of 1 at no line\", \"move: 1 bodies, 1 failed\", exit 5; the intact file: exit 0. For #289, base line 1101 of engine/lib/run-engine.ts at 7c504ee, against engine/lib/run-activities.ts at 098be477 with one changed byte in the second copy: \"MISSING ... 1 of 2 at lines 1389\", exit 5; the intact file: \"2 of 2 at lines 1389, 1494\", exit 0. For #289, base line 1460 with two spaces less indentation, as a constructed copy at line 1534 of that file with one changed byte: \"MISSING ... 0 of 1 at no line\", exit 5, while a substring test still found the body in line 293; the intact copy: exit 0."
+      }
     }
   ]
 }
@@ -105,7 +121,9 @@ Inference for #289: a substring test proves that the text exists somewhere, not 
 
 ## Fix
 
-Proposed prevention, not proven enforcement: move each body with a programmatic copy from the source revision, keep the wiring edits separate, and compare each moved body with its source before the commit: match it at line bounds and count its copies (#289), not only find it as a substring. A structural follow-up needs separate authorization: a shared move-probe helper that counts matches at line bounds, so that each build does not write its own probe. The rule stays text, because the project keeps no tracked tests (ADR-0029) and a move has no fixed shape that a gate check can name.
+Proposed prevention, not proven enforcement: move each body with a programmatic copy from the source revision, keep the wiring edits separate, and compare each moved body with its source before the commit: match it at line bounds and count its copies (#289), not only find it as a substring.
+
+The comparison is a shared check since #663: `scripts/move-probe.ts <list>`, on the pure module `engine/lib/code-move/code-move.ts`. It matches each listed body at line bounds, counts the matches, and fails when the count is not the stated number of uses. The unit tests in `engine/lib/code-move/code-move.test.ts` hold the recorded mistakes, and the `unit` job of the verify gate runs them. No gate job runs the probe on a move, because a move has no fixed shape that a gate check can name. These parts stay text: that a session runs the probe (a rule in `AGENTS.md` orders it); that the list is complete; that each listed edit is a wiring edit; that the range and the uses are right; that the neighbor ranges of one body stand together; and that the session copies with a program.
 
 ## Detection signature
 
