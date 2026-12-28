@@ -1282,7 +1282,7 @@ function TodayModule() {
     { id: 'reply', label: 'Last reply in the channel', value: (s) => s.context.reply },
   ];
   const rules = [
-    { id: 'reach', text: 'A question that waits for you shows in the channel, or the board says that the call failed.',
+    { id: 'reach', text: 'A question that waits for you shows in the channel, or the coordinator session says that the call failed.',
       check: (s) => (isWaiting(s) && !/channel|failed/.test(s.context.place) ? 'the question shows only in: ' + s.context.place : null) },
     { id: 'one-answer', text: 'A run gets at most one answer to a question.',
       check: (s) => (s.context.answers > 1 ? 'the run got ' + s.context.answers + ' answers' : null) },
@@ -1343,7 +1343,7 @@ function ProposedModule() {
             meta: { stage: 'The question goes to the channel', kind: 'run' },
             on: {
               COMMENT_APPEARS: { target: 'waits', actions: posted },
-              COMMENT_REFUSED: { target: 'waits', actions: assign({ place: 'the coordinator session; the board says that the call failed' }) },
+              COMMENT_REFUSED: { target: 'waits', actions: assign({ place: 'the coordinator session, which says that the call failed' }) },
               CONNECTION_DROPS: 'checks',
               DAEMON_RESTARTS: 'checks',
             },
@@ -1412,7 +1412,7 @@ function ProposedModule() {
     { id: 'reply', label: 'Last reply in the channel', value: (s) => s.context.reply },
   ];
   const rules = [
-    { id: 'reach', text: 'A question that waits for you shows in the channel, or the board says that the call failed.',
+    { id: 'reach', text: 'A question that waits for you shows in the channel, or the coordinator session says that the call failed.',
       check: (s) => (isWaiting(s) && !/channel|failed/.test(s.context.place) ? 'the question shows only in: ' + s.context.place : null) },
     { id: 'one-answer', text: 'A run gets at most one answer to a question.',
       check: (s) => (s.context.answers > 1 ? 'the run got ' + s.context.answers + ' answers' : null) },
