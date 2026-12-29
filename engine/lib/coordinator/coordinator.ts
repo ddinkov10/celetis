@@ -12,6 +12,7 @@ import {
   textLimit,
 } from '../daemon/types.ts';
 import { type Host, isHost } from '../host/names.ts';
+import { usageAttemptSchema } from '../host/usage.ts';
 import { processState } from '../process/identity.ts';
 import { run } from '../process/process.ts';
 import { type RunInput, type RunView, unwatched } from '../run/engine.ts';
@@ -183,6 +184,7 @@ export async function paste(terminal: string, text: string, exec: Exec, kept: Ke
 type RunTarget = Readonly<{
   view: RunView;
   terminal: string;
+  endedTurn: number | null;
   dialog(kind: DialogKind | null): { status: number; answer: Refusal };
 }>;
 
@@ -230,7 +232,7 @@ export async function withRun(
         `${name}: the session of #${number} has no live host in ${whereOf(view, number)}; no text is sent`,
         exits.prerequisite,
       );
-    return work({ view, terminal, dialog });
+    return work({ view, terminal, endedTurn: settled.has(seen.status) ? seen.turn : null, dialog });
   });
 }
 
@@ -275,6 +277,9 @@ export const coordinatorShape = z.strictObject({
   session: z.string().nullable(),
   prompt: filled,
   startedAt: count,
+  mode: z.enum(['user', 'auto']).optional(),
+  // The daemon removes the capture folder with this name.
+  usage: usageAttemptSchema.refine(({ id }) => uuidText.safeParse(id).success).optional(),
 });
 
 export function createCoordinator({
@@ -427,7 +432,7 @@ export function createCoordinator({
   };
 
   return {
-    open: (selection, quiet = false) => session.open(selection, quiet),
+    open: (selection, quiet = false) => session.open(selection, { quiet }),
     facts: () => {
       const current = session.current();
       return current === null
@@ -514,10 +519,15 @@ export function createCoordinator({
       const record = await session.holder(token);
       if (!record) return refused(notCoordinator, exits.prerequisite);
       return withRun('coordinator', runs, number, exec, async (target) => {
-        const answer = await takeAnswer(decisions, number, target.terminal, record.barrier);
-        return answer === null
-          ? refused(`coordinator: no saved answer waits for #${number}; nothing was sent`, exits.prerequisite)
-          : sendTo(target, record, number, answer, answer.kept);
+        const answer = await takeAnswer(decisions, number, target.terminal, record.barrier, target.endedTurn);
+        if (answer === null)
+          return refused(`coordinator: no saved answer waits for #${number}; nothing was sent`, exits.prerequisite);
+        if (answer.late)
+          return refused(
+            `coordinator: the question of #${number} that the saved answer was for no longer waits; nothing was sent, and the answer is dropped; read the session, then pass a question that is still open: celetis --agent ${record.host} coordinator read ${number}`,
+            exits.prerequisite,
+          );
+        return sendTo(target, record, number, answer, answer.kept);
       });
     },
     pass: async ({ text, token }) => {

@@ -41,7 +41,6 @@ gates:
   bug: auto
   chore: auto
   hotfix: auto
-unattended: false
 board:
   port: 4499
 `;

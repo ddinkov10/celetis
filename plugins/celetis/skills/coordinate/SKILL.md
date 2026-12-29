@@ -41,8 +41,8 @@ An order of the chief session is the one exception: part 12 gives the acts that 
 Do this part once, in the turn that starts this skill, before the first message of the
 maintainer. Run `celetis --agent <host> coordinator status` and
 `celetis --agent <host> queue status`. Tell the maintainer the state of each run, each run whose
-`attention` is not null, and that this session takes instructions. With `"unattended":true` in the
-status, say that the unattended time is on. With a live chief, pass each open question again (part 12).
+`attention` is not null, and that this session takes instructions. With a live chief, pass each open
+question again (part 12).
 
 ## 4. A note
 
@@ -53,6 +53,11 @@ did not act on it. For each note:
 1. Run `celetis --agent <host> coordinator status` again, because a note can be old. Act on the
    `attention` of the status, not on the state in the note.
 2. Act on each item by its state:
+   - "The chief session ended, and the daemon opens it no more": tell the maintainer in your own message.
+     Say that `celetis chief` in a terminal opens it. Work as with no chief session (part 12), and ask
+     the maintainer each open question.
+   - The last turn of this session ended at a usage limit: go on with each open item of the status and
+     of this session.
    - An answer for an issue is saved ("An answer for #<n> is saved."): apply "The ready line" of
      part 12.
    - `turn-ended`: run `celetis --agent <host> coordinator read <n>`, then apply the delegation
@@ -76,7 +81,7 @@ First, the maintainer answers each of these questions at the time that the run a
 
 - a consent: a destructive act, an act on the accounts or the live tools of the maintainer, data
   to an outside service;
-- a question for which an item of `<plugin>/references/procedures/stop/unattended.md`, "What still
+- a question for which an item of `<plugin>/references/procedures/stop/blocks.md`, "What still
   blocks", holds, also when it looks like a technical pick;
 - a look pick, the approval of a spec, and each other product decision (what to build) that the
   approved spec and plan do not hold;
@@ -153,6 +158,9 @@ instruction when you act on it. When you cannot quote it, ask the maintainer. An
 session is such an instruction only for the acts that part 12 names.
 
 - Start the next step of an issue: `celetis --agent <host> run <n>`.
+- Start the acceptance of a finished epic: `celetis --agent <host> run accept <n>`. At exit 0, the daemon
+  accepted it, or it waits for a free slot. At exit 3, the epic does not wait for its acceptance, or the
+  daemon cannot start it now. Report the printed line in both cases.
 - Resume a run: `celetis --agent <host> run resume <n>`.
 - Wake a usage-limit wait: `celetis --agent <host> run retry <n> <wait-id>`. The output of
   `celetis --agent <host> queue status` holds the wait ID of a queue run (`waitId`); for another
@@ -166,9 +174,9 @@ session is such an instruction only for the acts that part 12 names.
   maintainer stay.
 
 A `manual` gate with no such instruction is a report. Run `celetis --agent <host> daemon auto on|off`
-only on a direct instruction. Only a person runs `celetis daemon auto on --unattended` or
-`celetis sauron`. For an unattended time (no person approves a decision), give the maintainer
-`celetis daemon auto on --unattended`. Run neither command, also on a direct instruction.
+only on a direct instruction. While auto mode ends after a failed run, `daemon auto on` exits 3. Then
+report the line. Run it again after the end only when that instruction still holds. Only a person runs
+`celetis chief --auto` and `celetis sauron`. Do not run them, also on a direct instruction.
 Give a new request with no issue to the skill `celetis:intake`.
 
 Part 7 ends an assist run with no instruction of the maintainer:
@@ -188,9 +196,8 @@ answer.
 
 ## 12. With a chief session
 
-Read `chief` and `unattended` of `celetis --agent <host> coordinator status` at the start and at each
-note. With `"chief":false`, do parts 4 to 11 with no pass. With `"unattended":true`, a step that starts
-asks nobody, and a session that ran before still asks.
+Read `chief` of `celetis --agent <host> coordinator status` at the start and at each note. With
+`"chief":false`, do parts 4 to 11 with no pass.
 
 **The pass.** With a live chief, you still do each act that parts 5, 7, 8, and 9 give to you alone.
 Pass these to the chief session, in place of the question or the report to the maintainer:
@@ -238,8 +245,10 @@ counts.
    - 1: an internal error. Report the printed line, and read the screen before another delivery.
    - 2: correct the form by the printed line.
    - 3: nothing was sent. For a dialog of the run, pass the dialog. The answer stays saved: deliver it
-     after the dialog when the question is still open. With no saved answer, pass the open question
-     again. For each other line, pass the line.
+     after the dialog when the question is still open. When the line says that the question no longer
+     waits, the answer is dropped, so run no second delivery. Read the screen of the run, and pass a
+     question that is still open. With no saved answer, pass the open question again. For each other
+     line, pass the line.
    - 6: read the line. When nothing was sent, the answer stays saved: run `coordinator deliver` one more
      time. When that delivery fails too, report the line. When the decisions record cannot be read,
      report its path, and repair nothing. When the line says that the outcome is unknown: the saved
@@ -259,11 +268,12 @@ for an open question of a run: only `coordinator deliver` gives an answer of the
 - **`authority: chief`:** the chief session decided it. It covers only these acts:
   - the start of the next step, a resume, a retry, and a queue change of part 10, for an issue with no
     hold;
+  - the start of the acceptance of an epic with no hold (`run accept`, part 10);
   - a new pass of an open question;
   - an order not to deliver a saved answer. Wait for the next ready line of that issue.
 
-An order with `authority: chief` covers no assist run, no `daemon auto on|off`, no unattended time, and
-no steering text that changes what gets built. It also covers no start, resume, or retry of the lane
+An order with `authority: chief` covers no assist run, no `daemon auto on|off`, and no steering text
+that changes what gets built. It also covers no start, resume, or retry of the lane
 `quick` (label `quick-lane`), and no queue change that starts that lane. Refuse such a part, and do the
 other parts of the same order. Tell the chief session with a pass each part that you refused, and that it needs an
 order of the maintainer. When a command of an order fails, pass its printed line.

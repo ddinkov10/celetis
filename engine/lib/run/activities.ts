@@ -12,7 +12,7 @@ import { HostError } from '../command/errors.ts';
 import { type CheckoutIdentity, createOperation, type HostSelection, type Operation } from '../command/operation.ts';
 import type { AgentChoice, Config, Host } from '../config/core.ts';
 import { requireContract, sessionPlugin, sourcePlugin } from '../contract/check.ts';
-import { type ExitCode, exits, passThrough, signalExit } from '../contract/contract.ts';
+import { acceptHeader, type ExitCode, exits, passThrough, signalExit } from '../contract/contract.ts';
 import type { Lifecycle } from '../daemon/lifecycle.ts';
 import type { Slots } from '../daemon/slots.ts';
 import { daemonArgv } from '../daemon/start.ts';
@@ -29,7 +29,7 @@ import {
 } from '../failure/failure.ts';
 import { hostAvailability } from '../host/host.ts';
 import { canRun, hostAdapter, type Need, requireCan, writeSessionEnv } from '../host/hosts.ts';
-import { acceptEpicPrompt, acceptEpicText, assistPrompt, interactiveHost } from '../host/interactive.ts';
+import { acceptEpicPrompt, assistPrompt, interactiveHost } from '../host/interactive.ts';
 import { hosts } from '../host/names.ts';
 import type { SessionInput } from '../host/types.ts';
 import type { ObservedUsage, UsageAttempt } from '../host/usage.ts';
@@ -73,8 +73,6 @@ import type { TerminalStatus } from '../terminal/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { startPair } from '../workflow/effort.ts';
 import {
-  asUnattended,
-  autoWork,
   type Decision,
   type EpicWait,
   type Run,
@@ -82,7 +80,6 @@ import {
   type Step,
   sameResult,
   sessionChief,
-  sessionUnattended,
   tabLabel,
 } from '../workflow/workflow.ts';
 import {
@@ -1612,7 +1609,7 @@ async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own[
     return { kind: 'admitted', step, now: Date.now() };
   }
   const { kind } = io.input;
-  if (kind !== 'auto' && kind !== 'accept') return { kind: 'admitted', step: null, now: Date.now() };
+  if (kind !== 'auto') return { kind: 'admitted', step: kind === 'accept' ? 'accept-epic' : null, now: Date.now() };
   // The read comes after the lock take, so a Set aside that writes under the issue lock cannot race this start.
   const aside = await readSetAside(io.place.common).catch((error: unknown) =>
     error instanceof Error && error.cause instanceof Error ? error.cause : new Error(String(error)),
@@ -1624,7 +1621,7 @@ async function admitting(at: StateOf<'admitting'>, io: Io): Promise<EventOf<Own[
     };
   return aside.has(issue)
     ? { kind: 'aside', reason: `#${issue} is set aside; auto mode skips it` }
-    : { kind: 'admitted', step: kind === 'accept' ? 'accept-epic' : null, now: Date.now() };
+    : { kind: 'admitted', step: null, now: Date.now() };
 }
 
 async function binding(at: StateOf<'binding'>, io: Io): Promise<EventOf<Own['binding']>> {
@@ -1655,7 +1652,7 @@ async function binding(at: StateOf<'binding'>, io: Io): Promise<EventOf<Own['bin
 }
 
 async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own['resolving']>> {
-  const { stopped, removal, nextOperation, say, nextOf, halt, recovery, hooks } = io;
+  const { stopped, removal, nextOperation, say, nextOf, halt, recovery } = io;
   const { main, root } = io.place;
   const issue = at.issue.number;
   const n = issue;
@@ -1678,7 +1675,7 @@ async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own[
   return {
     kind: 'resolved',
     operation: current,
-    config: asUnattended(current.mainConfig as Config, hooks.unattended()),
+    config: current.mainConfig as Config,
     next,
     decided,
     authority,
@@ -1728,11 +1725,11 @@ async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['
     stopped();
     return new HostError(`#${issue}: Stop: ${reason}; nothing started`, code);
   };
-  if (kind === 'auto' || step === 'accept-epic') {
+  if (kind === 'auto') {
     if (!(await slots.reserve(id))) throw left('no slot is free', exits.done);
     if (stop.aborted) throw left();
     io.mark('starting');
-    return { kind: 'slot-taken', unattended: io.hooks.unattended() };
+    return { kind: 'slot-taken' };
   }
   const why: Why = at.line.next ? 'next' : kind === 'queue' || kind === 'resume' ? kind : 'run';
   const waiter: Waiter = { id, issue, step, why, at: at.line.at, next: at.line.next };
@@ -1745,7 +1742,7 @@ async function slotWait(at: StateOf<'slot-wait'>, io: Io): Promise<EventOf<Own['
   });
   if (stop.aborted) throw left();
   io.mark('starting');
-  return { kind: 'slot-taken', unattended: io.hooks.unattended() };
+  return { kind: 'slot-taken' };
 }
 
 async function prepareResume(
@@ -1852,7 +1849,8 @@ async function prepareAssist(
     env: process.env,
     daemon: true,
     pluginDir: local ? plugin : null,
-    unattended: null,
+    mode: 'user',
+    stepText: null,
   });
   const args = [...(sessionId === null ? [] : adapter.sessionArguments(sessionId)), ...interactive];
   return {
@@ -1897,9 +1895,8 @@ async function prepareAccept(
   const { next, stderr } = await readDecision(n, io.operation);
   process.stderr.write(stderr);
   if (next.kind === 'observed') die(lineOf(n, next), exits.blocked);
-  const config = asUnattended(io.operation.mainConfig as Config, hooks.unattended());
-  if (autoWork(config, next) !== 'acceptance' || !waitsStill(next, wait))
-    throw new HostError(`#${n} does not wait for this acceptance any more; nothing started`, exits.done);
+  if (!waitsStill(next, wait))
+    throw new HostError(`#${n} does not wait for this acceptance any more; nothing started`, exits.prerequisite);
   const host = await interactiveHost(io.operation, 'accept-epic', 'celetis');
   await preflight(async () => {
     stopped();
@@ -1911,6 +1908,7 @@ async function prepareAccept(
   if (!(await stat(skill).catch(() => null))?.isFile())
     die(`cannot read the acceptance skill: ${skill}`, exits.prerequisite);
   admit({ ok: true });
+  const stepText = hooks.chief() ? acceptHeader({ issue: n, host, main, pluginRoot: plugin }) : null;
   const adapter = hostAdapter(host);
   const attempt = randomUUID();
   const sessionId = adapter.startId();
@@ -1923,7 +1921,8 @@ async function prepareAccept(
     env: process.env,
     daemon: true,
     pluginDir: local ? plugin : null,
-    unattended: acceptEpicText(host, n, main, plugin),
+    mode: stepText === null ? 'user' : 'auto',
+    stepText,
   });
   return {
     kind: 'prepared',
@@ -1945,7 +1944,7 @@ async function prepareAccept(
         effort: null,
         startedAt: Date.now(),
       },
-      session: { plugin: async () => plugin, stepText: null },
+      session: { plugin: async () => plugin, stepText: stepText === null ? null : async () => stepText },
       usage: null,
       press: adapter.promptWaits ? (interactive.at(-1) ?? null) : null,
     },
@@ -1967,9 +1966,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   const stepHost = at.host;
   const adapter = hostAdapter(stepHost);
   const sessionId = adapter.startId();
-  const mode = asUnattended(current.mainConfig as Config, hooks.unattended());
-  const unattended = sessionUnattended(mode, next.lane);
-  const chief = sessionChief(hooks.chief(), mode, next.lane);
+  const chief = sessionChief(hooks.chief(), next.lane);
   const prepared = await preflight(async () => {
     stopped();
     await requireStart(issue, stepHost, current.checkout.cwd, { kind: 'step', step });
@@ -1984,7 +1981,6 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
         main,
         pluginRoot,
         landing: config.landing,
-        unattended: unattended || undefined,
         chief,
         recovery: retrying,
       });
@@ -1995,7 +1991,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
       start: pair,
       sessionId,
       stepText: text,
-      noDialog: unattended || chief,
+      noDialog: chief,
       pluginDir: local ? pluginRoot : null,
     });
     return { args, applied, model, pair, session: { plugin: async () => pluginRoot, stepText: text } };

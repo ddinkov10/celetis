@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { type Chief, createChief } from '../../engine/lib/chief/chief.ts';
 import { createDecisions } from '../../engine/lib/chief/decisions.ts';
+import { createDuty } from '../../engine/lib/chief/duty.ts';
 import { exits } from '../../engine/lib/contract/contract.ts';
 import { type Coordinator, createCoordinator } from '../../engine/lib/coordinator/coordinator.ts';
 import { createSession, sessionKinds } from '../../engine/lib/coordinator/session.ts';
@@ -161,8 +162,15 @@ async function sessionsOfDaemon(): Promise<{
     chief: createSession(kinds.chief, place, checkout, exec),
   };
   const decisions = createDecisions(state.decisions);
-  const auto = async () => ({ status: 200, answer: { accepted: true, run: null } }) as const;
-  const chief = createChief({ sessions, runs, decisions, auto, exec });
+  const chief = createChief({
+    sessions,
+    runs,
+    decisions,
+    duty: createDuty(state.duty),
+    auto: () => 'off',
+    turnOn: async () => ({ status: 200, answer: { accepted: true, run: null } }),
+    exec,
+  });
   const coordinator = createCoordinator({
     session: sessions.coordinator,
     runs,
@@ -170,7 +178,7 @@ async function sessionsOfDaemon(): Promise<{
     decisions,
     exec,
   });
-  await chief.adopt();
+  await chief.adopt(true);
   await coordinator.adopt();
   return { coordinator, chief, calls, waits };
 }

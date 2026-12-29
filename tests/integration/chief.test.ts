@@ -1,242 +1,44 @@
 import { afterEach, expect, test } from 'bun:test';
-import { appendFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { open as openFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { bunArgs } from '../../engine/lib/process/process.ts';
-import { openLab } from '../lab.ts';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { createSession, sessionKinds } from '../../engine/lib/coordinator/session.ts';
+import { receiveClaudeUsage } from '../../engine/lib/host/claude/usage.ts';
+import { hostAdapter } from '../../engine/lib/host/hosts.ts';
+import { processStart } from '../../engine/lib/process/identity.ts';
+import { repositoryLayout } from '../../engine/lib/state/state.ts';
+import {
+  atClaude,
+  checkout,
+  chores,
+  closeLab,
+  createWork,
+  decisions,
+  hasChiefHeader,
+  type Kind,
+  newIssue,
+  open,
+  openChief,
+  readText,
+  runView,
+  startRun,
+  until,
+  type World,
+  waiting,
+} from '../chief-lab.ts';
 
-const checkout = resolve(import.meta.dir, '../..');
-
-// Identity values come from their readers and are not confirmed against the real program:
-// app claude-code (engine/lib/host/claude/adapter.ts:23), transcript row (same file, lines 12-17 and 80-110),
-// plugin id celetis@celetis (engine/lib/plugin/metadata.ts:49). No engine code reads the answer to --version.
-const fakeHost = String.raw`
-const { appendFileSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } = require('node:fs');
-const { join } = require('node:path');
-const [plugin, ...args] = process.argv.slice(2);
-if (args[0] === '--version') {
-  console.log('2.1.358 (Claude Code)');
-  process.exit(0);
-}
-if (args.join(' ') === 'plugin list --json') {
-  console.log(JSON.stringify([{ id: 'celetis@celetis', scope: 'user', enabled: true, installPath: plugin }]));
-  process.exit(0);
-}
-const hosts = join(__dirname, 'hosts');
-mkdirSync(hosts, { recursive: true });
-const value = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : null);
-const prompt = args.at(-1);
-const resumed = value('--resume');
-const session = resumed ?? value('--session-id');
-const roleFile = join(hosts, session + '.role');
-const role = resumed
-  ? readFileSync(roleFile, 'utf8')
-  : prompt === '/celetis:chief'
-    ? 'chief'
-    : prompt === '/celetis:coordinate'
-      ? 'coordinator'
-      : 'run-' + / #(.+)$/.exec(prompt)[1];
-writeFileSync(roleFile, role);
-const at = (name) => join(hosts, role + '.' + name);
-writeFileSync(at('in'), '');
-writeFileSync(at('args'), JSON.stringify(args));
-appendFileSync(at('spawns'), session + ' ' + process.pid + ' ' + process.env.HC_TERMINAL_ID + '\n');
-const project = join(process.env.HOME, '.claude', 'projects', 'fake');
-mkdirSync(project, { recursive: true });
-writeFileSync(
-  join(project, session + '.jsonl'),
-  JSON.stringify({ sessionId: session, type: 'user', cwd: process.cwd(), timestamp: new Date().toISOString() }) + '\n',
-);
-const report = (state) => process.stdout.write('\x1b]7501;state=' + state + ':app=claude-code\x1b\\');
-process.stdin.setRawMode(true);
-process.stdin.on('data', (chunk) => appendFileSync(at('in'), chunk));
-report('working');
-setTimeout(() => report('idle'), 1500);
-setInterval(() => {
-  let command;
-  try {
-    command = JSON.parse(readFileSync(at('do'), 'utf8'));
-  } catch {
-    return;
-  }
-  unlinkSync(at('do'));
-  if (command.print !== undefined) process.stdout.write(command.print + '\r\n');
-  if (command.state !== undefined) report(command.state);
-  if (command.exit !== undefined) process.exit(command.exit);
-  appendFileSync(at('done'), '.');
-}, 20);
-`;
-
-const claude = `#!/bin/sh
-exec '${process.execPath}' "$(dirname "$0")/../fake-host.cjs" '${join(checkout, 'plugins/celetis')}' "$@"
-`;
-
-let lab: ReturnType<typeof openLab> | undefined;
-
-afterEach(async () => {
-  // A live daemon starts a new hc core while `down` stops the lab, so `down` keeps the lab.
-  await lab?.celetis(lab.project, 'daemon', 'stop').catch(() => {});
-  await lab?.close();
-  lab = undefined;
-}, 120_000);
-
-const until = async <T>(what: string, read: () => T | Promise<T>): Promise<NonNullable<T>> => {
-  const end = Date.now() + 60_000;
-  for (;;) {
-    const value = await read();
-    if (value) return value as NonNullable<T>;
-    if (Date.now() > end) throw new Error(`no ${what} in 60 seconds`);
-    await Bun.sleep(200);
-  }
-};
-
-const readText = (path: string) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
-
-type Status = {
-  unattended?: boolean;
-  runs: { issue: string; terminal?: string | null; state?: string; attention?: { state: string } | null }[];
-};
-type ChiefStatus = { chief: boolean; coordinator: boolean; entries: { id: number; sender: string }[] };
-type Kind = 'chief' | 'coordinator';
-
-const open = async (autoLanes = '[]') => {
-  lab = openLab({ claude });
-  const opened = lab;
-  const { fixture, project, git, celetis, exec, inLab } = opened;
-  writeFileSync(join(fixture, 'fake-host.cjs'), fakeHost);
-  await opened.createProject('');
-  writeFileSync(join(project, '.gitignore'), '.celetis/\n');
-  await git(project, 'commit', '-am', 'track the settings');
-  await celetis(
-    project,
-    'setup',
-    'write',
-    '--tracker',
-    'local',
-    '--hosts',
-    'claude',
-    '--landing',
-    'merge',
-    '--suite',
-    'suite.ts',
-  );
-  writeFileSync(
-    join(project, '.celetis.yaml'),
-    `${readFileSync(join(project, '.celetis.yaml'), 'utf8')}maxAgents: 5\nautoLanes: ${autoLanes}\n`,
-  );
-  await git(project, 'add', '-A');
-  await git(project, 'commit', '-m', 'configure');
-  await git(project, 'push', 'origin', 'main');
-  await celetis(project, 'daemon', 'start');
-
-  const engine = (args: string[]) => bunArgs(join(checkout, 'engine/celetis'), ['--agent', 'claude', ...args]);
-  const cli = (...args: string[]) => exec(project, process.execPath, ...engine(args));
-  const record = (kind: Kind) =>
-    JSON.parse(readText(join(project, `.git/celetis/daemon/${kind}.json`)) || 'null') as {
-      terminal: string;
-      token: string;
-      barrier: { pid: number; start: string };
-    } | null;
-  const as = (kind: Kind, ...args: string[]) => {
-    const variable = kind === 'chief' ? 'CELETIS_CHIEF' : 'CELETIS_COORDINATOR';
-    return exec(project, 'env', `${variable}=${record(kind)?.token}`, process.execPath, ...engine(args));
-  };
-  const done = async (kind: Kind, ...args: string[]) => {
-    const result = await as(kind, ...args);
-    expect(result.code, `${args.join(' ')}: ${result.stdout}${result.stderr}`).toBe(0);
-    return result.stdout.trim();
-  };
-  const status = async () => JSON.parse(await celetis(project, 'coordinator', 'status')) as Status;
-  const chiefStatus = async () => JSON.parse(await celetis(project, 'chief', 'status')) as ChiefStatus;
-  const file = (name: string, content: string) => {
-    const path = join(fixture, name);
-    writeFileSync(path, content);
-    return path;
-  };
-
-  const host = (role: string, name: string) => join(fixture, 'hosts', `${role}.${name}`);
-  const input = (role: string) => readText(host(role, 'in'));
-  const spawns = (role: string) => readText(host(role, 'spawns')).split('\n').filter(Boolean);
-  const tell = async (role: string, command: { print?: string; state?: string; exit?: number }) => {
-    const before = readText(host(role, 'done')).length;
-    writeFileSync(`${host(role, 'do')}.new`, JSON.stringify(command));
-    renameSync(`${host(role, 'do')}.new`, host(role, 'do'));
-    if (command.exit === undefined)
-      await until(`the fake host ${role} to act`, () => readText(host(role, 'done')).length > before);
-  };
-  const terminalOf = (role: string) => spawns(role).at(-1)?.split(' ')[2] ?? '';
-  const hc = (...args: string[]) => inLab(project, 'hc', ...args);
-  // hc can answer "was removed" to the kill that ends the terminal.
-  const kill = (terminal: string) =>
-    hc('kill', terminal).catch((error: Error) => {
-      if (!error.message.includes('was removed')) throw error;
-    });
-  const seen = async (terminal: string) =>
-    JSON.parse(await hc('get', terminal, '--json')) as { status?: { app?: string; state?: string } };
-
-  return {
-    lab: opened,
-    fixture,
-    project,
-    celetis,
-    git,
-    cli,
-    as,
-    done,
-    record,
-    status,
-    chiefStatus,
-    file,
-    host,
-    input,
-    spawns,
-    tell,
-    terminalOf,
-    hc,
-    kill,
-    seen,
-  };
-};
-
-type World = Awaited<ReturnType<typeof open>>;
-
-const atClaude = (w: World, terminal: string) =>
-  until('claude status', async () => (await w.seen(terminal)).status?.app === 'claude-code');
-
-const openChief = async (w: World) => {
-  const opened = await w.cli('chief');
-  expect(opened.code, opened.stderr).toBe(0);
-  for (const kind of ['coordinator', 'chief'] as const) await atClaude(w, w.record(kind)?.terminal ?? '');
-};
-
-const decisions = (w: World) =>
-  JSON.parse(readText(join(w.project, '.git/celetis/daemon/decisions.json')) || '{"entries":[],"answers":[]}') as {
-    entries: { id: number; issue: string | null; sender: string }[];
-    answers: { issue: string; authority: string; coordinator: { pid: number } }[];
-  };
-
-const runView = async (w: World, key: string) =>
-  (await w.status()).runs.find((run) => run.issue === key && run.terminal);
-
-const waiting = (w: World, key: string) =>
-  until(`a waiting run of #${key}`, async () => (await runView(w, key))?.state === 'waiting');
-
-const createWork = async (w: World) => {
-  const key = await w.lab.createIssue(`work ${Math.random().toString(36).slice(2)}`);
-  await w.celetis(w.project, 'issue', key, 'route', 'chore');
-  const lane = await w.celetis(w.project, 'worktree', key);
-  writeFileSync(join(lane, 'change.txt'), 'change\n');
-  await w.git(lane, 'add', 'change.txt');
-  await w.git(lane, 'commit', '-m', 'test: add the change');
-  return key;
-};
-
-const startRun = async (w: World, key: string) => {
-  const before = w.spawns(`run-${key}`).length;
-  await w.celetis(w.project, 'run', key);
-  await until('a new run host', () => w.spawns(`run-${key}`).length > before);
-  await waiting(w, key);
-};
+afterEach(closeLab, 120_000);
 
 const works = 'The run works';
 const withCoordinator = 'The coordinator has the question';
@@ -275,7 +77,6 @@ const scene = async () => {
     asker: 'Nobody yet',
     start: 'Nobody yet',
     report: 'Nothing open' as unknown,
-    time: 'Off',
   };
 
   const terminal = (kind: Kind) => w.record(kind)?.terminal ?? '';
@@ -308,14 +109,13 @@ const scene = async () => {
     return authority ? authorityNames[authority] : 'Nobody yet';
   };
   const facts = async () => {
-    const [chief, status] = await Promise.all([w.chiefStatus(), w.status()]);
+    const chief = await w.chiefStatus();
     return {
       stage: await stageNow(),
       decider: deciderNow(),
       asker,
       start,
       report: chief.entries.length ? tells : 'Nothing open',
-      time: status.unattended ? 'On' : 'Off',
     };
   };
   const step = async (act: () => Promise<unknown>, stage: string, changes: Partial<typeof expected> = {}) => {
@@ -406,22 +206,14 @@ const scene = async () => {
     } else await send('maintainer', 'REJECT');
     await closeEntries();
   };
-  const unattended = async () => {
-    await w.done('chief', 'chief', 'unattended');
-    await until('the unattended time', async () => (await w.status()).unattended);
-  };
-  const unattendedEnds = async () => {
-    await w.celetis(w.project, 'daemon', 'auto', 'off');
-    await until('the end of the unattended time', async () => !(await w.status()).unattended);
-  };
   const restart = async (kind: Kind) => {
     const before = w.spawns(kind).length;
+    const token = w.record(kind)?.token;
     await w.kill(terminal(kind));
-    await until(`the end of the ${kind}`, async () => !(await w.chiefStatus())[kind]);
+    await until(`the end of the ${kind}`, () => w.record(kind)?.token !== token);
     if (kind === 'chief') {
       shown = 0;
       chiefFrom = 0;
-      await openChief(w);
     } else {
       chiefFrom = w.input('chief').length;
       await w.done('chief', 'chief', 'coordinator');
@@ -460,8 +252,6 @@ const scene = async () => {
     stop,
     order,
     reject,
-    unattended,
-    unattendedEnds,
     restart,
     closeEntries,
     text,
@@ -555,29 +345,6 @@ scenario('Stopped run', async (s) => {
   await runLanded(s);
 });
 
-scenario('Order, open question', async (s) => {
-  await asked(s);
-  await passed(s);
-  await reachedYou(s);
-  await s.step(s.unattended, withYou, { time: 'On' });
-  await youAnswered(s);
-  await reachedRun(s);
-});
-
-scenario('Time ends', async (s) => {
-  await s.step(s.unattended, works, { time: 'On' });
-  await s.step(s.unattendedEnds, works, { time: 'Off' });
-  await asked(s);
-  await passed(s);
-  await chiefDecides(s);
-});
-
-scenario('Double order', async (s) => {
-  await s.step(s.unattended, works, { time: 'On' });
-  await s.step(s.unattended, works);
-  await s.step(s.unattendedEnds, works, { time: 'Off' });
-});
-
 scenario('Chief restarts', async (s) => {
   await asked(s);
   await passed(s);
@@ -652,12 +419,6 @@ const lacksToken = async (w: World, ...args: string[]) => {
   expect(result.code, `${args.join(' ')}: ${result.stdout}${result.stderr}`).toBe(3);
 };
 
-const newIssue = async (w: World) => {
-  const key = await w.lab.createIssue('bump a pin');
-  await w.celetis(w.project, 'issue', key, 'route', 'chore');
-  return key;
-};
-
 const decisionsFile = (w: World) => join(w.project, '.git/celetis/daemon/decisions.json');
 
 const savedAnswer = async () => {
@@ -668,13 +429,6 @@ const savedAnswer = async () => {
   return s;
 };
 
-const hasChiefHeader = (w: World, key: string) => {
-  const args = JSON.parse(readText(w.host(`run-${key}`, 'args'))) as string[];
-  expect(args[args.indexOf('--disallowedTools') + 1]).toBe('AskUserQuestion');
-  expect(args[args.indexOf('--append-system-prompt') + 1]).toContain('- chief: yes');
-  return args;
-};
-
 test('two opens make one session', async () => {
   const w = await open();
   const results = await Promise.all([w.cli('chief'), w.cli('chief')]);
@@ -682,6 +436,114 @@ test('two opens make one session', async () => {
   for (const kind of ['coordinator', 'chief'] as const) await atClaude(w, w.record(kind)?.terminal ?? '');
   expect([w.spawns('chief').length, w.spawns('coordinator').length]).toEqual([1, 1]);
 }, 120_000);
+
+test('a chief of a person starts in the user mode with a usage capture', async () => {
+  const w = await open();
+  await openChief(w);
+  const captures = (['coordinator', 'chief'] as const).map((kind) => {
+    const args = JSON.parse(readText(w.host(kind, 'args'))) as string[];
+    const record = w.record(kind);
+    const capture = join(w.project, '.git/celetis/usage-captures', record?.usage?.id ?? '');
+    expect(args.filter((arg) => arg === '--session-id')).toHaveLength(1);
+    expect(args[args.indexOf('--settings') + 1]).toBe(join(capture, 'settings.json'));
+    expect(args).not.toContain('--permission-mode');
+    expect(args).not.toContain('--append-system-prompt');
+    expect([record?.mode, record?.usage?.sessionId]).toEqual(['user', record?.session ?? '']);
+    expect(existsSync(capture)).toBe(true);
+    return capture;
+  });
+  await w.done('chief', 'chief', 'end');
+  await w.kill(w.record('chief')?.terminal ?? '');
+  await until('the end of the chief', () => w.record('chief') === null && !existsSync(captures[1] ?? ''));
+  expect(existsSync(captures[0] ?? '')).toBe(true);
+}, 120_000);
+
+test('a session is limited only while its last turn ended at a usage limit', async () => {
+  const common = realpathSync(mkdtempSync(join(tmpdir(), 'celetis-limited-')));
+  try {
+    const state = repositoryLayout(common);
+    const kind = sessionKinds(state).chief;
+    const id = randomUUID();
+    const usage = {
+      id: randomUUID(),
+      host: 'claude',
+      main: checkout,
+      startedAt: 1,
+      sessionId: id,
+      model: null,
+    } as const;
+    await hostAdapter('claude').prepareUsage(usage, state, { resumed: false });
+    mkdirSync(dirname(kind.path), { recursive: true, mode: 0o700 });
+    const adopted = async (attempt?: typeof usage) => {
+      const record = {
+        schema: 1,
+        host: 'claude',
+        terminal: 'ch',
+        barrier: { pid: process.pid, start: await processStart(process.pid) },
+        folder: `${state.startPrefix}x`,
+        token: randomUUID(),
+        session: id,
+        prompt: '/celetis:chief',
+        startedAt: 1,
+        usage: attempt,
+      };
+      writeFileSync(kind.path, JSON.stringify(record));
+      const session = createSession(
+        kind,
+        { main: checkout, top: checkout, common, state, root: checkout },
+        {
+          cwd: checkout,
+          main: checkout,
+          active: checkout,
+          mainTop: checkout,
+          activeTop: checkout,
+          folder: null,
+          common,
+        },
+      );
+      await session.adopt();
+      expect(session.current()?.token).toBe(record.token);
+      return session;
+    };
+    const capture = state.usageCapture(usage.id).path;
+    const ends = {
+      limit: {
+        hook_event_name: 'StopFailure',
+        error: 'rate_limit',
+        last_assistant_message: "You've hit your session limit · resets 3:45pm",
+      },
+      stop: { hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: 'done' },
+    };
+    const turn = (end: keyof typeof ends, prompt: string = randomUUID()) =>
+      receiveClaudeUsage(capture, usage.id, { session_id: id, prompt_id: prompt, cwd: checkout, ...ends[end] });
+    const session = await adopted(usage);
+    expect(await session.limited()).toBe(false);
+    await turn('limit');
+    expect(await session.limited()).toBe(true);
+    expect(await (await adopted()).limited()).toBe(false);
+    await turn('stop');
+    expect(await session.limited()).toBe(false);
+    for (const order of [
+      ['stop', 'limit', 'stop'],
+      ['limit', 'stop', 'limit'],
+    ] as const) {
+      const prompt = randomUUID();
+      for (const end of order) {
+        await turn(end, prompt);
+        expect(await session.limited(), `${order}: ${end}`).toBe(end === 'limit');
+      }
+      const events = readText(join(capture, 'events.json'));
+      expect(events).not.toBe('');
+      await turn(order[2], prompt);
+      expect(readText(join(capture, 'events.json'))).toBe(events);
+    }
+    rmSync(capture, { recursive: true });
+    expect(await session.limited()).toBe(true);
+    expect(await (await adopted(usage)).limited()).toBe(false);
+  } finally {
+    rmSync(common, { recursive: true, force: true });
+  }
+});
 
 test('a saved answer survives a restart of the daemon', async () => {
   const s = await savedAnswer();
@@ -724,8 +586,8 @@ test('each token form exits 3 with no token', async () => {
     ['chief', 'answer', key, text, '--as', 'chief'],
     ['chief', 'order', text, '--as', 'chief'],
     ['chief', 'told', '1'],
-    ['chief', 'unattended'],
     ['chief', 'coordinator'],
+    ['chief', 'end'],
     ['coordinator', 'send', key, text, '--as', 'coordinator'],
     ['coordinator', 'pass', text],
     ['coordinator', 'deliver', key],
@@ -734,7 +596,6 @@ test('each token form exits 3 with no token', async () => {
     await lacksToken(w, ...form);
   expect([w.input('chief'), w.input('coordinator')]).toEqual(input);
   expect(existsSync(decisionsFile(w))).toBe(false);
-  expect((await w.status()).unattended).toBeFalsy();
 }, 120_000);
 
 test('pass with no chief exits 3', async () => {
@@ -749,6 +610,7 @@ test('the daemon sees a chief end and adopts a chief after its restart', async (
   const w = await open();
   await openChief(w);
   const gone = async () => {
+    await w.done('chief', 'chief', 'end');
     await w.kill(w.record('chief')?.terminal ?? '');
     await until('the end of the chief', async () => !(await w.chiefStatus()).chief && w.record('chief') === null);
   };
@@ -781,7 +643,7 @@ test('a dialog after the status read undoes the answer and the entry', async () 
   await s.w.tell('coordinator', { state: 'blocked:kind=permission' });
   const terminal = s.w.record('coordinator')?.terminal ?? '';
   await until('the dialog', async () => (await s.w.seen(terminal)).status?.state === 'blocked');
-  await held.writeFile(JSON.stringify({ schema: 1, next: 1, entries: [], answers: [], timeNote: null }));
+  await held.writeFile(JSON.stringify({ schema: 1, next: 1, entries: [], answers: [] }));
   await held.close();
   const refused = await answering;
   expect(refused.code, refused.stdout + refused.stderr).toBe(3);
@@ -803,6 +665,23 @@ test('a start barrier of more than 10 s gives the normal open', async () => {
   }
 }, 120_000);
 
+test('a failed start leaves no record and no usage capture', async () => {
+  const w = await open();
+  const profile = join(w.fixture, 'home/.zprofile');
+  const before = readText(profile);
+  appendFileSync(profile, '\nexit 1\n');
+  try {
+    const failed = await w.cli('chief');
+    expect(failed.code, failed.stdout + failed.stderr).toBe(6);
+    expect(failed.stderr).toContain('ended before its start barrier reported');
+  } finally {
+    writeFileSync(profile, before);
+  }
+  expect([w.record('coordinator'), w.record('chief')]).toEqual([null, null]);
+  expect((await w.chiefStatus()).stage).toBe('noChief');
+  expect(readdirSync(join(w.project, '.git/celetis/usage-captures'))).toEqual([]);
+}, 120_000);
+
 test('a run with a live chief starts and resumes with the chief header', async () => {
   const w = await open();
   await openChief(w);
@@ -812,6 +691,7 @@ test('a run with a live chief starts and resumes with the chief header', async (
   const session = () =>
     JSON.parse(readText(join(w.project, `.git/celetis/sessions/${key}.json`))) as { chief?: boolean };
   expect(session().chief).toBe(true);
+  await w.done('chief', 'chief', 'end');
   await w.kill(w.record('chief')?.terminal ?? '');
   await until('the end of the chief', async () => !(await w.chiefStatus()).chief);
   await w.tell(`run-${key}`, { exit: 0 });
@@ -824,11 +704,10 @@ test('a run with a live chief starts and resumes with the chief header', async (
 }, 120_000);
 
 test('an attended auto start with a live chief has the chief header', async () => {
-  const w = await open('[chore]\ngates:\n  chore: auto');
+  const w = await open(chores);
   await openChief(w);
   const key = await newIssue(w);
   await w.celetis(w.project, 'daemon', 'auto', 'on');
   await until('an auto start', () => w.spawns(`run-${key}`).length);
   hasChiefHeader(w, key);
-  expect((await w.status()).unattended).toBeFalsy();
 }, 120_000);

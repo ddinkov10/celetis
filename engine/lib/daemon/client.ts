@@ -1,7 +1,6 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { HostError } from '../command/errors.ts';
-import { readConfig } from '../config/config.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import { selectHost } from '../host/host.ts';
 import { enginePaths, readEngine } from '../install/installation.ts';
@@ -125,14 +124,6 @@ export async function report(common: string): Promise<DaemonStatus> {
   }
 }
 
-export function unattendedProject(main: string): boolean {
-  try {
-    return readConfig(main).unattended === true;
-  } catch {
-    return false;
-  }
-}
-
 export async function readBoard(common: string, signal?: AbortSignal): Promise<string> {
   const response = await call(common, '/status', { method: 'GET' }, signal);
   const value = await json(response);
@@ -234,7 +225,7 @@ export async function askDaemon(
 
 // An open can wait for two start barriers, and a text for the sends before it on each tab that it uses.
 const sessionLimits: Partial<Record<SessionRequest['kind'], number>> = {
-  'chief-open': 240_000,
+  'chief-open': 420_000,
   'chief-coordinator': 240_000,
   'chief-order': 420_000,
   'chief-answer': 420_000,
@@ -266,7 +257,7 @@ export async function askDaemonSession<T>(
 
 export async function sendRun(
   common: string,
-  request: Extract<DaemonRequest, { kind: 'run' | 'resume' | 'assist' | 'queue' }>,
+  request: Extract<DaemonRequest, { kind: 'run' | 'resume' | 'assist' | 'run-accept' | 'queue' }>,
   prefix: 'run' | 'queue',
   subject: string,
 ): Promise<ExitCode> {

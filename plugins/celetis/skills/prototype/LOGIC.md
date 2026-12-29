@@ -149,7 +149,7 @@ A demo with no choice and no gap asks only the first part. Sort each reply by th
 
 The verdict accepts the machine: after a complete verdict, the machine of the latest round is the spec of the flow. A gap closed with how does not change that machine: the spec states the closure. The verdict is the answer of the maintainer to the latest round, verbatim. The session writes no verdict of its own: silence is no verdict, and an answer to another question, also "looks fine", is no verdict. [The record](#the-record) holds the answer of each round.
 
-With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md`, "The steps", replaces the verdict question, its answer, and the wait. With `- chief: yes`, `<plugin>/references/procedures/stop/chief.md`, "The logic demo", says how to ask, and the chief can give the verdict in place of the maintainer.
+With `- chief: yes` in the header of the session, `<plugin>/references/procedures/stop/chief.md`, "The logic demo", says how to ask. The chief can give the verdict in place of the maintainer.
 
 ### 5. Capture the answer and the prototype
 
@@ -178,7 +178,7 @@ Write one line for each slot below, in this order, except the Machine slot: its 
 
 Write each whole value in each place. The Rounds slot names the branch, the path, and the commit for each round, also when the rounds share a branch or a path: never a value stated once for several rounds, or "the same". The Machine slot holds the whole text of each flow, from the first line of its Mermaid text to the last: never a part of the text, "the same as round 1", or an ellipsis. The Choices slot and the Verdict slot quote each answer whole, and each part of an answer that came in parts. Never write a summary, a paraphrase, or an ellipsis there.
 
-With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md`, "The record", replaces each answer of the maintainer in these slots. The Gaps slot and the Choices slot hold the decisions of the session. The Verdict slot starts with the approval sentence of that section, quoted. For a verdict of the chief, the Verdict slot starts with the sentence of `<plugin>/references/procedures/stop/chief.md`, "The record".
+For a verdict of the chief, the Verdict slot starts with the sentence of `<plugin>/references/procedures/stop/chief.md`, "The record".
 
 The record holds no link: no `file://` URL and no fragment of a step. A `file://` link of the session opens on no other machine, and the demo on the branch computes each link again.
 

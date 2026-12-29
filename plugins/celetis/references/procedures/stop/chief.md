@@ -17,7 +17,7 @@ answer it. The daemon passes an answer only to a session that ended its turn, ne
    needs it.
 3. **The message holds all that the answer needs.** Give the exact act or the named options, and the
    recommendation with its reason. Give the absolute path of each file, for example the spec. When an
-   item of `<plugin>/references/procedures/stop/unattended.md`, "What still blocks", holds, name it,
+   item of `<plugin>/references/procedures/stop/blocks.md`, "What still blocks", holds, name it,
    and say that the answer needs the words of the maintainer.
 4. **Take the answer** by `<plugin>/references/procedures/stop/check.md`. Where a text waits for an
    answer of the maintainer, an answer of the chief that this check accepts takes its place.

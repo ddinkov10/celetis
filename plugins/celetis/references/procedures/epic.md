@@ -15,8 +15,6 @@ rationale or combined scenarios with their criterion, contributing children, pre
 expected behavior, timing, both loading links, and independent oracle. Keep each part of a
 compound outcome. A missing declaration stays unresolved; a question opt-out selects no mode.
 Record the maintainer's decision and source before publishing or changing acceptance meaning.
-With `- unattended: yes` in the header of the session,
-`<plugin>/references/procedures/stop/unattended.md` replaces this agreement and this decision.
 
 ## A whole-app revision
 
@@ -28,9 +26,6 @@ A revision of the layout of a whole web app (`<plugin>/references/procedures/ui/
   child is one screen or one group of screens. The parent body holds the `## Diagnosis` section
   and the `## Prototype` record of the accepted skeleton, as decisions that bind each child. Agree
   the acceptance of the parent as for each epic.
-
-With `- unattended: yes` in the header of the session,
-`<plugin>/references/procedures/stop/unattended.md` replaces the accept of the skeleton and this agreement.
 
 ## Make the issue an epic
 

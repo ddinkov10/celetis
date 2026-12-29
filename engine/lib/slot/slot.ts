@@ -1,6 +1,6 @@
 import type { TerminalStatus } from '../terminal/types.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { type Lane, lanes, type Step } from '../workflow/workflow.ts';
+import { type Lane, lanes, type SlotWork, type Step } from '../workflow/workflow.ts';
 
 export const HOLD_MS = 15_000;
 
@@ -13,8 +13,15 @@ export function classify(status: TerminalStatus | null, held: boolean, statusMs:
 
 export type Why = 'next' | 'run' | 'queue' | 'resume';
 
-export type Waiter = Readonly<{ id: string; issue: IssueKey; step: Step | null; why: Why; at: number; next: boolean }>;
-export type Shown = Waiter & Readonly<{ step: Step }>;
+export type Waiter = Readonly<{
+  id: string;
+  issue: IssueKey;
+  step: SlotWork | null;
+  why: Why;
+  at: number;
+  next: boolean;
+}>;
+export type Shown = Waiter & Readonly<{ step: SlotWork }>;
 
 export const reasonOf: Record<Why, string> = {
   next: 'Next step of an issue in progress',

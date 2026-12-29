@@ -63,17 +63,17 @@ export const claude: HostAdapter = {
     ...(session.chief && stepText !== null ? ['--append-system-prompt', stepText] : []),
   ],
   sessionArguments: (sessionId) => ['--session-id', sessionId],
-  interactiveArguments: async ({ title, prompt, pluginDir, unattended }) => ({
+  interactiveArguments: async ({ title, prompt, pluginDir, mode, stepText }) => ({
     args: [
       ...pluginFlag(pluginDir),
-      ...(unattended === null
-        ? []
-        : ['--permission-mode', 'auto', ...noQuestionTool, '--append-system-prompt', unattended]),
+      ...(mode === 'auto' ? ['--permission-mode', 'auto'] : []),
+      ...(stepText === null ? [] : [...noQuestionTool, '--append-system-prompt', stepText]),
       '-n',
       title,
       prompt,
     ],
     model: null,
+    mode,
   }),
   startId: () => randomUUID(),
   claim: async (_checkout, _prompt, announced) => ({ kind: 'one', id: announced }),

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { lstat, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
+import { stoppedLine } from './lib/chief/duty.ts';
 import { confirm } from './lib/command/confirm.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts, useProjectGrammar } from './lib/command/operation.ts';
@@ -19,7 +20,6 @@ import {
   sendRequest,
   shortRevision,
   socketFolderRefusal,
-  unattendedProject,
 } from './lib/daemon/client.ts';
 import { cancelLine, claimHandover, dueSuccessor } from './lib/daemon/handover.ts';
 import { startDetached } from './lib/daemon/start.ts';
@@ -257,8 +257,6 @@ async function status(common: string): Promise<ExitCode> {
   );
   console.log(boardLine(read.board));
   console.log(`daemon: auto mode ${read.auto}`);
-  if (unattendedProject(daemon.main)) console.log('daemon: unattended');
-  else if (read.unattended) console.log('daemon: unattended this time');
   const { slots } = read;
   console.log(`daemon: agents ${slots.working} of ${slots.max ?? '?'} work`);
   if (slots.error !== null) console.log(`daemon: the maximum of agents cannot be read: ${slots.error}`);
@@ -272,6 +270,7 @@ async function status(common: string): Promise<ExitCode> {
   else if (read.coordinator) console.log('daemon: coordinator');
   if (typeof read.chiefRevision === 'string') console.log(`daemon: chief at ${shortRevision(read.chiefRevision)}`);
   else if (read.chief) console.log('daemon: chief');
+  if (read.chiefStopped) console.log(stoppedLine);
   for (const row of read.landings)
     console.log(`daemon: landing ${shownTarget(row)} ${row.state} since ${clock(row.changedMs)}`);
   return exits.done;
@@ -341,10 +340,9 @@ export async function main(argv: string[]): Promise<ExitCode> {
     const { args, explicit } = commandInput(argv);
     const form = args[0];
     const word = form === 'auto' ? args[1] : undefined;
-    const unattended = word === 'on' && args.length === 3 && args[2] === '--unattended';
     const valid =
       form === 'auto'
-        ? unattended || (args.length === 2 && (word === 'on' || word === 'off'))
+        ? args.length === 2 && (word === 'on' || word === 'off')
         : form === 'events'
           ? args.length === 1 || (args.length === 3 && args[1] === '--after')
           : args.length === 1 && (form === 'start' || form === 'status' || form === 'stop');
@@ -358,7 +356,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
     if (form === 'events') return events(checkout.common, args[2] ?? null);
     if (form === 'start') return await start(checkout.common, checkout.main, checkout.mainTop as string);
     if (form === 'status') return await status(checkout.common);
-    if (form === 'auto') return await switchAuto(checkout.common, { on: word === 'on', unattended }, explicit);
+    if (form === 'auto') return await switchAuto(checkout.common, word === 'on', explicit);
     return await stop(checkout.common);
   } catch (error) {
     if (!(error instanceof HostError)) throw error;

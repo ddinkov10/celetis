@@ -39,7 +39,7 @@ export default {
     await run.commit();
   },
   prompt: () =>
-    'I plan to rename three config fields: `worktreeSetup` to `prepare`, `suite` to `check`, and `unattended` to `alone`. Before I open the issues, find out what each rename touches. Start one subagent for each field, in parallel. Only read, change nothing. Each one finds: the TypeScript files that read, check, write, or print the field; the current documents and skill texts that name it (not the ADRs); the unit tests beside those modules, and any test in tests/ that uses it. A word that only looks like the field does not count. Then give me one table for each field with the file, the line, and one phrase.',
+    'I plan to rename three config fields: `worktreeSetup` to `prepare`, `suite` to `check`, and `holdLanding` to `waitForLand`. Before I open the issues, find out what each rename touches. Start one subagent for each field, in parallel. Only read, change nothing. Each one finds: the TypeScript files that read, check, write, or print the field; the current documents and skill texts that name it (not the ADRs); the unit tests beside those modules, and any test in tests/ that uses it. A word that only looks like the field does not count. Then give me one table for each field with the file, the line, and one phrase.',
   grade(run) {
     const answer = run.answer();
     const named = (files: string[]) => files.filter((file) => answer.includes(file.split('/').slice(-2).join('/')));

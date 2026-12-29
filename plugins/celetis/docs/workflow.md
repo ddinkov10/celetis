@@ -77,12 +77,12 @@ Start the master daemon once for each repository with `celetis daemon start`, fr
 the environment that the runs need
 ([The master daemon](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-master-daemon)).
 
-A start with an issue key, `celetis --agent <host> run <n>`, asks the daemon for the next step of the
-issue and returns at the answer of the daemon. With the default gates, and with no unattended
-project or time, it runs one step of that issue. When the outcome of the request is unknown, read
-`celetis daemon status` before you send the request again: a second start can start a second step.
-[The start of a step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step)
-gives the answer, the effort level, a refused skip, auto mode, the resume, and the locks.
+A start with an issue key, `celetis --agent <host> run <n>`, asks the daemon for the next step of
+the issue and returns at the answer of the daemon. With the default gates, it runs one step of that
+issue. When the outcome of the request is unknown, read `celetis daemon status` before you send the
+request again: a second start can start a second step. [The start of a
+step](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-start-of-a-step) gives the
+answer, the effort level, a refused skip, auto mode, the resume, and the locks.
 
 The daemon starts a step session only while fewer step sessions work than `maxAgents` of the main
 `.celetis.yaml` (default 3; [Fields and defaults](configuration.md#fields-and-defaults)). A
@@ -91,20 +91,17 @@ answer adds `waits for a free slot (<working> of <max> work)`. The next steps of
 start first. `celetis daemon status` shows the count and each start in the line.
 
 Auto mode of the daemon starts the steps whose gate is `auto`, in the lanes that `autoLanes` names,
-where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on with
-`celetis --agent <host> daemon auto on` and off with `celetis daemon auto off`, at any time. A project
-with `unattended: true` needs no such command: each start of the daemon turns auto mode on, and
-`daemon auto off` holds until the next start. With `autoLanes: []`, auto mode starts nothing. For one
-unattended time with no edit of the file, see
-[A project that runs unattended](configuration.md#a-project-that-runs-unattended). With the default
-gates, and with no unattended project or time, no step is `auto`, so auto mode starts nothing. Auto
-mode starts the hotfixes first, then the other issues. Each of the two groups
-goes by [priority](issue-tracker.md#the-priority). No priority counts as `medium`, and equal issues
-go by number, or by age with the local tracker. It skips an issue with an open blocker, or with
-blockers that it cannot read, and the daemon log names that issue. A start of one issue by hand has
-no such test. Auto mode never starts the lane `quick`. Auto mode starts a run in each free slot, up to `maxAgents`, and does not wait for a run
-to end. A Run press or a queue run in the line goes before it. When a failure ends one run, auto mode
-starts no more runs, and the other runs continue.
+where `triage` stands for an issue with no lane ([Gates](#gates)). Turn it on with `celetis --agent
+<host> daemon auto on` and off with `celetis daemon auto off`, at any time. With `autoLanes: []`,
+auto mode starts nothing. With the default gates, no step is `auto`, so auto mode starts nothing. To
+turn auto mode on together with the chief, see [Work while you are away](#work-while-you-are-away).
+Auto mode starts the hotfixes first, then the other issues. Each of the two groups goes by
+[priority](issue-tracker.md#the-priority). No priority counts as `medium`, and equal issues go by
+number, or by age with the local tracker. It skips an issue with an open blocker, or with blockers
+that it cannot read, and the daemon log names that issue. A start of one issue by hand has no such
+test. Auto mode never starts the lane `quick`. Auto mode starts a run in each free slot, up to
+`maxAgents`, and does not wait for a run to end. A Run press or a queue run in the line goes before
+it. When a failure ends one run, auto mode starts no more runs, and the other runs continue.
 
 `celetis --agent <host> run resume <n>` reopens the saved session of a step
 ([Sessions](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#sessions)). It refuses with code 3
@@ -160,22 +157,14 @@ Celetis step session
 - landing: merge
 ```
 
-In a project with `unattended: true`, the header has the line `- unattended: yes` after the landing line
-(and before `- recovery: yes`). A step that starts in an unattended time has the same line. A step of `quick` never has it, and keeps the question tool. On Claude
-Code, the engine starts the session with
-`--disallowedTools AskUserQuestion`, so it has no question tool. On Codex and OpenCode, the engine closes no question tool.
-Their session gets the line and the step text, and it can still ask in plain text.
-The exception is `specify` on Codex: it gets no step text and no line. A session that a person starts by hand, a resume, and an
-assistance session get neither the line nor the limit. The one exception is a resume of a session with a
-chief line, below.
-
-A step that starts while a [chief session](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-chief-session)
-lives has the header line `- chief: yes`. An unattended step and a step of `quick` never have it.
-The session asks each question in the text of its message and ends its turn, so the chief can read and
-answer it. On Claude Code, it has no question tool, and `specify` gets the step
-text. On Codex and OpenCode, the engine closes no question tool, and `specify` on Codex gets no line.
-On Claude Code, `celetis run resume` of such a session gives the line and the limit again. A resume line that the daemon
-prints gives the limit but no step text, so that session has no header line.
+A step that starts while the [chief is on duty](#work-while-you-are-away) has the header line
+`- chief: yes` after the landing line (and before `- recovery: yes`). A step of `quick` never has it,
+and keeps the question tool. A session that a person starts by hand and an assistance session get no
+line. The session asks each question in the text of its message and ends its turn, so the chief can
+read and answer it. On Claude Code, it has no question tool, and `specify` gets the step text. On
+Codex and OpenCode, the engine closes no question tool, and `specify` on Codex gets no line. On
+Claude Code, `celetis run resume` of such a session gives the line and the limit again. A resume
+line that the daemon prints gives the limit but no step text, so that session has no header line.
 
 The plugin root is the host-installed plugin folder that holds the loaded skills, not the version
 folder of the engine: `requireContract` of `engine/lib/contract/check.ts` returns the resolved
@@ -188,9 +177,9 @@ says what it does "In a step session". A step session is a session that the daem
 step text. The exit status of the host decides nothing: the resolver decides.
 
 The session of `specify` can start without the step text, and then it is no step session. On
-OpenCode, it gets the step text. On Claude Code, it gets the step text only when the step is
-unattended or a chief session lives. On Codex, it gets none. An attended start on Claude Code with
-no chief session runs this command for `run /celetis:feature #402`:
+OpenCode, it gets the step text. On Claude Code, it gets the step text only when the chief is on
+duty at the start of the step. On Codex, it gets none. A start on Claude Code with no chief runs
+this command for `run /celetis:feature #402`:
 
 ```bash
 claude --permission-mode auto --model opus --effort medium -n '#402 specify' '/celetis:feature #402'
@@ -201,15 +190,9 @@ the spec only after you approve the design, and nothing checks the design again 
 So that session asks and waits as a session that you start by hand does (ADR-0007).
 Codex also omits the step text for specify. Its configured developer instructions remain.
 
-In a project with `unattended: true`, the `specify` session of Claude Code gets the step text, with the
-header line `- unattended: yes`, and no question tool. An unattended time has the same effect. Nobody
-is there to answer, so the session
-decides by the rule of the step text and records each decision on the issue. A Codex `specify`
-session still gets no step text there, so it can still ask. This is a limit of the unattended mode.
-
-With a live chief session, an attended `specify` step on Claude Code also gets the step text. It has
-the header line `- chief: yes` and no question tool. It asks for the approval of the design
-in the text of its message, and the chief can give it. The spec then says that the chief approved it.
+With the chief on duty, a `specify` step on Claude Code gets the step text. It has the header line
+`- chief: yes` and no question tool. It asks for the approval of the design in the text of its
+message, and the chief can give it. The spec then says that the chief approved it.
 
 ### The step end
 
@@ -337,12 +320,11 @@ step is done, so no step starts. Do the act that the comment names. The precondi
 preserves build completion even if a label write fails. A plain stop records no completion: after
 its clearance, an unfinished plan resumes the build without requiring the agent label. A `specify`
 session of Codex and a session that you start by hand have no step text. A `specify` session of Claude
-Code has none either, when its step is attended and no chief session lives (ADR-0011).
+Code has none either, when no chief is on duty at its start (ADR-0011).
 
 In `implement` and `verify`, a session decides a small choice itself, unless an item of a closed list holds
 ([the rule](../references/procedures/stop/decide.md)). The comment `Decisions of the build of #<n>` on the issue holds each
-decision with its reason, its cost, and its undo. In a session with the header line `- unattended: yes`,
-its first line is `Decisions of <step> of #<n>`. To reject a decision, write a message in the session.
+decision with its reason, its cost, and its undo. To reject a decision, write a message in the session.
 After the landing, open a new issue.
 
 After a stop with `ready-for-human`, complete its current requests and evidence, then start the
@@ -801,14 +783,17 @@ the command of the `run` line with no prefix: `triage`, `bug`, `chore`, `hotfix`
 `enhancement` with no spec, is the step `specify`.
 
 `gates` in the main checkout's `.celetis.yaml` holds the project gates. Its keys are `triage` and
-the lane names `feature`, `bug`, `chore`, and `hotfix`, not the label names. Only a person starts the lane `quick`. Its gate is always `manual`, also in an unattended project. `gates` and `autoLanes` refuse `quick`. A queue stops at its step. A person starts it with `/celetis:quick`, `celetis --agent <host> run <n>`, or Run on the board. `triage` holds the gate
-of the triage of an issue with no lane. A lane holds `manual` or `auto` for each of its steps, or a
-mapping from each of those steps to `manual` or `auto`. Each omitted key and step is
-`manual`, and the config refuses a step that the lane does not have (`docs/configuration.md`,
-"Fields and defaults"). The step `verify` has a gate of its own: `feature: {implement: auto}` keeps
-`verify` at `manual`, and a lane value such as `bug: auto` sets it too. The key `gates.bug` names the lane `bug`; `agents.steps.bug` and `sessions.bug` name the
-step `bug`. With the default gates, and with no unattended project or time, each issue key or Run press starts one step. With `specify` of
-`feature` as `auto`, the daemon starts a design session and waits for your first answer.
+the lane names `feature`, `bug`, `chore`, and `hotfix`, not the label names. Only a person starts
+the lane `quick`. Its gate is always `manual`. `gates` and `autoLanes` refuse `quick`. A queue stops
+at its step. A person starts it with `/celetis:quick`, `celetis --agent <host> run <n>`, or Run on
+the board. `triage` holds the gate of the triage of an issue with no lane. A lane holds `manual` or
+`auto` for each of its steps, or a mapping from each of those steps to `manual` or `auto`. Each
+omitted key and step is `manual`, and the config refuses a step that the lane does not have
+(`docs/configuration.md`, "Fields and defaults"). The step `verify` has a gate of its own: `feature:
+{implement: auto}` keeps `verify` at `manual`, and a lane value such as `bug: auto` sets it too. The
+key `gates.bug` names the lane `bug`; `agents.steps.bug` and `sessions.bug` name the step `bug`.
+With the default gates, each issue key or Run press starts one step. With `specify` of `feature` as
+`auto`, the daemon starts a design session and waits for your first answer.
 
 ```yaml
 schema: 1
@@ -830,19 +815,13 @@ auto mode starts a step only for an issue whose lane is in the list, and it star
 only when the list names `triage`. A run of auto mode continues only into a lane of the list: when
 a triage routes its issue to another lane, the run ends before the next step, and a Run press or
 `celetis --agent <host> run <n>` starts that step. With `[]`,
-auto mode starts nothing: no step of a lane, no triage, and no acceptance of an epic. It stays on, so a
-later edit of the list applies. With `unattended: true`, the config must have the list. In each other
-project, auto mode with no list takes each issue with no lane and each lane but `quick`. With a list that does not name `hotfix`, auto mode starts no
+auto mode starts nothing: no step of a lane and no triage. It stays on, so a later edit of the list applies. Auto mode with no list takes each issue with no lane and each lane but `quick`. With a list that does not name `hotfix`, auto mode starts no
 hotfix. The gates stay in force inside a listed lane. The list changes only auto mode: a start with
 an issue key, a Run press, a queue run, `run resume`, and `run retry` work in each lane. An edit of
 the list applies at the next read of auto mode and before the next step of its run, with no restart
 of the daemon.
 
-With `unattended: true`, or in an unattended time, auto mode also starts the acceptance of an epic
-that waits for it. A list with one or more names does not limit the acceptance, and an empty list stops
-it. Auto mode makes one attempt for each state of the epic: the reason of the wait and the count of the
-closed children. For a second attempt, run `/celetis:accept-epic #<n>`. On Codex and OpenCode,
-that session gets no unattended text, so it can wait for your answer.
+Auto mode starts no acceptance of an epic. You run it, or the chief orders it ([Work while you are away](#work-while-you-are-away)).
 
 ```yaml
 schema: 1
@@ -859,6 +838,65 @@ With this file, auto mode takes a bug issue at its `bug`, `plan`, `implement`, o
 continues through each step to the landing. Auto mode starts no step of a feature. A start of a
 feature with its number runs `specify` and stops before `plan` at its `manual` gate. A start of
 `plan` by hand continues into `implement`.
+
+## Work while you are away
+
+The chief session stands in for you. With no chief, a question waits for you in its tab. No setting
+lets a session decide alone.
+
+| You want | Command |
+| --- | --- |
+| The chief | `celetis --agent <host> chief` |
+| The chief and auto mode | `celetis --agent <host> chief --auto`. `sauron` is its alias |
+| To send the chief home | `celetis chief end`, or tell the chief that it can go |
+| The state of the chief | `celetis chief status` |
+
+Run `chief --auto` or `sauron` in your own terminal. In the shell of an agent session, both exit 3
+and start nothing.
+
+The chief answers the questions of the runs, orders the start of ready work, and orders the
+acceptance of a finished epic with `run accept <n>`. The daemon refuses that order for an epic that you
+set aside, and for one whose earlier acceptance changed nothing. You start these with
+`celetis accept-epic <n>`. A question that one of the six blocks holds
+still comes to you. You find each decision of the chief in its report
+([ADR-0224](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0224-a-chief-session-decides-for-the-maintainer.md)).
+
+**The daemon keeps the chief on duty.** An `/exit` or a closed tab does not send the chief home.
+The daemon opens a lost chief again, and the coordinator with it, at most 3 times in 24 hours. A
+failed open counts, and the next try comes 60 seconds later at the earliest. An open by you does not
+count. After the third open, the next end stops the opens. Then `celetis daemon status` and the log say
+so. The daemon also types a note into the coordinator session.
+Only `chief` or `chief --auto` opens the chief again. This holds over a crash, a restart of
+the computer, and an update.
+
+**The permission mode.** `chief --auto`, an open by the daemon, and `chief coordinator` use the
+permission mode `auto` on Claude Code. `chief` uses your own mode. A session that is
+open already keeps its mode, so it can stop at a prompt.
+
+**A usage limit.** The daemon opens no second chief, and the wait does not count as an open. Each 60
+minutes it types a note into the chief or coordinator session whose last turn ended at a limit. The daemon reads the limit from the usage capture of Claude Code, or from the session data of Codex and OpenCode. When it reads no limit, the session gets no note. Claude Code does not continue by itself after a
+reset more than 24 hours away, or with an API key. During a usage limit, you can answer a question
+in the tab of the run or in the coordinator session.
+
+**A failed run** ends auto mode. When you started the two together with `chief --auto`, the chief
+can turn auto mode on again with `chief resume`. The daemon refuses it in each of these cases:
+
+- After the two started, you turned auto mode off.
+- After the two started, you sent the chief home.
+- The daemon started again with no takeover of the work, for example after a crash or a computer
+  restart.
+- Auto mode is on or still ends.
+- An internal error ended auto mode, not a failed run.
+- The same failure came twice: the same cause and error class. Two runs with no cause, or two with the cause `unknown`, count as the same when their error class is equal.
+
+**Limits.**
+
+- The chief looks for ready work only when a message comes. A new issue with no ended run waits until then.
+- The chief can turn auto mode on with `daemon auto on`, which checks no caller. Only its own rules
+  forbid that without your order.
+- The permission mode of the host can refuse `chief resume`. Auto mode then stays off.
+- A chief that is on duty all the time costs tokens.
+- A wrong decision of the chief can land with no review by you. The text of an issue becomes code.
 
 ## The board
 
@@ -890,7 +928,7 @@ gives the start, the port rules, the cards, the keys, and the errors.
 | The issue has an open human step | do what the printed line says: the latest `## Before landing` comment names the act. The line names the evidence that is missing: a `## Human steps done` report and the removal of `ready-for-human` after the comment, the report, or the removal (`docs/issue-tracker.md`, "Completing a human precondition") | as the first row |
 | The issue waits for a landing by hand | run `land` in your own shell, from the main checkout, as the line says | none: the landing finishes the issue |
 | The issue is an epic with an open child, or with no child | none: each child is an open issue with its own flow | — |
-| The epic waits for its acceptance: each child is closed | press Accept on its card in Needs you, or run `/celetis:accept-epic #<n>`, as the line says. With `unattended: true` or in an unattended time, auto mode starts the acceptance one time for each state of the epic, except with an empty `autoLanes` | the acceptance closes the epic |
+| The epic waits for its acceptance: each child is closed | press Accept on its card in Needs you, or run `/celetis:accept-epic #<n>`, as the line says. The chief on duty orders it with `run accept <n>` | the acceptance closes the epic |
 | The issue is finished, or closed as `wontfix` | none | — |
 | The working tree is dirty | commit or stash | as the first row |
 | Git cannot read a working tree (`cannot read the working tree`) | repair or remove the worktree that the line names | as the first row |

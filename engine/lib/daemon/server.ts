@@ -9,10 +9,11 @@ import { type BoardHandle, startBoard } from '../../board/start.ts';
 import { readFailedAttempt } from '../attempt/attempt.ts';
 import { createChief } from '../chief/chief.ts';
 import { createDecisions } from '../chief/decisions.ts';
+import { createDuty } from '../chief/duty.ts';
 import { HostError } from '../command/errors.ts';
 import { createOperation, type HostSelection, locateCheckouts, type Operation } from '../command/operation.ts';
-import { engineReader, readAsDaemon, readConfig } from '../config/config.ts';
-import { type Config, ConfigError, describeConfigError } from '../config/core.ts';
+import { readAsDaemon } from '../config/config.ts';
+import type { Config } from '../config/core.ts';
 import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
 import { createCoordinator, type RunFacts } from '../coordinator/coordinator.ts';
 import { createSession, sessionKinds } from '../coordinator/session.ts';
@@ -28,7 +29,7 @@ import { sameStart } from '../process/start.ts';
 import { holdFolder, makePrivateFolder, privateFolderProblem } from '../process/windows.ts';
 import { admitQueue, failQueueLaunch, reconcileQueue, startQueue } from '../queue/actions.ts';
 import { explicitHost, queueSelection, readQueue } from '../queue/queue.ts';
-import { setAside } from '../queue/set-aside.ts';
+import { readSetAside, setAside } from '../queue/set-aside.ts';
 import { createQueueStarter } from '../queue/starter.ts';
 import type { QueueReceipt } from '../queue/types.ts';
 import { sameChoice } from '../queue/types.ts';
@@ -63,13 +64,23 @@ import { runsTrunkCopy } from '../source/source.ts';
 import { nextStage } from '../source/stage.ts';
 import { installTrunkCopy, moveTrunkCopy } from '../source/trunk.ts';
 import { installRecorder, recordEvent } from '../state/events.ts';
-import { createLockOwner, type Identity, issueLock, type LockOwner } from '../state/locks.ts';
+import { createLockOwner, type Identity, isRecorded, issueLock, type LockOwner } from '../state/locks.ts';
 import { forbidden } from '../state/schemas.ts';
 import { daemonSockets, ensureFolder, privateState, type RepositoryLayout, writeAtomic } from '../state/state.ts';
 import { readTerminal } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { steps } from '../workflow/workflow.ts';
-import { type AutoRequest, autoAtStart, type Carried, turnOf } from './autostart.ts';
+import { acceptanceLine, slotWorks, steps } from '../workflow/workflow.ts';
+import {
+  type AutoRequest,
+  autoAtStart,
+  type Carried,
+  type CarriedAuto,
+  type Control,
+  carriedOf,
+  endingAfter,
+  endLine,
+  turnOf,
+} from './autostart.ts';
 import { shortRevision, socketFolderRefusal } from './client.ts';
 import { beginHandover, cancelHandover, cancelLine, claimHandover, endHandover, nameSuccessor } from './handover.ts';
 import { createLandings, type Sink } from './landing.ts';
@@ -96,7 +107,6 @@ import {
   stopLine,
   textLimit,
 } from './types.ts';
-import { attendedOf, type CarriedAuto, type Control, carriedOf, endTime, refusalOf, timeOn } from './unattended.ts';
 
 type Frame = { tag: string; last: string | null; sink: Sink | null };
 type Said = Readonly<{ status: number; answer: DaemonAnswer }>;
@@ -114,15 +124,14 @@ type Loop = {
 type Successor = Readonly<{ engine: Engine; auto: CarriedAuto | null; common: string | null }>;
 type Spawn = Successor & Readonly<{ port: number; start: string; main: string; layout: RepositoryLayout }>;
 type Handover = Readonly<{ after: Identity | null; auto: Carried | null }>;
-type Time = { open: boolean };
 
-const timeEndLine = 'daemon: the unattended time ends; each next step can ask';
 const takeoverLine = 'daemon: the daemon takes over its runs; send the request again after its start';
 const removedLine = 'daemon: the engine version of this daemon was removed after an update; start the daemon again';
 const boardRequests: ReadonlySet<DaemonRequest['kind']> = new Set([
   'run',
   'resume',
   'assist',
+  'run-accept',
   'retry',
   'aside',
   'halt',
@@ -301,10 +310,7 @@ async function inVersionFolder(revision: string): Promise<boolean> {
   }
 }
 
-async function startSuccessor(
-  { engine, auto, common, port, start, main, layout }: Spawn,
-  time: Time,
-): Promise<ExitCode> {
+async function startSuccessor({ engine, auto, common, port, start, main, layout }: Spawn): Promise<ExitCode> {
   const end = async (line: string, code: ExitCode) => {
     console.error(line);
     await endHandover(layout);
@@ -335,7 +341,6 @@ async function startSuccessor(
   } catch (error) {
     return end(`daemon: cannot start the successor: ${described(error)}; run celetis daemon start`, exits.blocked);
   }
-  time.open = false;
   try {
     await nameSuccessor(layout, pid);
     return exits.done;
@@ -354,25 +359,20 @@ export async function runDaemon(argv: readonly string[]): Promise<ExitCode> {
     console.error('daemon: invalid internal request');
     return exits.usage;
   }
-  const { auto } = handover;
-  const time: Time = { open: auto !== null && !('refused' in auto) && auto.unattended === true };
   try {
     if (handover.after && !(await outlived(handover.after))) return exits.prerequisite;
-    const { code, successor } = await serve(frames, handover, time);
-    return successor ? await startSuccessor(successor, time) : code;
+    const { code, successor } = await serve(frames, handover);
+    return successor ? await startSuccessor(successor) : code;
   } catch (error) {
     if (!(error instanceof HostError)) throw error;
     if (error.message) console.error(error.message);
     return error.code;
-  } finally {
-    if (time.open) console.log(timeEndLine);
   }
 }
 
 async function serve(
   frames: AsyncLocalStorage<Frame>,
   handover: Handover,
-  time: Time,
 ): Promise<{ code: ExitCode; successor: Spawn | null }> {
   const checkout = await locateCheckouts(process.cwd());
   if (checkout.main === null || checkout.common === null)
@@ -466,7 +466,10 @@ async function serve(
     sessions: { chief: chiefSession, coordinator: coordinatorSession },
     runs: runFacts,
     decisions,
-    auto: (request) => auto({ kind: 'auto', ...request }),
+    duty: createDuty(layout.duty),
+    // A restart that will turn auto mode on again is no end of auto mode.
+    auto: () => (due === null ? autoNow() : 'on'),
+    turnOn: (selection) => auto({ kind: 'auto', on: true, selection }),
   });
   const messageRouter = createMessageRouter({ main, common });
   const loops = new Set<Loop>();
@@ -550,39 +553,13 @@ async function serve(
     lifecycle.record(daemonSite, () => [{ type: 'auto.status', data: { from, to, code: to === 'off' ? code : null } }]);
   };
   let due: AutoRequest | null = null;
-  const timeNow = () =>
-    timeOn(
-      [...loops].map(({ control }) => control),
-      due,
-    );
-  const noteTime = () => {
-    const to = timeNow();
-    if (to === time.open || (!to && claim.successor?.auto?.unattended)) return;
-    time.open = to;
-    chief.time(to);
-    frames.exit(() =>
-      console.log(to ? 'daemon: the unattended time starts; no person approves a decision' : timeEndLine),
-    );
-  };
-  const endCarried = () => {
-    if (claim.successor) claim.successor = { ...claim.successor, auto: attendedOf(claim.successor.auto) };
-  };
-  const unattendedNow = () => {
-    if (!timeNow()) return false;
-    try {
-      return readConfig(main).holdLanding !== true;
-    } catch {
-      return false;
-    }
-  };
   const fatal = () => stop(exits.blocked);
   const removed = () => stop(exits.prerequisite, removedLine);
   const hooksOf = (gh: boolean): RunHooks => ({
     ready: () => requireSetup(gh, main),
     removed,
     fatal,
-    unattended: unattendedNow,
-    chief: chief.live,
+    chief: chief.wanted,
   });
 
   const ended = (entry: Entry, end: RunEnd) => {
@@ -595,6 +572,23 @@ async function serve(
         issue: entry.handle.view().issue,
         code: end.code,
       });
+    const { input } = entry.handle;
+    const counts = due !== null || [...loops].some(({ control }) => control.active && control.ending !== 'error');
+    if (input.kind !== 'auto' || end.code === exits.done || !counts) return;
+    const { step } = entry.handle.view();
+    void chief
+      .apply({
+        type: 'RUN_FAILED',
+        failure: {
+          issue: input.number,
+          step: slotWorks.find((work) => work === step) ?? null,
+          cause: end.failure?.cause ?? null,
+          error: end.failure?.error ?? null,
+          detail: end.failure?.detail ?? clip(end.reason),
+          at: Date.now(),
+        },
+      })
+      .catch(() => {});
   };
   const failed = (entry: Entry, error: unknown) => {
     const message = described(error);
@@ -649,21 +643,15 @@ async function serve(
     takenOver.add(entry);
     const endOnFailure = () => {
       if (endCodeOf(entry) === exits.done) return;
-      endCarried();
-      if (due) due = { kind: 'auto', on: true, selection: due.selection };
-      for (const { adopts, control } of loops)
-        if (adopts) endTime(control, 'run');
-        else control.unattended = false;
-      noteTime();
+      for (const { adopts, control } of loops) if (adopts) control.ending ??= 'run';
     };
     entry.handle.done.then(endOnFailure, endOnFailure);
   };
-  const openLoop = (selection: Selection, unattended: boolean, adopted?: Promise<ExitCode>): Loop => {
+  const openLoop = (selection: Selection, adopted?: Promise<ExitCode>): Loop => {
     const control: Control = {
       active: true,
       leaving: false,
       ending: adopted && failedTakenOver() !== undefined ? 'run' : null,
-      unattended,
     };
     const abort = new AbortController();
     const started = autoLoop(
@@ -674,19 +662,12 @@ async function serve(
         active: () => control.active,
         signal: abort.signal,
         launch,
-        unattended: () => control.unattended,
         ending: (why) => {
-          if (!control.leaving) {
-            endCarried();
-            endTime(control, why);
-          }
-          noteTime();
+          if (!control.leaving) control.ending = endingAfter(control.ending, why);
         },
         leaving: () => {
           control.leaving = true;
-          control.unattended = false;
           noteAuto(null);
-          noteTime();
         },
         journal,
         lifecycle: runLifecycle,
@@ -695,6 +676,10 @@ async function serve(
       },
     );
     let exit: ExitCode = exits.internal;
+    let began = false;
+    void started.admitted.then(({ ok }) => {
+      began = ok;
+    });
     const loop: Loop = {
       control,
       abort,
@@ -712,13 +697,13 @@ async function serve(
         .finally(() => {
           loops.delete(loop);
           noteAuto(exit);
+          if (began && control.active && control.ending !== null) chief.autoEnded(control.ending);
         }),
       selection,
       adopts: adopted !== undefined,
     };
     loops.add(loop);
     noteAuto(null);
-    noteTime();
     return loop;
   };
 
@@ -755,8 +740,8 @@ async function serve(
       coordinator: coordinator.live(),
       coordinatorRevision,
       chief: chief.live(),
+      chiefStopped: chief.stopped(),
       chiefRevision: chief.startRevision(),
-      unattended: unattendedNow(),
       slots: await slots.fresh(),
     };
   };
@@ -783,28 +768,15 @@ async function serve(
   const waiting: AutoRequest[] = [];
   const loopsDone = () => Promise.all([...loops].map((each) => each.done));
   const auto = async (request: AutoRequest, adopted?: Promise<ExitCode>): Promise<Said> => {
-    const { on, selection, unattended } = request;
+    const { on, selection } = request;
     if (!on) {
       waiting.length = 0;
       due = null;
-      for (const { control } of loops) {
-        control.active = false;
-        control.unattended = false;
-      }
+      for (const { control } of loops) control.active = false;
       noteAuto(null);
-      noteTime();
       return accepted;
     }
     waiting.push(request);
-    const refuse = async (reason: string | ConfigError) => {
-      waiting.pop();
-      const line =
-        typeof reason === 'string'
-          ? reason
-          : `daemon: .celetis.yaml: ${describeConfigError(reason, await engineReader(main))}`;
-      console.error(line);
-      return refused(409, line, exits.prerequisite);
-    };
     for (;;) {
       if (stopping) return refused(503, stopLine, exits.prerequisite);
       const turn = turnOf(waiting, request);
@@ -814,36 +786,33 @@ async function serve(
         continue;
       }
       const kept = [...loops].find((each) => !each.control.leaving);
-      let time = unattended === true;
-      if (time)
-        try {
-          const config = readConfig(main);
-          if (config.unattended === true) time = false;
-          else {
-            const line = refusalOf(kept?.control ?? null, config.holdLanding === true);
-            if (line !== null) return refuse(line);
-          }
-        } catch (error) {
-          if (error instanceof ConfigError) return refuse(error);
-          waiting.pop();
-          throw error;
-        }
+      const line = endLine(kept?.control ?? null);
+      if (line !== null) {
+        waiting.pop();
+        console.error(line);
+        return refused(409, line, exits.prerequisite);
+      }
       if (kept) {
         waiting.length = 0;
         due = null;
         kept.control.active = true;
-        kept.control.unattended = time;
         noteAuto(null);
-        noteTime();
         return verdict(await kept.admitted, null);
       }
       if (!loops.size) {
         waiting.length = 0;
         due = null;
-        return verdict(await openLoop(selection, time, adopted).admitted, null);
+        return verdict(await openLoop(selection, adopted).admitted, null);
       }
       await loopsDone();
     }
+  };
+  const switchAuto = async (request: AutoRequest): Promise<Said> => {
+    const said = await auto(request);
+    // The chief logs its own fault, and a fault of its record never refuses auto mode.
+    if (said.answer.accepted)
+      await chief.apply({ type: request.on ? 'YOU_TURNED_AUTO_ON' : 'YOU_TURNED_AUTO_OFF' }).catch(() => {});
+    return said;
   };
   const queue = createQueueStarter({
     scan: (options) => startQueue(main, common, options),
@@ -999,6 +968,36 @@ async function serve(
       begin({ kind: 'number', number, selection: { explicit: host }, effort: null, model: null, step }, true),
     );
   };
+  const acceptRun = async (number: IssueKey, selection: Selection) => {
+    try {
+      const { readDecision } = await import('../resolver/resolver.ts');
+      const { lineOf } = await import('../resolver/lines.ts');
+      const { next, stderr } = await readDecision(number, await createOperation(checkout, selection, 'main'));
+      process.stderr.write(stderr);
+      if (next.kind === 'observed') return refusal(409, lineOf(number, next), exits.blocked);
+      if (next.kind !== 'stop' || next.reason !== 'epic-waits')
+        return refusal(409, `run: #${number} is no epic that waits for its acceptance`, exits.prerequisite);
+      const { why, closed, total } = next;
+      const wait = { why, closed, total };
+      const aside = await readSetAside(common).catch((error: Error) => error);
+      if (aside instanceof Error) return refusal(409, `run: ${aside.message}; nothing started`, exits.blocked);
+      if (aside.has(number))
+        return refusal(
+          409,
+          `run: #${number} is set aside, so nothing started; only the maintainer starts its acceptance: celetis accept-epic ${number}`,
+          exits.prerequisite,
+        );
+      if (await isRecorded(common, number, acceptanceLine(number, wait)))
+        return refusal(
+          409,
+          `run: an earlier acceptance of #${number} changed nothing (${why}); for a second attempt, run celetis accept-epic ${number}`,
+          exits.prerequisite,
+        );
+      return answerRun(begin({ kind: 'accept', number, selection, wait }, true));
+    } catch (error) {
+      return refused409(error);
+    }
+  };
   const pressIo = (config: Config): PressIo => ({
     main,
     top,
@@ -1055,7 +1054,7 @@ async function serve(
         stop(exits.done);
         return reply(200, { accepted: true, run: null });
       case 'auto':
-        return send(await auto(parsed));
+        return send(await switchAuto(parsed));
       case 'queue':
         return send(await wakeQueue(parsed));
       case 'queue-action': {
@@ -1113,7 +1112,9 @@ async function serve(
         return reply(status, answer);
       }
       case 'chief-open':
-        return sessionReply(() => chief.open(parsed.selection));
+        return sessionReply(() => (parsed.auto ? chief.leave(parsed.selection) : chief.open(parsed.selection, 'user')));
+      case 'chief-end':
+        return sessionReply(() => chief.end(parsed));
       case 'chief-status':
         return sessionReply(() => chief.status());
       case 'chief-answer':
@@ -1122,10 +1123,10 @@ async function serve(
         return sessionReply(() => chief.order(parsed));
       case 'chief-told':
         return sessionReply(() => chief.told(parsed));
-      case 'chief-unattended':
-        return sessionReply(() => chief.unattended(parsed));
       case 'chief-coordinator':
         return sessionReply(() => chief.openCoordinator(parsed));
+      case 'chief-resume':
+        return sessionReply(() => chief.resume(parsed));
       case 'run': {
         const { number, selection, effort, model } = parsed;
         return answerRun(begin({ kind: 'number', number: number, selection, effort, model }, true));
@@ -1134,6 +1135,8 @@ async function serve(
         return answerRun(begin({ kind: 'resume', number: parsed.number, selection: parsed.selection }, false));
       case 'assist':
         return answerRun(begin({ kind: 'assist', number: parsed.number, selection: parsed.selection }, true));
+      case 'run-accept':
+        return acceptRun(parsed.number, parsed.selection);
       case 'aside': {
         const { number } = parsed;
         const asideOwner = createLockOwner(main, start);
@@ -1221,7 +1224,6 @@ async function serve(
       return answered(respond(request).catch(crashed));
     },
     status,
-    unattended: unattendedNow,
     coordinator: {
       facts: () => coordinator.facts(),
       open: () => answered(inProcess(() => coordinator.open({}, true)).catch(crashed)),
@@ -1239,15 +1241,12 @@ async function serve(
     }
     const { mainConfig } = await createOperation(checkout, {}, 'main');
     const port = mainConfig?.board?.port ?? 4403;
-    const unattended = mainConfig?.unattended === true;
-    due = autoAtStart(handover.auto, unattended);
-    time.open = false;
-    noteTime();
+    due = autoAtStart(handover.auto);
     const env = { ...process.env };
     // PORT is the port of the board only, so runs and landings never get it.
     delete process.env.PORT;
     // The record is read before the board opens, so no read of the board sees a live session with no record.
-    await chief.adopt();
+    await chief.adopt(handover.after === null);
     await coordinator.adopt();
     board = await startBoard(main, top, port, await celetisAdapter(main, dispatcher), {
       env,
@@ -1306,10 +1305,6 @@ async function serve(
     const server = Bun.serve({ unix: paths.socket, fetch: respond, error: crashed });
     await writeAtomic(paths.identity, `${JSON.stringify(identity)}\n`);
     console.log(`daemon: PID ${process.pid} serves ${paths.socket}`);
-    if (unattended)
-      console.log(
-        'daemon: .celetis.yaml sets unattended: auto mode takes the lanes of autoLanes, and no person approves a decision',
-      );
     if (handover.after) await endHandover(layout);
     const poll = setInterval(() => {
       void versionFolderGone(root).then((missing) => {
@@ -1318,7 +1313,7 @@ async function serve(
     }, 5000);
     if (handover.auto && 'refused' in handover.auto)
       console.error(
-        `daemon: this engine refuses the carried auto mode ${clip(printable(handover.auto.refused))}${unattended ? '; auto mode starts with the host order of the config' : '; auto mode stays off'}`,
+        `daemon: this engine refuses the carried auto mode ${clip(printable(handover.auto.refused))}; auto mode stays off`,
       );
     if (due) {
       const endCode = Promise.all([...takenOver].map(({ settled }) => settled)).then(
@@ -1326,7 +1321,6 @@ async function serve(
       );
       const said = await auto(due, endCode);
       due = null;
-      noteTime();
       // The loop prints the line of its own refusal; only the stop refusal is not in the log yet.
       if (said.status === 503 && !said.answer.accepted) console.error(said.answer.line);
     }
@@ -1364,7 +1358,6 @@ async function serve(
     if (!closed) await server.stop(true);
     await rm(paths.identity, { force: true });
     const { successor } = claim;
-    noteTime();
     if (!successor) await endHandover(layout);
     closing = { code, restart: successor !== null };
     return { code, successor: successor && { ...successor, port: board.port, start, main, layout } };

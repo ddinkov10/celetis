@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-29
 
 ## Related
 
@@ -10,6 +10,7 @@
   comments. In this record, "approach A" names the first item of the section "Approaches" of that body.
 - [A run of the daemon is an explicit state machine](0103-a-run-of-the-daemon-is-an-explicit-state-machine.md): the
   admission of a run, where the removal happens.
+- [ADR-0225](0225-work-without-the-maintainer-goes-through-the-chief.md): `run accept`, the acceptance of a finished epic.
 - `engine/lib/set-aside.ts`, `engine/lib/resolver.ts` (`boardRow`, `nextBoard`), `engine/lib/run-engine.ts`
   (`autoLoop`), `engine/lib/run-machine.ts` (`admitting`), and `engine/board/place.ts` (`PLACERS`).
 
@@ -19,8 +20,8 @@ A step that makes no progress shows as a stuck card in "Needs you", and the main
 to say "not now". The no-progress record keeps auto mode away from that step only while the issue
 stays at the same state line. The maintainer asked for an act that sets an issue aside: the card
 goes to Idle, auto mode never starts the issue, and only the maintainer starts it again with Run or
-Resume. A later Stop of a running session sets the issue aside too, also after a step that made
-progress.
+Resume. A later Stop of a running session sets the issue aside too, also after a step that made progress. For
+an epic that is set aside, only the maintainer starts the acceptance (ADR-0225).
 
 ## Constraints and evidence
 
@@ -50,13 +51,16 @@ line (ADR-0117). It is keyed by the issue only, not by its state line, so it hol
 - **Removal at admission.** A run of the issue with an input other than auto mode (a number run, a
   resume run, and each issue that a queue run admits) removes the number when the run takes the
   issue lock, before the session starts. So a refused start keeps the record, and the removal has
-  one home. An assist run is no such input: its start reads no set-aside record and removes no
-  number (ADR-0128).
+  one home. An assist run and an acceptance are no such inputs
+  (ADR-0128, ADR-0225). Their start removes no number, and an assist run reads no record.
+- **A refusal of the acceptance.** The daemon reads the record at `run accept <n>` and refuses an epic that
+  is in it (`acceptRun`). The maintainer starts that acceptance with the Accept press or with
+  `celetis accept-epic <n>`. Both open a session of the maintainer and do not use `run accept`.
 - **A fail-closed read.** A missing file holds no issue, and a line that is not an issue key has
   no effect (ADR-0117). Each other read failure is an error: the board read shows its read error,
-  and the auto loop starts no issue in that pass and tries again after 60 seconds. An explicit
-  start other than an assist run also fails then (ADR-0128), because its removal at admission
-  cannot read the file; the run ends with that error before a session starts.
+  and the auto loop starts no issue in that pass and tries again after 60 seconds. A number,
+  resume, or queue start also fails then (ADR-0128, ADR-0225). The reason is that its removal at admission
+  cannot read the file; the run ends with that error before a session starts. The form `run accept` also refuses then.
 - **A second read under the issue lock.** A run of auto mode reads the record again after it takes
   the issue lock. When the record holds the issue, or the read fails, the run ends with the outcome
   `stopped`, which is no failure, releases the lock, and starts nothing. The pick of the auto loop
@@ -91,7 +95,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 ## Consequences
 
 - An issue that the maintainer set aside stays out of auto mode across daemon restarts and step
-  changes, until an explicit start.
+  changes, until a number, resume, or queue start. For an epic, `run accept` stays refused as long.
 - The record is local to the machine of the daemon. GitHub and other machines do not show it.
 - A number of a closed issue stays in the file and has no effect, because the resolver reads only
   open issues. The removal at admission keeps the file small.

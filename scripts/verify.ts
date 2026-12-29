@@ -119,6 +119,7 @@ const { ConfigError, configErrors, configSchema, configShape, parseConfigText, r
 );
 const { checkFieldMarks, deprecatedFields } = await import('../engine/lib/config/deprecated.ts');
 const {
+  acceptHeader,
   capPrefix,
   classOf,
   commands,
@@ -137,7 +138,6 @@ const {
   servedContractsFile,
   setupStatusClosing,
   stepHeader,
-  unattendedHeader,
   updateHint,
   usageText,
   worktreePathLine,
@@ -1893,12 +1893,11 @@ export const bindings = (files: ReadonlyMap<string, string>): readonly Binding[]
 
 export const checkContract = (files: ReadonlyMap<string, string>): string[] => scan(files).errors;
 
-const flagShape = ({ name, value, optional, repeats, person }: Flag) => ({
+const flagShape = ({ name, value, optional, repeats }: Flag) => ({
   name,
   value: value ?? null,
   optional,
   repeats: repeats ?? false,
-  person: person ?? false,
 });
 const formShape = ({ words, flags, rest, passThrough, read, names, person }: Form) => ({
   words,
@@ -1932,10 +1931,9 @@ export function contractDigest(): string {
       setupStatusClosing('<main>'),
       worktreePathLine('<path>'),
       stepHeader(header),
-      stepHeader({ ...header, unattended: true }),
       stepHeader({ ...header, chief: true }),
       stepHeader({ ...header, recovery: true }),
-      unattendedHeader(header),
+      acceptHeader(header),
     ],
     commands: commands
       .map(({ command, agent, internal, sessionBound, exits, forms }) => ({

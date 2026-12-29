@@ -17,9 +17,8 @@ Never take a card or a variant that
 the maintainer did not choose: THE ROLL is no pick, and an answer that the host gives by its own
 timeout is no answer.
 
-With `- unattended: yes` or `- chief: yes` in the header of the session, only "A child of a whole-app epic" of this file applies.
-With `- unattended: yes`, `<plugin>/references/procedures/stop/unattended.md`, "The steps", gives the path and the pick. With `- chief: yes`,
-`<plugin>/references/procedures/stop/chief.md`, "The look decision", gives them.
+With `- chief: yes` in the header of the session, only "A child of a whole-app epic" of this file applies.
+`<plugin>/references/procedures/stop/chief.md`, "The look decision", gives the path and the pick.
 
 **The direction round.** On the world path of `<plugin>/references/procedures/ui/visual-world.md`,
 this round gives the pick of step 3. It runs `concept-seed` and the decision page of

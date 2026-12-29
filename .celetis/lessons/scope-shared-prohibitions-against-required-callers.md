@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "scope-shared-prohibitions-against-required-callers",
-  "description": "Shared instruction changes blocked preserved callers: a global entry prohibition, a new completion test of a step, a step pointer to a web-only rule, and a #457 fix that wrote a no-whole-read sentence for one case of a step with no condition, while another case of the step orders a whole read; and a #471 repair that gated a shared row on the asked hand-built path and dropped the default hand-built paths",
+  "description": "Shared instruction changes blocked preserved callers: a global entry prohibition, a new completion test of a step, a step pointer to a web-only rule, and a #457 fix that wrote a no-whole-read sentence for one case of a step with no condition, while another case of the step orders a whole read; and a #471 repair that gated a shared row on the asked hand-built path and dropped the default hand-built paths; and a #672 stop rule of the chief skill that also forbade the acceptance that another part of the same file orders",
   "tags": [
     "process",
     "regression",
@@ -12,8 +12,31 @@
   ],
   "date": "2026-12-09",
   "status": "active",
-  "source": "implement session of #471, Task 2 review (2026-12-09)\n\nThe verify session of #457 (ddinkov10/celetis), fix task verify-1, task review of commit 35cd947\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFinal review of ddinkov10/celetis#197",
+  "source": "The implement session of #672 on Claude Code, review of Task 7, 2026-12-29\n\nimplement session of #471, Task 2 review (2026-12-09)\n\nThe verify session of #457 (ddinkov10/celetis), fix task verify-1, task review of commit 35cd947\n\nFinal review of ddinkov10/celetis#277 (final-reviewer-277, opus/xhigh, 2026-11-08), reproduced by the build\n\nFinal review of ddinkov10/celetis#197",
   "incidents": [
+    {
+      "id": "672-task-7-finding-1.1",
+      "date": "2026-12-29",
+      "action": "The implementer wrote in part 10 of the skill chief: \"Else leave auto mode off. Order no start and no acceptance until the maintainer decides.\"",
+      "expected": "Section 7 of the spec: \"The chief orders its acceptance, with auto mode on or off\". Section 6, step 2: \"Else it leaves auto mode off and tells the maintainer.\"",
+      "observed": "At 57a620e9, part 10 forbade each acceptance after a failed run with no resume, and part 7 of the same file ordered it with auto mode on or off. No reading case had a finished epic in that state.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Review of Task 7: \"The Else branch stops all acceptances, against the spec and against part 7.\"",
+        "reference": "#672, Task 7, review of round 0"
+      },
+      "inference": "Probable cause: the plan row R1 expects \"then no start\", and the text widened it to each act that starts work. Alternative: the implementer read an acceptance as a start.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "57a620e9",
+      "brief": "The implementer sheet of Task 7 holds the rule: \"Word a prohibition in one case of a step with the condition of that case, so that no other case loses its required act.\"",
+      "lesson": {
+        "name": "scope-shared-prohibitions-against-required-callers",
+        "revision": "57a620e9",
+        "digest": "c7f28a80428237fb94a697c2b523e8a0441f10d5aff71ce8d74432edb33005d1"
+      }
+    },
     {
       "id": "a2bc699e-5ed3-4d35-b3e1-5196b4318205",
       "date": "2026-12-09",
@@ -124,7 +147,7 @@
       "revision": "77d210c8293585b10c86e2b00c32f04898aef42a"
     }
   ],
-  "recurrences": 4,
+  "recurrences": 5,
   "reviews": [
     {
       "id": "2d4be774-427c-4db0-8376-fb0ff50d66b8",
@@ -184,6 +207,21 @@
         "state": "not-needed",
         "detail": "No structural follow-up is part of this decision."
       }
+    },
+    {
+      "id": "bf9aca5f-f45e-4ccf-8210-3ab4bcd0f37c",
+      "requestDigest": "146689bf7614a8a3c7d4140e8ad443f7c4e25521c395c090fa2cbdaca78e678b",
+      "date": "2026-12-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #672; claude child opus/high\n\nMerge (reviewer rules: merge a proposal into an active lesson that states the same rule, and keep every incident). The incident names this lesson as carried in the brief and not followed, and its digest matches the lesson. The proposed rule is the same rule for one more scope: a prohibition of one part of a file against an act that another part of the file orders. The facts hold in the repository: part 10 at 57a620e9 forbids each acceptance, part 7 of the same file orders it with auto mode on or off, and e212b20c corrects it. No live or historical lesson holds the incident. The survivor keeps every incident and prior review, adds the search for a sentence that orders the forbidden act and a permitted act in the reading case, and labels the cause as inference. It widens no permission, weakens no check or gate, and adds no network or credential act.",
+      "related": [
+        "read-each-new-prohibition-against-the-acts-that-the-same-file-orders",
+        "scope-shared-prohibitions-against-required-callers"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: which callers, paths, cases, or parts of a file require an act comes from reading prose, and no check in code can tell if a prohibition conflicts with a sentence that orders the act. This holds for the mistake of each of the six incidents."
+      }
     }
   ]
 }
@@ -200,6 +238,8 @@ In #457 (2026-12-07), the Verify fix verify-1 had to stop an exploratory whole l
 
 In #471 (2026-12-09), a repair of Task 2 (commit f5196f83) limited the load of `impeccable` at the row "A hand-built variant" of `design/design.md` to "the hand-built path that the maintainer asked for". The Task 2 brief and the repair message carried this lesson. A reading run of an iOS filter chip with `impeccable` installed and no ask did not invoke `impeccable` at f5196f83 and read `quality-bar.md`; at the base it invoked `impeccable`, read `craft-floor.md`, and ran the hook check once. The default hand-built paths of mobile, desktop, and terminal had lost the load. The task review found it, and b5a25036 fixed it.
 
+In #672 (2026-12-29), Task 7 gave the skill `chief` a new part 10 for the time after a failed run. Its last branch said "Order no start and no acceptance until the maintainer decides" (commit 57a620e9). Part 7 of the same file, and the spec, order the acceptance of a finished epic with auto mode on or off. The implementer sheet carried this lesson. The ten reading cases passed, because none had a finished epic after a failed run. The task review found the conflict. Commit e212b20c removed the acceptance from the prohibition, named the limit in the list of limits of part 7, and says there that it does not stop an acceptance.
+
 ## Root cause
 
 Inferred: review of the shared trigger focused on ordinary maintenance, while unchanged caller bytes were treated as sufficient preservation. The interaction between the global exclusive condition and the existing task-required command was missed.
@@ -209,6 +249,8 @@ In #277, inferred: the boundary scan did not add this lesson for a new completio
 In #457, inferred: the brief scoped the prohibition by the boundary of the observed failure, not by the case of the step. This lesson was in the rule set of the brief, and its action was not applied to the other case of the same step. Alternative: a reader takes the case bullets as exclusive, so the sentence was harmless.
 
 In #471, inferred: the repair answered one reading case (C4) and keyed the gate on the ask, the one hand-built path that the case named; the paths that reach the row by default were not listed before the edit (diagnosis not-followed). Alternative: the implementer listed them and judged them out of scope.
+
+In #672, inferred: the plan row expected "then no start", and the text widened it to a second act. The other parts of the file that order that act were not compared with it. Alternative: the implementer read an acceptance as a start.
 
 ## Fix
 
@@ -220,13 +262,15 @@ Proposed after #457, not enforced: before a brief or an edit adds a prohibition 
 
 Proposed after #471, not enforced: before a repair adds or narrows a condition on a shared row or sentence, list each path that reaches it, and run one reading case for a default path that the condition excludes. The rule stays text, because the set of paths comes from reading the callers.
 
+Proposed after #672, not enforced: for each act that a new prohibition names, search the same file and the spec for a sentence that orders that act. Give the reading case of the prohibition one input with an act that must stay permitted. The rule stays text, because no check can tell if two sentences of a skill conflict.
+
 ## Detection signature
 
-A new "no", "never", or "makes no" sentence in one case bullet of a step names the boundary or the actor, while another case of the same step requires that act at the same boundary.
+A new "no", "never", or "makes no" sentence in one case bullet of a step names the boundary or the actor, while another case of the same step, or another part of the same file, requires that act at the same boundary.
 
 ## Rule
 
-Applies when a shared instruction adds an exclusive trigger or a prohibition (also a prohibition in one case of a step that has several cases), adds a completion test to a shared step, points a shared step to a rule that serves only some of its callers, or adds or narrows a condition on a shared row, step, or sentence (also in a repair that answers one reading case). Action: list every preserved caller of the affected operation or step (each task-specific caller, path, kind, and direct run, and each other case of the same step that reaches the same boundary or act), not only the callers of the main operation of the change. Source bytes alone do not prove preservation. Confirm that the shared rule still permits each required caller, and give each caller a test or a rule that it can meet. Word a prohibition in one case of a step with the condition of that case, so that no other case loses its required act. Check: verify each listed caller through its normal interface; for agent text, a reading check from each listed caller settles its next act, and for each listed case of the step that requires the prohibited act, a reading case under the principle `scale-reading-checks-to-the-change` gives that act on the new text; for a narrowed condition, one reading case on a default path that the condition excludes gives the act of the base.
+Applies when a shared instruction adds an exclusive trigger or a prohibition (also a prohibition in one case of a step that has several cases), adds a completion test to a shared step, points a shared step to a rule that serves only some of its callers, or adds or narrows a condition on a shared row, step, or sentence (also in a repair that answers one reading case). Action: list every preserved caller of the affected operation or step (each task-specific caller, path, kind, and direct run, and each other case of the same step that reaches the same boundary or act), not only the callers of the main operation of the change. Source bytes alone do not prove preservation. Confirm that the shared rule still permits each required caller, and give each caller a test or a rule that it can meet. Word a prohibition in one case of a step with the condition of that case, so that no other case loses its required act. For each act that a new prohibition names, search the same file and the spec for a sentence that orders that act, and state the scope of the prohibition where both can apply. Check: the task report pairs each forbidden act with the sentences that order it, or says that none exists; verify each listed caller through its normal interface; for agent text, a reading check from each listed caller settles its next act, and for each listed case of the step that requires the prohibited act, a reading case under the principle `scale-reading-checks-to-the-change` gives that act on the new text; the reading case of a prohibition holds one act that must stay permitted, and the reader does it; for a narrowed condition, one reading case on a default path that the condition excludes gives the act of the base.
 
 ## Related lessons
 

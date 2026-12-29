@@ -119,10 +119,10 @@ test('auto mode starts no quick issue', async () => {
   const config = join(project, '.celetis.yaml');
   writeFileSync(
     config,
-    `${readFileSync(config, 'utf8')}unattended: true\nautoLanes: [triage, feature, bug, chore, hotfix]\n`,
+    `${readFileSync(config, 'utf8')}gates:\n  chore: auto\nautoLanes: [triage, feature, bug, chore, hotfix]\n`,
   );
   await git(project, 'add', '-A');
-  await git(project, 'commit', '-m', 'unattended');
+  await git(project, 'commit', '-m', 'open the gate of the lane chore');
   await git(project, 'push', 'origin', 'main');
 
   const quick = await createIssue('fix a typo');
@@ -145,16 +145,12 @@ test('auto mode starts no quick issue', async () => {
   };
 
   await celetis(project, 'daemon', 'start');
-  const [choreArgs] = await started(`/celetis:chore #${chore}`);
-  expect(choreArgs).toContain('- unattended: yes');
-  expect(choreArgs).toContain('AskUserQuestion');
+  await celetis(project, 'daemon', 'auto', 'on');
+  await started(`/celetis:chore #${chore}`);
   expect(starts(`/celetis:quick #${quick}`)).toEqual([]);
 
   await celetis(project, 'run', quick);
-  const quickStarts = await started(`/celetis:quick #${quick}`);
-  expect(quickStarts).toHaveLength(1);
-  expect(quickStarts[0]).not.toContain('- unattended: yes');
-  expect(quickStarts[0]).not.toContain('AskUserQuestion');
+  expect(await started(`/celetis:quick #${quick}`)).toHaveLength(1);
   expect((await view(quick)).labels).toContain('quick-lane');
   await celetis(project, 'daemon', 'stop');
   await down();

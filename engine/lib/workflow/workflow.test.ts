@@ -3,7 +3,6 @@ import type { EpicChild } from '../epic/schemas.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import {
   acceptanceLine,
-  asUnattended,
   autoLaneNames,
   autoTakes,
   autoWork,
@@ -23,7 +22,6 @@ import {
   type Stop,
   sameResult,
   sessionChief,
-  sessionUnattended,
   tabLabel,
   waitingEpic,
 } from './workflow.ts';
@@ -167,90 +165,50 @@ test('two waiting stops with another why are different results', () => {
   expect(sameResult(waits('a', 1, 1), waits('a', 2, 2))).toBe(false);
 });
 
-test('unattended makes each gate auto, whatever gates says', () => {
+test('gates decides each gate, and a gate with no value is manual', () => {
   const run = { lane: 'feature', step: 'plan' } as const;
-  expect(gateOf({ unattended: true }, run)).toBe('auto');
-  expect(gateOf({ unattended: true, gates: { feature: 'manual', triage: 'manual' } }, run)).toBe('auto');
-  expect(gateOf({ unattended: true, gates: { triage: 'manual' } }, { lane: null, step: 'triage' })).toBe('auto');
-  expect(gateOf({ unattended: false, gates: { feature: 'manual' } }, run)).toBe('manual');
+  expect(gateOf({ gates: { feature: 'manual' } }, run)).toBe('manual');
   expect(gateOf({ gates: { feature: 'auto' } }, run)).toBe('auto');
+  expect(gateOf({ gates: { triage: 'auto' } }, { lane: null, step: 'triage' })).toBe('auto');
   expect(gateOf({}, run)).toBe('manual');
   expect(gateOf(null, run)).toBe('manual');
 });
 
-test('the unattended time acts as the field for a gate and a pick', () => {
-  const config = { gates: { feature: 'manual' }, autoLanes: ['bug'] } as const;
-  const run = { lane: 'feature', step: 'plan' } as const;
-  expect(gateOf(asUnattended(config, true), run)).toBe('auto');
-  expect(gateOf(asUnattended(config, false), run)).toBe('manual');
-  expect(asUnattended(config, false)).toBe(config);
-  expect(asUnattended({ unattended: true }, false).unattended).toBe(true);
-});
-
-test('auto mode of an unattended project accepts a waiting epic, whatever names autoLanes has', () => {
-  const next = waits('a', 1, 1);
-  expect(autoWork({ unattended: true }, next)).toBe('acceptance');
-  expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBe('acceptance');
-  expect(autoWork(asUnattended({ gates: {}, autoLanes: ['bug'] }, true), next)).toBe('acceptance');
-  expect(autoWork({ gates: { feature: 'auto' } }, next)).toBeNull();
-  expect(autoWork({ unattended: false }, next)).toBeNull();
+test('auto mode never takes a waiting epic', () => {
+  expect(autoWork({}, waits('a', 1, 1))).toBe(false);
+  expect(autoWork({ gates: { feature: 'auto' }, autoLanes: ['feature'] }, waits('a', 1, 1))).toBe(false);
 });
 
 test('auto mode takes a step with an auto gate in a lane of the list', () => {
-  const next = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;
-  expect(autoWork({ unattended: true }, next)).toBe('step');
-  expect(autoWork({ gates: { feature: 'auto' } }, next)).toBe('step');
-  expect(autoWork({ unattended: true, autoLanes: ['bug'] }, next)).toBeNull();
-  expect(autoWork(asUnattended({ gates: {}, autoLanes: ['bug'] }, true), next)).toBeNull();
-  expect(autoWork({}, next)).toBeNull();
-});
-
-test('an empty autoLanes gives auto mode no work', () => {
-  const plan = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;
+  const gates = { triage: 'auto', feature: 'auto', bug: 'auto' } as const;
   const triage = { kind: 'run', step: 'triage', lane: null, state: 'unrouted' } as const;
-  const configs = [
-    { unattended: true, autoLanes: [] },
-    asUnattended({ gates: {}, autoLanes: [] }, true),
-    { gates: { triage: 'auto', feature: 'auto' }, autoLanes: [] },
-  ] as const;
-  for (const config of configs)
-    for (const next of [plan, triage, waits('a', 1, 1)]) expect(autoWork(config, next)).toBeNull();
-});
-
-test('a list with names gives an unattended project only these lanes', () => {
-  const config = { unattended: true, autoLanes: ['triage', 'bug'] } as const;
-  expect(autoWork(config, { kind: 'run', step: 'triage', lane: null, state: 'unrouted' })).toBe('step');
-  expect(autoWork(config, { kind: 'run', step: 'bug', lane: 'bug', state: 'undiagnosed' })).toBe('step');
-  expect(autoWork(config, { kind: 'run', step: 'specify', lane: 'feature', state: 'unspecified' })).toBeNull();
+  const bug = { kind: 'run', step: 'bug', lane: 'bug', state: 'undiagnosed' } as const;
+  const plan = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;
+  const taken = (config: Parameters<typeof autoWork>[0]) => [triage, bug, plan].map((next) => autoWork(config, next));
+  expect(taken({ gates })).toEqual([true, true, true]);
+  expect(taken({ gates, autoLanes: ['triage', 'bug'] })).toEqual([true, true, false]);
+  expect(taken({ gates, autoLanes: [] })).toEqual([false, false, false]);
+  expect(taken({ gates: { feature: 'auto' } })).toEqual([false, false, true]);
+  expect(taken({})).toEqual([false, false, false]);
 });
 
 const quick = { kind: 'run', step: 'quick', lane: 'quick', state: 'quick' } as const;
 
 test('only a person starts quick', () => {
-  const unattended = asUnattended({ gates: {} }, true);
-  for (const config of [{}, { gates: { chore: 'auto' } }, { unattended: true }, unattended] as const) {
+  for (const config of [{}, { gates: { chore: 'auto' } }] as const) {
     expect(gateOf(config, quick)).toBe('manual');
-    expect(autoWork(config, quick)).toBeNull();
+    expect(autoWork(config, quick)).toBe(false);
   }
   expect(autoTakes(undefined, quick)).toBe(false);
   expect(autoTakes(['chore'], quick)).toBe(false);
   expect(autoLaneNames).toEqual(['triage', 'feature', 'bug', 'chore', 'hotfix']);
 });
 
-test('a quick session can always ask', () => {
-  expect(sessionUnattended({ unattended: true }, 'quick')).toBe(false);
-  expect(sessionUnattended({ unattended: true }, 'chore')).toBe(true);
-  expect(sessionUnattended({ unattended: true }, null)).toBe(true);
-  expect(sessionUnattended({}, 'chore')).toBe(false);
-});
-
-test('a session gets the chief only when the chief lives, a person can answer, and the lane is not quick', () => {
-  expect(sessionChief(true, {}, 'chore')).toBe(true);
-  expect(sessionChief(true, {}, null)).toBe(true);
-  expect(sessionChief(false, {}, 'chore')).toBe(false);
-  expect(sessionChief(true, { unattended: true }, 'chore')).toBe(false);
-  expect(sessionChief(true, {}, 'quick')).toBe(false);
-  expect(sessionChief(true, { unattended: true }, 'quick')).toBe(false);
+test('a session gets the chief only when the chief lives and the lane is not quick', () => {
+  expect(sessionChief(true, 'chore')).toBe(true);
+  expect(sessionChief(true, null)).toBe(true);
+  expect(sessionChief(false, 'chore')).toBe(false);
+  expect(sessionChief(true, 'quick')).toBe(false);
 });
 
 const issue = (labels: readonly string[], ...bodies: string[]): IssueData => ({
@@ -291,7 +249,7 @@ test.each<Stop | Readonly<{ kind: 'observed' }>>([
   { kind: 'stop', reason: 'several-lanes', labels: ['bug', 'chore'] },
   { kind: 'observed' },
 ])('auto mode starts nothing for %j', (next) => {
-  expect(autoWork({ unattended: true }, next)).toBeNull();
+  expect(autoWork({ gates: { feature: 'auto', bug: 'auto', chore: 'auto' } }, next)).toBe(false);
 });
 
 test('each state of a waiting epic has its own acceptance line', () => {

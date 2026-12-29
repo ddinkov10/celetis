@@ -2,6 +2,7 @@ import { rules } from '../config/convert.ts';
 import { configSchema, configShape, printable } from '../config/core.ts';
 import { deprecatedFields } from '../config/deprecated.ts';
 import {
+  acceptHeader,
   capPrefix,
   commands,
   contractVersions,
@@ -17,7 +18,6 @@ import {
   setupStatusClosing,
   setupSuggestion,
   stepHeader,
-  unattendedHeader,
   worktreePathLine,
 } from '../contract/contract.ts';
 import { markedForms, textError } from '../contract/deprecated.ts';
@@ -155,14 +155,13 @@ export function baselineOf(skills: readonly string[], markedSkills: readonly str
     main: '<main>',
     pluginRoot: '<plugin>',
     landing: '<landing>',
-    unattended: true,
     chief: true,
     recovery: true,
   };
   for (const line of stepHeader(header).split('\n'))
     parts[`line step-header ${line.replace(/^- /, '').split(':')[0]}`] = value(line);
-  for (const line of unattendedHeader(header).split('\n'))
-    parts[`line unattended-header ${line.replace(/^- /, '').split(':')[0]}`] = value(line);
+  for (const line of acceptHeader(header).split('\n'))
+    parts[`line accept-header ${line.replace(/^- /, '').split(':')[0]}`] = value(line);
 
   const forms = commands.filter(({ internal }) => !internal).flatMap((entry) => entry.forms);
   addForms(parts, 'form', forms);

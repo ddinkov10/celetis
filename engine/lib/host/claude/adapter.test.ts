@@ -98,8 +98,16 @@ test('a resume of a record with no chief keeps its arguments', () => {
   ]);
 });
 
-const interactive = (unattended: string | null) =>
-  claude.interactiveArguments({
+test.each([
+  ['user', null, []],
+  ['auto', null, ['--permission-mode', 'auto']],
+  [
+    'auto',
+    'TEXT',
+    ['--permission-mode', 'auto', '--disallowedTools', 'AskUserQuestion', '--append-system-prompt', 'TEXT'],
+  ],
+] as const)('an interactive session in the mode %s with the step text %p', async (mode, stepText, flags) => {
+  const { args } = await claude.interactiveArguments({
     title: 'T',
     prompt: 'PROMPT',
     attempt: 'a',
@@ -108,25 +116,10 @@ const interactive = (unattended: string | null) =>
     env: {},
     daemon: true,
     pluginDir: null,
-    unattended,
+    mode,
+    stepText,
   });
-
-test('an interactive session with a person gets its title and its prompt only', async () => {
-  expect((await interactive(null)).args).toEqual(['-n', 'T', 'PROMPT']);
-});
-
-test('an unattended interactive session asks nothing and gets its text', async () => {
-  expect((await interactive('TEXT')).args).toEqual([
-    '--permission-mode',
-    'auto',
-    '--disallowedTools',
-    'AskUserQuestion',
-    '--append-system-prompt',
-    'TEXT',
-    '-n',
-    'T',
-    'PROMPT',
-  ]);
+  expect(args).toEqual([...flags, '-n', 'T', 'PROMPT']);
 });
 
 test('only the exact value true is a cloud session', () => {

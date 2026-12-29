@@ -1,1 +1,68 @@
-[]
+[
+  {
+    "part": "config step 12",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "config unattended",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "form chief unattended",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "form daemon auto <state>",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds the flag --unattended of this form: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "line step-header unattended",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "line unattended-header Celetis unattended session",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "line unattended-header host",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "line unattended-header issue",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "line unattended-header main checkout",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "line unattended-header plugin root",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  },
+  {
+    "part": "line unattended-header unattended",
+    "reason": "unreleased",
+    "issue": 672,
+    "text": "No release of major 4 holds this part: the last tag v4.2.0 is older than the unattended mode."
+  }
+]

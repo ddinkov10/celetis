@@ -59,7 +59,6 @@ type StepFacts = {
   main: string;
   pluginRoot: string;
   landing: Config['landing'];
-  unattended?: boolean;
   chief?: boolean;
   recovery?: boolean;
 };

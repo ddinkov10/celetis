@@ -388,23 +388,12 @@ export type RunState =
 
 export type Run = Readonly<{ kind: 'run'; step: Step; lane: Lane | null; state: RunState }>;
 
-export type GateConfig = Pick<Config, 'gates' | 'unattended'>;
-
-export function asUnattended<C extends GateConfig>(config: C, unattended: boolean): C {
-  return unattended ? { ...config, unattended: true } : config;
+export function sessionChief(chief: boolean, lane: Lane | null): boolean {
+  return chief && !personOnly(lane);
 }
 
-export function sessionUnattended(config: GateConfig, lane: Lane | null): boolean {
-  return config.unattended === true && !personOnly(lane);
-}
-
-export function sessionChief(chief: boolean, config: GateConfig, lane: Lane | null): boolean {
-  return chief && !personOnly(lane) && !sessionUnattended(config, lane);
-}
-
-export function gateOf(config: GateConfig | null | undefined, run: Pick<Run, 'lane' | 'step'>): Gate {
+export function gateOf(config: Pick<Config, 'gates'> | null | undefined, run: Pick<Run, 'lane' | 'step'>): Gate {
   if (personOnly(run.lane)) return 'manual';
-  if (config?.unattended === true) return 'auto';
   const gates = config?.gates;
   if (run.lane === null || run.step === 'triage') return gates?.triage ?? defaultGate;
   const value = gates?.[run.lane];
@@ -420,12 +409,10 @@ export function autoTakes(list: readonly AutoLane[] | undefined, run: Run): bool
 export type EpicWait = Readonly<{ why: string; closed: number; total: number }>;
 
 export function autoWork(
-  config: Pick<Config, 'gates' | 'unattended' | 'autoLanes'>,
+  config: Pick<Config, 'gates' | 'autoLanes'>,
   next: Decision | Readonly<{ kind: 'observed' }>,
-): 'step' | 'acceptance' | null {
-  if (config.autoLanes?.length === 0) return null;
-  if (next.kind === 'run') return gateOf(config, next) === 'auto' && autoTakes(config.autoLanes, next) ? 'step' : null;
-  return next.kind === 'stop' && next.reason === 'epic-waits' && config.unattended === true ? 'acceptance' : null;
+): boolean {
+  return next.kind === 'run' && gateOf(config, next) === 'auto' && autoTakes(config.autoLanes, next);
 }
 
 export function acceptanceLine(n: IssueKey, { why, closed, total }: EpicWait): string {

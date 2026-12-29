@@ -123,7 +123,7 @@ async function state(path: string, attempt: UsageAttempt): Promise<State> {
   const parsed = eventsFile.safeParse(JSON.parse(text));
   if (!parsed.success || !sameAttempt(attempt, parsed.data.attempt)) throw failure();
   const events = parsed.data.events;
-  if (new Set(events.map((event) => event.key)).size !== events.length) throw failure();
+  if (events.some((event, index) => event.key === events[index - 1]?.key)) throw failure();
   return { schema: 1, attempt, events };
 }
 
@@ -248,7 +248,7 @@ export async function receiveClaudeUsage(captureDirectory: string, attemptId: st
   await locked(captureDirectory, async () => {
     if (!sameAttempt(attempt, await binding(captureDirectory))) throw failure();
     const previous = await state(captureDirectory, attempt);
-    if (!previous.events.some((event) => event.key === key)) {
+    if (previous.events.at(-1)?.key !== key) {
       const next: State = { schema: 1, attempt, events: [...previous.events, { key, observation: result }] };
       await writeAtomic(captureFiles(captureDirectory).events, `${JSON.stringify(next)}\n`);
     }

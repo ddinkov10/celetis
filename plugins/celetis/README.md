@@ -535,10 +535,7 @@ so read `celetis daemon status` before the next start. With a gate `auto`, a sta
 that step by itself. `celetis --agent <host> daemon auto on` turns on auto mode of the daemon: it
 runs each `auto` step of each open issue whose lane `autoLanes` of `.celetis.yaml` names, where the
 name `triage` stands for an issue with no lane, or of each open issue when the file has no
-`autoLanes` (`docs/workflow.md`, "Gates"). With `autoLanes: []`, it starts nothing. With `unattended: true`,
-each start of the daemon turns it on by itself, and the file must have `autoLanes`. For one
-unattended time with no edit of the file, see
-[A project that runs unattended](docs/configuration.md#a-project-that-runs-unattended). A Run press
+`autoLanes` (`docs/workflow.md`, "Gates"). With `autoLanes: []`, it starts nothing. The command `celetis --agent <host> chief --auto` opens the chief session and turns auto mode on, for the time that you are away ([Work while you are away](docs/workflow.md#work-while-you-are-away)). A Run press
 on the agent board sends the same request to the daemon. The daemon
 opens each session tab of a run in the background, also for a start from a terminal.
 
@@ -607,10 +604,10 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | **Helpers** | [`/celetis:prototype`](skills/prototype/SKILL.md) | Builds throwaway code that answers a design question: a logic demo on the shell of the plugin, with an XState machine for each flow, or the live prototype of a look decision with the live variants behind one picker. After the pick, it puts a capture of the picked variant and of today on the issue |
 | | [`/celetis:feedback`](skills/feedback/SKILL.md) | Files safe conversation evidence as an Intent in `github.com/ddinkov10/celetis` with `needs-triage`. Only you can start it |
 | | [`/celetis:capture`](skills/capture/SKILL.md) | Records a design, a root cause, or a plan that a chat decided as a `## Captured` comment, and hands on to the current step. Only you can start it |
-| | [`/celetis:accept-epic #<n>`](skills/accept-epic/SKILL.md) | Checks current parent acceptance and completes an epic when its evidence and children permit it. You start it, or auto mode does, with `unattended: true` or in an unattended time; it creates no lane |
+| | [`/celetis:accept-epic #<n>`](skills/accept-epic/SKILL.md) | Checks current parent acceptance and completes an epic when its evidence and children permit it. You start it, or the chief orders it with `run accept`; it creates no lane |
 | | [`/celetis:assist #<n>`](skills/assist/SKILL.md) | Completes permitted work for the current block, records verified completion, and clears the hold. It asks for missing human contributions and leaves continuation to the normal run |
 | | [`/celetis:coordinate`](skills/coordinate/SKILL.md) | The coordinator session that `celetis coordinator` or the Coordinator control of the board opens. It reports each run, answers a routine question of a run, and brings each product decision, consent, and host approval to you. While a chief session lives, it passes them to that session. Only that command and that control start it |
-| | [`/celetis:chief`](skills/chief/SKILL.md) | The chief session that `celetis chief` opens above the coordinator session. It decides each question of a run for which no block holds, orders starts, and reports each decision to you. It brings you the blocks and the holds, and it starts the unattended time only on your direct order. Only that command starts it |
+| | [`/celetis:chief`](skills/chief/SKILL.md) | The chief session that `celetis chief` opens above the coordinator session. It decides each question of a run for which no block holds. It orders starts and the acceptance of a finished epic, and reports each decision to you. It brings you the blocks and the holds. `celetis chief` starts it, and the daemon opens it again when its session is lost |
 | | [`/celetis:writing-for-agents`](skills/writing-for-agents/SKILL.md) | The reference for a document that an agent reads: a skill, or an `AGENTS.md` |
 | | [`/celetis:create-verification`](skills/create-verification/SKILL.md) | Creates project-owned recipes and proves at least one core flow. Only you can start it |
 | | [`/celetis:maintain-verification`](skills/maintain-verification/SKILL.md) | Reviews and exercises the whole existing verification map. Only you can start it |
@@ -631,8 +628,7 @@ These skills are explicit-only on both hosts:
 - `feedback`, `guide`, `ideate`, `setup`, `create-verification`, and `maintain-verification`.
 
 Claude reads `disable-model-invocation: true`, and Codex reads
-`policy.allow_implicit_invocation: false` in `agents/openai.yaml` of each skill. The daemon also
-starts `accept-epic`, in auto mode with `unattended: true` or in an unattended time. Guide reads its custom
+`policy.allow_implicit_invocation: false` in `agents/openai.yaml` of each skill. The daemon also starts `accept-epic`, for a `run accept <n>`. Guide reads its custom
 part and gives advice; it starts no workflow command. Setup runs `celetis --agent <host> setup` in
 the main checkout, and it enters no lane worktree.
 

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-27
+2026-12-29
 
 ## Related
 
@@ -20,7 +20,6 @@
   - [ADR-0143](0143-a-held-change-lands-only-by-its-released-content.md): the lanes that are never held.
   - [ADR-0170](0170-setup-converts-an-older-config-file.md): the lanes that get a converted gate.
   - [ADR-0212](0212-a-project-names-its-domains-in-celetis-yaml.md): the count of the labels.
-  - [ADR-0213](0213-a-project-can-run-unattended.md): the gate and the session line of an unattended project.
 - `personOnly` of `engine/lib/workflow/workflow.ts` holds the rule of Decision 2.
 - `plugins/celetis/skills/quick/SKILL.md` holds the procedure of the lane.
 
@@ -42,7 +41,7 @@ A small behavior change ran the same steps as a large one. The lane `chore` perm
 The maintainer picked the fifth lane in the spec of #513.
 
 1. **The lane.** The lane `quick` has one step, `quick`, that also lands the change. Its branch prefix is `quick/`. The landing keeps the verify gate and the full suite.
-2. **Only a person starts it.** `personOnly` is the one predicate. Auto mode never takes the lane, and its gate is always `manual`, also when a project runs unattended. `autoLanes` and `gates` do not accept `quick`. A step session of the lane never gets the line `- unattended: yes`, and keeps the question tool.
+2. **Only a person starts it.** `personOnly` is the one predicate. Auto mode never takes the lane, and its gate is always `manual`. `autoLanes` and `gates` do not accept `quick`. A step session of the lane never gets the line `- chief: yes`, and keeps the question tool.
 3. **The label.** The label is `quick-lane`, not `quick`. A project can already use the label `quick`, and an update would then move or stop such an issue. The label `enhancement` of the lane `feature` is the precedent for another name.
 
 ## Constitution

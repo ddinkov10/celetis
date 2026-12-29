@@ -39,6 +39,7 @@ test('names each kind of part', () => {
     'line setup-suggestion',
     'line step-header issue',
     'line step-header recovery',
+    'line accept-header chief',
     'form issue <n> route <lane>',
     "form agents replace '<JSON>'",
     'launcher',
@@ -132,7 +133,7 @@ test('each record shape has fields', () => {
   }
 });
 
-test('the steps are the keys of rules with a step', () => expect(tree.steps).toEqual([0, 4]));
+test('the steps are the keys of rules with a step', () => expect(tree.steps).toEqual([0, 4, 12]));
 
 test('personSkills leaves out a skill that a person does not invoke', () => {
   const skill = (name: string) => `plugins/celetis/skills/${name}/SKILL.md`;

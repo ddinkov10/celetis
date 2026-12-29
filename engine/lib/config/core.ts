@@ -7,7 +7,7 @@ import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 12;
+export const configSchema = 13;
 
 type Path = (string | number)[];
 
@@ -255,7 +255,6 @@ const skillLine = 'need a skill name: a lowercase letter, then lowercase letters
 const laneGateLine = 'need manual, auto, or a mapping from a step of the lane to manual or auto';
 const autoLaneChoice = `${autoLaneNames.join(', ')}, or [] for none`;
 const autoLanesLine = `need a sequence of ${autoLaneChoice}`;
-const missingAutoLanesLine = `unattended: true needs this list of the lanes that auto mode takes: ${autoLaneChoice}`;
 export const agentOrderLine = 'need a nonempty list of distinct hosts';
 
 const nulFree = z.string().refine((value) => !value.includes('\0'));
@@ -355,7 +354,6 @@ export const configShape = z.strictObject({
   board: z.strictObject({ port: z.int().min(1024).max(65535).optional() }).optional(),
   worktreeSetup: worktreeSetup.optional(),
   holdLanding: z.boolean().optional(),
-  unattended: z.boolean().optional(),
   pushLanes: z.boolean().optional(),
   trunk: z.string().refine(trunkName).optional(),
   domains: domains.optional(),
@@ -397,7 +395,6 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['maxAgents', integerLine],
   ['worktreeSetup', (value) => (typeof value === 'string' ? pathLine : 'need a string')],
   ['holdLanding', () => 'need a boolean'],
-  ['unattended', () => 'need a boolean'],
   ['pushLanes', () => 'need a boolean'],
   ['trunk', () => trunkLine],
   ['suite', textLine],
@@ -472,9 +469,6 @@ function crossFieldError(config: z.output<typeof configShape>): ConfigError | un
     return new ConfigError(['tracker'], 'the tracker plane needs the landing merge');
   if (config.holdLanding && config.landing === 'pr')
     return new ConfigError(['holdLanding'], 'the landing pr has no hold');
-  if (config.unattended && config.holdLanding)
-    return new ConfigError(['unattended'], 'holdLanding: true asks for a person at each landing');
-  if (config.unattended && config.autoLanes === undefined) return new ConfigError(['autoLanes'], missingAutoLanesLine);
   if (config.landing === 'merge' && config.suite === undefined) return new ConfigError(['suite'], 'required field');
   if (config.suite !== undefined) {
     const { suite } = config;

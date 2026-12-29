@@ -144,9 +144,7 @@ one-character diff runs the same lane.
    that the fix needs no new look or the bug does not show on screen, and the fix is
    self-contained.
 
-   With `- unattended: yes` in the header of the session,
-   `<plugin>/references/procedures/stop/unattended.md`, "The steps", replaces each question,
-   stop, and live opening of this step. With `- chief: yes`, ask each question of this step by
+   With `- chief: yes` in the header of the session, ask each question of this step by
    `<plugin>/references/procedures/stop/chief.md`; its "The look decision" replaces the live opening.
 
    **The move.** Before step 7, on a drift, make one issue for the move of the other components:

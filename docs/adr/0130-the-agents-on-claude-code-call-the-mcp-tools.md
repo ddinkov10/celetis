@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-07
+2026-12-29
 
 ## Related
 
@@ -111,8 +111,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
 ## Consequences
 
 - An agent on Claude Code calls a tool for each covered act. It runs the shell command only for a form with no tool.
-  These forms are `dispatch`, `update check`, `agents read`, `intake`, `assist`, `accept-epic`, `visual`, and
-  `chief unattended` (ADR-0224). Codex and OpenCode keep the shell commands.
+  These forms are `dispatch`, `update check`, `agents read`, `intake`, `assist`, `accept-epic`, and `visual`. Codex and OpenCode keep the shell commands.
 - A new form needs its tool and its mapping with no change of the agent text, and it needs a `purpose` or a `help` summary.
 - A product machine with the old Bash rule of `land` gets a permission prompt, or the review of auto mode, until its
   maintainer adds the new rule.

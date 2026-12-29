@@ -84,8 +84,8 @@ With evidence for the full scope of the report and both removals:
 5. End with the actual remaining block or resolver step. For a cleared epic, report
    `/celetis:accept-epic #<n>` for the maintainer's explicit re-entry. Assistance clearance does
    not prove a parent scenario; acceptance must review current coverage and evidence lifetime.
-   An epic has no run continuation. Auto mode also starts the acceptance, in a project with
-   `unattended: true` or in the unattended time of a project. Other lanes leave continuation to the
-   normal run.
+   An epic has no run continuation. `celetis --agent <host> run accept <n>` also starts the
+   acceptance, by the maintainer or on an order of the chief session. Other lanes leave
+   continuation to the normal run.
    Completion changes no build mark. Start or resume no run, invoke no next lane, and perform no
    landing. A cleared hotfix still requires `land` by the maintainer in their own shell.

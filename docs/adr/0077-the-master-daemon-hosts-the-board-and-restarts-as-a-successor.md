@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-29
 
 ## Related
 
@@ -28,7 +28,6 @@
 - `docs/workflow.md` ("The master daemon": "The start", "The stop", "The takeover", "The
   restart"; "The board"); `engine/board/README.md` ("Start", "Open work during updates");
   `README.md` ("Updates").
-- [ADR-0213](0213-a-project-can-run-unattended.md): with `unattended: true`, each start of the daemon turns auto mode on, also a refused carried value. The unattended time of [issue #562](https://github.com/ddinkov10/celetis/issues/562) joins the carried value.
 
 ## Context
 
@@ -93,23 +92,21 @@ stop comes first, the successor does not serve, and the stop prints the same lin
 claimed first, the stop waits for its start and stops it as a running daemon.
 
 **Auto mode carries over a restart.** When auto mode is `on` at the claim, the successor gets
-`--auto {"selection":…}` of the loop (ADR-0101). In the unattended time, the value also has
-`"unattended": true` (ADR-0213). The successor makes that `POST /auto` with `on: true` after its identity file. A refusal goes to the log once, and auto mode stays off. A project with `unattended: true` is the exception: the successor turns auto mode on with the host order of the configuration (ADR-0213).
+`--auto {"selection":…}` of the loop (ADR-0101). The successor makes that `POST /auto` with `on: true` after its identity file. A refusal goes to the log once, and auto mode stays off.
 From its read of the main configuration until the loop starts, the successor holds the carried
-request. So a step of a taken-over run or of a queue run that starts in that window is unattended
-too. Else that step would ask a question with no person there. An auto request of a person in that
+request. An auto request of a person in that
 window wins. The new loop takes its
 first issue only after each taken-over auto run ends (the decision of the maintainer of 2026-11-07). The
 maximum of agents (ADR-0182) replaces the limit of one issue at a time. When one of those
 runs ends with a nonzero code, the loop ends and auto mode is `off`, as after an issue run of the
 loop itself (the second decision of the maintainer of 2026-11-07). A normal start and a start
-after a crash keep auto mode off, and an auto on after a normal start does not wait. With `unattended: true`, each start turns auto mode on (ADR-0213).
+after a crash keep auto mode off, and an auto on after a normal start does not wait.
 
 **The successor argument list is a contract between two program versions.** The old program writes
 it, and the installed program reads it. A list of another shape exits 2 before the wait, because a
 successor that cannot read `--after` cannot wait safely. A `--auto` value that the new program
 refuses gives the safe result of a refused auto on.
-The successor waits, serves with auto mode off, and prints `daemon: this engine refuses the carried auto mode <value>; auto mode stays off`. In a project with `unattended: true`, the line ends with `; auto mode starts with the host order of the config`, and the successor starts auto mode (ADR-0213). So a
+The successor waits, serves with auto mode off, and prints `daemon: this engine refuses the carried auto mode <value>; auto mode stays off`. So a
 later change of `POST /auto` never leaves a repository with no daemon after a restart.
 
 Approach A reuses the stop and the takeover with no new state, gives the successor a new

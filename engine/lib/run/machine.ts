@@ -18,9 +18,7 @@ import type { IssueKey } from '../tracker/key.ts';
 import { type EffortDecision, noOverride, type Override } from '../workflow/effort.ts';
 import {
   acceptanceLine,
-  asUnattended,
   autoTakes,
-  type GateConfig,
   gateOf,
   invocation,
   type Lane,
@@ -212,7 +210,7 @@ type Halted = Readonly<{ ownership: AttemptEnd; host: Host; tab: string; resume:
 export type Event =
   | Readonly<{ kind: 'started'; issue: IssueKey; request: Request | null; basis: Basis }>
   | Readonly<{ kind: 'admitted'; step: SlotWork | null; now: number }>
-  | Readonly<{ kind: 'slot-taken'; unattended: boolean }>
+  | Readonly<{ kind: 'slot-taken' }>
   | Readonly<{ kind: 'lock-held'; holder: string; flags: Flags }>
   | Readonly<{ kind: 'aside'; reason: string }>
   | Readonly<{ kind: 'bound' }>
@@ -345,7 +343,15 @@ const say = (line: string, record: Readonly<{ name: string; issue: IssueKey }> |
   record,
 });
 const errorLine = (line: string): Effect => ({ kind: 'error-line', line });
-class SaidError extends HostError {}
+class SaidError extends HostError {
+  constructor(
+    message: string,
+    code: ExitCode,
+    readonly failed: EndCause,
+  ) {
+    super(message, code);
+  }
+}
 const errorLines = (error: unknown, line: string): Effect[] =>
   line && !(error instanceof SaidError) ? [errorLine(line)] : [];
 const logged = (name: string, message: string, issue: IssueKey | null, error: unknown = undefined): Effect => ({
@@ -397,8 +403,8 @@ const ending = (result: Result, effects: readonly Effect[] = []): Step<'ending'>
   state: { kind: 'ending', result },
   effects,
 });
-const stopped = (code: ExitCode, reason: string, effects: readonly Effect[] = []): Step<'ending'> =>
-  ending({ ok: true, end: { kind: 'stopped', code, reason }, started: false }, effects);
+const stopped = (code: ExitCode, reason: string, effects: readonly Effect[] = [], failure?: EndCause): Step<'ending'> =>
+  ending({ ok: true, end: { kind: 'stopped', code, reason, ...(failure && { failure }) }, started: false }, effects);
 const fail = (number: IssueKey, error: unknown, effects: readonly Effect[] = []): Step<'closing'> => ({
   state: { kind: 'closing', number, cause: { kind: 'failure', error } },
   effects,
@@ -475,7 +481,13 @@ function failure(failed: Failure, run: RunFacts, number: IssueKey | null = null)
       ...(error instanceof HostError ? [] : [logged('run-defect', reason, number, error)]),
     ]);
   }
-  if (error instanceof HostError) return stopped(error.code, error.message, errorLines(error, error.message));
+  if (error instanceof HostError)
+    return stopped(
+      error.code,
+      error.message,
+      errorLines(error, error.message),
+      error instanceof SaidError ? error.failed : undefined,
+    );
   return ending({ ok: false, error });
 }
 
@@ -555,7 +567,7 @@ const left = (number: IssueKey): Step<'ending'> => {
 
 function closeAtGate(
   issue: IssueFacts,
-  config: GateConfig,
+  config: Pick<Config, 'gates'>,
   next: Run,
   finished: readonly Effect[],
 ): Step<'closing'> | null {
@@ -677,7 +689,7 @@ function sessionDone(
   const { number } = issue;
   if (!end.saved) {
     const failed = endCause({ ...facts, saved: false });
-    return fail(number, new SaidError(failedLine(number, failed), exits.blocked), [
+    return fail(number, new SaidError(failedLine(number, failed), exits.blocked, failed), [
       ...failedEnd(number, session.owned.id, code, failed, lineOf(number, session.next)),
       ...(end.reported
         ? []
@@ -1136,19 +1148,15 @@ export const on: Table = {
     failed: inside,
   },
   'slot-wait': {
-    'slot-taken': (state, event) => {
+    'slot-taken': (state) => {
       const effects: Effect[] = [{ kind: 'note', change: { line: undefined } }];
       if (state.scope === 'unwatched')
         return { state: { kind: 'preparing', scope: 'unwatched', number: state.number, ready: true }, effects };
       const { issue, resolution, host } = state;
-      const config = asUnattended(resolution.operation.mainConfig as Config, event.unattended);
-      const gated = issue.loop.retrying ? null : closeAtGate(issue, config, resolution.next, []);
-      return (
-        gated ?? {
-          state: { kind: 'preparing', scope: 'issue', issue: { ...issue, line: null }, resolution, host },
-          effects,
-        }
-      );
+      return {
+        state: { kind: 'preparing', scope: 'issue', issue: { ...issue, line: null }, resolution, host },
+        effects,
+      };
     },
     failed: (state, event, run) => (state.scope === 'issue' ? inside(state, event) : failure(event.failure, run)),
   },

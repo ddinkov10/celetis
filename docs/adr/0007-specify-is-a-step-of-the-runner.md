@@ -16,8 +16,7 @@ Source: ddinkov10/fwrh_calculator ADR-0013. Each issue number of this record is 
 - ADR-0005 (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the step end
 - `scripts/agent-flow.sh`, `.claude/scripts/next-step.sh`, `.claude/agent-flow/gates.json`,
   `.claude/agent-flow/board/server.mjs`, `docs/agents/agent-flow.md`
-- [ADR-0213](0213-a-project-can-run-unattended.md): in a project with `unattended: true`, the `specify` session gets the step text and no question tool.
-- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): on Claude Code, the `specify` session of a run with a live chief gets the step text and no question tool.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): on Claude Code, the `specify` session of a run with the chief on duty gets the step text and no question tool.
 
 ## Context
 
@@ -66,7 +65,7 @@ started `claude` directly for a `specify` card (ADR-0003), with no script and no
   starts it.
 - **Its session on Claude Code gets no step text.** The command line is
   `claude --permission-mode auto -n '#<n> specify' '/feature #<n>'`. The session then asks and waits
-  as a session that the maintainer starts by hand does. In a project with `unattended: true`, the session gets the step text and the header line `- unattended: yes`. It has no question tool, and it records its own approval (ADR-0213). On Claude Code, a step that starts while a chief session lives also gets the step text. It has the header line `- chief: yes` and no question tool. The chief can approve the design (ADR-0224). On OpenCode, the session gets the step text in each case (ADR-0213).
+  as a session that the maintainer starts by hand does. On Claude Code, a step that starts while the chief is on duty also gets the step text. It has the header line `- chief: yes` and no question tool. The chief can approve the design (ADR-0224). On OpenCode, the session gets the step text in each case.
 - **The step end does not change.** The session starts with `run /feature #<n>`, and the job types
   `/exit` at the first idle moment after the line becomes `run /plan #<n>`,
   `stop #<n> is an epic. Each child runs its own flow.`, or `stop #<n> is closed as wontfix.`
@@ -85,7 +84,7 @@ started `claude` directly for a `specify` card (ADR-0003), with no script and no
   keeps its special case.
 - **The gate of `specify` is always `me`.** It keeps the automatic runner away from `specify`. But
   it is one more special rule, and an `auto` value is not dangerous: the session cannot approve its
-  own design. In a project with `unattended: true`, the session records its own approval (ADR-0213).
+  own design.
 - **The session gets the step text, with an exception for the approval of the design.** Each step
   then has one command line. But the approval then depends on how the model reads two rules that
   conflict.
@@ -108,7 +107,7 @@ started `claude` directly for a `specify` card (ADR-0003), with no script and no
 - A turn that moves the line and then asks loses its later acts. The skills cover the three known
   acts; a new path of `specify` that moves the line must keep the rule.
 - The session of `specify` has no step text, so the limits of that text (the merge path, no
-  promotion) reach it only through `.claude/settings.json` and the skills. A project with `unattended: true`, a Claude Code step with a live chief session, and an OpenCode session are the exceptions (ADR-0213, ADR-0224).
+  promotion) reach it only through `.claude/settings.json` and the skills. A Claude Code step with the chief on duty and an OpenCode session are the exceptions (ADR-0224).
 - A session that the maintainer starts by hand, a Resume session, and a session outside herdr do
   not end by themselves.
 

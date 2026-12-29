@@ -142,7 +142,6 @@ export type Flag = Readonly<{
   optional: boolean;
   repeats?: true;
   deprecated?: string;
-  person?: true;
 }>;
 export type Form = Readonly<{
   words: readonly string[];
@@ -731,6 +730,11 @@ export const commands: readonly Entry[] = [
         ...changes,
         purpose: `Asks the daemon to open an assist session for an issue with \`needs-info\`, \`ready-for-human\`, or \`deferred\`. It runs in the main checkout, as a run with no step-end watch. It exits ${exits.prerequisite} for an issue with no hold or a closed issue. It also exits ${exits.prerequisite} when each default agent is blocked or the host is not available. It also exits ${exits.prerequisite} when the plugin needs a contract version that the engine does not serve. It exits ${exits.prerequisite} when the skill \`assist\` of the plugin cannot be read. An accepted start prints \`run: #<n>: accepted as run <run id> of the daemon PID <pid>; read its progress: celetis daemon status\` and exits ${exits.done}. When the agents that work fill the maximum of agents, it prints \`waits for a free slot (<working> of <max> work); \` before \`accepted\`.`,
       }),
+      form('run accept <n>', [], {
+        ...helped(11, 'Asks the daemon to start the acceptance of a finished epic.'),
+        ...changes,
+        purpose: `Asks the daemon to start the acceptance of an epic whose children are all closed. The session runs in the main checkout. It exits ${exits.prerequisite} for an epic that the maintainer set aside; only the maintainer starts it, with \`celetis accept-epic <n>\`. It exits ${exits.prerequisite} when an earlier acceptance changed nothing and the epic is still in that state; for a second attempt, run \`celetis accept-epic <n>\`. It exits ${exits.blocked} when it cannot read the set-aside record; repair the file that the line names. It exits ${exits.prerequisite} with \`run: #<n> is no epic that waits for its acceptance\` for each other issue; \`celetis next-step --open\` names each epic that waits. It exits ${exits.prerequisite} when a run holds the epic; read \`celetis daemon status\` for that run. It exits ${exits.prerequisite} when the epic changed during the start; read \`celetis next-step <n>\` again. An accepted start prints \`run: #<n>: accepted as run <run id> of the daemon PID <pid>; read its progress: celetis daemon status\` and exits ${exits.done}. When the agents that work fill the maximum of agents, it prints \`waits for a free slot (<working> of <max> work); \` before \`accepted\`.`,
+      }),
       form('run retry <n> <wait-id>', [], {
         ...helped(12, 'Asks the daemon to wake the quota waiter of an issue for one attempt cycle.'),
         ...changes,
@@ -790,23 +794,23 @@ export const commands: readonly Entry[] = [
           'Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL.',
         ),
         ...changes,
-        purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). With \`unattended: true\`, auto mode then starts by itself. First, when no \`.celetis.yaml\` is on the way up to the Git top level, and another folder has one, it exits ${exits.prerequisite}. It then prints \`celetis: this folder is outside the project root <path>; start there\` and spawns no daemon. For each deprecated field that \`.celetis.yaml\` has, it prints \`celetis: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\` on stderr. Before its other checks, it reads \`.celetis.yaml\`. When the file is missing or not valid, it exits ${exits.prerequisite} with \`daemon: .celetis.yaml: <reader line>\` and spawns no daemon. It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`. For a daemon of another revision that already runs, it prints no board line. After a start on the remote trunk tip, it prints the line. That needs a status of schema 1 with the board URL. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker or the \`pr\` landing. It exits ${exits.prerequisite} when \`PLANE_API_KEY\` is not set in a project with the Plane tracker. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, it first gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`,
+        purpose: `Starts the master daemon of this repository, detached, waits until it answers, and prints the board URL. It serves the board (\`engine/board/README.md\`). First, when no \`.celetis.yaml\` is on the way up to the Git top level, and another folder has one, it exits ${exits.prerequisite}. It then prints \`celetis: this folder is outside the project root <path>; start there\` and spawns no daemon. For each deprecated field that \`.celetis.yaml\` has, it prints \`celetis: deprecated: .celetis.yaml: <field>: <text>; a later major version removes it\` on stderr. Before its other checks, it reads \`.celetis.yaml\`. When the file is missing or not valid, it exits ${exits.prerequisite} with \`daemon: .celetis.yaml: <reader line>\` and spawns no daemon. It exits ${exits.done} when it answers, or when a daemon already runs. It then prints \`daemon: board http://127.0.0.1:<port>\`. For a daemon of another revision that already runs, it prints no board line. After a start on the remote trunk tip, it prints the line. That needs a status of schema 1 with the board URL. It exits ${exits.prerequisite} when \`hc\` or the Herdr app is missing. It exits ${exits.prerequisite} when \`gh\` is missing in a project with the GitHub tracker or the \`pr\` landing. It exits ${exits.prerequisite} when \`PLANE_API_KEY\` is not set in a project with the Plane tracker. It exits ${exits.blocked} when the hc server or the Herdr app does not answer. It exits ${exits.blocked} when the daemon ends or stays silent for 30 seconds, for example when its board port cannot open. On Windows, it first gives the socket folder an access list for only the current user, SYSTEM, and the administrators. It exits ${exits.prerequisite} when another user owns the folder or the folder is a reparse point. It exits ${exits.prerequisite} when the folder denies the current user access, or when another user can still reach it. It exits ${exits.blocked} when Windows refuses the change.`,
       }),
       form('daemon status', [], {
         ...helped(16, 'Shows the daemon, the board URL, its auto mode, and its runs.'),
         ...reads,
-        purpose: `Shows the daemon, the board URL, its auto mode, and one line per run. When the \`.celetis.yaml\` of the main checkout sets \`unattended: true\`, it prints \`daemon: unattended\` after the line of auto mode. In another project, it prints \`daemon: unattended this time\` there while an unattended time is on. It also prints \`daemon: agents <working> of <max> work\`. For an invalid \`.celetis.yaml\`, it prints \`daemon: the maximum of agents cannot be read: <error>\`. For each start in the line, in the order of the line, it prints \`daemon: waits for a free slot: #<n> <step> (<reason>) <time>\`. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine.`,
+        purpose: `Shows the daemon, the board URL, its auto mode, and one line per run. It also prints \`daemon: agents <working> of <max> work\`. For an invalid \`.celetis.yaml\`, it prints \`daemon: the maximum of agents cannot be read: <error>\`. For each start in the line, in the order of the line, it prints \`daemon: waits for a free slot: #<n> <step> (<reason>) <time>\`. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine.`,
       }),
       form('daemon stop', [], {
         ...helped(17, 'Stops the daemon and waits until its process ends.'),
         ...changes,
         purpose: `Stops the daemon and waits until its process ends. It exits ${exits.done} when the process ended or no daemon runs, and ${exits.blocked} when the process stays for 60 seconds.`,
       }),
-      form('daemon auto on|off', [{ ...optional('--unattended'), ...personal }], {
+      form('daemon auto on|off', [], {
         ...helped(18, 'Turns auto mode of the daemon on or off, and prints its state.'),
         ...changes,
         names: { 'on|off': 'state' },
-        purpose: `Turns auto mode of the daemon on or off and prints \`daemon: auto mode <state>\`. With \`--agent\` it selects the host of the auto steps. It exits ${exits.done} with the state. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine. It exits with the code of a refusal. It exits ${exits.blocked} when the outcome is unknown. Only a person runs \`daemon auto on --unattended\`. It turns auto mode on and starts one unattended time, which ends with auto mode. It then also prints \`daemon: unattended this time; no person approves a decision\` and \`daemon: to end it, run celetis daemon auto off\`. In a project with \`unattended: true\`, it starts no unattended time and prints \`daemon: unattended\` in place of these two lines. With \`holdLanding: true\`, it changes nothing, prints one line that names the field, and exits ${exits.prerequisite}. While auto mode ends because of a failed run or an error, it also changes nothing and exits ${exits.prerequisite}. With \`off\`, the flag exits ${exits.usage}. \`daemon auto on\` with no flag makes a running auto mode attended, except in a project with \`unattended: true\`.`,
+        purpose: `Turns auto mode of the daemon on or off and prints \`daemon: auto mode <state>\`. With \`--agent\` it selects the host of the auto steps. It exits ${exits.done} with the state. It exits ${exits.prerequisite} when no daemon runs or the daemon runs another revision of the engine. It exits with the code of a refusal. It exits ${exits.blocked} when the outcome is unknown. While auto mode ends because of a failed run or an error, \`on\` changes nothing and exits ${exits.prerequisite}.`,
       }),
       form('daemon events', [optional('--after', '<id>')], {
         ...reads,
@@ -819,7 +823,7 @@ export const commands: readonly Entry[] = [
     'sauron',
     true,
     [form('sauron', [], personal)],
-    `Only a person runs it. It sends the request of \`daemon auto on --unattended\`, with the same exits and the same refusals. On success, it prints an eye and one empty line, then the lines of that form. On a refusal, it prints no eye. The eye has color only in a terminal, with \`NO_COLOR\` empty or not set, and with a \`TERM\` other than \`dumb\`. The option \`--agent\` selects the host of the auto steps. Any other argument exits ${exits.usage}`,
+    `Only a person runs it. It is the alias of \`chief --auto\`, with the same exits and the same refusals. On success, it prints an eye and one empty line, then the lines of that form. On a refusal, it prints no eye. The eye has color only in a terminal, with \`NO_COLOR\` empty or not set, and with a \`TERM\` other than \`dumb\`. The option \`--agent\` selects the host of the auto steps and of each session that it opens. Any other argument exits ${exits.usage}`,
   ),
   entry(
     'coordinator',
@@ -853,7 +857,7 @@ export const commands: readonly Entry[] = [
       }),
       form('coordinator deliver <n>', [], {
         ...changes,
-        purpose: `Types the saved answer of the chief session for issue <n> into the session of its run, one time. The header has the authority of the saved answer. It prints \`coordinator: delivered the answer for #<n>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} with no saved answer, and when the run or its session changed after the answer. It has the send checks and the exit classes of \`coordinator send\`.`,
+        purpose: `Types the saved answer of the chief session for issue <n> into the session of its run, one time. The header has the authority of the saved answer. It prints \`coordinator: delivered the answer for #<n>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} with no saved answer, and when the run or its session changed after the answer. It also exits ${exits.prerequisite} when the question of the answer no longer waits, and then it drops the answer and its open entry. It has the send checks and the exit classes of \`coordinator send\`.`,
       }),
     ],
     `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line. \`engine/README.md\`, "The coordinator session", gives the rules`,
@@ -862,19 +866,23 @@ export const commands: readonly Entry[] = [
     'chief',
     true,
     [
-      form('chief', [], {
+      form('chief', [optional('--auto')], {
         ...helped(19, 'Opens the chief session of the daemon, and the coordinator session when none lives.'),
         ...personal,
-        purpose: `Opens one interactive session with the skill \`chief\` in a tab \`Chief\`, or brings the tab of the live session to the front. When no coordinator session lives, it opens that one first. The option \`--agent\` selects the host of each session that it opens. An open prints \`chief: opened the chief session of the daemon PID <pid> in the tab Chief\`, and an open while the session runs prints \`chief: a chief session runs; its tab Chief is at the front\`; both exit ${exits.done}. A failed start of the coordinator opens no chief and prints the cause. A refusal prints the line of the daemon on stderr and exits with its code, as \`coordinator\` does.`,
+        purpose: `Opens one interactive session with the skill \`chief\` in a tab \`Chief\`, or brings the tab of the live session to the front. When no coordinator session lives, it opens that one first. The option \`--agent\` selects the host of each session that it opens. An open prints \`chief: opened the chief session of the daemon PID <pid> in the tab Chief\`, and an open while the session runs prints \`chief: a chief session runs; its tab Chief is at the front\`; both exit ${exits.done}. A failed start of the coordinator opens no chief and prints the cause. A refusal of the daemon prints its line on stderr and exits with its code, as \`coordinator\` does. From then on, the daemon keeps the chief at work. When its session ends, the daemon opens it again without the focus. This holds also for \`/exit\` and a closed window. After 3 such opens in 24 hours, it opens the chief no more and says so in its log and in \`daemon status\`. Only \`chief end\` sends the chief home. With \`--auto\`, it also turns auto mode on, for the time that you are away. Only a person runs \`--auto\`: in an agent session, it sends no request and exits ${exits.prerequisite}. It opens each session in the permission mode \`auto\`, and it opens no second session. It prints the line of each live session with another mode, then \`daemon: auto mode on\`. When auto mode is refused, the chief stays open, and the command prints that refusal and exits with its code. When auto mode goes off during the command, it says that the two are not together and exits ${exits.prerequisite}. Only Claude Code has a start mode: Codex and OpenCode start with the mode of the user. The daemon types a note into the chief session or the coordinator session that is at a usage limit, each 60 minutes. Only Claude Code has a usage capture for it. On Codex and OpenCode, the daemon reads the last turn from the host, and it types no note when that read gives no limit.`,
+      }),
+      form('chief end', [], {
+        ...changes,
+        purpose: `Sends the chief home. The daemon asks the chief session to exit at an ended turn, and opens it no more. Auto mode and the coordinator session stay as they are. It prints \`chief: sent the chief home; the daemon opens it no more\` and exits ${exits.done}, also for a second call. \`/exit\` is no \`chief end\`. With \`--agent\`, only the chief session runs it, and only when the maintainer sends it home.`,
       }),
       form('chief status', [], {
         ...reads,
         purpose:
-          'Prints one JSON line with `chief` and `coordinator`, whether each session lives, and `entries`, each open entry of the record of the decisions.',
+          'Prints one JSON line with `chief` and `coordinator`, whether each session lives, and `entries`, each open entry of the record of the decisions. The field `stage` is the state of the chief. The field `opens` counts the opens of the daemon in 24 hours. The field `auto` is auto mode, and `together` says whether both started by `chief --auto`. The field `failures` holds the failed runs. The field `resume` says whether a resume is possible, and why not.',
       }),
       form('chief answer <n> <file>', [required('--as', 'maintainer|chief')], {
         ...changes,
-        purpose: `Saves the text of a file as the answer to the open question of the run of issue <n>. Then it tells the coordinator session that the answer is ready. It prints \`chief: saved the answer for #<n> as <authority>\` and exits ${exits.done}. It has the checks of \`coordinator send\`: the text rules, the live run, the dialog, and the exit classes. A newer answer for the issue replaces the saved one.`,
+        purpose: `Saves the text of a file as the answer to the open question of the run of issue <n>. Then it tells the coordinator session that the answer is ready. It prints \`chief: saved the answer for #<n> as <authority>\` and exits ${exits.done}. It has the checks of \`coordinator send\`: the text rules, the live run, the dialog, and the exit classes. With \`--as chief\`, it also exits ${exits.prerequisite} when no ended turn of the run waits, and saves nothing. A newer answer for the issue replaces the saved one.`,
       }),
       form('chief order <file>', [required('--as', 'maintainer|chief')], {
         ...changes,
@@ -884,16 +892,16 @@ export const commands: readonly Entry[] = [
         ...changes,
         purpose: `Closes each entry of the record up to this ID. It prints \`chief: closed the entries up to <id>\` and exits ${exits.done}, also for an ID that is closed already. It exits ${exits.prerequisite} for an ID that no entry ever had.`,
       }),
-      form('chief unattended', [], {
-        ...changes,
-        purpose: `Starts the unattended time. It takes the path of \`daemon auto on --unattended\`, with the same refusals, exits, and output lines. A second request changes nothing.`,
-      }),
       form('chief coordinator', [], {
         ...changes,
         purpose: `Opens a coordinator session when none lives. It prints \`chief: opened the coordinator session of the daemon PID <pid> in the tab Coordinator\` or \`chief: a coordinator session runs; its tab Coordinator is at the front\`; both exit ${exits.done}.`,
       }),
+      form('chief resume', [], {
+        ...changes,
+        purpose: `Turns auto mode on again after a failed run, with the hosts of the chief. It prints \`chief: turned auto mode on again\` and exits ${exits.done}. The daemon permits it only after \`chief --auto\`, and only when auto mode ended because a run failed. It exits ${exits.prerequisite} when the chief and auto mode were not started together. It also exits ${exits.prerequisite} while auto mode is on or still ends, after an internal error, and when the same failure came twice. The refusal names the reason. The permission ends when a person turns auto mode off or sends the chief home. It also ends at each start of the daemon that takes no work over. When auto mode is refused, it prints that refusal and exits with its code.`,
+      }),
     ],
-    `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. With no daemon, it exits ${exits.prerequisite} and starts nothing. Each form other than \`chief\` and \`chief status\` is for the chief session (\`CELETIS_CHIEF\`): with no valid token it exits ${exits.prerequisite} and changes nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line. \`engine/README.md\`, "The chief session", gives the rules`,
+    `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. With no daemon, it exits ${exits.prerequisite} and starts nothing. The forms \`chief\`, \`chief --auto\`, \`chief status\`, and \`chief end\` in a terminal need no token. Each other form is for the chief session (\`CELETIS_CHIEF\`): with no valid token it exits ${exits.prerequisite} and changes nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line. \`engine/README.md\`, "The chief session", gives the rules`,
   ),
   entry(
     'intake',
@@ -1340,7 +1348,6 @@ export type StepHeader = Readonly<{
   main: string;
   pluginRoot: string;
   landing: string;
-  unattended?: boolean;
   chief?: boolean;
   recovery?: boolean;
 }>;
@@ -1355,19 +1362,18 @@ export function stepHeader(facts: StepHeader): string {
     `- main checkout: ${facts.main}`,
     `- plugin root: ${facts.pluginRoot}`,
     `- landing: ${facts.landing}`,
-    ...(facts.unattended ? ['- unattended: yes'] : []),
     ...(facts.chief ? ['- chief: yes'] : []),
     ...(facts.recovery ? ['- recovery: yes'] : []),
   ].join('\n');
 }
 
-export function unattendedHeader(facts: Pick<StepHeader, 'issue' | 'host' | 'main' | 'pluginRoot'>): string {
+export function acceptHeader(facts: Pick<StepHeader, 'issue' | 'host' | 'main' | 'pluginRoot'>): string {
   return [
-    'Celetis unattended session',
-    '- unattended: yes',
+    'Celetis acceptance session',
     `- issue: #${facts.issue}`,
     `- host: ${facts.host}`,
     `- main checkout: ${facts.main}`,
     `- plugin root: ${facts.pluginRoot}`,
+    '- chief: yes',
   ].join('\n');
 }

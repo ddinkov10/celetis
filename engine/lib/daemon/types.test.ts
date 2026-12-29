@@ -39,22 +39,22 @@ describe('the body of /land', () => {
 describe('the body of /auto', () => {
   const on = { on: true, selection: {} };
 
-  test('takes auto mode on, attended and unattended', () => {
+  test('takes auto mode on', () => {
     expect(parseRequest('POST', '/auto', on)).toEqual({ kind: 'auto', ...on });
-    expect(parseRequest('POST', '/auto', { ...on, unattended: true })).toEqual({
-      kind: 'auto',
-      ...on,
-      unattended: true,
-    });
   });
 
-  test.each([
-    ['off with unattended', { on: false, selection: {}, unattended: true }],
-    ['unattended: false', { ...on, unattended: false }],
-    ['a text', { ...on, unattended: 'yes' }],
-  ])('refuses %s with 400', (_, body) => {
-    expect(parseRequest('POST', '/auto', body)).toMatchObject({ status: 400 });
+  test.each([true, false])('refuses unattended: true with on: %p', (value) => {
+    expect(parseRequest('POST', '/auto', { on: value, selection: {}, unattended: true })).toMatchObject({
+      status: 400,
+    });
   });
+});
+
+test('the body of /run/accept takes its fields and no other', () => {
+  const body = { number: '7', selection: {} };
+  expect(parseRequest('POST', '/run/accept', body)).toEqual({ kind: 'run-accept', ...body } as never);
+  for (const wrong of [{ ...body, other: 1 }, { number: '7' }, { ...body, number: 'x y' }])
+    expect(parseRequest('POST', '/run/accept', wrong)).toMatchObject({ status: 400 });
 });
 
 describe('the authorities of the sessions of the daemon', () => {
@@ -82,12 +82,18 @@ describe('the authorities of the sessions of the daemon', () => {
     });
   });
 
+  test('a request for the unattended mode has no path', () => {
+    expect(parseRequest('POST', '/chief/unattended', { token })).toMatchObject({ status: 404 });
+  });
+
   test.each([
-    ['/chief/open', { selection: {} }],
+    ['/chief/open', { selection: {}, auto: false }],
+    ['/chief/end', { token }],
+    ['/chief/end', { token: null }],
     ['/chief/status', {}],
     ['/chief/told', { id: 1, token }],
-    ['/chief/unattended', { token }],
     ['/chief/coordinator', { selection: {}, token }],
+    ['/chief/resume', { token }],
     ['/coordinator/pass', { text: 'a', token }],
     ['/coordinator/deliver', { number: '7', token }],
   ])('%s takes its fields and no other', (path, body) => {
@@ -107,16 +113,24 @@ const status = (landings: unknown[]) => ({
   slots: { working: 0, max: null, error: null, line: [] },
 });
 
-test('a status can say that the unattended time is on', () => {
-  expect(parseStatus({ ...status([]), unattended: true }).unattended).toBe(true);
-  expect(parseStatus(status([])).unattended).toBeUndefined();
-});
-
 test('a status can hold the chief session', () => {
   const chief = { chief: true, chiefRevision: 'a'.repeat(40) };
   expect(parseStatus({ ...status([]), ...chief })).toMatchObject(chief);
   expect(parseStatus({ ...status([]), chief: false, chiefRevision: null }).chiefRevision).toBeNull();
   expect(parseStatus(status([])).chief).toBeUndefined();
+});
+
+test('an acceptance can wait in the line for a free slot', () => {
+  const waiter = {
+    id: '3f0f5b0e-6a55-4d2b-9c39-0a4c7be1f111',
+    issue: '7',
+    step: 'accept-epic',
+    why: 'run',
+    at: 1,
+    next: false,
+  };
+  const { slots } = parseStatus({ ...status([]), slots: { working: 1, max: 1, error: null, line: [waiter] } });
+  expect<unknown>(slots.line).toEqual([waiter]);
 });
 
 describe('the landing rows of the status', () => {

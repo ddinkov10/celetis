@@ -27,7 +27,6 @@ import { computerLimit } from '../lib/workflow/origin.ts';
 export type BoardDaemon = Readonly<{
   send(request: Exclude<DaemonRequest, { kind: 'status' | 'land' | SessionRequest['kind'] }>): Promise<unknown>;
   status(): Promise<DaemonStatus>;
-  unattended(): boolean;
   coordinator: Readonly<{
     facts(): CoordinatorFacts | null;
     open(): Promise<unknown>;
@@ -54,7 +53,6 @@ export type Adapter = Readonly<{
   replaceAgentOrder(order: readonly Host[], expectedVersion: string): Promise<AgentOrder>;
   retryQuota(number: IssueKey, waitId: string): Promise<void>;
   status(): Promise<DaemonStatus>;
-  unattended(): boolean;
   reconcileQueue(): Promise<QueueView>;
   coordinator(): CoordinatorFacts | null;
   openCoordinator(): Promise<void>;
@@ -133,7 +131,6 @@ export async function celetisAdapter(
     );
   };
   return {
-    unattended: () => daemon.unattended(),
     intake: (choice) => argv([...agentFlag(choice), 'intake']),
     assist: (number, choice) => argv([...agentFlag(choice), 'assist', number]),
     acceptEpic: (number, choice) => argv([...agentFlag(choice), 'accept-epic', number]),

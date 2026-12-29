@@ -20,6 +20,10 @@ export function hostAdapter(host: Host): HostAdapter {
   return adapters[host];
 }
 
+export function inAgentSession(env: NodeJS.ProcessEnv): boolean {
+  return hosts.some((host) => Boolean(env[adapters[host].sessionVariable]));
+}
+
 export function browserOutputEnv(folder: string): Readonly<Record<'PLAYWRIGHT_MCP_OUTPUT_DIR', string>> {
   return { PLAYWRIGHT_MCP_OUTPUT_DIR: join(folder, 'playwright-mcp') };
 }

@@ -184,12 +184,10 @@ seconds. The loop takes each free slot and holds the lock `auto`
 ([The start of a step](../../engine/README.md#the-start-of-a-step), "Auto mode";
 [The master daemon](../../engine/README.md#the-master-daemon), "The requests").
 
-The gates decide how far an issue goes. With the default gates, and with no unattended
-project or time, no step is `auto`, so auto mode starts nothing. A project sets `gates` and
+The gates decide how far an issue goes. With the default gates, no step is `auto`, so auto mode starts nothing. A project sets `gates` and
 `autoLanes` in the `.celetis.yaml` of the main checkout.
 The field `gates` holds the gates of each lane apart. So the bug lane can run with no stop while the
-feature lane stops before `plan`. An unattended project must set `autoLanes`, so its file always says
-which lanes auto mode takes. With an empty list, auto mode stays on but picks no issue and no epic. The
+feature lane stops before `plan`. With an empty list, auto mode stays on but picks no issue. Auto mode never starts the acceptance of an epic. The
 list limits only auto mode. A numbered start, a Run press, a queue run, and a resume work in
 each lane ([Gates](../../plugins/celetis/docs/workflow.md#gates)).
 
@@ -198,18 +196,10 @@ Auto mode also has these rules:
 - A run that auto mode started tests the lane again before each step. When a session routes the issue
   to a lane outside the list, the run ends the issue before that step. Auto mode then takes the
   next issue.
-- Auto mode is off at each start of the daemon, also after a crash, unless the project sets
-  `unattended: true`. Then each start turns it on, also the start of a successor and the start
-  after a crash. Only a restart that carries it turns it on again in another project
-  ([ADR-0077](../adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md),
-  "Decision"). In an unattended project, `daemon auto off` holds until the next start of the
-  daemon, also the start after an update. A fault or an invalid `.celetis.yaml` ends auto mode.
-  An edit of `unattended` applies from the next step that starts. A change to `true` in a running
-  daemon needs `daemon auto on` or a new start.
-- A person can also start one unattended time, with no edit of the file. The chief session can start
-  it too, only on a direct order of the maintainer.
-  [A project that runs unattended](../../plugins/celetis/docs/configuration.md#a-project-that-runs-unattended)
-  gives its start, its end, and its limits.
+- Auto mode is off at each start of the daemon, also after a crash. Only a restart that carries it turns it on again ([ADR-0077](../adr/0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md), "Decision"). A fault or an invalid `.celetis.yaml` ends auto mode.
+- After a failed run, the chief can turn auto mode on again, when a person started the two together
+  ([Work while you are away](../../plugins/celetis/docs/workflow.md#work-while-you-are-away),
+  [ADR-0225](../adr/0225-work-without-the-maintainer-goes-through-the-chief.md)).
 - Auto off stops new picks. Each issue run that the loop took continues to its end. The status says
   `stopping` until then.
 - An issue run that ends with a nonzero code ends the loop, and auto mode goes off. The other runs

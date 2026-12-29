@@ -89,7 +89,7 @@ completion criterion of a skill.
   own checkout and its own custom text: a same-session handoff and an invocation in a child agent
   too. Keep the invocation input across a handoff. A missing required Superpowers skill stops the
   work.
-- **The daemon.** The maintainer starts the daemon and turns auto mode on; an agent starts a run only when its task says so, and with an issue key. With `unattended: true` in `.celetis.yaml`, the daemon turns auto mode on at its start. Only a person sets that field, or runs `celetis daemon auto on --unattended` or `celetis sauron`. The chief session can order a run, and starts the unattended time only on a direct order of the maintainer, with `celetis --agent <host> chief unattended`.
+- **The daemon.** The maintainer starts the daemon and turns auto mode on; an agent starts a run only when its task says so, and with an issue key. Only a person runs `celetis sauron`. The chief session can order a run.
 - **Modules.** Read a module file of the plugin whole, in one read, when a step names it, not
   before.
 - **Custom text.** The custom text of the entry is an addition to this skill, for this invocation
@@ -114,7 +114,7 @@ completion criterion of a skill.
   review, for example Codex with the approval policy `never`.
 - **Decisions and evidence.** Ask for a decision that the issue, the spec, or the plan does not
   hold. In `implement` and `verify`, `<plugin>/references/procedures/stop/decide.md`, "The rule", says
-  which of these decisions are questions. With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md` replaces each such question, in each step. Never invent human contributions or evidence. Attribute each reported action and answer to its source.
+  which of these decisions are questions. Never invent human contributions or evidence. Attribute each reported action and answer to its source.
 - **Runtime PASS.** Before using any post-change runtime check to claim PASS, including an
   optional check in another lane, read `<plugin>/references/procedures/runtime-verification.md` and
   apply "Confirming a target", "Evidence lifetime", and "Reports and deferred checks".

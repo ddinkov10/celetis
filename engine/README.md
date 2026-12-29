@@ -70,9 +70,9 @@ suggestion ([`setup status`](../plugins/celetis/docs/setup.md#setup-status)).
 with the cause of the first host of the order, and the quota wait wakes so that the next selection
 refuses.
 
-**The answer.** Each form that starts work (`run <n>`, `run resume`, `run assist`, `run retry`, and
-a `queue action` with a wake) sends one request to the master daemon of the Git common folder, so a
-linked worktree reaches the daemon of its main checkout. It waits for the answer and never sends the
+**The answer.** These forms start work: `run <n>`, `run resume`, `run assist`, `run accept`, `run retry`, and
+a `queue action` with a wake. Each one sends one request to the master daemon of the Git common folder.
+So a linked worktree reaches the daemon of its main checkout. It waits for the answer and never sends the
 request again. The daemon answers after the checks before the first session and its first decision
 read ([The master daemon](#the-master-daemon), "The requests"). A daemon of another engine revision
 gets no request. An answer that cannot be read is an unknown outcome.
@@ -80,10 +80,7 @@ gets no request. An answer that cannot be read is an unknown outcome.
 **A start with one number** asks the daemon for a run of the issue. The run starts the step of the
 decision, whatever its gate, and at each session end it starts each next step whose gate is `auto`.
 The run ends the issue at the first of these, in this order: a stop, the same step again ("no
-progress"), a refused skip, or a `manual` gate. With the default gates, and with no unattended project
-or time, each next step is `manual`. A run that waited for a free slot checks the gate again when the
-slot comes. A `manual` gate then ends the issue, and the run gives the slot back. A step that a person
-started, and a retry after a usage limit, have no such check.
+progress"), a refused skip, or a `manual` gate. With the default gates, each next step is `manual`.
 
 **The maximum of agents.** The daemon starts a step session only while fewer step sessions work
 than `maxAgents` of the main `.celetis.yaml` (default 3). The keeper `engine/lib/daemon/slots.ts` keeps the
@@ -141,9 +138,8 @@ tests:
 - Its lock is free.
 - It passes the blocker test.
 
-In an unattended project or time, a waiting epic takes the place of the first two tests
-("The acceptance of an epic"). With an empty `autoLanes`, no epic passes either. Auto mode then stays on
-and asks again each 60 seconds, so a later edit of the list applies.
+With an empty `autoLanes`, auto mode stays on and asks again each 60 seconds, so a later edit of the
+list applies. Auto mode takes no epic.
 
 Auto mode runs that issue as a start with one number, but starts no `manual` step. It does not wait
 for that run: it picks again at once, as long as the keeper has a free slot ("The maximum of
@@ -153,7 +149,6 @@ slot and never joins the line. When a Run press or a queue run waits in the line
 5 seconds. When no issue can start, when the issue started no session, or when the resolver cannot
 read the open issues or the `set-aside` file, it waits 60 seconds. It prints one line for the whole
 wait when no issue can start or a read fails. It prints no line when the issue started no session.
-A refused acceptance of an epic gives no such wait: auto mode goes on with the other issues.
 With the GitHub tracker, auto mode lists the open issues at each pick. It reads the comments and label
 events of an issue again only when its update time, its comment count, or the login changed. It keeps
 them for at most 10 minutes, and not for an issue that changed in the last minute. So a comment edit,
@@ -164,33 +159,20 @@ The command `celetis --agent <host> next-step --open` shows the decision of each
 not show the order of auto mode or the blocker test. [The master daemon](#the-master-daemon), "The
 requests", gives auto off.
 
-**The acceptance of an epic.** In a project with `unattended: true`, or in an unattended time, auto mode
-also takes an open epic with the stop
-`epic-waits`. The run has the kind `accept` and opens one `accept-epic` session in the main checkout, in
-a new background tab.
+**The acceptance of an epic.** The run kind `accept` opens one `accept-epic` session in the main checkout,
+in a new background tab. `run accept <n>` starts it, and auto mode never does.
 
-- **The tests.** An `autoLanes` with one or more names does not limit it. An empty list stops it. Each other
-  test of auto mode applies. The session takes a slot and counts as an agent that works.
 - **One attempt for each state.** A state is the reason of the wait with the closed and total count of the
   children. At the end of the session, the run reads the state again. With no change, or with a failed read, it
-  adds a row to the `no-progress` file. `acceptanceLine` gives the row. Auto mode then does not take that
-  state again. For a second attempt, run `/celetis:accept-epic #<n>`.
-- **A refusal.** The run can end before its session starts, for example when the host is not on `PATH`. Auto
-  mode then skips only that epic for 60 seconds and goes on with the other issues. `quietAfter` of
-  `engine/lib/run/pick.ts` holds this rule.
-- **The end.** The step-end watch ends the session at a new result of the epic. An acceptance never ends
-  auto mode: each normal end has the code 0, and a refusal makes only that epic wait. The run saves no
+  adds a row to the `no-progress` file. `acceptanceLine` gives the row. The form
+  `run accept <n>` then refuses that state. For a second attempt, run `celetis accept-epic <n>`.
+- **The end.** The step-end watch ends the session at a new result of the epic. The run saves no
   session record, so Resume never offers it. A successor daemon takes over the run and starts no second
-  session.
-- **A Stop by a person.** The Stop press ends the session and adds the epic to the `set-aside` file, so auto
-  mode skips it. To give the epic back to auto mode, run `celetis run <n>`. That command starts no session
-  and removes the row. `celetis accept-epic <n>` runs the acceptance but keeps the row.
-- **The session text.** `unattendedHeader` of `engine/lib/contract/contract.ts` gives the header. On Claude
-  Code, the session has no question tool. Codex and OpenCode ignore the text: there the session is an
-  interactive session, as with `celetis accept-epic <n>`, and it can wait for an answer. A host that gives
-  no session ID before the start, such as Codex, has no step-end watch for it.
-- **A start by a person.** `celetis accept-epic <n>` and the Accept press stay attended in each project:
-  that session has no unattended line and can ask.
+  session. A host that gives no session ID before the start, such as Codex, has no step-end watch for it.
+- **A Stop by a person.** The Stop press ends the session and adds the epic to the `set-aside` file.
+  The command `celetis run <n>` starts no session and removes the row. The form
+  `run accept <n>` refuses the epic. The Accept press and `celetis accept-epic <n>` run the acceptance but
+  keep the row.
 
 **The order of auto mode.** `pickOrder` of `engine/lib/run/pick.ts` puts each issue with a Run in
 the lane `hotfix` before each other issue, at any priority. The hotfixes among themselves, and then
@@ -211,18 +193,17 @@ names each skipped issue:
   `no auto step can start; auto mode skips #10 (open blocker); auto mode asks again each 60 seconds`.
 
 Each later pass tests the issue again. Each other start (a number, a Run press, a queue run,
-`run resume`) has no blocker test.
+`run resume`, `run accept`) has no blocker test.
 
 **The lanes of auto mode.** A run of auto mode tests the lane before each step that it starts. A
 step whose lane is outside `autoLanes` starts no session and ends the issue as at a `manual` gate,
 with no row in the `no-progress` file, so auto mode takes the next issue. The test comes before the
 no-progress check and the skip check. The quota recovery of a started step has no lane test, and a
 successor daemon keeps the test of a run that it takes over.
-Each other start (a number, a Run press, a queue run, `run resume`, `run assist`) works in each
+Each other start (a number, a Run press, a queue run, `run resume`, `run assist`, `run accept`) works in each
 lane. The engine reads `autoLanes` at each pick and before each step, so an edit applies with no
-restart. With an empty list, a run of auto mode ends before its next step. An unattended project
-needs the list, and an unattended time does not. An invalid list refuses the next operation of auto
-mode and ends auto mode, as each other invalid field does.
+restart. With an empty list, a run of auto mode ends before its next step. An invalid list refuses the
+next operation of auto mode and ends auto mode, as each other invalid field does.
 
 **The form `run resume <n>`** reopens the exact session of the saved session record
 ([Sessions](#sessions)) in a new background tab, with its saved host and checkout. A Resume press of
@@ -238,6 +219,20 @@ issue with no hold. The session saves no session record, so the record of a stop
 `celetis assist <n>` is no run. On OpenCode, the adapter creates the session before the tab opens
 ([The coordinator session](#the-coordinator-session), "The open").
 
+**The form `run accept <n>`** starts the acceptance of an epic with the decision `epic-waits`. Each other
+issue gets the refusal `run: #<n> is no epic that waits for its acceptance` with code 3. The run reads the
+decision again before its session, and a changed epic also ends with code 3. The run holds the issue
+lock, so a second `run accept <n>` gets the lock refusal. With no free slot, the start joins the line as
+`run <n>` does.
+
+The daemon makes two more checks before the start. An epic in the `set-aside` file gets a refusal with
+code 3, and a failed read of the file refuses with code 6. A state with a row in the `no-progress` file
+gets a refusal with code 3 that gives the reason of the wait. Both refusals with code 3 name
+`celetis accept-epic <n>`, and a refusal changes no file.
+
+While the duty of the chief is `wanted`, the session starts in the mode `auto` with the header of
+`acceptHeader`. Else it starts in the mode `user` with no header, and it can ask the person.
+
 Issue locks and the lock `auto` of auto mode are Git refs under `refs/celetis/locks/`. The owner
 record `{ daemon, session }` holds the PIDs and process start times of the daemon and the foreground
 session. On macOS and Linux, a start time is the UTC text of `ps` with the mark `UTC` at its end. A
@@ -252,13 +247,13 @@ the daemon as owner, or with no daemon the `land` process
 ([A landing](../plugins/celetis/docs/workflow.md#a-landing)).
 
 The `no-progress` file in `<git common dir>/celetis/` has one row for each step that ended with no
-progress or that the script refused as a skip. Auto mode and the board read it; an explicit issue
-start can start that step. The `set-aside` file in the same folder holds one issue key per line, for
-each issue that the maintainer set aside. Auto mode starts no issue of the file. A run of a number,
-a resume, or a queue removes the number when it takes the issue lock, so a refused start keeps it;
-an assist run and auto mode remove none. Only the master daemon writes the file: `POST /aside`, and
+progress or that the script refused as a skip. Auto mode, the board, and `run accept` read it; an
+explicit issue start can start that step. The `set-aside` file in the same folder holds one issue key per line, for
+each issue that the maintainer set aside. Auto mode and `run accept` start no issue of the file. A run of a number,
+a resume, or a queue removes the number when it takes the issue lock. So a refused start keeps it.
+An assist run, an acceptance, and auto mode remove none. Only the master daemon writes the file: `POST /aside`, and
 a Stop after the proven end of its session ([A stop of a run](#a-stop-of-a-run)). A read failure
-starts no issue in auto mode, and an explicit start ends with that error before a session starts.
+starts no issue in auto mode. An explicit start and `run accept` end with that error before a session starts.
 
 **The arguments of a session.** [Claude Code](../docs/hosts/claude-code.md#the-daemon),
 [Codex](../docs/hosts/codex.md#the-daemon-and-developer_instructions), and
@@ -391,15 +386,8 @@ invariants of it:
   A status read of the board in that time counts each run that the daemon took over so far.
 - The daemon writes the identity file after it serves, and it removes a stale socket file first.
 - A successor waits for the old daemon to end, then starts in the same order with the board port of
-  "The restart", and turns auto mode on after its identity file when the old daemon carried it. With
-  `unattended: true` in the main `.celetis.yaml`, each start turns auto mode on after its identity
-  file (`engine/lib/daemon/autostart.ts`), also after a crash. A carried selection wins; with none,
-  the host order of the config decides, and a refused carried value no longer keeps auto mode off.
-  The field replaces a carried unattended time ("The unattended time").
-  The start prints `daemon: .celetis.yaml sets unattended: ...`. `daemon status` prints
-  `daemon: unattended` after the line of auto mode. In another project, it prints
-  `daemon: unattended this time` there in the unattended time. `daemon auto off` holds until the
-  next start, also the start after an update. Auto mode is off at each other start, also after a crash.
+  "The restart". An auto mode that the old daemon carried turns on after the identity file
+  (`engine/lib/daemon/autostart.ts`). Auto mode is off at each other start, also after a crash.
 
 The socket folder is private to the user, and the daemon uses no token: any process of the same user
 can send a request. On Windows, SYSTEM and the administrators can also reach the folder, and the
@@ -448,12 +436,11 @@ A queue wake that the daemon refuses with 409 writes `error` to the queue record
 line, and the person fixes the cause and uses Try again. The daemon never writes over a live queue
 run. A 503 writes nothing: the record keeps its `request` or its `numbers`, and the daemon starts that work at its next start.
 
-A start request (run, queue, resume, assist) answers before the session tab opens, or at a quota
-wait, after the checks before the first session. The code of the answer is not the code of the run
+A start request (run, queue, resume, assist, accept) answers after the checks before the first session.
+The answer comes before the session tab opens, or at a quota wait. The code of the answer is not the code of the run
 outcome: each end before a session, also a busy issue lock or a failed tracker read, ends the run
 with the outcome code 0 and no `run-exit` event, so auto mode takes the next issue. Only a resume
-run and an assist run end with the refusal code. An acceptance of auto mode also ends with it, and auto
-mode continues. When a stop begins before the answer, the answer is
+run, an assist run, and an acceptance end with the refusal code. When a stop begins before the answer, the answer is
 503, and the stop detaches that run: it starts no session and keeps no lock and no run record. A
 queue wake that the run claimed before the stop leaves the queue record `running` with no owner, and
 a deliberate Try again starts it.
@@ -466,38 +453,9 @@ started to end: then auto on waits until the loop released `auto`, and starts a 
 auto on or auto off in that wait wins: the waiting auto on answers 200 and starts no loop. An issue
 run that ends with a nonzero code ends the loop, and the status then says `off`. The other runs of
 the loop continue to their end. A run that ends with `no slot is free` is no such failure.
-This holds also for an auto run that a successor daemon took over.
-
-**The unattended time.** `POST /auto` with `on: true` and `"unattended": true` turns auto mode on and
-starts the unattended time. In that time, each step that starts is unattended, as in a project with
-`unattended: true`. A step of a queue run and of a run by a person is also unattended. A step of `quick` is never unattended. Only the memory
-of the daemon holds the time (`engine/lib/daemon/unattended.ts`).
-
-- **The request.** A person sends it with `celetis daemon auto on --unattended` or
-  `celetis sauron`. The chief session sends the same request with `celetis chief unattended`, only on
-  a direct order of the maintainer ("The chief session"). The latest request wins: an auto on with no key makes auto mode attended and keeps
-  its selection. With `unattended: true` in the main `.celetis.yaml`, the key has no effect.
-- **The refusals.** The request gets 409 with exit 3 when `holdLanding` is `true` or `.celetis.yaml`
-  is not valid. It gets the same while auto mode ends and other runs of
-  the loop still work. This is so after a failed run of auto mode or an error of the loop. A refusal
-  changes nothing, and the daemon log has its line once.
-- **The end.** Auto off, a run of auto mode that ends with a nonzero code, each other end of the loop,
-  and a stop end the time. Such a run that the daemon took over ends it at once, also while another
-  run works.
-- **The restart.** A successor continues the time ("The restart"). A failure between the claim and the
-  exit of the old daemon also ends the time. The successor then gets only the selection. The carried
-  request holds the time from the read of the main config to the start of the loop. So a step of a
-  taken-over run that starts in that window is unattended too. An auto request of a person in that
-  window wins.
-- **The log and the status.** The daemon writes
-  `daemon: the unattended time starts; no person approves a decision` and
-  `daemon: the unattended time ends; each next step can ask`. It also writes the line of the end when a
-  restart carries the time and no successor starts. Three cases write no such line: a crash, a
-  successor that refuses the carried value, and a restart with `unattended: true` in `.celetis.yaml`.
-  In the last case, the field replaces the time. The status has the field `unattended`.
-  It is `true` while the unattended time is on and a new step gets it. In a project with
-  `unattended: true`, a request starts no time, so the value is then `false`. With
-  `holdLanding: true` or a file that is not valid, a fresh read gives `false` and writes no line.
+This holds also for an auto run that a successor daemon took over. A failed run or an error of the loop
+ends auto mode. Until that end, an auto on gets 409 with exit 3 and changes nothing. The daemon log
+has the line of this refusal once.
 
 **The locks of a run.** Each run has its own lock owner. A run that ends while its session lives
 (for example after a quota recovery that cannot prove that the session stopped) leaves each lock
@@ -600,8 +558,8 @@ normal end with the status of the `status` file (143 with the file `terminated` 
 status is unknown), and a usage block in its one observation starts the quota recovery for the
 default choice ([A session that ended while no daemon
 ran](#a-session-that-ended-while-no-daemon-ran)); a session whose start folder has no `go` file ends
-the run with no step started. A resume run and an assist run have no step-end watch. An acceptance of
-auto mode has one. A run of the
+the run with no step started. A resume run and an assist run have no step-end watch. An acceptance
+has one. A run of the
 loop keeps the lane test of auto mode. The daemon serves requests only after one adoption attempt
 for each record, so a request for an issue whose record still reads unknown gets the lock refusal.
 
@@ -656,10 +614,7 @@ It runs the installed engine after an update, and the staged trunk copy after a 
    entry `engine/celetis` of the engine of the restart. That engine is the installed engine after an
    update, and the trunk copy after a landing or a move. The successor runs the internal form
    `daemon --daemon --after <pid> <start>`, with `--auto <JSON>` when auto mode is `on`. The JSON
-   holds the selection, and `"unattended": true` in the unattended time. With that key, the old daemon
-   writes no line of the end of the time when the successor starts. The successor writes a line of its
-   start. When no successor starts, the log gets the line of the end. "The unattended time", "The log and
-   the status", gives the cases with no such line. The environment of the successor has no
+   holds the selection. The environment of the successor has no
    `HC_SCOPE`, and its `PORT` is the actual board port. Before the spawn of a restart to
    a trunk copy, the daemon moves `current` of the trunk copy store to the revision of the successor;
    a failed move prints its line and exits 6 with no spawn. A failed spawn exits 6; the runs stay detached for the next start.
@@ -668,11 +623,10 @@ It runs the installed engine after an update, and the staged trunk copy after a 
 5. The port. The board of the successor tries the port of `PORT` first, so the page reconnects at
    its URL. Only the board gets that `PORT`: no run or landing suite gets the board port.
 6. Auto mode. The successor makes `POST /auto` with `on: true` after its identity file. The request
-   has the selection of the old loop and its unattended time. A refusal goes to the log once, and auto
-   mode stays off. With `unattended: true`, the successor turns auto mode on also when it carries none or a
-   refused value, with the host order of the config. Auto mode that was `off` or `stopping` at the claim stays off,
-   except in such a project. The new loop takes its first issue only
-   after each taken-over run of auto mode ends.
+   has the selection of the old loop. A refusal goes to the log once, and auto
+   mode stays off. An old daemon can carry the key `unattended` of an earlier engine. The successor refuses
+   that value. Auto mode that was `off` or `stopping` at the claim stays off. The new loop takes its first
+   issue only after each taken-over run of auto mode ends.
 
 In a Celetis source repository, a landing can also restart the daemon. After a landing ends with its
 change on the trunk, the landing fetches the trunk and installs the trunk copy at the fetched
@@ -782,8 +736,7 @@ each agent form that is not `internal`, does not hand the terminal to a host ses
 person only. So `intake`, `assist
 <n>`, `visual`, `dispatch` (it binds its records to the current session, which changes on `/clear`),
 `update` (under the hard limit "No agent approval of an update" of `CONSTITUTION.md`), `install`,
-`agents`, `root`, `mcp`, and the internal forms of `daemon` are no tools. The form
-`chief unattended` has no tool either ("The chief session"). Each tool has the required
+`agents`, `root`, `mcp`, and the internal forms of `daemon` are no tools. Each tool has the required
 parameter `checkout`: the absolute path of a folder that exists, where the form runs. The server
 accepts each such folder of the machine, also a folder outside the project of the session. A
 permission rule cannot limit a parameter of an MCP tool (the documents of Claude Code 2.1.330,
@@ -1057,8 +1010,15 @@ in flight, and the items of a stopped daemon end with it.
 **The board.** The coordinator session is no item of the strip Human sessions ([The
 cards](board/README.md#the-cards)). Its one place on the board is the header control `Coordinator`.
 
-**Limit.** The daemon records no usage observation of the coordinator session, and a usage limit of
-its host stops it as it stops an `assist` session.
+**The usage capture.** Each start gets a usage attempt of its own, and the record keeps it. A Claude
+session gets the `Stop` and `StopFailure` hooks of a step session, and they write to
+`usage-captures/<attempt id>`. The daemon reads there whether the last turn ended at a usage limit.
+It removes that folder with the record. The capture follows one session ID, so a session that changes
+its ID, for example after `/clear`, keeps its last observation.
+
+**Limit.** The daemon does not copy this observation into the shared usage record, so it blocks no
+host for a run. A usage limit of its host stops the coordinator session as it stops an `assist`
+session.
 
 ## The chief session
 
@@ -1071,10 +1031,73 @@ record `daemon/chief.json`, a start barrier, the takeover, and no resume. Its ta
 daemon (`engine/lib/chief/chief.ts`). The row of `chief` in [The
 commands](../plugins/celetis/docs/commands.md) gives the lines and the exit codes. `celetis chief`
 opens the coordinator session first. When that start fails, it opens no chief.
-`celetis daemon status` names the chief session.
+`celetis chief --auto` opens both sessions in the start mode `auto`. It then turns auto mode on. It
+also records that the maintainer left. When auto mode goes off before that record, it exits 3 and says
+that the two are not together. The command `celetis sauron` prints the eye and sends the same request
+(`engine/lib/chief/request.ts`). `celetis daemon status` names the chief session.
+
+**The caller of `chief --auto`.** Only a person runs `celetis chief --auto` and `celetis sauron`. In an
+agent session, both exit 3 before they send a request to the daemon. An agent session is a process
+with a non-empty value in the session variable of a host, for example `CLAUDE_CODE_SESSION_ID`. This
+guard stops an agent that runs the command, but not a program that removes the variable from its
+environment.
+
+**The duty of the chief.** `daemon/duty.json` (`engine/lib/chief/duty.ts`) says whether the chief
+stays at work. Its states are `home`, `wanted`, and `stopped`. It holds the selection of the last
+open. It also holds the time of each open by the daemon. The field `together` says whether auto
+mode came on with the chief. `createChief` is its one writer. The daemon looks at the record and at
+the chief process each 2 seconds:
+
+- **`wanted` with no chief.** The daemon opens the chief and the coordinator again, with no change
+  of the focus, in the start mode `auto`. It writes the time of the open before the open. After a
+  failed open, it waits at least 60 seconds. An open by a person counts no time. With no live
+  chief, it also sets the count to 0.
+- **3 opens in 24 hours.** The next end sets `stopped`, and the daemon opens the chief no more. The
+  coordinator gets one note, and one more after each start of the daemon. The log and
+  `celetis daemon status` give the line. Only `celetis chief` or `celetis chief --auto` opens the
+  chief again.
+- **`home` with a live chief.** The daemon sends the exit request of the host after a turn ended.
+  It sends it again after the grace when the session still lives.
+
+`celetis chief end` sets `home`. An `/exit` in the tab does not: the daemon then opens the chief
+again. Only a definite end of the process counts: a failed read opens nothing. The same holds when a
+start of the daemon cannot read `chief.json` or `coordinator.json`. The log names the file one time,
+and the stage is `closed`, because the daemon sees no chief. An open by a person replaces the record.
+It does not end a session of the old record.
+
+A start of the daemon that takes no work over is `COMPUTER_RESTARTED` in the record. A live chief
+with no `duty.json` gets the state `wanted`. With a damaged `duty.json`, the daemon starts, opens
+nothing, and keeps the file, and each form that reads it exits 6.
+
+**The resume after a failed run.** An auto run that ends with a code other than 0 while auto mode is on
+goes into the field `failures` of `duty.json` (`RUN_FAILED`). It holds the issue, the step, the cause,
+and the error class. A run with no known cause has `null` for both, and the reason of its end as the
+detail. The field `autoStop` gives the reason of the last end of auto mode. It is `run` for a failed
+run and `error` for an internal error. An internal error keeps its mark, also when a run fails after
+it.
+
+`chief resume` turns auto mode on again with the saved selection. It checks and starts in one serial
+section, so two calls start one loop. It exits 3 in each of these cases:
+
+- `together` is `false`.
+- Auto mode is on or still ends.
+- `autoStop` is not `run`.
+- Two entries of `failures` have the same cause and the same error class.
+
+`failures` stays over a resume. It becomes empty when a person turns auto mode on or off, and at `celetis chief --auto`. A start of the daemon that takes no work over empties it too. When a person turns auto mode off, or at such a start, `together` also becomes `false`.
+
+When auto mode is off after a failed run or an internal error, the daemon types one note into the
+chief tab. The note names each failed run and says whether a resume is possible. A new chief session
+gets the note again, and so does a live chief after a start of the daemon. The note holds no detail
+text of a run: `chief status` gives it.
+
+**The usage limit.** This part applies while the chief is `wanted`. The last turn of one of the two
+sessions can end at a usage limit. The daemon then types a note into that session each 60 minutes. A
+failed read of the usage keeps the last answer, so the 60 minutes go on. The time of the last note
+is only in memory, so a restart of the daemon starts the 60 minutes again.
 
 **The record of the decisions.** `daemon/decisions.json` (`engine/lib/chief/decisions.ts`) holds each
-saved answer and each open entry. It also names the chief that still gets the note of the time. An entry is an `answer` or an `order` with the authority `chief`. A
+saved answer and each open entry. An entry is an `answer` or an `order` with the authority `chief`. A
 `coordinator send --as coordinator` while a chief lives is an entry too. The record stays over a
 restart of the daemon and of each session. With a damaged record, each form that reads it exits 6 and
 types nothing. `chief told <id>` accepts an ID that is closed already. It exits 3 only for an ID that
@@ -1084,34 +1107,33 @@ was never given.
 session. A definite refusal of that paste removes the save (exit 3). An unknown outcome keeps it
 (exit 6). A refused new answer can leave an earlier one saved. The refusal line then ends with that
 fact and the authority of the earlier answer. `coordinator deliver` types the saved text one time.
+An answer to an ended turn holds the number of that turn. When the run works again, or a later turn
+ended, `coordinator deliver` drops the answer with its open entry and exits 3. While the run works, an
+answer with the authority `chief` is refused with exit 3, and nothing is saved. The words of the
+maintainer can steer a session that works: such an answer has no turn, and it is delivered.
 
 **The texts to the two sessions.** `chief order`, `coordinator pass`, and `chief answer` refuse a
 dialog with exit 3. After an end of the board, they refuse each text for that session with exit 3. The
 refusal ends when the record ends or 10 seconds pass.
 
-**The notes.** The daemon types a note into the chief tab when the coordinator session ends, and when
-the unattended time ends. A daemon that starts with a live chief and no live coordinator session types
-the first note too. For the second note, `timeNote` of `daemon/decisions.json` names the chief that
-still gets it. The daemon writes the field while the time is open, and it clears the field after the note.
-So the note comes also after a stop, a crash, or a restart. A restart that keeps the time open gives
-no note. A crash between the note and the clear gives the note a second time. With a damaged record,
-the daemon prints a line for each failed access, and a start gives no note of the time.
+**The note.** The daemon types a note into the chief tab when the coordinator session ends. A daemon
+that starts with a live chief and no live coordinator session types the note too.
 
-**The questions of a step.** A step that starts while a chief session lives gets the line
-`- chief: yes` in its header, so it asks its questions as text. On Claude Code, the start removes the
-question tool, and `specify` gets the step text too. A new step, the next step of a
-run, and a quota retry each read the live chief again. The engine saves the flag as `chief` in the
+**The questions of a step.** A step that starts while the duty is `wanted` gets the line `- chief: yes` in its header, so it asks its questions as text. On Claude Code, the start removes the
+question tool, and `specify` gets the step text too. A new step, the next step of a run, and a quota retry each read the duty again. The engine saves the flag as `chief` in the
 session record. So `run resume <n>` starts the session with the same line and arguments, also after
-the chief ended. An unattended step, the lane `quick`, `assist`, and `accept-epic` get no line.
+the chief ended. The lane `quick` and `assist` get no line.
+The run kind `accept` gets the header of `acceptHeader` with this line and has no session record.
 
-**The unattended time.** `chief unattended` takes the path of `daemon auto on --unattended`. It has no
-MCP tool, so an agent runs it as a shell command. In a probe with no order of the maintainer, auto mode
-of Claude Code permitted the tool and refused the shell command
-([ADR-0224](../docs/adr/0224-a-chief-session-decides-for-the-maintainer.md), decision 7).
+**The start mode.** The record of each of the two sessions names its mode in `mode`. The command
+`celetis chief` opens in the mode `user`. This is the permission mode of the user. The form
+`celetis chief --auto`, an open by the daemon, and `celetis chief coordinator` use the mode `auto`.
+Only the Claude Code adapter has a start mode, so a session of another host keeps the mode `user`. A record
+with no `mode` has the mode `user` too. The chief session has a usage capture as the coordinator
+session has.
 
-**Limit.** Each of the two sessions runs in the permission mode of the user. In a mode that asks for
-each command, a send of the chief or the coordinator waits for the maintainer in that tab. The daemon
-records no usage observation of the chief session.
+**Limit.** In a permission mode that asks for each command, a send of the chief or the coordinator
+waits for the maintainer in that tab.
 
 ## The message router
 

@@ -1,20 +1,11 @@
+import { requestOpen } from './lib/chief/request.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { readText } from './lib/command/text.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
-import { askDaemonSession, requestSelection } from './lib/daemon/client.ts';
-import { printSwitched } from './lib/daemon/switch.ts';
-import {
-  isChiefAuthority,
-  parseAnswer,
-  parseChiefStatusAnswer,
-  parseCoordinatorAnswer,
-  type SessionRequest,
-} from './lib/daemon/types.ts';
+import { askDaemonSession } from './lib/daemon/client.ts';
+import { isChiefAuthority, parseAnswer, parseChiefStatusAnswer, type SessionRequest } from './lib/daemon/types.ts';
 import { requireBun } from './lib/host/host.ts';
-import { requireCan } from './lib/host/hosts.ts';
-import { isHost } from './lib/host/names.ts';
-import { requireWired } from './lib/setup/status.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { uuid } from './lib/state/fields.ts';
 import { parseHandle } from './lib/tracker/key.ts';
@@ -41,15 +32,17 @@ export async function main(argv: string[]): Promise<ExitCode> {
     const form =
       words.length === 0
         ? 'open'
-        : words.length === 1 && (verb === 'status' || verb === 'unattended' || verb === 'coordinator')
+        : words.length === 1 && (verb === 'status' || verb === 'coordinator' || verb === 'resume' || verb === 'end')
           ? verb
-          : words.length === 2 && verb === 'order' && authority
-            ? 'order'
-            : words.length === 2 && verb === 'told' && entryId.test(first)
-              ? 'told'
-              : words.length === 3 && verb === 'answer' && key !== null && authority
-                ? 'answer'
-                : null;
+          : words.length === 1 && verb === '--auto'
+            ? 'leave'
+            : words.length === 2 && verb === 'order' && authority
+              ? 'order'
+              : words.length === 2 && verb === 'told' && entryId.test(first)
+                ? 'told'
+                : words.length === 3 && verb === 'answer' && key !== null && authority
+                  ? 'answer'
+                  : null;
     if (form === null) throw new HostError(usage('chief'), exits.usage);
     const { common, main } = await locateCheckouts(process.cwd());
     if (common === null || main === null) throw new HostError('chief: this folder is no Git checkout', exits.usage);
@@ -65,33 +58,10 @@ export async function main(argv: string[]): Promise<ExitCode> {
       return exits.done;
     }
 
-    const selection = requestSelection(explicit);
-    const chosen = selection.explicit ?? selection.environment;
-    if ((form === 'open' || form === 'coordinator') && isHost(chosen)) {
-      requireCan(chosen, { kind: 'interactive', command: 'chief' }, 'celetis');
-      await requireWired(main, chosen, 'celetis');
-    }
-
-    if (form === 'open' || form === 'coordinator') {
-      const { identity, answer } = await askDaemonSession(
-        common,
-        form === 'open'
-          ? { kind: 'chief-open', selection }
-          : { kind: 'chief-coordinator', selection, token: chiefToken() },
-        parseCoordinatorAnswer,
-      );
-      if (!answer.accepted) {
-        (answer.code === exits.done ? console.log : console.error)(answer.line);
-        return answer.code;
-      }
-      const [name, tab] = form === 'open' ? ['chief', 'Chief'] : ['coordinator', 'Coordinator'];
-      console.log(
-        answer.opened
-          ? `chief: opened the ${name} session of the daemon PID ${identity.pid} in the tab ${tab}`
-          : `chief: a ${name} session runs; its tab ${tab} is at the front`,
-      );
-      return exits.done;
-    }
+    if (form === 'open' || form === 'leave')
+      return await requestOpen({ common, main }, explicit, { form: 'chief', auto: form === 'leave' });
+    if (form === 'coordinator')
+      return await requestOpen({ common, main }, explicit, { form: 'coordinator', token: chiefToken() });
 
     let request: SessionRequest;
     let done: string;
@@ -103,20 +73,22 @@ export async function main(argv: string[]): Promise<ExitCode> {
       const text = await readText('chief', first);
       request = { kind: 'chief-order', authority, text, token: chiefToken() };
       done = `chief: ordered the coordinator as ${authority}`;
-    } else if (form === 'told') {
+    } else if (form === 'resume') {
+      request = { kind: 'chief-resume', token: chiefToken() };
+      done = 'chief: turned auto mode on again';
+    } else if (form === 'end') {
+      request = { kind: 'chief-end', token: explicit === undefined ? null : chiefToken() };
+      done = 'chief: sent the chief home; the daemon opens it no more';
+    } else {
       request = { kind: 'chief-told', id: Number(first), token: chiefToken() };
       done = `chief: closed the entries up to ${first}`;
-    } else {
-      request = { kind: 'chief-unattended', token: chiefToken() };
-      done = '';
     }
-    const { identity, answer } = await askDaemonSession(common, request, parseAnswer);
+    const { answer } = await askDaemonSession(common, request, parseAnswer);
     if (!answer.accepted) {
       (answer.code === exits.done ? console.log : console.error)(answer.line);
       return answer.code;
     }
-    if (form === 'unattended') await printSwitched(common, identity.main, true);
-    else console.log(done);
+    console.log(done);
     return exits.done;
   } catch (error) {
     markDefect(error);

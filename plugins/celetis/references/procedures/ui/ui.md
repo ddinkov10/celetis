@@ -19,7 +19,7 @@ If the question is about logic or a state model, this is the wrong branch. Use `
 - **The whole app:** the whole-app path and a child of a whole-app epic, in `<plugin>/references/procedures/ui/whole-app.md`.
 - **Captures:** the captures, in `<plugin>/references/procedures/ui/captures.md`.
 - **A direct run:** a run of `/celetis:prototype` with no issue, in `<plugin>/references/procedures/ui/direct-run.md`.
-- **The quality bar:** the floor with no `impeccable`, and of an unattended look decision, in `<plugin>/references/procedures/ui/quality-bar.md`.
+- **The quality bar:** the floor with no `impeccable`, and of a look decision that a chief reads, in `<plugin>/references/procedures/ui/quality-bar.md`.
 - **Anti-patterns:** the results that fail a prototype, in `<plugin>/references/procedures/ui/anti-patterns.md`.
 
 ## The procedure
@@ -27,7 +27,7 @@ If the question is about logic or a state model, this is the wrong branch. Use `
 Do the steps in this order. The build of the variants starts after step 2. On the whole-app path,
 `<plugin>/references/procedures/ui/whole-app.md` changes steps 1, 3, 4, 5, 8, and 9, and puts the diagnosis between step 1 and
 step 2. On the world path, `<plugin>/references/procedures/ui/visual-world.md` changes steps 1, 3, 7, and 9.
-With `- unattended: yes` in the header, `<plugin>/references/procedures/stop/unattended.md`, "The steps", replaces each question, the live opening, and the pick. With `- chief: yes`, `<plugin>/references/procedures/stop/chief.md`, "The look decision", does so.
+With `- chief: yes` in the header, `<plugin>/references/procedures/stop/chief.md`, "The look decision", replaces each question, the live opening, and the pick.
 
 1. **The brief and the row.** Take the kind and its row (`<plugin>/references/procedures/ui/platform-rows.md`, "The platform rows") from `AGENTS.md` or the code.
    On the web, read the UI command (`<plugin>/references/procedures/ui/platform-rows.md`, "The UI command") before each other act of the step. On the web, with

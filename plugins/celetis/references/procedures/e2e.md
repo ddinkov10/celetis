@@ -30,7 +30,7 @@ An agent reads each line as text, and no program parses it.
 
 A product with a mobile app has one build line for each target. On Android, the targets can share one line, because the same `.apk` runs on a phone and on an emulator. The test files and the target of a check come from the e2e task of the plan, not from these lines.
 
-When two runners cover the same platform and no line picks one, `plan` asks the maintainer. The question is an entry of the list "Answers before the build" of `### Your steps`. An unattended session takes the runner that has the most tests for that platform. It records the decision by `<plugin>/references/procedures/stop/unattended.md`, "The record".
+When two runners cover the same platform and no line picks one, `plan` asks the maintainer. The question is an entry of the list "Answers before the build" of `### Your steps`.
 
 ## No runner
 
@@ -48,9 +48,9 @@ These rules hold for each run of an e2e test, and for each other act of a sessio
 
 - **Only a named device.** Run a mobile test only on a `device` that the config of the runner names. A target with no `device` is not ready, because `e2e` then takes any booted device. A reachable personal phone counts as booted. Start no run on such a target. A Verify scenario then gives no result on that target. The one exception is a value of `E2E_DEVICE` that the person set on the machine: the target is then usable.
 - **No device flag.** Never pass `--device`, and never set `E2E_DEVICE`. A value that the person set in the environment of the machine stays valid. It counts as a name that the maintainer gave.
-- **A target with no `device`.** `plan` asks which device to use, as an entry of "Answers before the build". The e2e task writes the answer into the config, and it lands with the change. An unattended session picks a simulator or an emulator. That pick is no block of `<plugin>/references/procedures/stop/unattended.md`, "What still blocks". A phone that nobody named stays a block there.
+- **A target with no `device`.** `plan` asks which device to use, as an entry of "Answers before the build". The e2e task writes the answer into the config, and it lands with the change. The pick of a simulator or an emulator is no block of `<plugin>/references/procedures/stop/blocks.md`, "What still blocks". A phone that nobody named is a block there.
 - **`E2E_DEVICE` of the machine.** A person whose machine has other devices sets `E2E_DEVICE` there. The runner `e2e` then uses that device for each mobile target. So the rule "The real device comes first" does not apply. Read the kind of that device from the device list of the runner. Take the target that has the build for that kind.
-- **A physical phone.** Only the maintainer names a physical phone, in the config or in the answer to the device question. That name is the permission. For a connected phone that nobody named, `bug` and `plan` offer it as the first option of the device question. An unattended session does not use it, and takes a simulator or an emulator.
+- **A physical phone.** Only the maintainer names a physical phone, in the config or in the answer to the device question. That name is the permission. For a connected phone that nobody named, `bug` and `plan` offer it as the first option of the device question.
 - **The real device comes first.** When the config has both targets, use the target of the real device if that device is available. Available means: the device list of the runner shows it, no other session holds it, and the machine has its build and signing values. Otherwise use the target of the simulator or the emulator, and print one line with the reason. The record names the device that ran.
 - **Each run decides.** Decide the target at each run, and pass it with `--target`. A list in `device` is no fallback, because `e2e` runs the tests across all devices of a list.
 - **The fallback** is for a device that is not available, also when it disconnects during the run. A test that fails on the real device is a FAIL, and a pass on a simulator does not replace it.

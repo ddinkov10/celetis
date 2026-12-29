@@ -25,7 +25,6 @@
 - `openTab`, `startTab`, and `focusTerminal` of `engine/lib/terminal.ts`; `startSession` of
   `engine/lib/run-engine.ts`; the run-input parser of `engine/lib/run-record.ts`;
   `engine/README.md`, "The session tab"; and `engine/board/README.md`, "The commands of the board".
-- [ADR-0213](0213-a-project-can-run-unattended.md): in a project with `unattended: true`, each start turns auto mode on, also after a refused carried value.
 - [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): `celetis chief` opens the coordinator with no focus, and its own tab takes the focus.
 
 ## Context
@@ -120,7 +119,7 @@ and the two design probes of the spec.
    `run retry <n> <wait-id> --quiet`, which ignored the option before. The requests `POST /run`, `/auto`, `/queue`,
    and `/queue/action` have no `quiet`, and a body with it gets the refusal of a body with a key that is not exact.
    The run inputs `number`, `auto`, and `queue`, and their validation in `engine/lib/run-record.ts`, have no
-   `quiet`. The loop of auto mode keeps its selection and its unattended time (ADR-0213), and the successor gets `--auto {"selection":…}`, with `"unattended": true` in that time. No
+   `quiet`. The loop of auto mode keeps its selection, and the successor gets `--auto {"selection":…}`. No
    option replaces `--quiet`: no `--focus`, and no field in any request or record. The matches of the word `quiet`
    that remain in `engine/` and `scripts/` are another role. Examples are `git … --quiet` and the `quiet` argument of
    `tracked` in `engine/lib/landing/landing.ts`. The exception is the argument `quiet` of `open` of
@@ -169,7 +168,7 @@ and the two design probes of the spec.
   file moves to `daemon/refused/` (ADR-0151), and the session stays in its tab. A `resume` input never held `quiet`, so a resume record is still
   taken over. The old daemon gives the successor `--auto` with `quiet`, so the new daemon prints
   `daemon: this engine refuses the carried auto mode …; auto mode stays off`. After the update, the maintainer
-  starts each such run again and turns auto mode on again. In a project with `unattended: true`, each start turns auto mode on, also after this refusal (ADR-0213). Until the plugins update, a host whose plugin asks for
+  starts each such run again and turns auto mode on again. Until the plugins update, a host whose plugin asks for
   version 3 or the version 4 of #290 exits 3 for each step start, `assist`, `intake`, and the open of a new
   `celetis coordinator` session. The steps of the update were not run for this record.
 - **A second space is possible.** When the new space does not show within the poll limit, or the person renames the

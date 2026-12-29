@@ -35,17 +35,21 @@ function laneGates(gates: Root): Record<string, GateValue> {
   return result;
 }
 
+const removes =
+  (field: string): Rule =>
+  (root) => {
+    if (!Object.hasOwn(root, field)) return null;
+    const value = root[field];
+    return {
+      path: [field],
+      edit: undefined,
+      change: `removes ${field}: ${typeof value === 'string' ? plain(value) : JSON.stringify(value)}`,
+    };
+  };
+
 export const rules: Readonly<Record<number, readonly Rule[]>> = {
   0: [
-    (root) => {
-      if (!Object.hasOwn(root, 'host')) return null;
-      const { host } = root;
-      return {
-        path: ['host'],
-        edit: undefined,
-        change: `removes host: ${typeof host === 'string' ? plain(host) : JSON.stringify(host)}`,
-      };
-    },
+    removes('host'),
     (root) => {
       const { gates } = root;
       if (
@@ -80,6 +84,7 @@ export const rules: Readonly<Record<number, readonly Rule[]>> = {
   9: [],
   10: [],
   11: [],
+  12: [removes('unattended')],
 };
 
 export function convertConfig(text: string, hosts: readonly Host[] | null): Conversion | null {

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-29
 
 ## Related
 
@@ -19,7 +19,6 @@
   [ADR-0076](0076-the-board-presses-are-requests-of-the-master-daemon.md), and
   [ADR-0103](0103-a-run-of-the-daemon-is-an-explicit-state-machine.md): each has a clause that this decision
   changes. The clause is edited in place.
-- [ADR-0213](0213-a-project-can-run-unattended.md): an acceptance session of auto mode holds a slot.
 
 ## Context
 
@@ -62,7 +61,7 @@ A limit needs three things that the serial design did not have:
    The line admits no start until the takeover ends.
    `classify` of `engine/lib/slot/slot.ts` returns `works` or `waits-for-you`. A session that is not `working` for
    15 seconds waits for you and holds no slot. A run in `quota-wait`, an assist session, and an intake session
-   hold no slot. An acceptance session of auto mode holds a slot (ADR-0213).
+   hold no slot. An acceptance run holds a slot (ADR-0225).
 3. **The order of the line.** The next steps of runs that continue go first. Then each other start goes, each group
    by its time of entry. The daemon reads `maxAgents` and the sessions again at each admission. It also reads them
    every 5 seconds while the line holds a run, or while a session stopped work less than 15 seconds ago. It also

@@ -15,6 +15,8 @@ import { hostAdapter, writeSessionEnv } from '../host/hosts.ts';
 import { interactiveHost } from '../host/interactive.ts';
 import type { Host } from '../host/names.ts';
 import { skillPrompt } from '../host/opencode/adapter.ts';
+import type { InteractiveStart } from '../host/types.ts';
+import type { UsageAttempt } from '../host/usage.ts';
 import { requireUpdatePolicy } from '../plugin/policy.ts';
 import { processState } from '../process/identity.ts';
 import { engineTabEnv, run } from '../process/process.ts';
@@ -32,6 +34,7 @@ import {
   inSequence,
   openTab,
   readTerminal,
+  requestExit,
   sendText,
   TerminalError,
   terminalState,
@@ -101,9 +104,14 @@ const retry =
     ? 'run the command again'
     : 'check the login files of $SHELL, then run the command again';
 
+type Start = Readonly<{ quiet?: boolean; mode?: InteractiveStart['mode'] }>;
 export type Session = Readonly<{
-  open(selection: Selection, quiet?: boolean): Promise<Said>;
+  open(selection: Selection, start?: Start): Promise<Said>;
+  // The last turn ended at a usage limit. A session with no capture gives false. A failed read gives the last answer.
+  limited(): Promise<boolean>;
   current(): SessionRecord | null;
+  // The start of the daemon could not read the record, so nobody knows if its session lives.
+  unread(): boolean;
   holder(token: string): Promise<SessionRecord | null>;
   holds(record: SessionRecord): boolean;
   inTurn<T>(record: SessionRecord, work: () => Promise<T>): Promise<T>;
@@ -111,6 +119,8 @@ export type Session = Readonly<{
   // The other session of the daemon sends the text, so a refusal has the prefix of its command.
   type(text: (host: Host) => string, keep?: (record: SessionRecord) => Promise<Kept>): Promise<Reply>;
   note(text: (host: Host) => string): Promise<boolean>;
+  // It asks the host to exit at an ended turn, and again only after the grace.
+  exit(): Promise<void>;
   onEnd(listener: () => void): void;
   adopt(): Promise<void>;
   watch(pass: () => Promise<void>): void;
@@ -122,6 +132,8 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
   const silent = `${name}: the start barrier of the tab ${tab} did not report; ${retry}`;
   const { main, top, common, state, root } = place;
   let current: SessionRecord | null = null;
+  let unread = false;
+  let usageSeen: Readonly<{ id: string; limited: boolean }> | null = null;
   let forgetting: Promise<void> = Promise.resolve();
   let writing: Promise<unknown> = Promise.resolve();
   let claiming: Promise<void> | null = null;
@@ -150,10 +162,12 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     return next;
   };
   const holds = (record: SessionRecord) => current?.token === record.token;
+  const removeCapture = ({ id }: UsageAttempt) => rm(state.usageCapture(id).path, { recursive: true, force: true });
   const remove = (record: SessionRecord) =>
     serial(async () => {
       await rm(path, { force: true });
       await rm(record.folder, { recursive: true, force: true });
+      if (record.usage) await removeCapture(record.usage);
     });
   const ended = () => {
     for (const listen of endings) listen();
@@ -195,7 +209,7 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     }
   };
 
-  const start = async (selection: Selection, quiet: boolean): Promise<Said> => {
+  const start = async (selection: Selection, { quiet = false, mode = 'user' }: Start): Promise<Said> => {
     const operation = await createOperation(checkout, selection, 'main');
     const host = await interactiveHost(operation, name, name);
     const adapter = hostAdapter(host);
@@ -212,6 +226,9 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     stopped();
     const token = randomUUID();
     const folder = await mkdtemp(state.startPrefix);
+    const session = adapter.startId();
+    const began = Date.now();
+    const usage: UsageAttempt = { id: randomUUID(), host, main, startedAt: began, sessionId: session };
     let terminal = '';
     let written = false;
     try {
@@ -223,20 +240,29 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
           error instanceof HostError ? error.code : exits.blocked,
         );
       }
-      const session = adapter.startId();
-      const startedAt = Math.floor(Date.now() / 1000);
-      const { args: interactive } = await adapter.interactiveArguments({
+      const startedAt = Math.floor(began / 1000);
+      const {
+        args: interactive,
+        model,
+        mode: given = 'user',
+      } = await adapter.interactiveArguments({
         title: tab,
         prompt: promptOf(kind, host, skill),
-        attempt: randomUUID(),
+        attempt: usage.id,
         cwd: main,
         sessionId: session,
         env: process.env,
         daemon: true,
         pluginDir: local ? plugin : null,
-        unattended: null,
+        mode,
+        stepText: null,
       });
-      const args = [...(session === null ? [] : adapter.sessionArguments(session)), ...interactive];
+      usage.model = model;
+      const extra = await adapter.prepareUsage(usage, state, { resumed: false }).catch((error: unknown) => {
+        throw new HostError(`${name}: cannot prepare the usage capture: ${described(error)}`, exits.blocked);
+      });
+      const own = session === null || extra.includes(session) ? [] : adapter.sessionArguments(session);
+      const args = [...extra, ...own, ...interactive];
       const prompt = args.at(-1) ?? '';
       const argv = daemonArgv(root, [
         '--session-start',
@@ -269,6 +295,8 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
         session,
         prompt,
         startedAt,
+        mode: given,
+        usage,
       };
       try {
         written = true;
@@ -292,25 +320,36 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
         throw new HostError(`${name}: cannot write the ${name} record ${path}: ${described(error)}`, exits.blocked);
       }
       current = record;
+      unread = false;
     } catch (error) {
       if (written) await serial(() => rm(path, { force: true }));
       if (terminal) await closeTerminal(terminal, exec);
       await rm(folder, { recursive: true, force: true });
+      await removeCapture(usage);
       throw error;
     }
     console.log(`daemon: ${name}: opened a ${host} session in the tab ${tab}`);
     return { status: 200, answer: { accepted: true, opened: true } };
   };
 
-  const openOnce = async (selection: Selection, quiet: boolean): Promise<Said> => {
+  const openOnce = async (selection: Selection, options: Start): Promise<Said> => {
     if (halt.signal.aborted) return refused(stopLine, exits.prerequisite);
     await forgetting;
     const record = current;
     if (record) {
-      const seen = await processState(record.barrier.pid, record.barrier.start);
+      let seen = await processState(record.barrier.pid, record.barrier.start);
+      while (
+        seen === 'runs' &&
+        !halt.signal.aborted &&
+        hold?.token === record.token &&
+        performance.now() < hold.until
+      ) {
+        await pause(250, undefined, { signal: halt.signal }).catch(() => {});
+        seen = await processState(record.barrier.pid, record.barrier.start);
+      }
       if (seen === 'unknown') return refused(unreadable(name), exits.blocked);
       if (seen === 'runs') {
-        if (!quiet)
+        if (!options.quiet)
           try {
             await focusTerminal(record.terminal, exec);
           } catch (error) {
@@ -322,7 +361,7 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
       await forget(record);
     }
     try {
-      return await start(selection, quiet);
+      return await start(selection, options);
     } catch (error) {
       if (!(error instanceof HostError)) throw error;
       return refused(error.message, error.code);
@@ -366,8 +405,10 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     try {
       text = await readFile(path, 'utf8');
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        unread = true;
         console.error(`daemon: ${name}: ${path} is no valid ${name} record: ${described(error)}`);
+      }
     }
     if (text !== null) {
       let value: unknown;
@@ -378,8 +419,10 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
         cause = 'it is no JSON';
       }
       const record = parseSessionRecord(kind, value, state);
-      if (record === null) console.error(`daemon: ${name}: ${path} is no valid ${name} record: ${cause}`);
-      else {
+      if (record === null) {
+        unread = true;
+        console.error(`daemon: ${name}: ${path} is no valid ${name} record: ${cause}`);
+      } else {
         const seen = await processState(record.barrier.pid, record.barrier.start);
         if (seen === 'gone') await remove(record);
         else {
@@ -458,6 +501,26 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     });
   };
 
+  const exiting = ({ token }: SessionRecord) => {
+    hold = { token, until: performance.now() + exitGraceMs };
+  };
+
+  const exit = async () => {
+    const record = current;
+    if (record === null || turns > 0) return;
+    await inSequence(record.terminal, async () => {
+      if (!holds(record) || hold?.token === record.token) return;
+      const seen = await readTerminal(record.terminal, { exec }).catch(() => null);
+      if (!seen?.status || !settled.has(seen.status)) return;
+      exiting(record);
+      const asked = await requestExit(record.terminal, record.host, undefined, exec).catch(() => false);
+      exiting(record);
+      console.log(
+        `daemon: ${name}: ${asked ? 'exit request to' : 'the outcome of an exit request is unknown for'} the ${name} session`,
+      );
+    });
+  };
+
   const watch = async (pass: () => Promise<void>) => {
     while (!halt.signal.aborted) {
       try {
@@ -480,20 +543,33 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
   };
 
   return {
-    open: (selection, quiet = false) => {
-      const next = inSequence(`open ${common}`, () => openOnce(selection, quiet));
+    open: (selection, options = {}) => {
+      const next = inSequence(`open ${common}`, () => openOnce(selection, options));
       opening = next.catch(() => {});
       return next;
     },
+    limited: async () => {
+      const record = current;
+      if (!record?.usage) return false;
+      // The ID of the record is the current one: `identify` can write it after the start.
+      const attempt = { ...record.usage, sessionId: record.session };
+      const read = await hostAdapter(record.host)
+        .readUsage(attempt, state.usageCapture(attempt.id).path)
+        .catch(() => null);
+      // A read that failed has the sequence 0.
+      if (read !== null && read.sequence > 0)
+        usageSeen = { id: attempt.id, limited: read.observation.kind === 'blocked' };
+      return usageSeen?.id === attempt.id && usageSeen.limited;
+    },
     current: () => current,
+    unread: () => unread,
     holder,
     holds,
     inTurn,
-    exiting: ({ token }) => {
-      hold = { token, until: performance.now() + exitGraceMs };
-    },
+    exiting,
     type,
     note,
+    exit,
     onEnd: (listener) => {
       endings.push(listener);
     },

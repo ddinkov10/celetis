@@ -7,10 +7,8 @@ let lab: ReturnType<typeof openLab> | undefined;
 
 afterEach(() => lab?.close(), 120_000);
 
-const names = 'triage, feature, bug, chore, hotfix';
-const missing = `autoLanes: unattended: true needs this list of the lanes that auto mode takes: ${names}, or [] for none`;
-const startLine =
-  'daemon: .celetis.yaml sets unattended: auto mode takes the lanes of autoLanes, and no person approves a decision';
+const unknown = 'unattended: unknown field';
+const gates = 'gates:\n  triage: auto\n  feature: auto\n  bug: auto\n';
 const idleLine = 'no auto step can start; auto mode asks again each 60 seconds';
 
 const plugins = JSON.stringify([
@@ -68,11 +66,7 @@ const open = async () => {
     const declaration = '{"mode":"independent","rationale":"Each child stands alone."}';
     const body = `# Several features\n\n## Epic acceptance\n\n\`\`\`json\n${declaration}\n\`\`\`\n`;
     await celetis(project, 'issue', epic, 'epic', text('epic.md', body));
-    return {
-      triage: `/celetis:triage #${unrouted}`,
-      bug: `/celetis:bug #${bug}`,
-      accept: `/celetis:accept-epic #${epic}`,
-    };
+    return { triage: `/celetis:triage #${unrouted}`, bug: `/celetis:bug #${bug}` };
   };
   const starts = () =>
     readdirSync(fixture)
@@ -98,46 +92,33 @@ const open = async () => {
   return { ...opened, config, configure, createWork, starts, log, idle, onlyStarts, end };
 };
 
-test('an empty list starts nothing by itself, and an edit applies with no restart', async () => {
-  const { project, celetis, createIssue, configure, createWork, starts, log, idle, onlyStarts, end } = await open();
-  await configure('unattended: true\nautoLanes: []\n');
+test('auto mode takes the lanes of the list and no epic, and an edit applies with no restart', async () => {
+  const { project, celetis, createIssue, configure, createWork, starts, idle, onlyStarts, end } = await open();
+  await configure(`${gates}autoLanes: []\n`);
   const work = await createWork();
   const key = await createIssue('bump a pin');
   await celetis(project, 'issue', key, 'route', 'chore');
   const chore = `/celetis:chore #${key}`;
 
   await celetis(project, 'daemon', 'start');
+  await celetis(project, 'daemon', 'auto', 'on');
   await idle();
-  expect(log()).toContain(startLine);
   expect(starts()).toEqual([]);
 
   await celetis(project, 'run', key);
   await onlyStarts([chore]);
 
-  await configure('unattended: true\nautoLanes: [bug]\n');
-  await onlyStarts([chore, work.bug, work.accept]);
+  await configure(`${gates}autoLanes: [bug]\n`);
+  await onlyStarts([chore, work.bug]);
+
+  await configure(gates);
+  await onlyStarts([chore, work.bug, work.triage]);
   await celetis(project, 'daemon', 'stop');
   await end();
 }, 300_000);
 
-test('an unattended time keeps an empty list and the meaning of a missing list', async () => {
-  const { project, celetis, configure, createWork, starts, idle, onlyStarts, end } = await open();
-  await configure('autoLanes: []\n');
-  const work = await createWork();
-
-  await celetis(project, 'daemon', 'start');
-  await celetis(project, 'daemon', 'auto', 'on', '--unattended');
-  await idle();
-  expect(starts()).toEqual([]);
-
-  await configure('');
-  await onlyStarts([work.triage, work.bug, work.accept]);
-  await celetis(project, 'daemon', 'stop');
-  await end();
-}, 300_000);
-
-test('unattended: true with no list is refused', async () => {
-  const { project, celetis, config, configure, end } = await open();
+test('a file with the field unattended is refused, and setup deletes it from an older file', async () => {
+  const { project, git, celetis, config, configure, end } = await open();
   await configure('unattended: true\n');
   const refusal = (...args: string[]) =>
     celetis(project, ...args).then(
@@ -147,15 +128,17 @@ test('unattended: true with no list is refused', async () => {
 
   const start = await refusal('daemon', 'start');
   expect(start).toContain('exit 3');
-  expect(start).toContain(missing);
+  expect(start).toContain(unknown);
 
   const current = readFileSync(config, 'utf8');
-  for (const file of [current, current.replace(/^schema: \d+$/m, 'schema: 10')]) {
-    writeFileSync(config, file);
-    const setup = await refusal('setup', 'write', ...wiring);
-    expect(setup).toContain('exit 2');
-    expect(setup).toContain(missing);
-    expect(readFileSync(config, 'utf8')).toBe(file);
-  }
+  const setup = await refusal('setup', 'write', ...wiring);
+  expect(setup).toContain('exit 2');
+  expect(setup).toContain(unknown);
+  expect(readFileSync(config, 'utf8')).toBe(current);
+
+  writeFileSync(config, current.replace(/^schema: \d+$/m, 'schema: 12'));
+  await git(project, 'commit', '-am', 'an older file');
+  await celetis(project, 'setup', 'write', ...wiring);
+  expect(readFileSync(config, 'utf8')).not.toContain('unattended');
   await end();
 }, 300_000);

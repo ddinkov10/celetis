@@ -26,9 +26,11 @@ export type InteractiveStart = Readonly<{
   env: NodeJS.ProcessEnv;
   daemon: boolean;
   pluginDir: string | null;
-  unattended: string | null;
+  mode: 'user' | 'auto';
+  stepText: string | null;
 }>;
-export type InteractiveArguments = { args: string[]; model: string | null };
+// `mode` is the permission mode that the host got. A host with no such option leaves it out.
+export type InteractiveArguments = { args: string[]; model: string | null; mode?: 'user' | 'auto' };
 export type Capability = Readonly<{
   steps: 'all' | readonly Step[];
   interactive: boolean;

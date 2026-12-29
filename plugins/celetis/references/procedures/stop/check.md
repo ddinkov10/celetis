@@ -17,8 +17,7 @@ Before the step stops, sort each act that the stop would ask of the maintainer i
    session go on. Ask in the session (in a step session, by rule 2 of the step text): in the text
    of your message, name the exact act and why the step needs it, then end the turn, so that the
    turn shows as ended, and wait. A question that a procedure asks through the question tool of the host keeps that tool, for example the pick of `<plugin>/references/procedures/design/pick.md`, "The pick". The maintainer answers such a dialog in the tab. If the session ends with no answer, the
-   next run of the step asks again. With `- unattended: yes` in the header of the session,
-   `<plugin>/references/procedures/stop/unattended.md` replaces this class. With `- chief: yes`,
+   next run of the step asks again. With `- chief: yes` in the header of the session,
    `<plugin>/references/procedures/stop/chief.md` says how this class asks.
 3. **A hold.** The act needs the maintainer outside the session, or no answer lets this session go
    on: make the stop by the rules of its mode. The acts outside the session are:
@@ -71,7 +70,7 @@ names an authority, and that authority holds for the text after the header:
     maintainer, also when the text quotes it under a question of the coordinator session, and an
     open question stays open.
 - `authority: chief`: the chief of staff decided the text for the maintainer. A block is an item of
-  `<plugin>/references/procedures/stop/unattended.md`, "What still blocks". Sort each part of the text
+  `<plugin>/references/procedures/stop/blocks.md`, "What still blocks". Sort each part of the text
   by itself:
 
   | The question of this session | A block holds | The act |

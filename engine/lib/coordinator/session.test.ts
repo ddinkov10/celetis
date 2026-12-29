@@ -16,6 +16,8 @@ const record = {
   startedAt: 1,
 } as const;
 
+const usage = { id: uuid, host: 'claude', main: '/repo', startedAt: 1, sessionId: uuid, model: null } as const;
+
 test('a chief record parses with its own schema', () => {
   expect(parseSessionRecord(chief, { ...record, schema: 1 }, layout)).toEqual({ ...record, schema: 1 });
   expect(parseSessionRecord(chief, { ...record, schema: 2 }, layout)).toBeNull();
@@ -39,12 +41,19 @@ describe.each([coordinator, chief])('a record of the kind $name', (kind) => {
     expect(parseSessionRecord(kind, { ...own, session }, layout)).toEqual({ ...own, session } as never);
   });
 
+  test('with a start mode and a usage attempt is accepted', () => {
+    const started = { ...own, mode: 'user', usage } as const;
+    expect(parseSessionRecord(kind, JSON.parse(JSON.stringify(started)), layout)).toEqual(started as never);
+  });
+
   test.each([
     ['a folder outside the prefix', { folder: '/tmp/start.aB3' }],
     ['the bare prefix', { folder: layout.startPrefix }],
     ['a folder with ..', { folder: `${layout.startPrefix}aB3/..` }],
     ['an invalid session', { session: 'x' }],
     ['the schema of the other kind', { schema: kind === chief ? 2 : 1 }],
+    ['an unknown start mode', { mode: 'plan' }],
+    ['a usage attempt outside the captures', { usage: { ...usage, id: '../..' } }],
     ['an extra field', { extra: 1 }],
   ])('with %s is refused', (_name, change) => {
     expect(parseSessionRecord(kind, { ...own, ...change }, layout)).toBeNull();

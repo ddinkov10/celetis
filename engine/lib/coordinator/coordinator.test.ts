@@ -107,7 +107,7 @@ const issue = '7' as IssueKey;
 const token = 'coordinator-token';
 const barrier = { pid: 10, start: 'a' };
 const record = { host: 'claude', terminal: 'c2', token, barrier } as SessionRecord;
-const empty: Decisions = { schema: 1, next: 1, entries: [], answers: [], timeNote: null };
+const empty: Decisions = { schema: 1, next: 1, entries: [], answers: [] };
 const saved = saveAnswer(empty, { issue, authority: 'chief', text: 'yes', terminal: 't2', coordinator: barrier });
 const accepted = { status: 200, answer: { accepted: true, run: null } } as const;
 
@@ -115,10 +115,12 @@ function coordinate({
   decisions = empty,
   chief = false,
   send = { code: 0 },
+  status = 'idle',
 }: {
   decisions?: Decisions;
   chief?: boolean;
   send?: { code: number; kind?: string };
+  status?: string;
 } = {}) {
   const state = { decisions };
   const pasted: string[] = [];
@@ -150,7 +152,7 @@ function coordinate({
       stdout: JSON.stringify({
         address: args[1],
         state: 'live',
-        status: { app: 'claude-code', state: 'idle', kind: null },
+        status: { app: 'claude-code', state: status, kind: null },
         status_ms: 1,
         turn: 1,
         cwd: '/main',
@@ -197,6 +199,45 @@ test('a deliver sends no answer of an ended session', async () => {
   const { coordinator, pasted } = coordinate({ decisions: other });
   expect((await coordinator.deliver({ number: issue, token })).answer).toMatchObject({ code: exits.prerequisite });
   expect(pasted).toEqual([]);
+});
+
+test.each([
+  ['the same ended turn', { turn: 1 }, 'idle', true],
+  ['a turn that ended again', { turn: 0 }, 'idle', false],
+  ['a session that works again', { turn: 1 }, 'working', false],
+  ['a session that worked at the answer', { turn: null }, 'working', true],
+  ['a record with no turn', {}, 'working', true],
+])('a deliver for %s', async (_name, turn, status, sent) => {
+  const [answer] = saved.answers;
+  if (!answer) throw new Error('no saved answer');
+  const { coordinator, state, pasted } = coordinate({ decisions: saveAnswer(empty, { ...answer, ...turn }), status });
+  expect(await coordinator.deliver({ number: issue, token })).toEqual(
+    sent
+      ? accepted
+      : {
+          status: 409,
+          answer: {
+            accepted: false,
+            line: 'coordinator: the question of #7 that the saved answer was for no longer waits; nothing was sent, and the answer is dropped; read the session, then pass a question that is still open: celetis --agent claude coordinator read 7',
+            code: exits.prerequisite,
+          },
+        },
+  );
+  expect([pasted.length, state.decisions.answers]).toEqual([sent ? 1 : 0, []]);
+});
+
+test('a dropped answer takes its own entry with it, and a delivered answer keeps its entry', async () => {
+  const [answer] = saved.answers;
+  if (!answer) throw new Error('no saved answer');
+  const entry = { at: '2026-01-01T00:00:00.000Z', sender: 'chief', issue, text: 'yes' } as const;
+  const entries = addEntry(addEntry(empty, entry), entry);
+  const decisions = saveAnswer(entries, { ...answer, turn: 1, entry: 2 });
+  const late = coordinate({ decisions, status: 'working' });
+  expect((await late.coordinator.deliver({ number: issue, token })).answer).toMatchObject({ code: exits.prerequisite });
+  expect(late.state.decisions.entries.map(({ id }) => id)).toEqual([1]);
+  const open = coordinate({ decisions });
+  expect(await open.coordinator.deliver({ number: issue, token })).toEqual(accepted);
+  expect(open.state.decisions.entries).toEqual(entries.entries);
 });
 
 test('a definite refusal of a deliver keeps the answer, and an unknown outcome drops it', async () => {

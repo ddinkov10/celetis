@@ -139,34 +139,20 @@ describe('run machine', () => {
     expect(state).toMatchObject({ kind: 'closing', cause: { kind: 'outcome', outcome: { kind: 'gate', reason } } });
   });
 
-  const slotTaken = (run: RunFacts, unattended: boolean, retrying = false) => {
-    const { issue: facts } = on.starting.started({ kind: 'starting' }, started, run).state as IssueAdmission;
+  test('a taken slot prepares the step that waited for it', () => {
+    const { issue: facts } = on.starting.started({ kind: 'starting' }, started, queueFacts).state as IssueAdmission;
     const next = { kind: 'run', step: 'plan', lane: 'feature', state: 'defined' } as const;
     const state = {
       kind: 'slot-wait',
       scope: 'issue',
-      issue: { ...facts, loop: { ...facts.loop, retrying }, resolved: next },
-      resolution: { operation: { mainConfig: { gates: { feature: 'manual' } } }, next },
+      issue: { ...facts, resolved: next },
+      resolution: { next },
       host: 'claude',
       line: { at: 0, next: false },
     } as unknown as StateOf<'slot-wait'>;
-    return on['slot-wait']['slot-taken'](state, { kind: 'slot-taken', unattended }, run);
-  };
-
-  test('closes at a manual gate when the unattended time ended in the wait for a slot', () => {
-    const { state, effects } = slotTaken(queueFacts, false);
-    const reason = `the gate of plan in the lane feature is manual: celetis --agent <host> run ${issue} starts /celetis:plan #${issue}`;
-    expect(state).toMatchObject({ kind: 'closing', cause: { kind: 'outcome', outcome: { kind: 'gate', reason } } });
-    expect(effects).toEqual([{ kind: 'say', line: reason, record: null }]);
-  });
-
-  test('prepares a step past a manual gate in the unattended time, or when a person started it', () => {
-    expect(slotTaken(queueFacts, true).state.kind).toBe('preparing');
-    expect(slotTaken(numberFacts, false).state.kind).toBe('preparing');
-  });
-
-  test('prepares the next agent of a started step past a manual gate', () => {
-    expect(slotTaken(queueFacts, false, true).state.kind).toBe('preparing');
+    const { state: after, effects } = on['slot-wait']['slot-taken'](state, { kind: 'slot-taken' }, queueFacts);
+    expect(after).toMatchObject({ kind: 'preparing', scope: 'issue', issue: { line: null }, host: 'claude' });
+    expect(effects).toEqual([{ kind: 'note', change: { line: undefined } }]);
   });
 
   const liveAcceptance = () => {
@@ -174,7 +160,7 @@ describe('run machine', () => {
     const admitted = { kind: 'admitted', step: 'accept-epic', now: 0 } as const;
     const waiting = on.admitting.admitted(admitting, admitted, acceptFacts);
     const slotWait = waiting.state as StateOf<'slot-wait'>;
-    const preparing = on['slot-wait']['slot-taken'](slotWait, { kind: 'slot-taken', unattended: false }, acceptFacts)
+    const preparing = on['slot-wait']['slot-taken'](slotWait, { kind: 'slot-taken' }, acceptFacts)
       .state as StateOf<'preparing'>;
     const start = {
       scope: 'unwatched',
@@ -243,12 +229,6 @@ describe('run machine', () => {
     expect(effects.map(({ kind }) => kind)).not.toContain('no-progress');
   });
 
-  test('ends an acceptance of a set-aside epic with no session', () => {
-    const admitting = initial(acceptInput, undefined) as StateOf<'admitting'>;
-    const { state } = on.admitting.aside(admitting, { kind: 'aside', reason: 'r' }, acceptFacts);
-    expect(state).toMatchObject({ kind: 'ending', result: { ok: true, end: { code: exits.done }, started: false } });
-  });
-
   test('detaches only a detached failure or a detached usage block', () => {
     expect(detaches(failed(true))).toBe(true);
     expect(detaches(failed(false))).toBe(false);
@@ -280,8 +260,8 @@ describe('run machine', () => {
     );
   });
 
-  test('a session with no saved turn gives its cause to the queue entry', () => {
-    const { issue: facts } = on.starting.started({ kind: 'starting' }, started, queueFacts).state as IssueAdmission;
+  const noSavedTurn = (facts: RunFacts, queueWritable: boolean) => {
+    const { issue: admitted } = on.starting.started({ kind: 'starting' }, started, facts).state as IssueAdmission;
     const next = { kind: 'run', step: 'plan', lane: 'bug', state: 'x' };
     const session = { host: 'claude', next, owned: { id: 'a' } };
     const ended = { host: 'claude', saved: false, code: 1, open: null, lastLine: 'Please sign in' };
@@ -289,7 +269,7 @@ describe('run machine', () => {
       kind: 'live',
       scope: 'issue',
       fresh: true,
-      issue: facts,
+      issue: admitted,
       session,
       terminal: 't',
       tab: 'T',
@@ -303,13 +283,18 @@ describe('run machine', () => {
     const closing = on.live['session-ended'](
       live as unknown as StateOf<'live'>,
       event as unknown as Extract<Event, { kind: 'session-ended' }>,
-      queueFacts,
+      facts,
     );
-    const reporting = on.closing.closed(
+    const closed = on.closing.closed(
       closing.state as StateOf<'closing'>,
-      { kind: 'closed', flags: { detached: false, queueWritable: true, storageFailed: false } },
-      queueFacts,
+      { kind: 'closed', flags: { detached: false, queueWritable, storageFailed: false } },
+      facts,
     );
+    return { closing, closed };
+  };
+
+  test('a session with no saved turn gives its cause to the queue entry', () => {
+    const { closing, closed: reporting } = noSavedTurn(queueFacts, true);
     const state = reporting.state as StateOf<'reporting'>;
     const reported = on.reporting.reported(state, { kind: 'reported', issue }, queueFacts);
     const line = '#490: the session failed: Setup fault (no start): Please sign in';
@@ -318,6 +303,25 @@ describe('run machine', () => {
     expect(effects.filter((effect) => effect.kind === 'say' && effect.line === line)).toHaveLength(1);
     expect(effects.filter((effect) => effect.kind === 'error-line')).toEqual([]);
     expect(effects).toContainEqual(expect.objectContaining({ kind: 'event', name: 'queue-error', message: line }));
+  });
+
+  test('a session with no saved turn gives its cause to the end of an auto run', () => {
+    const autoFacts: RunFacts = { input: { kind: 'auto', number: issue, selection }, shared: false };
+    expect(noSavedTurn(autoFacts, false).closed.state).toMatchObject({
+      kind: 'ending',
+      result: {
+        end: {
+          kind: 'stopped',
+          code: exits.blocked,
+          failure: { cause: 'setup-no-start', detail: 'Please sign in', error: null },
+        },
+      },
+    });
+    const other = on.advancing.failed({ kind: 'advancing', number: issue }, failed(false), autoFacts);
+    expect(other.state).toEqual({
+      kind: 'ending',
+      result: { ok: true, end: { kind: 'stopped', code: passThrough(3), reason: 'x' }, started: false },
+    });
   });
 
   test('a queue run that cannot save records a run defect at once', () => {

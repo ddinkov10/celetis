@@ -251,8 +251,9 @@ one squash commit on `main` with no PR. The landing is the last act of a change.
   `version` to the manifests on `main`: a machine that follows `main` stops at that copy.
 - For installation changes, follow `plugins/celetis/README.md`, "Updates".
 - The maintainer starts the daemon and turns auto mode on; an agent starts a run only when its task
-  says so, and with a number. The chief session can order the start of a run, and it starts the
-  unattended time only on a direct order of the maintainer.
+  says so, and with a number. The chief session can order the start of a run. Only the maintainer
+  starts the chief together with auto mode (`celetis chief --auto`). After a failed run, the chief can
+  turn auto mode on again in that case only.
 - A change of `plugins/celetis/skills/`, `plugins/celetis/step-prompt.md`, `engine/`, or `scripts/`
   changes the behavior of each product project, so its lane is `bug` or `feature`, not `chore`.
 

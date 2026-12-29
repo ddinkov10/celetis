@@ -4,7 +4,7 @@ import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import { sameStart } from '../process/start.ts';
 import type { Identity } from '../state/locks.ts';
-import { count, filled, identity, issueKey } from '../state/schemas.ts';
+import { count, filled, identity, issueKey, code as nonnegative } from '../state/schemas.ts';
 import { writeAtomic } from '../state/state.ts';
 import { isSafeId } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -22,15 +22,19 @@ const savedAnswer = z.strictObject({
   text: z.string(),
   terminal: z.custom<string>(isSafeId),
   coordinator: identity,
+  // The ended turn that the answer is for. Null: the maintainer answered a session that worked.
+  turn: nonnegative.nullable().optional(),
+  entry: count.optional(),
 });
 export const decisionsShape = z.strictObject({
   schema: z.literal(1),
   next: count,
   entries: z.array(decisionEntry).readonly(),
   answers: z.array(savedAnswer).readonly(),
-  // The chief session that still gets the note of the end of the unattended time.
-  timeNote: identity.nullable(),
+  // A record of an earlier engine can hold this key. No writer keeps it.
+  timeNote: identity.nullable().optional(),
 });
+export const writtenShape = decisionsShape.omit({ timeNote: true }).strip();
 
 export type Entry = Readonly<z.output<typeof decisionEntry>>;
 export type SavedAnswer = Readonly<z.output<typeof savedAnswer>>;
@@ -53,12 +57,6 @@ export function saveAnswer(d: Decisions, answer: SavedAnswer): Decisions {
 }
 
 const same = (a: Identity, b: Identity) => a.pid === b.pid && sameStart(a.start, b.start);
-
-export const owesTimeNote = (d: Decisions, chief: Identity): boolean => d.timeNote !== null && same(d.timeNote, chief);
-
-export function oweTimeNote(d: Decisions, chief: Identity, owed: boolean): Decisions {
-  return owesTimeNote(d, chief) === owed ? d : { ...d, timeNote: owed ? chief : null };
-}
 
 export function answerFor(d: Decisions, issue: IssueKey, terminal: string, coordinator: Identity): SavedAnswer | null {
   const found = d.answers.find((one) => one.issue === issue);
@@ -87,10 +85,14 @@ export async function keepAnswer(store: DecisionStore, answer: SavedAnswer): Pro
   let entry = 0;
   await store.update((d) => {
     earlier = d.answers.find((one) => one.issue === issue);
-    const saved = saveAnswer(d, answer);
-    if (authority !== 'chief') return saved;
+    if (authority !== 'chief') return saveAnswer(d, answer);
     entry = d.next;
-    return addEntry(saved, { at: new Date().toISOString(), sender: 'chief', issue, text });
+    return addEntry(saveAnswer(d, { ...answer, entry }), {
+      at: new Date().toISOString(),
+      sender: 'chief',
+      issue,
+      text,
+    });
   });
   return {
     undo: () =>
@@ -104,16 +106,22 @@ export async function takeAnswer(
   issue: IssueKey,
   terminal: string,
   coordinator: Identity,
-): Promise<(SavedAnswer & { kept: Kept }) | null> {
+  endedTurn: number | null,
+): Promise<(SavedAnswer & { late: boolean; kept: Kept }) | null> {
   let taken = null as SavedAnswer | null;
+  let late = false;
   await store.update((d) => {
     taken = answerFor(d, issue, terminal, coordinator);
-    return taken === null ? d : dropAnswer(d, issue);
+    if (taken === null) return d;
+    late = typeof taken.turn === 'number' && taken.turn !== endedTurn;
+    const left = dropAnswer(d, issue);
+    return late && taken.entry !== undefined ? dropEntry(left, taken.entry) : left;
   });
   if (taken === null) return null;
   const answer = taken;
   return {
     ...answer,
+    late,
     kept: { undo: () => store.update((d) => saveAnswer(d, answer)), stays: 'the saved answer is used' },
   };
 }
@@ -125,8 +133,7 @@ export function createDecisions(path: string): DecisionStore {
     try {
       return decisionsShape.parse(JSON.parse(await readFile(path, 'utf8')));
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-        return { schema: 1, next: 1, entries: [], answers: [], timeNote: null };
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { schema: 1, next: 1, entries: [], answers: [] };
       throw new HostError(`chief: cannot read the decisions record ${path}`, exits.blocked, { cause: error });
     }
   };
@@ -138,7 +145,7 @@ export function createDecisions(path: string): DecisionStore {
         const before = await read();
         const after = change(before);
         if (after === before) return before;
-        const changed = decisionsShape.parse(after);
+        const changed = writtenShape.parse(after);
         await writeAtomic(path, `${JSON.stringify(changed)}\n`, { mode: 0o600 });
         return changed;
       });

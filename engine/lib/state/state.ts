@@ -188,6 +188,7 @@ export function repositoryLayout(common: string) {
     coordinator: join(daemon.path, 'coordinator.json'),
     chief: join(daemon.path, 'chief.json'),
     decisions: join(daemon.path, 'decisions.json'),
+    duty: join(daemon.path, 'duty.json'),
     runs,
     runRecord: (id: string) => join(runs.path, `${id}.json`),
     refused: owned(join(daemon.path, 'refused')),

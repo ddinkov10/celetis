@@ -5,6 +5,7 @@ import { attemptEntry } from '../attempt/attempt.ts';
 import { commitLine, issueLine, sample } from '../board-read/trend-lines.ts';
 import { dispatchRecord, historicalRecords } from '../capability/dispatch-record.ts';
 import { decisionsShape } from '../chief/decisions.ts';
+import { dutyShape } from '../chief/duty.ts';
 import { coordinatorShape } from '../coordinator/coordinator.ts';
 import { chiefShape } from '../coordinator/session.ts';
 import { dueRecord } from '../daemon/handover.ts';
@@ -54,6 +55,7 @@ export const records: Readonly<Record<string, z.ZodType>> = {
   'coordinator 2': coordinatorShape,
   'chief 1': chiefShape,
   'decisions 1': decisionsShape,
+  'chief-duty 1': dutyShape,
   'daemon 1': daemonIdentity,
   'daemon-successor': dueRecord,
   'lock-owner': ownerBlob,

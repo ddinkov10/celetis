@@ -1,9 +1,19 @@
 import { expect, test } from 'bun:test';
 import type { IssueKey } from '../tracker/key.ts';
-import { addEntry, answerFor, type Decisions, dropAnswer, dropEntry, saveAnswer, told } from './decisions.ts';
+import {
+  addEntry,
+  answerFor,
+  type Decisions,
+  decisionsShape,
+  dropAnswer,
+  dropEntry,
+  saveAnswer,
+  told,
+  writtenShape,
+} from './decisions.ts';
 
 const issue = '7' as IssueKey;
-const empty: Decisions = { schema: 1, next: 1, entries: [], answers: [], timeNote: null };
+const empty: Decisions = { schema: 1, next: 1, entries: [], answers: [] };
 const entry = { at: '2026-01-01T00:00:00.000Z', sender: 'chief', issue, text: 'go' } as const;
 const coordinator = { pid: 10, start: 'a' };
 const answer = { issue, authority: 'chief', text: 'first', terminal: 't1', coordinator } as const;
@@ -58,3 +68,11 @@ test('an answer ends with the coordinator session', () => {
   expect(answerFor(d, issue, 't1', { pid: 11, start: 'a' })).toBeNull();
   expect(answerFor(d, issue, 't1', { pid: 10, start: 'b' })).toBeNull();
 });
+
+test.each([null, coordinator])(
+  'a record of an earlier engine is accepted, and no write keeps its timeNote: %j',
+  (timeNote) => {
+    const read = decisionsShape.parse({ ...empty, timeNote });
+    expect(writtenShape.parse(addEntry(read, entry))).toEqual(addEntry(empty, entry));
+  },
+);

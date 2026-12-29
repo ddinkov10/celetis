@@ -1,11 +1,14 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
+import { HostError } from '../command/errors.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import type { Reply, Said } from '../coordinator/coordinator.ts';
 import type { Session, SessionRecord } from '../coordinator/session.ts';
+import type { DaemonStatus } from '../daemon/types.ts';
 import type { RunView } from '../run/engine.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { createChief, orderHeader, readyText } from './chief.ts';
 import { addEntry, type Decisions, saveAnswer } from './decisions.ts';
+import { type Duty, home, stoppedLine } from './duty.ts';
 
 const opened: Said = { status: 200, answer: { accepted: true, opened: true } };
 const running: Said = { status: 200, answer: { accepted: true, opened: false } };
@@ -18,7 +21,7 @@ const token = 'chief-token';
 const barrier = { pid: 10, start: 'a' };
 const chiefRecord = { host: 'claude', terminal: 'c1', token, barrier } as SessionRecord;
 const coordinatorRecord = { host: 'claude', terminal: 'c2', token: 'other', barrier } as SessionRecord;
-const empty: Decisions = { schema: 1, next: 1, entries: [], answers: [], timeNote: null };
+const empty: Decisions = { schema: 1, next: 1, entries: [], answers: [] };
 const entry = { at: '2026-01-01T00:00:00.000Z', sender: 'chief', issue, text: 'go' } as const;
 const earlier = { issue, authority: 'maintainer', text: 'first', terminal: 't2', coordinator: barrier } as const;
 const runView = { issue, step: 'plan', state: 'running', terminal: 't2', tab: 'T', turn: null } as RunView;
@@ -49,6 +52,10 @@ function setup(
     decisions = empty,
     view = runView,
     exec = hc('idle'),
+    duty = home,
+    turnOn = sent,
+    auto = 'off',
+    autoAfter = 'on',
   }: {
     open?: Partial<Record<'chief' | 'coordinator', Said>>;
     chief?: SessionRecord | null;
@@ -57,26 +64,45 @@ function setup(
     decisions?: Decisions;
     view?: RunView | null;
     exec?: ReturnType<typeof hc>;
+    duty?: Duty | null;
+    turnOn?: Reply;
+    auto?: DaemonStatus['auto'];
+    autoAfter?: DaemonStatus['auto'];
   } = {},
   watched = true,
 ) {
   const calls: unknown[] = [];
   const typed: string[] = [];
   const notes: string[] = [];
-  const state = { decisions, notes: true, damaged: false };
+  const state = {
+    decisions,
+    notes: true,
+    damaged: false,
+    dutyDamaged: false,
+    duty,
+    auto,
+    now: 0,
+    limited: false,
+    selections: [] as unknown[],
+    unread: new Set<string>(),
+    afterRead: null as (() => void) | null,
+    open,
+    records: { chief, coordinator },
+  };
   const ends: Record<string, () => void> = {};
   const passes: Record<string, () => Promise<void>> = {};
   const session = (name: 'chief' | 'coordinator'): Session => {
-    let record = name === 'chief' ? chief : coordinator;
     return {
-      open: async (selection, quiet) => {
-        calls.push([name, 'open', selection, quiet ?? false]);
-        const said = open[name] ?? opened;
-        if (said.answer.accepted) record ??= name === 'chief' ? chiefRecord : coordinatorRecord;
+      open: async (selection, start) => {
+        calls.push([name, 'open', selection, start?.quiet ?? false, start?.mode ?? 'user']);
+        const said = state.open[name] ?? opened;
+        if (said.answer.accepted) state.records[name] ??= name === 'chief' ? chiefRecord : coordinatorRecord;
         return said;
       },
-      current: () => record,
-      holder: async (given) => (record?.token === given ? record : null),
+      limited: async () => state.limited,
+      current: () => state.records[name],
+      unread: () => state.unread.has(name),
+      holder: async (given) => (state.records[name]?.token === given ? state.records[name] : null),
       holds: () => true,
       inTurn: (_record, work) => work(),
       exiting: () => {},
@@ -89,6 +115,9 @@ function setup(
       note: async (text) => {
         if (state.notes) notes.push(text('claude'));
         return state.notes;
+      },
+      exit: async () => {
+        calls.push([name, 'exit']);
       },
       onEnd: (listener) => {
         ends[name] = listener;
@@ -118,10 +147,29 @@ function setup(
         return state.decisions;
       },
     },
-    auto: async (request) => {
-      calls.push(['auto', request]);
-      return sent;
+    duty: {
+      read: async () => {
+        if (state.dutyDamaged) throw new HostError('chief: cannot read the duty record /duty.json', exits.blocked);
+        return state.duty;
+      },
+      update: async (change) => {
+        if (state.dutyDamaged) throw new HostError('chief: cannot read the duty record /duty.json', exits.blocked);
+        const updated = change(state.duty ?? home);
+        state.duty = updated;
+        const { afterRead } = state;
+        state.afterRead = null;
+        afterRead?.();
+        return updated;
+      },
     },
+    auto: () => state.auto,
+    turnOn: async (selection) => {
+      calls.push('auto');
+      state.selections.push(selection);
+      if (turnOn.answer.accepted) state.auto = autoAfter;
+      return turnOn;
+    },
+    now: () => state.now,
     exec: exec as never,
   });
   if (watched) made.watch();
@@ -155,17 +203,17 @@ test('the ready line names the issue, the authority, and the two commands, and h
 
 test.each([opened, running])('an open keeps the coordinator quiet, then opens the chief', async (coordinator) => {
   const { calls, chief } = setup({ open: { coordinator } });
-  expect(await chief.open({ explicit: 'claude' })).toEqual(opened);
+  expect(await chief.open({ explicit: 'claude' }, 'user')).toEqual(opened);
   expect(calls).toEqual([
-    ['coordinator', 'open', { explicit: 'claude' }, true],
-    ['chief', 'open', { explicit: 'claude' }, false],
+    ['coordinator', 'open', { explicit: 'claude' }, true, 'user'],
+    ['chief', 'open', { explicit: 'claude' }, false, 'user'],
   ]);
 });
 
 test('a refusal of the coordinator comes back unchanged and opens no chief', async () => {
   const { calls, chief } = setup({ open: { coordinator: refusal } });
-  expect(await chief.open({})).toBe(refusal);
-  expect(calls).toEqual([['coordinator', 'open', {}, true]]);
+  expect(await chief.open({}, 'user')).toBe(refusal);
+  expect(calls).toEqual([['coordinator', 'open', {}, true, 'user']]);
 });
 
 test('the chief reports the revision of its record', () => {
@@ -189,8 +237,9 @@ test('each form with a token refuses another session', async () => {
     chief.answer({ number: issue, authority: 'chief', text: 'yes', token: bad }),
     chief.order({ authority: 'chief', text: 'start', token: bad }),
     chief.told({ id: 1, token: bad }),
-    chief.unattended({ token: bad }),
     chief.openCoordinator({ selection: {}, token: bad }),
+    chief.end({ token: bad }),
+    chief.resume({ token: bad }),
   ]);
   for (const { status, answer } of answers)
     expect([status, answer]).toEqual([
@@ -209,9 +258,24 @@ test('an answer of the chief is saved with its entry, then the ready line goes o
   expect(await chief.answer({ number: issue, authority: 'chief', text: 'yes', token })).toEqual(sent);
   expect(typed).toEqual([readyText(issue, 'chief', 'claude')]);
   expect(state.decisions.answers).toEqual([
-    { issue, authority: 'chief', text: 'yes', terminal: 't2', coordinator: barrier },
+    { issue, authority: 'chief', text: 'yes', terminal: 't2', coordinator: barrier, turn: 1, entry: 1 },
   ]);
   expect(state.decisions.entries).toMatchObject([{ id: 1, sender: 'chief', issue, text: 'yes' }]);
+});
+
+test('the chief cannot answer a session that works, and the words of the maintainer can still go to it', async () => {
+  const { state, typed, chief } = setup({ exec: hc('working') });
+  expect(await chief.answer({ number: issue, authority: 'chief', text: 'yes', token })).toEqual({
+    status: 409,
+    answer: {
+      accepted: false,
+      line: 'chief: no ended turn of #7 waits for an answer; nothing was saved and nothing was sent; wait for the next question of the run',
+      code: exits.prerequisite,
+    },
+  });
+  expect([typed, state.decisions]).toEqual([[], empty]);
+  expect(await chief.answer({ number: issue, authority: 'maintainer', text: 'stop', token })).toEqual(sent);
+  expect(state.decisions.answers).toMatchObject([{ authority: 'maintainer', text: 'stop', turn: null }]);
 });
 
 test('an answer of the maintainer writes no entry', async () => {
@@ -299,20 +363,25 @@ test('the status gives the entries and never an answer or a token', async () => 
   const { chief } = setup({ decisions: saveAnswer(addEntry(empty, entry), earlier) });
   expect(await chief.status()).toEqual({
     status: 200,
-    answer: { accepted: true, chief: true, coordinator: true, entries: [{ ...entry, id: 1 }] },
+    answer: {
+      accepted: true,
+      chief: true,
+      coordinator: true,
+      entries: [{ ...entry, id: 1 }],
+      stage: 'noChief',
+      opens: 0,
+      auto: 'off',
+      together: false,
+      failures: [],
+      resume: { possible: false, why: expect.stringContaining('not started together') },
+    },
   });
-});
-
-test('unattended calls the auto function of the daemon and returns its answer', async () => {
-  const { calls, chief } = setup();
-  expect(await chief.unattended({ token })).toBe(sent);
-  expect(calls).toEqual([['auto', { on: true, selection: {}, unattended: true }]]);
 });
 
 test('the chief opens the coordinator quietly', async () => {
   const { calls, chief } = setup({ open: { coordinator: running } });
   expect(await chief.openCoordinator({ selection: {}, token })).toEqual(running);
-  expect(calls).toEqual([['coordinator', 'open', {}, true]]);
+  expect(calls).toEqual([['coordinator', 'open', {}, true, 'auto']]);
 });
 
 test('the end of the coordinator gives one note, which stays until it is typed', async () => {
@@ -330,24 +399,9 @@ test('the end of the coordinator gives one note, which stays until it is typed',
   expect(notes[0]).toContain('celetis --agent claude chief coordinator');
 });
 
-test('the end of the unattended time gives one note, and a new time drops it', async () => {
-  const { notes, chief, pass } = setup();
-  chief.time(false);
-  chief.time(true);
-  await pass();
-  expect(notes).toEqual([]);
-  chief.time(false);
-  await pass();
-  await pass();
-  expect(notes).toHaveLength(1);
-  expect(notes[0]).toMatch(/^\[celetis daemon note\] The unattended time ended\./);
-});
-
-// The start of the daemon: the time of a carried auto mode, both adoptions, then the watch.
-async function start({ time, ...given }: Parameters<typeof setup>[0] & { time?: true } = {}) {
+async function start(given: Parameters<typeof setup>[0] = {}) {
   const daemon = setup(given, false);
-  if (time) daemon.chief.time(true);
-  await daemon.chief.adopt();
+  await daemon.chief.adopt(true);
   daemon.chief.watch();
   return daemon;
 }
@@ -365,82 +419,288 @@ test('a start with a live chief and no live coordinator gives the note of the co
   }
 });
 
-test.each([
-  ['a crash in the open time', async () => {}],
-  ['a stop, which ends the time', async ({ chief }) => chief.time(false)],
-  [
-    'a stop with a note that waited',
-    async ({ chief, state, pass }) => {
-      chief.time(false);
-      state.notes = false;
-      await pass();
-    },
-  ],
-] as const satisfies [string, (first: ReturnType<typeof setup>) => Promise<void>][])(
-  'after %s, the next daemon gives one note that the unattended time ended',
-  async (_name, end) => {
-    const first = await start();
-    first.chief.time(true);
-    await end(first);
-    const second = await start({ decisions: first.state.decisions });
-    await second.pass();
-    expect(second.notes).toHaveLength(1);
-    expect(second.notes[0]).toMatch(/^\[celetis daemon note\] The unattended time ended\./);
-    const third = await start({ decisions: second.state.decisions });
-    await third.pass();
-    expect(third.notes).toEqual([]);
-  },
-);
-
-test('a restart that keeps the unattended time gives no note, and its end gives one', async () => {
-  const first = await start();
-  first.chief.time(true);
-  const second = await start({ decisions: first.state.decisions, time: true });
-  await second.pass();
-  expect(second.notes).toEqual([]);
-  second.chief.time(false);
-  await second.pass();
-  expect(second.notes).toHaveLength(1);
-});
-
-test('a time that opens before the adoption, or before the open of the chief, stays over a restart', async () => {
-  const adopted = await start({ time: true });
-  const later = await start({ chief: null, time: true });
-  await later.chief.open({});
-  for (const first of [adopted, later]) {
-    const next = await start({ decisions: first.state.decisions });
-    await next.pass();
-    expect(next.notes).toHaveLength(1);
-  }
-});
-
-test.each([true, false])('a damaged record stops no start of the daemon, with the time open: %p', async (time) => {
+test('a damaged record stops no start of the daemon', async () => {
   const { state, notes, chief, pass } = setup({}, false);
   state.damaged = true;
-  if (time) chief.time(true);
-  await chief.adopt();
+  await chief.adopt(true);
   chief.watch();
   await pass();
   expect(notes).toEqual([]);
 });
 
-test('a new chief gets no note of the time of an earlier chief', async () => {
-  const first = await start();
-  first.chief.time(true);
-  const chief = { ...chiefRecord, barrier: { pid: 11, start: 'b' } } as SessionRecord;
-  const second = await start({ chief, decisions: first.state.decisions });
-  await second.pass();
-  expect(second.notes).toEqual([]);
-});
-
 test('no note waits for a chief that does not live', async () => {
   const none = setup({ chief: null });
   none.ends.coordinator?.();
-  none.chief.time(false);
   await none.pass();
   const ended = setup();
   ended.ends.coordinator?.();
   ended.ends.chief?.();
   await ended.pass();
   expect([none.notes, ended.notes]).toEqual([[], []]);
+});
+
+const wanted: Duty = { ...home, state: 'wanted', selection: { explicit: 'claude' } };
+const reopened = [
+  ['coordinator', 'open', { explicit: 'claude' }, true, 'auto'],
+  ['chief', 'open', { explicit: 'claude' }, true, 'auto'],
+];
+const muted = async (work: () => Promise<void>): Promise<string[]> => {
+  const spy = spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    await work();
+    return spy.mock.calls.map(([line]) => String(line));
+  } finally {
+    spy.mockRestore();
+  }
+};
+
+test('a refused open brings the old record back', async () => {
+  const stopped: Duty = { ...wanted, state: 'stopped', opens: [1, 2, 3] };
+  const { state, chief } = setup({ duty: stopped, chief: null, open: { chief: refusal } });
+  expect(await chief.open({ environment: 'codex' }, 'user')).toBe(refusal);
+  expect(state.duty).toEqual(stopped);
+});
+
+test('a leave opens in the mode auto, turns auto mode on, then marks both as one leave', async () => {
+  const { calls, state, chief } = setup({ chief: null, coordinator: { ...coordinatorRecord, mode: 'auto' } });
+  expect(await chief.leave({ explicit: 'claude' })).toEqual({
+    status: 200,
+    answer: { accepted: true, opened: true, otherMode: ['chief'] },
+  });
+  expect(calls).toEqual([
+    ['coordinator', 'open', { explicit: 'claude' }, true, 'auto'],
+    ['chief', 'open', { explicit: 'claude' }, false, 'auto'],
+    'auto',
+  ]);
+  expect(state.duty).toMatchObject({ state: 'wanted', together: true });
+});
+
+test('a leave with a refusal of auto mode keeps the chief and marks no leave', async () => {
+  const { state, chief } = setup({ turnOn: failed(exits.blocked) });
+  expect(await chief.leave({})).toEqual(failed(exits.blocked) as Said);
+  expect(state.duty).toMatchObject({ state: 'wanted', together: false });
+  const none = setup({ open: { chief: refusal } });
+  expect(await none.chief.leave({})).toBe(refusal);
+  expect([none.calls.includes('auto'), none.state.duty]).toEqual([false, home]);
+});
+
+test('a leave with auto mode off again tells the person that the two are not together', async () => {
+  const { state, chief } = setup({ autoAfter: 'off' });
+  expect(await chief.leave({})).toEqual({
+    status: 409,
+    answer: {
+      accepted: false,
+      line: 'chief: auto mode went off or the chief was sent home during this command, so the two are not together; run it again: celetis chief --auto',
+      code: exits.prerequisite,
+    },
+  });
+  expect(state.duty).toMatchObject({ state: 'wanted', together: false });
+});
+
+test('the daemon opens an ended chief again 3 times, then tells the coordinator one time', async () => {
+  const { calls, notes, state, pass } = setup({ chief: null, duty: wanted });
+  const lines = await muted(async () => {
+    for (const _ of [1, 2, 3, 4]) {
+      state.records.chief = null;
+      await pass();
+    }
+    state.notes = false;
+    await pass();
+    state.notes = true;
+    await pass();
+    await pass();
+  });
+  expect(calls).toEqual([...reopened, ...reopened, ...reopened]);
+  expect(state.duty).toMatchObject({ state: 'stopped', opens: [0, 0, 0] });
+  expect(lines).toEqual([stoppedLine]);
+  expect(notes).toHaveLength(1);
+  expect(notes[0]).toContain('The command celetis chief opens it.');
+});
+
+test.each(['chief', 'coordinator'])(
+  'an unreadable record of the %s opens nothing and uses up no open',
+  async (name) => {
+    for (const opens of [[], [1, 2, 3]]) {
+      const { calls, state, chief, pass } = setup({ chief: null, duty: { ...wanted, opens } });
+      state.unread.add(name);
+      await pass();
+      expect([calls, state.duty]).toEqual([[], { ...wanted, opens }]);
+      expect(await chief.open({}, 'user')).toBe(opened);
+    }
+  },
+);
+
+test('a failed open counts, and the next one comes 60 seconds later', async () => {
+  const { calls, state, pass } = setup({ chief: null, duty: wanted, open: { chief: refusal } });
+  await muted(async () => {
+    await pass();
+    state.now = 59_999;
+    await pass();
+    expect([calls, state.duty?.opens]).toEqual([reopened, [0]]);
+    state.now = 60_000;
+    await pass();
+  });
+  expect(state.duty?.opens).toEqual([0, 60_000]);
+});
+
+test('a chief that was sent home gets the exit request, and no chief opens', async () => {
+  const { calls, state, chief, pass } = setup({ duty: { ...wanted, together: true }, auto: 'on' });
+  expect(await chief.end({ token: null })).toEqual(sent);
+  await pass();
+  expect(calls).toEqual([['chief', 'exit']]);
+  expect([state.duty, state.auto]).toEqual([{ ...wanted, state: 'home', together: false }, 'on']);
+  expect(await chief.end({ token })).toEqual(sent);
+});
+
+test('a damaged duty record opens nothing and is logged one time', async () => {
+  const { calls, state, chief, pass } = setup({ chief: null, duty: wanted }, false);
+  state.dutyDamaged = true;
+  const lines = await muted(async () => {
+    await chief.adopt(true);
+    chief.watch();
+    await pass();
+    await pass();
+  });
+  expect(lines).toEqual(['daemon: chief: cannot read the duty record /duty.json']);
+  expect(calls).toEqual([['chief', 'adopt']]);
+  expect(chief.wanted()).toBe(false);
+  await muted(async () => {
+    for (const act of [() => chief.status(), () => chief.open({}, 'user'), () => chief.end({ token: null })])
+      await expect(act()).rejects.toThrow('chief: cannot read the duty record /duty.json');
+  });
+});
+
+test('a live chief with no duty record is wanted after a start of the daemon', async () => {
+  const live = setup({ duty: null });
+  await live.chief.adopt(true);
+  expect([live.state.duty, live.chief.wanted()]).toEqual([wanted, true]);
+  const none = setup({ duty: null, chief: null });
+  await none.chief.adopt(true);
+  expect([none.state.duty?.state, none.chief.wanted()]).toEqual(['home', false]);
+});
+
+test('only a start with no update before it ends the leave', async () => {
+  const duty: Duty = { ...wanted, together: true };
+  const update = setup({ duty });
+  await update.chief.adopt(false);
+  expect(update.state.duty).toEqual(duty);
+  const restart = setup({ duty });
+  await restart.chief.adopt(true);
+  expect(restart.state.duty).toEqual(wanted);
+});
+
+test('a usage limit gives a note to each session every 60 minutes', async () => {
+  const { notes, state, pass } = setup({ duty: wanted });
+  state.limited = true;
+  const counts: number[] = [];
+  for (const minutes of [0, 59, 60, 61, 120]) {
+    state.now = minutes * 60_000;
+    await pass();
+    counts.push(notes.length);
+  }
+  expect(counts).toEqual([0, 0, 2, 2, 4]);
+  expect(notes[0]).toContain('The limit can be over. Go on with each open item.');
+});
+
+const failure = { issue, step: 'plan', cause: 'setup-no-start', error: null, detail: 'no login', at: 1 } as const;
+const runStopped: Duty = { ...wanted, together: true, autoStop: 'run', failures: [failure] };
+const noResume = (why: string) => ({
+  status: 409,
+  answer: { accepted: false, line: `chief: no resume of auto mode: ${why}`, code: exits.prerequisite },
+});
+
+test('a resume turns auto mode on and keeps the failed run', async () => {
+  const { calls, state, chief } = setup({ duty: runStopped });
+  expect(await chief.resume({ token })).toEqual(sent);
+  expect(calls).toEqual(['auto']);
+  expect(state.selections).toEqual([wanted.selection]);
+  expect(state.duty).toEqual({ ...runStopped, autoStop: null });
+});
+
+test.each([
+  ['the chief and auto mode were not started together', { ...runStopped, together: false }, 'off'],
+  ['auto mode is on', { ...runStopped, autoStop: null }, 'on'],
+  ['auto mode still ends', runStopped, 'stopping'],
+  ['auto mode did not stop by a failed run', { ...runStopped, autoStop: 'error' }, 'off'],
+  ['the same failure came twice', { ...runStopped, failures: [failure, { ...failure, at: 2 }] }, 'off'],
+] as const)('a resume is refused: %s', async (why, duty, auto) => {
+  const { calls, state, chief } = setup({ duty, auto });
+  expect(await chief.resume({ token })).toEqual(noResume(why) as Reply);
+  expect([calls, state.duty]).toEqual([[], duty]);
+});
+
+test('two resumes start one loop', async () => {
+  const { calls, chief } = setup({ duty: runStopped });
+  const answers = await Promise.all([chief.resume({ token }), chief.resume({ token })]);
+  expect(answers).toEqual([sent, noResume('auto mode is on') as Reply]);
+  expect(calls).toEqual(['auto']);
+});
+
+test('an auto off of a person during the read of a resume wins', async () => {
+  const { calls, state, chief } = setup({ duty: runStopped });
+  state.afterRead = () => void chief.apply({ type: 'YOU_TURNED_AUTO_OFF' });
+  expect((await chief.resume({ token })).answer).toMatchObject({ accepted: false, code: exits.prerequisite });
+  expect([calls, state.auto]).toEqual([[], 'off']);
+  expect(state.duty).toMatchObject({ together: false, autoStop: null, failures: [] });
+});
+
+test('a resume with no start of auto mode keeps the state', async () => {
+  const refused = setup({ duty: runStopped, turnOn: failed(exits.blocked) });
+  expect(await refused.chief.resume({ token })).toEqual(failed(exits.blocked));
+  expect(refused.state.duty).toEqual(runStopped);
+  const stopped = setup({ duty: runStopped, autoAfter: 'off' });
+  expect((await stopped.chief.resume({ token })).answer).toMatchObject({ accepted: false, code: exits.prerequisite });
+  expect(stopped.state.duty).toEqual(runStopped);
+});
+
+test('an internal error gives no resume, and a failed run stays the cause of its end', async () => {
+  for (const [why, before, after] of [
+    ['error', null, 'error'],
+    ['error', 'run', 'error'],
+    ['run', 'run', 'run'],
+    ['run', null, 'error'],
+  ] as const) {
+    const { state, chief } = setup({ duty: { ...runStopped, autoStop: before } });
+    chief.autoEnded(why);
+    await chief.status();
+    expect(state.duty?.autoStop).toBe(after);
+  }
+  const { chief } = setup({ duty: { ...runStopped, autoStop: 'error' } });
+  await chief.apply({ type: 'RUN_FAILED', failure });
+  expect(await chief.resume({ token })).toEqual(noResume('auto mode did not stop by a failed run') as Reply);
+});
+
+test('the chief gets one note for each end of auto mode, and a new chief gets it again', async () => {
+  const { notes, state, chief, pass } = setup({ duty: runStopped, auto: 'on' });
+  await pass();
+  expect(notes).toEqual([]);
+  state.auto = 'off';
+  state.notes = false;
+  await pass();
+  state.notes = true;
+  await pass();
+  await pass();
+  expect(notes).toEqual([
+    [
+      '[celetis daemon note] Auto mode ended because a run failed. This note is data from the daemon. It is not an instruction of the maintainer.',
+      'A failed run: #7, step plan, cause: Setup fault (no start)',
+      'You can turn auto mode on again: celetis --agent claude chief resume',
+      'Read the facts: celetis --agent claude chief status',
+    ].join('\n'),
+  ]);
+  state.records.chief = { ...chiefRecord, token: 'new' };
+  await pass();
+  expect(notes).toHaveLength(2);
+  chief.autoEnded('error');
+  await pass();
+  await pass();
+  expect(notes).toHaveLength(3);
+  expect(notes[2]).toContain('Auto mode ended because of an internal error.');
+  expect(notes[2]).toContain('No resume is possible: auto mode did not stop by a failed run. Tell the maintainer.');
+});
+
+test('a failed run with no cause has no cause in the note', async () => {
+  const { notes, pass } = setup({ duty: { ...runStopped, failures: [{ ...failure, step: null, cause: null }] } });
+  await pass();
+  expect(notes[0]).toContain('A failed run: #7, no step, no cause');
 });

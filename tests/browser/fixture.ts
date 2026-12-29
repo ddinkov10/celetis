@@ -9,7 +9,10 @@ type Lab = ReturnType<typeof openLab>;
 type Prepare = (lab: Lab, numbers: string[]) => Promise<string>;
 type Env = { url: string; lane: string };
 
-export function boardTest(prepare: Prepare = async () => '') {
+export function boardTest(
+  prepare: Prepare = async () => '',
+  afterStart: (lab: Lab) => Promise<unknown> = async () => {},
+) {
   return base.extend<object, { env: Env; board: string; lane: string }>({
     env: [
       // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures of a fixture from this pattern
@@ -25,6 +28,7 @@ export function boardTest(prepare: Prepare = async () => '') {
           const started = await lab.celetis(lab.project, 'daemon', 'start');
           const url = /daemon: board (http:\S+)/.exec(started)?.[1];
           if (!url) throw new Error(`no board URL in: ${started}`);
+          await afterStart(lab);
           await use({ url, lane });
           await lab.celetis(lab.project, 'daemon', 'stop');
           const down = await lab.down();

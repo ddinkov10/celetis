@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { type IssueKey, parseKey } from '../tracker/key.ts';
-import { stepHeader } from './contract.ts';
+import { acceptHeader, stepHeader } from './contract.ts';
 
 const facts = {
   issue: parseKey('1') as IssueKey,
@@ -10,13 +10,6 @@ const facts = {
   pluginRoot: '/plugin',
   landing: 'merge',
 };
-
-test('the unattended line follows the landing line and precedes the recovery line', () => {
-  const lines = stepHeader({ ...facts, unattended: true, recovery: true }).split('\n');
-  const at = lines.indexOf('- unattended: yes');
-  expect(lines[at - 1]).toBe('- landing: merge');
-  expect(lines[at + 1]).toBe('- recovery: yes');
-});
 
 test('the chief line follows the landing line and precedes the recovery line', () => {
   const lines = stepHeader({ ...facts, chief: true, recovery: true }).split('\n');
@@ -31,8 +24,15 @@ test('an absent or false chief value leaves the header as it was', () => {
   expect(plain).not.toContain('chief');
 });
 
-test('an absent or false unattended value leaves the header as it was', () => {
-  const plain = stepHeader(facts);
-  expect(stepHeader({ ...facts, unattended: false })).toBe(plain);
-  expect(plain).not.toContain('unattended');
+test('the header of an acceptance has the chief line and no step line', () => {
+  expect(acceptHeader(facts)).toBe(
+    [
+      'Celetis acceptance session',
+      '- issue: #1',
+      '- host: claude',
+      '- main checkout: /main',
+      '- plugin root: /plugin',
+      '- chief: yes',
+    ].join('\n'),
+  );
 });

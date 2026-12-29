@@ -9,8 +9,8 @@ cite it.
   write after an `issue` act.
 - **The check before a stop:** agent work, a live question, or a hold, in
   `<plugin>/references/procedures/stop/check.md`.
-- **The decisions of an unattended session:** the rule in place of each question, and what still
-  blocks, in `<plugin>/references/procedures/stop/unattended.md`.
+- **The blocks and the recommendation of a decision:** which answers need the words of the
+  maintainer, in `<plugin>/references/procedures/stop/blocks.md`.
 - **The questions of a run that a chief reads:** how the run asks, and the record, in
   `<plugin>/references/procedures/stop/chief.md`.
 - **A stop in a step session:** the reason on the issue, and the act that ends the session, in
@@ -36,8 +36,7 @@ outside the session (its class 3).
 
 - **In an interactive session**, which has no step text: show the user the message, and stop.
 - **In a step session**, which the daemon started with its step text: hand the stop to the issue
-  (`<plugin>/references/procedures/stop/step-session.md`). With `- unattended: yes` in its header,
-  `<plugin>/references/procedures/stop/unattended.md` applies before the stop.
+  (`<plugin>/references/procedures/stop/step-session.md`).
 
 The message of a block (a denied path, a missing tool, or an unsupported operation) names the
 exact block and the setup action. The block stops only the work that depends on it: continue each
